@@ -31,12 +31,18 @@ class GlobalShortcutsTest {
         }
     }
 
-    @Test fun `other platforms use control shift space`() {
+    @Test fun `other platforms use control shift`() {
+        val keys = mapOf(
+            GlobalShortcutAction.QuickSearch to GlobalShortcutKey.Space,
+            GlobalShortcutAction.LockVault to GlobalShortcutKey.L,
+        )
         listOf(Platform.Desktop.Windows, Platform.Desktop.Linux.native).forEach { platform ->
-            assertEquals(
-                GlobalShortcutBinding(GlobalShortcutKey.Space, ctrl = true, shift = true),
-                defaultGlobalShortcut(GlobalShortcutAction.QuickSearch, platform),
-            )
+            keys.forEach { (action, key) ->
+                assertEquals(
+                    GlobalShortcutBinding(key, ctrl = true, shift = true),
+                    defaultGlobalShortcut(action, platform),
+                )
+            }
         }
     }
 

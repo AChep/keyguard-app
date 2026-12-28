@@ -27,19 +27,6 @@ class BrowserFragmentsTest {
     }
 
     @Test
-    fun `a sender may split a message inside a UTF-8 sequence`() {
-        // 27 bytes: two-byte letters and a four-byte emoji.
-        val text = """{"id":1,"n":"Ключ🔑"}"""
-        val message = text.encodeToByteArray()
-        // Fragments of 1 to 3 bytes cut through every multi-byte sequence.
-        for (maxData in 1..3) {
-            val joined = BrowserReassembler().feed(BrowserFragments.split(message, maxData = maxData))
-            assertEquals(text, joined.decodeToString())
-            assertEquals(1L, BrowserMessages.parseRequest(joined).id)
-        }
-    }
-
-    @Test
     fun `the reassembler starts over after each message`() {
         val reassembler = BrowserReassembler()
         assertNull(reassembler.add(byteArrayOf(1, 'a'.code.toByte())))

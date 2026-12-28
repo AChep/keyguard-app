@@ -4,6 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertIsNot
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -12,9 +13,11 @@ class NativeCryptoSshEcdsaTest {
     @Test
     fun generationRejectsAnRsaKeySize() {
         cases.forEach { case ->
-            assertFailsWith<IllegalArgumentException> {
+            val error = assertFailsWith<IllegalArgumentException> {
                 NativeCrypto.ssh.generate(case.type, rsaBits = 2048)
             }
+            // The failure of the native library is an IllegalArgumentException too.
+            assertIsNot<NativeCryptoException>(error)
         }
     }
 

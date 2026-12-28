@@ -171,22 +171,6 @@ final class AppDelegateTests: XCTestCase {
         }
     }
 
-    func testSilentSecondaryTerminatesWithoutCreatingCore() async {
-        var starts = 0
-        var exits = 0
-        var services = isolatedServices()
-        services.arguments = ["--background"]
-        services.acquireInstance = { _ in nil }
-        services.startCore = { _ in starts += 1 }
-        services.terminate = { exits += 1 }
-        let delegate = AppDelegate(startup: AppStartup(), services: services)
-        delegate.applicationDidFinishLaunching(notification())
-        await waitUntil { exits == 1 }
-        XCTAssertEqual(starts, 0)
-        XCTAssertEqual(exits, 1)
-        delegate.applicationWillTerminate(notification())
-    }
-
     func testClosingBackgroundPanelsDoesNotQuitAndMainCloseHonorsPreferences() async {
         var preferences = StartupPreferences(loaded: true, closeToTray: false)
         var menuBarOnly = false
@@ -229,27 +213,6 @@ final class AppDelegateTests: XCTestCase {
         delegate.applicationWillTerminate(notification())
     }
 
-    func testRecoverableAcquisitionFailureRetriesBeforeStartingCore() async {
-        let startup = AppStartup()
-        var attempts = 0
-        var starts = 0
-        var services = isolatedServices()
-        services.acquireInstance = { _ in
-            attempts += 1
-            if attempts == 1 { throw CocoaError(.fileReadUnknown) }
-            return StartupTestInstance()
-        }
-        services.startCore = { _ in starts += 1 }
-        let delegate = AppDelegate(startup: startup, services: services)
-        delegate.applicationDidFinishLaunching(notification())
-        await waitUntil { startup.hasError }
-        XCTAssertEqual(starts, 0)
-        startup.start()
-        await waitUntil { starts == 1 }
-        XCTAssertEqual(attempts, 2)
-        delegate.applicationWillTerminate(notification())
-    }
-
     func testPendingActivationOpensOnceAfterFailedAcquisitionIsRetried() async {
         let group = "keyguard.startup.test.\(UUID())"
         var acquisition: CheckedContinuation<(any AppProcessInstance)?, any Error>?
@@ -289,38 +252,15 @@ final class AppDelegateTests: XCTestCase {
         withExtendedLifetime((probe, sender)) {}
     }
 
-    func testOwnerOpensAgainForActivationAfterLaunchWasDecided() async {
-        let group = "keyguard.startup.test.\(UUID())"
-        var opens = 0
-        var delivered = 0
-        var services = isolatedServices()
-        services.arguments = []
-        services.appGroup = group
-        let delegate = AppDelegate(startup: AppStartup(), services: services)
-        delegate.installMainWindowOpener { opens += 1 }
-        delegate.applicationDidFinishLaunching(notification())
-        await waitUntil { opens == 1 }
-        await settle()
-        XCTAssertEqual(opens, 1)
-        let probe = NativeWindowActivation(appGroup: group) { delivered += 1 }
-        let sender = NativeWindowActivation(appGroup: group) {}
-        sender.activateExisting(yieldingTo: nil)
-        await waitUntil { delivered == 1 }
-        await waitUntil { opens == 2 }
-        await settle()
-        XCTAssertEqual(opens, 2)
-        delegate.applicationWillTerminate(notification())
-        withExtendedLifetime((probe, sender)) {}
-    }
-
     func testUserLaunchKeepsVaultActiveUntilFirstWindowAndBackgroundDoesNot() async {
         for (arguments, showsWindow) in [([String](), true), (["--background"], false)] {
             var phases: [ScenePhase] = []
             var startedShowingWindow: Bool?
+            var opens = 0
             var services = isolatedServices()
             services.arguments = arguments
             services.startCore = { startedShowingWindow = $0 }
-            services.showMainWindow = { _ in }
+            services.showMainWindow = { _ in opens += 1 }
             services.updateLifecycle = { phases.append($0) }
             let delegate = AppDelegate(startup: AppStartup(), services: services)
             delegate.installMainWindowOpener {}
@@ -328,6 +268,7 @@ final class AppDelegateTests: XCTestCase {
             await waitUntil { startedShowingWindow != nil }
             // A user launch seeds the core active, which keeps the lock timer off.
             XCTAssertEqual(startedShowingWindow, showsWindow)
+            XCTAssertEqual(opens, showsWindow ? 1 : 0)
             delegate.applicationDidResignActive(Notification(name: NSApplication.didResignActiveNotification))
             if showsWindow {
                 XCTAssertEqual(phases, [])

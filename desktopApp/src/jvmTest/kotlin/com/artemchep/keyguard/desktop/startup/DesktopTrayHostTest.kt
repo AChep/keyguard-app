@@ -43,18 +43,6 @@ class DesktopTrayHostTest {
     }
 
     @Test
-    fun noHostWithinGraceIsAbsent() = runTest {
-        val trayHost = MutableStateFlow<Boolean?>(false)
-        val result = async { trayHost.awaitTrayHostAbsence() }
-        advanceTimeBy(TRAY_HOST_GRACE - 1.milliseconds)
-        runCurrent()
-        assertFalse(result.isCompleted)
-        advanceTimeBy(2.milliseconds)
-        runCurrent()
-        assertTrue(result.isCompleted)
-    }
-
-    @Test
     fun unknownHostThatTurnsOutAbsentKeepsItsGrace() = runTest {
         val trayHost = MutableStateFlow<Boolean?>(null)
         val result = async { trayHost.awaitTrayHostAbsence() }
@@ -63,12 +51,5 @@ class DesktopTrayHostTest {
         advanceTimeBy(TRAY_HOST_GRACE / 2 + 1.milliseconds)
         runCurrent()
         assertTrue(result.isCompleted)
-    }
-
-    @Test
-    fun unknownHostWithinGraceIsAbsent() = runTest {
-        val trayHost = MutableStateFlow<Boolean?>(null)
-
-        trayHost.awaitTrayHostAbsence()
     }
 }

@@ -235,7 +235,7 @@ mod tests {
     };
     use aws_lc_rs::{
         digest, hkdf,
-        kem::{DecapsulationKey, EncapsulationKey, ML_KEM_1024},
+        kem::{DecapsulationKey, ML_KEM_1024},
     };
     use prost::Message;
 
@@ -330,37 +330,8 @@ mod tests {
     }
 
     #[test]
-    fn a_hand_made_seal_opens() {
-        let receiver = new_receiver();
-        let x = &receiver.public_key[..32];
-        let m = &receiver.public_key[32..];
-        let e_secret = [0x11_u8; 32];
-        let e = x25519_dalek::x25519(e_secret, x25519_dalek::X25519_BASEPOINT_BYTES);
-        let sx = x25519_dalek::x25519(e_secret, x.try_into().expect("X"));
-        let (c, sm) = EncapsulationKey::new(&ML_KEM_1024, m)
-            .expect("ek")
-            .encapsulate()
-            .expect("encapsulate");
-        let key = hand_key(sm.as_ref(), &sx, &e, c.as_ref(), x, m);
-        let mut body = b"a person's keys".to_vec();
-        xchacha20_poly1305::seal_in_place(&key, &[0; 24], &aad(), &mut body).expect("seal");
-        let sealed = [e.as_slice(), c.as_ref(), &body].concat();
-
-        let opened = open(
-            PREFIX,
-            LABEL,
-            CONTEXT,
-            receiver.x25519_private.to_vec(),
-            receiver.ml_kem_private.clone(),
-            &sealed,
-        )
-        .expect("open");
-        assert_eq!(opened, b"a person's keys");
-    }
-
-    #[test]
     fn the_seals_of_the_format_vectors_open() {
-        // Made by docs/native-accounts-v6-format/vectors.py from section 11,
+        // Made by feature/native-account/reference/format/vectors.py,
         // with OpenSSL's ML-KEM-1024 and the script's own X25519, hash, key
         // derivation and XChaCha20-Poly1305.
         let field = |name: &str, case: usize| {

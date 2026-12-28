@@ -81,7 +81,9 @@ internal class DefaultStagingSpoolFactory private constructor(
             )
         }
 
-        StagingPurpose.PreparedContentPlaintext -> ByteStoreFactory {
+        StagingPurpose.PreparedContentPlaintext,
+        StagingPurpose.NativePairing,
+        -> ByteStoreFactory {
             EncryptedChunkedSpillStorage.create(
                 storage = scratchStorageFactory(),
                 checkCancellation = checkCancellation,

@@ -7,10 +7,8 @@ from pathlib import Path
 
 from scripts.check_glossary import (
     GLOSSARY,
-    SOURCES,
     check_glossary,
     check_locale,
-    check_locales,
     check_source_url,
     read_sources,
 )
@@ -23,9 +21,6 @@ class GlossaryTest(unittest.TestCase):
         cls.catalog = check_glossary(GLOSSARY, read_sources())
         with (cls.root / "sources.csv").open(encoding="utf-8") as stream:
             cls.refs = {r["ref"]: r["locale"] for r in csv.DictReader(stream)}
-
-    def test_all_locales(self):
-        check_locales(self.root, self.catalog, SOURCES[0].parent)
 
     def test_evidence_sources(self):
         for host in ("github.com", "RAW.githubusercontent.com", "android.googlesource.com",

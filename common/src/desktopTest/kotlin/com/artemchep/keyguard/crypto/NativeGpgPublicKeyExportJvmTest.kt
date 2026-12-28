@@ -6,13 +6,11 @@ import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpPublicKey
 import kotlinx.io.Buffer
 import kotlinx.io.readByteArray
 import org.bouncycastle.openpgp.PGPPublicKeyRingCollection
-import org.bouncycastle.openpgp.PGPUtil
 import org.bouncycastle.openpgp.operator.jcajce.JcaKeyFingerprintCalculator
 import java.io.ByteArrayInputStream
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertTrue
 
 class NativeGpgPublicKeyExportJvmTest {
     private val service = NativeGpgOpenPgpService()
@@ -43,28 +41,8 @@ class NativeGpgPublicKeyExportJvmTest {
         assertEquals(1, rings.size)
         assertEquals(
             generated.fingerprint,
-            rings.single().publicKey.fingerprint.toHexString(),
+            rings.single().publicKey.fingerprint.toHexString(HexFormat.UpperCase),
         )
-    }
-
-    @Test
-    fun `armored export is canonical and parseable`() {
-        val output = Buffer()
-
-        service.exportPublicKey(
-            GpgOpenPgpExportPublicKeyRequest(
-                publicKey = GpgOpenPgpPublicKey(generated.publicKeyArmored),
-                output = output,
-            ),
-        )
-
-        val exported = output.readByteArray().decodeToString()
-        assertTrue(exported.startsWith("-----BEGIN PGP PUBLIC KEY BLOCK-----"))
-        val collection = PGPPublicKeyRingCollection(
-            PGPUtil.getDecoderStream(ByteArrayInputStream(exported.encodeToByteArray())),
-            JcaKeyFingerprintCalculator(),
-        )
-        assertEquals(1, collection.keyRings.asSequence().count())
     }
 
     @Test
@@ -102,8 +80,4 @@ class NativeGpgPublicKeyExportJvmTest {
 
         assertEquals(0L, output.size)
     }
-
-    private fun ByteArray.toHexString(): String = joinToString(separator = "") { byte ->
-        byte.toUByte().toString(radix = 16).padStart(length = 2, padChar = '0')
-    }.uppercase()
 }

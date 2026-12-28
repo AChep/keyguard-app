@@ -33,6 +33,7 @@ import com.artemchep.keyguard.common.service.imports.mapping.ImportedItemMeta
 import com.artemchep.keyguard.common.service.imports.mapping.importedKeyguardTypeOrNull
 import com.artemchep.keyguard.common.service.imports.mapping.importedLogin
 import com.artemchep.keyguard.common.service.imports.mapping.orNullIfBlank
+import com.artemchep.keyguard.common.service.imports.mapping.withStorableValue
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.provider.bitwarden.codec.transport.BitwardenTransportFields
 import com.artemchep.keyguard.common.service.crypto.SymmetricCryptoKey2
@@ -305,7 +306,7 @@ internal class BitwardenJsonImporter(
                 folderKey = folderKey,
             ),
             type = sshKey.type,
-            fields = sshKey.fields + keyguard.fields.map(BitwardenCipher.Field::toDomain),
+            fields = sshKey.fields + keyguard.fields.map { it.toDomain().withStorableValue() },
             attachments = plannedAttachments(item, plan, attachments),
         ) {
             copy(

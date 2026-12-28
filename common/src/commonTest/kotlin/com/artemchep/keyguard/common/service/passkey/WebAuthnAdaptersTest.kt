@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.common.service.passkey
 
+import com.artemchep.keyguard.common.model.AddCredentialCipherRequestPasskeyData
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.test.createSecret
 import kotlin.test.Test
@@ -35,15 +36,29 @@ class WebAuthnAdaptersTest {
 
     @Test
     fun `registration storage mapping preserves credential fields`() {
-        val source = credential("credential-id", "example.com")
+        val source = credential("credential-id", "example.com").copy(
+            counter = 7,
+            prfSecret = "prf-secret",
+        )
         val stored = source.toWebAuthnCredential().toAddCredentialCipherRequest()
-        assertEquals(source.credentialId, stored.credentialId)
-        assertEquals(source.keyValue, stored.keyValue)
-        assertEquals(source.rpId, stored.rpId)
-        assertEquals(source.rpName, stored.rpName)
-        assertEquals(source.userHandle, stored.userHandle)
-        assertEquals(source.counter, stored.counter)
-        assertEquals(source.discoverable, stored.discoverable)
+        assertEquals(
+            AddCredentialCipherRequestPasskeyData(
+                credentialId = "credential-id",
+                keyType = "public-key",
+                keyAlgorithm = "ECDSA",
+                keyCurve = "P-256",
+                keyValue = "private-key",
+                rpId = "example.com",
+                rpName = "Example",
+                counter = 7,
+                userHandle = "dXNlcg",
+                userName = "alice@example.com",
+                userDisplayName = "Alice",
+                discoverable = true,
+                prfSecret = "prf-secret",
+            ),
+            stored,
+        )
     }
 
     private fun cipher(

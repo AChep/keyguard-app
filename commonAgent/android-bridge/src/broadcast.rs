@@ -367,20 +367,17 @@ mod tests {
             ],
         ));
 
-        let err = tokio::time::timeout(
-            Duration::from_secs(1),
-            launcher.launch(
+        let err = launcher
+            .launch(
                 &CONTRACT,
                 "component",
                 1234,
                 &[0x11; SESSION_ID_LEN],
                 &[0x22; SESSION_SECRET_LEN],
-                Instant::now() + Duration::from_secs(1),
-            ),
-        )
-        .await
-        .unwrap()
-        .unwrap_err();
+                Instant::now() + Duration::from_secs(30),
+            )
+            .await
+            .unwrap_err();
 
         let err = err.downcast::<BroadcastLaunchError>().unwrap();
         let text = match err {
@@ -388,10 +385,26 @@ mod tests {
             other => panic!("unexpected error: {other:?}"),
         };
 
-        assert!(!text.contains("_CALLER_"));
-        assert!(text.contains(CONTRACT.action));
-        assert!(text.contains(CONTRACT.extra_protocol_version));
-        assert!(text.contains(CONTRACT.extra_session_id));
-        assert!(text.contains(CONTRACT.extra_session_secret));
+        assert_eq!(
+            text.lines().collect::<Vec<_>>(),
+            [
+                "-n",
+                "component",
+                "-a",
+                "com.artemchep.keyguard.action.RUN_TEST_AGENT",
+                "--ei",
+                "com.artemchep.keyguard.extra.TEST_AGENT_PROTOCOL_VERSION",
+                "2",
+                "--ei",
+                "com.artemchep.keyguard.extra.TEST_AGENT_PROXY_PORT",
+                "1234",
+                "--es",
+                "com.artemchep.keyguard.extra.TEST_AGENT_SESSION_ID",
+                "EREREREREREREREREREREQ==",
+                "--es",
+                "com.artemchep.keyguard.extra.TEST_AGENT_SESSION_SECRET",
+                "IiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiIiI=",
+            ]
+        );
     }
 }

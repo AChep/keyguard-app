@@ -10,14 +10,13 @@ import com.artemchep.keyguard.common.service.session.BackupRunnerSessionAccess
 import com.artemchep.keyguard.common.service.session.VaultSessionLocker
 import com.artemchep.keyguard.common.service.vault.SessionReadRepository
 import com.artemchep.keyguard.common.usecase.GetVaultSession
-import com.artemchep.keyguard.feature.localization.TextHolder
+import com.artemchep.keyguard.feature.localization.resolveText
 import kotlin.time.Clock
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import org.jetbrains.compose.resources.getString
 
 /**
  * Coordinates backup requests, records run status,
@@ -40,7 +39,7 @@ class BackupRunService(
         private const val REASON_VAULT_LOCKED = "vault_locked"
     }
 
-    private val mutex = Mutex()
+    internal val runMutex = Mutex()
 
     suspend fun runManual(
         progressReporter: BackupProgressReporter = BackupProgressReporter.NoOp,
@@ -82,7 +81,7 @@ class BackupRunService(
         keepSessionAlive: Boolean,
         progressReporter: BackupProgressReporter,
         upgradeEncryption: Boolean = false,
-    ): BackupStatus = mutex.withLock {
+    ): BackupStatus = runMutex.withLock {
         val startedAt = Clock.System.now()
         val session = sessionPolicy.getSession()
         val backupConfigRepository = session?.let(backupConfigSessionAccess::invoke)
@@ -229,8 +228,5 @@ class BackupRunService(
 }
 
 /** A [Readable] error is recorded in the user's language. */
-private suspend fun Throwable.toStatusMessage(): String? = when (val title = (this as? Readable)?.title) {
-    is TextHolder.Res -> getString(title.data)
-    is TextHolder.Value -> title.data
-    null -> message ?: this::class.simpleName
-}
+internal suspend fun Throwable.toStatusMessage(): String? =
+    (this as? Readable)?.title?.resolveText() ?: message ?: this::class.simpleName

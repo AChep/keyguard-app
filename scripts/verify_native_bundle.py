@@ -9,6 +9,8 @@ import os
 import plistlib
 import subprocess
 import sys
+import tempfile
+import zipfile
 import uuid
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
@@ -307,6 +309,26 @@ def inspect_msix_startup(root: Path) -> None:
     print(f"OK {root} (opt-in startup task and launch intent)")
 
 
+def inspect_portable_zip(directory: Path, arch: str) -> None:
+    suffix = "x64" if arch == "x86_64" else "arm64"
+    packages = list(directory.glob("*.zip"))
+    if len(packages) != 1 or not packages[0].match(f"Keyguard-*-windows-{suffix}-portable.zip"):
+        raise InspectionError(f"{directory}: expected one {suffix} portable ZIP")
+    with tempfile.TemporaryDirectory(prefix="Keyguard portable ") as temp:
+        root = Path(temp) / "Keyguard"
+        with zipfile.ZipFile(packages[0]) as package:
+            package.extractall(temp)
+        config = root / "app/Keyguard.cfg"
+        options = config.read_text(encoding="utf-8").splitlines()
+        if options.count("java-options=-Dkeyguard.distribution=portable") != 1 or (root / "data").exists():
+            raise InspectionError(f"{config}: expected a portable launcher with no bundled profile")
+        inspect_desktop(root, "windows", arch)
+        inspect_dependency_policy([root])
+        run_smoke(root, "windows")
+        if not (root / "data").is_dir():
+            raise InspectionError("The portable launcher did not initialize its own profile")
+
+
 def inspect_windows_runtime(root: Path, arch: str) -> None:
     try:
         launcher = find_windows_launcher(root)
@@ -495,6 +517,9 @@ def inspect_dependency_policy(paths: Sequence[Path]) -> None:
 def parse_arguments(argv: Sequence[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_subparsers(dest="mode", required=True)
+    portable = modes.add_parser("portable", help="extract and verify a Windows portable ZIP")
+    portable.add_argument("root", type=Path)
+    portable.add_argument("--arch", choices=("x86_64", "aarch64"), required=True)
     desktop = modes.add_parser("desktop", help="inspect and execute a final Desktop package")
     desktop.add_argument("root", type=Path)
     desktop.add_argument("--platform", choices=tuple(LIBRARY_SUFFIX), required=True)
@@ -519,7 +544,9 @@ def parse_arguments(argv: Sequence[str]) -> argparse.Namespace:
 def main(argv: Sequence[str] | None = None) -> int:
     args = parse_arguments(sys.argv[1:] if argv is None else argv)
     try:
-        if args.mode == "desktop":
+        if args.mode == "portable":
+            inspect_portable_zip(args.root, args.arch)
+        elif args.mode == "desktop":
             inspect_desktop(args.root, args.platform, args.arch)
             if args.platform == "macos":
                 inspect_safari_extension(args.root, args.arch, args.require_safari_extension)

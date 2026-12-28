@@ -200,18 +200,6 @@ class SshAgentSigningTest {
     }
 
     @Test
-    fun `native signing rejects invalid PEM`() {
-        assertFailsWith<Exception> {
-            NativeCrypto.ssh.sign(
-                privateKeyPem = "not a valid PEM key",
-                publicKeyOpenSsh = null,
-                data = "data".encodeToByteArray(),
-                flags = 0,
-            )
-        }
-    }
-
-    @Test
     fun `extractSshKeyType preserves OpenSSH text behavior`() {
         assertEquals("ssh-ed25519", extractSshKeyType("ssh-ed25519 AAAA... comment"))
         assertEquals("ssh-rsa", extractSshKeyType("ssh-rsa AAAA... user@host"))

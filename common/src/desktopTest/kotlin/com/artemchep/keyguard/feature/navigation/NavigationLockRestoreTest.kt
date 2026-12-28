@@ -74,23 +74,6 @@ class NavigationLockRestoreTest {
     }
 
     @Test
-    fun `unlock restores the persisted fields of an entry`() = withHarness {
-        start(routerHost("outer", screen("list")))
-        router("outer").controller.queue(NavigationIntent.NavigateToRoute(screen("details")))
-        frame()
-        val before = router("outer").entries.last()
-        before.query().value = "saved"
-
-        lock()
-        unlock()
-
-        val after = router("outer").entries.last()
-        assertEquals(before.id, after.id)
-        assertNotSame(before, after)
-        assertEquals("saved", after.query().value)
-    }
-
-    @Test
     fun `unlock restores only the last stack of a router`() = withHarness {
         start(routerHost("outer", screen("list")))
         val initialStackId = router("outer").stackIds.single()

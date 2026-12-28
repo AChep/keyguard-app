@@ -55,6 +55,8 @@ use crate::protocol::{
 pub(crate) const AES_BLOCK_BYTES: usize = 16;
 pub(crate) const HMAC_SHA256_BYTES: usize = 32;
 #[cfg(feature = "full")]
+pub(crate) const SHA256_BYTES: usize = 32;
+#[cfg(feature = "full")]
 pub(crate) const MAX_AES_TRANSFORM_ROUNDS: u32 = 100_000_000;
 #[cfg(feature = "full")]
 const MAX_AES_TRANSFORM_BLOCK_OPERATIONS: u64 = 200_000_000;
@@ -801,6 +803,22 @@ pub(crate) fn hmac_sha256_into(
         mac.update(part).map_err(sensitive_backend_error)?;
     }
     mac.finalize_into(output).map_err(sensitive_backend_error)
+}
+
+/// Writes the SHA-256 digest of the concatenation of `parts` to `output`.
+#[cfg(feature = "full")]
+pub(crate) fn sha256_into(parts: &[&[u8]], output: &mut [u8]) -> Result<(), PrimitiveError> {
+    if output.len() != SHA256_BYTES {
+        return Err(PrimitiveError::InvalidArgument);
+    }
+    let mut digest =
+        DigestContext::new(DigestAlgorithm::Sha256).map_err(sensitive_backend_error)?;
+    for part in parts {
+        digest.update(part).map_err(sensitive_backend_error)?;
+    }
+    digest
+        .finalize_into(output)
+        .map_err(sensitive_backend_error)
 }
 
 fn bounded_output_length(length: u32) -> Result<usize, PrimitiveError> {

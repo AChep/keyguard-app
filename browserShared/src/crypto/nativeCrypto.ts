@@ -16,8 +16,8 @@ export const EXPECTED_ABI_VERSION = 1;
 export const PROTOCOL_VERSION = 3;
 export const MAX_CONTROL_ENVELOPE_BYTES = 16 * 1024 * 1024;
 
-/** `NativeCryptoCapability.NOISE` of NativeCrypto.kt. */
-export const NOISE_CAPABILITY_BIT = 1n << 40n;
+// NativeCryptoCapability.NOISE and BROWSER_IDENTITY in NativeCrypto.kt.
+const REQUIRED_CAPABILITIES = (1n << 40n) | (1n << 57n);
 
 /** The runtime of util/crypto/wasm/index.mjs, or a fake of it in tests. */
 export interface NativeCryptoBridge {
@@ -123,7 +123,7 @@ export class NativeCryptoClient {
 
   constructor(private readonly bridge: NativeCryptoBridge) {}
 
-  /** Checks the ABI version and that the backend can run Noise. */
+  /** Checks the ABI version and that the backend supports Noise and browser identity proofs. */
   ensureReady(): void {
     if (this.ready) return;
     if (this.bridge.abiVersion() !== EXPECTED_ABI_VERSION) {
@@ -131,7 +131,7 @@ export class NativeCryptoClient {
     }
     const words = this.bridge.capabilities();
     const mask = (BigInt((words[1] ?? 0) >>> 0) << 32n) | BigInt((words[0] ?? 0) >>> 0);
-    if ((mask & NOISE_CAPABILITY_BIT) === 0n) {
+    if ((mask & REQUIRED_CAPABILITIES) !== REQUIRED_CAPABILITIES) {
       throw new NativeCryptoError("bootstrap.capabilities", "MISSING_CAPABILITY");
     }
     this.ready = true;

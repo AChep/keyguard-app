@@ -37,7 +37,6 @@ import com.artemchep.keyguard.ui.DefaultFab
 import com.artemchep.keyguard.ui.DefaultSelection
 import com.artemchep.keyguard.ui.ExpandedIfNotEmptyForRow
 import com.artemchep.keyguard.ui.FabState
-import com.artemchep.keyguard.ui.FlatItemTextContent
 import com.artemchep.keyguard.ui.RequestLazyListScrollOnRevision
 import com.artemchep.keyguard.ui.ScaffoldLazyColumn
 import com.artemchep.keyguard.ui.icons.IconBox
@@ -199,24 +198,20 @@ private fun PrivilegedAppItemContentRow(
         modifier = modifier,
         backgroundColor = backgroundColor,
         shapeState = item.shapeState,
-        content = {
-            FlatItemTextContent(
-                title = {
-                    Text(item.title)
-                },
-                text = {
-                    Column {
-                        if (item.cert.isNotEmpty()) {
-                            MiniRow(
-                                modifier = Modifier
-                                    .padding(top = 4.dp),
-                                icon = Icons.Outlined.Fingerprint,
-                                text = item.cert,
-                            )
-                        }
-                    }
-                },
-            )
+        title = {
+            Text(item.title)
+        },
+        text = {
+            Column {
+                if (item.cert.isNotEmpty()) {
+                    MiniRow(
+                        modifier = Modifier
+                            .padding(top = 4.dp),
+                        icon = Icons.Outlined.Fingerprint,
+                        text = item.cert,
+                    )
+                }
+            }
         },
         trailing = {
             ExpandedIfNotEmptyForRow(

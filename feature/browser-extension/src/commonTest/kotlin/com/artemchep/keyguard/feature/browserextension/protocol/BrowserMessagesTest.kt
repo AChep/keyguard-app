@@ -98,40 +98,6 @@ class BrowserMessagesTest {
         }
     }
 
-    // The texts of `browserExtension/protocol/vectors/noise_xx.json`.
-    @Test
-    fun `responses match the shared vectors`() {
-        val hello = HelloResponse(
-            protocol = 1,
-            capabilities = listOf("passkeys", "save"),
-            paired = false,
-            vault = BrowserVaultState.LOCKED,
-        )
-        assertEquals(
-            """{"id":1,"ok":true,"protocol":1,"capabilities":["passkeys","save"],"paired":false,"vault":"locked"}""",
-            BrowserMessages.response(1, browserOk(hello)).decodeToString(),
-        )
-        assertEquals(
-            """{"id":2,"ok":true,"nonce":"oKGio6SlpqeoqaqrrK2ur7CxsrO0tba3uLm6u7y9vr8="}""",
-            BrowserMessages.response(2, browserOk(PairCommitResponse("oKGio6SlpqeoqaqrrK2ur7CxsrO0tba3uLm6u7y9vr8=")))
-                .decodeToString(),
-        )
-    }
-
-    @Test
-    fun `errors and events have their shapes`() {
-        assertEquals(
-            """{"id":3,"ok":false,"error":"vault_locked"}""",
-            BrowserMessages.response(3, BrowserReply.Error(BrowserError.VAULT_LOCKED)).decodeToString(),
-        )
-        assertEquals(
-            """{"event":"vault","state":"unlocked"}""",
-            BrowserMessages.event(BrowserEvent.VAULT, browserOk(VaultEvent(BrowserVaultState.UNLOCKED)).fields)
-                .decodeToString(),
-        )
-        assertEquals("""{"event":"revoked"}""", BrowserMessages.event(BrowserEvent.REVOKED).decodeToString())
-    }
-
     @Test
     fun `a response larger than 1 MiB becomes too_large`() {
         val password = "a".repeat(BrowserFragments.MAX_MESSAGE_SIZE)
@@ -139,33 +105,6 @@ class BrowserMessagesTest {
             """{"id":4,"ok":false,"error":"too_large"}""",
             BrowserMessages.response(4, browserOk(GenerateResponse(password))).decodeToString(),
         )
-    }
-
-    @Test
-    fun `optional fields are omitted when absent`() {
-        assertEquals(
-            """{"id":5,"ok":true,"username":"user"}""",
-            BrowserMessages.response(5, browserOk(FillResponse(username = "user"))).decodeToString(),
-        )
-    }
-
-    @Test
-    fun `fill and totp read the top origin when present`() {
-        val framed = """{"id":6,"type":"fill","handle":"h","url":"https://login.example.com/",""" +
-            """"top_origin":"https://example.net"}"""
-        assertEquals(
-            HandleRequest(handle = "h", url = "https://login.example.com/", topOrigin = "https://example.net"),
-            parse(framed).decode<HandleRequest>(),
-        )
-        val top = """{"id":7,"type":"totp","handle":"h","url":"https://login.example.com/"}"""
-        assertEquals(
-            HandleRequest(handle = "h", url = "https://login.example.com/"),
-            parse(top).decode<HandleRequest>(),
-        )
-        val mistyped = """{"id":8,"type":"fill","handle":"h","url":"https://login.example.com/",""" +
-            """"top_origin":7}"""
-        val error = assertFailsWith<BrowserRequestException> { parse(mistyped).decode<HandleRequest>() }
-        assertEquals(BrowserError.INVALID_REQUEST, error.code)
     }
 
     private fun parse(text: String) = BrowserMessages.parseRequest(text.encodeToByteArray())

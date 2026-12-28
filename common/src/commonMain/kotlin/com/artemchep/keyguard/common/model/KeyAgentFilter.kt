@@ -5,9 +5,12 @@ package com.artemchep.keyguard.common.model
  * agent/provider surface is allowed to expose.
  */
 interface KeyAgentFilter {
-    val isActive: Boolean
+    val state: Map<String, Set<DFilter.Primitive>>
 
-    fun toDFilter(): DFilter
+    val isActive: Boolean
+        get() = state.values.any { it.isNotEmpty() }
+
+    fun toDFilter(): DFilter = state.withoutEmptySections().toCipherFilter()
 }
 
 /**
@@ -24,20 +27,10 @@ suspend fun <T> KeyAgentFilter.filterCiphers(
         return items
     }
 
-    val predicate = toDFilter()
-        .prepare(
-            context = context,
-            ciphers = items.map(cipherOf),
-        )
-    return items
-        .filter { predicate(cipherOf(it)) }
+    return toDFilter().filterCiphers(context, items, cipherOf)
 }
 
 suspend fun KeyAgentFilter.filterCiphers(
     context: CipherFilterContext,
     ciphers: List<DSecret>,
-): List<DSecret> = filterCiphers(
-    context = context,
-    items = ciphers,
-    cipherOf = { it },
-)
+): List<DSecret> = if (isActive) toDFilter().filterCiphers(context, ciphers) else ciphers

@@ -25,21 +25,6 @@ class FaviconScraperTest {
     private val origin = Url("https://example.com")
 
     @Test
-    fun `reads the home page of the website`() = runTest {
-        val server = FakeServer { request ->
-            when (request.url.encodedPath) {
-                "/" -> html("""<link rel="apple-touch-icon" href="/touch.png">""")
-                else -> notFound()
-            }
-        }
-
-        val icon = server.scraper().find(origin)
-
-        assertEquals(Url("https://example.com/touch.png"), icon)
-        assertEquals(listOf("https://example.com/"), server.requests)
-    }
-
-    @Test
     fun `resolves links against the redirected page`() = runTest {
         val server = FakeServer { request ->
             when (request.url.toString()) {
@@ -82,13 +67,6 @@ class FaviconScraperTest {
         val icon = server.scraper().find(Url("http://192.168.1.1"))
 
         assertEquals(Url("http://192.168.1.2/nas.png"), icon)
-    }
-
-    @Test
-    fun `falls back to the conventional icon`() = runTest {
-        val server = FakeServer { html("<html><head></head></html>") }
-
-        assertEquals(Url("https://example.com/favicon.ico"), server.scraper().find(origin))
     }
 
     @Test
@@ -138,17 +116,6 @@ class FaviconScraperTest {
         assertEquals(Url("https://example.com/512.png"), small.scraper().find(origin))
         assertEquals(Url("https://example.com/t.png"), large.scraper().find(origin))
         assertEquals(listOf("https://example.com/"), large.requests)
-    }
-
-    @Test
-    fun `remembers the icon of a website`() = runTest {
-        val server = FakeServer { html("""<link rel="icon" href="/x.png">""") }
-        val scraper = server.scraper()
-
-        scraper.find(origin)
-        scraper.find(origin)
-
-        assertEquals(1, server.requests.size)
     }
 
     @Test

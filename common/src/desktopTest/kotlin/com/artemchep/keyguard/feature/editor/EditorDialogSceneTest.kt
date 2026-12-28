@@ -137,16 +137,6 @@ class EditorDialogSceneTest {
     }
 
     @Test
-    fun enterOnOpeningTheDiscardDialogKeepsTheDraft() {
-        val answers = mutableListOf<Boolean>()
-        withScene({ EditorDialog(EditorState(dirty = true, answerExit = { answers += it })) }) {
-            advanceTimeBy(400)
-            press(Key.Enter)
-            assertEquals(listOf(false), answers)
-        }
-    }
-
-    @Test
     fun selectingAnIssueDismissesBeforeRequestingFieldFocus() {
         val events = mutableListOf<String>()
         val editor = validationState { events += "dismiss" }

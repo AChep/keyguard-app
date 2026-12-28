@@ -1,6 +1,5 @@
 package com.artemchep.keyguard.feature.home.settings
 
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -10,11 +9,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.remember
@@ -25,23 +22,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.toggleableState
-import androidx.compose.ui.state.ToggleableState
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
-import arrow.core.partially1
 import com.artemchep.keyguard.feature.home.vault.component.FlatDropdownSimpleExpressive
 import com.artemchep.keyguard.feature.home.vault.component.FlatItemSimpleExpressive
+import com.artemchep.keyguard.feature.home.vault.component.SwitchItem
 import com.artemchep.keyguard.feature.home.vault.component.rememberFlatSurfaceExpressiveColor
 import com.artemchep.keyguard.feature.home.vault.component.surfaceShape
 import com.artemchep.keyguard.ui.AnimatedNewCounterBadge
 import com.artemchep.keyguard.ui.ContextItem
-import com.artemchep.keyguard.ui.FlatItemTextContent
-import com.artemchep.keyguard.ui.SwitchExpressive
 import com.artemchep.keyguard.ui.icons.IconBox
 import com.artemchep.keyguard.ui.icons.icon
 import com.artemchep.keyguard.ui.theme.Dimens
@@ -108,7 +97,6 @@ object SettingPaneComponentsDefault : SettingPaneComponents {
         enabled: Boolean,
     ) {
         FlatItemSimpleExpressive(
-            shapeState = LocalSettingItemShape.current,
             leading = if (icon != null) {
                 // composable
                 {
@@ -179,30 +167,25 @@ object SettingPaneComponentsDefault : SettingPaneComponents {
         dropdown: List<ContextItem>,
     ) {
         FlatDropdownSimpleExpressive(
-            shapeState = LocalSettingItemShape.current,
             leading = if (icon != null) {
                 icon<RowScope>(icon, subIcon)
             } else {
                 null
             },
-            content = {
-                FlatItemTextContent(
-                    title = {
-                        Row {
-                            title()
-                        }
-                    },
-                    text = if (text != null) {
-                        // composable
-                        {
-                            Row {
-                                text()
-                            }
-                        }
-                    } else {
-                        null
-                    },
-                )
+            title = {
+                Row {
+                    title()
+                }
+            },
+            text = if (text != null) {
+                // composable
+                {
+                    Row {
+                        text()
+                    }
+                }
+            } else {
+                null
             },
             trailing = trailing,
             footer = footer,
@@ -220,33 +203,11 @@ object SettingPaneComponentsDefault : SettingPaneComponents {
         checked: Boolean,
         onCheckedChange: ((Boolean) -> Unit)?,
     ) {
-        // The row is the only focus target. The switch only
-        // draws the row's press, hover and focus states.
-        val interactionSource = remember { MutableInteractionSource() }
-        FlatItemSimpleExpressive(
-            shapeState = LocalSettingItemShape.current,
-            rowModifier = Modifier
-                .semantics {
-                    role = Role.Switch
-                    toggleableState = ToggleableState(checked)
-                },
-            interactionSource = interactionSource,
+        SwitchItem(
             leading = if (icon != null) {
                 icon<RowScope>(icon, subIcon)
             } else {
                 null
-            },
-            trailing = {
-                CompositionLocalProvider(
-                    LocalMinimumInteractiveComponentSize provides Dp.Unspecified,
-                ) {
-                    SwitchExpressive(
-                        checked = checked,
-                        enabled = onCheckedChange != null,
-                        onCheckedChange = null,
-                        interactionSource = interactionSource,
-                    )
-                }
             },
             title = {
                 Row {
@@ -264,7 +225,8 @@ object SettingPaneComponentsDefault : SettingPaneComponents {
                 null
             },
             footer = footer,
-            onClick = onCheckedChange?.partially1(!checked),
+            checked = checked,
+            onCheckedChange = onCheckedChange,
         )
     }
 

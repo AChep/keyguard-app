@@ -7,12 +7,14 @@ import com.artemchep.keyguard.common.model.DGpgKeyserverState
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.GpgKeyserverVerificationStatus
 import com.artemchep.keyguard.common.service.database.vault.VaultDatabaseManager
+import com.artemchep.keyguard.common.service.crypto.GpgCertificateMaterialReconciler
 import com.artemchep.keyguard.common.service.crypto.GpgKeyMetadataResolver
 import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpPublicKey
 import com.artemchep.keyguard.common.service.gpgagent.GpgRevocationStatus
 import com.artemchep.keyguard.common.service.gpgkeyserver.GpgKeyserverStateRecorder
 import com.artemchep.keyguard.common.service.gpgkeyserver.GpgKeyserverStateEvaluator
 import com.artemchep.keyguard.common.usecase.GetCiphers
+import com.artemchep.keyguard.common.usecase.impl.WatchtowerGpgFakeReconciler
 import com.artemchep.keyguard.common.usecase.impl.WatchtowerGpgKeyPublishing
 import com.artemchep.keyguard.crypto.NativeGpgCertificateMaterialReconciler
 import com.artemchep.keyguard.crypto.NativeGpgKeyMetadataResolver
@@ -112,13 +114,18 @@ class GpgKeyserverStateRepositoryImplTest {
         val repository = createRepository()
         val initial = model(REFRESH_FINGERPRINT).copy(revocationEvidenceArmored = REFRESH_PUBLIC_KEY)
         repository.put(initial).bind()
-        val recorder = GpgKeyserverStateRecorder(
-            repository,
-            NativeGpgCertificateMaterialReconciler,
-            NativeGpgKeyMetadataResolver,
+        val maxSize = 4 * 1024 * 1024
+        // The native reconciler rejects the oversized text as malformed, so the sizes
+        // need a reconciler that accepts anything.
+        val rejected = listOf<Pair<GpgCertificateMaterialReconciler, String>>(
+            NativeGpgCertificateMaterialReconciler to "malformed",
+            WatchtowerGpgFakeReconciler to "A".repeat(maxSize + 1),
+            // Fits alone, but not merged with the retained evidence.
+            WatchtowerGpgFakeReconciler to "A".repeat(maxSize),
         )
 
-        for (incoming in listOf("malformed", "A".repeat(4 * 1024 * 1024 + 1))) {
+        for ((reconciler, incoming) in rejected) {
+            val recorder = GpgKeyserverStateRecorder(repository, reconciler, NativeGpgKeyMetadataResolver)
             assertFailsWith<IllegalStateException> {
                 recorder.record(
                     fingerprint = REFRESH_FINGERPRINT,
@@ -289,22 +296,7 @@ class GpgKeyserverStateRepositoryImplTest {
     }
 
     @Test
-    fun `a failed evidence evaluation leaves the saved state unchanged`() = runTest {
-        val repository = createRepository()
-        val initial = model("ABCDEF01", status = GpgKeyserverVerificationStatus.REVOKED).copy(
-            revocationEvidenceArmored = "retained signed evidence",
-        )
-        repository.put(initial).bind()
-
-        assertFailsWith<IllegalStateException> {
-            repository.update(initial.fingerprint) { _, _ -> error("Cannot evaluate incoming evidence") }.bind()
-        }
-
-        assertEquals(initial, repository.getByFingerprint(initial.fingerprint).first())
-    }
-
-    @Test
-    fun `put normalizes fingerprint and looks up state`() = runTest {
+    fun `put normalizes fingerprint looks up state and replaces the row`() = runTest {
         val repository = createRepository(cipherIds = listOf("cipher-a"))
 
         repository.put(
@@ -321,32 +313,16 @@ class GpgKeyserverStateRepositoryImplTest {
         assertEquals("ABCDEF01", byFingerprint?.fingerprint)
         assertEquals(GpgKeyserverVerificationStatus.VERIFIED, byFingerprint?.verificationStatus)
         assertEquals(listOf("ABCDEF01"), byCipher.map { it.fingerprint })
-    }
 
-    @Test
-    fun `put replaces existing state by normalized fingerprint`() = runTest {
-        val repository = createRepository()
-        repository.put(
-            model(
-                fingerprint = "ab cd ef 01",
-                status = GpgKeyserverVerificationStatus.NOT_FOUND,
-                sourceKeyserver = "https://old.example",
-            ),
-        )()
+        // The same key again replaces the whole row.
+        val replacement = model(
+            fingerprint = "ABCDEF01",
+            status = GpgKeyserverVerificationStatus.FOUND_UNVERIFIED,
+            sourceKeyserver = "https://new.example",
+        )
+        repository.put(replacement)()
 
-        repository.put(
-            model(
-                fingerprint = "ABCDEF01",
-                status = GpgKeyserverVerificationStatus.FOUND_UNVERIFIED,
-                sourceKeyserver = "https://new.example",
-            ),
-        )()
-
-        val state = repository.getAll().first().single()
-
-        assertEquals("ABCDEF01", state.fingerprint)
-        assertEquals(GpgKeyserverVerificationStatus.FOUND_UNVERIFIED, state.verificationStatus)
-        assertEquals("https://new.example", state.sourceKeyserver)
+        assertEquals(listOf(replacement), repository.getAll().first())
     }
 
     @Test
@@ -364,7 +340,6 @@ class GpgKeyserverStateRepositoryImplTest {
 
         assertEquals(emptyList(), repository.getAll().first())
     }
-
 }
 
 private fun metadataResolver(clock: Clock): GpgKeyMetadataResolver =

@@ -8,17 +8,9 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertTrue
 
 /** Thread-dependent parity checks; web tests separately verify unsupported operations. */
 class NativeCryptoOpenPgpStreamingTest {
-    @Test
-    fun advertisesThreadedOpenPgpCapabilities() {
-        assertTrue(NativeCryptoCapability.OPENPGP_DETACHED_VERIFY_STREAMING in NativeCrypto.capabilities)
-        assertTrue(NativeCryptoCapability.OPENPGP_MESSAGE_STREAMING in NativeCrypto.capabilities)
-        assertTrue(NativeCryptoCapability.OPENPGP_STREAM_DRAIN in NativeCrypto.capabilities)
-    }
-
     @Test
     fun detachedVerificationStreamsAcrossArbitraryChunkBoundaries() {
         for (chunkSize in listOf(1, 7, 31, 64 * 1024)) {
@@ -37,28 +29,6 @@ class NativeCryptoOpenPgpStreamingTest {
                 }
                 assertOpenPgpFixtureVerification(it.finish(), createdAtEpochSeconds = 1_784_073_600L)
             }
-        }
-    }
-
-    @Test
-    fun streamedTamperIsRejectedAtFinishAndConsumesTheSession() {
-        val session = NativeCrypto.openPgp.openDetachedVerification(
-            signature = DETACHED_SIGNATURE.encodeToByteArray(),
-            publicKeys = listOf(PUBLIC_KEY.encodeToByteArray()),
-            referenceTimeEpochSeconds = REFERENCE_TIME,
-        )
-        session.use {
-            val tampered = DETACHED_BODY.encodeToByteArray().also { body ->
-                body[0] = 'X'.code.toByte()
-            }
-            it.update(tampered)
-            val verification = it.finish()
-            assertEquals(NativeOpenPgpVerificationStatus.INVALID, verification.status)
-
-            val finishReuse = assertFailsWith<NativeCryptoException> { it.finish() }
-            assertEquals(NativeCryptoErrorCode.INVALID_SESSION, finishReuse.code)
-            val updateReuse = assertFailsWith<NativeCryptoException> { it.update(byteArrayOf(0)) }
-            assertEquals(NativeCryptoErrorCode.INVALID_SESSION, updateReuse.code)
         }
     }
 

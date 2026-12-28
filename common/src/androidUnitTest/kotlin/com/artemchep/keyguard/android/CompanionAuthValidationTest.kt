@@ -138,6 +138,22 @@ class CompanionAuthValidationTest {
                 nodeId = "rogue-node",
             ),
         )
+        val session = initiatorSession(
+            provider = CompanionAuthProvider.KEEPASS,
+            remotePublicKeyBase64 = "phone-public-key",
+        )
+        assertFalse(
+            canAcceptIncomingChannel(
+                session = session.copy(role = CompanionAuthPendingSession.Role.Receiver),
+                nodeId = "phone-node",
+            ),
+        )
+        assertFalse(
+            canAcceptIncomingChannel(
+                session = session.copy(createdAtEpochMillis = 0L),
+                nodeId = "phone-node",
+            ),
+        )
     }
 
     @Test

@@ -72,6 +72,18 @@ class WebDavBackupObjectStore(
         ).toBackupObjectInfo(key)
     }
 
+    override suspend fun isEmptyDestination(): Boolean = translate(
+        operation = BackupObjectStoreOperation.List,
+        key = null,
+    ) {
+        // The write probe may have left its empty collection behind.
+        client.listChildren("").all { child ->
+            child.isCollection &&
+                child.path.trimEnd('/') == BACKUP_OBJECT_STORE_TEST_DIRECTORY &&
+                client.listChildren(child.path).isEmpty()
+        }
+    }
+
     override suspend fun list(
         prefix: BackupObjectKeyPrefix,
         cursor: BackupListCursor?,
@@ -191,14 +203,6 @@ class WebDavBackupObjectStore(
         )
     }
 
-    private fun WebDavResource.toBackupObjectInfo(
-        key: BackupObjectKey,
-    ): BackupObjectInfo = BackupObjectInfo(
-        key = key,
-        size = size,
-        updatedAt = lastModified,
-    )
-
     private fun BackupByteRange.toWebDavByteRange(): WebDavByteRange = WebDavByteRange(
         offset = offset,
         length = length,
@@ -224,6 +228,14 @@ class WebDavBackupObjectStore(
         )
     }.buffered()
 }
+
+private fun WebDavResource.toBackupObjectInfo(
+    key: BackupObjectKey,
+): BackupObjectInfo = BackupObjectInfo(
+    key = key,
+    size = size,
+    updatedAt = lastModified,
+)
 
 class WebDavBackupObjectStoreFactory(
     private val webDavClientFactory: WebDavClientFactory,

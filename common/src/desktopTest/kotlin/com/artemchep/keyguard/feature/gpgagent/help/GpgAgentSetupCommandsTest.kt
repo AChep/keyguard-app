@@ -38,7 +38,7 @@ class GpgAgentSetupCommandsTest {
     }
 
     private fun configuredHome(userHome: String, dataHome: String?): String {
-        val command = GPG_AGENT_SETUP_LINUX_HOME_COMMAND + "\nprintf '%s' \"\$GNUPGHOME\""
+        val command = GPG_AGENT_SETUP_LINUX_HOME_COMMAND + "\n" + $$"""printf '%s' "$GNUPGHOME""""
         val builder = ProcessBuilder("/bin/sh", "-eu", "-c", command)
             .redirectErrorStream(true)
         builder.environment()["HOME"] = userHome

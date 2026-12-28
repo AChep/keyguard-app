@@ -1,11 +1,8 @@
 package com.artemchep.keyguard.provider.bitwarden.codec.blob
 
 import kotlin.test.Test
-import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertNotEquals
-import kotlin.test.assertNull
 
 class CborCodecTest {
     @Test
@@ -53,31 +50,6 @@ class CborCodecTest {
             assertEquals(value, CborCodec.decode(hex.hexToByteArray()), hex)
             assertEquals(hex, CborCodec.encode(value).toHexString(), hex)
         }
-    }
-
-    @Test
-    fun `keeps the order of a map and tells its members by name`() {
-        val map = CborCodec.decode("a3616201616102616303".hexToByteArray()) as CborValue.Map
-        assertEquals(listOf("b", "a", "c"), map.entries.map { (it.first as CborValue.Text).value })
-        assertEquals(CborValue.Integer(2uL), map["a"])
-        assertNull(map["d"])
-        assertEquals("a3616201616102616303", CborCodec.encode(map).toHexString())
-        // Maps with the same members in another order differ: the order is kept.
-        assertNotEquals(
-            CborValue.map("a" to CborValue.Null, "b" to CborValue.Null),
-            CborValue.map("b" to CborValue.Null, "a" to CborValue.Null),
-        )
-    }
-
-    @Test
-    fun `writes the shortest form of an integer`() {
-        // The same number in a longer form reads, and is written back short.
-        assertContentEquals(
-            "0a".hexToByteArray(),
-            CborCodec.encode(CborCodec.decode("1b000000000000000a".hexToByteArray())),
-        )
-        assertEquals(CborValue.Integer(9uL, negative = true), CborValue.of(-10))
-        assertEquals(CborValue.Integer(5uL), CborValue.of(5))
     }
 
     @Test

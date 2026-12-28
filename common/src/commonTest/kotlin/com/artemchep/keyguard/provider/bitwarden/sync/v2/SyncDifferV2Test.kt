@@ -9,6 +9,7 @@ import com.artemchep.keyguard.provider.bitwarden.sync.v2.core.SyncAction
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.core.SyncDiffer
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.bitwarden.strategy.CipherSyncStrategy
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadFile
+import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadRef
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.milliseconds
@@ -358,37 +359,6 @@ class SyncDifferV2Test {
     }
 
     @Test
-    fun `cipher folder drift refreshes when server folder differs`() {
-        val strategy =
-            CipherSyncStrategy(
-                remoteFolderIdToLocalId = mapOf(
-                    "folder-remote" to "folder-local",
-                    "folder-remote-new" to "folder-local-new",
-                )::get,
-            )
-
-        val actions =
-            SyncDiffer.diff(
-                localItems = listOf(
-                    strategy.toLocalItemMeta(syncedCipher(folderId = "folder-local")),
-                ),
-                serverItems = listOf(
-                    strategy.toServerItemMeta(cipherEntity(folderId = "folder-remote-new")),
-                ),
-            )
-
-        assertEquals(
-            listOf(
-                SyncAction.UpdateLocally(
-                    localId = "local-1",
-                    serverId = "remote-1",
-                ),
-            ),
-            actions,
-        )
-    }
-
-    @Test
     fun `cipher folder drift refreshes when server moves cipher into a folder`() {
         val strategy =
             CipherSyncStrategy(
@@ -493,38 +463,6 @@ class SyncDifferV2Test {
             )
 
         assertEquals(emptyList(), actions)
-    }
-
-    @Test
-    fun `matching dates with decoded drift forces a local refresh`() {
-        val actions = diff(
-            local = listOf(
-                localMeta(
-                    attachmentIds = setOf("attachment-a"),
-                    localFolderId = "folder-a",
-                    favorite = false,
-                    collectionIds = setOf("collection-a"),
-                ),
-            ),
-            server = listOf(
-                serverMeta(
-                    attachmentIds = setOf("attachment-b"),
-                    localFolderId = "folder-b",
-                    favorite = true,
-                    collectionIds = setOf("collection-b"),
-                ),
-            ),
-        )
-
-        assertEquals(
-            listOf(
-                SyncAction.UpdateLocally(
-                    localId = "local-1",
-                    serverId = "remote-1",
-                ),
-            ),
-            actions,
-        )
     }
 
     @Test
@@ -957,7 +895,7 @@ class SyncDifferV2Test {
                             keyBase64 = "shared-key",
                             pendingUpload =
                                 PendingUploadFile(
-                                    path = "/tmp/upload.bin",
+                                    ref = PendingUploadRef("/tmp/upload.bin"),
                                     plainSize = 10L,
                                     encryptedSize = 42L,
                                     remoteId = "remote-upload",

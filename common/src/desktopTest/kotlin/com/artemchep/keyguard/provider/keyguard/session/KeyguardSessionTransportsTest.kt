@@ -46,7 +46,7 @@ class KeyguardSessionTransportsTest {
     fun `a WebRTC connection that does not open loses the race to the relay`() = realTime {
         val webRtc = NeverOpeningTransport()
         val factory = KeyguardTransportFactory { context -> listOf(webRtc, context.relayForward) }
-        KeyguardSessionTestGroup(size = 2, transportFactory = factory).use { group ->
+        KeyguardSessionTestGroup(size = 2, transportFactory = factory, headStartMs = 50L).use { group ->
             val (a, b) = group.devices
             a.startLive()
             b.startLive()
@@ -81,8 +81,9 @@ class KeyguardSessionTransportsTest {
                     if (status.peers[b.deviceId] == DKeyguardPeerStatus.Connection.Offline) offline.incrementAndGet()
                 }
             }
-            // Credentials of 2 seconds: a session lasts 1.8 seconds of them.
-            eventually { connections.get() >= 6 }
+            // Credentials of 2 seconds: a session lasts 1.8 seconds of them. Each connection is
+            // seen from both ends.
+            eventually { connections.get() >= 4 }
             a.addForwarder("After a reconnect")
             eventually { "After a reconnect" in b.forwarders() }
             watcher.cancel()
@@ -102,7 +103,7 @@ class KeyguardSessionTransportsTest {
             val group = KeyguardSessionTestGroup(
                 size = 2,
                 transportFactory = factory,
-                iceServers = { turnIceServers(ttlSeconds = 2) },
+                iceServers = { turnIceServers(ttlSeconds = 1) },
             )
             group.use {
                 val (a, b) = group.devices
@@ -110,8 +111,9 @@ class KeyguardSessionTransportsTest {
                 b.startLive()
                 awaitConnected(a, b)
                 awaitStatus(a) { status -> status.transportOf(b) == DKeyguardTransport.STUN }
-                // Credentials of 2 seconds: a session lasts 1.8 seconds of them.
-                eventually { connections.get() >= 6 }
+                // Credentials of 1 second: a session lasts 0.9 seconds of them. Each connection
+                // is seen from both ends.
+                eventually { connections.get() >= 4 }
             }
         }
 
@@ -132,7 +134,8 @@ class KeyguardSessionTransportsTest {
             b.startLive()
             awaitConnected(a, b)
             awaitStatus(a) { status -> status.transportOf(b) == DKeyguardTransport.STUN }
-            delay(4_000L)
+            // Past the 0.9 seconds that a session over TURN would last.
+            delay(1_500L)
             // One connection, seen from both ends.
             assertEquals(2, connections.get())
         }

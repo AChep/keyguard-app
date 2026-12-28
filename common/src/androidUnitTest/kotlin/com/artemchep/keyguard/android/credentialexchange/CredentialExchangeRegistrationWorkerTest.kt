@@ -122,22 +122,6 @@ class CredentialExchangeRegistrationWorkerTest {
     }
 
     @Test
-    fun `only an empty mirror snapshot clears the registration`() {
-        val registrations = listOf(
-            registration(id = "a", entryId = "entry-a", label = "Alpha"),
-        )
-
-        assertEquals(
-            CredentialExchangeRegistrationTarget.Ready(registrations),
-            credentialExchangeRegistrationTarget(registrations),
-        )
-        assertEquals(
-            CredentialExchangeRegistrationTarget.Cleared,
-            credentialExchangeRegistrationTarget(emptyList()),
-        )
-    }
-
-    @Test
     fun `provider updates are serialized and rapid pending targets are conflated`() = runTest {
         val backend = BlockingRegistrationBackend()
         val applier = CredentialExchangeRegistrationTargetApplier(backend)

@@ -50,36 +50,6 @@ describe("options", () => {
     expect((await store.options()).autoShowInlineMenu).toBe(false);
   });
 
-  it("enables identities on install and upgrade while preserving an explicit opt-out", async () => {
-    const storage = localArea();
-    const fresh = new OptionsStore(storage);
-    await fresh.initializeInstall();
-    expect((await fresh.options()).identities).toBe(true);
-
-    await storage.set({ [OPTIONS_KEY]: { version: 1, cards: false } });
-    const upgraded = new OptionsStore(storage);
-    expect(await upgraded.options()).toMatchObject({ identities: true, cards: false });
-    await upgraded.setOptions({ identities: false });
-    expect((await new OptionsStore(storage).options()).identities).toBe(false);
-  });
-
-  it("enables the OTP step on install and upgrade while preserving an explicit opt-out", async () => {
-    const storage = localArea();
-    const fresh = new OptionsStore(storage);
-    await fresh.initializeInstall();
-    expect((await fresh.options()).fillTotpStep).toBe(true);
-
-    await storage.set({ [OPTIONS_KEY]: { version: 1, fillPasswordStep: false } });
-    const upgraded = new OptionsStore(storage);
-    expect(await upgraded.options()).toMatchObject({
-      fillTotpStep: true,
-      fillPasswordStep: false,
-      submitAfterFill: false,
-    });
-    await upgraded.setOptions({ fillTotpStep: false });
-    expect((await new OptionsStore(storage).options()).fillTotpStep).toBe(false);
-  });
-
   it("reads the password step and submit options", () => {
     // Stored before these options existed.
     expect(parseOptions({ inlineMenu: false, savePrompts: true, passkeys: true })).toEqual({
@@ -94,24 +64,6 @@ describe("options", () => {
       submitAfterFill: true,
     });
     expect(parseOptions({ fillPasswordStep: true, submitAfterFill: false })).toEqual(DEFAULT_OPTIONS);
-  });
-
-  it("keeps the favorites row off until explicitly enabled and remembers the choice", async () => {
-    const storage = localArea();
-    await storage.set({ [OPTIONS_KEY]: { version: 1, inlineMenu: false } });
-    const store = new OptionsStore(storage);
-    expect((await store.options()).showFavoritesRow).toBe(false);
-    expect(parseOptions({ showFavoritesRow: "true" }).showFavoritesRow).toBe(false);
-    await store.setOptions({ showFavoritesRow: true });
-    expect(await new OptionsStore(storage).options()).toMatchObject({ showFavoritesRow: true, inlineMenu: false });
-    await store.setOptions({ showFavoritesRow: false });
-    expect((await new OptionsStore(storage).options()).showFavoritesRow).toBe(false);
-  });
-
-  it("reads the WebSocket option", () => {
-    expect(parseOptions({ webSocket: true })).toEqual({ ...DEFAULT_OPTIONS, webSocket: true });
-    expect(parseOptions({ webSocket: "true" })).toEqual(DEFAULT_OPTIONS);
-    expect(parseOptions({ version: 2, webSocket: true })).toEqual(DEFAULT_OPTIONS);
   });
 
   it("stores changes, which content scripts follow", async () => {

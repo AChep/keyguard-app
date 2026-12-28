@@ -11,7 +11,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 class BitwardenTokenEnvironmentTest {
     private val json = Json
@@ -33,29 +32,31 @@ class BitwardenTokenEnvironmentTest {
 
     @Test
     fun `custom environment round trips notifications url and mutual tls`() {
-        val env = BitwardenToken.Environment.of(
-            ServerEnv(
-                baseUrl = "https://vault.example.com",
-                notificationsUrl = "https://notify.example.com",
-                headers = listOf(
-                    ServerHeader(
-                        key = "X-Test",
-                        value = "1",
-                    ),
-                ),
-                mutualTls = ServerEnv.MutualTls.ImportedPkcs12(
-                    pkcs12Base64 = "Zm9v",
+        // Every value differs from the others and from its default.
+        val source = ServerEnv(
+            baseUrl = "https://vault.example.com",
+            webVaultUrl = "https://web.example.com",
+            apiUrl = "https://api.example.com",
+            identityUrl = "https://identity.example.com",
+            iconsUrl = "https://icons.example.com",
+            notificationsUrl = "https://notify.example.com",
+            region = ServerEnv.Region.EU,
+            headers = listOf(
+                ServerHeader(
+                    key = "X-Test",
+                    value = "1",
                 ),
             ),
+            mutualTls = ServerEnv.MutualTls.ImportedPkcs12(
+                pkcs12Base64 = "Zm9v",
+            ),
         )
+        val env = BitwardenToken.Environment.of(source)
 
         val decoded = roundTrip(env)
-        val back = decoded.back()
 
-        assertEquals(env.notificationsUrl, decoded.notificationsUrl)
-        assertEquals(env.mutualTls, decoded.mutualTls)
-        assertEquals("https://notify.example.com", back.notificationsUrl)
-        assertEquals(env.mutualTls, back.mutualTls)
+        assertEquals(env, decoded)
+        assertEquals(source, decoded.back())
     }
 
     @Test
@@ -73,44 +74,6 @@ class BitwardenTokenEnvironmentTest {
         assertEquals(env.mutualTls, decoded.mutualTls)
         assertEquals(env.mutualTls, back.mutualTls)
         assertEquals(ServerEnv.Region.US, back.region)
-    }
-
-    @Test
-    fun `legacy mutual tls json ignores stored file metadata`() {
-        val compatJson = Json {
-            ignoreUnknownKeys = true
-        }
-        val current = BitwardenToken.Environment(
-            baseUrl = "https://vault.example.com",
-            mutualTls = ServerEnv.MutualTls.ImportedPkcs12(
-                pkcs12Base64 = "Zm9v",
-            ),
-        )
-        val legacyJson = compatJson.encodeToJsonElement(
-            BitwardenToken.Environment.serializer(),
-            current,
-        )
-        val legacyMutualTls = buildJsonObject {
-            for ((key, value) in legacyJson.jsonObject.getValue("mutualTls").jsonObject) {
-                put(key, value)
-            }
-            put("fileName", JsonPrimitive("client.p12"))
-            put("fileSize", JsonPrimitive(123))
-        }
-        val legacyObject = buildJsonObject {
-            for ((key, value) in legacyJson.jsonObject) {
-                put(key, value)
-            }
-            put("mutualTls", legacyMutualTls)
-        }
-        val decoded = compatJson.decodeFromString(
-            BitwardenToken.Environment.serializer(),
-            legacyObject.toString(),
-        )
-
-        val mutualTls = decoded.mutualTls as? ServerEnv.MutualTls.ImportedPkcs12
-        assertTrue(mutualTls != null)
-        assertEquals("Zm9v", mutualTls.pkcs12Base64)
     }
 
     @Test

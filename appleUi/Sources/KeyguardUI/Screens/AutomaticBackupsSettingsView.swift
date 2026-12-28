@@ -101,8 +101,13 @@ struct AutomaticBackupsSettingsView: View {
             )
             .settingsSearchTarget(.backupLastSuccess)
             if s.isDirty {
-                Text(L10n.prefItemAutomaticBackupsPendingChangesText)
-                    .font(.subheadline).foregroundStyle(.secondary)
+                let firstPending = s.lastSuccessfulBackupAtMs == nil && !s.isRunning && s.lastErrorMessage == nil
+                Text(
+                    firstPending
+                        ? L10n.prefItemAutomaticBackupsStatusFirstPending
+                        : L10n.prefItemAutomaticBackupsPendingChangesText
+                )
+                .font(.subheadline).foregroundStyle(.secondary)
             }
             if let step = s.runningStep {
                 LabeledContent(L10n.statusRunning, value: backupStepTitle(step))

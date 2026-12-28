@@ -10,6 +10,7 @@ import com.artemchep.keyguard.common.service.keychain.KeychainIds
 import com.artemchep.keyguard.common.service.keychain.KeychainRepository
 import com.artemchep.keyguard.platform.CurrentPlatform
 import com.artemchep.keyguard.platform.Platform
+import com.artemchep.keyguard.platform.isPortable
 
 /**
  * Removes the platform credential of the desktop biometric unlock:
@@ -22,6 +23,7 @@ class BiometricKeyRepositoryDesktop(
 ) : BiometricKeyRepository {
 
     override fun delete() = ioEffect {
+        if (isPortable) return@ioEffect Unit
         when (platform) {
             is Platform.Desktop.Windows -> {
                 biometricsDeleteCredential()
@@ -35,7 +37,7 @@ class BiometricKeyRepositoryDesktop(
         Unit
     }
 
-    override fun exists(): IO<Boolean> = when (platform) {
+    override fun exists(): IO<Boolean> = if (isPortable) io(false) else when (platform) {
         // The credential belongs to this process and is gone
         // after a restart, see the native keychain backend.
         is Platform.Desktop.Linux ->

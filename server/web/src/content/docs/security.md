@@ -8,11 +8,8 @@ platforms: all
 related: [lock-and-unlock, security-settings, watchtower, report-vulnerability, architecture]
 ---
 
-Keyguard keeps an encrypted copy of your vault on each device. The security
-model is the set of layers that protect that copy, and the limits of that
-protection.
-
-**Settings > Other > Data safety** sums up these layers in the app.
+Keyguard keeps an encrypted copy of your vault on each device.
+**Settings > Other > Data safety** summarizes its protection.
 
 ## Threat model
 
@@ -20,7 +17,7 @@ protection.
 | --- | --- |
 | Someone copies Keyguard's files, or takes the device while the vault is locked | Protected. They need the app password or another unlock method you set up. |
 | Your Bitwarden server or your KeePass storage is breached | Protected by your account's own encryption. See [Account encryption](#account-encryption). |
-| The relay or TURN server of your linked devices is breached | Protected. They forward end-to-end encrypted traffic and see connection metadata. With relay storage, the relay also keeps encrypted items. See [Data the relay sees](/docs/linked-devices/#data-the-relay-sees). |
+| Someone controls a relay or TURN server | They see connection metadata and can interrupt delivery. Your data stays encrypted end to end. See [Sync and relay protocol](/docs/protocol/sync/) for vaults and [Data the relay sees](/docs/linked-devices/#data-the-relay-sees) for app settings. |
 | Someone uses the device while the vault is unlocked | Not protected. They can see what you can. |
 | Malware runs as your user while the vault is unlocked | Not protected. It may be able to read the screen, the clipboard or Keyguard's memory. |
 | An attacker controls the operating system, or the device is rooted | Not protected. They can capture the app password as you enter it. |
@@ -73,8 +70,11 @@ Keyguard decrypts them on the device, as the official apps do. A KeePass
 database stays encrypted with its own password and key file wherever you store
 it.
 
-Keyguard has no server of its own that stores your vault. The license server
-never receives vault data. See [License keys](/docs/license-keys/).
+[Private and shared vaults](/docs/peer-to-peer/vaults/) encrypt each
+collection separately. The [Peer-to-peer security model](/docs/protocol/security/)
+explains who holds the keys and which edits a device accepts.
+
+The license server never receives vault data. See [License keys](/docs/license-keys/).
 
 ## Vault key in memory
 

@@ -88,7 +88,8 @@ class KeyguardImportCorpusGenerator {
 }
 
 private const val PROVENANCE_FILE = "provenance.tsv"
-private const val PROVENANCE_HEADER = "resource\texporter\texporter_version\tserver\tgenerated"
+private val PROVENANCE_HEADER =
+    listOf("resource", "exporter", "exporter_version", "server", "generated").joinToString("\t")
 
 /**
  * Replaces the row of the resource in `provenance.tsv`, keeping the rows

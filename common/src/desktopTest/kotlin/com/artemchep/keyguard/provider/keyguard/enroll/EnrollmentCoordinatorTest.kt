@@ -171,7 +171,7 @@ class EnrollmentCoordinatorTest {
 
     @Test
     fun `an unused code expires`() = realTime {
-        withPair(inviteTtlMs = 1_500L) { pair ->
+        withPair(inviteTtlMs = 1_000L) { pair ->
             coroutineScope {
                 val showing = pair.joiner.pairApp(this)
                 showing.showCode()
@@ -346,20 +346,19 @@ class EnrollmentCoordinatorTest {
     fun `a pairing whose peer stops reading fails at its deadline`() = realTime {
         val stalled = MutableStateFlow(false)
         val timings = KeyguardEnrollmentCoordinator.DEFAULT_TIMINGS
-            .copy(bundleTimeoutMs = 1_000L, ackTimeoutMs = 1_000L)
+            .copy(bundleTimeoutMs = 200L, ackTimeoutMs = 200L)
         withPair(timings = timings, memberTransports = StallingTransports(stalled)) { pair ->
             coroutineScope {
                 val (adding, joining) = pair.untilVerify(this)
-                // The joiner confirms; its confirmation reaches the member before the stall.
-                joining.confirm()
-                delay(1.seconds)
+                // The bundle can not leave the member, while the confirmation of the joiner still arrives.
                 stalled.value = true
+                joining.confirm()
                 adding.confirm()
-                // Nothing cancels it: the deadline of the acknowledgement ends it, well before
-                // the stuck write would time out.
+                // Nothing cancels it: the deadline of the acknowledgement ends it, before the
+                // stuck write times out, which would fail with the same error.
                 assertEquals(
                     EnrollmentStep.Failed(KeyguardPairingError.NETWORK),
-                    withTimeoutOrNull(10.seconds) { adding.step.first { it is EnrollmentStep.Failed } },
+                    withTimeoutOrNull(20.seconds) { adding.step.first { it is EnrollmentStep.Failed } },
                 )
                 joining.cancel()
             }
@@ -374,7 +373,7 @@ class EnrollmentCoordinatorTest {
                 // The member's user confirms first.
                 adding.confirm()
                 adding.await { it is EnrollmentStep.Verify && it.confirmed }
-                delay(500L)
+                delay(QUIET_MS)
                 assertEquals(1, pair.member.roster().devices.size)
                 assertIs<EnrollmentStep.Verify>(adding.step.value)
 
@@ -390,11 +389,9 @@ class EnrollmentCoordinatorTest {
         withPair(memberTransports = StallingTransports(stalled)) { pair ->
             coroutineScope {
                 val (adding, joining) = pair.untilVerify(this)
-                // The joiner confirms; its confirmation reaches the member before the stall.
-                joining.confirm()
-                delay(1.seconds)
+                // The bundle can not leave the member, while the confirmation of the joiner still arrives.
                 stalled.value = true
-                // The bundle can not leave the member when the joiner's user cancels.
+                joining.confirm()
                 adding.confirm()
                 adding.await { it == EnrollmentStep.Transferring }
                 joining.cancel()
@@ -478,7 +475,7 @@ class EnrollmentCoordinatorTest {
                 joining.await { it is EnrollmentStep.Verify && it.confirmed }
                 // The scanner's user types nothing.
                 adding.enterDigits(shown.sas)
-                delay(500L)
+                delay(QUIET_MS)
                 assertEquals(false, assertIs<EnrollmentStep.Verify>(adding.step.value).confirmed)
                 adding.approve()
                 assertJoined(pair, adding, joining)
@@ -489,10 +486,11 @@ class EnrollmentCoordinatorTest {
     @Test
     fun `an effect that waited behind a stuck write does not revive a finished pairing`() = realTime {
         val open = MutableStateFlow(false)
-        val timings = KeyguardEnrollmentCoordinator.DEFAULT_TIMINGS.copy(approvalTimeoutMs = 1_500L)
+        val timings = KeyguardEnrollmentCoordinator.DEFAULT_TIMINGS.copy(approvalTimeoutMs = 500L)
         // The joiner shows the code. It writes the handshake and its HELLO; its reveal, and the
         // digits queued behind it, wait.
-        withPair(timings = timings, joinerTransports = GatedTransports(openWrites = 2, open)) { pair ->
+        val transports = GatedTransports(openWrites = 2, open)
+        withPair(timings = timings, joinerTransports = transports, lingerMs = LONG_LINGER_MS) { pair ->
             coroutineScope {
                 val (joining, adding) = untilScanned(this, shower = pair.joiner, scanner = pair.member)
 
@@ -501,7 +499,7 @@ class EnrollmentCoordinatorTest {
                 assertEquals(failed, joining.await { it is EnrollmentStep.Failed })
                 // The reveal leaves, and the digits behind it are handled.
                 open.value = true
-                delay(1_000L)
+                delay(QUIET_MS)
                 assertEquals(failed, joining.step.value)
                 adding.cancel()
             }
@@ -511,7 +509,7 @@ class EnrollmentCoordinatorTest {
 
     @Test
     fun `a finished pairing takes no late commands`() = realTime {
-        withPair { pair ->
+        withPair(lingerMs = LONG_LINGER_MS) { pair ->
             coroutineScope {
                 val (adding, joining) = pair.untilVerify(this)
                 val sas = assertIs<EnrollmentStep.Verify>(joining.step.value).sas
@@ -519,7 +517,7 @@ class EnrollmentCoordinatorTest {
                 val failed = adding.await { it is EnrollmentStep.Failed }
                 adding.enterDigits(sas)
                 adding.approve()
-                delay(500L)
+                delay(QUIET_MS)
                 assertEquals(failed, adding.step.value)
             }
             assertEquals(1, pair.member.roster().devices.size)
@@ -663,6 +661,7 @@ class EnrollmentCoordinatorTest {
         timings: EnrollmentTimings,
         memberTransports: KeyguardTransportFactory,
         joinerTransports: KeyguardTransportFactory,
+        lingerMs: Long,
     ) {
         val announced = AtomicInteger()
 
@@ -670,10 +669,11 @@ class EnrollmentCoordinatorTest {
             "Laptop",
             timings,
             transports = memberTransports,
+            lingerMs = lingerMs,
             onQueueSync = { announced.incrementAndGet() },
         )
 
-        val joiner = device("Phone", timings, transports = joinerTransports)
+        val joiner = device("Phone", timings, transports = joinerTransports, lingerMs = lingerMs)
 
         /** Links the member to another device first: a linked app admits the other one also when it shows the code. */
         suspend fun linkMember() {
@@ -708,13 +708,15 @@ class EnrollmentCoordinatorTest {
         timings: EnrollmentTimings,
         relayConnector: KeyguardRelayConnector = relay.connector,
         transports: KeyguardTransportFactory = KeyguardTransportFactory.RelayOnly,
+        lingerMs: Long = LINGER_MS,
         onQueueSync: () -> Unit = {},
     ) = AppLinkTestDevice(
         name = name,
         realTime = true,
-        roomConnector = testRoomConnector(relayConnector, transports),
+        roomConnector = testRoomConnector(relayConnector, transports, headStartMs = HEAD_START_MS),
         enrollmentTimings = timings,
         onQueueSync = onQueueSync,
+        enrollmentLingerMs = lingerMs,
     )
 
     private suspend fun withPair(
@@ -722,9 +724,10 @@ class EnrollmentCoordinatorTest {
         timings: EnrollmentTimings = KeyguardEnrollmentCoordinator.DEFAULT_TIMINGS,
         memberTransports: KeyguardTransportFactory = KeyguardTransportFactory.RelayOnly,
         joinerTransports: KeyguardTransportFactory = KeyguardTransportFactory.RelayOnly,
+        lingerMs: Long = LINGER_MS,
         block: suspend (Pairing) -> Unit,
     ) {
-        val pair = Pairing(timings.copy(inviteTtlMs = inviteTtlMs), memberTransports, joinerTransports)
+        val pair = Pairing(timings.copy(inviteTtlMs = inviteTtlMs), memberTransports, joinerTransports, lingerMs)
         pair.member.addForwarder("Mail", "simplelogin", "apiKey" to "secret")
         block(pair)
     }
@@ -742,6 +745,18 @@ class EnrollmentCoordinatorTest {
 
     private companion object {
         val TIMEOUT = 40.seconds
+
+        /** How long something that must not happen gets to happen. */
+        const val QUIET_MS = 200L
+
+        /** How long a finished pairing stays connected: enough for its last frames to leave. */
+        const val LINGER_MS = 300L
+
+        /** A linger that outlasts [QUIET_MS], for what comes late to a pairing that finished. */
+        const val LONG_LINGER_MS = 600L
+
+        /** How long relay forwarding waits for a WebRTC that never opens. */
+        const val HEAD_START_MS = 50L
 
         /** A private relay, and its access token. */
         val privateNetwork = P2pNetwork(relayUrl = "wss://relay.example.com", accessToken = "relay-token-0123456789")

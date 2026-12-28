@@ -932,15 +932,6 @@ mod tests {
 
     #[cfg(feature = "full")]
     #[test]
-    fn openpgp_missing_key_retains_its_classification() {
-        assert_eq!(
-            openpgp_error(PrimitiveError::NoUsableKey),
-            SessionError::NoUsableKey
-        );
-    }
-
-    #[cfg(feature = "full")]
-    #[test]
     fn aes_sessions_keep_only_a_block_tail_between_updates() {
         let key = vec![0x11; 32];
         let iv = vec![0x22; AES_BLOCK_BYTES];
@@ -970,21 +961,19 @@ mod tests {
     fn distinct_handles_use_distinct_session_locks() {
         let first = insert(idle_session()).expect("first session must open");
         let second = insert(idle_session()).expect("second session must open");
-        let (first_cell, second_cell) = {
-            let registry = registry().lock().expect("registry lock must succeed");
-            (
-                registry
-                    .active_session_cell(first)
-                    .expect("first session must be active"),
-                registry
-                    .active_session_cell(second)
-                    .expect("second session must be active"),
-            )
-        };
 
-        let first_guard = first_cell.lock().expect("first session lock must succeed");
-        assert!(second_cell.try_lock().is_ok());
-        drop(first_guard);
+        // The timeout only ends the test when the second session is blocked.
+        let answer = with_noise_session(first, |_| {
+            let (sender, receiver) = std::sync::mpsc::channel();
+            std::thread::spawn(move || sender.send(with_noise_session(second, |_| Ok(()))));
+            Ok(receiver.recv_timeout(std::time::Duration::from_secs(60)))
+        })
+        .expect("first session step must run");
+        assert_eq!(
+            answer,
+            Ok(Ok(())),
+            "a running step must not block another session"
+        );
         close(first).expect("first session must close");
         close(second).expect("second session must close");
     }

@@ -4,9 +4,9 @@ export const SITE = {
   name: 'Keyguard',
   tagline: "Secure password manager that's also nice to use",
   // The line under the home page title. `description` is the meta description.
-  subtitle: 'Autofill passwords, sign in with passkeys, authenticate over SSH, and sign Git commits. Works with Bitwarden and KeePass.',
+  subtitle: 'Create a Keyguard peer-to-peer account, sign in to Bitwarden or open a KeePass file. Autofill passwords, use passkeys, connect over SSH and sign Git commits.',
   description:
-    'Keyguard is a client for the Bitwarden platform and KeePass (KDBX) files. It autofills your logins, supports passkeys, works offline, and runs a Watchtower that finds leaked and reused passwords and other issues.',
+    'Keyguard syncs passwords peer to peer and works with Bitwarden and KeePass (KDBX) files. Autofill logins, use passkeys and check for leaked or reused passwords.',
 };
 
 export const REPO_URL = 'https://github.com/AChep/keyguard-app';
@@ -24,6 +24,7 @@ export const NAV = [
 export const DOC_SECTION_IDS = [
   'get-started',
   'accounts',
+  'sync',
   'vault',
   'autofill',
   'security',
@@ -37,7 +38,8 @@ export type DocSectionId = (typeof DOC_SECTION_IDS)[number];
 
 const DOC_SECTION_LABELS: Record<DocSectionId, string> = {
   'get-started': 'Get started',
-  accounts: 'Accounts and sync',
+  accounts: 'Accounts',
+  sync: 'Sync and connections',
   vault: 'Vault',
   autofill: 'Autofill and passkeys',
   security: 'Security',
@@ -79,6 +81,7 @@ export function joinPlatformNames(ids: readonly string[]): string {
 export const ALL_PLATFORMS_EXPANSION: readonly DocPlatformId[] = ['android', 'linux', 'macos', 'windows'];
 
 export const DOC_STAGE_LABELS = {
+  development: 'Development builds only',
   beta: 'Beta',
   experimental: 'Experimental',
 } as const;
@@ -86,7 +89,9 @@ export const DOC_STAGE_LABELS = {
 // Labels for docs subsections — a subdirectory of src/content/docs becomes a
 // nested group in the sidebar, e.g. docs/bitwarden/*.md → "Bitwarden".
 export const DOC_SUBSECTIONS: Record<string, string> = {
+  'peer-to-peer': 'Peer-to-peer accounts',
   bitwarden: 'Bitwarden',
+  protocol: 'Peer-to-peer protocol',
 };
 
 // Download options per platform, in the docs platform order, then the browser

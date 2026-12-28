@@ -551,6 +551,7 @@ struct ImportView: View {
         case "gpgKey": return "key.horizontal"
         case "environment": return "terminal"
         case "folder": return "folder"
+        case "skipped": return "exclamationmark.circle"
         default: return "doc"
         }
     }

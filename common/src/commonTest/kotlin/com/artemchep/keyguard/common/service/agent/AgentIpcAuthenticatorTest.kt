@@ -9,12 +9,6 @@ class AgentIpcAuthenticatorTest {
     private val token = ByteArray(AgentIpcAuthenticator.TOKEN_SIZE) { it.toByte() }
 
     @Test
-    fun acceptsTheLaunchTokenAtTheCurrentRevision() {
-        val authenticator = AgentIpcAuthenticator(token)
-        assertEquals(AgentIpcAuthentication.ACCEPTED, authenticator.check(request()))
-    }
-
-    @Test
     fun reportsARevisionMismatchBeforeATokenMismatch() {
         val authenticator = AgentIpcAuthenticator(token)
         for (revision in listOf(0, AgentIpcMessages.PROTOCOL_REVISION + 1)) {

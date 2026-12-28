@@ -152,13 +152,6 @@ internal data class UserConfig(
     val username: String,
     val password: String,
     val permissions: String? = null,
-    val directoryName: String? = null,
-    val rules: List<RuleConfig> = emptyList(),
-)
-
-internal data class RuleConfig(
-    val path: String,
-    val permissions: String,
 )
 
 private fun ServerConfig.toYaml(
@@ -187,18 +180,6 @@ private fun ServerConfig.toYaml(
             appendLine("    password: ${user.password.yamlString()}")
             user.permissions?.let { permissions ->
                 appendLine("    permissions: ${permissions.yamlString()}")
-            }
-            user.directoryName?.let { directoryName ->
-                val directory = root.resolve(directoryName)
-                Files.createDirectories(directory)
-                appendLine("    directory: ${directory.toString().yamlString()}")
-            }
-            if (user.rules.isNotEmpty()) {
-                appendLine("    rules:")
-                user.rules.forEach { rule ->
-                    appendLine("      - path: ${rule.path.yamlString()}")
-                    appendLine("        permissions: ${rule.permissions.yamlString()}")
-                }
             }
         }
     }

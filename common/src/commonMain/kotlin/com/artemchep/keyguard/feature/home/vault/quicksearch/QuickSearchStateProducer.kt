@@ -28,7 +28,7 @@ import com.artemchep.keyguard.feature.auth.bitwarden.BitwardenLoginRouteFactory
 import com.artemchep.keyguard.feature.auth.common.TextCell
 import com.artemchep.keyguard.feature.auth.common.TextFieldModel
 import com.artemchep.keyguard.feature.generator.history.mapLatestScoped
-import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountType
+import com.artemchep.keyguard.feature.home.settings.accounts.model.AddAccountOption
 import com.artemchep.keyguard.feature.home.vault.model.VaultItem2
 import com.artemchep.keyguard.feature.home.vault.screen.toVaultListItem
 import com.artemchep.keyguard.feature.home.vault.search.engine.VAULT_SEARCH_SURFACE_QUICK_SEARCH
@@ -473,7 +473,7 @@ private data class QuickSearchSelectionState(
 private fun RememberStateFlowScope.quickSearchAddAccountAction(
     hasAccounts: Boolean,
     bitwardenLoginRouteFactory: BitwardenLoginRouteFactory,
-): ((AccountType) -> Unit)? = if (hasAccounts) {
+): ((AddAccountOption) -> Unit)? = if (hasAccounts) {
     null
 } else {
     addAccountAction(bitwardenLoginRouteFactory, ::navigate)

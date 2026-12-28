@@ -1,0 +1,57 @@
+-- What a device took in of a person on a day: for an account, a person, a day
+-- and a kind, the bytes. day: the device's clock in days since the epoch, UTC.
+-- kind: 'statements', 'entries', 'answers' or 'blobRanges'. person: the
+-- person's id, or the id of a device whose person the device could not tell,
+-- which is a share of its own. The pass by the clock deletes the rows of days
+-- before yesterday.
+CREATE TABLE nativeIntake (
+  accountId TEXT NOT NULL,
+  person BLOB NOT NULL,
+  day INTEGER NOT NULL,
+  kind TEXT NOT NULL,
+  bytes INTEGER NOT NULL,
+  PRIMARY KEY (accountId, person, day, kind),
+  FOREIGN KEY (accountId) REFERENCES account(accountId) ON DELETE CASCADE
+);
+
+getBytes:
+SELECT bytes
+FROM nativeIntake
+WHERE
+    accountId = :accountId AND
+    person = :person AND
+    day = :day AND
+    kind = :kind;
+
+getByDay:
+SELECT person, kind, bytes
+FROM nativeIntake
+WHERE
+    accountId = :accountId AND
+    day = :day;
+
+-- Adds :bytes to the row, up to the largest amount a row holds.
+add {
+  INSERT OR IGNORE INTO nativeIntake(accountId, person, day, kind, bytes)
+  VALUES (:accountId, :person, :day, :kind, 0);
+
+  UPDATE nativeIntake
+  SET bytes = CASE WHEN bytes > 9223372036854775807 - :bytes THEN 9223372036854775807 ELSE bytes + :bytes END
+  WHERE
+    accountId = :accountId AND
+    person = :person AND
+    day = :day AND
+    kind = :kind;
+}
+
+deleteBefore:
+DELETE FROM nativeIntake
+WHERE
+    accountId = :accountId AND
+    day < :day;
+
+countByAccountId:
+SELECT COUNT(*)
+FROM nativeIntake
+WHERE
+    accountId = :accountId;

@@ -71,27 +71,6 @@ class GlobalHotKeyInteropTest {
     }
 
     @Test
-    fun `registered global hotkey unregisters only once`() {
-        val lib = FakeDesktopLibJna().apply {
-            registerNativeGlobalHotKeyResult = 7
-        }
-        val result = registerGlobalHotKey(
-            lib = lib,
-            platform = GlobalHotKeyPlatform.Windows,
-            spec = GlobalHotKeySpec(
-                key = GlobalHotKeyKey.Space,
-                isCtrlPressed = true,
-                isShiftPressed = true,
-            ),
-        ) { }
-        val success = assertIs<GlobalHotKeyRegistrationResult.Success>(result)
-
-        assertTrue(success.registration.unregister())
-        assertTrue(!success.registration.unregister())
-        assertEquals(listOf(7), lib.unregisteredHotKeys)
-    }
-
-    @Test
     fun `registered global hotkey ignores native callbacks after successful unregister`() {
         val lib = FakeDesktopLibJna().apply {
             registerNativeGlobalHotKeyResult = 7

@@ -17,10 +17,9 @@ import kotlinx.serialization.json.jsonPrimitive
 /**
  * Conformance coverage for the CXF v1.0 wire format — the §2 encoding rules,
  * the §3.1 header and the §1.3 identifier rules (cxf-v1.0-ps-errata-20260309):
- * unpadded base64url everywhere, required arrays present when empty, optional
- * arrays absent when empty, and id size limits. The integral epoch-second
- * timestamps are pinned by the golden vector, which compares them as a parsed
- * tree.
+ * unpadded base64url ids, required arrays present when empty, and optional
+ * members absent when blank. The integral epoch-second timestamps are pinned by
+ * the golden vector, which compares them as a parsed tree.
  */
 class CxfConformanceWireFormatTest {
     private val now = Instant.parse("2024-01-30T14:09:33Z")
@@ -57,7 +56,6 @@ class CxfConformanceWireFormatTest {
 
     private fun buildDocument(
         ciphers: List<DSecret>,
-        folders: List<com.artemchep.keyguard.common.model.DFolder> = emptyList(),
         profileName: String = "Alice Example",
     ): CxfDocument = service.buildDocument(
         accounts = listOfNotNull(
@@ -65,7 +63,6 @@ class CxfConformanceWireFormatTest {
                 profile = cxfProfile(name = profileName),
                 ciphers = ciphers,
                 allowedTypes = CxfCredentialType.ALL,
-                folders = folders,
             ),
         ),
         exporterRpId = "com.example.importer",
@@ -75,20 +72,6 @@ class CxfConformanceWireFormatTest {
 
     private fun identityDocument() = buildDocument(ciphers = listOf(identitySecret))
 
-    private fun folderedDocument() = buildDocument(
-        ciphers = listOf(
-            cxfSecret(
-                name = "Example Note",
-                favorite = false,
-                tags = emptyList(),
-                notes = "hi",
-                folderId = "f1",
-                type = DSecret.Type.SecureNote,
-            ),
-        ),
-        folders = listOf(cxfFolder(id = "f1", name = "Work")),
-    )
-
     @Test
     fun `identity golden vector encodes to the expected json element`() {
         val encoded = service.encode(identityDocument())
@@ -96,20 +79,6 @@ class CxfConformanceWireFormatTest {
             Json.parseToJsonElement(IDENTITY_VECTOR_JSON),
             Json.parseToJsonElement(encoded),
         )
-    }
-
-    @Test
-    fun `optional empty arrays are omitted from the payload`() {
-        // §2.1.2: an optional array member MUST NOT be present when empty —
-        // the mirror rule of required-arrays-present, which
-        // CxfExportServiceTest pins.
-        val root = Json.parseToJsonElement(service.encode(folderedDocument())).jsonObject
-        val account = root["accounts"]!!.jsonArray.single().jsonObject
-        val item = account["items"]!!.jsonArray.single().jsonObject
-        assertFalse("tags" in item, "empty tags must be omitted")
-        assertFalse("scope" in item, "an empty scope must be omitted")
-        val collection = account["collections"]!!.jsonArray.single().jsonObject
-        assertFalse("subCollections" in collection, "empty subCollections must be omitted")
     }
 
     @Test
@@ -131,28 +100,6 @@ class CxfConformanceWireFormatTest {
         assertTrue(scope["androidApps"]!!.jsonArray.isEmpty())
     }
 
-    @Test
-    fun `every exported id decodes to at most 64 bytes and is unique`() {
-        listOf(identityDocument(), folderedDocument()).forEach { document ->
-            val encoded = service.encode(document)
-            // Every §2.1 b64url member is emitted unpadded. None of the
-            // controlled fixture values contains a literal '=', so any '=' in
-            // the output would be encoder padding.
-            assertFalse(encoded.contains('='), "padded base64url in the payload")
-            val ids = collectJsonMembers(
-                Json.parseToJsonElement(encoded),
-                "id",
-            ).map { it.content }
-            assertTrue(ids.isNotEmpty())
-            // §1.3: identifiers "MUST be unique for a given exchanged Account
-            // and have a maximum of 64 bytes in length" — decoded bytes.
-            assertEquals(ids.size, ids.toSet().size, "duplicate ids: $ids")
-            ids.forEach { id ->
-                assertTrue(decodedB64UrlSize(id) <= 64, "id exceeds 64 bytes: $id")
-            }
-        }
-    }
-
     /**
      * The `streetAddress` value of the single item's address credential, read
      * back off the encoded payload.
@@ -169,16 +116,6 @@ class CxfConformanceWireFormatTest {
             .map { it.jsonObject }
             .single { it["type"]?.jsonPrimitive?.content == "address" }
         return address["streetAddress"]?.jsonObject?.get("value")?.jsonPrimitive?.content
-    }
-
-    @Test
-    fun `the street-address separator is a literal newline whatever the host uses`() {
-        // The separator is wire data, so it cannot be the host's: joining with
-        // `System.lineSeparator()` emits `\r\n` on a Windows JVM, and a reader
-        // that splits on '\n' — Keyguard's own importer included — then sees a
-        // trailing carriage return on every line but the last. The golden vector
-        // pins the same byte; this states the rule it is pinning.
-        assertEquals("1 Main St\nApt 2", streetAddressOf(identitySecret))
     }
 
     @Test

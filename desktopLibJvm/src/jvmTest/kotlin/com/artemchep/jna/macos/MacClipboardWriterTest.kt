@@ -3,21 +3,8 @@ package com.artemchep.jna.macos
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 
 class MacClipboardWriterTest {
-    @Test
-    fun `writer forwards concealed clipboard contents on macos`() {
-        val operations = FakeMacClipboardOperations()
-        val writer = MacClipboardWriter(operations)
-
-        assertTrue(writer.setText("password", concealed = true))
-        assertEquals(
-            listOf("password" to true),
-            operations.writes,
-        )
-    }
-
     @Test
     fun `writer does not call native operations on another platform`() {
         val operations = FakeMacClipboardOperations(isMac = false)

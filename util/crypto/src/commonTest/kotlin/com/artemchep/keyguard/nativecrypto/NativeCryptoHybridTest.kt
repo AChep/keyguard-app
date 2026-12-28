@@ -40,6 +40,4 @@ class NativeCryptoHybridTest {
         message[80] = (message[80].toInt() xor 1).toByte()
         assertFailsWith<NativeCryptoException> { NativeCryptoHybrid.respond(identity, psk, message) }
     }
-
-    private fun hex(value: String): ByteArray = value.hexToByteArray()
 }

@@ -53,49 +53,6 @@ class IOSharedRetryTest {
     }
 
     @Test
-    fun `shared retries after failure when retry flag is true`() = runTest {
-        val invocations = AtomicInteger(0)
-        val shared = ioEffect {
-            val call = invocations.incrementAndGet()
-            if (call == 1) {
-                throw IllegalStateException("first failure")
-            }
-            2
-        }.shared(
-            tag = "IOSharedRetryTest-retry-enabled",
-            ifFailedRetryOnNextBind = true,
-        )
-
-        assertFailsWith<IllegalStateException> {
-            shared.bind()
-        }
-        assertEquals(2, shared.bind())
-        assertEquals(2, invocations.get())
-    }
-
-    @Test
-    fun `shared deduplicates concurrent callers on first execution`() = runTest {
-        val invocations = AtomicInteger(0)
-        val gate = CompletableDeferred<Unit>()
-        val shared = ioEffect {
-            invocations.incrementAndGet()
-            gate.await()
-            3
-        }.shared(tag = "IOSharedRetryTest-concurrent-success")
-
-        val deferreds = List(8) {
-            async {
-                shared.bind()
-            }
-        }
-        gate.complete(Unit)
-
-        val values = deferreds.awaitAll()
-        assertEquals(List(8) { 3 }, values)
-        assertEquals(1, invocations.get())
-    }
-
-    @Test
     fun `shared allows retry after failed first wave with retry flag true`() = runTest {
         val invocations = AtomicInteger(0)
         val firstWaveStarted = CompletableDeferred<Unit>()

@@ -62,7 +62,7 @@ class SshAgentEndToEndTest {
                 AgentIpcLocation.UnixDirectory(parent = workRoot.toString(), exactName = "ipc")
             }
             sshSocket = if (isWindows()) {
-                "\\\\.\\pipe\\kg-sshe2e-$token-agent"
+                """\\.\pipe\kg-sshe2e-$token-agent"""
             } else {
                 workRoot.resolve("a.sock")
                     .toAbsolutePath()
@@ -151,7 +151,7 @@ class SshAgentEndToEndTest {
         private fun randomHex(bytes: Int): String {
             val buf = ByteArray(bytes)
             SecureRandom().nextBytes(buf)
-            return buf.joinToString("") { "%02x".format(it) }
+            return buf.toHexString()
         }
 
         private fun executableName(name: String): String =
@@ -486,7 +486,7 @@ class SshAgentEndToEndTest {
             authToken = ByteArray(32).also { SecureRandom().nextBytes(it) },
         )
         val socket = if (isWindows()) {
-            "\\\\.\\pipe\\kg-sshe2e-$token-certificate"
+            """\\.\pipe\kg-sshe2e-$token-certificate"""
         } else {
             dir.resolve("c.sock").toAbsolutePath().toString()
         }

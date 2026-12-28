@@ -44,6 +44,7 @@ internal fun companionAuthProviderOf(
 ): CompanionAuthProvider = when (accountType) {
     AccountType.BITWARDEN -> CompanionAuthProvider.BITWARDEN
     AccountType.KEEPASS -> CompanionAuthProvider.KEEPASS
+    AccountType.NATIVE -> notOfferedOnWear()
 }
 
 internal fun manualLoginRouteOf(
@@ -51,6 +52,7 @@ internal fun manualLoginRouteOf(
 ): RouteForResult<Unit> = when (accountType) {
     AccountType.BITWARDEN -> BitwardenLoginRouteFactoryWear.create()
     AccountType.KEEPASS -> KeePassLoginRoute
+    AccountType.NATIVE -> notOfferedOnWear()
 }
 
 internal fun infoTextOf(
@@ -58,6 +60,7 @@ internal fun infoTextOf(
 ): TextHolder? = when (accountType) {
     AccountType.BITWARDEN -> null
     AccountType.KEEPASS -> Res.string.addaccount_method_keepass_wear_note.wrap()
+    AccountType.NATIVE -> null
 }
 
 internal fun shouldShowManualLogin(
@@ -65,7 +68,15 @@ internal fun shouldShowManualLogin(
 ): Boolean = when (accountType) {
     AccountType.BITWARDEN -> true
     AccountType.KEEPASS -> false
+    AccountType.NATIVE -> false
 }
+
+/**
+ * A native account is not offered on Wear, see
+ * [com.artemchep.keyguard.feature.home.settings.accounts.model.addableAccountTypes].
+ */
+private fun notOfferedOnWear(): Nothing =
+    throw UnsupportedOperationException("A native account is not offered on Wear.")
 
 internal fun shouldEnablePhoneLogin(
     isPhoneAvailable: Boolean,

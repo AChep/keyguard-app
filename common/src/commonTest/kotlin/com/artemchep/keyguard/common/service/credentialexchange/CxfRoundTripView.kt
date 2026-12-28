@@ -36,7 +36,6 @@ data class CxfRoundTripView(
     val note: String? = null,
     val favorite: Boolean = false,
     val tags: List<String> = emptyList(),
-    val folderTitle: String? = null,
     val login: CxfRoundTripLoginView? = null,
     val passkeys: List<DSecret.Login.Fido2Credentials> = emptyList(),
     val card: CreateRequest.Card? = null,
@@ -80,9 +79,7 @@ data class CxfRoundTripTotpView(
  * copied onto every produced request" and "the produced types are pairwise
  * distinct" invariants of the whole suite rather than a per-case check.
  */
-internal fun List<CreateRequest>.toCxfRoundTripView(
-    folderTitle: String? = null,
-): CxfRoundTripView {
+internal fun List<CreateRequest>.toCxfRoundTripView(): CxfRoundTripView {
     val types = map { it.type ?: DSecret.Type.None }
     assertTrue(
         types.size == types.distinct().size,
@@ -101,7 +98,6 @@ internal fun List<CreateRequest>.toCxfRoundTripView(
         note = first?.note,
         favorite = first?.favorite == true,
         tags = first?.tags?.toList().orEmpty(),
-        folderTitle = folderTitle,
         login = firstOrNull { it.type == DSecret.Type.Login }?.toLoginView(),
         passkeys = flatMap { it.fido2Credentials },
         card = firstOrNull { it.type == DSecret.Type.Card }?.card,

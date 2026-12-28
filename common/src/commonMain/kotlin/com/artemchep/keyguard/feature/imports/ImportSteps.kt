@@ -1,9 +1,11 @@
 package com.artemchep.keyguard.feature.imports
 
+import com.artemchep.keyguard.common.io.closeQuietly
 import com.artemchep.keyguard.common.io.runCatchingNonFatal
 import com.artemchep.keyguard.common.service.file.FileService
 import com.artemchep.keyguard.common.service.imports.OpenedImportSource
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -139,12 +141,10 @@ internal fun RememberStateFlowScope.importSteps(
 ): ImportSteps {
     val steps = ImportSteps { held ->
         when (held) {
-            // In the background: closing may still talk to a backup location,
-            // after the screen is gone.
-            is Held.Source -> appScope.launch {
-                runCatchingNonFatal {
-                    held.source.close()
-                }
+            // The vault may already have cancelled its scope when a commit
+            // releases the source. Start cleanup even in that case.
+            is Held.Source -> appScope.launch(start = CoroutineStart.UNDISPATCHED) {
+                closeQuietly { held.source.close() }
             }
 
             is Held.FileCopy -> runCatchingNonFatal {

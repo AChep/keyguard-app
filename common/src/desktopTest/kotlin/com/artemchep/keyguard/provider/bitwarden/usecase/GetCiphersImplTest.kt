@@ -128,7 +128,7 @@ class GetCiphersImplTest {
         assertEquals(1, passwordStrengthCalls)
         assertEquals(0L, snapshot.key.dataRevCounter)
 
-        db.watchtowerThreatQueries.upsert(
+        db.watchtowerThreatQueries.insertIfMissing(
             value = null,
             threat = false,
             cipherId = stored.cipherId,
@@ -136,6 +136,7 @@ class GetCiphersImplTest {
             reportedAt = T1,
             version = "1",
             cipherDataRevCounter = snapshot.key.dataRevCounter,
+            syncToken = null,
         )
         runCurrent()
 

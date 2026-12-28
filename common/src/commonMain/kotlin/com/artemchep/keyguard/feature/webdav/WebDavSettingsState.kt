@@ -15,7 +15,7 @@ data class WebDavSettingsState(
     val onUrlChange: (String) -> Unit,
     val onBrowse: () -> Unit,
     val onSave: () -> Unit,
-    val onTestConnection: () -> Unit,
+    val onTestConnection: (() -> Unit)?,
 ) {
     enum class Error {
         UrlRequired,

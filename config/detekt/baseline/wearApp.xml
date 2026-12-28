@@ -19,7 +19,7 @@
     <ID>LongMethod:VaultViewErrorItem.kt:@Composable fun WearVaultViewErrorItem</ID>
     <ID>LongMethod:VaultViewInfoItem.kt:@Composable fun WearVaultViewInfoItem</ID>
     <ID>LongMethod:VaultViewValueItem.kt:@Composable fun WearVaultViewValueItem</ID>
-    <ID>LongMethod:WearAccountViewScreen.kt:@Composable fun WearVaultViewHeader</ID>
+    <ID>LongMethod:WearAccountViewScreen.kt:@Composable fun WearAccountViewHeader</ID>
     <ID>LongMethod:WearAccountViewScreen.kt:@OptIn( ExperimentalMaterial3Api::class, ) @Composable fun AccountViewScaffold</ID>
     <ID>LongMethod:WearAttachmentPreviewScreen.kt:@Composable private fun WearAttachmentPreviewScaffold</ID>
     <ID>LongMethod:WearBitwardenLoginTwofaScreen.kt:@Composable fun WearBitwardenLoginTwofaProviderScreen</ID>

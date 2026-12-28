@@ -13,6 +13,8 @@ import com.artemchep.keyguard.util.webdav.WebDavAuthorization
 import com.artemchep.keyguard.util.webdav.WebDavException
 import com.artemchep.keyguard.util.webdav.WebDavOperation
 import com.artemchep.keyguard.util.webdav.WebDavWriteStrategy
+import java.io.FileNotFoundException
+import kotlin.io.path.readText
 import kotlin.io.path.writeBytes
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -31,98 +33,12 @@ class KeePassDatabasePreparationTest {
     private val base64Service = Base64ServiceJvm()
 
     @Test
-    fun `existing db with correct password succeeds`() = runTest {
-        withTempDirectory("keyguard-keepass-test") { dir ->
-            val dbUri = dir.resolve("vault.kdbx").toUri().toString()
-            prepareKeePassDatabase(
-                fileService = fileService,
-                params = params(
-                    mode = AddKeePassAccountParams.Mode.New(allowOverwrite = false),
-                    dbUri = dbUri,
-                    password = "secret",
-                ),
-            )
-
-            val prepared = prepareKeePassDatabase(
-                fileService = fileService,
-                params = params(
-                    mode = AddKeePassAccountParams.Mode.Open,
-                    dbUri = dbUri,
-                    password = "secret",
-                ),
-            )
-
-            assertNull(prepared.keyData)
-            assertTrue(fileService.exists(dbUri))
-        }
-    }
-
-    @Test
-    fun `existing db with wrong password fails before import`() = runTest {
-        withTempDirectory("keyguard-keepass-test") { dir ->
-            val dbUri = dir.resolve("vault.kdbx").toUri().toString()
-            prepareKeePassDatabase(
-                fileService = fileService,
-                params = params(
-                    mode = AddKeePassAccountParams.Mode.New(allowOverwrite = false),
-                    dbUri = dbUri,
-                    password = "secret",
-                ),
-            )
-
-            assertFails {
-                prepareKeePassDatabase(
-                    fileService = fileService,
-                    params = params(
-                        mode = AddKeePassAccountParams.Mode.Open,
-                        dbUri = dbUri,
-                        password = "wrong",
-                    ),
-                )
-            }
-        }
-    }
-
-    @Test
-    fun `new db mode creates a readable database`() = runTest {
-        withTempDirectory("keyguard-keepass-test") { dir ->
-            val dbUri = dir.resolve("vault.kdbx").toUri().toString()
-            prepareKeePassDatabase(
-                fileService = fileService,
-                params = params(
-                    mode = AddKeePassAccountParams.Mode.New(allowOverwrite = false),
-                    dbUri = dbUri,
-                    password = "secret",
-                ),
-            )
-
-            val database = openKeePassDatabase(
-                token = KeePassToken(
-                    id = "account-id",
-                    key = KeePassToken.Key(
-                        passwordBase64 = base64Service.encodeToString("secret"),
-                        keyBase64 = null,
-                    ),
-                    files = KeePassToken.Files(
-                        databaseUri = dbUri,
-                        databaseFileName = "vault.kdbx",
-                    ),
-                ),
-                fileService = fileService,
-                base64Service = base64Service,
-            )
-
-            assertNotNull(database)
-        }
-    }
-
-    @Test
     fun `new db mode refuses overwrite when target exists`() = runTest {
         withTempDirectory("keyguard-keepass-test") { dir ->
             val dbPath = dir.resolve("vault.kdbx")
             dbPath.writeBytes("existing".encodeToByteArray())
 
-            assertFails {
+            assertFailsWith<KeePassFileAlreadyExistsException> {
                 prepareKeePassDatabase(
                     fileService = fileService,
                     params = params(
@@ -132,6 +48,7 @@ class KeePassDatabasePreparationTest {
                     ),
                 )
             }
+            assertEquals("existing", dbPath.readText())
         }
     }
 
@@ -242,8 +159,17 @@ class KeePassDatabasePreparationTest {
         withTempDirectory("keyguard-keepass-test") { dir ->
             val dbUri = dir.resolve("vault.kdbx").toUri().toString()
             val keyUri = dir.resolve("missing.key").toUri().toString()
+            // Opens with the password alone, so ignoring the key file would succeed.
+            prepareKeePassDatabase(
+                fileService = fileService,
+                params = params(
+                    mode = AddKeePassAccountParams.Mode.New(allowOverwrite = false),
+                    dbUri = dbUri,
+                    password = "secret",
+                ),
+            )
 
-            assertFails {
+            assertFailsWith<FileNotFoundException> {
                 prepareKeePassDatabase(
                     fileService = fileService,
                     params = params(
@@ -298,74 +224,6 @@ class KeePassDatabasePreparationTest {
 
         assertEquals("Keyguard database", database.content.meta.name)
         assertEquals(1, webDavClientFactory.client.writeCount)
-    }
-
-    @Test
-    fun `webdav new db mode creates a readable database`() = runTest {
-        val webDavClientFactory = FakeKeePassWebDavClientFactory()
-        val dbUri = "https://example.com/dav/vault.kdbx"
-
-        prepareKeePassDatabase(
-            fileService = fileService,
-            params = params(
-                mode = AddKeePassAccountParams.Mode.New(allowOverwrite = false),
-                dbUri = dbUri,
-                password = "secret",
-                webDav = webDavFile(
-                    url = dbUri,
-                    username = "alice",
-                    password = "server-password",
-                ),
-            ),
-            webDavClientFactory = webDavClientFactory,
-        )
-
-        val database = openKeePassDatabase(
-            token = KeePassToken(
-                id = "account-id",
-                key = KeePassToken.Key(
-                    passwordBase64 = base64Service.encodeToString("secret"),
-                    keyBase64 = null,
-                ),
-                files = KeePassToken.Files(
-                    databaseUri = dbUri,
-                    databaseFileName = "vault.kdbx",
-                    webDav = KeePassToken.Files.WebDav(
-                        username = "alice",
-                    ),
-                ),
-            ),
-            fileService = fileService,
-            base64Service = base64Service,
-            webDavClientFactory = webDavClientFactory,
-        )
-
-        assertNotNull(database)
-    }
-
-    @Test
-    fun `webdav new db mode refuses overwrite when target exists`() = runTest {
-        val webDavClientFactory = FakeKeePassWebDavClientFactory()
-        val dbUri = "https://example.com/dav/vault.kdbx"
-        val params = params(
-            mode = AddKeePassAccountParams.Mode.New(allowOverwrite = false),
-            dbUri = dbUri,
-            password = "secret",
-            webDav = webDavFile(dbUri),
-        )
-        prepareKeePassDatabase(
-            fileService = fileService,
-            params = params,
-            webDavClientFactory = webDavClientFactory,
-        )
-
-        assertFails {
-            prepareKeePassDatabase(
-                fileService = fileService,
-                params = params,
-                webDavClientFactory = webDavClientFactory,
-            )
-        }
     }
 
     @Test

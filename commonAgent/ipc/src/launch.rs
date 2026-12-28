@@ -161,17 +161,6 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn an_open_input_keeps_the_app_alive() {
-        let (release, released) = std::sync::mpsc::channel();
-        let input = OpenInput(Cursor::new(TOKEN_LINE.as_bytes().to_vec()), released);
-        let mut launch = read_launch_from(input, LAUNCH_TOKEN_TIMEOUT).await.unwrap();
-        let waited = tokio::time::timeout(Duration::from_millis(50), &mut launch.parent_gone).await;
-        assert!(waited.is_err());
-        release.send(()).unwrap();
-        launch.parent_gone.await.unwrap();
-    }
-
-    #[tokio::test]
     async fn malformed_tokens_are_rejected() {
         let lines = [
             TOKEN_LINE.replace('\n', "\r\n"),

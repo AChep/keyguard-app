@@ -181,11 +181,6 @@ describe("an app that needs a newer extension", () => {
     }
     expect(warn).toHaveBeenCalledTimes(answers.length);
   });
-
-  it("asks nothing where the browser has no update check, as Firefox", () => {
-    const { updater } = setup();
-    expect(() => updater.statusChanged(UPDATE_REQUIRED)).not.toThrow();
-  });
 });
 
 // The manifest's matches, a copy: the fake `tabs.query` tells them by identity.

@@ -500,15 +500,16 @@ mod tests {
     fn sweep_reports_match_the_golden_layout() {
         let report = SweepReport {
             status: SweepStatus::Incomplete,
-            entries_seen: 11,
-            candidate_names: 10,
-            removed: 4,
-            skipped_young: 1,
-            skipped_busy: 1,
-            skipped_unsafe: 1,
-            skipped_changed: 1,
-            inspection_failed: 1,
-            removal_failed: 1,
+            // Every counter differs, so two swapped fields cannot pass.
+            entries_seen: 101,
+            candidate_names: 102,
+            removed: 103,
+            skipped_young: 104,
+            skipped_busy: 105,
+            skipped_unsafe: 106,
+            skipped_changed: 107,
+            inspection_failed: 108,
+            removal_failed: 109,
             first_failure: Some(FileSystemFailure::from_io_error(
                 &std::io::Error::from_raw_os_error(raw_permission_denied()),
             )),
@@ -535,17 +536,26 @@ mod tests {
             ],
             [0, 4, 8, 12, 16, 20, 24, 32, 40, 48, 56, 64, 72, 80, 88],
         );
-        assert_eq!(wire.size, size_of::<SweepReportWire>() as u32);
-        assert_eq!(wire.version, SWEEP_REPORT_WIRE_VERSION);
-        assert_eq!(wire.status, SWEEP_STATUS_INCOMPLETE);
-        assert_eq!(wire.entries_seen, 11);
-        assert_eq!(wire.candidate_names, 10);
-        assert_eq!(wire.removed, 4);
         assert_eq!(
-            wire.first_failure_kind,
-            FailureKind::PermissionDenied as u32
+            wire,
+            SweepReportWire {
+                size: size_of::<SweepReportWire>() as u32,
+                version: SWEEP_REPORT_WIRE_VERSION,
+                status: SWEEP_STATUS_INCOMPLETE,
+                first_failure_kind: FailureKind::PermissionDenied as u32,
+                first_failure_domain: expected_native_domain() as u32,
+                first_failure_raw_code: raw_permission_denied() as u32,
+                entries_seen: 101,
+                candidate_names: 102,
+                removed: 103,
+                skipped_young: 104,
+                skipped_busy: 105,
+                skipped_unsafe: 106,
+                skipped_changed: 107,
+                inspection_failed: 108,
+                removal_failed: 109,
+            }
         );
-        assert_eq!(wire.first_failure_domain, expected_native_domain() as u32);
         assert_eq!(
             wire.as_jni_fields(),
             [
@@ -555,15 +565,15 @@ mod tests {
                 FailureKind::PermissionDenied as i64,
                 expected_native_domain() as i64,
                 raw_permission_denied() as i64,
-                11,
-                10,
-                4,
-                1,
-                1,
-                1,
-                1,
-                1,
-                1,
+                101,
+                102,
+                103,
+                104,
+                105,
+                106,
+                107,
+                108,
+                109,
             ],
         );
     }
@@ -588,23 +598,24 @@ mod tests {
             ],
             [0, 4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44],
         );
+        // Not valid options: every field differs, so two swapped fields cannot pass.
         let wire = TxnOptionsWire {
             size: size_of::<TxnOptionsWire>() as u32,
             version: TXN_OPTIONS_WIRE_VERSION,
             publication: 2,
-            file_permissions: 1,
-            parent_creation: 1,
-            directory_permissions: 0,
-            existing_parent_links: 1,
-            preferred_sync_level: 2,
-            minimum_sync_level: 1,
-            sync_policy_mode: 1,
-            flags: 0,
-            reserved: [0; 5],
+            file_permissions: 3,
+            parent_creation: 4,
+            directory_permissions: 5,
+            existing_parent_links: 6,
+            preferred_sync_level: 7,
+            minimum_sync_level: 8,
+            sync_policy_mode: 9,
+            flags: 10,
+            reserved: [11, 12, 13, 14, 15],
         };
         assert_eq!(
             wire.as_jni_fields(),
-            [64, 1, 2, 1, 1, 0, 1, 2, 1, 1, 0, 0, 0, 0, 0, 0],
+            [64, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
         );
         assert_eq!(TxnOptionsWire::from_jni_fields(wire.as_jni_fields()), wire);
     }
@@ -652,35 +663,6 @@ mod tests {
         );
         assert_eq!((packed >> 8) & 0x0000_ffff_ffff_ffff, 0);
         assert_eq!((packed >> 56) & 0x7f, 0);
-    }
-
-    #[test]
-    fn failures_are_negative_and_never_collide_with_end_of_file() {
-        let packed = pack_bridge_panic();
-        assert!(packed < 0);
-        assert_ne!(packed, -1);
-        // Bits 57..=62 remain zero for every valid failure, while `-1` has
-        // them all set; decoders reject `-1` structurally.
-        assert_eq!((packed as u64 >> 57) & 0x3f, 0);
-    }
-
-    #[test]
-    fn failure_layout_places_every_field_at_its_documented_offset() {
-        let error = TxnError::new(
-            Operation::FlushFile,
-            FileSystemFailure::from_io_error(&std::io::Error::from_raw_os_error(
-                raw_permission_denied(),
-            )),
-        );
-        let packed = pack_txn_error(error) as u64;
-
-        assert_eq!(packed >> 63, 1);
-        assert_eq!(packed as u8, Operation::FlushFile as u8);
-        assert_eq!((packed >> 8) as u8, FailureKind::PermissionDenied as u8);
-        assert_eq!((packed >> 16) as u8, expected_native_domain() as u8);
-        assert_eq!((packed >> 24) as u32, raw_permission_denied() as u32);
-        assert_eq!((packed >> 56) & 0x01, 0);
-        assert_eq!((packed >> 57) & 0x3f, 0);
     }
 
     #[test]

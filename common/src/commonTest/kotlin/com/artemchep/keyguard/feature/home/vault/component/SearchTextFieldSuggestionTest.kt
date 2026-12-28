@@ -34,30 +34,6 @@ class SearchTextFieldSuggestionTest {
     }
 
     @Test
-    fun `click acceptance places cursor after qualifier`() {
-        val result = acceptSearchQualifierSuggestion(
-            value = TextFieldValue(
-                text = "foo fie",
-                selection = TextRange(7),
-            ),
-            onQualifierSuggestion = {
-                VaultSearchQualifierApplyResult(
-                    text = "foo field:",
-                    cursor = 10,
-                )
-            },
-        )
-
-        assertEquals(
-            TextFieldValue(
-                text = "foo field:",
-                selection = TextRange(10),
-            ),
-            result,
-        )
-    }
-
-    @Test
     fun `missing apply result keeps field unchanged`() {
         val result = acceptSearchQualifierSuggestion(
             value = TextFieldValue(

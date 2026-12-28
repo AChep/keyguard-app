@@ -34,87 +34,28 @@ class VaultSearchQueryHighlighterTest {
     }
 
     @Test
-    fun `highlights qualified text clause`() {
-        assertEquals(
-            listOf(
-                QueryHighlightSpan(
-                    start = 0,
-                    end = 14,
-                    role = QueryHighlightRole.TextClause,
-                ),
-            ),
-            highlighter.highlight("username:alice", VaultRoute.Args.SearchBy.ALL).spans,
+    fun `highlights qualified text clauses`() {
+        val queries = listOf(
+            "username:alice",
+            "card-brand:visa",
+            "attachment:file",
+            "passkey:device",
+            "ssh:fingerprint",
+            "host:example.com",
         )
-    }
-
-    @Test
-    fun `highlights card brand qualified text clause`() {
-        assertEquals(
-            listOf(
-                QueryHighlightSpan(
-                    start = 0,
-                    end = 15,
-                    role = QueryHighlightRole.TextClause,
+        queries.forEach { query ->
+            assertEquals(
+                listOf(
+                    QueryHighlightSpan(
+                        start = 0,
+                        end = query.length,
+                        role = QueryHighlightRole.TextClause,
+                    ),
                 ),
-            ),
-            highlighter.highlight("card-brand:visa", VaultRoute.Args.SearchBy.ALL).spans,
-        )
-    }
-
-    @Test
-    fun `highlights attachment qualifier as text clause`() {
-        assertEquals(
-            listOf(
-                QueryHighlightSpan(
-                    start = 0,
-                    end = "attachment:file".length,
-                    role = QueryHighlightRole.TextClause,
-                ),
-            ),
-            highlighter.highlight("attachment:file", VaultRoute.Args.SearchBy.ALL).spans,
-        )
-    }
-
-    @Test
-    fun `highlights passkey qualifier as text clause`() {
-        assertEquals(
-            listOf(
-                QueryHighlightSpan(
-                    start = 0,
-                    end = "passkey:device".length,
-                    role = QueryHighlightRole.TextClause,
-                ),
-            ),
-            highlighter.highlight("passkey:device", VaultRoute.Args.SearchBy.ALL).spans,
-        )
-    }
-
-    @Test
-    fun `highlights ssh qualifier as text clause`() {
-        assertEquals(
-            listOf(
-                QueryHighlightSpan(
-                    start = 0,
-                    end = "ssh:fingerprint".length,
-                    role = QueryHighlightRole.TextClause,
-                ),
-            ),
-            highlighter.highlight("ssh:fingerprint", VaultRoute.Args.SearchBy.ALL).spans,
-        )
-    }
-
-    @Test
-    fun `highlights host alias as qualified text clause`() {
-        assertEquals(
-            listOf(
-                QueryHighlightSpan(
-                    start = 0,
-                    end = 16,
-                    role = QueryHighlightRole.TextClause,
-                ),
-            ),
-            highlighter.highlight("host:example.com", VaultRoute.Args.SearchBy.ALL).spans,
-        )
+                highlighter.highlight(query, VaultRoute.Args.SearchBy.ALL).spans,
+                query,
+            )
+        }
     }
 
     @Test
@@ -226,20 +167,6 @@ class VaultSearchQueryHighlighterTest {
     }
 
     @Test
-    fun `highlights brand qualifier as plain text`() {
-        assertEquals(
-            listOf(
-                QueryHighlightSpan(
-                    start = 0,
-                    end = 10,
-                    role = QueryHighlightRole.TextClause,
-                ),
-            ),
-            highlighter.highlight("brand:visa", VaultRoute.Args.SearchBy.ALL).spans,
-        )
-    }
-
-    @Test
     fun `highlights parser diagnostics`() {
         val missingValueSpans = highlighter
             .highlight("username:", VaultRoute.Args.SearchBy.ALL)
@@ -248,7 +175,10 @@ class VaultSearchQueryHighlighterTest {
             .highlight("\"oops", VaultRoute.Args.SearchBy.ALL)
             .spans
 
-        assertTrue(missingValueSpans.any { it.role == QueryHighlightRole.Diagnostic })
+        assertEquals(
+            listOf(QueryHighlightRole.TextClause, QueryHighlightRole.Diagnostic),
+            missingValueSpans.map { it.role },
+        )
         assertTrue(unterminatedQuoteSpans.any { it.role == QueryHighlightRole.Diagnostic })
         assertEquals(
             listOf(QueryHighlightRole.Diagnostic),

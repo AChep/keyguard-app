@@ -3,8 +3,6 @@ package com.artemchep.keyguard.feature.home.settings.backups
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.SystemUpdateAlt
 import androidx.compose.runtime.Composable
-import com.artemchep.keyguard.common.io.bind
-import com.artemchep.keyguard.common.io.ioEffect
 import com.artemchep.keyguard.common.io.launchIn
 import com.artemchep.keyguard.common.model.AccountId
 import com.artemchep.keyguard.common.model.Loadable
@@ -25,6 +23,7 @@ import com.artemchep.keyguard.feature.navigation.registerRouteResultReceiver
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
 import com.artemchep.keyguard.feature.navigation.state.onClick
 import com.artemchep.keyguard.feature.navigation.state.produceScreenState
+import com.artemchep.keyguard.platform.isPortable
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.res.Res
 import kotlinx.coroutines.flow.Flow
@@ -75,22 +74,6 @@ suspend fun RememberStateFlowScope.automaticBackupsSettingsStateProducer(
     upgradeBackupEncryption: UpgradeBackupEncryption,
     getAccounts: GetAccounts,
 ): Flow<Loadable<AutomaticBackupsSettingsState>> {
-    fun putConfig(
-        block: (BackupConfig) -> BackupConfig,
-    ) {
-        val io = ioEffect {
-            val config = backupConfigRepository
-                .getConfig()
-                .first()
-            backupConfigRepository
-                .setConfig(
-                    block(config).sanitized(),
-                )
-                .bind()
-        }
-        io.launchIn(appScope)
-    }
-
     suspend fun confirmUpgradeEncryption() {
         val route = registerRouteResultReceiver(
             route = ConfirmationRoute(
@@ -166,14 +149,8 @@ suspend fun RememberStateFlowScope.automaticBackupsSettingsStateProducer(
     val onSetupClick = {
         navigate(NavigationIntent.NavigateToRoute(AutomaticBackupsSetupRoute))
     }
-    val onRetentionChange = { maxSnapshots: Int ->
-        putConfig {
-            it.copy(
-                retention = it.retention.copy(
-                    maxSnapshots = maxSnapshots,
-                ),
-            )
-        }
+    val onRetentionChange: (Int) -> Unit = { maxSnapshots ->
+        backupConfigRepository.setRetention(maxSnapshots).launchIn(appScope)
     }
     val onRunNow: () -> Unit = {
         runBackupNow()
@@ -186,16 +163,20 @@ suspend fun RememberStateFlowScope.automaticBackupsSettingsStateProducer(
         backupConfigRepository.getConfig(),
         backupConfigRepository.getStatus(),
     ) { config, status ->
+        val settings = config.sanitized()
+        // Portable settings changes wait for the active run to finish.
+        val canEdit = !isPortable || status.currentRun == null
         AutomaticBackupsSettingsState(
-            config = config.sanitized(),
+            config = settings,
+            needsSetup = isPortable && settings.enabled && !settings.isEnrolled,
             status = status,
             onSetupClick = onSetupClick,
-            onRetentionChange = onRetentionChange,
+            onRetentionChange = onRetentionChange.takeIf { canEdit },
             onRunNow = onRunNow,
             onImport = onImport,
             canUpgradeEncryption = status.canUpgradeEncryption(config),
             onUpgradeEncryption = onUpgradeEncryption.takeIf { status.currentRun == null },
-            onDisableClick = onDisableClick,
+            onDisableClick = onDisableClick.takeIf { canEdit },
         )
     }
         .map { state ->

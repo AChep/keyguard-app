@@ -4,7 +4,6 @@ import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.create.CreateRequest
 import com.artemchep.keyguard.common.service.credentialexchange.impl.CxfImportServiceImpl
 import com.artemchep.keyguard.common.service.imports.ImportPlan
-import com.artemchep.keyguard.common.service.imports.ImportSkipReason
 import com.artemchep.keyguard.common.service.imports.ImportSkips
 import com.artemchep.keyguard.common.service.imports.importSkips
 import com.artemchep.keyguard.test.FakeSshKeyImportService
@@ -15,7 +14,9 @@ import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 /**
- * A catalogue of everything the importer discards **without counting it**.
+ * A catalogue of what the importer discards **without counting it**. The
+ * malformed members of an item and of a credential, dropped the same way, are
+ * in `CxfImportHostileDocumentTest`.
  *
  * `ImportSkips` backs the review screen's promise that nothing is dropped
  * silently, so each row here asserts both halves: the data really is gone, and
@@ -192,46 +193,6 @@ class CxfImportSilentDropTest {
         assertNothingCounted(plan)
     }
 
-    @Test
-    fun `a collection omitting its required items member keeps its title`() {
-        // §2.1.2 puts `items` on the wire even when empty, so `{"id":…,
-        // "title":…}` is a producer bug — but a common one, and decoding the
-        // member inside the node used to cost every such node its folder. For a
-        // producer that spells every empty array that way, that was the whole
-        // hierarchy of the document, counted node by node.
-        val plan = plan(
-            documentWithCollections(
-                """{"id": "Zm9sZGVyLTE", "title": "Work"}""",
-                collection(id = "Zm9sZGVyLTI", title = "Home"),
-            ),
-        )
-        assertEquals(listOf("Work", "Home"), plan.folders.map { it.title })
-        assertNothingCounted(plan)
-    }
-
-    @Test
-    fun `only the first collection linking an item wins`() {
-        val plan = plan(
-            documentWithAccounts(
-                """
-                {
-                  "id": "YWNjLTE",
-                  "username": "Alice Example",
-                  "email": "alice@example.com",
-                  "collections": [
-                    ${collection(id = "Zm9sZGVyLTE", title = "First", itemIds = listOf("aXRlbTAx"))},
-                    ${collection(id = "Zm9sZGVyLTI", title = "Second", itemIds = listOf("aXRlbTAx"))}
-                  ],
-                  "items": [${basicAuthItem()}]
-                }
-                """.trimIndent(),
-            ),
-        )
-        // Keyguard folders are single-valued, so the second link is unrepresentable.
-        assertEquals("folder-0", plan.items.single().folderKey)
-        assertNothingCounted(plan)
-    }
-
     // endregion
 
     // region Credentials that map to nothing
@@ -257,94 +218,6 @@ class CxfImportSilentDropTest {
         )
         val request = plan.items.single().request
         assertEquals(DSecret.Type.Login, request.type, "the card produced no request")
-        assertNothingCounted(plan)
-    }
-
-    @Test
-    fun `an unreadable item adornment is dropped and only it`() {
-        // `decodeItem` re-admits the optional members one at a time, so a
-        // malformed decorative member — an ISO-8601 `modifiedAt`, a scalar
-        // `tags` — costs only itself and the item keeps its credentials. The
-        // loss is uncounted by design: `ImportSkipReason` excludes
-        // field-level fidelity losses inside a surviving item. `scope` is no
-        // longer one of these members: it is decoded outside the shell, array
-        // by array, so a missing `androidApps` no longer costs the item its
-        // urls. See `a scope missing one of its arrays keeps the other`.
-        val request = singleRequest(
-            documentWithItems(
-                """
-                {
-                  "id": "aXRlbTAx",
-                  "title": "Bank",
-                  "modifiedAt": "2024-01-30T14:09:33Z",
-                  "tags": "work",
-                  "credentials": [
-                    {
-                      "type": "basic-auth",
-                      "username": {"fieldType": "string", "value": "alice"},
-                      "password": {"fieldType": "concealed-string", "value": "hunter2"}
-                    }
-                  ]
-                }
-                """.trimIndent(),
-            ),
-        )
-        assertEquals("alice", request.login.username)
-        assertEquals("hunter2", request.login.password)
-        assertTrue(request.tags.isEmpty(), "the malformed tags member is gone")
-    }
-
-    @Test
-    fun `an unreadable credential member is dropped and only it`() {
-        // The credential-level twin of the row above, and the register the
-        // member-wise credential retry points at: a bare-string `username` is an
-        // ordinary producer shorthand, and it now costs only itself instead of
-        // taking the password with it. The wider matrix is in
-        // `CxfImportHostileDocumentTest`.
-        val request = singleRequest(
-            documentWithItems(
-                """
-                {
-                  "id": "aXRlbTAx",
-                  "title": "Bank",
-                  "credentials": [
-                    {
-                      "type": "basic-auth",
-                      "username": "alice",
-                      "password": {"fieldType": "concealed-string", "value": "hunter2"}
-                    }
-                  ]
-                }
-                """.trimIndent(),
-            ),
-        )
-        assertEquals("hunter2", request.login.password)
-        assertNull(request.login.username, "the shorthand username is gone")
-    }
-
-    @Test
-    fun `a basic-auth with no members is dropped beside a real credential`() {
-        // Deliberate no-counter drop: the credential carried nothing to lose.
-        // `UnknownCredential` (it decoded fine) and `DuplicateCredential` (it is
-        // the only basic-auth) both misdescribe it. Alone in an item it is not
-        // silent — the item then yields nothing and `Item` fires; see
-        // CxfImportSkipCounterMatrixTest.
-        val plan = plan(
-            documentWithItems(
-                """
-                {
-                  "id": "aXRlbTAx",
-                  "title": "Card",
-                  "credentials": [
-                    {"type": "basic-auth"},
-                    {"type": "credit-card", "number": {"fieldType": "concealed-string", "value": "4111"}}
-                  ]
-                }
-                """.trimIndent(),
-            ),
-        )
-        val request = plan.items.single().request
-        assertEquals(DSecret.Type.Card, request.type, "the basic-auth produced no request")
         assertNothingCounted(plan)
     }
 
@@ -375,35 +248,6 @@ class CxfImportSilentDropTest {
     // region Members with nowhere to go
 
     @Test
-    fun `members the vault cannot hold are discarded`() {
-        val request = singleRequest(
-            documentWithItems(
-                """
-                {
-                  "id": "aXRlbTAx",
-                  "title": "Everything",
-                  "subtitle": "a subtitle the vault has no slot for",
-                  "credentials": [
-                    {
-                      "type": "custom-fields",
-                      "id": "YmFnLTE",
-                      "label": "The bag's own label",
-                      "fields": [{"fieldType": "string", "value": "v", "label": "Real"}]
-                    },
-                    {"type": "ssh-key", "keyType": "ssh-ed25519", "privateKey": "AAECAwQFBg"}
-                  ]
-                }
-                """.trimIndent(),
-            ),
-        )
-        // The item's subtitle, the field bag's id and label, and the ssh key's
-        // declared keyType are all read and thrown away — the key type comes
-        // back from the native seam instead.
-        assertEquals(listOf("Real"), request.fields.map { it.name })
-        assertTrue(request.fields.none { it.name == "The bag's own label" })
-    }
-
-    @Test
     fun `blank passkey names are stored as null`() {
         val request = singleRequest(
             documentWithItems(
@@ -429,29 +273,6 @@ class CxfImportSilentDropTest {
         val passkey = request.fido2Credentials.single()
         assertNull(passkey.userName)
         assertNull(passkey.userDisplayName)
-    }
-
-    @Test
-    fun `PRF seeds of an unknown algorithm are dropped and the passkey kept`() {
-        // CXF v1.0 §3.3.12.3: "Importing providers that encounter an unknown
-        // algorithm SHOULD ignore this entry."
-        val passkey = cxfPasskeyCredentialJson()
-            .removeSuffix("}")
-            .plus(
-                """
-                , "fido2Extensions": {"hmacCredentials": {
-                  "algorithm": "hmac-sha512",
-                  "credWithUV": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
-                  "credWithoutUV": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8"
-                }}}
-                """.trimIndent(),
-            )
-        val request = singleRequest(
-            documentWithItems("""{"id": "aXRlbTAx", "title": "Passkey", "credentials": [$passkey]}"""),
-        )
-        val credential = request.fido2Credentials.single()
-        assertNull(credential.prfSecret)
-        assertNull(credential.prfSecretWithoutUv)
     }
 
     @Test

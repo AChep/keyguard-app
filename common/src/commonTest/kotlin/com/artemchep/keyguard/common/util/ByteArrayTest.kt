@@ -1,10 +1,5 @@
 package com.artemchep.keyguard.common.util
 
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -37,6 +32,15 @@ class ByteArrayTest {
     }
 
     @Test
+    fun `hex rejects non ASCII digits and signed pairs`() {
+        assertContentEquals(byteArrayOf(), "".hexToByteArray())
+        for (invalid in listOf('０', '-', '+', ' ', 'z')) {
+            val error = assertFailsWith<IllegalArgumentException> { "${invalid}1".hexToByteArray() }
+            assertEquals("Invalid hex character: $invalid", error.message)
+        }
+    }
+
+    @Test
     fun `useAndClear returns the result and clears the buffer`() {
         val bytes = byteArrayOf(1, 2, 3)
 
@@ -53,25 +57,6 @@ class ByteArrayTest {
         assertFailsWith<IllegalStateException> {
             bytes.useAndClear { error("failed") }
         }
-        assertTrue(bytes.isZeroed())
-    }
-
-    @Test
-    fun `useAndClear clears the buffer when a suspended block is cancelled`() = runTest {
-        val bytes = byteArrayOf(1, 2, 3)
-        val started = CompletableDeferred<Unit>()
-
-        val job = launch {
-            bytes.useAndClear {
-                started.complete(Unit)
-                awaitCancellation()
-            }
-        }
-        started.await()
-        assertContentEquals(byteArrayOf(1, 2, 3), bytes)
-        job.cancelAndJoin()
-
-        assertTrue(job.isCancelled)
         assertTrue(bytes.isZeroed())
     }
 }

@@ -48,10 +48,6 @@ class AddAccountImpl(
             email = email,
             password = password,
         )
-        if (accountId != null) {
-            // TODO: Validate that the old account matches a new one.
-            //  This may save you from merging two unrelated ciphers together.
-        }
         base64Service.bitwardenToken(
             id = accountId ?: cryptoGenerator.uuid(),
             secrets = cryptoSecrets,

@@ -14,6 +14,7 @@ import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmen
 import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentFileStore
 import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentReader
 import com.artemchep.keyguard.common.service.attachment.offline.PinnedOfflineCopy
+import com.artemchep.keyguard.common.service.attachment.offline.deleteQuietly
 import com.artemchep.keyguard.common.service.attachment.offline.findPinnedOfflineCopy
 import com.artemchep.keyguard.common.service.download.DownloadAttachmentSourceLoader
 import com.artemchep.keyguard.common.service.download.DownloadProgress
@@ -246,9 +247,7 @@ class OfflineAttachmentReaderImpl internal constructor(
         // a fetch may have committed a new copy meanwhile.
         runCatchingNonFatal { repository.clearCopy(pin.tag, fileId).bind() }
             .onFailure { e -> logFailure("Failed to forget an offline attachment copy", e) }
-        // A file left behind is removed by the next sweep.
-        runCatchingNonFatal { fileStore.delete(pin.accountId, fileId) }
-            .onFailure { e -> logFailure("Failed to delete an offline attachment copy", e) }
+        fileStore.deleteQuietly(pin.accountId, fileId, logRepository)
         fetcher.launch(pin.tag)
     }
 

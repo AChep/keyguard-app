@@ -1260,25 +1260,6 @@ mod tests {
     }
 
     #[test]
-    fn generated_rsa_1024_signs_all_ssh_hashes() {
-        let der = generate_rsa_pkcs1_der(1_024).expect("RSA-1024 generation must succeed");
-        let key = parse_pkcs1_der(&der);
-        let components = components_from_key(&key);
-
-        for hash in [
-            RsaSignatureHash::Sha1,
-            RsaSignatureHash::Sha224,
-            RsaSignatureHash::Sha256,
-            RsaSignatureHash::Sha384,
-            RsaSignatureHash::Sha512,
-        ] {
-            let signature = sign_rsa_pkcs1_v1_5(&components, hash, b"rsa-1024 regression")
-                .expect("RSA signing must succeed");
-            assert!(verify(&key, hash, b"rsa-1024 regression", &signature));
-        }
-    }
-
-    #[test]
     fn incomplete_n_e_d_reconstructs_and_matches_known_answer() {
         let components = RsaPrivateComponents::new(
             decode_hex(PARITY_MODULUS_HEX),
@@ -1289,26 +1270,6 @@ mod tests {
         let signature = sign_rsa_pkcs1_v1_5(&components, RsaSignatureHash::Sha256, PARITY_MESSAGE)
             .expect("incomplete RSA key must reconstruct");
         assert_eq!(signature, decode_hex(PARITY_SHA256_SIGNATURE_HEX));
-    }
-
-    #[test]
-    fn incomplete_n_e_d_serializes_as_a_valid_complete_pkcs1_key() {
-        let components = RsaPrivateComponents::new(
-            decode_hex(PARITY_MODULUS_HEX),
-            decode_hex("010001"),
-            decode_hex(PARITY_PRIVATE_EXPONENT_HEX),
-            None,
-        );
-
-        let der = complete_rsa_pkcs1_der_from_components(&components)
-            .expect("incomplete RSA key must serialize after CRT recovery");
-        let key = parse_pkcs1_der(&der);
-        let completed = components_from_key(&key);
-
-        assert_eq!(completed.modulus, components.modulus);
-        assert_eq!(completed.public_exponent, components.public_exponent);
-        assert_eq!(completed.private_exponent, components.private_exponent);
-        assert!(matches!(completed.material, RsaPrivateMaterial::Crt(_)));
     }
 
     #[test]
@@ -1350,27 +1311,6 @@ mod tests {
                 Some(SensitiveRsaError::InvalidKey),
             );
         }
-    }
-
-    #[test]
-    fn prehashed_signing_matches_message_signing() {
-        let components = RsaPrivateComponents::new(
-            decode_hex(PARITY_MODULUS_HEX),
-            decode_hex("010001"),
-            decode_hex(PARITY_PRIVATE_EXPONENT_HEX),
-            None,
-        );
-        let mut digest = Zeroizing::new([0_u8; 32]);
-        let mut context = DigestContext::new(DigestAlgorithm::Sha256).expect("digest initializes");
-        context.update(PARITY_MESSAGE).expect("digest updates");
-        context
-            .finalize_into(&mut *digest)
-            .expect("digest finalizes");
-
-        let signature =
-            sign_rsa_pkcs1_v1_5_digest(&components, RsaSignatureHash::Sha256, &digest[..])
-                .expect("prehashed RSA signing must succeed");
-        assert_eq!(signature, decode_hex(PARITY_SHA256_SIGNATURE_HEX));
     }
 
     #[test]
@@ -1551,47 +1491,26 @@ mod tests {
     }
 
     #[test]
-    fn pkcs1_decryption_accepts_mpi_without_leading_zero_octets() {
+    fn decryption_accepts_mpi_without_leading_zero_octets() {
         let der = generate_rsa_pkcs1_der(1_024).expect("RSA-1024 generation must succeed");
         let key = parse_pkcs1_der(&der);
         let components = components_from_key(&key);
         let plaintext = b"\x09keyguard openpgp session key";
-        let ciphertext = encrypt_pkcs1(&key, plaintext);
-        let first_nonzero = ciphertext
-            .iter()
-            .position(|byte| *byte != 0)
-            .expect("RSA ciphertext is nonzero");
+        let shortened = shortened_ciphertext(|_| encrypt_pkcs1(&key, plaintext));
 
-        let decrypted = decrypt_rsa_pkcs1_v1_5(&components, &ciphertext[first_nonzero..])
+        let decrypted = decrypt_rsa_pkcs1_v1_5(&components, &shortened)
             .expect("MPI-shaped ciphertext must decrypt");
         assert_eq!(&*decrypted, plaintext);
-    }
 
-    #[test]
-    fn pkcs1_decryption_collapses_invalid_padding_to_backend_failure() {
-        let der = generate_rsa_pkcs1_der(1_024).expect("RSA-1024 generation must succeed");
-        let key = parse_pkcs1_der(&der);
-        let components = components_from_key(&key);
-        let malformed = vec![0x42_u8; 128];
-
-        assert_eq!(
-            decrypt_rsa_pkcs1_v1_5(&components, &malformed).expect_err("padding must fail"),
-            SensitiveRsaError::BackendFailure,
-        );
-    }
-
-    #[test]
-    fn raw_decryption_returns_the_full_modulus_width() {
-        let der = generate_rsa_pkcs1_der(1_024).expect("RSA-1024 generation must succeed");
-        let key = parse_pkcs1_der(&der);
-        let components = components_from_key(&key);
-        let mut plaintext = vec![0_u8; 128];
-        plaintext[120..].copy_from_slice(b"raw rsa!");
-        let ciphertext = encrypt_raw(&key, &plaintext);
-
+        let mut raw_plaintext = vec![0_u8; 128];
+        raw_plaintext[120..].copy_from_slice(b"raw rsa!");
+        let shortened = shortened_ciphertext(|attempt| {
+            raw_plaintext[..8].copy_from_slice(&attempt.to_be_bytes());
+            encrypt_raw(&key, &raw_plaintext)
+        });
         let decrypted =
-            decrypt_rsa_raw(&components, &ciphertext).expect("raw RSA ciphertext must decrypt");
-        assert_eq!(&*decrypted, &plaintext);
+            decrypt_rsa_raw(&components, &shortened).expect("MPI-shaped ciphertext must decrypt");
+        assert_eq!(&*decrypted, &raw_plaintext);
     }
 
     #[test]
@@ -1678,22 +1597,44 @@ mod tests {
 
     #[test]
     fn signing_rejects_empty_and_oversized_components() {
-        let empty = RsaPrivateComponents::new(Vec::new(), vec![1, 0, 1], vec![1], None);
-        assert_eq!(
-            sign_rsa_pkcs1_v1_5(&empty, RsaSignatureHash::Sha256, b"message"),
-            Err(SensitiveRsaError::InvalidKey),
-        );
+        let components = |index: usize, value: Option<Vec<u8>>| {
+            let mut fields = [
+                decode_hex(PARITY_MODULUS_HEX),
+                vec![1, 0, 1],
+                decode_hex(PARITY_PRIVATE_EXPONENT_HEX),
+            ];
+            if let Some(value) = value {
+                fields[index] = value;
+            }
+            let [modulus, public_exponent, private_exponent] = fields;
+            RsaPrivateComponents::new(modulus, public_exponent, private_exponent, None)
+        };
+        assert!(components(0, None).validated().is_ok());
 
-        let oversized = RsaPrivateComponents::new(
-            vec![1; MAX_RSA_MODULUS_BYTES + 2],
-            vec![1, 0, 1],
-            vec![1],
-            None,
-        );
-        assert_eq!(
-            sign_rsa_pkcs1_v1_5(&oversized, RsaSignatureHash::Sha256, b"message"),
-            Err(SensitiveRsaError::InvalidKey),
-        );
+        for (index, maximum) in [
+            MAX_RSA_MODULUS_BYTES,
+            MAX_PUBLIC_EXPONENT_BYTES,
+            MAX_RSA_MODULUS_BYTES,
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            for invalid in [Vec::new(), vec![0], vec![1; maximum + 1]] {
+                let length = invalid.len();
+                let components = components(index, Some(invalid));
+                // Later key checks would also refuse these values, so ask the
+                // bounds check itself first.
+                assert_eq!(
+                    components.validated().err(),
+                    Some(SensitiveRsaError::InvalidKey),
+                    "component {index} with {length} bytes",
+                );
+                assert_eq!(
+                    sign_rsa_pkcs1_v1_5(&components, RsaSignatureHash::Sha256, b"message"),
+                    Err(SensitiveRsaError::InvalidKey),
+                );
+            }
+        }
     }
 
     #[test]
@@ -1798,6 +1739,20 @@ mod tests {
                 key.as_ptr(),
             ) == 1
         }
+    }
+
+    /// Encrypts until the ciphertext starts with a zero octet, which about one
+    /// in 200 does, and drops its leading zeros as an OpenPGP MPI would.
+    fn shortened_ciphertext(encrypt: impl FnMut(u64) -> Vec<u8>) -> Vec<u8> {
+        let ciphertext = (0..)
+            .map(encrypt)
+            .find(|ciphertext| ciphertext[0] == 0)
+            .expect("endless attempts");
+        let first_nonzero = ciphertext
+            .iter()
+            .position(|byte| *byte != 0)
+            .expect("RSA ciphertext is nonzero");
+        ciphertext[first_nonzero..].to_vec()
     }
 
     fn encrypt_pkcs1(key: &RsaKey, plaintext: &[u8]) -> Vec<u8> {

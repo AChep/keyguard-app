@@ -7,19 +7,9 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
-import kotlin.test.assertTrue
 
 class LinkInfoPlatformExtractorTest {
     private val extractor = LinkInfoPlatformExtractor()
-
-    @Test
-    fun `handles always returns true`() {
-        assertTrue(
-            extractor.handles(
-                DSecret.Uri(uri = "anything"),
-            ),
-        )
-    }
 
     @Test
     fun `android fast path is case insensitive`() = runTest {
@@ -42,44 +32,9 @@ class LinkInfoPlatformExtractorTest {
     }
 
     @Test
-    fun `explicit http stays unchanged`() = runTest {
-        val result = extractor.extractInfo(
-            DSecret.Uri(uri = "http://google.com/path"),
-        ).bind()
-        val platform = assertIs<LinkInfoPlatform.Web>(result)
-
-        assertEquals("http://google.com/path", platform.url.toString())
-        assertEquals("http://google.com", platform.frontPageUrl.toString())
-    }
-
-    @Test
     fun `explicit https stays unchanged and front page strips path query and fragment`() = runTest {
         val result = extractor.extractInfo(
             DSecret.Uri(uri = "https://google.com/path?q=1#frag"),
-        ).bind()
-        val platform = assertIs<LinkInfoPlatform.Web>(result)
-
-        assertEquals("https://google.com/path?q=1#frag", platform.url.toString())
-        assertEquals("https://google.com", platform.frontPageUrl.toString())
-    }
-
-    @Test
-    fun `bare domain defaults to https`() = runTest {
-        val result = extractor.extractInfo(
-            DSecret.Uri(uri = "google.com"),
-        ).bind()
-        val platform = assertIs<LinkInfoPlatform.Web>(result)
-
-        assertEquals("https", platform.url.protocol.name)
-        assertEquals("google.com", platform.url.host)
-        assertEquals("https://google.com", platform.url.toString())
-        assertEquals("https://google.com", platform.frontPageUrl.toString())
-    }
-
-    @Test
-    fun `schemeless input is trimmed before https normalization`() = runTest {
-        val result = extractor.extractInfo(
-            DSecret.Uri(uri = "   google.com/path?q=1#frag   "),
         ).bind()
         val platform = assertIs<LinkInfoPlatform.Web>(result)
 

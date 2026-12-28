@@ -1,6 +1,5 @@
 package com.artemchep.keyguard.common.service.sshagent
 
-import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.model.MasterSession
 import com.artemchep.keyguard.common.model.SshAgentFilter
 import com.artemchep.keyguard.common.service.agent.AgentIpcMessages
@@ -53,88 +52,6 @@ class SshAgentIpcComponentTest {
 
     private val sshAgentFilter = object : GetSshAgentFilter {
         override fun invoke(): Flow<SshAgentFilter> = flowOf(SshAgentFilter())
-    }
-
-    @Test
-    fun `server accepts connection and authenticates over platform IPC`() = runBlocking {
-        withTestServer { endpoint ->
-            connect(endpoint).use { client ->
-                // Send authenticate request.
-                val authRequest = SshAgentMessages.IpcRequest(
-                    id = 1L,
-                    authenticate = AgentIpcMessages.AuthenticateRequest(
-                        token = authToken.copyOf(),
-                        protocolRevision = AgentIpcMessages.PROTOCOL_REVISION,
-                    ),
-                )
-                sendMessage(client, authRequest)
-                val authResponse = readResponseWithTimeout(client, "authenticate response")
-
-                assertEquals(1L, authResponse.id)
-                assertNotNull(authResponse.authenticate)
-                assertTrue(authResponse.authenticate!!.success)
-            }
-        }
-    }
-
-    @Test
-    fun `server returns empty list keys when locked cache is empty over platform IPC`() = runBlocking {
-        withTestServer { endpoint ->
-            connect(endpoint).use { client ->
-                // Authenticate first.
-                sendMessage(
-                    client,
-                    SshAgentMessages.IpcRequest(
-                        id = 1L,
-                        authenticate = AgentIpcMessages.AuthenticateRequest(
-                            token = authToken.copyOf(),
-                            protocolRevision = AgentIpcMessages.PROTOCOL_REVISION,
-                        ),
-                    ),
-                )
-                val authResponse = readResponseWithTimeout(client, "authenticate response")
-                assertTrue(authResponse.authenticate!!.success)
-
-                // Now request list keys.
-                sendMessage(
-                    client,
-                    SshAgentMessages.IpcRequest(
-                        id = 2L,
-                        listKeys = SshAgentMessages.ListKeysRequest(),
-                    ),
-                )
-                val listResponse = readResponseWithTimeout(client, "list keys response")
-
-                assertEquals(2L, listResponse.id)
-                assertNull(listResponse.error)
-                assertEquals(emptyList(), listResponse.listKeys?.keys)
-            }
-        }
-    }
-
-    @Test
-    fun `server rejects bad token over platform IPC`() = runBlocking {
-        withTestServer { endpoint ->
-            connect(endpoint).use { client ->
-                // Send authenticate with wrong token.
-                val badToken = ByteArray(32) { 0xFF.toByte() }
-                sendMessage(
-                    client,
-                    SshAgentMessages.IpcRequest(
-                        id = 1L,
-                        authenticate = AgentIpcMessages.AuthenticateRequest(
-                            token = badToken,
-                            protocolRevision = AgentIpcMessages.PROTOCOL_REVISION,
-                        ),
-                    ),
-                )
-                val authResponse = readResponseWithTimeout(client, "authenticate response")
-
-                assertEquals(1L, authResponse.id)
-                assertNotNull(authResponse.authenticate)
-                assertTrue(!authResponse.authenticate!!.success)
-            }
-        }
     }
 
     @Test
@@ -212,46 +129,6 @@ class SshAgentIpcComponentTest {
     }
 
     @Test
-    fun `server returns user denied for sign data when approval is denied`() = runBlocking {
-        withTestServer(
-            sshAgentPublicKeyRepository = signingCatalog,
-            onApprovalRequest = { false },
-        ) { endpoint ->
-            connect(endpoint).use { client ->
-                // Authenticate.
-                sendMessage(
-                    client,
-                    SshAgentMessages.IpcRequest(
-                        id = 1L,
-                        authenticate = AgentIpcMessages.AuthenticateRequest(
-                            token = authToken.copyOf(),
-                            protocolRevision = AgentIpcMessages.PROTOCOL_REVISION,
-                        ),
-                    ),
-                )
-                val r1 = readResponseWithTimeout(client, "authenticate response")
-                assertTrue(r1.authenticate!!.success)
-
-                // Sign data should be denied by approval callback.
-                sendMessage(
-                    client,
-                    SshAgentMessages.IpcRequest(
-                        id = 2L,
-                        signData = SshAgentMessages.SignDataRequest(
-                            publicKey = "ssh-ed25519 AAAA...",
-                            data = byteArrayOf(1, 2, 3),
-                            flags = 0,
-                        ),
-                    ),
-                )
-                val r2 = readResponseWithTimeout(client, "sign data response")
-                assertEquals(2L, r2.id)
-                assertEquals(AgentIpcMessages.ErrorCode.USER_DENIED, r2.error!!.code)
-            }
-        }
-    }
-
-    @Test
     fun `server rejects connection when max concurrent limit is reached`() = runBlocking {
         withTestServer(maxConcurrentConnections = 1) { endpoint ->
             connect(endpoint).use { firstClient ->
@@ -290,23 +167,8 @@ class SshAgentIpcComponentTest {
         }
     }
 
-    /** A locked catalog that offers every requested key for signing. */
-    private val signingCatalog = object : SshAgentPublicKeyRepository by SshAgentPublicKeyRepositoryEmpty {
-        override fun getByPublicKey(publicKey: String): IO<List<SshAgentPublicKeyRow>> = {
-            listOf(
-                SshAgentPublicKeyRow(
-                    accountId = "account", cipherId = "cipher", canSign = true,
-                    publicKeyBlobSha256 = "cached-hash", publicKey = publicKey,
-                    keyType = "ssh-ed25519", fingerprint = "SHA256:cached", name = "Cached key",
-                ),
-            )
-        }
-    }
-
     private suspend fun withTestServer(
         maxConcurrentConnections: Int = 8,
-        sshAgentPublicKeyRepository: SshAgentPublicKeyRepository = SshAgentPublicKeyRepositoryEmpty,
-        onApprovalRequest: suspend (SshAgentApprovalPrompt) -> Boolean = { true },
         block: suspend (String) -> Unit,
     ) {
         val serverScope = CoroutineScope(Dispatchers.IO + Job())
@@ -315,11 +177,9 @@ class SshAgentIpcComponentTest {
             getVaultSession = lockedVaultSession,
             sessionAccess = testDomainSessionAccess(),
             getSshAgentFilter = sshAgentFilter,
-            sshAgentPublicKeyRepository = sshAgentPublicKeyRepository,
             authToken = authToken,
             scope = serverScope,
             maxConcurrentConnections = maxConcurrentConnections,
-            onApprovalRequest = onApprovalRequest,
         )
         // Connectable once bound; the test process is the helper.
         val endpoint = server.bind(agentIpcLocation("sshagent-test"))

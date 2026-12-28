@@ -40,8 +40,8 @@ class PairingCodeTest {
         val bytes = minimal.toByteArray()
         assertEquals(75, bytes.size)
         assertEquals(PairingCode.MIN_SIZE, bytes.size)
-        assertEquals(PairingCode.MAGIC, bytes[0].toInt())
-        assertEquals(PairingCode.VERSION, bytes[1].toInt())
+        assertEquals(0x4B, bytes[0].toInt())
+        assertEquals(1, bytes[1].toInt())
         // The member bit, and the scope APP, number 0, in the bits above it.
         assertEquals(0b0000_0001, bytes[2].toInt())
         assertContentEquals(psk, bytes.copyOfRange(3, 35))
@@ -271,7 +271,7 @@ class PairingCodeTest {
             assertEquals(plain, P2pEncoding.base32OrNull(encoded.lowercase())?.decodeToString())
         }
         // Stray bits, a length no bytes encode to, padding and other characters.
-        listOf("MZ", "M", "MZX", "MY======", "MZ1", "MZ8").forEach {
+        listOf("MZ", "M", "MZX", "AAAAAA", "MY======", "M=Y", "M-Y", "M Y", "ß", "MZ1", "MZ8").forEach {
             assertNull(P2pEncoding.base32OrNull(it), it)
         }
     }

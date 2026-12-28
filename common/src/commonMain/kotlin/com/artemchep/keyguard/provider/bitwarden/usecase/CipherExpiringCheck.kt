@@ -19,9 +19,9 @@ class CipherExpiringCheckImpl : CipherExpiringCheck {
     private val timeZone get() = TimeZone.currentSystemDefault()
 
     override fun invoke(secret: DSecret, now: Instant): Instant? {
+        val expirationField = secret.expirationField ?: return null
         val soon = now
             .plus(3, DateTimeUnit.MONTH, timeZone)
-        val expirationField = secret.expirationField ?: return null
         return if (secret.type == DSecret.Type.Card) {
             expiringCard(secret.card?.expMonth, expirationField, soon)
         } else {

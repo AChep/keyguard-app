@@ -5,6 +5,7 @@ import com.artemchep.keyguard.apple.generator.EmailRelayActionRequestSnapshot
 import com.artemchep.keyguard.apple.generator.WordlistActionRequestSnapshot
 import com.artemchep.keyguard.apple.vault.VaultDetailTotpSnapshot
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
+import com.artemchep.keyguard.feature.send.failedSendsRoute
 
 /**
  * The navigation stacks, deep links, stack entry actions and the native handlers producers navigate
@@ -142,7 +143,12 @@ class KeyguardNavigationCore internal constructor(
     fun pushSendDetail(sendId: String, accountId: String) =
         navigationStackController.pushSendDetail(sendId, accountId)
 
-    /** Not restored on relaunch: account details have no route descriptor. */
+    fun pushFailedSends(accountId: String, title: String) {
+        val route = failedSendsRoute(accountId, title)
+        navigationStackController.pushScreen(ScreenKind.SendList(route.args, title), route.descriptor)
+    }
+
+    /** Account details have no route descriptor and are not restored on relaunch. */
     fun pushAccountDetail(accountId: String) =
         navigationStackController.pushAccountDetail(accountId)
 

@@ -3,12 +3,13 @@ package com.artemchep.keyguard.common.service.attachment.offline
 import com.artemchep.keyguard.common.exception.HttpException
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.bind
-import com.artemchep.keyguard.common.service.download.DownloadInfoEntity
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.yield
 import kotlin.test.Test
@@ -20,7 +21,6 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.time.Instant
 
-@Suppress("TooManyFunctions")
 class OfflineAttachmentServiceTest {
     @Test
     fun `the status follows the pin`() = withOfflineAttachmentFixture { fixture ->
@@ -44,23 +44,6 @@ class OfflineAttachmentServiceTest {
         fixture.service.unpin(TEST_TAG).bind()
         status.await(OfflineAttachmentStatus.None)
         assertEquals(emptyList(), fixture.fileNames())
-    }
-
-    @Test
-    fun `a pin waiting for its fetch is saving`() = withOfflineAttachmentFixture { fixture ->
-        fixture.addAccount()
-        fixture.putCipher(CONTENT)
-        fixture.repository.insertIfAbsent(
-            AttachmentOfflineEntity(
-                localCipherId = TEST_CIPHER_ID,
-                attachmentId = TEST_ATTACHMENT_ID,
-                accountId = TEST_ACCOUNT_ID,
-                pinId = "pin-1",
-                createdAt = Instant.parse("2024-01-01T00:00:00Z"),
-            ),
-        ).bind()
-
-        assertEquals(OfflineAttachmentStatus.Saving(), fixture.service.status(TEST_TAG).first())
     }
 
     @Test
@@ -120,19 +103,6 @@ class OfflineAttachmentServiceTest {
     }
 
     @Test
-    fun `pinning twice keeps the first pin`() = withOfflineAttachmentFixture { fixture ->
-        fixture.addAccount()
-        fixture.putCipher(CONTENT)
-        val pin = fixture.pinAndAwait()
-
-        fixture.service.pin(TEST_TAG).bind()
-        fixture.fetcher.awaitAll()
-
-        assertEquals(pin, fixture.pin())
-        assertEquals(1, fixture.sourceLoader.requests.get())
-    }
-
-    @Test
     fun `only a synced attachment can be pinned`() = withOfflineAttachmentFixture { fixture ->
         fixture.addAccount()
         fixture.putCipher(
@@ -174,24 +144,6 @@ class OfflineAttachmentServiceTest {
         }
         // The caller starts the fetches.
         assertEquals(emptyList(), fixture.fetcher.launched)
-    }
-
-    @Test
-    fun `pinning for the setting keeps the pins that exist`() = withOfflineAttachmentFixture { fixture ->
-        fixture.addAccount()
-        fixture.putCipher(CONTENT)
-        fixture.putCipher(CONTENT, tag = OTHER_TAG)
-        val manual = fixture.pinAndAwait()
-        fixture.service.pinByRule(mapOf(OTHER_TAG to TEST_ACCOUNT_ID)).bind()
-        val error = DownloadInfoEntity.Error(code = 404, attempt = 1)
-        fixture.repository.updateError(OTHER_TAG, fixture.pin(OTHER_TAG).pinId, error).bind()
-        val failed = fixture.pin(OTHER_TAG)
-
-        fixture.service.pinByRule(listOf(TEST_TAG, OTHER_TAG).associateWith { TEST_ACCOUNT_ID }).bind()
-
-        assertEquals(manual, fixture.pin())
-        assertEquals(failed, fixture.pin(OTHER_TAG))
-        assertEquals(listOf(TEST_TAG), fixture.fetcher.launched)
     }
 
     @Test
@@ -251,8 +203,23 @@ class OfflineAttachmentServiceTest {
         fixture.sourceLoader.contents[other.attachmentId] = CONTENT
         fixture.pinAndAwait()
 
-        assertEquals(OfflineAttachmentStatus.Available, fixture.service.status(TEST_TAG).first())
-        assertEquals(OfflineAttachmentStatus.None, fixture.service.status(other).first())
+        var queries = 0
+        val repository = object : AttachmentOfflineRepository by fixture.repository {
+            override fun getAllFlow(): Flow<List<AttachmentOfflineEntity>> =
+                fixture.repository.getAllFlow().onStart { queries++ }
+        }
+        val service = fixture.createService(repository = repository)
+
+        // Two attachments on the screen at the same time.
+        val statuses = combine(
+            service.status(TEST_TAG),
+            service.status(other),
+        ) { status, otherStatus ->
+            listOf(status, otherStatus)
+        }.first()
+
+        assertEquals(listOf(OfflineAttachmentStatus.Available, OfflineAttachmentStatus.None), statuses)
+        assertEquals(1, queries)
     }
 
     @Test

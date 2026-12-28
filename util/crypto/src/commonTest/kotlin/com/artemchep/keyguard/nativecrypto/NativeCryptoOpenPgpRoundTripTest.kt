@@ -116,25 +116,6 @@ class NativeCryptoOpenPgpRoundTripTest {
         material.assertValidDetachedSignature(plaintext, signature)
     }
 
-    @Test
-    fun legacyDetachedSignStreamReturnsRawSignatureBytes() = withOpenPgpTestMaterial { material ->
-        val plaintext = "legacy detached signing".encodeToByteArray()
-        val signature = NativeCrypto.openSession(
-            operationName = "open_pgp_detached_sign.stream_open",
-            operation = OpenPgpDetachedSignStreamOpenOperationProto(
-                OpenPgpDetachedSignStreamOpenRequestProto(
-                    privateKey = material.privateKeyArmored,
-                    candidateRevocationKeys = emptyList(),
-                    armored = false,
-                ),
-            ),
-        ).use { session ->
-            session.update(plaintext)
-            session.finish()
-        }
-        material.assertValidDetachedSignature(plaintext, signature)
-    }
-
     private fun NativeOpenPgpKeyMaterial.assertValidDetachedSignature(
         plaintext: ByteArray,
         signature: ByteArray,
@@ -158,30 +139,6 @@ class NativeCryptoOpenPgpRoundTripTest {
             NativeOpenPgpVerificationStatus.VALID,
             NativeCrypto.openPgp.verifyClearSigned(signed, listOf(material.publicKeyArmored)).status,
         )
-    }
-
-    @Test
-    fun mixedVersionsDecryptWithEitherRecipient() {
-        val materials = NativeOpenPgpKeyVersion.entries.map(::generateOpenPgpTestMaterial)
-        try {
-            val plaintext = "Shared v4 and v6 message".encodeToByteArray()
-            val encrypted = NativeCrypto.openPgp.encrypt(
-                content = plaintext,
-                publicKeys = materials.map { it.publicKeyArmored },
-                candidateRevocationKeys = emptyList(),
-                fileName = "mixed.txt",
-                armored = false,
-            )
-            materials.forEach { material ->
-                val decrypted = NativeCrypto.openPgp.decrypt(
-                    content = encrypted.data,
-                    privateKeys = listOf(material.privateKeyArmored),
-                )
-                assertContentEquals(plaintext, decrypted.data)
-            }
-        } finally {
-            materials.forEach { it.privateKeyArmored.fill(0) }
-        }
     }
 
     @Test

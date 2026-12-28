@@ -1,5 +1,11 @@
 package com.artemchep.keyguard.provider.bitwarden.upload
 
+/** The account and upload domain that own a staging directory. */
+data class PendingUploadScope(
+    val accountId: String,
+    val namespace: String,
+)
+
 /**
  * Stable location descriptor for a file that is staged locally before it is
  * uploaded or written to the remote provider.
@@ -47,6 +53,9 @@ sealed interface PendingUploadTarget {
      * appends its own file extension to this value.
      */
     val fileId: String
+
+    val scope: PendingUploadScope
+        get() = PendingUploadScope(accountId, namespace)
 
     /**
      * Pending upload for a file attached to an existing or newly saved cipher.

@@ -796,17 +796,66 @@ fn null_terminated_wide(value: &std::ffi::OsStr) -> io::Result<Vec<u16>> {
 
 #[cfg(test)]
 mod tests {
+    use windows_sys::Win32::Security::{CONTAINER_INHERIT_ACE, OBJECT_INHERIT_ACE};
+
     use super::*;
+
+    fn is_current_user(sid: PSID) -> bool {
+        let buffer = current_process_token_information(TokenUser, size_of::<TOKEN_USER>())
+            .expect("token user must be readable");
+        // SAFETY: GetTokenInformation populated at least TOKEN_USER bytes. An
+        // unaligned read avoids relying on Vec<u8>'s alignment.
+        let token_user = unsafe { buffer.as_ptr().cast::<TOKEN_USER>().read_unaligned() };
+        // SAFETY: Both SIDs are valid and remain live through the comparison.
+        unsafe { EqualSid(token_user.User.Sid, sid) != 0 }
+    }
+
+    /// Reads the descriptor back, so an ACE for anyone else is seen.
+    fn assert_only_the_current_user_has_access(descriptor: PSECURITY_DESCRIPTOR, inheritance: u32) {
+        validate_security_descriptor(descriptor).expect("descriptor must be valid");
+        assert!(is_current_user(
+            descriptor_owner(descriptor).expect("descriptor must have an owner")
+        ));
+        let control = descriptor_control(descriptor).expect("control must be readable");
+        assert_ne!(control & SE_DACL_PROTECTED, 0, "DACL must be protected");
+
+        let dacl = descriptor_dacl(descriptor).expect("descriptor must have a DACL");
+        // SAFETY: `descriptor_dacl` returned a validated ACL.
+        let ace_count = unsafe { (*dacl).AceCount };
+        assert_eq!(ace_count, 1);
+        let mut raw_ace = ptr::null_mut();
+        // SAFETY: The validated ACL contains one ACE and the output is writable.
+        let read = unsafe { GetAce(dacl, 0, &mut raw_ace) };
+        assert_ne!(read, 0, "ACE must be readable");
+        let ace = raw_ace.cast::<ACCESS_ALLOWED_ACE>();
+        // SAFETY: The validated ACL returned a pointer to its first ACE.
+        let header = unsafe { (*ace).Header };
+        assert_eq!(header.AceType, ACCESS_ALLOWED_ACE_TYPE);
+        assert_eq!(u32::from(header.AceFlags), inheritance);
+        // SAFETY: An access-allowed ACE has the ACCESS_ALLOWED_ACE layout,
+        // including its mask and variable-length SID start.
+        let (mask, trustee) = unsafe {
+            (
+                (*ace).Mask,
+                ptr::from_ref(&(*ace).SidStart)
+                    .cast::<core::ffi::c_void>()
+                    .cast_mut(),
+            )
+        };
+        assert_eq!(mask, FILE_ALL_ACCESS);
+        assert!(is_current_user(trustee));
+    }
 
     #[test]
     fn owner_only_directory_descriptor_is_protected_and_inheritable() {
-        let file = owner_only_file_sddl().expect("file descriptor SDDL must be built");
+        let file = owner_only_file_security().expect("file descriptor must be built");
         let directory =
-            owner_only_directory_sddl().expect("directory descriptor SDDL must be built");
+            owner_only_directory_security().expect("directory descriptor must be built");
 
-        assert!(file.contains("D:P(A;;FA;;;"));
-        assert!(!file.contains("OICI"));
-        assert!(directory.contains("D:P(A;OICI;FA;;;"));
-        assert_ne!(file, directory);
+        assert_only_the_current_user_has_access(file.descriptor.0, 0);
+        assert_only_the_current_user_has_access(
+            directory.descriptor.0,
+            OBJECT_INHERIT_ACE | CONTAINER_INHERIT_ACE,
+        );
     }
 }

@@ -10,6 +10,18 @@ import kotlin.test.assertTrue
 
 class NativeCryptoStreamingTest {
     @Test
+    fun rejectsCbcOutputSizeOverflow() {
+        val largestOutput = Int.MAX_VALUE / 16 * 16
+        assertEquals(largestOutput, NativeCryptoPrimitives.aesCbcEncryptedSize(largestOutput - 1))
+
+        val failure = assertFailsWith<NativeCryptoException> {
+            NativeCryptoPrimitives.aesCbcEncryptedSize(largestOutput)
+        }
+
+        assertEquals(NativeCryptoErrorCode.RESOURCE_LIMIT, failure.code)
+    }
+
+    @Test
     fun feedsArbitraryChunkBoundariesAndStagesOutput() {
         val returnedBuffers = mutableListOf<ByteArray>()
         val updateLengths = mutableListOf<Int>()
@@ -24,16 +36,33 @@ class NativeCryptoStreamingTest {
         )
 
         val actual = collectNativeStream(
-            session = session,
             input = byteArrayOf(0, 1, 2, 3, 4, 5, 6, 7),
             chunkSize = 3,
+            openSession = session::open,
         )
 
         assertContentEquals(byteArrayOf(0, 1, 2, 3, 4, 5, 6, 7, 99), actual)
         assertEquals(listOf(3, 3, 2), updateLengths)
+        assertEquals(1, session.openCalls)
         assertEquals(1, session.finishCalls)
         assertEquals(1, session.closeCalls)
         assertTrue(returnedBuffers.all { buffer -> buffer.all { byte -> byte == 0.toByte() } })
+    }
+
+    @Test
+    fun clearsTheChunkWhenStagingFails() {
+        val chunk = byteArrayOf(1, 2, 3)
+        val allocationFailure = Error("list growth failed")
+        val outputs = object : MutableList<ByteArray> by mutableListOf<ByteArray>() {
+            override fun add(element: ByteArray): Boolean = throw allocationFailure
+        }
+
+        val failure = assertFailsWith<Error> {
+            stageOutput("test.stream", chunk, outputs, previousTotal = 0L)
+        }
+
+        assertSame(allocationFailure, failure)
+        assertContentEquals(ByteArray(chunk.size), chunk)
     }
 
     @Test
@@ -52,7 +81,7 @@ class NativeCryptoStreamingTest {
         )
 
         val exception = assertFailsWith<NativeCryptoException> {
-            collectNativeStream(session, ByteArray(4), chunkSize = 2)
+            collectNativeStream(ByteArray(4), chunkSize = 2) { session }
         }
 
         assertEquals(NativeCryptoErrorCode.AUTHENTICATION_FAILED, exception.code)
@@ -79,7 +108,7 @@ class NativeCryptoStreamingTest {
         )
 
         val exception = assertFailsWith<NativeCryptoException> {
-            collectNativeStream(session, ByteArray(1))
+            collectNativeStream(ByteArray(1)) { session }
         }
 
         assertEquals(NativeCryptoErrorCode.INTERNAL, exception.code)
@@ -105,7 +134,7 @@ class NativeCryptoStreamingTest {
         )
 
         val actual = assertFailsWith<NativeCryptoException> {
-            collectNativeStream(session, ByteArray(1))
+            collectNativeStream(ByteArray(1)) { session }
         }
 
         assertSame(closeFailure, actual)
@@ -122,7 +151,7 @@ class NativeCryptoStreamingTest {
         )
 
         val actual = assertFailsWith<CancellationException> {
-            collectNativeStream(session, ByteArray(1))
+            collectNativeStream(ByteArray(1)) { session }
         }
 
         assertSame(cancellation, actual)
@@ -143,17 +172,46 @@ class NativeCryptoStreamingTest {
         )
 
         val actual = collectNativeStreamToExpectedSize(
-            session = session,
             input = byteArrayOf(1, 2, 3, 4),
-            expectedOutputSize = 6,
             operation = "test.stream",
+            destination = ByteArray(6),
             chunkSize = 3,
+            openSession = session::open,
         )
 
         assertContentEquals(byteArrayOf(1, 2, 3, 4, 9, 9), actual)
+        assertEquals(1, session.openCalls)
         assertEquals(1, session.finishCalls)
         assertEquals(1, session.closeCalls)
         assertTrue(returnedBuffers.all { buffer -> buffer.all { byte -> byte == 0.toByte() } })
+    }
+
+    @Test
+    fun cancellationClearsPartialFixedSizeOutputAndPreservesCloseFailure() {
+        val destination = ByteArray(4)
+        val chunk = byteArrayOf(1, 2)
+        val cancellation = CancellationException("cancelled")
+        val closeFailure = IllegalStateException("close failed")
+        val session = FakeSession(
+            onUpdate = { _, _, _ -> chunk },
+            onFinish = { throw cancellation },
+            onClose = { throw closeFailure },
+        )
+
+        val failure = assertFailsWith<CancellationException> {
+            collectNativeStreamToExpectedSize(
+                input = ByteArray(2),
+                operation = "test.stream",
+                destination = destination,
+                openSession = session::open,
+            )
+        }
+
+        assertSame(cancellation, failure)
+        assertSame(closeFailure, failure.suppressedExceptions.single())
+        assertEquals(1, session.closeCalls)
+        assertContentEquals(ByteArray(chunk.size), chunk)
+        assertContentEquals(ByteArray(destination.size), destination)
     }
 
     @Test
@@ -171,14 +229,17 @@ class NativeCryptoStreamingTest {
 
         val finalOutput = byteArrayOf(4, 5, 6)
         val delegate = FakeSession(onFinish = { finalOutput })
-        val session = delegate.withExpectedFinalOutputSize(
+        val session = ExpectedFinalOutputSizeSession(
             operation = "test.stream_finish",
             expectedSize = 4,
+            openSession = delegate::open,
         )
-        val streamFailure = assertFailsWith<NativeCryptoException> { session.finish() }
+        assertEquals(1, delegate.openCalls)
+        val streamFailure = assertFailsWith<NativeCryptoException> { session.use { it.finish() } }
         assertEquals("test.stream_finish", streamFailure.operation)
         assertEquals(NativeCryptoErrorCode.MALFORMED_RESPONSE, streamFailure.code)
         assertEquals(1, delegate.finishCalls)
+        assertEquals(1, delegate.closeCalls)
         assertTrue(finalOutput.all { byte -> byte == 0.toByte() })
     }
 
@@ -216,8 +277,14 @@ class NativeCryptoStreamingTest {
         private val onFinish: () -> ByteArray = { ByteArray(0) },
         private val onClose: () -> Unit = {},
     ) : NativeCryptoSession {
+        var openCalls: Int = 0
         var finishCalls: Int = 0
         var closeCalls: Int = 0
+
+        fun open(): NativeCryptoSession {
+            openCalls += 1
+            return this
+        }
 
         override fun update(
             data: ByteArray,

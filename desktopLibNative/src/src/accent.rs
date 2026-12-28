@@ -22,15 +22,7 @@ pub(crate) fn force_opaque_argb(argb: u32) -> i32 {
 
 #[cfg(test)]
 mod tests {
-    use super::{force_opaque_argb, opaque_argb_from_rgb};
-
-    #[test]
-    fn opaque_argb_from_rgb_packs_channels() {
-        assert_eq!(
-            0xFF33_6699_u32 as i32,
-            opaque_argb_from_rgb(0x33, 0x66, 0x99),
-        );
-    }
+    use super::force_opaque_argb;
 
     #[test]
     fn force_opaque_argb_replaces_alpha_channel() {

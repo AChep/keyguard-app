@@ -64,6 +64,9 @@ val Icons.Outlined.KeyguardFavouriteOutline
 val Icons.Outlined.KeyguardOrganization
     get() = AccountTree
 
+val Icons.Outlined.KeyguardConflicts: ImageVector
+    get() = KeyguardVectors.Conflicts
+
 val Icons.Outlined.KeyguardCollection
     get() = CollectionsBookmark
 

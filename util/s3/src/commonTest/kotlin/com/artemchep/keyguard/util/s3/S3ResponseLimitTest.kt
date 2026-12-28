@@ -14,14 +14,18 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.io.IOException
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertFailsWith
 import kotlin.time.Duration.Companion.seconds
 
 class S3ResponseLimitTest {
     @Test
     fun `oversized listing stops an unfinished response`() = runTest(timeout = 120.seconds) {
-        withEndlessBody(HttpStatusCode.OK) { client ->
-            assertFailsWith<S3Exception.Protocol> { client.listObjects() }
+        // S3ListingLimitTest has the real limit, which takes a native debug build seconds to decode.
+        withEndlessBody(HttpStatusCode.OK, maxListResponseChars = 16 * 1024) { client ->
+            val failure = assertFailsWith<S3Exception.Protocol> { client.listObjects() }
+            val messages = generateSequence<Throwable>(failure) { it.cause }.map { it.message }.toList()
+            assertContains(messages, "Listing response is too large.")
         }
     }
 
@@ -34,6 +38,7 @@ class S3ResponseLimitTest {
 
     private suspend fun withEndlessBody(
         status: HttpStatusCode,
+        maxListResponseChars: Int? = null,
         block: suspend (KtorS3Client) -> Unit,
     ) = withContext(Dispatchers.Default) {
         supervisorScope {
@@ -50,9 +55,10 @@ class S3ResponseLimitTest {
                 }
             }
             try {
-                withS3Client(handler = { respond(channel, status) }) { client ->
-                    // Exercise the production limits without requiring native builds
-                    // to decode the full listing within the cleanup deadline.
+                withS3Client(
+                    maxListResponseChars = maxListResponseChars,
+                    handler = { respond(channel, status) },
+                ) { client ->
                     withTimeout(60.seconds) {
                         block(client)
                     }

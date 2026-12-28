@@ -73,4 +73,8 @@ internal fun Project.kotlinSourceFiles(vararg extensions: String): ConfigurableF
         extensions.forEach { extension ->
             include("*/kotlin/**/*.$extension", "*/java/**/*.$extension")
         }
+        exclude(DESIGN_DRAFTS)
     }
+
+/** The git-ignored drafts of the design-screen skill. They are thrown away, so nothing checks them. */
+internal const val DESIGN_DRAFTS = "**/com/artemchep/keyguard/design/draft/**"

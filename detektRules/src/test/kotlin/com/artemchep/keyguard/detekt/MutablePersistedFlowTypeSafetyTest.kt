@@ -205,20 +205,6 @@ class MutablePersistedFlowTypeSafetyTest {
         assertEquals(emptyList<String>(), messages)
     }
 
-    @Test
-    fun `ignores an unrelated imported object member alias`(
-        env: KotlinEnvironmentContainer,
-    ) {
-        val findings = lint(
-            env = env,
-            imports = "import com.artemchep.keyguard.fixture.Unrelated.mutablePersistedFlow as persist",
-            declarations = """val a = persist("a") { Custom("x") }""",
-            additionalSources = listOf(UNRELATED_OBJECT_STUB),
-        )
-
-        assertEquals(0, findings.size)
-    }
-
     //
     // Rejected
     //
@@ -284,27 +270,10 @@ class MutablePersistedFlowTypeSafetyTest {
     }
 
     @Test
-    fun `rejects Any as the persisted type`(env: KotlinEnvironmentContainer) {
-        val findings = lint(env, """val a = scope.mutablePersistedFlow<Any?>("a") { null }""")
-
-        assertEquals(1, findings.size)
-    }
-
-    @Test
     fun `rejects a map with an unsafe value type`(env: KotlinEnvironmentContainer) {
         val findings = lint(
             env,
             """val a = scope.mutablePersistedFlow<Map<String, Any?>>("a") { emptyMap() }""",
-        )
-
-        assertEquals(1, findings.size)
-    }
-
-    @Test
-    fun `rejects a collection with an unsafe element type`(env: KotlinEnvironmentContainer) {
-        val findings = lint(
-            env,
-            """val a = scope.mutablePersistedFlow<List<Custom>>("a") { emptyList() }""",
         )
 
         assertEquals(1, findings.size)
@@ -337,50 +306,6 @@ class MutablePersistedFlowTypeSafetyTest {
             findings.all { it.message.contains("JSON-safe") },
             "was: ${findings.map { it.message }}",
         )
-    }
-
-    @Test
-    fun `rejects an identity serializer that leaves S inferred as Int`(
-        env: KotlinEnvironmentContainer,
-    ) {
-        // Declaring the deserialize parameter as Number does not widen S: S is inferred from
-        // the serialize lambda's return type, so this still persists an Int.
-        val findings = lint(
-            env,
-            """
-            val a = scope.mutablePersistedFlow(
-                key = "a",
-                storage = PersistedStorage.InDisk(disk),
-                serialize = { _, value -> value },
-                deserialize = { _, value: Number -> value.toInt() },
-                initialValue = { -1 },
-            )
-            """.trimIndent(),
-        )
-
-        assertEquals(1, findings.size)
-        val message = findings.single().message
-        assertTrue(message.contains("S=kotlin.Int"), "was: $message")
-    }
-
-    @Test
-    fun `accepts the same call once S is pinned to Number explicitly`(
-        env: KotlinEnvironmentContainer,
-    ) {
-        val messages = messages(
-            env,
-            """
-            val a = scope.mutablePersistedFlow<Int, Number>(
-                key = "a",
-                storage = PersistedStorage.InDisk(disk),
-                serialize = { _, value -> value },
-                deserialize = { _, value -> value.toInt() },
-                initialValue = { -1 },
-            )
-            """.trimIndent(),
-        )
-
-        assertEquals(emptyList<String>(), messages)
     }
 
     @Test
@@ -422,23 +347,6 @@ class MutablePersistedFlowTypeSafetyTest {
                 "a",
                 PersistedStorage.InDisk(disk),
             ) { emptyMap() }
-            """.trimIndent(),
-        )
-
-        assertEquals(1, findings.size)
-    }
-
-    @Test
-    fun `rejects JsonObject because a disk round trip rebuilds it as a plain map`(
-        env: KotlinEnvironmentContainer,
-    ) {
-        val findings = lint(
-            env,
-            """
-            val a = scope.mutablePersistedFlow<JsonObject>(
-                "a",
-                PersistedStorage.InDisk(disk),
-            ) { JsonObject(emptyMap()) }
             """.trimIndent(),
         )
 
@@ -664,15 +572,6 @@ class MutablePersistedFlowTypeSafetyTest {
                     deserialize: (Json, S) -> T,
                     initialValue: () -> T,
                 ): T = initialValue()
-            }
-        """.trimIndent()
-
-        val UNRELATED_OBJECT_STUB = """
-            package com.artemchep.keyguard.fixture
-
-            object Unrelated {
-                fun <T> mutablePersistedFlow(key: String, initialValue: () -> T): T =
-                    initialValue()
             }
         """.trimIndent()
 

@@ -33,16 +33,149 @@ class CipherBreachCheckImplTest {
     private val breachCheck = CipherBreachCheckImpl(cipherUrlCheck)
 
     @Test
-    fun `empty uris and non login ciphers short circuit without url lookups`() = runTest {
-        val strictUrlCheck = object : CipherUrlCheck {
-            override fun invoke(
-                uri: DSecret.Uri,
-                url: String,
-                matchType: DSecret.Uri.MatchType,
-                equivalentDomains: EquivalentDomains,
-            ): IO<Boolean> = ioEffect { error("CipherUrlCheck must not be invoked") }
+    fun `a prepared catalogue only resolves unrelated domains once`() = runTest {
+        val lookups = mutableListOf<String>()
+        val tld = object : TldService by TestTldService {
+            override fun getDomainName(host: String): IO<String> {
+                lookups += host
+                return TestTldService.getDomainName(host)
+            }
         }
-        val check = CipherBreachCheckImpl(strictUrlCheck)
+        val breaches = HibpBreachGroup(
+            List(32) { breach("other-$it.org", LocalDate(2025, 1, 1)) },
+        )
+        val prepared = CipherBreachCheckImpl(CipherUrlCheckImpl(tld)).prepare(breaches).bind()
+        val uri = DSecret.Uri("https://safe.org/login")
+        val newer = loginCipher(
+            uris = listOf(uri),
+            passwordRevisionDate = Instant.parse("2025-02-01T00:00:00Z"),
+        )
+        assertFalse(prepared(newer, DSecret.Uri.MatchType.Domain, emptyEquivalentDomains).bind())
+        val exact = loginCipher(uris = listOf(uri))
+        assertFalse(prepared(exact, DSecret.Uri.MatchType.Exact, emptyEquivalentDomains).bind())
+        assertTrue(lookups.isEmpty())
+
+        repeat(10) {
+            val login = loginCipher(
+                uris = listOf(
+                    uri,
+                    DSecret.Uri("other.org", DSecret.Uri.MatchType.Host),
+                    DSecret.Uri("androidapp://com.example.app"),
+                    DSecret.Uri("https://EXAMPLE.com:8443/"),
+                ),
+            )
+            assertFalse(prepared(login, DSecret.Uri.MatchType.Domain, emptyEquivalentDomains).bind())
+        }
+        assertEquals(breaches.breaches.size, lookups.size)
+    }
+
+    @Test
+    fun `indexed breaches do not match a site against its public suffix`() = runTest {
+        val breaches = HibpBreachGroup(
+            listOf("github.io", "example.com").map { breach(it, LocalDate(2025, 1, 1)) },
+        )
+        val prepared = CipherBreachCheckImpl(CipherUrlCheckImpl(TestTldService)).prepare(breaches).bind()
+        suspend fun matches(host: String) = prepared(
+            loginCipher(uris = listOf(DSecret.Uri("https://$host"))),
+            DSecret.Uri.MatchType.Domain,
+            emptyEquivalentDomains,
+        ).bind()
+
+        assertFalse(matches("a.github.io"))
+        assertTrue(matches("github.io"))
+        assertTrue(matches("login.example.com"))
+    }
+
+    @Test
+    fun `exact matches keep the latest date when catalogue entries differ by whitespace or slash`() = runTest {
+        val breaches = HibpBreachGroup(
+            listOf(
+                breach("example.org", LocalDate(2023, 2, 1)),
+                breach(" example.org/ ", LocalDate(2024, 1, 1)),
+                breach("newer.org", LocalDate(2025, 1, 1)),
+                breach("old.org", LocalDate(2023, 1, 1)),
+            ),
+        )
+        val prepared = CipherBreachCheckImpl(CipherUrlCheckImpl(TestTldService)).prepare(breaches).bind()
+        suspend fun matches(uri: String) = prepared(
+            loginCipher(uris = listOf(DSecret.Uri(uri))),
+            DSecret.Uri.MatchType.Exact,
+            emptyEquivalentDomains,
+        ).bind()
+
+        assertTrue(matches("example.org"))
+        assertTrue(matches("  example.org/  "))
+        assertFalse(matches("example.org//"))
+        assertFalse(matches("Example.org"))
+        assertFalse(matches("old.org"))
+    }
+
+    @Test
+    fun `breach candidates respect one-way aliases and account changes`() = runTest {
+        val breaches = HibpBreachGroup(
+            listOf(
+                breach("old.org", LocalDate(2023, 1, 1)),
+                breach("accounts.example.com", LocalDate(2025, 1, 1)),
+                breach("other.net", LocalDate(2025, 2, 1)),
+            ),
+        )
+        val prepared = CipherBreachCheckImpl(CipherUrlCheckImpl(TestTldService)).prepare(breaches).bind()
+        val aliases = EquivalentDomains(
+            mapOf(
+                "example.com" to listOf("alias.org"),
+                "old.org" to listOf("alias.org", "old-alias.org"),
+            ),
+        )
+        suspend fun matches(
+            url: String,
+            mode: DSecret.Uri.MatchType,
+            domains: EquivalentDomains = aliases,
+        ) = prepared(loginCipher(uris = listOf(DSecret.Uri(url))), mode, domains).bind()
+
+        assertTrue(matches("https://accounts.alias.org/login", DSecret.Uri.MatchType.Host))
+        assertTrue(matches("https://ACCOUNTS.alias.org:8443/", DSecret.Uri.MatchType.Host))
+        assertTrue(matches("androidapp://accounts.alias.org", DSecret.Uri.MatchType.Domain))
+        assertFalse(matches("androidapp://other.alias.org", DSecret.Uri.MatchType.Domain))
+        assertTrue(matches(" accounts.example.com/ ", DSecret.Uri.MatchType.Exact))
+        assertFalse(matches("https://other.alias.org", DSecret.Uri.MatchType.Host))
+        assertTrue(matches("https://other.alias.org", DSecret.Uri.MatchType.Domain))
+        assertFalse(matches("old-alias.org", DSecret.Uri.MatchType.Domain))
+        assertFalse(matches("example.com", DSecret.Uri.MatchType.Domain))
+        assertFalse(matches("other.alias.org", DSecret.Uri.MatchType.Domain, emptyEquivalentDomains))
+        val updated = EquivalentDomains(mapOf("example.com" to listOf("new.org")))
+        assertFalse(matches("other.alias.org", DSecret.Uri.MatchType.Domain, updated))
+        assertTrue(matches("other.new.org", DSecret.Uri.MatchType.Domain, updated))
+    }
+
+    @Test
+    fun `prepared and exhaustive breach checks agree for mixed and nonstandard uris`() = runTest {
+        val breaches = HibpBreachGroup(
+            listOf("example.com", "accounts.example.com", "https://bad.org:bad", "OTHER.org", "iosapp://foo")
+                .map { breach(it, LocalDate(2025, 1, 1)) },
+        )
+        val indexed = CipherBreachCheckImpl(CipherUrlCheckImpl(TestTldService)).prepare(breaches).bind()
+        val exhaustive = breachCheck.prepare(breaches).bind()
+        val urls = listOf(
+            "https://example.com:443", "https://www.example.com.", "other.org", "https://foo.alias.net",
+            "androidapp://com.example", "iosapp://foo", "badexample.com", ".*example[.]com.*", "[",
+        )
+        val aliases = EquivalentDomains(mapOf("example.com" to listOf("example.com", "Alias.Net.")))
+        for (mode in DSecret.Uri.MatchType.entries) {
+            for (url in urls) {
+                val login = loginCipher(
+                    uris = listOf(DSecret.Uri("safe.test", DSecret.Uri.MatchType.Host), DSecret.Uri(url)),
+                )
+                assertEquals(
+                    exhaustive(login, mode, aliases).bind(),
+                    indexed(login, mode, aliases).bind(),
+                    "$mode, $url",
+                )
+            }
+        }
+    }
+
+    @Test
+    fun `empty uris and non login ciphers short circuit without url lookups`() = runTest {
         val breaches = HibpBreachGroup(
             breaches = listOf(
                 breach(domain = "example.com", date = LocalDate(2025, 1, 1)),
@@ -60,14 +193,16 @@ class CipherBreachCheckImplTest {
             uris = listOf(DSecret.Uri(uri = "https://example.com", match = DSecret.Uri.MatchType.Never)),
         )
 
-        assertFalse(check(emptyUriLogin, breaches, DSecret.Uri.MatchType.Domain, emptyEquivalentDomains).bind())
-        assertFalse(check(cardCipher, breaches, DSecret.Uri.MatchType.Domain, emptyEquivalentDomains).bind())
-        assertFalse(check(neverOnlyLogin, breaches, DSecret.Uri.MatchType.Domain, emptyEquivalentDomains).bind())
+        assertFalse(breachCheck(emptyUriLogin, breaches, DSecret.Uri.MatchType.Domain, emptyEquivalentDomains).bind())
+        assertFalse(breachCheck(cardCipher, breaches, DSecret.Uri.MatchType.Domain, emptyEquivalentDomains).bind())
+        assertFalse(breachCheck(neverOnlyLogin, breaches, DSecret.Uri.MatchType.Domain, emptyEquivalentDomains).bind())
 
-        val prepared = check.prepare(breaches).bind()
+        val prepared = breachCheck.prepare(breaches).bind()
         assertFalse(prepared(emptyUriLogin, DSecret.Uri.MatchType.Domain, emptyEquivalentDomains).bind())
         assertFalse(prepared(cardCipher, DSecret.Uri.MatchType.Domain, emptyEquivalentDomains).bind())
         assertFalse(prepared(neverOnlyLogin, DSecret.Uri.MatchType.Domain, emptyEquivalentDomains).bind())
+        // A lookup that fails is skipped, so only the record of them tells that there was none.
+        assertEquals(emptyList<String>(), cipherUrlCheck.checkedUrls)
     }
 
     @Test
@@ -336,6 +471,8 @@ private object TestTldService : TldService {
         val normalizedHost = host.removeSuffix(".").lowercase()
         when {
             normalizedHost.endsWith(".example.com") || normalizedHost == "example.com" -> "example.com"
+            normalizedHost.endsWith(".alias.org") -> "alias.org"
+            normalizedHost.endsWith(".new.org") -> "new.org"
             else -> normalizedHost
         }
     }

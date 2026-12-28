@@ -38,6 +38,7 @@ import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.ui.DisabledEmphasisAlpha
 import com.artemchep.keyguard.ui.MediumEmphasisAlpha
+import com.artemchep.keyguard.ui.ProvideScaffoldLocalValues
 import com.artemchep.keyguard.ui.ScaffoldColumn
 import com.artemchep.keyguard.ui.icons.icon
 import com.artemchep.keyguard.ui.markdown.MarkdownText
@@ -99,10 +100,13 @@ fun PasskeysViewDialogScreen(
             )
         },
         content = {
-            Column {
-                Content(
-                    loadableState = loadableState,
-                )
+            // The rows of a dialog are not cards.
+            ProvideScaffoldLocalValues(expressive = false) {
+                Column {
+                    Content(
+                        loadableState = loadableState,
+                    )
+                }
             }
         },
         contentScrollable = true,
@@ -169,7 +173,7 @@ fun PasskeysViewFullScreen(
         HeaderChips(
             modifier = Modifier
                 .padding(
-                    horizontal = Dimens.horizontalPadding,
+                    horizontal = Dimens.textHorizontalPadding,
                 ),
             loadableState = loadableState,
         )
@@ -192,7 +196,7 @@ fun ColumnScope.Content(
     if (notes != null) {
         MarkdownText(
             modifier = Modifier
-                .padding(horizontal = Dimens.horizontalPadding),
+                .padding(horizontal = Dimens.textHorizontalPadding),
             markdown = notes,
         )
     }
@@ -204,7 +208,7 @@ fun ColumnScope.Content(
         )
         Text(
             modifier = Modifier
-                .padding(horizontal = Dimens.horizontalPadding),
+                .padding(horizontal = Dimens.textHorizontalPadding),
             text = category,
         )
     }
@@ -228,7 +232,7 @@ fun ColumnScope.Content(
 
     PoweredByPasskeys(
         modifier = Modifier
-            .padding(horizontal = Dimens.horizontalPadding)
+            .padding(horizontal = Dimens.textHorizontalPadding)
             .fillMaxWidth(),
     )
 }

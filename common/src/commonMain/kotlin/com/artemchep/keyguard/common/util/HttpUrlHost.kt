@@ -7,69 +7,37 @@ internal fun parseHttpUrlHostOrNull(
     removeWww: Boolean = false,
     simpleOnly: Boolean = false,
 ): String? {
-    val authorityStart = when {
-        url.startsWith("http://", ignoreCase = true) -> "http://".length
-        url.startsWith("https://", ignoreCase = true) -> "https://".length
-        else -> return null
-    }
-    val authorityEnd = url.indexOfFirstFrom(authorityStart) { char ->
-        char == '/' || char == '?' || char == '#'
-    }.takeIf { it >= 0 } ?: url.length
+    val start = httpHostStart(url)
+    if (start < 0) return null
 
-    val simpleHost = url.simpleHttpHostOrNull(
-        startIndex = authorityStart,
-        endIndex = authorityEnd,
-        removeWww = removeWww,
-    )
-    if (simpleOnly || simpleHost != null) {
-        return simpleHost
-    }
+    val host = simpleHttpHost(url, start, removeWww)
+    return if (host != null || simpleOnly) host else parseHost(url, removeWww)
+}
 
+internal fun hasHttpScheme(url: String): Boolean = httpHostStart(url) >= 0
+
+private fun httpHostStart(url: String): Int = when {
+    url.startsWith("http://", ignoreCase = true) -> "http://".length
+    url.startsWith("https://", ignoreCase = true) -> "https://".length
+    else -> -1
+}
+
+private fun simpleHttpHost(url: String, start: Int, removeWww: Boolean): String? {
+    var end = start
+    while (end < url.length) {
+        when (url[end]) {
+            '/', '?', '#' -> break
+            in 'a'..'z', in '0'..'9', '.', '-' -> end++
+            else -> return null
+        }
+    }
+    val skipWww = removeWww && end - start > "www.".length && url.startsWith("www.", start)
+    return if (start == end) null else url.substring(if (skipWww) start + "www.".length else start, end)
+}
+
+private fun parseHost(url: String, removeWww: Boolean): String? {
     val host = kotlin.runCatching {
         Url(url).host
     }.getOrNull() ?: return null
     return if (removeWww) host.removePrefix("www.") else host
-}
-
-private inline fun String.indexOfFirstFrom(
-    startIndex: Int,
-    predicate: (Char) -> Boolean,
-): Int {
-    for (index in startIndex..lastIndex) {
-        if (predicate(this[index])) {
-            return index
-        }
-    }
-    return -1
-}
-
-private fun String.simpleHttpHostOrNull(
-    startIndex: Int,
-    endIndex: Int,
-    removeWww: Boolean,
-): String? {
-    if (startIndex >= endIndex) {
-        return null
-    }
-    for (index in startIndex..<endIndex) {
-        val char = this[index]
-        val isSimpleHostCharacter = char in 'a'..'z' ||
-            char in '0'..'9' ||
-            char == '.' ||
-            char == '-'
-        if (!isSimpleHostCharacter) {
-            return null
-        }
-    }
-
-    val hostStart = if (
-        removeWww &&
-        endIndex - startIndex > "www.".length &&
-        startsWith("www.", startIndex)
-    ) {
-        startIndex + "www.".length
-    } else {
-        startIndex
-    }
-    return substring(hostStart, endIndex)
 }

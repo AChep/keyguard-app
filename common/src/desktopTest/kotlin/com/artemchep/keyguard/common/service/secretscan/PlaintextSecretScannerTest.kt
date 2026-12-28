@@ -1,8 +1,10 @@
 package com.artemchep.keyguard.common.service.secretscan
 
 import com.artemchep.keyguard.common.model.KeyPair
+import com.artemchep.keyguard.common.service.crypto.SshKeyImportError
 import com.artemchep.keyguard.common.service.crypto.SshKeyImportRequest
 import com.artemchep.keyguard.common.service.crypto.SshKeyImportResult
+import com.artemchep.keyguard.common.service.crypto.SshKeyImportService
 import com.artemchep.keyguard.common.service.environment.EnvironmentMount
 import com.artemchep.keyguard.common.service.environment.EnvironmentMounts
 import com.artemchep.keyguard.common.service.environment.EnvironmentMountsState
@@ -42,6 +44,9 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+
+/** The largest SSH key file that the scanner reads. */
+private const val MAX_SSH_KEY_FILE_SIZE = 64 * 1024
 
 @Suppress("TooManyFunctions")
 class PlaintextSecretScannerTest {
@@ -128,7 +133,7 @@ class PlaintextSecretScannerTest {
 
     @Test
     fun `skips env files without literal values`() = runTest {
-        write("proj/.env", "# A comment\nEMPTY=\nUNSET\n")
+        write("proj/.env", listOf("# A comment", "EMPTY=", "UNSET").joinToString("\n", postfix = "\n"))
 
         assertEquals(emptyList(), scanner().findAll(SecretScanKind.DotEnv))
     }
@@ -204,9 +209,35 @@ class PlaintextSecretScannerTest {
 
     @Test
     fun `enforces the size cap`() = runTest {
-        write("proj/.env", "A=" + "b".repeat(EnvironmentFormat.MAX_PAYLOAD_BYTES) + "\n")
+        write("proj/.env", "A=".padEnd(EnvironmentFormat.MAX_PAYLOAD_BYTES + 1, 'b'))
+        val keyHeader = "-----BEGIN OPENSSH PRIVATE KEY-----\n"
+        write(".ssh/id_largest", keyHeader.padEnd(MAX_SSH_KEY_FILE_SIZE, 'A'))
+        write(".ssh/id_oversized", keyHeader.padEnd(MAX_SSH_KEY_FILE_SIZE + 1, 'A'))
+        val importedFiles = mutableListOf<String?>()
+        val scanner = scanner(
+            sshKeyImportService = object : SshKeyImportService {
+                override fun import(request: SshKeyImportRequest): SshKeyImportResult {
+                    importedFiles += request.fileName
+                    return SshKeyImportResult.Error(SshKeyImportError.MalformedKey)
+                }
+            },
+        )
 
-        assertEquals(emptyList(), scanner().findAll(SecretScanKind.DotEnv))
+        assertEquals(emptyList(), scanner.findAll(SecretScanKind.DotEnv))
+        assertEquals(emptyList(), scanner.findAll(SecretScanKind.SshKey))
+        // The parsers have the same limits, so only this shows that the scanner has not read the file.
+        assertEquals(listOf<String?>("id_largest"), importedFiles)
+        assertNull(
+            scanner.read(
+                SecretScanItem.DotEnv(
+                    path = path("proj/.env"),
+                    displayPath = "~/proj/.env",
+                    sha256 = sha256Of("proj/.env"),
+                    variableCount = 1,
+                    literalDigest = "",
+                ),
+            ),
+        )
     }
 
     @Test
@@ -318,8 +349,9 @@ class PlaintextSecretScannerTest {
     private fun scanner(
         platform: Platform = Platform.Desktop.Linux(isFlatpak = false),
         homeDir: Path = home,
+        sshKeyImportService: SshKeyImportService = NativeSshKeyImportService,
     ) = PlaintextSecretScannerImpl(
-        sshKeyImportService = NativeSshKeyImportService,
+        sshKeyImportService = sshKeyImportService,
         environmentMounts = mounts,
         cryptoGenerator = crypto,
         platform = platform,
@@ -388,13 +420,15 @@ class PlaintextSecretScannerTest {
             .apply { init(Cipher.ENCRYPT_MODE, SecretKeySpec(key, "AES"), IvParameterSpec(iv)) }
             .doFinal(pkcs1)
         val body = Base64.getMimeEncoder(64, "\n".toByteArray()).encodeToString(encrypted)
-        val ivHex = iv.joinToString(separator = "") { "%02X".format(it) }
-        return "-----BEGIN RSA PRIVATE KEY-----\n" +
-            "Proc-Type: 4,ENCRYPTED\n" +
-            "DEK-Info: AES-128-CBC,$ivHex\n" +
-            "\n" +
-            "$body\n" +
-            "-----END RSA PRIVATE KEY-----\n"
+        val ivHex = iv.toHexString(HexFormat.UpperCase)
+        return buildString {
+            appendLine("-----BEGIN RSA PRIVATE KEY-----")
+            appendLine("Proc-Type: 4,ENCRYPTED")
+            appendLine("DEK-Info: AES-128-CBC,$ivHex")
+            appendLine()
+            appendLine(body)
+            appendLine("-----END RSA PRIVATE KEY-----")
+        }
     }
 
     private class FakeEnvironmentMounts : EnvironmentMounts {

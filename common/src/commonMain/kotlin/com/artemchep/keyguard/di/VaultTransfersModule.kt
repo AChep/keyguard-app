@@ -16,9 +16,12 @@ import com.artemchep.keyguard.common.service.download.BitwardenAttachmentHttpCli
 import com.artemchep.keyguard.common.service.backup.BackupConfigRepository
 import com.artemchep.keyguard.common.service.backup.BackupConfigRepositoryImpl
 import com.artemchep.keyguard.common.service.backup.BackupDiagnostics
+import com.artemchep.keyguard.common.service.backup.BackupRunService
 import com.artemchep.keyguard.common.service.backup.BackupRunner
 import com.artemchep.keyguard.common.service.download.KeePassAttachmentSourceLoader
 import com.artemchep.keyguard.common.service.download.KeePassAttachmentSourceLoaderImpl
+import com.artemchep.keyguard.common.service.download.NativeAttachmentSourceLoader
+import com.artemchep.keyguard.common.service.download.NativeAttachmentSourceLoaderImpl
 import com.artemchep.keyguard.common.service.download.KeePassAttachmentSourceResolverImpl
 import com.artemchep.keyguard.common.service.export.ExportVaultDataService
 import com.artemchep.keyguard.common.service.export.ExportVaultDataServiceImpl
@@ -59,12 +62,14 @@ import com.artemchep.keyguard.common.usecase.impl.PinAttachmentOfflineImpl
 import com.artemchep.keyguard.common.usecase.impl.RetryAttachmentOfflineImpl
 import com.artemchep.keyguard.common.usecase.impl.UnpinAttachmentOfflineImpl
 import com.artemchep.keyguard.common.usecase.impl.UploadGpgPublicKeyImpl
+import com.artemchep.keyguard.platform.isPortable
 import com.artemchep.keyguard.provider.bitwarden.repository.BitwardenCipherRepository
 import com.artemchep.keyguard.provider.bitwarden.repository.ServiceTokenRepository
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.codec.KeePassCipherCodec
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadGarbageCollector
 import com.artemchep.keyguard.provider.bitwarden.upload.impl.PendingUploadGarbageCollectorImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.ExportLogsImpl
+import com.artemchep.keyguard.provider.nativeaccount.blob.NativeAttachmentStore
 import org.koin.dsl.bind
 import org.koin.dsl.module
 import org.koin.plugin.module.dsl.scoped
@@ -77,11 +82,14 @@ internal class VaultTransfersModule {
             scoped<BackupConfigRepository> {
                 BackupConfigRepositoryImpl(
                     store = get<VaultSettingsKeyValueStore>(),
+                    runMutex = if (isPortable) get<BackupRunService>().runMutex else null,
                     json = get(),
                 )
             }
 
             scoped<MarkBackupAsDirtyImpl>() bind MarkBackupAsDirty::class
+
+            scoped<NativeAttachmentSourceLoaderImpl>() bind NativeAttachmentSourceLoader::class
 
             scoped<KeePassAttachmentSourceLoader> {
                 KeePassAttachmentSourceLoaderImpl(
@@ -126,6 +134,7 @@ internal class VaultTransfersModule {
 
             scoped<BackupRunner> {
                 BackupRunner(
+                    requireEnrollment = isPortable,
                     exportVaultDataService = get(),
                     backupRepository = get(),
                     backupObjectStoreFactory = get(),
@@ -168,6 +177,7 @@ internal class VaultTransfersModule {
                 )
             }
 
+            scoped<NativeAttachmentStore>()
             scoped<OfflineAttachmentFetcher> {
                 OfflineAttachmentFetcherImpl(
                     scope = get<WindowCoroutineScope>(),
@@ -176,6 +186,7 @@ internal class VaultTransfersModule {
                     // The real source, never the offline-first decorator:
                     // a fetch must not read back the copy it replaces.
                     downloadAttachmentMetadata = get<DownloadAttachmentMetadataImpl2>(),
+                    native = get(),
                     sourceLoader = get(),
                     fileStore = get(),
                     base64Service = get(),

@@ -16,11 +16,6 @@ intentionally public and must never be reused.
 - `legacy-pem-dek-matrix.tsv` freezes all 42 BC 1.84 legacy `DEK-Info`
   spellings: AES/DES/DES-EDE/DES-EDE3/Blowfish/RC2 across every reachable
   CBC/CFB/OFB/ECB spelling, including the bare EDE aliases.
-- `pkcs8-pbe-matrix.tsv` freezes the exact JDK 21 + SSHJ 0.40.0 PKCS#8
-  boundary: 14 accepted PBES2 combinations (seven PBKDF2 HMAC PRFs times
-  AES-128/256-CBC) and seven classic-PBE candidates that resolve to
-  `MalformedKey` before key import.
-- `checksums.sha256` makes all 103 private/public fixture files immutable.
 
 ## Container coverage
 
@@ -34,7 +29,8 @@ intentionally public and must never be reused.
 - `legacy-pem/` contains the deterministic 42-row decrypt-only legacy PEM
   matrix. Weak algorithms are compatibility inputs and must never be emitted
   by production code.
-- `pkcs8-pbe/` contains the deterministic 14-row accepted PBES2 matrix.
+- `pkcs8-pbe/` contains the 14 accepted PBES2 combinations: seven PBKDF2 HMAC
+  PRFs times AES-128/256-CBC.
 - `ppk/` covers PPK v1-v3, RSA, Ed25519 and ECDSA success, AES-256-CBC, and
   PPK v3 Argon2d/i/id. The PPK v1 header cases deliberately exercise SSHJ's historic,
   header-compatible reader behavior, with mandatory v2-style MAC verification.
@@ -82,7 +78,7 @@ is not part of a Gradle source set. With JDK 21 and BC 1.84 `bcprov`,
 the 42 legacy PEM files, 14 PBES2 files, two unencrypted PPK v3 files, and the
 encrypted PPK v1 header-compatibility file. Run it twice into separate
 temporary directories and require a byte-for-byte diff before replacing any
-fixture or checksum.
+fixture.
 
 BC is intentionally permitted here as a test oracle and deterministic fixture
 encoder. No production source or generated runtime package may depend on it.

@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -38,6 +39,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class WatchtowerArchiveTest {
@@ -62,7 +64,7 @@ class WatchtowerArchiveTest {
         val navigation = mutableListOf<NavigationIntent>()
         val screen = testScreenScope(backgroundScope, navigation)
         val context = testCipherFilterContext()
-        val content = screen.watchtowerContent(context, ciphers, alerts, folders)
+        val content = screen.watchtowerContent(context, ciphers, flowOf(alerts), folders)
 
         // The old disk counter includes archives and must not be shown on startup.
         assertEquals(Loadable.Loading, content.reused.value)
@@ -84,6 +86,38 @@ class WatchtowerArchiveTest {
         assertEquals(false, route.args.trash)
         val predicate = assertNotNull(route.args.filter).prepare(context, ciphers.value)
         assertEquals(restored.count, ciphers.value.count(predicate))
+    }
+
+    @Test
+    fun `a read change only refreshes the affected card and the unread total`() = runTest {
+        val login = createSecret(id = "login")
+        val archived = login.copy(id = "archived", archivedDate = TEST_INSTANT)
+        val ciphers = MutableStateFlow(listOf(login, archived))
+        val password = unreadAlert(login, DWatchtowerAlertType.PWNED_PASSWORD)
+        val website = unreadAlert(login, DWatchtowerAlertType.UNSECURE_WEBSITE)
+        val hidden = unreadAlert(archived, DWatchtowerAlertType.UNSECURE_WEBSITE)
+        val alerts = MutableStateFlow(listOf(password, website, hidden))
+        val screen = testScreenScope(backgroundScope, mutableListOf())
+        val content = screen.watchtowerContent(testCipherFilterContext(), ciphers, alerts, emptyList())
+        content.unreadThreats.launchIn(backgroundScope)
+        content.pwned.launchIn(backgroundScope)
+        content.unsecureWebsites.launchIn(backgroundScope)
+        runCurrent()
+        val initial = assertNotNull(content.unsecureWebsites.value.getOrNull())
+        assertEquals(1, initial.count)
+        assertEquals(2, content.unreadThreats.value.getOrNull()?.count)
+        assertEquals(1, content.pwned.value.getOrNull()?.new)
+
+        alerts.value = listOf(password.copy(read = true), website, hidden)
+        runCurrent()
+        assertEquals(0, content.pwned.value.getOrNull()?.new)
+        assertEquals(1, content.unreadThreats.value.getOrNull()?.count)
+        assertSame(initial, content.unsecureWebsites.value.getOrNull())
+
+        ciphers.value = listOf(login, archived.copy(archivedDate = null))
+        runCurrent()
+        assertEquals(2, content.unsecureWebsites.value.getOrNull()?.count)
+        assertEquals(2, content.unreadThreats.value.getOrNull()?.count)
     }
 
     @Test
@@ -110,7 +144,7 @@ class WatchtowerArchiveTest {
             val content = screen.watchtowerContent(
                 context = context,
                 ciphers = flowOf(ciphers),
-                alerts = alerts,
+                alerts = flowOf(alerts),
                 folders = emptyList(),
             )
             val strength = content.strength.first { it is Loadable.Ok }.getOrNull()
@@ -145,7 +179,7 @@ class WatchtowerArchiveTest {
 private suspend fun RememberStateFlowScope.watchtowerContent(
     context: CipherFilterContext,
     ciphers: Flow<List<DSecret>>,
-    alerts: List<DWatchtowerAlert>,
+    alerts: Flow<List<DWatchtowerAlert>>,
     folders: List<DFolder>,
 ): WatchtowerState.Content {
     val state = watchtowerStateProducer(
@@ -166,8 +200,7 @@ private suspend fun RememberStateFlowScope.watchtowerContent(
         getCheckTwoFA = constant(flowOf(false)),
         getCheckPasskeys = constant(flowOf(false)),
         getCheckPinPasswords = context.getCheckPinPasswords,
-        getWatchtowerAlerts = constant(flowOf(alerts)),
-        getWatchtowerUnreadAlerts = constant(flowOf(alerts)),
+        getWatchtowerAlerts = constant(alerts),
         cipherDuplicatesCheck = unused(),
         dismissNotificationsByChannel = unused(),
         foldersRouteFactory = FoldersRouteFactoryDefault,

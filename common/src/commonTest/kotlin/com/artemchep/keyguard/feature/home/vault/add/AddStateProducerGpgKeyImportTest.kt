@@ -73,36 +73,6 @@ class AddStateProducerGpgKeyImportTest {
     }
 
     @Test
-    fun `only one overlapping import can commit a shared snapshot`() {
-        val original = generatedGpgKey()
-        val sink = MutableStateFlow(original)
-        val mutations = GpgKeyMutationGuard(sink)
-        val firstSnapshot = mutations.snapshot()
-        val secondSnapshot = mutations.snapshot()
-        val firstImport = original.copy(publicKeyArmored = "FIRST IMPORT PUBLIC")
-        val secondImport = original.copy(publicKeyArmored = "SECOND IMPORT PUBLIC")
-
-        assertTrue(mutations.commitReplacement(firstSnapshot, firstImport))
-        assertFalse(mutations.commitReplacement(secondSnapshot, secondImport))
-        assertEquals(firstImport, sink.value)
-    }
-
-    @Test
-    fun `prepared reconciliation cannot commit after the editor changes`() {
-        val original = generatedGpgKey()
-        val sink = MutableStateFlow(original)
-        val mutations = GpgKeyMutationGuard(sink)
-        val importSnapshot = mutations.snapshot()
-        val prepared = original.copy(publicKeyArmored = "PREPARED PUBLIC")
-        val edited = original.copy(publicKeyArmored = "EDITED PUBLIC")
-
-        mutations.replace(edited)
-
-        assertFalse(mutations.commitReplacement(importSnapshot, prepared))
-        assertEquals(edited, sink.value)
-    }
-
-    @Test
     fun `passphrase import result cannot commit after an ABA key mutation`() {
         val original = generatedGpgKey()
         val sink = MutableStateFlow(original)

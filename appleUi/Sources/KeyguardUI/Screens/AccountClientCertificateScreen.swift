@@ -105,9 +105,12 @@ struct AccountClientCertificateScreen: View {
                     )
                     .frame(maxWidth: .infinity, alignment: capsuleAlignment)
                 }
-                if state.status == .expired {
-                    Text(L10n.clientCertificateExpired)
-                        .foregroundStyle(.red)
+                if let status = appearance.warning {
+                    Text(status)
+                        .font(.subheadline.weight(.medium))
+                        .multilineTextAlignment(capsuleAlignment == .center ? .center : .leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: capsuleAlignment)
                 }
                 if let progress = state.progress?.doubleValue {
                     ClientCertificateValidity(
@@ -202,6 +205,13 @@ private struct ClientCertificateAppearance {
         return .red
     }
 
+    var warning: String? {
+        if status == .expired { return L10n.clientCertificateExpired }
+        if status == .notYetValid { return L10n.attachmentPreviewPemStatusNotYetValidText }
+        if status == .expiringSoon { return L10n.expiringSoon }
+        return nil
+    }
+
     var symbol: String {
         if status == .valid { return "checkmark.seal.fill" }
         if status == .expiringSoon { return "exclamationmark.triangle.fill" }
@@ -252,12 +262,18 @@ private struct ClientCertificateValidity: View {
         VStack(spacing: 8) {
             ProgressView(value: progress)
                 .tint(color)
-                .accessibilityLabel(L10n.expires)
-                .accessibilityValue(expiresOn ?? "")
-            HStack(alignment: .firstTextBaseline) {
-                date(L10n.validFrom, validFrom, alignment: .leading)
-                Spacer(minLength: 16)
-                date(L10n.expires, expiresOn, alignment: .trailing)
+                .accessibilityHidden(true)
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline) {
+                    date(L10n.validFrom, validFrom, alignment: .leading)
+                    Spacer(minLength: 16)
+                    date(L10n.expires, expiresOn, alignment: .trailing)
+                }
+                VStack(alignment: .leading, spacing: 8) {
+                    date(L10n.validFrom, validFrom, alignment: .leading)
+                    date(L10n.expires, expiresOn, alignment: .leading)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
     }

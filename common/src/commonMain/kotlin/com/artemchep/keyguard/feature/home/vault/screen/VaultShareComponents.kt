@@ -15,21 +15,18 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.feature.auth.keyguard.pairing.PairingCodeCountdown
-import com.artemchep.keyguard.feature.auth.keyguard.pairing.PairingSasDigits
 import com.artemchep.keyguard.feature.auth.keyguard.pairing.PairingStage
 import com.artemchep.keyguard.feature.auth.keyguard.pairing.PairingStagePhase
+import com.artemchep.keyguard.feature.auth.keyguard.pairing.PairingVerificationPanel
 import com.artemchep.keyguard.feature.auth.keyguard.pairing.SasButtons
 import com.artemchep.keyguard.feature.navigation.LocalNavigationController
 import com.artemchep.keyguard.feature.navigation.NavigationIcon
@@ -83,40 +80,27 @@ internal fun ShareVerification(
         ) {
             PairingStage(PairingStagePhase.VERIFY)
         }
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = Dimens.textHorizontalPadding),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+        PairingVerificationPanel(
+            prompt = prompt,
+            digits = digits,
+            animate = false,
+            details = {
+                ShareCountdown(seconds)
+                Text(
+                    text = stringResource(Res.string.vault_share_password_safety_note),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = LocalContentColor.current.combineAlpha(MediumEmphasisAlpha),
+                    textAlign = TextAlign.Center,
+                )
+            },
         ) {
-            Text(
-                text = prompt,
-                modifier = Modifier.semantics {
-                    heading()
-                    liveRegion = LiveRegionMode.Polite
-                },
-                style = MaterialTheme.typography.titleMedium,
-                textAlign = TextAlign.Center,
-            )
-            // The code reads the same in every language.
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                PairingSasDigits(sas = digits, animate = false)
-            }
-            ShareCountdown(seconds)
-            Text(
-                text = stringResource(Res.string.vault_share_password_safety_note),
-                style = MaterialTheme.typography.bodyMedium,
-                color = LocalContentColor.current.combineAlpha(MediumEmphasisAlpha),
-                textAlign = TextAlign.Center,
+            SasButtons(
+                rejectText = if (confirm != null) Res.string.vault_share_cancel_button else Res.string.cancel,
+                onReject = cancel,
+                approveText = Res.string.vault_share_confirm_button,
+                onApprove = confirm,
             )
         }
-        SasButtons(
-            rejectText = if (confirm != null) Res.string.vault_share_cancel_button else Res.string.cancel,
-            onReject = cancel,
-            approveText = Res.string.vault_share_confirm_button,
-            onApprove = confirm,
-        )
     }
 }
 

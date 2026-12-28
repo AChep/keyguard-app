@@ -14,6 +14,10 @@ import com.artemchep.keyguard.dataexposed.DatabaseExposed
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.createUploadTestDatabase
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.insertUploadTestAccount
 import com.artemchep.keyguard.provider.keyguard.sync.assertMigratesToSchema
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import okio.ByteString.Companion.toByteString
 import java.sql.SQLException
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -21,10 +25,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.json.Json
-import okio.ByteString.Companion.toByteString
 
 internal abstract class AutofillIndexTestFixture {
     protected val driver = createExposedTestDriver()

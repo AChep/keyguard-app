@@ -33,6 +33,7 @@ import com.artemchep.keyguard.common.service.secretscan.SecretScanKind
 import com.artemchep.keyguard.feature.EmptyView
 import com.artemchep.keyguard.feature.filepicker.FilePickerEffect
 import com.artemchep.keyguard.feature.navigation.NavigationIcon
+import com.artemchep.keyguard.platform.isPortable
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.ui.AnimatedTotalCounterBadge
@@ -254,10 +255,7 @@ private fun LazyListScope.secretScanContent(
     val phase = state.phase
     if (phase is SecretScanState.Phase.Idle) {
         item("intro") {
-            SecretScanIntro(
-                kind = state.kind,
-                roots = state.roots,
-            )
+            SecretScanIntro(state)
         }
         return
     }
@@ -288,17 +286,20 @@ private fun LazyListScope.secretScanContent(
 }
 
 @Composable
-private fun SecretScanIntro(
-    kind: SecretScanKind,
-    roots: List<String>,
-) {
-    val ui = kind.ui
+private fun SecretScanIntro(state: SecretScanState) {
+    val ui = state.kind.ui
+    val roots = buildList {
+        if (state.defaultRootsAvailable) {
+            add(if (isPortable) stringResource(Res.string.secret_scan_portable_home_folder) else "~")
+        }
+        addAll(state.extraRoots)
+    }
     val paragraphs = buildList {
         add(stringResource(ui.intro))
         if (roots.isNotEmpty()) {
             add(stringResource(Res.string.secret_scan_intro_where, roots.joinToString()))
         }
-        add(stringResource(ui.introImport))
+        add(stringResource(if (isPortable) Res.string.secret_scan_portable_intro_import else ui.introImport))
     }
     Column(
         modifier = Modifier

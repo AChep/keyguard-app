@@ -35,6 +35,11 @@ class CipherDuplicatesCheckImpl(
 ) : CipherDuplicatesCheck {
     companion object {
         private const val TAG = "CipherDuplicatesCheck"
+        private const val COMMON_SCORE_COUNT = 5
+        private const val NAME_WEIGHT = 1f
+        private const val NOTES_WEIGHT = 0.6f
+        private const val MIN_EXTRAS_FOR_DIFFERENT_USERNAMES = 4
+        private const val MIN_EXTRAS_FOR_DIFFERENT_CREDENTIALS = 8
 
         private val REGEX_SYMBOLS = "\\W".toRegex()
         private val REGEX_DIGITS = "\\d".toRegex()
@@ -82,63 +87,118 @@ class CipherDuplicatesCheckImpl(
         )
     }
 
-    data class ProcessedSecret(
+    // Comparisons are serial. Most logins are ruled out by exact fields,
+    // so only normalize their name and notes if a score needs them.
+    internal inner class ProcessedSecret(
         val source: DSecret,
-        val processed: DSecret,
-        val uris: List<ProcessedUri>,
-        val environmentSources: Map<String, EnvironmentValueSource>?,
-    )
+    ) {
+        private var normalizedName: String? = null
+        private var normalizedNotes: String? = null
 
-    data class ProcessedUri(
-        val value: DSecret.Uri,
-        val domain: String,
-    )
+        val name: String
+            get() = normalizedName ?: processString(source.name)
+                .replace("copy", "")
+                .replace("clone", "")
+                .replace("duplicate", "")
+                .let { name ->
+                    if (name.all { it in 'a'..'z' || it == '_' }) name else name.replace(REGEX_DIGITS, "")
+                }
+                .also { normalizedName = it }
+
+        val notes: String
+            get() = normalizedNotes ?: processString(source.notes).also { normalizedNotes = it }
+
+        val uris = source.uris.map { uri ->
+            val regex = uri.match == DSecret.Uri.MatchType.RegularExpression
+            val value = if (regex) {
+                uri.uri
+            } else {
+                comparisonHost(uri.uri)
+            }
+            ProcessedUri(value, regex)
+        }
+        val fields = if (source.fields.isEmpty()) {
+            emptyList()
+        } else {
+            source.fields.map { field ->
+                field.copy(
+                    name = field.name?.let(::processString),
+                    value = field.value?.trim(),
+                )
+            }
+        }
+        val username = source.login?.username?.trim()
+        val password = source.login?.password?.takeUnless { it.isBlank() }
+        val maxExtraScore = source.login?.let {
+            (uris.size + fields.size + it.fido2Credentials.size) * 3 + source.attachments.size * 2 +
+                if (it.totpRaw.isNullOrBlank()) 0 else 5
+        } ?: 0
+        val card = source.card?.let(::processCard)
+        val identity = source.identity?.let(::processIdentity)
+        val sshKey = source.sshKey?.let(::processSshKey)
+        val gpgKey = source.gpgKey?.let(::processGpgKey)
+        val environmentSources = EnvironmentDuplicateComparison.process(source.environment)
+    }
+
+    internal class ProcessedUri(
+        val value: String,
+        val regex: Boolean,
+    ) {
+        private val start = value.indexOf('.') + 1
+
+        fun sameDomain(other: ProcessedUri): Boolean {
+            val length = value.length - start
+            return length == other.value.length - other.start &&
+                value.regionMatches(start, other.value, other.start, length)
+        }
+    }
 
     override fun invoke(
         ciphers: List<DSecret>,
         sensitivity: CipherDuplicatesCheck.Sensitivity,
     ): List<DSecretDuplicateGroup> = measureTimedValue {
         val existingGroupIds = mutableSetOf<String>()
-        val pCiphers = ciphers
-            .filter { cipher ->
-                cipher.isWatchtowerEligible &&
-                        !cipher.ignores(DWatchtowerAlertType.DUPLICATE)
-            }
-            .map { cipher ->
-                processCipher(cipher)
-            }
-        // We only search duplicates in the same type group. We
-        // assume that no duplicates have different types.
-        val pCiphersByType = pCiphers
-            .groupBy { it.processed.type }
-        pCiphersByType
-            .mapValues { (_, pCiphersGroup) ->
+        // Only compare within the same type. Keep one group of normalized
+        // fields in memory at a time and skip types with no possible pair.
+        ciphers.asSequence()
+            .filter { it.isWatchtowerEligible && !it.ignores(DWatchtowerAlertType.DUPLICATE) }
+            .groupBy { it.type }
+            .flatMap { (type, groupItems) ->
+                if (groupItems.size < 2) return@flatMap emptyList()
+                val src = groupItems.map(::ProcessedSecret)
                 val out = mutableListOf<DSecretDuplicateGroup>()
-                val src = pCiphersGroup.toMutableList()
-                val comparison = FuzzyComparisonAccumulator(includeDebugSummary)
+                val consumed = BooleanArray(src.size)
+                val index = if (type == DSecret.Type.Login) {
+                    LoginIndex(src, includeUsernames = sensitivity.threshold < 0f)
+                } else {
+                    null
+                }
+                val comparison = FuzzyComparisonAccumulator(
+                    includeDebugSummary = includeDebugSummary,
+                    fuzzy = ComparisonStrategy.Fuzzy(similarityService),
+                )
                 for (i in src.lastIndex downTo 0) {
-                    var avg: MutableList<Float>? = null
+                    if (consumed[i]) continue
+                    var sum = 0.0
                     var summary: MutableList<String>? = null
-                    var group: MutableList<ProcessedSecret>? = null
-                    val target = src.removeLastOrNull()
-                        ?: continue
-                    // Go over the rest of the items and
-                    // compare the with the target item.
-                    for (j in src.lastIndex downTo 0) {
-                        val candidate = src.getOrNull(j)
-                            ?: continue
+                    var group: MutableList<DSecret>? = null
+                    val target = src[i]
+                    val candidates = index?.candidates(i)
+                    val count = candidates?.size ?: i
+                    for (k in count - 1 downTo 0) {
+                        val j = candidates?.indices?.get(k) ?: k
+                        if (consumed[j]) continue
+                        val candidate = src[j]
                         comparison.reset()
                         compare2(
                             a = target,
                             b = candidate,
                             result = comparison,
+                            threshold = sensitivity.threshold,
                         )
                         val comparisonValue = comparison.value()
                         if (comparisonValue > sensitivity.threshold) {
-                            if (avg == null) {
-                                avg = mutableListOf<Float>()
-                            }
-                            avg.add(comparisonValue)
+                            sum += comparisonValue
                             if (includeDebugSummary) {
                                 if (summary == null) {
                                     summary = mutableListOf<String>()
@@ -147,16 +207,16 @@ class CipherDuplicatesCheckImpl(
                             }
                             if (group == null) {
                                 group = mutableListOf()
-                                group.add(target)
+                                group.add(target.source)
                             }
-                            group.add(candidate)
+                            group.add(candidate.source)
                             // remove the potential duplicate from a list
-                            src.removeAt(j)
+                            consumed[j] = true
                         }
                     }
-                    if (group != null && avg != null) {
+                    if (group != null) {
                         val groupId = group
-                            .joinToString(separator = "") { it.source.id }
+                            .joinToString(separator = "") { it.id }
                             .let {
                                 val data = it.encodeToByteArray()
                                 val hash = cryptoGenerator.hashSha256(data)
@@ -172,20 +232,18 @@ class CipherDuplicatesCheckImpl(
                         }
                         existingGroupIds += finalGroupId
 
-                        val finalAccuracy = avg.average().toFloat()
+                        val finalAccuracy = (sum / (group.size - 1)).toFloat()
                         out += DSecretDuplicateGroup(
                             id = finalGroupId,
                             accuracy = finalAccuracy,
                             summary = summary
                                 ?.joinToString(separator = LeSystem.lineSeparator),
-                            ciphers = group
-                                .map { it.source },
+                            ciphers = group,
                         )
                     }
                 }
                 out
             }
-            .flatMap { it.value }
     }.let { timedValue ->
         val logMessage = "Found ${timedValue.value.size} duplicates in ${timedValue.duration}"
         logRepository.post(TAG, logMessage, LogLevel.INFO)
@@ -193,8 +251,87 @@ class CipherDuplicatesCheckImpl(
         timedValue.value
     }
 
+    /**
+     * With different nonblank passwords and no matching URI, field,
+     * attachment, TOTP or passkey, even perfect name, notes and username
+     * scores give at most (1 + .6 + .5 - 3 + .01) / 9 < 0. At Normal or
+     * stricter sensitivities we only have to score the remaining pairs.
+     * For lower thresholds also include matching nonblank usernames.
+     * Without one, the upper bound drops to (1 + .6 + .01 - 3 + .01) / 9,
+     * below even the minimum threshold of -.15.
+     */
+    private class LoginIndex(
+        private val items: List<ProcessedSecret>,
+        private val includeUsernames: Boolean,
+    ) {
+        // Most keys occur only once. Store each position directly, linking
+        // repetitions in index order without a list and boxed indices per key.
+        private class Position(val index: Int, val next: Position?)
+
+        private val byKey = HashMap<Any, Position>()
+        private var unindexed: Position? = null
+        private val stamps = IntArray(items.size)
+        // Reuse the same positions for each target. The target index serves
+        // as a generation number so that we only visit each candidate once.
+        val indices = IntArray(items.size)
+        var size = 0
+            private set
+
+        // A key shared across different fields only adds a comparison. The
+        // original scorer still decides which items belong together.
+        private inline fun ProcessedSecret.visitKeys(visit: (Any) -> Unit): Boolean {
+            val login = source.login
+            if (login == null || password == null) return false
+            visit(password)
+            if (includeUsernames && !username.isNullOrBlank()) visit(username)
+            for (uri in uris) visit(uri.value)
+            for (field in fields) visit(field)
+            val totp = login.totpRaw
+            if (!totp.isNullOrBlank()) visit(totp)
+            for (attachment in source.attachments) visit(attachment.fileName())
+            for (credential in login.fido2Credentials) visit(credential.credentialId)
+            return true
+        }
+
+        init {
+            for (i in items.lastIndex downTo 0) {
+                val indexed = items[i].visitKeys { key ->
+                    val positions = byKey[key]
+                    if (positions?.index != i) byKey[key] = Position(i, positions)
+                }
+                if (!indexed) unindexed = Position(i, unindexed)
+            }
+        }
+
+        // The order matters. Each successful match removes an item from
+        // consideration for all subsequent groups.
+        fun candidates(target: Int): LoginIndex? {
+            size = 0
+            val indexed = items[target].visitKeys { key ->
+                include(byKey.getValue(key), target)
+            }
+            if (indexed) include(unindexed, target)
+            if (!indexed || size == target) return null
+            indices.sort(0, size)
+            return this
+        }
+
+        private fun include(group: Position?, target: Int) {
+            var cursor = group
+            while (cursor != null && cursor.index < target) {
+                val i = cursor.index
+                if (stamps[i] != target) {
+                    stamps[i] = target
+                    indices[size++] = i
+                }
+                cursor = cursor.next
+            }
+        }
+    }
+
     private class FuzzyComparisonAccumulator(
         includeDebugSummary: Boolean,
+        val fuzzy: ComparisonStrategy.Fuzzy,
     ) {
         private val summary = if (includeDebugSummary) StringBuilder() else null
         private var sum = 0.0f
@@ -232,17 +369,31 @@ class CipherDuplicatesCheckImpl(
         val value: Float,
     )
 
+    // A list can contribute at most its shorter length times its weight.
+    // With different usernames the best score is 1 + .6 - 6 + 1 + .01
+    // plus the extras. Different nonblank passwords lower it by another 4.
+    private fun usernamesRuleOutMatch(a: ProcessedSecret, b: ProcessedSecret): Boolean {
+        if (a.username.isNullOrEmpty() || b.username.isNullOrEmpty() || a.username == b.username) return false
+        val minimum = if (a.password != null && b.password != null && a.password != b.password) {
+            MIN_EXTRAS_FOR_DIFFERENT_CREDENTIALS
+        } else {
+            MIN_EXTRAS_FOR_DIFFERENT_USERNAMES
+        }
+        return minOf(a.maxExtraScore, b.maxExtraScore) < minimum
+    }
+
     private fun compare2(
         a: ProcessedSecret,
         b: ProcessedSecret,
         result: FuzzyComparisonAccumulator,
+        threshold: Float,
     ) {
-        if (a.processed.type == DSecret.Type.Environment) {
+        if (a.source.type == DSecret.Type.Environment) {
             EnvironmentDuplicateComparison.compare(a, b) { x, y ->
                 compareStringsFuzzy(
                     a = x,
                     b = y,
-                    strategy = ComparisonStrategy.Fuzzy.TH,
+                    strategy = result.fuzzy,
                     ifOneEmpty = -1f,
                     ifBothEmpty = 0f,
                 )
@@ -251,12 +402,12 @@ class CipherDuplicatesCheckImpl(
         }
         // GPG key
         if (
-            a.processed.gpgKey != null &&
-            b.processed.gpgKey != null &&
-            a.processed.type == DSecret.Type.GpgKey
+            a.gpgKey != null &&
+            b.gpgKey != null &&
+            a.source.type == DSecret.Type.GpgKey
         ) {
-            val aGpgKey = a.processed.gpgKey
-            val bGpgKey = b.processed.gpgKey
+            val aGpgKey = a.gpgKey
+            val bGpgKey = b.gpgKey
             when {
                 !aGpgKey.fingerprint.isNullOrBlank() &&
                         !bGpgKey.fingerprint.isNullOrBlank() -> {
@@ -304,116 +455,103 @@ class CipherDuplicatesCheckImpl(
             return
         }
 
-        compareStringsFuzzy(
-            a = a.processed.name,
-            b = b.processed.name,
-            strategy = ComparisonStrategy.Fuzzy.TH,
-            weight = 1f,
-        ).let { result.add(it, type = "name") }
-        compareStringsFuzzy(
-            a = a.processed.notes,
-            b = b.processed.notes,
-            strategy = ComparisonStrategy.Fuzzy.TH,
-            weight = if (a.processed.type == DSecret.Type.SecureNote) 2f else 0.6f,
-            ifOneEmpty = if (a.processed.type == DSecret.Type.SecureNote) -2f else -0.2f,
-        ).let { result.add(it, type = "notes") }
+        if (threshold >= 0f && a.source.type == DSecret.Type.Login && usernamesRuleOutMatch(a, b)) return
 
         // Urls
-        compareListsFuzzy(
+        val urls = compareListsFuzzy(
             a = a.uris,
             b = b.uris,
         ) { a, b ->
-            val scoreMax = 1f
-            val scoreMin = -1f
-            if (
-                a.value.match == DSecret.Uri.MatchType.RegularExpression ||
-                b.value.match == DSecret.Uri.MatchType.RegularExpression
-            ) {
-                if (a.value.uri == b.value.uri) scoreMax else scoreMin
-            } else {
-                if (a.value.uri == b.value.uri) {
-                    scoreMax
-                } else {
-                    if (a.domain == b.domain) {
-                        scoreMin / 2f
-                    } else {
-                        scoreMin
-                    }
-                }
+            when {
+                a.value == b.value -> 1f
+                a.regex || b.regex -> -1f
+                a.sameDomain(b) -> -0.5f
+                else -> -1f
             }
-        }.times(3f).let { result.add(it, type = "uris") }
+        }.times(3f)
 
         // Fields
-        compareListsFuzzy(
-            a = a.processed.fields,
-            b = b.processed.fields,
+        val fields = compareListsFuzzy(
+            a = a.fields,
+            b = b.fields,
         ) { a, b ->
             if (a == b) 1f else -1f
-        }.times(3f).let { result.add(it, type = "fields") }
+        }.times(3f)
 
         // Attachments
-        compareListsFuzzy(
-            a = a.processed.attachments,
-            b = b.processed.attachments,
+        val attachments = compareListsFuzzy(
+            a = a.source.attachments,
+            b = b.source.attachments,
         ) { a, b ->
             val aFileName = a.fileName()
             val bFileName = b.fileName()
             val aFileSize = a.fileSize()
             val bFileSize = b.fileSize()
             if (aFileName == bFileName && aFileSize == bFileSize) 1f else -1f
-        }.times(2f).let {
-            result.add(it, type = "attachments")
-        }
+        }.times(2f)
 
         // Login
         if (
-            a.processed.login != null &&
-            b.processed.login != null &&
-            a.processed.type == DSecret.Type.Login
+            a.source.login != null &&
+            b.source.login != null &&
+            a.source.type == DSecret.Type.Login
         ) {
-            val aLogin = a.processed.login
-            val bLogin = b.processed.login
-            compareStringsFuzzy(
-                a = aLogin.username,
-                b = bLogin.username,
+            val aLogin = a.source.login
+            val bLogin = b.source.login
+            val username = compareStringsFuzzy(
+                a = a.username,
+                b = b.username,
                 // If username is not exactly matched, then we
                 // give it a very low score.
                 min = -6f,
                 strategy = ComparisonStrategy.Exact,
                 weight = 0.5f,
-            ).let { result.add(it, type = "username") }
-            compareStringsFuzzy(
+            )
+            val password = compareStringsFuzzy(
                 a = aLogin.password,
                 b = bLogin.password,
                 min = -3f,
                 strategy = ComparisonStrategy.Exact,
                 weight = 1f,
-            ).let { result.add(it, type = "password") }
-            compareStringsFuzzy(
+            )
+            val totp = compareStringsFuzzy(
                 a = aLogin.totpRaw,
                 b = bLogin.totpRaw,
                 min = -4f,
                 strategy = ComparisonStrategy.Exact,
                 weight = 5f,
-            ).let { result.add(it, type = "totp") }
+            )
             // Passkeys
-            compareListsFuzzy(
-                a = aLogin.fido2Credentials.map { it.credentialId },
-                b = bLogin.fido2Credentials.map { it.credentialId },
+            val passkeys = compareListsFuzzy(
+                a = aLogin.fido2Credentials,
+                b = bLogin.fido2Credentials,
             ) { a, b ->
-                if (a == b) 1f else -3f
-            }.times(3f).let { result.add(it, type = "passkeys") }
+                if (a.credentialId == b.credentialId) 1f else -3f
+            }.times(3f)
+            // The only scores still unknown are the fuzzy name and notes.
+            // Use their maxima in the same order as the nine additions below
+            // to keep floating-point rounding identical at the threshold.
+            val best = (NAME_WEIGHT + NOTES_WEIGHT + urls + fields + attachments +
+                    username + password + totp + passkeys) / 9
+            if (best <= threshold) return
+
+            compareCommon(a, b, result, urls, fields, attachments, threshold)
+            result.add(username, type = "username")
+            result.add(password, type = "password")
+            result.add(totp, type = "totp")
+            result.add(passkeys, type = "passkeys")
             return
         }
 
+        compareCommon(a, b, result, urls, fields, attachments, threshold)
         // Card
         if (
-            a.processed.card != null &&
-            b.processed.card != null &&
-            a.processed.type == DSecret.Type.Card
+            a.card != null &&
+            b.card != null &&
+            a.source.type == DSecret.Type.Card
         ) {
-            val aCard = a.processed.card
-            val bCard = b.processed.card
+            val aCard = a.card
+            val bCard = b.card
             compareStringsFuzzy(
                 a = aCard.number,
                 b = bCard.number,
@@ -425,12 +563,12 @@ class CipherDuplicatesCheckImpl(
 
         // Identity
         if (
-            a.processed.identity != null &&
-            b.processed.identity != null &&
-            a.processed.type == DSecret.Type.Identity
+            a.identity != null &&
+            b.identity != null &&
+            a.source.type == DSecret.Type.Identity
         ) {
-            val aIdentity = a.processed.identity
-            val bIdentity = b.processed.identity
+            val aIdentity = a.identity
+            val bIdentity = b.identity
             compareStringsFuzzy(
                 a = aIdentity.title,
                 b = bIdentity.title,
@@ -478,12 +616,12 @@ class CipherDuplicatesCheckImpl(
 
         // SSH key
         if (
-            a.processed.sshKey != null &&
-            b.processed.sshKey != null &&
-            a.processed.type == DSecret.Type.SshKey
+            a.sshKey != null &&
+            b.sshKey != null &&
+            a.source.type == DSecret.Type.SshKey
         ) {
-            val aSshKey = a.processed.sshKey
-            val bSshKey = b.processed.sshKey
+            val aSshKey = a.sshKey
+            val bSshKey = b.sshKey
             compareStringsFuzzy(
                 a = aSshKey.privateKey,
                 b = bSshKey.privateKey,
@@ -506,22 +644,58 @@ class CipherDuplicatesCheckImpl(
         }
     }
 
+    private fun compareCommon(
+        a: ProcessedSecret,
+        b: ProcessedSecret,
+        result: FuzzyComparisonAccumulator,
+        urls: Float,
+        fields: Float,
+        attachments: Float,
+        threshold: Float,
+    ) {
+        val secureNote = a.source.type == DSecret.Type.SecureNote
+        val notes = compareStringsFuzzy(
+            a = a.notes,
+            b = b.notes,
+            strategy = result.fuzzy,
+            weight = if (secureNote) 2f else NOTES_WEIGHT,
+            ifOneEmpty = if (secureNote) -2f else -0.2f,
+        )
+        // Secure notes have only five scores. A title cannot rescue a
+        // pair whose other scores are already too low.
+        if (secureNote && (NAME_WEIGHT + notes + urls + fields + attachments) / COMMON_SCORE_COUNT <= threshold) return
+        compareStringsFuzzy(
+            a = a.name,
+            b = b.name,
+            strategy = result.fuzzy,
+            weight = NAME_WEIGHT,
+        ).let { result.add(it, type = "name") }
+        result.add(notes, type = "notes")
+        result.add(urls, type = "uris")
+        result.add(fields, type = "fields")
+        result.add(attachments, type = "attachments")
+    }
+
     private sealed interface ComparisonStrategy {
         data object Exact : ComparisonStrategy
 
-        data class Fuzzy(
-            val threshold: Float = 0f,
+        class Fuzzy(
+            service: SimilarityService,
+            val threshold: Float = 0.9f,
         ) : ComparisonStrategy {
-            companion object {
-                val TH = Fuzzy(threshold = 0.9f)
-            }
+            val service = service.forBatch(threshold)
         }
+    }
+
+    // Avoid boxing a Float for every element pair in the inner loop.
+    private fun interface ElementScore<T> {
+        operator fun invoke(a: T, b: T): Float
     }
 
     private fun <T> compareListsFuzzy(
         a: List<T>,
         b: List<T>,
-        areEqual: (T, T) -> Float,
+        areEqual: ElementScore<T>,
     ): Float {
         val sizeScore = -(a.size - b.size).toFloat().absoluteValue * 0.2f / 3f
         if (a.isEmpty() || b.isEmpty()) {
@@ -540,55 +714,30 @@ class CipherDuplicatesCheckImpl(
             s = a
             l = b
         }
-        if (l.size <= 64) {
-            var matched = 0L
-            var contentScore = 0f
-            for (x in s) {
-                var index = -1
-                var max = Float.MIN_VALUE
-                for (i in l.indices) {
-                    val bit = 1L shl i
-                    if (matched and bit != 0L) {
-                        continue
-                    }
-                    val score = areEqual(x, l[i])
-                    if (score > max || index == -1) {
-                        index = i
-                        max = score
-                    }
-                }
-                if (index != -1) {
-                    // Do not remove urls that did not match
-                    // to the current url.
-                    if (max > 0f) {
-                        matched = matched or (1L shl index)
-                    }
-                    contentScore += max
-                }
-            }
-            return sizeScore + contentScore
-        }
-
-        val remaining = l.toMutableList()
+        // Greedily consume only positive matches. Most lists fit in one word.
+        val large = if (l.size > Long.SIZE_BITS) BooleanArray(l.size) else null
+        var matched = 0L
         var contentScore = 0f
-        for (x in s) {
+        for (j in s.indices) {
+            val x = s[j]
             var index = -1
-            var max = Float.MIN_VALUE
-            for (i in remaining.indices) {
-                val score = areEqual(x, remaining[i])
-                if (score > max || index == -1) {
+            var max = Float.NEGATIVE_INFINITY
+            for (i in l.indices) {
+                if (large?.get(i) ?: (matched and (1L shl i) != 0L)) continue
+                val score = areEqual(x, l[i])
+                if (score > max) {
                     index = i
                     max = score
                 }
             }
-            if (index != -1) {
-                // Do not remove urls that did not match
-                // to the current url.
-                if (max > 0f) {
-                    remaining.removeAt(index)
+            if (max > 0f) {
+                if (large != null) {
+                    large[index] = true
+                } else {
+                    matched = matched or (1L shl index)
                 }
-                contentScore += max
             }
+            contentScore += max
         }
         return sizeScore + contentScore
     }
@@ -624,7 +773,7 @@ class CipherDuplicatesCheckImpl(
                         // too much processing power.
                         val sumLength = a.length + b.length
                         if (sumLength <= 100) {
-                            val score = similarityService.score(a, b)
+                            val score = strategy.service.score(a, b)
                                 .coerceIn(0f, 1f)
                             return@fuzzy if (score < strategy.threshold) {
                                 min
@@ -648,65 +797,19 @@ class CipherDuplicatesCheckImpl(
     // Pre-Processing
     //
 
-    private fun processCipher(cipher: DSecret): ProcessedSecret {
-        val processedUris = cipher.uris
-            .map { uri ->
-                val isRegex = uri.match == DSecret.Uri.MatchType.RegularExpression
-                if (isRegex) return@map uri
-
-                // Leave only the host name
-                val processedUri = uri.uri
-                    .replace(REGEX_SCHEMA, "")
-                    .substringBefore(":")
-                    .substringBefore("/")
-                    .trim()
-                uri.copy(uri = processedUri)
-            }
-        val processed = cipher.copy(
-            name = processString(cipher.name)
-                .replace("copy", "")
-                .replace("clone", "")
-                .replace("duplicate", "")
-                // Get rid of the digits, because a name
-                // "Hello world 2" might be a duplicate to
-                // "Hello world".
-                .replace(REGEX_DIGITS, ""),
-            notes = processString(cipher.notes),
-            uris = processedUris,
-            fields = cipher.fields
-                .map { field ->
-                    val processedName = field.name?.let(::processString)
-                    val processedValue = field.value?.trim()
-                    field.copy(
-                        name = processedName,
-                        value = processedValue,
-                    )
-                },
-            // types
-            login = cipher.login?.let(::processLogin),
-            card = cipher.card?.let(::processCard),
-            identity = cipher.identity?.let(::processIdentity),
-            sshKey = cipher.sshKey?.let(::processSshKey),
-            gpgKey = cipher.gpgKey?.let(::processGpgKey),
-        )
-        return ProcessedSecret(
-            source = cipher,
-            processed = processed,
-            uris = processedUris.map { uri ->
-                ProcessedUri(
-                    value = uri,
-                    domain = uri.uri.substringAfter('.'),
-                )
-            },
-            environmentSources = EnvironmentDuplicateComparison.process(cipher.environment),
-        )
-    }
-
-    private fun processLogin(login: DSecret.Login): DSecret.Login {
-        val processedUsername = login.username?.trim()
-        return login.copy(
-            username = processedUsername,
-        )
+    private fun comparisonHost(value: String): String {
+        val start = when {
+            value.startsWith("https://") -> "https://".length
+            value.startsWith("http://") -> "http://".length
+            else -> 0
+        }
+        // Preserve the greedy pattern for embedded URLs and custom schemes.
+        if (value.indexOf("://", start) >= 0) {
+            return value.replace(REGEX_SCHEMA, "").substringBefore(":").substringBefore("/").trim()
+        }
+        var end = start
+        while (end < value.length && value[end] != ':' && value[end] != '/') end++
+        return value.substring(start, end).trim()
     }
 
     private fun processCard(card: DSecret.Card): DSecret.Card {
@@ -791,12 +894,21 @@ class CipherDuplicatesCheckImpl(
         ?.replace("\r\n", "\n")
         ?.takeIf(String::isNotBlank)
 
-    private fun processString(str: String) = str
-        .lowercase()
-        .split(" ")
-        .filter { it !in ignoredWords }
-        .joinToString(separator = "")
-        .replace(REGEX_SYMBOLS, "")
+    private fun processString(str: String): String {
+        if (str.isEmpty()) return str
+        val lower = str.lowercase()
+        val words = if (' ' !in lower) {
+            if (lower in ignoredWords) "" else lower
+        } else {
+            lower.split(" ").filter { it !in ignoredWords }.joinToString(separator = "")
+        }
+        // Keep the platform's regex semantics for all non-ASCII text.
+        return if (words.all { it in 'a'..'z' || it in '0'..'9' || it == '_' }) {
+            words
+        } else {
+            words.replace(REGEX_SYMBOLS, "")
+        }
+    }
 }
 
 private object EnvironmentDuplicateComparison {
@@ -841,8 +953,8 @@ private object EnvironmentDuplicateComparison {
         // Normalize by the union of names so large environments do not outweigh
         // conflicts. A changed source is stronger evidence than a missing variable.
         val contentScore = (sum.toFloat() / count).coerceIn(-1f, 1f)
-        val nameScore = compareMetadata(a.processed.name, b.processed.name)
-        val notesScore = compareMetadata(a.processed.notes, b.processed.notes)
+        val nameScore = compareMetadata(a.name, b.name)
+        val notesScore = compareMetadata(a.notes, b.notes)
         return CONTENT_WEIGHT * contentScore + NAME_WEIGHT * nameScore + NOTES_WEIGHT * notesScore
     }
 }

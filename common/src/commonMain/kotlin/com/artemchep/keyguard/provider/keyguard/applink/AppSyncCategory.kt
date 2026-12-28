@@ -6,6 +6,7 @@ import com.artemchep.keyguard.feature.p2psync.model.EntryKind
 import com.artemchep.keyguard.feature.p2psync.model.SyncEntry
 import com.artemchep.keyguard.feature.p2psync.model.SyncScope
 import kotlinx.serialization.json.JsonObject
+import kotlin.time.Clock
 import kotlin.time.Instant
 
 /**
@@ -40,6 +41,12 @@ internal interface AppSyncCategory {
 
     /** Gives the local record [id] the sync id [newId]: they are the same record. */
     fun changeId(database: Database, id: String, newId: String)
+
+    /**
+     * Returns the body of the live [entry]: by default its merged body, see [SyncEntry.body].
+     * A category may pick another one, such as the version its owner wrote.
+     */
+    fun bodyOf(entry: SyncEntry): JsonObject? = entry.body
 }
 
 /** What [AppSyncCategory.write] made of a record. */
@@ -115,10 +122,14 @@ internal class AppSyncCategories(
          * @param hashOf returns the id of a blob, see
          *   [com.artemchep.keyguard.feature.p2psync.session.BlobExchange.hashOf].
          * @param received the blobs that arrived and no record holds yet.
+         * @param sha256 returns the SHA-256 of the bytes.
+         * @param now the current time.
          */
         fun default(
             hashOf: (ByteArray) -> String,
             received: AppLinkReceivedBlobs,
+            sha256: (ByteArray) -> ByteArray,
+            now: () -> Instant = { Clock.System.now() },
         ): AppSyncCategories = AppSyncCategories(
             all = listOf(
                 EmailForwardersSyncCategory(),
@@ -129,6 +140,10 @@ internal class AppSyncCategories(
                 UrlOverridesSyncCategory(),
                 UrlBlocksSyncCategory(),
                 PrivilegedAppsSyncCategory(),
+                WatchtowerReadSyncCategory(
+                    sha256 = sha256,
+                    now = now,
+                ),
             ),
         )
     }
@@ -181,6 +196,23 @@ internal class AppSyncWriteBudget(
     }
 
     private var written = 0
+    var remainingReads = 1024
+        private set
+
+    var readsDeferred = false
+        private set
+
+    /** Bound per-token writes independently of the wordlist limit. */
+    fun takeReads(count: Int): Int {
+        val accepted = minOf(remainingReads, count)
+        remainingReads -= accepted
+        if (accepted < count) deferReads()
+        return accepted
+    }
+
+    fun deferReads() {
+        readsDeferred = true
+    }
 
     /**
      * The rows the device holds, once counted in this pass, with the writes of the pass;

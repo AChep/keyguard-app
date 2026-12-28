@@ -679,6 +679,8 @@ export type MenuRequest =
   /** The app opens its Save login window with a new login for the page. */
   | { kind: "create" }
   | { kind: "unlock" }
+  /** The background opens the toolbar popup. Firefox doesn't expose browser.action in the embedded menu. */
+  | { kind: "open_popup" }
   | { kind: "close" }
   | { kind: "resize"; height: number }
   /**
@@ -1181,6 +1183,7 @@ export function parseMenuRequest(message: unknown): MenuRequest | null {
     case "generate":
     case "create":
     case "unlock":
+    case "open_popup":
     case "close":
     case "deselect":
     case "blurred":

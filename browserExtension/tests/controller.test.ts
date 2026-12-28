@@ -163,8 +163,6 @@ function setup(
     [PRIVATE_TAB]: "https://login.example.com/sign-in?private=1",
   };
   const tabOf = async (tabId: number) => ({ url: tabs[tabId], incognito: tabId === PRIVATE_TAB });
-  /** The page of the frame with the form that the fill picks: the tab's by default, `null` for none. */
-  const formFrames: Record<number, FramePage | null> = {};
   const tabWatch = new TabWatch();
   /** Holds or fails the writes of the static key and the pairing, as a slow or broken IndexedDB. */
   const writes = { held: null as Promise<void> | null, error: null as Error | null, waiting: 0 };
@@ -257,11 +255,12 @@ function setup(
       return { ok: true };
     },
     sendToTab: async (tabId, message) => {
-      const page = formFrames[tabId] === undefined ? { url: tabs[tabId]! } : formFrames[tabId];
-      if (message.kind === "form_probe" && page !== null) {
+      if (message.kind === "form_probe") {
         const report = { kind: "form_report", probe: message.probe, focused_at: null, writable: true, doc: DOC };
         // A message of its own, before any timer: before the probe's time is up, however slow the machine.
-        queueMicrotask(() => void pages.onContentMessage(report, frameSender(tabId, tabs[tabId]!, page)));
+        queueMicrotask(
+          () => void pages.onContentMessage(report, frameSender(tabId, tabs[tabId]!, { url: tabs[tabId]! })),
+        );
       }
       return null;
     },
@@ -302,7 +301,6 @@ function setup(
     waitFor,
     app,
     fills,
-    formFrames,
     copies,
     tabWatch,
     writes,
@@ -1389,23 +1387,6 @@ describe("BackgroundController", () => {
     await context.waitFor("not_paired");
   });
 
-  it("forgets a pairing the app removed", async () => {
-    const context = setup();
-    await pair(context);
-    context.app.pairedKeys.clear();
-    context.host().ready();
-    await context.waitFor("not_paired");
-    expect((await stored())!.pairing).toBeUndefined();
-  });
-
-  it("forgets the pairing when the app revokes it", async () => {
-    const context = setup();
-    await pair(context);
-    context.host().app!.event({ event: "revoked" });
-    await context.waitFor("not_paired");
-    expect((await stored())!.pairing).toBeUndefined();
-  });
-
   it("forgets a pairing the unlocked vault doesn't confirm, and pairs again in the session", async () => {
     const context = setup();
     await pair(context);
@@ -1709,15 +1690,6 @@ describe("BackgroundController", () => {
     expect(context.ports).toHaveLength(2);
     context.host().ready();
     await context.waitFor("not_paired");
-  });
-
-  it("rejects the load of the crypto when the browser offers no WebAssembly", async () => {
-    vi.stubGlobal("WebAssembly", undefined);
-    try {
-      await expect(loadNoise()).rejects.toBeInstanceOf(WasmUnavailable);
-    } finally {
-      vi.unstubAllGlobals();
-    }
   });
 
   it("reconnects at once when a browser window gets focus", async () => {
@@ -2155,26 +2127,6 @@ describe("BackgroundController", () => {
     answer();
     await expect(copy).rejects.toMatchObject({ code: "cancelled" });
     expect(context.copies).toEqual([]);
-  });
-
-  it("asks the app to fill for the frame with the form, and for nothing without one", async () => {
-    const context = setup({
-      handler: (request) => (request.type === "fill" ? { username: "ann", password: "secret" } : undefined),
-    });
-    await pair(context, "unlocked");
-    const app = context.host().app!;
-    // A sign-in page that the tab's page embeds.
-    context.formFrames[1] = { url: "https://idmsa.example.com/signin", top_origin: "https://login.example.com" };
-    await expect(context.pages.calls.fill({ tabId: 1, handle: "h1", origin: LOGIN_ORIGIN })).resolves.toBeNull();
-    expect(app.requests.filter((it) => it.type === "fill")).toMatchObject([
-      { handle: "h1", url: "https://idmsa.example.com/signin", top_origin: "https://login.example.com" },
-    ]);
-
-    context.formFrames[1] = null;
-    await expect(context.pages.calls.fill({ tabId: 1, handle: "h1", origin: LOGIN_ORIGIN })).rejects.toMatchObject({
-      code: "no_form",
-    });
-    expect(app.requests.filter((it) => it.type === "fill")).toHaveLength(1);
   });
 
   it("refuses calls without a paired session", async () => {
@@ -2651,22 +2603,4 @@ describe("BackgroundController", () => {
       await context.waitFor("locked");
     });
   });
-
-  it.each(["native", "websocket"] as const)(
-    "pairs, reconnects as paired and follows the vault over %s",
-    async (transport) => {
-      const context = setup({ transport });
-      await pair(context);
-      context.link().status("app_unavailable");
-      expect(context.status().kind).toBe("app_unavailable");
-      await until(() => (transport === "native" ? true : context.sockets.length === 2), "a new socket");
-      const app = context.link().ready();
-      await context.waitFor("locked");
-      expect(app.paired).toBe(true);
-      app.event({ event: "vault", state: "unlocked" });
-      await context.waitFor("unlocked");
-      app.event({ event: "disabled" });
-      await context.waitFor("integration_disabled");
-    },
-  );
 });

@@ -69,6 +69,12 @@ class GetAttachmentPreviewImpl(
                 loadToByteArray(metadata)
             }
 
+            // Opened from the device's blob under the key the item's row holds.
+            is DownloadAttachmentRequestData.NativeSource -> {
+                source.expectedSize?.let(::ensureWithinLimit)
+                loadToByteArray(metadata)
+            }
+
             // The loader decrypts the copy with its key from the vault,
             // so the metadata carries no key and the bytes are plaintext.
             is DownloadAttachmentRequestData.OfflineCopySource -> loadToByteArray(metadata)

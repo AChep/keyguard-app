@@ -716,16 +716,7 @@ internal suspend fun RememberStateFlowScope.vaultListScreenStateProducer(
                     )
                     item
                 }
-                .run {
-                    if (args.filter != null) {
-                        val ciphers = map { it.source }
-                        val predicate = args.filter.prepare(filterContext, ciphers)
-                        this
-                            .filter { predicate(it.source) }
-                    } else {
-                        this
-                    }
-                }
+                .run { filterVaultItems(filterContext, this, args.filter) }
             items
         }
         .flowOn(Dispatchers.Default)

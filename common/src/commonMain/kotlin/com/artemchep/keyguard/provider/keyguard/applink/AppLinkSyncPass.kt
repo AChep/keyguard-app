@@ -4,6 +4,7 @@ import com.artemchep.keyguard.common.model.DAppLinkSyncCategory
 import com.artemchep.keyguard.common.model.P2pGroupId
 import com.artemchep.keyguard.common.service.logging.LogLevel
 import com.artemchep.keyguard.common.service.logging.LogRepository
+import com.artemchep.keyguard.common.service.watchtower.WatchtowerSyncToken
 import com.artemchep.keyguard.core.store.bitwarden.P2pMembership
 import com.artemchep.keyguard.data.Database
 import com.artemchep.keyguard.feature.p2psync.crypto.P2pCrypto
@@ -114,7 +115,9 @@ internal class AppLinkSyncPass(
             ?: store.loadValidated(membership, crypto).also { validatedRoster = it }
 
     /** `true` if a record did not fit the pass: a next pass writes it. */
-    val deferred: Boolean get() = budget.deferred
+    val deferred: Boolean get() = budget.deferred || budget.readsDeferred
+
+    val readsDeferred: Boolean get() = budget.readsDeferred
 
     /** The stored roster before the first roster that changed it, and after the last one. */
     var rosterChange: Pair<Roster, Roster>? = null
@@ -205,22 +208,28 @@ internal class AppLinkSyncPass(
      * Publishes the local records no entry holds yet: the ones from before the app was
      * linked. A record with the same body as a live entry no local record holds becomes
      * that entry, so linking two apps that have the same records does not double them.
+     * Read markers are derived records, published by their owning device.
      */
     fun publishUnrecorded() {
         // Counting the entries encodes every one of them: only a pass that publishes needs it.
         val entryBudget by lazy { EntryBudget.of(entries.values) }
         categories.all.forEach { category ->
+            val supported = localRoster.caps.supports(category.kind)
+            if (category is WatchtowerReadSyncCategory) {
+                if (supported && category.category in enabled) maintain(category) { entryBudget }
+                return@forEach
+            }
             val local = category.readIds(database)
             val unrecorded = local.filter { EntryKey(category.kind, it) !in entries }
             if (unrecorded.isEmpty()) return@forEach
-            if (!localRoster.caps.supports(category.kind)) {
+            if (!supported) {
                 log("Not publishing ${category.kind.wireName}: an active device does not support it")
                 return@forEach
             }
 
             val adoptable = entries.values
                 .filter { it.kind == category.kind.wireName && !it.deleted && it.id !in local }
-                .groupBy { entry -> entry.body?.let { CanonicalJson.encode(it) } }
+                .groupBy { entry -> category.bodyOf(entry)?.let { CanonicalJson.encode(it) } }
                 .mapValues { (_, list) -> list.toMutableList() }
             unrecorded.forEach { id ->
                 val body = category.read(database, id)
@@ -232,6 +241,59 @@ internal class AppLinkSyncPass(
                     publish(category.kind, id, current = null, body, entryBudget)
                 }
             }
+        }
+    }
+
+    /**
+     * Lets the [category] bring its local records up to date, and publishes the changes it
+     * asks for: a body whole, or a delete. A device that is not active changes nothing.
+     */
+    private fun maintain(category: WatchtowerReadSyncCategory, entryBudget: () -> EntryBudget) {
+        val roster = localRoster
+        if (roster.self == null) return
+        val kind = category.kind
+        for (id in database.watchtowerThreatReadQueries.getDeferred().executeAsList()) {
+            if (budget.remainingReads == 0) {
+                budget.deferReads()
+                break
+            }
+            entries[EntryKey(kind, id)]?.let { materialize(it) }
+        }
+        category.backfill(database, WatchtowerSyncToken(membership.groupKeyBase64, crypto), budget)
+        // Only sign the final state, after all local batches have committed.
+        if (budget.readsDeferred) return
+        val changes = category.maintain(
+            database = database,
+            entries = entries.values.filter { it.kind == kind.wireName },
+            self = membership.device.deviceId,
+            activeIds = roster.activity.activeIds,
+            budget = budget,
+        )
+        if (!budget.readsDeferred) publishReads(kind, changes, entryBudget)
+    }
+
+    private fun publishReads(
+        kind: EntryKind,
+        changes: Map<String, JsonObject?>,
+        entryBudget: () -> EntryBudget,
+    ) {
+        // A retired entry must outlive any refusal to publish its replacement.
+        changes.entries.sortedBy { it.value == null }.forEach { (id, body) ->
+            val current = entries[EntryKey(kind, id)]
+            val saved = when {
+                // Whole: the entry does not hold what this device does.
+                body != null -> publish(kind, id, current, body, entryBudget(), applied = null)
+
+                current != null -> commit(kind, id) {
+                    publisher.tombstone(current, clock, signer, entryBudget())
+                }
+
+                else -> true
+            }
+            if (!saved) return
+        }
+        if (database.watchtowerThreatOwnReadQueries.hasPending().executeAsOne()) {
+            database.watchtowerThreatOwnReadQueries.published()
         }
     }
 
@@ -294,32 +356,44 @@ internal class AppLinkSyncPass(
         return category != null && body != null && category.isUnwritten(database, entry.id, body)
     }
 
-    /** Publishes the [body] as an edit of the [current] entry [id], or as a new one. */
+    /**
+     * Publishes the [body] as an edit of the [current] entry [id], or as a new one. The edit
+     * is what changed since the [applied] body, or the whole [body] if it is `null`.
+     */
     private fun publish(
         kind: EntryKind,
         id: String,
         current: SyncEntry?,
         body: JsonObject,
         entryBudget: EntryBudget,
-    ) {
+        applied: JsonObject? = current?.body,
+    ): Boolean = commit(kind, id) {
+        publisher.publish(
+            id = id,
+            kind = kind,
+            current = current,
+            applied = applied,
+            local = body,
+            clock = clock,
+            signer = signer,
+            budget = entryBudget,
+        )
+    }
+
+    /** Saves the entry [id] the [edit] returns, if it is new. */
+    private inline fun commit(kind: EntryKind, id: String, edit: () -> SyncEntry?): Boolean {
         val entry = try {
-            publisher.publish(
-                id = id,
-                kind = kind,
-                current = current,
-                applied = current?.body,
-                local = body,
-                clock = clock,
-                signer = signer,
-                budget = entryBudget,
-            )
+            edit()
         } catch (e: EditRefusedException) {
             // The peers would drop it: the record stays on this device.
             log("Not publishing ${kind.wireName} $id: ${e.reason}")
-            return
+            return false
         }
-        entries[entry.key] = entry
-        store.saveEntry(entry)
+        if (entry != null && entry !== entries[entry.key]) {
+            entries[entry.key] = entry
+            store.saveEntry(entry)
+        }
+        return true
     }
 
     private fun log(message: String) {
@@ -343,7 +417,7 @@ internal class AppLinkSyncPass(
         // A kind of a newer build has no rows.
         val category = categories.forEntry(entry)
             ?: return null
-        val body = entry.body
+        val body = category.bodyOf(entry)
         return if (entry.deleted || body == null) {
             category.delete(database, entry.id, budget)
             null

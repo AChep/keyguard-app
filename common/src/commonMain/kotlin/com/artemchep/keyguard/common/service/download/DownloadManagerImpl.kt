@@ -15,6 +15,7 @@ import com.artemchep.keyguard.common.service.keepass.isKeePassAttachmentUrl
 import com.artemchep.keyguard.common.service.text.Base64Service
 import com.artemchep.keyguard.common.usecase.WindowCoroutineScope
 import com.artemchep.keyguard.common.util.catch
+import com.artemchep.keyguard.provider.nativeaccount.blob.nativeBlobIdOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -116,6 +117,11 @@ class DownloadManagerImpl(
 
                 downloadInfo.url.isOfflineAttachmentUrl() -> DownloadQueueRequest.Source.Offline(
                     url = downloadInfo.url,
+                )
+
+                nativeBlobIdOf(downloadInfo.url) != null -> DownloadQueueRequest.Source.Native(
+                    url = downloadInfo.url,
+                    expectedSize = null,
                 )
 
                 else -> DownloadQueueRequest.Source.Url(
@@ -358,6 +364,12 @@ private fun DownloadQueueRequest.toAttachmentRequestData() = DownloadAttachmentR
         // The URL only names the attachment, the tag already does that.
         is DownloadQueueRequest.Source.Offline ->
             DownloadAttachmentRequestData.OfflineCopySource
+
+        is DownloadQueueRequest.Source.Native ->
+            DownloadAttachmentRequestData.NativeSource(
+                blobId = checkNotNull(nativeBlobIdOf(source.url)) { "The url names no blob." }.toString(),
+                expectedSize = source.expectedSize,
+            )
     },
     name = name,
     encryptionKey = key,

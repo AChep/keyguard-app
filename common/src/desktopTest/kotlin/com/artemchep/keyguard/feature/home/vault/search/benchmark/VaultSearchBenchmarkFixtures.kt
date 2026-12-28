@@ -223,22 +223,6 @@ internal object VaultSearchBenchmarkFixtures {
         return corpus.copy(metadata = metadata)
     }
 
-    fun digest(corpus: BenchmarkCorpus): List<CorpusDigestEntry> = corpus.items.map { item ->
-        CorpusDigestEntry(
-            id = item.id,
-            accountId = item.accountId,
-            folderId = item.folderId,
-            organizationId = item.organizationId,
-            collectionIds = item.collectionIds,
-            name = item.name,
-            notes = item.notes,
-            tags = item.tags,
-            username = item.login?.username,
-            attachmentCount = item.attachments.size,
-            passkeyCount = item.login?.fido2Credentials?.size ?: 0,
-        )
-    }
-
     private fun buildCorpus(
         size: BenchmarkCorpusSize,
         items: List<DSecret>? = null,
@@ -571,17 +555,3 @@ internal object VaultSearchBenchmarkFixtures {
         val name: String,
     )
 }
-
-internal data class CorpusDigestEntry(
-    val id: String,
-    val accountId: String,
-    val folderId: String?,
-    val organizationId: String?,
-    val collectionIds: Set<String>,
-    val name: String,
-    val notes: String,
-    val tags: List<String>,
-    val username: String?,
-    val attachmentCount: Int,
-    val passkeyCount: Int,
-)

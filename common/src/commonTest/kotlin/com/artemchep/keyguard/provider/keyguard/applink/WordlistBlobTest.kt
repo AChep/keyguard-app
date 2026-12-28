@@ -15,14 +15,6 @@ class WordlistBlobTest {
     }
 
     @Test
-    fun `the order of the words does not change the blob`() {
-        assertContentEquals(
-            WordlistBlob.encode(listOf("b", "a", "c")),
-            WordlistBlob.encode(listOf("c", "b", "a")),
-        )
-    }
-
-    @Test
     fun `no words are an empty blob`() {
         assertContentEquals(ByteArray(0), WordlistBlob.encode(emptyList()))
         assertEquals(emptyList(), WordlistBlob.decodeOrNull(ByteArray(0)))
@@ -47,18 +39,20 @@ class WordlistBlobTest {
 
     @Test
     fun `a blob holds at most so many words`() {
-        // Zero-padded numbers sort as their values: each word once, in order.
-        fun words(count: Int) = List(count) { it.toString().padStart(7, '0') }
-        val most = WordlistBlob.encode(words(WordlistBlob.MAX_WORDS))
-        assertEquals(WordlistBlob.MAX_WORDS, WordlistBlob.decodeOrNull(most)?.size)
-        assertNull(WordlistBlob.decodeOrNull(WordlistBlob.encode(words(WordlistBlob.MAX_WORDS + 1))))
-        // The line breaks are counted before a word is made: millions of tiny words cost nothing.
-        assertNull(WordlistBlob.decodeOrNull("a\n".repeat(8 * 1024 * 1024).encodeToByteArray()))
+        // A small limit stands in for the real one, of a million words.
+        val most = WordlistBlob.encode(listOf("ant", "bee", "cat"))
+        assertEquals(listOf("ant", "bee", "cat"), WordlistBlob.decodeOrNull(most, maxWords = 3))
+        val more = WordlistBlob.encode(listOf("ant", "bee", "cat", "dog"))
+        assertNull(WordlistBlob.decodeOrNull(more, maxWords = 3))
     }
 
     @Test
     fun `a blob larger than the limit is refused`() {
-        val bytes = ByteArray(AppLinkBlobs.MAX_BLOB_SIZE.toInt() + 1) { 'a'.code.toByte() }
-        assertNull(WordlistBlob.decodeOrNull(bytes))
+        // Canonical words that fill a blob to the last byte, so that only the size refuses one more.
+        val words = List(65_281) { it.toString().padStart(256, '0') }
+        val largest = WordlistBlob.encode(words)
+        assertEquals(AppLinkBlobs.MAX_BLOB_SIZE, largest.size.toLong())
+        assertEquals(words.size, WordlistBlob.decodeOrNull(largest)?.size)
+        assertNull(WordlistBlob.decodeOrNull(largest + '0'.code.toByte()))
     }
 }

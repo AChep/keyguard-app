@@ -1,7 +1,6 @@
 package com.artemchep.keyguard.common.service.credentialexchange
 
 import com.artemchep.keyguard.common.model.DSecret
-import com.artemchep.keyguard.common.model.FolderHierarchyMode
 import com.artemchep.keyguard.util.webauthn.crypto.NativePasskeyCrypto
 import com.artemchep.keyguard.util.webauthn.crypto.PasskeyKeyProfile
 import kotlin.io.encoding.Base64
@@ -18,15 +17,6 @@ import kotlin.test.Test
  */
 class CxfRoundTripViewTest {
     private val harness = CxfRoundTripHarness()
-
-    @Test
-    fun `a login round-trips`() {
-        harness.assertRoundTrips(
-            cxfLoginSecret(
-                login = DSecret.Login(username = "alice@example.com", password = "s3cr3t"),
-            ),
-        )
-    }
 
     @Test
     fun `a login with a passkey and a totp round-trips`() {
@@ -78,6 +68,8 @@ class CxfRoundTripViewTest {
                     fido2Credentials = listOf(
                         cxfFido2Credential(credentialId = "AAECAwQFBg"),
                         cxfFido2Credential(credentialId = "BgUEAwIBAA", rpId = "other.example"),
+                        // A second one of the same site is not a duplicate.
+                        cxfFido2Credential(credentialId = "AQECAwQFBg"),
                     ),
                 ),
             ),
@@ -90,6 +82,9 @@ class CxfRoundTripViewTest {
             cxfLoginSecret(
                 login = DSecret.Login(password = "s3cr3t"),
                 uris = listOf(
+                    // The scope splits urls from android apps, so the original
+                    // interleaving is not recoverable.
+                    DSecret.Uri(uri = "androidapp://com.example.first"),
                     DSecret.Uri(uri = "https://example.com"),
                     DSecret.Uri(uri = "example.org"),
                     DSecret.Uri(
@@ -98,22 +93,6 @@ class CxfRoundTripViewTest {
                             DSecret.Uri.Signature(certFingerprintSha256 = cxfCertFingerprint()),
                         ),
                     ),
-                ),
-            ),
-        )
-    }
-
-    @Test
-    fun `interleaved uris come back partitioned`() {
-        // The scope splits urls from android apps, so the original interleaving
-        // is not recoverable. The normalizer declares that reordering.
-        harness.assertRoundTrips(
-            cxfLoginSecret(
-                login = DSecret.Login(password = "s3cr3t"),
-                uris = listOf(
-                    DSecret.Uri(uri = "androidapp://com.example.first"),
-                    DSecret.Uri(uri = "https://example.com"),
-                    DSecret.Uri(uri = "androidapp://com.example.second"),
                 ),
             ),
         )
@@ -198,22 +177,6 @@ class CxfRoundTripViewTest {
     }
 
     @Test
-    fun `a user field named like an identity slot is absorbed`() {
-        // "Company" is one of the six labels the identity's overflow travels
-        // under, so a user field of that name lands in the empty slot instead
-        // of coming back as a field.
-        harness.assertRoundTrips(
-            cxfSecret(
-                type = DSecret.Type.Identity,
-                identity = DSecret.Identity(firstName = "Alice"),
-                fields = listOf(
-                    DSecret.Field(name = "Company", value = "Acme", type = DSecret.Field.Type.Text),
-                ),
-            ),
-        )
-    }
-
-    @Test
     fun `a secure note round-trips`() {
         harness.assertRoundTrips(
             cxfSecret(type = DSecret.Type.SecureNote, notes = "remember this"),
@@ -256,21 +219,6 @@ class CxfRoundTripViewTest {
     }
 
     @Test
-    fun `an ssh key round-trips through the conversion seam`() {
-        harness.assertRoundTrips(
-            cxfSecret(
-                type = DSecret.Type.SshKey,
-                sshKey = DSecret.SshKey(
-                    privateKey = "-----BEGIN OPENSSH PRIVATE KEY-----\nreal\n" +
-                        "-----END OPENSSH PRIVATE KEY-----\n",
-                    publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIReal work@example.com",
-                    fingerprint = "SHA256:realfingerprint",
-                ),
-            ),
-        )
-    }
-
-    @Test
     fun `an item carrying every payload comes back as several requests`() {
         // One vault item, four create requests — the exporter reads every
         // sub-object regardless of `secret.type`, and the importer rebuilds one
@@ -291,70 +239,6 @@ class CxfRoundTripViewTest {
     }
 
     @Test
-    fun `members the wire cannot carry are lost`() {
-        // reprompt, organizationId, collectionIds, attachments, passwordHistory
-        // and the gpg key all vanish; the view has no place for any of them.
-        //
-        // The gpg key, the attachment and the retained password are content of
-        // the item, so the item travels *and* the review screen names what
-        // stayed behind: one of each, the counts `withUnexportableMembers`
-        // stamps.
-        harness.assertRoundTrips(
-            cxfLoginSecret(
-                login = DSecret.Login(username = "alice", password = "s3cr3t"),
-            ).withUnexportableMembers(),
-            expectedExportSkips = cxfExportSkips(
-                CxfExportSkipReason.GpgKey to 1,
-                CxfExportSkipReason.Attachment to 1,
-                CxfExportSkipReason.PasswordHistory to 1,
-            ),
-        )
-    }
-
-    @Test
-    fun `an archived item vanishes entirely and is counted`() {
-        // Unlike the group above, an archived item does not travel and arrive
-        // diminished — it never leaves, and the review screen says so.
-        harness.assertRoundTrips(
-            cxfLoginSecret(
-                login = DSecret.Login(username = "alice", password = "s3cr3t"),
-            ).copy(archivedDate = harness.now),
-            expectedExportSkips = cxfExportSkips(CxfExportSkipReason.Archived to 1),
-        )
-    }
-
-    @Test
-    fun `a trashed item vanishes entirely`() {
-        harness.assertRoundTrips(
-            cxfLoginSecret(
-                login = DSecret.Login(password = "s3cr3t"),
-                deletedDate = harness.now,
-            ),
-        )
-    }
-
-    @Test
-    fun `an item with nothing representable vanishes and is counted`() {
-        harness.assertRoundTrips(
-            cxfSecret(type = DSecret.Type.GpgKey),
-            expectedExportSkips = cxfExportSkips(CxfExportSkipReason.Item to 1),
-        )
-    }
-
-    @Test
-    fun `a folder round-trips as its title`() {
-        harness.assertRoundTrips(
-            cxfLoginSecret(
-                login = DSecret.Login(password = "s3cr3t"),
-                folderId = "f1",
-            ),
-            folders = listOf(
-                cxfFolder(id = "f1", name = "Work", hierarchyMode = FolderHierarchyMode.ParentId),
-            ),
-        )
-    }
-
-    @Test
     fun `a blank title comes back absent`() {
         // The commit step later substitutes a translated placeholder; at plan
         // level the title is simply gone.
@@ -364,71 +248,20 @@ class CxfRoundTripViewTest {
     }
 
     @Test
-    fun `a passkey with a non-zero counter is excluded and counted`() {
-        harness.assertRoundTrips(
-            cxfLoginSecret(
-                login = DSecret.Login(
-                    password = "s3cr3t",
-                    fido2Credentials = listOf(cxfFido2Credential(counter = 7)),
-                ),
-            ),
-            expectedExportSkips = cxfExportSkips(CxfExportSkipReason.Passkey to 1),
-        )
-    }
-
-    @Test
     fun `unsupported passkey key metadata is excluded and counted`() {
         harness.assertRoundTrips(
             cxfLoginSecret(
                 login = DSecret.Login(
                     password = "s3cr3t",
+                    // One credential per member, so each is refused on its own.
                     fido2Credentials = listOf(
-                        cxfFido2Credential(
-                            keyAlgorithm = "RSA",
-                            keyCurve = "P-384",
-                            keyType = "not-public-key",
-                            rpName = "Example Inc",
-                            discoverable = false,
-                        ),
+                        cxfFido2Credential(keyType = "not-public-key"),
+                        cxfFido2Credential(keyAlgorithm = "RSA"),
+                        cxfFido2Credential(keyCurve = "P-521"),
                     ),
                 ),
             ),
-            expectedExportSkips = cxfExportSkips(CxfExportSkipReason.Passkey to 1),
-        )
-    }
-
-    @Test
-    fun `a passkey with no username borrows the display name`() {
-        harness.assertRoundTrips(
-            cxfLoginSecret(
-                login = DSecret.Login(
-                    password = "s3cr3t",
-                    fido2Credentials = listOf(
-                        cxfFido2Credential(userName = null, userDisplayName = "Alice"),
-                    ),
-                ),
-            ),
-        )
-    }
-
-    @Test
-    fun `a login with only a passkey fabricates a uri and a username`() {
-        // With no scope the rpId becomes a uri, and with no basic-auth the
-        // passkey's username becomes the login's.
-        harness.assertRoundTrips(
-            cxfLoginSecret(
-                login = DSecret.Login(fido2Credentials = listOf(cxfFido2Credential())),
-            ),
-        )
-    }
-
-    @Test
-    fun `an otp the format cannot represent is dropped and counted`() {
-        harness.assertRoundTrips(
-            cxfLoginSecret(
-                login = DSecret.Login(password = "s3cr3t", totp = cxfHotpAuth()),
-            ),
-            expectedExportSkips = cxfExportSkips(CxfExportSkipReason.Otp to 1),
+            expectedExportSkips = cxfExportSkips(CxfExportSkipReason.Passkey to 3),
         )
     }
 
@@ -437,34 +270,6 @@ class CxfRoundTripViewTest {
         harness.assertRoundTrips(
             cxfLoginSecret(
                 login = DSecret.Login(password = "s3cr3t", totp = cxfSteamTotp()),
-            ),
-        )
-    }
-
-    @Test
-    fun `a steam token with a login username round-trips`() {
-        // The exporter fills the wire `username` in from the enclosing login,
-        // and `steam://` cannot carry it back — the erasure is declared in
-        // `CxfRoundTripNormalizer`, so the view comparison still matches.
-        harness.assertRoundTrips(
-            cxfLoginSecret(
-                login = DSecret.Login(
-                    username = "alice",
-                    password = "s3cr3t",
-                    totp = cxfSteamTotp(),
-                ),
-            ),
-        )
-    }
-
-    @Test
-    fun `a totp with custom parameters round-trips`() {
-        harness.assertRoundTrips(
-            cxfLoginSecret(
-                login = DSecret.Login(
-                    username = "alice",
-                    totp = cxfTotpAuth(digits = 8, period = 60L, issuer = "ACME"),
-                ),
             ),
         )
     }

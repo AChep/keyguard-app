@@ -27,10 +27,10 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.common.model.ShapeState
-import com.artemchep.keyguard.common.model.getShapeState
 import com.artemchep.keyguard.feature.EmptyView
 import com.artemchep.keyguard.feature.home.vault.component.FlatItemSimpleExpressive
 import com.artemchep.keyguard.feature.home.vault.component.Section
+import com.artemchep.keyguard.feature.home.vault.component.itemGroup
 import com.artemchep.keyguard.feature.navigation.NavigationIcon
 import com.artemchep.keyguard.feature.navigation.RouteResultTransmitter
 import com.artemchep.keyguard.feature.remotepicker.RemotePickerError
@@ -394,13 +394,12 @@ private fun LazyListScope.googleDriveLoadedItems(
             )
         }
     }
-    items(
-        count = items.size,
-        key = { index -> "item.${items[index].key}" },
-    ) { index ->
+    itemGroup(
+        items = items,
+        key = { "item.${it.key}" },
+    ) { item ->
         GoogleDriveItem(
-            item = items[index],
-            shapeState = getShapeState(items, index) { _, _ -> true },
+            item = item,
         )
     }
 }
@@ -408,10 +407,8 @@ private fun LazyListScope.googleDriveLoadedItems(
 @Composable
 private fun GoogleDriveItem(
     item: GoogleDriveSettingsState.Item,
-    shapeState: Int,
 ) {
     FlatItemSimpleExpressive(
-        shapeState = shapeState,
         leading = {
             Icon(
                 imageVector = if (item.isFolder) {

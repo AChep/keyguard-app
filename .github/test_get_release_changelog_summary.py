@@ -1,4 +1,5 @@
 import json
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -8,7 +9,9 @@ from get_flathub_listing_releases import convert_versions_to_xml
 from get_release_changelog_summary import (
     ALL_PLATFORMS,
     FALLBACK_SUMMARY,
+    FULL_PROMPT_TEMPLATE,
     NO_CHANGES_SENTINEL,
+    PREFIX_PLATFORMS,
     bullet_platforms,
     filter_notes_for_platform,
     main,
@@ -78,10 +81,6 @@ class CommitInputTest(unittest.TestCase):
     def write(self, commits, repo="AChep/keyguard-app"):
         self.path.write_text(json.dumps({"repository": repo, "commits": commits}), encoding="utf-8")
 
-    def test_reads_subjects_without_markdown_parsing(self):
-        self.write([{"sha": "a" * 40, "subject": "fix: [link](url) and `code` (#12)"}])
-        self.assertEqual(read_commit_subjects(self.path, "AChep/keyguard-app"), ["fix: [link](url) and `code` (#12)"])
-
     def test_rejects_other_repository(self):
         self.write([], repo="someone/else")
         with self.assertRaisesRegex(ValueError, "must belong"):
@@ -138,21 +137,17 @@ class CommitInputTest(unittest.TestCase):
 
 
 class BulletPlatformsTest(unittest.TestCase):
-    def test_desktop_applies_to_desktop_platforms(self):
-        self.assertEqual(bullet_platforms("- Desktop: Fixed copying."), {"windows", "macos", "linux"})
+    def test_knows_every_prefix_the_prompt_offers(self):
+        rule = next(line for line in FULL_PROMPT_TEMPLATE.splitlines() if line.startswith("- Prefix:"))
+        # Two lists: the platforms, some with a note such as "Desktop (all desktop OSes)", and the feature areas.
+        lists = re.findall(r': ([^:;."]+)[;.]', rule)
+        prefixes = re.sub(r" \([^)]*\)", "", ", ".join(lists)).split(", ")
+        self.assertIn("Wear OS", prefixes)
+        self.assertIn("Vault", prefixes)
+        self.assertEqual(set(prefixes) - set(PREFIX_PLATFORMS), set())
 
     def test_two_platforms(self):
         self.assertEqual(bullet_platforms("- macOS, Windows: Fixed copying."), {"macos", "windows"})
-
-    def test_autofill_applies_to_android_only(self):
-        self.assertEqual(bullet_platforms("- Autofill: Fixed saving."), {"android"})
-
-    def test_desktop_only_features(self):
-        self.assertEqual(bullet_platforms("- Auto-type: Fixed it."), {"windows", "macos", "linux"})
-        self.assertEqual(bullet_platforms("- Browser extension: Fixed it."), {"windows", "macos", "linux"})
-
-    def test_ssh_agent_applies_to_android_and_desktop(self):
-        self.assertEqual(bullet_platforms("- SSH agent: Fixed it."), {"android", "windows", "macos", "linux"})
 
     def test_shared_core_applies_to_wear_os(self):
         for prefix in ("Vault", "Data", "Send", "Attachments"):
@@ -170,18 +165,6 @@ class BulletPlatformsTest(unittest.TestCase):
 
 
 class FilterNotesForPlatformTest(unittest.TestCase):
-    def test_android_keeps_ssh_agent_changes(self):
-        notes = "### New\n- SSH agent: Added SSH certificates (#1600)."
-        self.assertEqual(filter_notes_for_platform(notes, "android"), notes)
-
-    def test_wear_os_keeps_send_and_attachment_changes(self):
-        notes = (
-            "### Fixes\n"
-            "- Send: Fixed opening file Sends.\n"
-            "- Attachments: Fixed previewing archives."
-        )
-        self.assertEqual(filter_notes_for_platform(notes, "wearos"), notes)
-
     def test_wear_os(self):
         self.assertEqual(
             filter_notes_for_platform(FULL_NOTES, "wearos"),
@@ -208,10 +191,8 @@ class FilterNotesForPlatformTest(unittest.TestCase):
         )
 
     def test_nothing_applies(self):
-        self.assertEqual(filter_notes_for_platform("### Fixes\n- Linux: Fixed copying.", "android"), "")
-
-    def test_no_changes(self):
-        self.assertEqual(filter_notes_for_platform(NO_CHANGES_SENTINEL, "android"), "")
+        for full_notes in ("### Fixes\n- Linux: Fixed copying.", NO_CHANGES_SENTINEL):
+            self.assertEqual(filter_notes_for_platform(full_notes, "android"), "")
 
 
 class FlathubListingReleasesTest(unittest.TestCase):

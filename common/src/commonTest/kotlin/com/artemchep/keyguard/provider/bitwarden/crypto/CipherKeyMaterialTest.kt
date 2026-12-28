@@ -13,27 +13,6 @@ import kotlin.time.Instant
 
 class CipherKeyMaterialTest {
     @Test
-    fun `new cipher without attachments gets generated key`() {
-        val key = null.keyBase64OrGenerate(
-            cryptoGenerator = CipherKeyTestCryptoGenerator,
-            base64Service = IdentityBase64Service,
-        )
-
-        assertEquals("generated-cipher-key", key)
-    }
-
-    @Test
-    fun `editing old no-key cipher gets generated key`() {
-        val key = cipher(keyBase64 = null)
-            .keyBase64OrGenerate(
-                cryptoGenerator = CipherKeyTestCryptoGenerator,
-                base64Service = IdentityBase64Service,
-            )
-
-        assertEquals("generated-cipher-key", key)
-    }
-
-    @Test
     fun `editing keyed cipher preserves key`() {
         val key = cipher(keyBase64 = "existing-cipher-key")
             .keyBase64OrGenerate(

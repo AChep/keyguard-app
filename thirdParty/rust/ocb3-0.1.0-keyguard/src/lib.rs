@@ -616,8 +616,21 @@ mod tests {
 
     #[cfg(feature = "zeroize")]
     #[test]
+    #[allow(unsafe_code)] // Nothing else can look at a dropped value.
     fn ocb_owner_has_drop_zeroization() {
-        assert!(core::mem::needs_drop::<Ocb3<aes::Aes128>>());
+        let key = hex!("000102030405060708090A0B0C0D0E0F");
+        let cipher = <Ocb3<aes::Aes128>>::new(GenericArray::from_slice(&key));
+        let mut owner = core::mem::MaybeUninit::new(cipher);
+        let owner = owner.as_mut_ptr();
+        // SAFETY: `owner` points to a live value that is dropped only here. The
+        // tables are plain bytes, so they stay readable in place afterwards.
+        unsafe {
+            assert_ne!((*owner).ll_star, Block::default());
+            core::ptr::drop_in_place(owner);
+            assert_eq!((*owner).ll_star, Block::default());
+            assert_eq!((*owner).ll_dollar, Block::default());
+            assert_eq!((*owner).ll, [Block::default(); L_TABLE_SIZE]);
+        }
     }
 
     #[test]

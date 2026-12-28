@@ -179,7 +179,7 @@ export async function check(
 
 // Record only measured compatibility gaps. Safety violations and harness errors
 // must always fail. Keep the desired values in the fixtures even for known misses.
-export const gaps = new Map<string, "NO_DETECTION" | `PARTIAL: ${string}`>([
+const gaps = new Map<string, "NO_DETECTION" | `PARTIAL: ${string}`>([
   ["duckduckgo/amazon-mobile-payment-form", "PARTIAL: name"],
   ["duckduckgo/amazon_card", "NO_DETECTION"],
   ["duckduckgo/opticsplanet_checkout", "NO_DETECTION"],

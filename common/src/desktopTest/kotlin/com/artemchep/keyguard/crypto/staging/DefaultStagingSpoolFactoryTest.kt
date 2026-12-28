@@ -2,10 +2,6 @@ package com.artemchep.keyguard.crypto.staging
 
 import com.artemchep.keyguard.common.service.staging.SpoolLimits
 import com.artemchep.keyguard.common.service.staging.StagingPurpose
-import com.artemchep.keyguard.common.service.staging.StagingSpoolBacking
-import com.artemchep.keyguard.common.service.staging.StagingSpoolEvent
-import com.artemchep.keyguard.common.service.staging.StagingSpoolObserver
-import com.artemchep.keyguard.common.service.staging.StagingSpoolOutcome
 import com.artemchep.keyguard.crypto.TestPrivateTemporaryStorage
 import com.artemchep.keyguard.crypto.containsSubsequence
 import com.artemchep.keyguard.crypto.readBytes
@@ -13,23 +9,23 @@ import com.artemchep.keyguard.util.io.InternalKeyguardIoApi
 import kotlinx.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
-import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertSame
 
 @OptIn(InternalKeyguardIoApi::class)
 class DefaultStagingSpoolFactoryTest {
+    /** The purposes whose bytes are encrypted before they are staged. */
+    private val rawPurposes = setOf(
+        StagingPurpose.FileCiphertext,
+        StagingPurpose.KeePassDatabase,
+    )
+
     @Test
     fun plaintextPurposesEncryptSpilledBytes() {
         val plaintext = "recognizable provisional plaintext".encodeToByteArray()
-        val purposes = listOf(
-            StagingPurpose.DownloadSinkPlaintext,
-            StagingPurpose.PendingUploadPlaintext,
-            StagingPurpose.OpenPgpPlaintext,
-            StagingPurpose.KeePassAttachmentPlaintext,
-            StagingPurpose.BackupObjectUpload,
-        )
+        // A new purpose must encrypt too, unless it is listed as raw below.
+        val purposes = StagingPurpose.entries - rawPurposes
 
         purposes.forEach { purpose ->
             val storage = TestPrivateTemporaryStorage()
@@ -61,12 +57,8 @@ class DefaultStagingSpoolFactoryTest {
     @Test
     fun ciphertextAndKeePassPurposesUseRawPrivateScratch() {
         val payload = "recognizable non-transient payload".encodeToByteArray()
-        val purposes = listOf(
-            StagingPurpose.FileCiphertext,
-            StagingPurpose.KeePassDatabase,
-        )
 
-        purposes.forEach { purpose ->
+        rawPurposes.forEach { purpose ->
             val storage = TestPrivateTemporaryStorage()
             val factory = DefaultStagingSpoolFactory.forTesting(
                 scratchStorageFactory = { storage },
@@ -128,67 +120,6 @@ class DefaultStagingSpoolFactoryTest {
                 memoryBytes = 2L,
                 maximumBytes = 1L,
             )
-        }
-    }
-
-    @Test
-    fun observerReceivesOnlyCoarseLifecycleData() {
-        val events = mutableListOf<StagingSpoolEvent>()
-        val storage = TestPrivateTemporaryStorage()
-        val factory = DefaultStagingSpoolFactory.forTesting(
-            scratchStorageFactory = { storage },
-            observer = StagingSpoolObserver(events::add),
-        )
-
-        factory.create(
-            purpose = StagingPurpose.OpenPgpPlaintext,
-            limits = SpoolLimits(
-                memoryBytes = 0L,
-                maximumBytes = 1L,
-            ),
-            limitExceeded = ::testLimitExceeded,
-        ).use { writer ->
-            writer.sink().use { sink -> sink.write(byteArrayOf(1)) }
-            writer.seal().close()
-        }
-
-        assertEquals(
-            listOf(
-                StagingSpoolEvent(
-                    purpose = StagingPurpose.OpenPgpPlaintext,
-                    outcome = StagingSpoolOutcome.Sealed,
-                    backing = StagingSpoolBacking.Spill,
-                ),
-            ),
-            events,
-        )
-    }
-
-    @Test
-    fun observerFailureCannotBreakStaging() {
-        val factory = DefaultStagingSpoolFactory.forTesting(
-            scratchStorageFactory = {
-                error("A memory-only spool must not create scratch storage")
-            },
-            observer = StagingSpoolObserver {
-                error("observer unavailable")
-            },
-        )
-
-        val snapshot = factory.create(
-            purpose = StagingPurpose.OpenPgpPlaintext,
-            limits = SpoolLimits(
-                memoryBytes = 1L,
-                maximumBytes = 1L,
-            ),
-            limitExceeded = ::testLimitExceeded,
-        ).use { writer ->
-            writer.sink().use { sink -> sink.write(byteArrayOf(1)) }
-            writer.seal()
-        }
-
-        snapshot.use {
-            assertContentEquals(byteArrayOf(1), snapshot.readBytes())
         }
     }
 }

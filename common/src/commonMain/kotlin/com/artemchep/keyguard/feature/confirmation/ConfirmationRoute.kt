@@ -10,7 +10,8 @@ import com.artemchep.keyguard.feature.navigation.RouteResultTransmitter
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
 import com.artemchep.keyguard.platform.parcelize.LeParcelable
 import com.artemchep.keyguard.platform.parcelize.LeParcelize
-import kotlinx.coroutines.CompletableDeferred
+import kotlinx.atomicfu.atomic
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.serialization.Serializable
 
 class ConfirmationRoute(
@@ -33,6 +34,9 @@ class ConfirmationRoute(
          * its value for when it shows again, but is not validated or confirmed.
          */
         val hidden: ((Map<String, Any?>) -> Set<String>)? = null,
+        val confirmLabel: String? = null,
+        /** Long access lists keep their field values in the producer while rows scroll off screen. */
+        val lazyItems: Boolean = false,
     ) {
         sealed interface Item<out T> {
             val key: String
@@ -65,6 +69,8 @@ class ConfirmationRoute(
                 val ephemeral: Boolean = false,
                 /** `false` if the value may hold line breaks. */
                 val singleLine: Boolean = true,
+                /** A failed submission, shown until the user edits the field. */
+                val initialError: String? = null,
             ) : Item<String> {
                 enum class Type {
                     Text,
@@ -83,9 +89,19 @@ class ConfirmationRoute(
                 override val enabled: Boolean = true,
                 /** A label above the options; `null` shows the options alone. */
                 val title: String? = null,
+                val leading: (@Composable () -> Unit)? = null,
                 val items: List<Item>,
                 val docs: Map<String, Doc> = emptyMap(),
+                /** Shown below the whole group regardless of which option is selected. */
+                val description: String? = null,
+                /** Shows the item as one row that opens a menu of the options; `null` shows them as chips. */
+                val menu: Menu? = null,
             ) : Item<String> {
+                /** The option with [emptyKey] stands for no choice, which the row shows outlined. */
+                data class Menu(
+                    val emptyKey: String? = null,
+                )
+
                 data class Item(
                     val key: String,
                     val icon: ImageVector? = null,
@@ -188,15 +204,24 @@ inline fun <reified T> RememberStateFlowScope.createConfirmationDialogIntent(
 suspend fun RememberStateFlowScope.awaitConfirmation(
     confirmationRouteFactory: ConfirmationRouteFactory,
     args: ConfirmationRoute.Args,
-): ConfirmationResult {
-    val deferred = CompletableDeferred<ConfirmationResult>()
-    val route = confirmationRouteFactory.registerRouteResultReceiver(
-        args = args,
-    ) { result ->
-        deferred.complete(result)
+    onUndelivered: ((ConfirmationResult) -> Unit)? = null,
+): ConfirmationResult = suspendCancellableCoroutine { continuation ->
+    val receive = confirmationReceiver(onUndelivered) { result ->
+        continuation.resume(result) { _, undelivered, _ -> onUndelivered?.invoke(undelivered) }
     }
+    val route = confirmationRouteFactory.registerRouteResultReceiver(args = args, block = receive)
     navigate(NavigationIntent.NavigateToRoute(route))
-    return deferred.await()
+}
+
+// A restored dialog gets a new producer but shares the original result receiver.
+internal fun confirmationReceiver(
+    onUndelivered: ((ConfirmationResult) -> Unit)?,
+    deliver: (ConfirmationResult) -> Unit,
+): (ConfirmationResult) -> Unit {
+    val delivered = atomic(false)
+    return { result ->
+        if (delivered.compareAndSet(expect = false, update = true)) deliver(result) else onUndelivered?.invoke(result)
+    }
 }
 
 /**

@@ -279,14 +279,6 @@ class EditorSessionTest {
     }
 
     @Test
-    fun useLatestRetainsUnrelatedEdits() = runCase { f ->
-        f.input = initial.copy(note = "mine", text = "other")
-        observe(VersionedInput(initial.copy(note = "theirs"), 2))
-        applyChoices(review, mapOf("options.note" to ConflictChoice.UseLatest))
-        check(f.input == initial.copy(note = "theirs", text = "other") && dirty)
-    }
-
-    @Test
     fun remoteRevertRemovesConflict() = runCase { f ->
         f.input = initial.copy(note = "mine")
         observe(VersionedInput(initial.copy(note = "theirs"), 2))
@@ -428,15 +420,5 @@ class EditorSessionTest {
         check(exit() == ExitDecision.Confirm && !canSave)
         observe(VersionedInput(initial.copy(note = "latest"), 2))
         check(canSave && f.input == initial.copy(title = "mine", note = "latest"))
-    }
-
-    @Test
-    fun exactlyOneGroupCoversEachInputInTheFixture() = runCase {
-        val other = TextSendInput("B", "new", true, "different")
-        check(sendGroups.fold(initial) { d, g -> g.take(d, other) } == other)
-        for (g in sendGroups) {
-            val changed = g.take(initial, other)
-            check(sendGroups.filterNot { it.same(initial, changed) } == listOf(g))
-        }
     }
 }

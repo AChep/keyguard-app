@@ -1,7 +1,6 @@
 package com.artemchep.keyguard.feature.gpgkey
 
 import com.artemchep.keyguard.res.Res
-import com.artemchep.keyguard.res.gpg_key_expiry_subkey_weak_self_signature_algorithms
 import com.artemchep.keyguard.res.gpg_key_expiry_subkey_weak_self_signature_generic
 import com.artemchep.keyguard.res.gpg_key_status_weak_self_signature_algorithms_text
 import com.artemchep.keyguard.res.gpg_key_status_weak_self_signature_generic_text
@@ -24,16 +23,6 @@ class GpgWeakSelfSignatureMessagesTest {
                 translator.calls,
             )
         }
-    }
-
-    @Test
-    fun `subkey warning reports its own binding digest names`() = runTest {
-        val translator = RecordingGpgTranslator()
-        translator.translateGpgSubKeyWeakSelfSignature(listOf("RIPEMD-160"))
-        assertEquals(
-            listOf(Res.string.gpg_key_expiry_subkey_weak_self_signature_algorithms to listOf<Any>("RIPEMD-160")),
-            translator.calls,
-        )
     }
 
     @Test

@@ -1,12 +1,10 @@
 package com.artemchep.keyguard.common.service.agent
 
 import kotlinx.serialization.ExperimentalSerializationApi
-import kotlinx.serialization.decodeFromByteArray
 import kotlinx.serialization.encodeToByteArray
 import kotlinx.serialization.protobuf.ProtoBuf
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
-import kotlin.test.assertEquals
 
 @OptIn(ExperimentalSerializationApi::class)
 class CallerAuthorizationWireTest {
@@ -39,31 +37,10 @@ class CallerAuthorizationWireTest {
                 contextFingerprint
 
         assertContentEquals(expected, ProtoBuf.encodeToByteArray(authorization))
-    }
-
-    @Test
-    fun `caller identity round-trips shared authorization`() {
-        val authorization =
-            CallerAuthorization(
-                connectionFingerprint = ByteArray(32) { 1 },
-                subjects =
-                    listOf(
-                        CallerAuthorizationSubject(
-                            kind = AgentCallerAuthorizationSchema.SubjectKind.PROCESS,
-                            evidenceSource = AgentCallerAuthorizationSchema.EvidenceSource.LINUX_PIDFD,
-                            fingerprint = ByteArray(32) { 2 },
-                        ),
-                    ),
-                authorizationContextFingerprint = ByteArray(32) { 3 },
-            )
-        val bytes =
-            ProtoBuf.encodeToByteArray(
-                CallerIdentity(authorization = authorization),
-            )
-
-        assertEquals(
-            authorization,
-            ProtoBuf.decodeFromByteArray<CallerIdentity>(bytes).authorization,
+        // A request carries it as field 9 of its caller.
+        assertContentEquals(
+            byteArrayOf(0x4a, expected.size.toByte()) + expected,
+            ProtoBuf.encodeToByteArray(CallerIdentity(authorization = authorization)),
         )
     }
 }

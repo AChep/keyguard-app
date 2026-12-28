@@ -28,7 +28,9 @@ use pgp::{
     },
     packet::{KeyFlags, SignatureConfig, SignatureType, Subpacket, SubpacketData},
     ser::Serialize,
-    types::{Duration, KeyVersion, Mpi, SignatureBytes, Tag, Timestamp, VerifyingKey},
+    types::{
+        Duration, EcdhPublicParams, KeyVersion, Mpi, SignatureBytes, Tag, Timestamp, VerifyingKey,
+    },
 };
 use proptest::prelude::*;
 use rand::{SeedableRng, rngs::StdRng};
@@ -108,9 +110,48 @@ fn canonical_parser_rejects_trailing_overflow_duplicate_and_deep_inputs() {
 proptest! {
     #[test]
     fn canonical_parser_contains_arbitrary_malformed_input(
-        input in proptest::collection::vec(any::<u8>(), 0..2_048),
+        expression in canonical_expression(),
+        // Replaces one byte, or cuts the expression there.
+        damage in proptest::option::of((
+            any::<proptest::sample::Index>(),
+            proptest::option::of(proptest::sample::select(&b"():19x"[..])),
+        )),
     ) {
-        let _ = CanonicalCursor::parse(&input);
+        let mut input = expression;
+        let damaged = damage.is_some();
+        if let Some((index, replacement)) = damage {
+            let index = index.index(input.len());
+            match replacement {
+                Some(byte) => input[index] = byte,
+                None => input.truncate(index),
+            }
+        }
+        match CanonicalCursor::parse(&input) {
+            // Whatever is accepted accounts for every input byte.
+            Ok(parsed) => prop_assert_eq!(rendered(&parsed), input),
+            Err(error) => prop_assert!(damaged, "valid expression failed: {:?}", error),
+        }
+    }
+}
+
+/// A valid expression inside the depth and item bounds. No atom is empty or
+/// longer than nine bytes, so a damaged length has no leading zero either.
+fn canonical_expression() -> impl Strategy<Value = Vec<u8>> {
+    proptest::collection::vec(proptest::sample::select(&b"():19x\xff"[..]), 1..10)
+        .prop_map(|atom| [atom.len().to_string().as_bytes(), b":", &atom].concat())
+        .prop_recursive(3, 32, 4, |element| {
+            proptest::collection::vec(element, 0..4)
+                .prop_map(|items| [b"(".as_slice(), &items.concat(), b")"].concat())
+        })
+}
+
+fn rendered(expression: &SExpr<'_>) -> Vec<u8> {
+    match expression {
+        SExpr::Atom(value) => [value.len().to_string().as_bytes(), b":", value].concat(),
+        SExpr::List(items) => {
+            let items = items.iter().flat_map(rendered).collect::<Vec<_>>();
+            [b"(".as_slice(), &items, b")"].concat()
+        }
     }
 }
 
@@ -405,11 +446,15 @@ fn brainpool_ecdh_keys_are_not_agent_capable_and_return_unsupported_envelopes() 
 
 #[test]
 fn concrete_agent_curve_capabilities_keep_supported_curves_enabled() {
-    for (curve, seed) in [
-        (ECCCurve::P256, 0x5355_5050_4543_0001),
-        (ECCCurve::P384, 0x5355_5050_4543_0002),
-        (ECCCurve::P521, 0x5355_5050_4543_0003),
-        (ECCCurve::Secp256k1, 0x5355_5050_4543_0004),
+    for (curve, seed, hash) in [
+        (ECCCurve::P256, 0x5355_5050_4543_0001, HashAlgorithm::Sha256),
+        (ECCCurve::P384, 0x5355_5050_4543_0002, HashAlgorithm::Sha384),
+        (ECCCurve::P521, 0x5355_5050_4543_0003, HashAlgorithm::Sha512),
+        (
+            ECCCurve::Secp256k1,
+            0x5355_5050_4543_0004,
+            HashAlgorithm::Sha256,
+        ),
     ] {
         let secret = generated_agent_signer(KeyType::ECDSA(curve.clone()), seed);
         let packet = SecretPacketRef::Primary(&secret.primary_key);
@@ -418,6 +463,11 @@ fn concrete_agent_curve_capabilities_keep_supported_curves_enabled() {
             packet.algorithm(),
             packet.public_key().public_params(),
         ));
+        assert_agent_signs(
+            &secret.to_bytes().expect("serialize ECDSA key"),
+            packet,
+            hash,
+        );
     }
 
     for (curve, seed) in [
@@ -433,6 +483,10 @@ fn concrete_agent_curve_capabilities_keep_supported_curves_enabled() {
             packet.algorithm(),
             packet.public_key().public_params(),
         ));
+        assert_ecdh_agent_decryption(
+            &format!("{curve:?}"),
+            secret.to_bytes().expect("serialize ECDH key"),
+        );
     }
 }
 
@@ -539,10 +593,15 @@ fn agent_refuses_generated_certify_only_primaries_but_renewal_remains_authorized
 
 #[test]
 fn agent_refuses_a_sha1_template_primary_but_renewal_remains_authorized() {
-    let material = generated_material(OpenPgpKeyKind::Rsa, 3_072);
-    let (mut secret, _) =
-        SignedSecretKey::from_reader_single(Cursor::new(material.private_key_armored.as_slice()))
-            .expect("parse generated RSA key");
+    // rPGP signs with SHA-1 only for RSA.
+    let mut secret = generated_agent_signer(KeyType::Rsa(2_048), 0x5348_4131_5445_4d50);
+    assert_agent_signs(
+        &secret
+            .to_armored_bytes(ArmorOptions::default())
+            .expect("armor SHA-256 template key"),
+        SecretPacketRef::Primary(&secret.primary_key),
+        HashAlgorithm::Sha256,
+    );
     let user_id = secret.details.users[0].id.clone();
     let mut config = secret.details.users[0].signatures[0]
         .config()
@@ -680,7 +739,7 @@ fn native_ed25519_agent_signing_accepts_a_declared_sha256_digest() {
 #[test]
 fn x25519_agent_decryption_returns_legacy_and_rfc6637_values() {
     for (label, private_key) in filtered_agent_private_keys() {
-        assert_x25519_agent_decryption(&label, private_key);
+        assert_ecdh_agent_decryption(&label, private_key);
     }
 }
 
@@ -737,54 +796,123 @@ fn generated_v6_certificates_keep_agent_signing_and_decryption_limits() {
     }
 }
 
-fn assert_x25519_agent_decryption(label: &str, private_key: Vec<u8>) {
+/// One sender side of an ECDH exchange, from the ephemeral secret.
+struct EcdhSender {
+    ephemeral: Vec<u8>,
+    /// The value libgcrypt returns for the raw operation.
+    raw_value: Vec<u8>,
+    shared: Vec<u8>,
+    /// The RFC 6637 section 8 parameters up to the sender name.
+    kdf_param_head: &'static [u8],
+    kdf_hash: HashAlgorithm,
+    kek_bytes: usize,
+}
+
+macro_rules! nist_ecdh_sender {
+    ($curve:ident, $recipient:expr, $coordinate:expr, $head:expr, $hash:expr, $kek:expr) => {{
+        let mut scalar = [0x33; $coordinate];
+        // The P-521 order does not fill its first octet.
+        scalar[0] = 0;
+        let ephemeral = $curve::SecretKey::from_slice(&scalar).expect("ephemeral scalar");
+        let point = ($curve::ProjectivePoint::from(*$recipient.as_affine())
+            * ephemeral.to_nonzero_scalar().as_ref())
+        .to_affine()
+        .to_encoded_point(false);
+        EcdhSender {
+            ephemeral: ephemeral
+                .public_key()
+                .to_encoded_point(false)
+                .as_bytes()
+                .to_vec(),
+            raw_value: point.as_bytes().to_vec(),
+            shared: point.x().expect("shared x coordinate").to_vec(),
+            kdf_param_head: $head,
+            kdf_hash: $hash,
+            kek_bytes: $kek,
+        }
+    }};
+}
+
+fn ecdh_sender(recipient: &PublicParams) -> EcdhSender {
+    let PublicParams::ECDH(recipient) = recipient else {
+        panic!("generated ECDH public parameters");
+    };
+    match recipient {
+        EcdhPublicParams::Curve25519Legacy { p, .. } => {
+            let ephemeral = X25519Secret::from([0x33_u8; 32]);
+            let shared = ephemeral.diffie_hellman(p);
+            assert!(shared.was_contributory());
+            EcdhSender {
+                ephemeral: [
+                    &[0x40],
+                    X25519PublicKey::from(&ephemeral).as_bytes().as_slice(),
+                ]
+                .concat(),
+                raw_value: [&[0x40], shared.as_bytes().as_slice()].concat(),
+                shared: shared.as_bytes().to_vec(),
+                kdf_param_head: b"\x0a\x2b\x06\x01\x04\x01\x97\x55\x01\x05\x01\x12\x03\x01\x08\x07",
+                kdf_hash: HashAlgorithm::Sha256,
+                kek_bytes: 16,
+            }
+        }
+        EcdhPublicParams::P256 { p, .. } => nist_ecdh_sender!(
+            p256,
+            p,
+            32,
+            b"\x08\x2a\x86\x48\xce\x3d\x03\x01\x07\x12\x03\x01\x08\x07",
+            HashAlgorithm::Sha256,
+            16
+        ),
+        EcdhPublicParams::P384 { p, .. } => nist_ecdh_sender!(
+            p384,
+            p,
+            48,
+            b"\x05\x2b\x81\x04\x00\x22\x12\x03\x01\x09\x08",
+            HashAlgorithm::Sha384,
+            24
+        ),
+        EcdhPublicParams::P521 { p, .. } => nist_ecdh_sender!(
+            p521,
+            p,
+            66,
+            b"\x05\x2b\x81\x04\x00\x23\x12\x03\x01\x0a\x09",
+            HashAlgorithm::Sha512,
+            32
+        ),
+        recipient => panic!("unexpected ECDH parameters {recipient:?}"),
+    }
+}
+
+/// Encrypts to the ECDH component of the key as RFC 6637 describes it, without
+/// the production key derivation, and checks both forms of the agent reply.
+fn assert_ecdh_agent_decryption(label: &str, private_key: Vec<u8>) {
     let keys = parse_secret_keys(&private_key)
         .unwrap_or_else(|error| panic!("parse {label} ECDH key: {error:?}"));
     let packet = keys
         .iter()
         .flat_map(secret_packets)
         .find(|packet| packet.algorithm() == PublicKeyAlgorithm::ECDH)
-        .expect("generated Curve25519 component");
+        .expect("generated ECDH component");
     let fingerprint = format!("{:X}", packet.fingerprint());
-    let recipient_secret = unlock_agent_packet(packet, |_, private| {
-        let PlainSecretParams::ECDH(private) = private else {
-            return Err(pgp_error("expected ECDH private parameters"));
-        };
-        if private.curve() != ECCCurve::Curve25519Legacy {
-            return Err(pgp_error("expected legacy Curve25519"));
-        }
-        Ok(private.to_bytes())
-    })
-    .expect("unlock generated Curve25519");
-    let recipient_secret: [u8; 32] = recipient_secret
-        .as_slice()
-        .try_into()
-        .expect("Curve25519 scalar width");
-    let recipient_public = X25519PublicKey::from(&X25519Secret::from(recipient_secret));
-    let ephemeral_secret = X25519Secret::from([0x33_u8; 32]);
-    let ephemeral_public = X25519PublicKey::from(&ephemeral_secret);
-    let shared = ephemeral_secret.diffie_hellman(&recipient_public);
-    assert!(shared.was_contributory());
-
-    let PublicParams::ECDH(public) = packet.public_key().public_params() else {
-        panic!("generated ECDH public parameters");
-    };
-    let (hash, symmetric) = ecdh_algorithms(public).expect("supported RFC 6637 algorithms");
-    let param = build_ecdh_param(
-        &ECCCurve::Curve25519Legacy.oid(),
-        symmetric,
-        hash,
+    let sender = ecdh_sender(packet.public_key().public_params());
+    let kdf_input = [
+        &[0, 0, 0, 1],
+        sender.shared.as_slice(),
+        sender.kdf_param_head,
+        b"Anonymous Sender    ",
         packet.fingerprint().as_bytes(),
-    );
-    let kek = rfc6637_kdf(hash, shared.as_bytes(), symmetric.key_size(), &param)
+    ]
+    .concat();
+    let kek = sender
+        .kdf_hash
+        .digest(&kdf_input)
         .expect("derive RFC 6637 KEK");
     let padded_session_key = [0x42_u8; 40];
-    let wrapped = aes_kw::wrap(kek.as_slice(), &padded_session_key).expect("AES-wrap session");
+    let wrapped =
+        aes_kw::wrap(&kek[..sender.kek_bytes], &padded_session_key).expect("AES-wrap session");
     let mut encoded_wrapped = vec![u8::try_from(wrapped.len()).expect("wrapped key length")];
     encoded_wrapped.extend_from_slice(&wrapped);
-    let mut encoded_ephemeral = vec![X25519_LEGACY_PREFIX];
-    encoded_ephemeral.extend_from_slice(ephemeral_public.as_bytes());
-    let enc_val = ecdh_enc_val(&encoded_ephemeral, &encoded_wrapped);
+    let enc_val = ecdh_enc_val(&sender.ephemeral, &encoded_wrapped);
 
     let decrypt = |unwrap_ecdh| {
         OpenPgpAgentDecryptResult::decode(
@@ -794,21 +922,19 @@ fn assert_x25519_agent_decryption(label: &str, private_key: Vec<u8>) {
                 ciphertext: enc_val.clone(),
                 unwrap_ecdh,
             })
-            .unwrap_or_else(|error| panic!("agent Curve25519 decryption with {label}: {error}"))
+            .unwrap_or_else(|error| panic!("agent ECDH decryption with {label}: {error}"))
             .as_slice(),
         )
-        .expect("decode agent Curve25519 result")
+        .expect("decode agent ECDH result")
     };
     let unwrapped = decrypt(true);
     assert_eq!(
         decrypt_value(&unwrapped),
         padded_session_key,
-        "agent must leave RFC 6637 PKCS#5 padding for gpg",
+        "agent must leave RFC 6637 PKCS#5 padding for gpg: {label}",
     );
-    let legacy = decrypt(false);
-    let mut expected_legacy = vec![X25519_LEGACY_PREFIX];
-    expected_legacy.extend_from_slice(shared.as_bytes());
-    assert_eq!(decrypt_value(&legacy), expected_legacy);
+    let raw = decrypt(false);
+    assert_eq!(decrypt_value(&raw), sender.raw_value, "{label}");
 
     let missing = OpenPgpAgentDecryptResult::decode(
         decrypt_request(OpenPgpAgentDecryptRequest {
@@ -847,13 +973,12 @@ fn assert_x25519_agent_decryption(label: &str, private_key: Vec<u8>) {
 
 #[test]
 fn current_policy_blocks_metadata_but_raw_decrypt_routes_exact_component() {
-    let material = generated_material(OpenPgpKeyKind::Rsa, 3_072);
+    let material = generated_material(OpenPgpKeyKind::LegacyEd25519X25519, 0);
     let (mut secret, _) =
         SignedSecretKey::from_reader_single(Cursor::new(material.private_key_armored.as_slice()))
-            .expect("parse generated RSA key");
+            .expect("parse generated Curve25519 key");
     let primary = &secret.primary_key;
     let target = secret.secret_subkeys[1].key.public_key().clone();
-    let fingerprint = format!("{:X}", target.fingerprint());
     let mut flags = KeyFlags::default();
     flags.set_sign(true);
     let mut config = SignatureConfig::v4(
@@ -936,8 +1061,7 @@ fn current_policy_blocks_metadata_but_raw_decrypt_routes_exact_component() {
     let private_key = secret
         .to_armored_bytes(ArmorOptions::default())
         .expect("armor sign-only key");
-    let parsed = parse_secret_keys(&private_key).expect("parse sign-only key");
-    assert!(select_preferred_packet(&parsed, &fingerprint).is_some());
+    assert_ecdh_agent_decryption("revoked, sign-only subkey", private_key.clone());
 
     let metadata = OpenPgpMetadataResolveResult::decode(
         crate::openpgp::adapter::resolve_metadata(OpenPgpMetadataResolveRequest {
@@ -1029,18 +1153,12 @@ fn agent_rejects_unbound_signing_but_raw_decrypt_routes_exact_subkey() {
     let (mut decryption_unbound, _) =
         SignedSecretKey::from_reader_single(Cursor::new(material.private_key_armored.as_slice()))
             .expect("parse generated decryption key");
-    let decryption_fingerprint = format!(
-        "{:X}",
-        decryption_unbound.secret_subkeys[1].key.fingerprint()
-    );
     decryption_unbound.secret_subkeys[1].signatures =
         decryption_unbound.secret_subkeys[0].signatures.clone();
     let decryption_unbound = decryption_unbound
         .to_armored_bytes(ArmorOptions::default())
         .expect("armor unbound decryption key");
-    let decryption_unbound =
-        parse_secret_keys(&decryption_unbound).expect("parse unbound decryption key");
-    assert!(select_preferred_packet(&decryption_unbound, &decryption_fingerprint).is_some(),);
+    assert_ecdh_agent_decryption("unbound subkey", decryption_unbound);
 }
 
 #[test]
@@ -1105,23 +1223,42 @@ fn agent_signing_keeps_subkey_sign_flag_and_cross_certification_rules() {
 
 #[test]
 fn agent_refuses_expired_and_revoked_primaries_but_expired_renewal_remains_authorized() {
-    let expired = OpenPgpKeyMaterial::decode(
-        generate_key_request(OpenPgpKeyGenerateRequest {
-            version: 0,
-            kind: OpenPgpKeyKind::LegacyEd25519X25519 as i32,
-            user_id: "Expired Agent <expired@example.test>".to_owned(),
-            rsa_bits: 0,
-            creation_time_epoch_seconds: TEST_TIME,
-            expiration_seconds: Some(3_600),
-        })
-        .expect("generate expired agent certificate")
-        .as_slice(),
-    )
-    .expect("decode expired agent key material");
+    let material = generated_material(OpenPgpKeyKind::LegacyEd25519X25519, 0);
     let (secret, _) =
-        SignedSecretKey::from_reader_single(Cursor::new(expired.private_key_armored.as_slice()))
-            .expect("parse expired agent key");
-    let public = secret.to_public_key();
+        SignedSecretKey::from_reader_single(Cursor::new(material.private_key_armored.as_slice()))
+            .expect("parse generated agent key");
+    // The signing subkey keeps its healthy binding below, so only the primary
+    // can refuse it.
+    let signing_subkey = SecretPacketRef::Subkey(&secret.secret_subkeys[0].key);
+    let fingerprint = format!("{:X}", signing_subkey.fingerprint());
+    assert_agent_signs(
+        &material.private_key_armored,
+        signing_subkey,
+        HashAlgorithm::Sha256,
+    );
+
+    let mut expired = secret.clone();
+    let user_id = expired.details.users[0].id.clone();
+    let mut config = expired.details.users[0].signatures[0]
+        .config()
+        .cloned()
+        .expect("generated v4 self-certification");
+    config.hashed_subpackets.push(
+        Subpacket::regular(SubpacketData::KeyExpirationTime(Duration::from_secs(3_600)))
+            .expect("key expiration subpacket"),
+    );
+    expired.details.users[0].signatures = vec![
+        config
+            .sign_certification(
+                &secret.primary_key,
+                secret.primary_key.public_key(),
+                &Password::empty(),
+                Tag::UserId,
+                &user_id,
+            )
+            .expect("sign expiring self-certification"),
+    ];
+    let public = expired.to_public_key();
     let candidates = all_components(std::slice::from_ref(&public));
     let mut budget = OpenPgpPolicyBudget::default();
     let policy = validate_certificate(&public, &candidates, reference_time(None), &mut budget)
@@ -1133,9 +1270,12 @@ fn agent_refuses_expired_and_revoked_primaries_but_expired_renewal_remains_autho
     );
     assert!(!policy.primary_component().signing_usable());
 
-    let packet = SecretPacketRef::Primary(&secret.primary_key);
-    let fingerprint = format!("{:X}", packet.fingerprint());
-    assert_sign_key_not_found(&expired.private_key_armored, &fingerprint);
+    assert_sign_key_not_found(
+        &expired
+            .to_armored_bytes(ArmorOptions::default())
+            .expect("armor expired key"),
+        &fingerprint,
+    );
 
     let mut revoked = secret.clone();
     let primary = &revoked.primary_key;
@@ -1380,6 +1520,40 @@ fn assert_sign_unsupported(
         Some(open_pgp_agent_sign_result::Result::Error(error))
             if error.reason == OpenPgpAgentErrorReason::UnsupportedAlgorithm as i32
     ));
+}
+
+/// Signs with one component of the key and verifies with its public half.
+fn assert_agent_signs(private_key: &[u8], packet: SecretPacketRef<'_>, hash: HashAlgorithm) {
+    let digest = vec![0x5a; hash.digest_size().expect("digest size")];
+    let response = OpenPgpAgentSignResult::decode(
+        sign_request(OpenPgpAgentSignRequest {
+            private_key: private_key.to_vec(),
+            preferred_fingerprint: format!("{:X}", packet.fingerprint()),
+            hash_algorithm: hash.to_string(),
+            hash: digest.clone(),
+            candidate_revocation_keys: Vec::new(),
+        })
+        .expect("agent signing")
+        .as_slice(),
+    )
+    .expect("decode agent signing result");
+    let Some(open_pgp_agent_sign_result::Result::Success(success)) = &response.result else {
+        panic!("expected signing success, got {:?}", response.result);
+    };
+    let (algorithm, component_count) = match packet.algorithm() {
+        PublicKeyAlgorithm::RSA => (b"rsa".as_slice(), 1),
+        PublicKeyAlgorithm::ECDSA => (b"ecdsa".as_slice(), 2),
+        _ => (b"eddsa".as_slice(), 2),
+    };
+    let components = signature_components(&success.canonical_sexp, algorithm);
+    assert_eq!(components.len(), component_count);
+    let signature = SignatureBytes::Mpis(
+        components
+            .iter()
+            .map(|(_, value)| Mpi::from_slice(value))
+            .collect(),
+    );
+    verify_with_packet(packet, hash, &digest, &signature);
 }
 
 fn assert_sign_key_not_found(private_key: &[u8], preferred_fingerprint: &str) {

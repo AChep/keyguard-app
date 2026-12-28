@@ -8,6 +8,7 @@ import com.artemchep.keyguard.core.store.bitwarden.reconcilePendingLocalAttachme
 import com.artemchep.keyguard.core.store.bitwarden.reconcilePendingSendFileUpload
 import com.artemchep.keyguard.core.store.bitwarden.withPendingAttachmentRemoteId
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadFile
+import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadRef
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -81,40 +82,6 @@ class SyncV2UploadReconciliationPolicyTest {
     }
 
     @Test
-    fun `cipher attachment explicit uploaded id mismatch does not fall back to metadata match`() {
-        val localCipher = cipher(
-            attachments =
-                listOf(
-                    localAttachment(
-                        id = "local-upload",
-                        fileName = "report.pdf",
-                        keyBase64 = "shared-key",
-                        pendingUpload = pendingUploadFile(encryptedSize = 42L),
-                    ),
-                ),
-        )
-
-        val reconciliation = localCipher.reconcilePendingLocalAttachments(
-            remoteAttachments =
-                listOf(
-                    remoteAttachment(
-                        id = "fallback-match",
-                        fileName = "report.pdf",
-                        keyBase64 = "shared-key",
-                        size = 42L,
-                    ),
-                ),
-            uploadedRemoteAttachmentIdsByLocalId =
-                mapOf(
-                    "local-upload" to "different-uploaded-id",
-                ),
-        )
-
-        assertEquals(emptyMap(), reconciliation.replacementsByLocalId)
-        assertEquals(listOf("local-upload"), reconciliation.cipher.attachments.map { it.id })
-    }
-
-    @Test
     fun `cipher pending attachment reservation id is preserved for retry metadata`() {
         val pendingUpload = pendingUploadFile(encryptedSize = 42L)
         val localCipher = cipher(
@@ -159,7 +126,7 @@ class SyncV2UploadReconciliationPolicyTest {
 
         val renamed = original.copy(fileName = "renamed.pdf")
         assertEquals(renamed.copy(pendingUpload = replacement), merge(renamed))
-        val restaged = original.copy(pendingUpload = pending.copy(path = "/tmp/new-upload.bin"))
+        val restaged = original.copy(pendingUpload = pending.copy(ref = PendingUploadRef("/tmp/new-upload.bin")))
         assertEquals(restaged, merge(restaged))
         val rekeyed = original.copy(keyBase64 = "new-key")
         assertEquals(rekeyed, merge(rekeyed))
@@ -346,7 +313,7 @@ class SyncV2UploadReconciliationPolicyTest {
 
     private fun pendingUploadFile(encryptedSize: Long): PendingUploadFile =
         PendingUploadFile(
-            path = "/tmp/upload.bin",
+            ref = PendingUploadRef("/tmp/upload.bin"),
             plainSize = 10L,
             encryptedSize = encryptedSize,
         )

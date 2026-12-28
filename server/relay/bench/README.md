@@ -32,6 +32,11 @@ variables, for example `RELAY_ENV="RELAY_MAX_CONNS=40000 RELAY_WS_TOTAL_PER_SEC=
 `DATA=tmpfs:<size>[:<inodes>]` puts storage on tmpfs: no fsync cost, and size and inode
 limits for disk-full runs. `RELAY_IMAGE` runs another build of the relay.
 
+For `storm`, the runner waits up to 900 seconds for the generator to become ready
+and another 900 seconds for it to finish after the restart. Set `STORM_TIMEOUT_SECS`
+to change both limits. Allow enough time for the initial connection rate and the
+generator's `--max-secs` recovery window.
+
 ## Scenarios
 
 `loadgen --help` and `loadgen <scenario> --help` list every option.
@@ -92,5 +97,5 @@ Confirm on the VPS itself, with the generator on a second machine in the same re
 
 ## CI
 
-`check_relay.yml` lints and builds the generator and runs `smoke` against the relay
-image with storage on.
+`check_relay.yml` runs the benchmark script tests with a Docker stub, then builds
+and smoke-tests the relay image.

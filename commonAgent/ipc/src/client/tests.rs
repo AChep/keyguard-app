@@ -186,29 +186,6 @@ async fn make_test_client() -> (IpcClient, IpcStream<DuplexStream>) {
 }
 
 #[tokio::test]
-async fn client_error_response_propagated() {
-    let (client, mut server) = make_test_client().await;
-
-    let server_handle = tokio::spawn(async move {
-        let req = server.read_request().await.unwrap();
-        let response = error_response(req.id, 2, "vault is locked");
-        server.write_response(&response).await.unwrap();
-        server
-    });
-
-    let result = client.request(list_keys()).await;
-    assert!(result.is_err());
-    let err_msg = result.unwrap_err().to_string();
-    assert!(
-        err_msg.contains("vault is locked"),
-        "Expected error message, got: {}",
-        err_msg
-    );
-
-    let _ = server_handle.await.unwrap();
-}
-
-#[tokio::test]
 async fn oversize_request_is_not_sent_and_keeps_the_connection() {
     let (client, mut server) = make_test_client().await;
 
@@ -304,42 +281,6 @@ async fn client_empty_response_returns_error() {
 }
 
 #[tokio::test]
-async fn client_authenticate_rejected_token() {
-    let (client_stream, server_stream) = tokio::io::duplex(64 * 1024);
-    let mut server = IpcStream::new(server_stream);
-    let client = IpcClient::from_stream(client_stream);
-
-    let server_handle = tokio::spawn(async move {
-        let req = server.read_request().await.unwrap();
-        assert!(matches!(
-            req.request,
-            Some(ipc_request::Request::Authenticate(_))
-        ));
-        // Respond with success=false.
-        let response = IpcResponse {
-            id: req.id,
-            response: Some(ipc_response::Response::Authenticate(AuthenticateResponse {
-                success: false,
-                protocol_revision: IPC_PROTOCOL_REVISION,
-            })),
-        };
-        server.write_response(&response).await.unwrap();
-        server
-    });
-
-    let result = client.authenticate(&test_auth_token(&[0u8; 32])).await;
-    assert!(result.is_err());
-    let err_msg = result.unwrap_err().to_string();
-    assert!(
-        err_msg.contains("rejected"),
-        "Expected 'rejected' error, got: {}",
-        err_msg
-    );
-
-    let _ = server_handle.await.unwrap();
-}
-
-#[tokio::test]
 async fn client_authenticate_rejects_mismatched_protocol_revision() {
     let (client_stream, server_stream) = tokio::io::duplex(64 * 1024);
     let mut server = IpcStream::new(server_stream);
@@ -399,28 +340,30 @@ async fn client_authenticate_wrong_response_type() {
 }
 
 #[tokio::test]
-async fn client_authenticate_error_response() {
-    let (client_stream, server_stream) = tokio::io::duplex(64 * 1024);
-    let mut server = IpcStream::new(server_stream);
-    let client = IpcClient::from_stream(client_stream);
+async fn an_error_response_is_an_ipc_error() {
+    for authenticate in [true, false] {
+        let (client_stream, server_stream) = tokio::io::duplex(64 * 1024);
+        let mut server = IpcStream::new(server_stream);
+        let client = IpcClient::from_stream(client_stream);
 
-    let server_handle = tokio::spawn(async move {
-        let req = server.read_request().await.unwrap();
-        let response = error_response(req.id, ErrorCode::AuthFailed as i32, "bad token");
-        server.write_response(&response).await.unwrap();
-        server
-    });
+        let server_handle = tokio::spawn(async move {
+            let req = server.read_request().await.unwrap();
+            let response = error_response(req.id, ErrorCode::AuthFailed as i32, "refused");
+            server.write_response(&response).await.unwrap();
+            server
+        });
 
-    let result = client.authenticate(&test_auth_token(&[0u8; 32])).await;
-    assert!(result.is_err());
-    let err_msg = result.unwrap_err().to_string();
-    assert!(
-        err_msg.contains("bad token"),
-        "Expected 'bad token' error, got: {}",
-        err_msg
-    );
+        let error = if authenticate {
+            let token = test_auth_token(&[0u8; 32]);
+            client.authenticate(&token).await.unwrap_err()
+        } else {
+            client.request(list_keys()).await.unwrap_err()
+        };
+        assert!(error.is::<IpcError>(), "{error:#}");
+        assert!(error.to_string().contains("refused"), "{error:#}");
 
-    let _ = server_handle.await.unwrap();
+        let _ = server_handle.await.unwrap();
+    }
 }
 
 #[tokio::test]
@@ -454,30 +397,6 @@ async fn ipc_stream_request_id_monotonically_increases() {
     let _ = client.request(list_keys()).await.unwrap();
 
     let _ = server_handle.await.unwrap();
-}
-
-#[tokio::test]
-async fn client_server_dropped_mid_request_returns_error() {
-    let (client, server) = make_test_client().await;
-
-    // Drop the server side to simulate a broken connection.
-    drop(server);
-
-    let result = client.request(list_keys()).await;
-    assert!(result.is_err(), "Should fail when server is dropped");
-}
-
-#[test]
-fn reconnect_delay_is_bounded() {
-    for attempt in 1..=32 {
-        let delay = reconnect_delay_with_jitter(attempt);
-        assert!(
-            delay <= Duration::from_millis(RECONNECT_MAX_DELAY_MS),
-            "delay {:?} exceeds cap for attempt {}",
-            delay,
-            attempt
-        );
-    }
 }
 
 #[tokio::test]
@@ -1008,15 +927,6 @@ async fn a_timed_out_authentication_wipes_its_token() {
     let error = authenticate_task.await.unwrap().unwrap_err().to_string();
     assert!(error.contains("authentication timed out"), "{error}");
     assert_eq!(wipes(0xC2), 1);
-}
-
-#[tokio::test(start_paused = true)]
-async fn a_timed_out_reconnect_wipes_its_token() {
-    let (client, authentication_seen) = client_with_stalled_reconnect(0xC3);
-
-    assert!(client.request(list_keys()).await.is_err());
-    authentication_seen.await.unwrap();
-    assert_eq!(wipes(0xC3), 1);
 }
 
 #[tokio::test(start_paused = true)]

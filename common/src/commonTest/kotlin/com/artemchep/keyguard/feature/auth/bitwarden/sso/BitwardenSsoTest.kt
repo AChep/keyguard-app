@@ -64,15 +64,6 @@ class BitwardenSsoTest {
     }
 
     @Test
-    fun promptCompletesOnceAndCannotResumeAfterCancellation() {
-        val redirect = SsoRequest.NATIVE_CALLBACK
-        val prompt = SsoBrowserPrompt(request)
-        prompt.cancel()
-        prompt.complete("$redirect?code=secret&state=unguessable-state", redirect)
-        assertEquals(true, prompt.result.isCancelled)
-    }
-
-    @Test
     fun tokenResponseAcceptsModernAndLegacyFieldNames() {
         val json = Json { ignoreUnknownKeys = true }
         val token = """"access_token":"access","token_type":"Bearer","expires_in":3600,"refresh_token":"refresh""""

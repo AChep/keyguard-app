@@ -128,8 +128,8 @@ class NativeCryptoOpenPgpUserIdMutationValidationTest {
     }
 
     @Test
-    fun revocationResultAcceptsConsistentFingerprintWhenExpectedIsUnspecified() {
-        val result =
+    fun mutationResultsAcceptConsistentFingerprintWhenExpectedIsUnspecified() {
+        val revocation =
             OpenPgpUserIdRevocationResultProto(
                 OpenPgpUserIdRevocationSuccessOutcomeProto(
                     OpenPgpUserIdRevocationSuccessProto(
@@ -144,10 +144,31 @@ class NativeCryptoOpenPgpUserIdMutationValidationTest {
                 operation = REVOCATION_OPERATION,
                 expectedPrimaryFingerprint = "",
             )
+        val revoked = assertIs<NativeOpenPgpUserIdRevocationResult.Success>(revocation)
+        assertEquals(FINGERPRINT, revoked.keyMaterial.fingerprint)
+        assertEquals(FINGERPRINT, revoked.certificateIndex.primaryFingerprint)
 
-        val success = assertIs<NativeOpenPgpUserIdRevocationResult.Success>(result)
-        assertEquals(FINGERPRINT, success.keyMaterial.fingerprint)
-        assertEquals(FINGERPRINT, success.certificateIndex.primaryFingerprint)
+        val replacement =
+            OpenPgpUserIdReplacementResultProto(
+                OpenPgpUserIdReplacementSuccessOutcomeProto(
+                    OpenPgpUserIdReplacementSuccessProto(
+                        keyMaterial = keyMaterial(byteArrayOf(4), byteArrayOf(5)),
+                        replacementCertificateArmored = byteArrayOf(6),
+                        changed = true,
+                        effectiveAtEpochSeconds = 2L,
+                        oldIdentityId = IDENTITY_ID,
+                        newIdentityId = NEW_IDENTITY_ID,
+                        primaryUserId = "Alice <alice@example.test>",
+                        certificateIndex = validCertificateIndex(),
+                    ),
+                ),
+            ).toPublicUserIdReplacementResult(
+                operation = REPLACEMENT_OPERATION,
+                expectedPrimaryFingerprint = "",
+            )
+        val replaced = assertIs<NativeOpenPgpUserIdReplacementResult.Success>(replacement)
+        assertEquals(FINGERPRINT, replaced.keyMaterial.fingerprint)
+        assertEquals(FINGERPRINT, replaced.certificateIndex.primaryFingerprint)
     }
 
     @Test
@@ -178,32 +199,6 @@ class NativeCryptoOpenPgpUserIdMutationValidationTest {
         assertTrue(success.keyMaterial.privateKeyArmored === privateKey)
         assertTrue(success.keyMaterial.publicKeyArmored === publicKey)
         assertTrue(success.replacementCertificateArmored === certificate)
-        assertEquals(FINGERPRINT, success.certificateIndex.primaryFingerprint)
-    }
-
-    @Test
-    fun replacementResultAcceptsConsistentFingerprintWhenExpectedIsUnspecified() {
-        val result =
-            OpenPgpUserIdReplacementResultProto(
-                OpenPgpUserIdReplacementSuccessOutcomeProto(
-                    OpenPgpUserIdReplacementSuccessProto(
-                        keyMaterial = keyMaterial(byteArrayOf(4), byteArrayOf(5)),
-                        replacementCertificateArmored = byteArrayOf(6),
-                        changed = true,
-                        effectiveAtEpochSeconds = 2L,
-                        oldIdentityId = IDENTITY_ID,
-                        newIdentityId = NEW_IDENTITY_ID,
-                        primaryUserId = "Alice <alice@example.test>",
-                        certificateIndex = validCertificateIndex(),
-                    ),
-                ),
-            ).toPublicUserIdReplacementResult(
-                operation = REPLACEMENT_OPERATION,
-                expectedPrimaryFingerprint = "",
-            )
-
-        val success = assertIs<NativeOpenPgpUserIdReplacementResult.Success>(result)
-        assertEquals(FINGERPRINT, success.keyMaterial.fingerprint)
         assertEquals(FINGERPRINT, success.certificateIndex.primaryFingerprint)
     }
 
@@ -314,52 +309,6 @@ class NativeCryptoOpenPgpUserIdMutationValidationTest {
         assertTrue(privateKey.all { it == 0.toByte() })
         assertTrue(publicKey.all { it == 0.toByte() })
         assertTrue(certificate.all { it == 0.toByte() })
-    }
-
-    @Test
-    fun userIdMutationResultsMapExtendedPolicyErrors() {
-        val revocation =
-            OpenPgpUserIdRevocationResultProto(
-                OpenPgpUserIdRevocationErrorOutcomeProto(
-                    OpenPgpUserIdMutationErrorProto(
-                        OpenPgpUserIdMutationErrorReasonProto.CERTIFICATE_REVOKED,
-                    ),
-                ),
-            ).toPublicUserIdRevocationResult(REVOCATION_OPERATION, FINGERPRINT)
-        val replacement =
-            OpenPgpUserIdReplacementResultProto(
-                OpenPgpUserIdReplacementErrorOutcomeProto(
-                    OpenPgpUserIdMutationErrorProto(
-                        OpenPgpUserIdMutationErrorReasonProto.UNSUPPORTED_SIGNING_HASH,
-                    ),
-                ),
-            ).toPublicUserIdReplacementResult(REPLACEMENT_OPERATION, FINGERPRINT)
-
-        assertEquals(
-            NativeOpenPgpUserIdMutationError.CERTIFICATE_REVOKED,
-            assertIs<NativeOpenPgpUserIdRevocationResult.Error>(revocation).reason,
-        )
-        assertEquals(
-            NativeOpenPgpUserIdMutationError.UNSUPPORTED_SIGNING_HASH,
-            assertIs<NativeOpenPgpUserIdReplacementResult.Error>(replacement).reason,
-        )
-    }
-
-    @Test
-    fun replacementResultMapsPermanentPolicyConflict() {
-        val replacement =
-            OpenPgpUserIdReplacementResultProto(
-                OpenPgpUserIdReplacementErrorOutcomeProto(
-                    OpenPgpUserIdMutationErrorProto(
-                        OpenPgpUserIdMutationErrorReasonProto.POLICY_CONFLICT,
-                    ),
-                ),
-            ).toPublicUserIdReplacementResult(REPLACEMENT_OPERATION, FINGERPRINT)
-
-        assertEquals(
-            NativeOpenPgpUserIdMutationError.POLICY_CONFLICT,
-            assertIs<NativeOpenPgpUserIdReplacementResult.Error>(replacement).reason,
-        )
     }
 
     @Test

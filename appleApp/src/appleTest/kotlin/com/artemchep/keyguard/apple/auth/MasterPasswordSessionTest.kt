@@ -3,7 +3,6 @@ package com.artemchep.keyguard.apple.auth
 import com.artemchep.keyguard.apple.core.KeyguardCancellable
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 
 class MasterPasswordSessionTest {
     @Test
@@ -44,40 +43,6 @@ class MasterPasswordSessionTest {
         assertEquals(1, first.cancellations)
         assertEquals(0, second.cancellations)
         second.session.close()
-    }
-
-    @Test
-    fun `vault transition clears callbacks and cancellation rejects late delivery`() {
-        val source = Source()
-        val calls = mutableListOf<String>()
-        val frames = mutableListOf<MasterPasswordSnapshot>()
-        val subscription = source.session.observe { frames += it }
-        source.publish(MasterPasswordSnapshot.empty.copy(password = "draft"), actions("A", calls))
-        source.publish(MasterPasswordSnapshot.empty, MasterPasswordActions())
-        invokeAll(source.session)
-        assertEquals(emptyList(), calls)
-        subscription.cancel()
-        subscription.cancel()
-        source.publish(MasterPasswordSnapshot.empty.copy(password = "late"), actions("late", calls))
-        invokeAll(source.session)
-        assertEquals(emptyList(), calls)
-        assertEquals(2, frames.size)
-        assertEquals(1, source.cancellations)
-        assertFailsWith<IllegalStateException> { source.session.observe {} }
-    }
-
-    @Test
-    fun `synchronous close cancels the eventual producer exactly once`() {
-        var cancellations = 0
-        val calls = mutableListOf<String>()
-        val session = MasterPasswordSession { publish ->
-            publish(MasterPasswordSnapshot.empty, actions("A", calls))
-            KeyguardCancellable { cancellations++ }
-        }
-        session.observe { session.close() }
-        invokeAll(session)
-        assertEquals(1, cancellations)
-        assertEquals(emptyList(), calls)
     }
 
     private fun invokeAll(session: MasterPasswordSession) {

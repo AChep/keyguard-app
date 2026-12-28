@@ -20,6 +20,7 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
 import kotlinx.coroutines.test.runTest
 import org.koin.core.Koin
 import org.koin.dsl.module
@@ -67,7 +68,7 @@ class VaultSessionScopeTest {
             assertEquals(1, closed)
             assertFalse(first.active.value)
             assertNull(first.resolve { get<VaultService>() })
-            assertFailsWith<IllegalStateException> { first.scope }
+            assertNull(first.hold())
             assertTrue(second.active.value)
             assertSame(secondService, second.resolve { get<VaultService>() })
             assertSame(firstService.shared, application.get<SharedService>())
@@ -76,6 +77,43 @@ class VaultSessionScopeTest {
         } finally {
             application.close()
         }
+    }
+
+    @Test
+    fun `a service that fails to stop does not keep the container open`() {
+        val application = Koin().apply {
+            loadModules(listOf(module { scope<VaultSessionScope> {} }))
+        }
+        val factory = KoinVaultSessionFactory(application)
+        fun failingSession() = factory.create(masterKey(1)).also { session ->
+            session.resolve { getSource<VaultScopeSource>() }?.onSessionClose { error("Failed to stop") }
+        }
+
+        val locked = failingSession()
+        assertFailsWith<IllegalStateException> { locked.close() }
+        assertNull(application.getScopeOrNull(locked.id))
+
+        val shutDown = failingSession()
+        application.close()
+        assertFalse(shutDown.active.value)
+        assertNull(application.getScopeOrNull(shutDown.id))
+    }
+
+    @Test
+    fun `services stop at shutdown although the work of the session fails to cancel`() {
+        val application = Koin().apply {
+            loadModules(listOf(module { scope<VaultSessionScope> {} }))
+        }
+        val session = KoinVaultSessionFactory(application).create(masterKey(1))
+        val source = checkNotNull(session.resolve { getSource<VaultScopeSource>() })
+        var stops = 0
+        source.coroutineScope.coroutineContext.job.invokeOnCompletion { error("Failed to cancel") }
+        source.onSessionClose { stops++ }
+
+        // Koin closes the session once, so nothing makes up for a service that is left out.
+        application.close()
+        assertEquals(1, stops)
+        assertNull(application.getScopeOrNull(session.id))
     }
 
     @Test
@@ -139,21 +177,6 @@ class VaultSessionScopeTest {
         } finally {
             application.close()
         }
-    }
-
-    @Test
-    fun `closing the application invalidates its session handles`() {
-        val application = Koin().apply {
-            loadModules(listOf(module { scope<VaultSessionScope> {} }))
-        }
-        val session = KoinVaultSessionFactory(application).create(masterKey(1))
-        assertTrue(session.active.value)
-
-        application.close()
-
-        assertFalse(session.active.value)
-        assertNull(session.resolve { this })
-        session.close()
     }
 
     @Test

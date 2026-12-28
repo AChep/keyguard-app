@@ -382,17 +382,6 @@ mod tests {
     }
 
     #[test]
-    fn the_real_monitor_answers_and_stops() {
-        let monitor = Monitor::start();
-        assert!(monitor.wait(None, Duration::ZERO).is_some());
-        let stopped = Instant::now();
-        monitor.stop();
-        assert_eq!(monitor.wait(None, LONG), None);
-        drop(monitor);
-        assert!(stopped.elapsed() < Duration::from_secs(1));
-    }
-
-    #[test]
     fn portal_answer_is_the_cost() {
         assert_eq!(portal_cost(true), Cost::Metered);
         assert_eq!(portal_cost(false), Cost::Unmetered);

@@ -1,15 +1,12 @@
 package com.artemchep.keyguard.feature.home.vault.quicksearch
 
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
-import com.artemchep.keyguard.common.model.GlobalShortcutKey
 import com.artemchep.keyguard.feature.auth.common.TextFieldModel
 import com.artemchep.keyguard.platform.Platform
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 class QuickSearchInteractionTest {
     @Test
@@ -34,12 +31,19 @@ class QuickSearchInteractionTest {
 
     @Test
     fun `autotype chord needs the modifier and key up does not repeat it`() {
-        val action = QuickSearchAction(
-            type = QuickSearchActionType.Autotype,
-            title = "Auto-type login",
-            shortcut = quickSearchShortcut(QuickSearchActionType.Autotype),
+        val actions = listOf(
+            QuickSearchAction(
+                type = QuickSearchActionType.CopyPrimary,
+                title = "Copy username",
+                shortcut = quickSearchShortcut(QuickSearchActionType.CopyPrimary),
+            ),
+            QuickSearchAction(
+                type = QuickSearchActionType.Autotype,
+                title = "Auto-type login",
+                shortcut = quickSearchShortcut(QuickSearchActionType.Autotype),
+            ),
         )
-        val state = QuickSearchState(actions = listOf(action), defaultAction = QuickSearchActionType.CopyPrimary)
+        val state = QuickSearchState(actions = actions, defaultAction = QuickSearchActionType.CopyPrimary)
         for (platform in listOf(Platform.Desktop.Windows, Platform.Desktop.MacOS.Jvm(majorVersion = 26))) {
             val input = QuickSearchKeyInput(
                 key = Key.T,
@@ -50,6 +54,10 @@ class QuickSearchInteractionTest {
             assertEquals(
                 QuickSearchKeyEventAction.PerformShortcutAction(QuickSearchActionType.Autotype),
                 quickSearchKeyEventAction(input, state, platform),
+            )
+            assertEquals(
+                QuickSearchKeyEventAction.PerformShortcutAction(QuickSearchActionType.CopyPrimary),
+                quickSearchKeyEventAction(input.copy(key = Key.C), state, platform),
             )
             // A plain T belongs to the search query.
             assertNull(
@@ -65,34 +73,6 @@ class QuickSearchInteractionTest {
             )
             assertNull(quickSearchKeyEventAction(input.copy(type = KeyEventType.KeyUp), state, platform))
         }
-    }
-
-    @Test
-    fun `shortcut action takes precedence over other key handling`() {
-        val state = createQuickSearchState(
-            actions = listOf(
-                QuickSearchAction(
-                    type = QuickSearchActionType.CopyPrimary,
-                    title = "Copy username",
-                    shortcut = quickSearchShortcut(QuickSearchActionType.CopyPrimary),
-                ),
-            ),
-        )
-
-        val action = quickSearchKeyEventAction(
-            input = QuickSearchKeyInput(
-                key = Key.C,
-                type = KeyEventType.KeyDown,
-                isCtrlPressed = true,
-            ),
-            state = state,
-            platform = Platform.Desktop.Windows,
-        )
-
-        assertEquals(
-            QuickSearchKeyEventAction.PerformShortcutAction(QuickSearchActionType.CopyPrimary),
-            action,
-        )
     }
 
     @Test
@@ -206,36 +186,6 @@ class QuickSearchInteractionTest {
             quickSearchKeyEventAction(
                 input = QuickSearchKeyInput(Key.DirectionDown, KeyEventType.KeyUp),
                 state = state,
-            ),
-        )
-    }
-
-    @Test
-    fun `shortcut matching adapts for macos and windows modifier semantics`() {
-        val macInput = QuickSearchKeyInput(
-            key = Key.Backspace,
-            type = KeyEventType.KeyDown,
-            isMetaPressed = true,
-        )
-        val windowsInput = QuickSearchKeyInput(
-            key = Key.C,
-            type = KeyEventType.KeyDown,
-            isCtrlPressed = true,
-        )
-
-        assertTrue(
-            macInput.matches(
-                shortcut = com.artemchep.keyguard.feature.navigation.keyboard.KeyShortcut(
-                    key = GlobalShortcutKey.Delete,
-                    isCtrlPressed = true,
-                ),
-                platform = Platform.Desktop.MacOS.Jvm(majorVersion = 26),
-            ),
-        )
-        assertTrue(
-            windowsInput.matches(
-                shortcut = quickSearchShortcut(QuickSearchActionType.CopyPrimary)!!,
-                platform = Platform.Desktop.Windows,
             ),
         )
     }

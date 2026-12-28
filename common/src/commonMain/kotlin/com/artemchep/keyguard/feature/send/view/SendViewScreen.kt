@@ -98,7 +98,7 @@ fun SendViewScreen(
         topBar = {
             LargeToolbar(
                 title = {
-                    VaultViewTitle(
+                    SendViewTitle(
                         state = state,
                     )
                 },
@@ -106,7 +106,7 @@ fun SendViewScreen(
                     NavigationIcon()
                 },
                 actions = {
-                    VaultViewTitleActions(
+                    SendViewTitleActions(
                         state = state,
                     )
                 },
@@ -253,7 +253,7 @@ fun SendViewScreen(
 }
 
 @Composable
-private fun VaultViewTitle(
+private fun SendViewTitle(
     state: SendViewState,
 ) = Row(
     verticalAlignment = Alignment.CenterVertically,
@@ -351,7 +351,7 @@ private fun VaultViewTitle(
 }
 
 @Composable
-private fun RowScope.VaultViewTitleActions(
+private fun RowScope.SendViewTitleActions(
     state: SendViewState,
 ) {
     if (state.content is SendViewState.Content.Cipher) {

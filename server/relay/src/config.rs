@@ -864,7 +864,8 @@ fn is_host(host: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::collections::HashMap;
+    use std::cell::RefCell;
+    use std::collections::{BTreeSet, HashMap};
 
     fn parse(vars: &[(&str, &str)]) -> Result<Config, ConfigError> {
         let vars: HashMap<String, String> = vars
@@ -874,51 +875,113 @@ mod tests {
         Config::from_lookup(|name| vars.get(name).cloned())
     }
 
+    /// The table of variables in the README: names and defaults, `None` for unset ones.
+    fn documented_defaults() -> Vec<(&'static str, Option<&'static str>)> {
+        let (_, readme) = include_str!("../README.md")
+            .split_once("\n## Environment variables\n")
+            .unwrap();
+        let (section, _) = readme.split_once("\n## ").unwrap();
+        section
+            .lines()
+            .filter(|line| line.starts_with("| `"))
+            .map(|line| {
+                let mut cells = line.split('|').skip(1);
+                let mut code = || cells.next().unwrap().split('`').nth(1);
+                (code().unwrap(), code())
+            })
+            .collect()
+    }
+
     #[test]
     fn defaults_match_the_documented_values() {
+        let documented = documented_defaults();
+        let read = RefCell::new(BTreeSet::new());
+        assert!(
+            Config::from_lookup(|name| {
+                read.borrow_mut().insert(name.to_owned());
+                None
+            })
+            .is_ok()
+        );
+        let names: BTreeSet<_> = documented
+            .iter()
+            .map(|(name, _)| (*name).to_owned())
+            // Read by the logger.
+            .filter(|name| name != "RUST_LOG")
+            .collect();
+        assert_eq!(names, read.into_inner());
+        let unset: Vec<_> = documented
+            .iter()
+            .filter(|(_, default)| default.is_none())
+            .map(|(name, _)| *name)
+            .collect();
+        assert_eq!(
+            unset,
+            [
+                "RELAY_METRICS_BIND",
+                "RELAY_TOKEN",
+                "STUN_URLS",
+                "TURN_URLS",
+                "TURN_SECRET",
+                "TRUST_PROXY",
+                "RELAY_MAILBOX_DIR",
+            ]
+        );
+
+        // Setting every variable to its documented default changes nothing.
+        let storage = ("RELAY_MAILBOX_DIR", "/data");
+        let mut set: Vec<_> = documented
+            .iter()
+            .filter_map(|(name, default)| Some((*name, (*default)?)))
+            .collect();
+        set.push(storage);
+        for config in [parse(&[storage]), parse(&set)] {
+            let config = config.unwrap();
+            assert_eq!(config.bind, "0.0.0.0:7400".parse().unwrap());
+            assert!(config.metrics_bind.is_none());
+            assert!(config.token.is_none());
+            assert!(!config.cable_enabled);
+            assert_eq!(config.cable_max_conns, 256);
+            assert_eq!(config.max_room_peers, 4);
+            assert_eq!(config.msgs_per_sec, 50);
+            assert_eq!(config.bytes_per_sec, 2_097_152);
+            assert_eq!(config.max_conns_per_ip, 32);
+            assert_eq!(config.max_conns, 10_000);
+            assert_eq!(config.ws_requests_per_sec, 10);
+            assert_eq!(config.ws_total_per_sec, 200);
+            assert_eq!(config.ice_requests_per_sec, 20);
+            assert_eq!(config.ice_total_per_sec, 500);
+            assert_eq!(config.egress_bytes_per_sec, 52_428_800);
+            assert_eq!(config.queued_bytes, 1_048_576);
+            assert_eq!(config.queued_bytes_total, 134_217_728);
+            assert_eq!(config.idle_timeout, Duration::from_secs(60));
+            assert_eq!(config.max_rooms, 10_000);
+            assert_eq!(config.max_rooms_per_conn, 16);
+            assert_eq!(config.max_rooms_per_ip, 64);
+            assert_eq!(config.ice_requests_per_minute, 10);
+            assert_eq!(config.ice_ticketless_per_minute, 0);
+            assert_eq!(config.ice_total_per_minute, 300);
+            assert!(config.stun_urls.is_empty());
+            assert!(config.turn.is_none());
+            assert_eq!(config.turn_ttl_seconds, 7_200);
+            assert!(config.trust_proxy.is_empty());
+
+            let mailbox = config.mailbox.unwrap();
+            assert_eq!(mailbox.dir, PathBuf::from("/data"));
+            assert_eq!(mailbox.max_bytes, 4_294_967_296);
+            assert_eq!(mailbox.min_free_bytes, 1_073_741_824);
+            assert_eq!(mailbox.max_items, 100_000);
+            assert_eq!(mailbox.ttl_seconds, 604_800);
+            assert_eq!(mailbox.bytes_per_ip, 134_217_728);
+            assert_eq!(mailbox.items_per_ip, 1_024);
+            assert_eq!(mailbox.requests_per_minute, 120);
+            assert_eq!(mailbox.upload_bytes_per_minute, 67_108_864);
+            assert_eq!(mailbox.queue_percent, 50);
+            assert_eq!(mailbox.queue_min_ttl_seconds, 172_800);
+        }
         let config = parse(&[]).unwrap();
-        assert_eq!(config.bind, "0.0.0.0:7400".parse().unwrap());
-        assert!(config.metrics_bind.is_none());
-        assert!(config.token.is_none());
-        assert_eq!(config.max_room_peers, 4);
-        assert_eq!(config.msgs_per_sec, 50);
-        assert_eq!(config.bytes_per_sec, 2_097_152);
-        assert_eq!(config.max_conns_per_ip, 32);
-        assert_eq!(config.max_conns, 10_000);
-        assert_eq!(config.ws_requests_per_sec, 10);
-        assert_eq!(config.ws_total_per_sec, 200);
-        assert_eq!(config.ice_requests_per_sec, 20);
-        assert_eq!(config.ice_total_per_sec, 500);
-        assert_eq!(config.egress_bytes_per_sec, 52_428_800);
-        assert_eq!(config.queued_bytes, 1_048_576);
-        assert_eq!(config.queued_bytes_total, 134_217_728);
-        assert_eq!(config.idle_timeout, Duration::from_secs(60));
-        assert_eq!(config.max_rooms, 10_000);
-        assert_eq!(config.max_rooms_per_conn, 16);
-        assert_eq!(config.max_rooms_per_ip, 64);
-        assert_eq!(config.ice_requests_per_minute, 10);
-        assert_eq!(config.ice_ticketless_per_minute, 0);
-        assert_eq!(config.ice_total_per_minute, 300);
-        assert!(config.stun_urls.is_empty());
-        assert!(config.turn.is_none());
-        assert_eq!(config.turn_ttl_seconds, 7_200);
-        assert!(config.trust_proxy.is_empty());
         assert!(config.mailbox.is_none());
         assert_eq!(Config::default().max_rooms_per_ip, config.max_rooms_per_ip);
-
-        let mailbox = parse(&[("RELAY_MAILBOX_DIR", "/data")])
-            .unwrap()
-            .mailbox
-            .unwrap();
-        assert_eq!(mailbox.dir, PathBuf::from("/data"));
-        assert_eq!(mailbox.max_bytes, 4_294_967_296);
-        assert_eq!(mailbox.min_free_bytes, 1_073_741_824);
-        assert_eq!(mailbox.max_items, 100_000);
-        assert_eq!(mailbox.ttl_seconds, 604_800);
-        assert_eq!(mailbox.bytes_per_ip, 134_217_728);
-        assert_eq!(mailbox.items_per_ip, 1_024);
-        assert_eq!(mailbox.requests_per_minute, 120);
-        assert_eq!(mailbox.upload_bytes_per_minute, 67_108_864);
     }
 
     #[test]
@@ -978,7 +1041,7 @@ mod tests {
             ("RELAY_BIND", "127.0.0.1:9000"),
             ("RELAY_METRICS_BIND", "[::1]:9001"),
             ("RELAY_TOKEN", "abcdefghijklmnop"),
-            ("RELAY_MAX_ROOM_PEERS", "4"),
+            ("RELAY_MAX_ROOM_PEERS", "3"),
             ("RELAY_MSGS_PER_SEC", "5"),
             ("RELAY_BYTES_PER_SEC", "524288"),
             ("RELAY_MAX_CONNS_PER_IP", "3"),
@@ -1019,7 +1082,7 @@ mod tests {
         assert_eq!(config.bind, "127.0.0.1:9000".parse().unwrap());
         assert_eq!(config.metrics_bind, Some("[::1]:9001".parse().unwrap()));
         assert_eq!(config.token.as_deref(), Some("abcdefghijklmnop"));
-        assert_eq!(config.max_room_peers, 4);
+        assert_eq!(config.max_room_peers, 3);
         assert_eq!(config.msgs_per_sec, 5);
         assert_eq!(config.bytes_per_sec, 524_288);
         assert_eq!(config.max_conns_per_ip, 3);

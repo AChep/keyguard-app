@@ -20,6 +20,7 @@ access.otp,Senha de uso único,OTP,,Single-use code. Keep TOTP and HOTP unchange
 access.passkey,Chave de acesso,Chave-senha,Chave de segurança,Use chave de acesso throughout Keyguard. Follow Apple’s chave-senha when quoting its interface.,R0270 R0275 R0277 R0423 R0424 R0426 R0429
 access.password,Senha,,,Generic password.,R0275
 access.pin,PIN,,,,R0270 R0276
+access.recovery_code,Código de recuperação,,Código de pareamento|Senha de uso único,The user saves this code privately. A helper shows a separate pairing code.,V0729
 access.security_key,Chave de segurança,Chave de segurança física,Chave de acesso,Physical device such as a USB key. Google and Apple use this term.,R0270 R0271 R0277 R0423 R0425
 access.sign_in,Iniciar sessão,Entrar|Fazer login,,Use the existing Keyguard action label. Google uses Fazer login.,R0424 R0425
 access.sign_out,Encerrar sessão,Desconectar,,Matches the Sign in action Iniciar sessão. Keyguard uses Sair for quitting the app.,
@@ -460,6 +461,8 @@ vault.item,Item,,,Any vault entry. Use the word item for every type.,
 vault.linked_app,Aplicativo vinculado,,,,
 vault.local,Cofre local,,,,
 vault.personal,Meu cofre,,,,
+vault.private,Cofre privado,,Meu cofre|Cofre local,One person can use this vault on several devices.,
+vault.shared,Cofre compartilhado,,,The owner chooses which collections to share with guests. AutoFill storage has a separate glossary entry.,
 vault.shared_storage,Cofre compartilhado com o Preenchimento automático,,,The local vault is shared between Keyguard and its AutoFill extension on this device.,V0639
 vault.suggested,Itens sugeridos,,,,
 vault.view,Cofre,,,Main tab and list of all items. Matches Bitwarden pt-BR.,

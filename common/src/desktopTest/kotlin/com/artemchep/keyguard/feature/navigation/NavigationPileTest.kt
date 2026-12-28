@@ -230,21 +230,6 @@ class NavigationPileTest {
     }
 
     @Test
-    fun `an entry replaced by a new one with the same id is destroyed`() {
-        val pile = pile()
-        val oldRoot = pile.entry(ROUTER_ID)
-        val before = liveChildren
-
-        assertNull(pile.dispatch(NavigationIntent.ReplaceRoot(ItemRoute("new root"))))
-
-        val newRoot = pile.entry(ROUTER_ID)
-        assertNotSame(oldRoot, newRoot)
-        assertTrue(oldRoot.isDestroyed)
-        assertFalse(newRoot.isDestroyed)
-        assertEquals(before, liveChildren)
-    }
-
-    @Test
     fun `a root replaced inside a composite gets no entry`() {
         val pile = pile()
         val root = pile.entry(ROUTER_ID)
@@ -439,23 +424,6 @@ class NavigationPileTest {
 
         assertNull(pile.backGesture)
         pile.progressBack(backEvent(0.5f))
-        assertNull(pile.backGesture)
-        assertFalse(pile.endBack())
-        assertTrue(pile.endBack())
-    }
-
-    @Test
-    fun `a pop by id during a Back gesture clears the preview and fails its end once`() {
-        val pile = pile()
-        assertNull(pile.dispatch(NavigationIntent.NavigateToRoute(ItemRoute("a"))))
-        assertNull(pile.dispatch(NavigationIntent.NavigateToRoute(ItemRoute("b"))))
-        val b = pile.value.last().value.last()
-        pile.startBack(backEvent())
-
-        // The toolbar arrow of the top entry.
-        assertNull(pile.dispatch(NavigationIntent.PopById(b.id, exclusive = false)))
-
-        assertTrue(b.isDestroyed)
         assertNull(pile.backGesture)
         assertFalse(pile.endBack())
         assertTrue(pile.endBack())

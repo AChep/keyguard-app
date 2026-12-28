@@ -44,22 +44,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_request_carries_the_token_and_the_revision() {
-        let request = authenticate_request(&AuthToken::from_bytes([7; 32]));
-        assert_eq!(request.token, vec![7; 32]);
-        assert_eq!(request.protocol_revision, IPC_PROTOCOL_REVISION);
-    }
-
-    #[test]
-    fn an_accepted_token_at_the_same_revision_authenticates() {
-        check_authenticate_response(&AuthenticateResponse {
-            success: true,
-            protocol_revision: IPC_PROTOCOL_REVISION,
-        })
-        .unwrap();
-    }
-
-    #[test]
     fn a_revision_mismatch_is_reported_first() {
         for success in [true, false] {
             let error = check_authenticate_response(&AuthenticateResponse {

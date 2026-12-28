@@ -10,4 +10,15 @@ interface RemoveFolderById : (
         IGNORE,
         TRASH,
     }
+
+    /**
+     * As [invoke], decided on the folders of the revisions [reads], by folder id, as a screen
+     * read them (`DFolder.revision`): a folder of a native account written since is handed back
+     * and nothing is written.
+     */
+    fun withReads(
+        folderIds: Set<String>,
+        onCiphersConflict: OnCiphersConflict,
+        reads: Map<String, Long>,
+    ): IO<Unit> = invoke(folderIds, onCiphersConflict)
 }

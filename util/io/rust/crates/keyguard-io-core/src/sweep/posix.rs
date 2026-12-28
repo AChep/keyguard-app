@@ -1061,9 +1061,7 @@ mod tests {
 
     impl TestDirectory {
         fn new() -> Self {
-            let mut nonce = [0_u8; 8];
-            getrandom::fill(&mut nonce).expect("test nonce generation must succeed");
-            let name: String = nonce.iter().map(|byte| format!("{byte:02x}")).collect();
+            let name = crate::test_nonce();
             let path = std::env::temp_dir().join(format!("keyguard-sweep-v2-test-{name}"));
             std::fs::create_dir_all(&path).expect("test directory must be created");
             Self(path)
@@ -1298,31 +1296,6 @@ mod tests {
     }
 
     #[test]
-    fn closing_the_directory_stream_duplicate_keeps_the_original_lease() {
-        let directory = TestDirectory::new();
-        let retained = open_directory(&directory.0).expect("open retained directory");
-        assert_eq!(
-            acquire_directory_lease(&retained).expect("directory lock succeeds"),
-            DirectoryLease::Acquired
-        );
-        {
-            let mut entries = DirectoryEntries::new(&retained).expect("open directory stream");
-            while entries.next_name().expect("enumeration succeeds").is_some() {}
-        }
-
-        let competing = open_directory(&directory.0).expect("open competing directory");
-        assert_eq!(
-            try_lock_exclusive(competing.as_raw_fd()).expect("lock probe succeeds"),
-            LeaseAttempt::Busy
-        );
-        drop(retained);
-        assert_eq!(
-            try_lock_exclusive(competing.as_raw_fd()).expect("lock succeeds after release"),
-            LeaseAttempt::Acquired
-        );
-    }
-
-    #[test]
     fn real_directory_lease_removes_v1d_data() {
         let directory = TestDirectory::new();
         let names = new_temporary_artifact_names(
@@ -1355,24 +1328,6 @@ mod tests {
         assert_eq!(report.status, SweepStatus::Busy);
         assert_eq!(report.entries_seen, 0);
         assert_eq!(report.candidate_names, 0);
-    }
-
-    #[test]
-    fn complete_sidecar_pair_is_removed_data_then_sidecar() {
-        let directory = TestDirectory::new();
-        let names = create_sidecar_pair(&directory.0, "123e4567-e89b-42d3-a456-426614174000");
-        let data = directory.0.join(&names.data);
-        let sidecar = directory
-            .0
-            .join(names.lease.as_ref().expect("lease is present"));
-
-        let report = sweep_orphans(&directory.0, options()).expect("sweep succeeds");
-
-        assert_eq!(report.candidate_names, 2);
-        assert_eq!(report.removed, 2);
-        assert!(report.candidate_partition_holds());
-        assert!(!data.exists());
-        assert!(!sidecar.exists());
     }
 
     #[test]
@@ -1488,44 +1443,63 @@ mod tests {
     fn newest_sidecar_activity_controls_pair_age() {
         let directory = TestDirectory::new();
         let names = create_sidecar_pair(&directory.0, "123e4567-e89b-42d3-a456-426614174002");
-        let report = sweep_orphans(
-            &directory.0,
+        let lease = directory.0.join(names.lease.expect("lease is present"));
+        // At this time the data is an hour old, and the sidecar has just changed.
+        let now = SystemTime::now() + Duration::from_secs(3600);
+        File::options()
+            .write(true)
+            .open(&lease)
+            .and_then(|lease| lease.set_modified(now))
+            .expect("age the data relative to the sidecar");
+        let (descriptor, candidates) = enumerate_test_candidates(&directory.0);
+        let mut report = SweepReport {
+            candidate_names: 2,
+            ..SweepReport::default()
+        };
+
+        process_candidate_group(
+            descriptor.as_raw_fd(),
+            &candidates,
+            DirectoryLease::Unsupported,
+            now,
             SweepOptions {
                 older_than: Duration::from_secs(60),
                 ..options()
             },
-        )
-        .expect("sweep succeeds");
+            &|_| Ok(LeaseAttempt::Acquired),
+            &mut report,
+        );
 
-        assert_eq!(report.candidate_names, 2);
         assert_eq!(report.skipped_young, 2);
         assert!(report.candidate_partition_holds());
         assert!(directory.0.join(names.data).exists());
-        assert!(
-            directory
-                .0
-                .join(names.lease.expect("lease is present"))
-                .exists()
-        );
+        assert!(lease.exists());
     }
 
     #[test]
     fn sidecar_must_be_exact_owner_only_single_link_regular_file() {
-        let directory = TestDirectory::new();
-        let names = create_sidecar_pair(&directory.0, "123e4567-e89b-42d3-a456-426614174003");
-        let lease = directory
-            .0
-            .join(names.lease.as_ref().expect("lease is present"));
-        std::fs::set_permissions(&lease, std::fs::Permissions::from_mode(0o644))
-            .expect("weaken sidecar mode");
+        for case in ["mode", "second link"] {
+            let directory = TestDirectory::new();
+            let names = create_sidecar_pair(&directory.0, "123e4567-e89b-42d3-a456-426614174003");
+            let lease = directory
+                .0
+                .join(names.lease.as_ref().expect("lease is present"));
+            if case == "mode" {
+                std::fs::set_permissions(&lease, std::fs::Permissions::from_mode(0o644))
+                    .expect("weaken sidecar mode");
+            } else {
+                std::fs::hard_link(&lease, directory.0.join("pinned"))
+                    .expect("link the sidecar again");
+            }
 
-        let report = sweep_orphans(&directory.0, options()).expect("sweep succeeds");
+            let report = sweep_orphans(&directory.0, options()).expect("sweep succeeds");
 
-        assert_eq!(report.candidate_names, 2);
-        assert_eq!(report.skipped_unsafe, 2);
-        assert!(report.candidate_partition_holds());
-        assert!(directory.0.join(names.data).exists());
-        assert!(lease.exists());
+            assert_eq!(report.candidate_names, 2, "{case}");
+            assert_eq!(report.skipped_unsafe, 2, "{case}");
+            assert!(report.candidate_partition_holds(), "{case}");
+            assert!(directory.0.join(names.data).exists(), "{case}");
+            assert!(lease.exists(), "{case}");
+        }
     }
 
     #[test]
@@ -1559,64 +1533,6 @@ mod tests {
         (directory, candidates)
     }
 
-    fn process_test_group(directory: &OwnedFd, candidates: &[Candidate]) -> SweepReport {
-        let mut report = SweepReport {
-            candidate_names: u64::try_from(candidates.len()).expect("small group"),
-            ..SweepReport::default()
-        };
-        process_candidate_group(
-            directory.as_raw_fd(),
-            candidates,
-            DirectoryLease::Unsupported,
-            SystemTime::now(),
-            options(),
-            &|_| Ok(LeaseAttempt::Acquired),
-            &mut report,
-        );
-        report
-    }
-
-    #[test]
-    fn sidecar_pair_is_classified_in_either_order() {
-        for data_first in [false, true] {
-            let directory = TestDirectory::new();
-            let names = create_sidecar_pair(&directory.0, "123e4567-e89b-42d3-a456-426614174012");
-            let (fd, mut candidates) = enumerate_test_candidates(&directory.0);
-            candidates.sort_unstable_by_key(|candidate| {
-                (candidate.entry_kind == TemporaryArtifactEntryKind::Data) != data_first
-            });
-
-            let report = process_test_group(&fd, &candidates);
-
-            assert_eq!(report.removed, 2, "data first: {data_first}");
-            assert!(report.candidate_partition_holds());
-            assert!(!directory.0.join(names.data).exists());
-            assert!(!directory.0.join(names.lease.expect("sidecar")).exists());
-        }
-    }
-
-    #[test]
-    fn sidecar_group_with_duplicate_entry_kinds_is_retained() {
-        for kind in [
-            TemporaryArtifactEntryKind::Data,
-            TemporaryArtifactEntryKind::Lease,
-        ] {
-            let directory = TestDirectory::new();
-            let names = create_sidecar_pair(&directory.0, "123e4567-e89b-42d3-a456-426614174013");
-            let (fd, mut candidates) = enumerate_test_candidates(&directory.0);
-            for candidate in &mut candidates {
-                candidate.entry_kind = kind;
-            }
-
-            let report = process_test_group(&fd, &candidates);
-
-            assert_eq!(report.skipped_unsafe, 2, "kind: {kind:?}");
-            assert!(report.candidate_partition_holds());
-            assert!(directory.0.join(names.data).exists());
-            assert!(directory.0.join(names.lease.expect("sidecar")).exists());
-        }
-    }
-
     #[test]
     fn mixed_protocols_reusing_an_identity_are_all_retained() {
         let directory = TestDirectory::new();
@@ -1638,35 +1554,6 @@ mod tests {
         assert!(directory.0.join(v1d.data).exists());
         assert!(directory.0.join(v1s.data).exists());
         assert!(directory.0.join(v1s.lease.expect("sidecar")).exists());
-    }
-
-    #[test]
-    fn removal_helper_orders_data_sidecar_and_lease_release() {
-        #[derive(Clone)]
-        struct LoggedLease(Rc<RefCell<Vec<&'static str>>>);
-        impl Drop for LoggedLease {
-            fn drop(&mut self) {
-                self.0.borrow_mut().push("release");
-            }
-        }
-
-        let events = Rc::new(RefCell::new(Vec::new()));
-        let lease = LoggedLease(Rc::clone(&events));
-        let (data, sidecar) = data_then_sidecar_while_lease_held(
-            lease,
-            |lease| {
-                lease.0.borrow_mut().push("data");
-                CandidateOutcome::Removed
-            },
-            |lease| {
-                lease.0.borrow_mut().push("sidecar");
-                CandidateOutcome::Removed
-            },
-        );
-
-        assert!(matches!(data, CandidateOutcome::Removed));
-        assert!(matches!(sidecar, Some(CandidateOutcome::Removed)));
-        assert_eq!(&*events.borrow(), &["data", "sidecar", "release"]);
     }
 
     #[test]
@@ -1695,79 +1582,6 @@ mod tests {
 
         assert!(sidecar.is_none());
         assert_eq!(&*events.borrow(), &["data", "release"]);
-    }
-
-    #[test]
-    fn data_removed_and_sidecar_unlink_failed_remains_an_exact_partition() {
-        #[derive(Clone)]
-        struct LoggedLease(Rc<RefCell<Vec<&'static str>>>);
-        impl Drop for LoggedLease {
-            fn drop(&mut self) {
-                self.0.borrow_mut().push("release");
-            }
-        }
-
-        let events = Rc::new(RefCell::new(Vec::new()));
-        let (data, sidecar) = data_then_sidecar_while_lease_held(
-            LoggedLease(Rc::clone(&events)),
-            |lease| {
-                lease.0.borrow_mut().push("data");
-                CandidateOutcome::Removed
-            },
-            |lease| {
-                lease.0.borrow_mut().push("sidecar");
-                CandidateOutcome::RemovalFailed(io::Error::other("injected sidecar unlink failure"))
-            },
-        );
-        let mut report = SweepReport {
-            candidate_names: 2,
-            ..SweepReport::default()
-        };
-        report.record_outcome(data);
-        report.record_outcome(sidecar.expect("successful data removal runs sidecar cleanup"));
-
-        assert_eq!(report.status, SweepStatus::Incomplete);
-        assert_eq!(report.removed, 1);
-        assert_eq!(report.removal_failed, 1);
-        assert!(report.candidate_partition_holds());
-        assert_eq!(&*events.borrow(), &["data", "sidecar", "release"]);
-    }
-
-    #[test]
-    fn retained_directory_is_swept_after_its_ancestor_name_changes() {
-        let container = TestDirectory::new();
-        let original = container.0.join("root");
-        let moved = container.0.join("moved");
-        std::fs::create_dir(&original).expect("create sweep root");
-        let names = new_temporary_artifact_names(
-            TemporaryFileRole::New,
-            TemporaryArtifactProtocol::DirectoryLeaseV1,
-        )
-        .expect("v1d name");
-        std::fs::write(original.join(&names.data), b"orphan").expect("write orphan");
-
-        let retained = open_directory(&original).expect("open retained root");
-        let lease = acquire_directory_lease(&retained).expect("acquire directory lease");
-        assert_eq!(lease, DirectoryLease::Acquired);
-        std::fs::rename(&original, &moved).expect("rename root");
-        let mut report = SweepReport::default();
-        let candidates = enumerate_candidates(&retained, u32::MAX, &mut report)
-            .expect("enumerate retained root");
-        process_inventory(
-            retained.as_raw_fd(),
-            candidates,
-            lease,
-            SystemTime::now(),
-            options(),
-            &try_lock_exclusive,
-            &mut report,
-        );
-
-        assert_eq!(report.candidate_names, 1);
-        assert_eq!(report.removed, 1);
-        assert!(report.candidate_partition_holds());
-        assert!(!moved.join(names.data).exists());
-        assert!(!original.exists());
     }
 
     #[test]

@@ -31,8 +31,10 @@ internal fun RememberStateFlowScope.pickBackupLocation(
     current: BackupStoreConfig,
     filePicker: EventFlow<FilePickerIntent<*>>,
     write: Boolean,
+    enroll: Boolean = false,
     receive: (BackupStoreConfig?) -> Unit,
 ) {
+    // A user can edit the host in the picker. Never carry a saved secret to a new server.
     when (current) {
         is BackupStoreConfig.Local -> filePicker.emit(
             FilePickerIntent.OpenDirectory(
@@ -52,9 +54,10 @@ internal fun RememberStateFlowScope.pickBackupLocation(
             val route = registerRouteResultReceiver(
                 WebDavSettingsRoute(
                     WebDavSettingsRoute.Args(
+                        forBackupEnrollment = enroll,
                         url = current.url.orEmpty(),
                         username = current.username.orEmpty(),
-                        password = current.password?.value.orEmpty(),
+                        password = if (enroll) "" else current.password?.value.orEmpty(),
                     ),
                 ),
             ) { result ->
@@ -68,25 +71,7 @@ internal fun RememberStateFlowScope.pickBackupLocation(
             }
             navigate(NavigationIntent.NavigateToRoute(route))
         }
-        is BackupStoreConfig.S3 -> {
-            val route = registerRouteResultReceiver(
-                S3SettingsRoute(
-                    S3SettingsRoute.Args(
-                        endpoint = current.endpoint.orEmpty(),
-                        region = current.region.orEmpty(),
-                        bucket = current.bucket.orEmpty(),
-                        path = current.prefix.orEmpty(),
-                        accessKeyId = current.accessKeyId.orEmpty(),
-                        secretAccessKey = current.secretAccessKey?.value.orEmpty(),
-                        pathStyle = current.pathStyle,
-                        purpose = S3SettingsRoute.Purpose.Prefix,
-                    ),
-                ),
-            ) { result ->
-                receive((result.location as? S3Location.Prefix)?.toBackupStoreConfig())
-            }
-            navigate(NavigationIntent.NavigateToRoute(route))
-        }
+        is BackupStoreConfig.S3 -> pickS3BackupLocation(current, enroll, receive)
         is BackupStoreConfig.GoogleDrive -> pickGoogleDriveBackupLocation(current, receive)
     }
 }
@@ -98,6 +83,31 @@ private fun RememberStateFlowScope.pickGoogleDriveBackupLocation(
     val route = registerRouteResultReceiver(current.toSettingsRoute()) { result ->
         val folder = result.location as? GoogleDriveLocation.Folder
         receive(folder?.toBackupStoreConfig())
+    }
+    navigate(NavigationIntent.NavigateToRoute(route))
+}
+
+private fun RememberStateFlowScope.pickS3BackupLocation(
+    current: BackupStoreConfig.S3,
+    enroll: Boolean,
+    receive: (BackupStoreConfig?) -> Unit,
+) {
+    val route = registerRouteResultReceiver(
+        S3SettingsRoute(
+            S3SettingsRoute.Args(
+                forBackupEnrollment = enroll,
+                endpoint = current.endpoint.orEmpty(),
+                region = current.region.orEmpty(),
+                bucket = current.bucket.orEmpty(),
+                path = current.prefix.orEmpty(),
+                accessKeyId = current.accessKeyId.orEmpty(),
+                secretAccessKey = if (enroll) "" else current.secretAccessKey?.value.orEmpty(),
+                pathStyle = current.pathStyle,
+                purpose = S3SettingsRoute.Purpose.Prefix,
+            ),
+        ),
+    ) { result ->
+        receive((result.location as? S3Location.Prefix)?.toBackupStoreConfig())
     }
     navigate(NavigationIntent.NavigateToRoute(route))
 }

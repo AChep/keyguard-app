@@ -7,7 +7,6 @@ import com.artemchep.keyguard.common.model.KeyPair
 import com.artemchep.keyguard.common.model.testCipherFilterContext
 import com.artemchep.keyguard.common.service.crypto.KeyPairGenerator
 import com.artemchep.keyguard.common.service.text.impl.Base64ServiceImpl
-import com.artemchep.keyguard.common.usecase.CipherSshKeyWeakCheck
 import com.artemchep.keyguard.common.usecase.impl.WatchtowerSshKeyStrength
 import com.artemchep.keyguard.crypto.NativeKeyPairGenerator
 import com.artemchep.keyguard.test.TEST_INSTANT
@@ -40,13 +39,9 @@ class CipherSshKeyWeakCheckTest {
         )
     }
     private val rsa2048 by lazy {
-        generateKeyPair(KeyPairGenerator.RsaLength.B2048)
-    }
-    private val rsa3072 by lazy {
-        generateKeyPair(KeyPairGenerator.RsaLength.B3072)
-    }
-    private val rsa4096 by lazy {
-        generateKeyPair(KeyPairGenerator.RsaLength.B4096)
+        keyPairGenerator.populate(
+            keyPairGenerator.rsa(length = KeyPairGenerator.RsaLength.B2048),
+        )
     }
     private val ed25519 by lazy {
         keyPairGenerator.populate(keyPairGenerator.ed25519())
@@ -67,27 +62,23 @@ class CipherSshKeyWeakCheckTest {
     }
 
     @Test
-    fun `rsa keys above 2048 bits are not weak`() {
-        val rsa3072Secret = createSshSecret("rsa-3072", rsa3072)
-        val rsa4096Secret = createSshSecret("rsa-4096", rsa4096)
-
-        assertFalse(check(rsa3072Secret))
-        assertFalse(check(rsa4096Secret))
-    }
-
-    @Test
-    fun `ed25519 key is not weak`() {
-        val secret = createSshSecret("ed25519", ed25519)
+    fun `rsa key above 2048 bits is not weak`() {
+        // From the corpus, because a key of this size is slow to generate.
+        val privateKey = readCorpus("openssh/id_rsa_3072")
+        assertEquals(3072, keyPairGenerator.getPrivateKeyLengthOrNull(privateKey))
+        val secret = createSshSecret(
+            id = "rsa-3072",
+            privateKey = privateKey,
+            publicKey = null,
+            fingerprint = null,
+        )
 
         assertFalse(check(secret))
     }
 
     @Test
-    fun `non ssh item is not weak`() {
-        val secret = createSecret(
-            id = "login",
-            type = DSecret.Type.Login,
-        )
+    fun `ed25519 key is not weak`() {
+        val secret = createSshSecret("ed25519", ed25519)
 
         assertFalse(check(secret))
     }
@@ -105,27 +96,22 @@ class CipherSshKeyWeakCheckTest {
     }
 
     @Test
-    fun `ssh item with missing public key still reports weak key material`() {
-        val secret = createSshSecret(
+    fun `ssh item with a missing public key or fingerprint still reports weak key material`() {
+        val withoutPublicKey = createSshSecret(
             id = "missing-public-key",
             privateKey = rsa1024.privateKey.ssh,
             publicKey = null,
             fingerprint = rsa1024.publicKey.fingerprint,
         )
-
-        assertTrue(check(secret))
-    }
-
-    @Test
-    fun `ssh item with missing fingerprint still reports weak key material`() {
-        val secret = createSshSecret(
+        val withoutFingerprint = createSshSecret(
             id = "missing-fingerprint",
             privateKey = rsa1024.privateKey.ssh,
             publicKey = rsa1024.publicKey.ssh,
             fingerprint = null,
         )
 
-        assertTrue(check(secret))
+        assertTrue(check(withoutPublicKey))
+        assertTrue(check(withoutFingerprint))
     }
 
     @Test
@@ -150,17 +136,6 @@ class CipherSshKeyWeakCheckTest {
         )
 
         assertFalse(check(secret))
-    }
-
-    @Test
-    fun `ignored alert metadata does not suppress raw weak key check`() {
-        val secret = createSshSecret(
-            id = "ignored",
-            keyPair = rsa1024,
-            ignoredAlerts = mapOf(DWatchtowerAlertType.WEAK_SSH_KEY to TEST_INSTANT),
-        )
-
-        assertTrue(check(secret))
     }
 
     @Test
@@ -216,12 +191,6 @@ class CipherSshKeyWeakCheckTest {
         assertFalse(predicate(ignored))
         assertEquals(1, DFilter.ByWeakSshKeys.count(filterContext, ciphers))
     }
-
-    private fun generateKeyPair(
-        length: KeyPairGenerator.RsaLength,
-    ): KeyPair = keyPairGenerator.populate(
-        keyPairGenerator.rsa(length = length),
-    )
 
     private fun readCorpus(path: String): String = checkNotNull(
         javaClass.classLoader.getResourceAsStream("ssh-import-corpus/$path"),

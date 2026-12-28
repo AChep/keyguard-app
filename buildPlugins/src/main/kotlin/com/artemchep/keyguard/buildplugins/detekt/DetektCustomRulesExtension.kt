@@ -155,7 +155,7 @@ abstract class DetektCustomRulesExtension @Inject constructor(
             // is the only mode where rules that need type resolution actually run.
             // AGP's built-in Kotlin leaves compilation.output.classesDirs empty. Include the
             // compile task's destination as well so same-module declarations can be resolved.
-            classpath.from(
+            libraries.from(
                 project.provider { compilation.get().output.classesDirs },
                 compileTask.flatMap { it.destinationDirectory },
                 compileTask.map { it.libraries },
@@ -204,10 +204,10 @@ abstract class DetektCustomRulesExtension @Inject constructor(
 
             // Guards against a wiring regression that would leave the classpath empty: Detekt
             // would then run in `--analysis-mode light` and skip the rules without failing.
-            val analysisClasspath = classpath
+            val analysisLibraries = libraries
             val taskPath = path
             doFirst {
-                check(!analysisClasspath.isEmpty) {
+                check(!analysisLibraries.isEmpty) {
                     "$taskPath has an empty analysis classpath, so Detekt would fall back to " +
                         "`--analysis-mode light` and silently skip the custom keyguard rules."
                 }

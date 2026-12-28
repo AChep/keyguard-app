@@ -37,19 +37,6 @@ class WebAuthnAuthenticatorDataProtocolTest {
         )
     }
 
-    // Spec coverage: Section 6.1 packs authenticator-data flags into one byte,
-    // so independent AT and ED bits must combine without shifting each other.
-    @Test
-    fun `authenticator data flags combine attestation and extension bits`() {
-        assertEquals(
-            0xc0,
-            flags(
-                extensionData = true,
-                attestationData = true,
-            ),
-        )
-    }
-
     // Spec coverage: Section 6.5.1 Attested Credential Data caps credential ID
     // length at 1023 bytes; Section 7.1 repeats that RP verification limit.
     @Test

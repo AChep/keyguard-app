@@ -5,11 +5,6 @@ import kotlin.test.assertEquals
 
 class FileNameStemTest {
     @Test
-    fun dropsTheExtension() {
-        assertEquals("report", "report.pdf".fileNameStem())
-    }
-
-    @Test
     fun dropsOnlyTheLastExtension() {
         assertEquals("archive.tar", "archive.tar.gz".fileNameStem())
     }

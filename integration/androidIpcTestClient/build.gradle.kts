@@ -16,13 +16,6 @@ android {
         applicationId = "com.artemchep.keyguard.ipctestclient"
         versionCode = 1
         versionName = "1"
-
-        // The output-pipe expiry test sleeps out the provider's 60 second pipe
-        // lifetime, which is longer than the rest of the suite put together.
-        // Opt back in with
-        // `-Pandroid.testInstrumentationRunnerArguments.notAnnotation=`.
-        testInstrumentationRunnerArguments["notAnnotation"] =
-            "com.artemchep.keyguard.ipctestclient.support.SlowIpcTest"
     }
 }
 

@@ -15,8 +15,8 @@ data class SecretScanState(
      */
     val checkedFlow: StateFlow<Int>,
     val phase: Phase,
-    /** The folders to scan for display: `~`, unless Flatpak, plus the added folders. */
-    val roots: List<String>,
+    /** Folders added by the user for this screen session. */
+    val extraRoots: List<String>,
     /** `false` on Flatpak, where only added folders are scanned. */
     val defaultRootsAvailable: Boolean,
     val items: List<Item>,

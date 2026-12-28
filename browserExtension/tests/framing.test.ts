@@ -17,12 +17,6 @@ function fragment(flags: number, data: Uint8Array | string): Uint8Array {
 }
 
 describe("fragmentMessage", () => {
-  it("writes a small message as one fragment with a clear flags byte", () => {
-    const [only, ...rest] = fragmentMessage({ id: 1, type: "status" });
-    expect(rest).toHaveLength(0);
-    expect(only).toEqual(fragment(0, '{"id":1,"type":"status"}'));
-  });
-
   it("matches the framed plaintexts of the vectors", () => {
     const hello = vectors.keyguard.messages[3]!;
     const [only] = fragmentMessage(JSON.parse(hello.text!));

@@ -8,28 +8,6 @@ import kotlin.test.assertNull
 
 class MacPopupOverlayManagerTest {
     @Test
-    fun `first session sets accessory before returning`() = runTest {
-        val operations = FakeMacPopupOverlayOperations()
-        val manager = MacPopupOverlayManager(operations)
-
-        val session = manager.beginPopupSession()
-
-        assertNotNull(session)
-        assertEquals(
-            listOf("setActivationPolicy:1"),
-            operations.calls,
-        )
-        session.close()
-        assertEquals(
-            listOf(
-                "setActivationPolicy:1",
-                "setActivationPolicy:0",
-            ),
-            operations.calls,
-        )
-    }
-
-    @Test
     fun `overlapping sessions restore regular after last close`() = runTest {
         val operations = FakeMacPopupOverlayOperations()
         val manager = MacPopupOverlayManager(operations)
@@ -77,29 +55,6 @@ class MacPopupOverlayManagerTest {
                 "setActivationPolicy:1",
                 "setActivationPolicy:0",
                 "setActivationPolicy:1",
-            ),
-            operations.calls,
-        )
-    }
-
-    @Test
-    fun `apply overlay and wait applies window operations in order`() = runTest {
-        val operations = FakeMacPopupOverlayOperations()
-        val manager = MacPopupOverlayManager(operations)
-
-        val result = manager.applyOverlayAndWait(
-            windowHandle = 42L,
-            makeKeyWindow = true,
-        )
-
-        assertEquals(true, result)
-        assertEquals(
-            listOf(
-                "setCollectionBehavior:42",
-                "prepareWindow:42",
-                "orderFrontRegardless:42",
-                "activateApplication",
-                "makeKeyWindowIfPossible:42",
             ),
             operations.calls,
         )

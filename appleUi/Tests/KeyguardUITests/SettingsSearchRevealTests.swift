@@ -7,21 +7,13 @@ import KeyguardShared
 @MainActor
 final class SettingsSearchRevealTests: XCTestCase {
     func testDelayedAndRepeatedRevealsScrollWithoutChangingTheSetting() async throws {
-        try await exerciseReveals(textSize: .large)
-    }
-
-    func testRevealsAtAccessibilityTextSize() async throws {
-        try await exerciseReveals(textSize: .accessibility3)
-    }
-
-    private func exerciseReveals(textSize: DynamicTypeSize) async throws {
         #if os(iOS)
         // Lazy UIKit-backed Forms require an application run loop to scroll.
         try XCTSkipUnless(Bundle.main.bundleURL.pathExtension == "app", "Requires an iOS application test host")
         #endif
         let state = RevealState()
         #if os(macOS)
-        let host = NSHostingView(rootView: RevealFixture(state: state).environment(\.dynamicTypeSize, textSize))
+        let host = NSHostingView(rootView: RevealFixture(state: state))
         let window = NSWindow(
             contentRect: CGRect(x: 0, y: 0, width: 500, height: 350),
             styleMask: [.titled], backing: .buffered, defer: false
@@ -31,7 +23,7 @@ final class SettingsSearchRevealTests: XCTestCase {
         defer { window.close() }
         let layout = { host.layoutSubtreeIfNeeded() }
         #else
-        let host = UIHostingController(rootView: RevealFixture(state: state).environment(\.dynamicTypeSize, textSize))
+        let host = UIHostingController(rootView: RevealFixture(state: state))
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let window = UIWindow(windowScene: scene)
         window.frame = CGRect(x: 0, y: 0, width: 500, height: 350)
@@ -43,15 +35,23 @@ final class SettingsSearchRevealTests: XCTestCase {
         #endif
         layout()
         state.request = SettingsRevealRequest(target: .appVersion)
-        try await settle(layout)
+        // Nothing shows that the form keeps the request, so give it time to scroll by mistake.
+        try await Task.sleep(for: .milliseconds(100))
+        layout()
         XCTAssertFalse(state.enabled)
         #if os(iOS)
         let scroll = try XCTUnwrap(findScrollView(host.view))
         let initialOffset = scroll.contentOffset.y
+        let isAtTop = { abs(scroll.contentOffset.y - initialOffset) <= 10 }
+        let isAtBottom = { scroll.contentOffset.y > initialOffset + 500 }
+        #else
+        // A row at the other end of the form has left the window.
+        let isAtTop = { !Self.isVisible(state.readOnly) }
+        let isAtBottom = { !Self.isVisible(state.top) }
         #endif
 
         state.ready = true
-        try await settle(layout)
+        try await settle(layout) { isAtBottom() && Self.isVisible(state.readOnly) }
         #if os(iOS)
         XCTAssertGreaterThan(scroll.contentOffset.y, initialOffset + 500)
         #endif
@@ -60,14 +60,14 @@ final class SettingsSearchRevealTests: XCTestCase {
         XCTAssertFalse(state.enabled)
 
         state.request = SettingsRevealRequest(target: .theme)
-        try await settle(layout)
+        try await settle(layout) { isAtTop() && Self.isVisible(state.top) }
         assertVisible(state.top, "Selecting another result should scroll back up")
         #if os(iOS)
         XCTAssertEqual(scroll.contentOffset.y, initialOffset, accuracy: 10)
         #endif
 
         state.request = SettingsRevealRequest(target: .clipboard)
-        try await settle(layout)
+        try await settle(layout) { isAtBottom() && Self.isVisible(state.bottom) }
         assertVisible(state.bottom, "A repeated result should scroll again")
         #if os(iOS)
         XCTAssertGreaterThan(scroll.contentOffset.y, initialOffset + 500)
@@ -75,13 +75,13 @@ final class SettingsSearchRevealTests: XCTestCase {
         XCTAssertFalse(state.enabled, "Revealing a toggle must never activate it")
 
         state.request = SettingsRevealRequest(target: .licenseRemove)
-        try await settle(layout)
+        try await settle(layout) { isAtBottom() && Self.isVisible(state.action) }
         assertVisible(state.action, "An action result should reveal its button")
         XCTAssertEqual(state.actionCount, 0, "Revealing an action must never execute it")
         state.request = SettingsRevealRequest(target: .theme)
-        try await settle(layout)
+        try await settle(layout) { isAtTop() && Self.isVisible(state.top) }
         state.request = SettingsRevealRequest(target: .appVersion)
-        try await settle(layout)
+        try await settle(layout) { isAtBottom() && Self.isVisible(state.readOnly) }
         assertVisible(state.readOnly, "A repeated read-only result should scroll again")
     }
 
@@ -92,9 +92,18 @@ final class SettingsSearchRevealTests: XCTestCase {
     }
     #endif
 
-    private func settle(_ layout: () -> Void) async throws {
-        try await Task.sleep(for: .milliseconds(400))
-        layout()
+    /// Lays the form out until it `isSettled`. The caller checks what it settled on.
+    private func settle(_ layout: () -> Void, until isSettled: () -> Bool) async throws {
+        let deadline = ContinuousClock.now + .seconds(5)
+        repeat {
+            try await Task.sleep(for: .milliseconds(10))
+            layout()
+        } while !isSettled() && ContinuousClock.now < deadline
+    }
+
+    private static func isVisible(_ frame: CGRect?) -> Bool {
+        guard let frame else { return false }
+        return frame.minY >= 0 && frame.maxY <= 350
     }
 
     private func assertVisible(_ frame: CGRect?, _ message: String, file: StaticString = #filePath, line: UInt = #line)

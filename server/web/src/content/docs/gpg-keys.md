@@ -70,6 +70,8 @@ screen. Open **User IDs** to manage identities. **Change GPG key expiry** is als
 | **Replace…** | Adds the replacement and revokes the selected identity. Needs the private key. |
 | **Revoke…** | Needs the private key. A v4 certificate must keep an active user ID; a v6 certificate can revoke its last one. |
 
+A key from `gpg --export-secret-subkeys` has no primary private key, so these edits aren't available for it.
+
 Select **Name and email** or **Exact User ID** to choose the input format.
 Revoked identities remain under **Identity history**.
 If a signature's timestamp blocks an edit, Keyguard shows when to retry. Check your devices' clocks, then select **Retry** after that time.

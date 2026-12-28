@@ -20,6 +20,7 @@ access.otp,一次性密码,OTP|一次性验证码,,Single-use code or its field.
 access.passkey,通行密钥,,,"Use this term in the field and in creation, sign-in and error messages.",R0385 R0390 R0391 R0452 R0456 R0457 R0459 R0461
 access.password,密码,,,Generic password.,
 access.pin,PIN 码,PIN,,Bitwarden and Google use PIN 码 as the noun label,R0386
+access.recovery_code,恢复码,恢复代码,配对码|一次性密码,The user saves this code privately. A helper shows a separate pairing code.,V0738
 access.security_key,安全密钥,硬件安全密钥|物理安全密钥,,Physical authenticator such as a USB key. Google says 硬件安全密钥 and Microsoft says 物理安全密钥. Use the short form for labels.,R0385 R0386 R0452 R0457
 access.sign_in,登录,,,"Verb, also used for phone and single sign-on flows.",R0385 R0390
 access.sign_out,退出登录,登出|退出账号,,Prefer 退出登录. The phrase 注销账号 can suggest closing an account.,R0453
@@ -460,6 +461,8 @@ vault.item,条目,项目,,Keyguard's current word. Bitwarden web uses 项目 so 
 vault.linked_app,关联应用,,,,
 vault.local,本地密码库,,,,
 vault.personal,我的密码库,,,,
+vault.private,私人密码库,,我的密码库|本地密码库,One person can use this vault on several devices.,
+vault.shared,共享密码库,,与自动填充扩展共用的密码库,The owner chooses which collections to share with guests. AutoFill storage has a separate glossary entry.,
 vault.shared_storage,与自动填充扩展共用的密码库,,,Name the extension to make clear that Keyguard and AutoFill access the same local vault.,
 vault.suggested,建议条目,,,,
 vault.view,密码库,,,Main list tab. Matches Bitwarden and current Keyguard.,

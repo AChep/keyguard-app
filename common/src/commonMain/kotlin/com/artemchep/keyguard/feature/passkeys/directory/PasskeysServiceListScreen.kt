@@ -45,7 +45,7 @@ fun PasskeysListScreen(
             EmptySearchView()
         },
         contentItem = { modifier, item ->
-            AppItem(
+            PasskeysServiceItem(
                 modifier = modifier,
                 item = item,
             )
@@ -54,7 +54,7 @@ fun PasskeysListScreen(
 }
 
 @Composable
-private fun AppItem(
+private fun PasskeysServiceItem(
     modifier: Modifier,
     item: ServiceDirectoryItem.Content<PassKeyServiceInfo>,
 ) {

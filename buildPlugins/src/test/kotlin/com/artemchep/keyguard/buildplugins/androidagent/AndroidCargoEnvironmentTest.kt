@@ -13,22 +13,6 @@ class AndroidCargoEnvironmentTest {
     val temporaryFolder = TemporaryFolder()
 
     @Test
-    fun `resolves only the requested NDK version`() {
-        val sdkRoot = temporaryFolder.newFolder("sdk")
-        File(sdkRoot, "ndk/25.2.9519653").mkdirs()
-        val requested = File(sdkRoot, "ndk/27.0.12077973").apply { mkdirs() }
-        File(sdkRoot, "ndk/28.0.13004108").mkdirs()
-
-        assertEquals(
-            requested,
-            AndroidCargoEnvironment.resolveNdkDirectory(
-                sdkRoot = sdkRoot,
-                ndkVersion = "27.0.12077973",
-            ),
-        )
-    }
-
-    @Test
     fun `sdk dir in local properties wins over the environment like in AGP`() {
         val rootDir = temporaryFolder.newFolder("root")
         val localSdk = temporaryFolder.newFolder("local-sdk")
@@ -87,12 +71,21 @@ class AndroidCargoEnvironmentTest {
     }
 
     @Test
-    fun `does not fall back to another installed NDK`() {
+    fun `resolves only the requested NDK version`() {
         val sdkRoot = temporaryFolder.newFolder("sdk")
         File(sdkRoot, "ndk/28.0.13004108").mkdirs()
         File(sdkRoot, "ndk-bundle").mkdirs()
 
         assertNull(
+            AndroidCargoEnvironment.resolveNdkDirectory(
+                sdkRoot = sdkRoot,
+                ndkVersion = "27.0.12077973",
+            ),
+        )
+
+        val requested = File(sdkRoot, "ndk/27.0.12077973").apply { mkdirs() }
+        assertEquals(
+            requested,
             AndroidCargoEnvironment.resolveNdkDirectory(
                 sdkRoot = sdkRoot,
                 ndkVersion = "27.0.12077973",

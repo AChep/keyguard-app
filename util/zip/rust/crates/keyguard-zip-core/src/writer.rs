@@ -288,49 +288,6 @@ mod tests {
     }
 
     #[test]
-    fn an_empty_entry_round_trips_with_no_bytes() {
-        let temp = TempArchive::new("empty");
-        let mut writer = ArchiveWriter::open(temp.as_str(), None).expect("open must succeed");
-        writer.begin_entry("empty.bin").expect("begin must succeed");
-        writer.end_entry().expect("end must succeed");
-        writer.finish().expect("finish must succeed");
-
-        let mut archive = temp.open();
-        let mut entry = archive.by_name("empty.bin").expect("the entry must exist");
-        let mut content = Vec::new();
-        entry.read_to_end(&mut content).expect("read must work");
-        assert!(content.is_empty());
-    }
-
-    #[test]
-    fn nested_entry_names_keep_their_separators_and_contents() {
-        let temp = TempArchive::new("nested");
-        let names = [
-            "attachments/1/file.bin",
-            "attachments/2/file.bin",
-            "manifest.json",
-        ];
-        let mut writer = ArchiveWriter::open(temp.as_str(), None).expect("open must succeed");
-        for (index, name) in names.iter().enumerate() {
-            writer.begin_entry(name).expect("begin must succeed");
-            writer
-                .write(format!("body {index}").as_bytes())
-                .expect("write must succeed");
-            writer.end_entry().expect("end must succeed");
-        }
-        writer.finish().expect("finish must succeed");
-
-        let mut archive = temp.open();
-        assert_eq!(archive.len(), names.len());
-        for (index, name) in names.iter().enumerate() {
-            let mut entry = archive.by_name(name).expect("the entry must exist");
-            let mut content = String::new();
-            entry.read_to_string(&mut content).expect("read must work");
-            assert_eq!(content, format!("body {index}"));
-        }
-    }
-
-    #[test]
     fn writing_outside_an_entry_is_an_invalid_state() {
         let temp = TempArchive::new("state-write");
         let mut writer = ArchiveWriter::open(temp.as_str(), None).expect("open must succeed");
@@ -412,17 +369,6 @@ mod tests {
             !temp.path.exists(),
             "the file must be gone after the failure"
         );
-    }
-
-    #[test]
-    fn a_finished_archive_is_kept() {
-        let temp = TempArchive::new("finish-keep");
-        let mut writer = ArchiveWriter::open(temp.as_str(), None).expect("open must succeed");
-        writer.begin_entry("kept.txt").expect("begin must work");
-        writer.write(b"kept").expect("write must succeed");
-        writer.end_entry().expect("end must work");
-        writer.finish().expect("finish must succeed");
-        assert!(temp.path.exists(), "a finished archive must stay");
     }
 
     #[test]

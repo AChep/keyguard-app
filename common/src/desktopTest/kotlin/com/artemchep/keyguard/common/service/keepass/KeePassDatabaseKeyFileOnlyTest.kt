@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.common.service.keepass
 
+import app.keemobile.kotpass.database.Credentials
 import com.artemchep.keyguard.common.service.file.FileServiceImpl
 import com.artemchep.keyguard.core.store.bitwarden.KeePassToken
 import com.artemchep.keyguard.copy.Base64ServiceJvm
@@ -19,21 +20,24 @@ class KeePassDatabaseKeyFileOnlyTest {
     @Test
     fun `key file only db opens without a password`() = runTest {
         withTempDirectory("keyguard-keepass-test") { dir ->
-            val dbUri = dir.resolve("vault.kdbx").toUri().toString()
+            val keyBytes = "key-file".encodeToByteArray()
+            val dbUri = dir.resolve("vault.kdbx").apply {
+                writeBytes(encodeCheapKeePassDatabase(Credentials.from(keyBytes)))
+            }.toUri().toString()
             val keyUri = dir.resolve("vault.key").apply {
-                writeBytes("key-file".encodeToByteArray())
+                writeBytes(keyBytes)
             }.toUri().toString()
 
-            val created = prepareKeePassDatabase(
+            val prepared = prepareKeePassDatabase(
                 fileService = fileService,
                 params = params(
-                    mode = AddKeePassAccountParams.Mode.New(allowOverwrite = false),
+                    mode = AddKeePassAccountParams.Mode.Open,
                     dbUri = dbUri,
                     keyUri = keyUri,
                     password = "",
                 ),
             )
-            val keyData = assertNotNull(created.keyData)
+            val keyData = assertNotNull(prepared.keyData)
 
             // Re-open through the persisted token, the way
             // the app does it after the account is added.

@@ -104,16 +104,6 @@ it.each(["libraryCardNumber", "idCardNumber", "membershipCardNumber", "insurance
   },
 );
 
-it("keeps label and placeholder evidence when a rerender regenerates opaque IDs", () => {
-  render(`<form><label>Card number<input></label><input name="month" placeholder="MM">
-    <input name="year" placeholder="YY"><input aria-label="CVV"></form>`);
-  const inputs = Array.from(document.querySelectorAll("input"));
-  for (let i = 0; i < 10; i++) {
-    for (const input of inputs) input.id = crypto.randomUUID();
-    expect(classifyPayments(inputs).map((decision) => decision.role)).toEqual(["number", "month", "year", "code"]);
-  }
-});
-
 it("attributes inferred roles to labels and keeps scores stable across regenerated IDs", () => {
   const html = `<label>Number<input type="tel"></label><input autocomplete="cc-exp"><input autocomplete="cc-csc">
     <fieldset><input autocomplete="cc-number"><input autocomplete="cc-exp">

@@ -1,6 +1,7 @@
 package com.artemchep.keyguard.common.io
 
 import arrow.core.Either
+import arrow.core.getOrElse
 import kotlinx.atomicfu.atomic
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineName
@@ -107,20 +108,16 @@ private fun <T> IO<T>.sharedRef(
             }
         }
 
-    return ioEffect {
-        when (val cached = getCachedResult()) {
-            is Either.Left -> {
-                if (ifFailedRetryOnNextBind) {
-                    getOrStart().await()
-                } else {
-                    cached
-                }
-            }
+    suspend fun awaitResult(): T = getOrStart().await().getOrElse { throw it }
 
-            is Either.Right -> cached
-            null -> getOrStart().await()
-        }
-    }.flattenMap()
+    // Most reads already have a value. Tail-call the suspending path only
+    // on a miss to avoid a coroutine continuation on every cache hit.
+    suspend fun read(): T = when (val cached = getCachedResult()) {
+        is Either.Right -> cached.value
+        is Either.Left -> if (ifFailedRetryOnNextBind) awaitResult() else throw cached.value
+        null -> awaitResult()
+    }
+    return ::read
 }
 
 internal interface Ref<T : Any> {

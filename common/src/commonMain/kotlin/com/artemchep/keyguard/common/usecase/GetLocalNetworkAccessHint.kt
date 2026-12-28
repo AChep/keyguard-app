@@ -5,6 +5,7 @@ import com.artemchep.keyguard.common.service.backup.BackupStoreConfig
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenToken
 import com.artemchep.keyguard.core.store.bitwarden.FileLocation
 import com.artemchep.keyguard.core.store.bitwarden.KeePassToken
+import com.artemchep.keyguard.core.store.bitwarden.NativeAccountToken
 import com.artemchep.keyguard.core.store.bitwarden.ServiceToken
 import kotlinx.coroutines.flow.Flow
 
@@ -20,6 +21,7 @@ interface GetLocalNetworkAccessHint : () -> Flow<Boolean>
 fun ServiceToken.mayAccessLocalNetwork(): Boolean = when (this) {
     is BitwardenToken -> env.hasExplicitEndpoint()
     is KeePassToken -> database.location.mayAccessLocalNetwork()
+    is NativeAccountToken -> false
 }
 
 fun FileLocation.mayAccessLocalNetwork(): Boolean = when (this) {
@@ -43,6 +45,8 @@ fun FileLocation.mayAccessLocalNetwork(): Boolean = when (this) {
 fun ServiceToken.syncRequiresNetwork(): Boolean = when (this) {
     is BitwardenToken -> true
     is KeePassToken -> database.location.syncRequiresNetwork()
+    // Not until the devices of a native account sync with each other.
+    is NativeAccountToken -> false
 }
 
 // Document providers may expose local or cached files. Let the provider

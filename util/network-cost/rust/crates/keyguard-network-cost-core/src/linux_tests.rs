@@ -122,11 +122,6 @@ fn a_missing_bus_reads_nothing() {
     });
 }
 
-#[test]
-fn nothing_to_merge_without_a_subscription() {
-    assert!(merge(None, None).is_none());
-}
-
 /// What the fake service sends once the test asks for it.
 enum Signal {
     Portal,

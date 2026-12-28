@@ -134,6 +134,7 @@ import com.artemchep.keyguard.common.service.execute.ExecuteCommand
 import com.artemchep.keyguard.common.service.extract.LinkInfoExtractor
 import com.artemchep.keyguard.common.service.extract.LinkInfoExtractorRegistry
 import com.artemchep.keyguard.common.service.extract.LinkInfoRegistry
+import com.artemchep.keyguard.common.service.gpgagent.canEditGpgCertificate
 import com.artemchep.keyguard.common.service.gpgagent.chunkedGpgFingerprint
 import com.artemchep.keyguard.common.service.gpgagent.getGpgAgentFingerprint
 import com.artemchep.keyguard.common.service.gpgagent.getGpgAgentPrivateKeyArmored
@@ -173,6 +174,8 @@ import com.artemchep.keyguard.common.usecase.DownloadAttachment
 import com.artemchep.keyguard.common.usecase.PrepareAttachmentContent
 import com.artemchep.keyguard.common.usecase.FavouriteCipherById
 import com.artemchep.keyguard.common.usecase.GetAccounts
+import com.artemchep.keyguard.feature.auth.nativeaccount.review.NativeReviewRoute
+import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountType
 import com.artemchep.keyguard.common.usecase.GetAppIcons
 import com.artemchep.keyguard.common.usecase.GetCanWrite
 import com.artemchep.keyguard.common.usecase.GetCheckPinPasswords
@@ -208,6 +211,7 @@ import com.artemchep.keyguard.common.usecase.PatchWatchtowerAlertCipher
 import com.artemchep.keyguard.common.usecase.RePromptCipherById
 import com.artemchep.keyguard.common.usecase.RefreshGpgPublicKeys
 import com.artemchep.keyguard.common.usecase.RemoveAttachment
+import com.artemchep.keyguard.common.usecase.ConfirmAccessByPasswordUseCase
 import com.artemchep.keyguard.common.usecase.RemoveCipherById
 import com.artemchep.keyguard.common.usecase.RestoreCipherById
 import com.artemchep.keyguard.common.usecase.RetryCipher
@@ -334,6 +338,7 @@ import com.artemchep.keyguard.ui.icons.ChevronIcon
 import com.artemchep.keyguard.ui.icons.FaviconIcon
 import com.artemchep.keyguard.ui.icons.IconBox
 import com.artemchep.keyguard.ui.icons.IconBoxContainer
+import com.artemchep.keyguard.ui.icons.KeyguardConflicts
 import com.artemchep.keyguard.ui.icons.KeyguardTwoFa
 import com.artemchep.keyguard.ui.icons.icon
 import com.artemchep.keyguard.ui.icons.iconSmall
@@ -441,6 +446,7 @@ fun vaultViewScreenState(
         unarchiveCipherById = get(),
         archiveCipherById = get(),
         removeCipherById = get(),
+        confirmAccessByPassword = get(),
         favouriteCipherById = get(),
         downloadManager = get(),
         downloadAttachment = get(),
@@ -547,6 +553,7 @@ fun vaultViewScreenState(
     unarchiveCipherById: UnarchiveCipherById,
     archiveCipherById: ArchiveCipherById,
     removeCipherById: RemoveCipherById,
+    confirmAccessByPassword: ConfirmAccessByPasswordUseCase,
     favouriteCipherById: FavouriteCipherById,
     downloadManager: DownloadManager,
     downloadAttachment: DownloadAttachment,
@@ -661,6 +668,7 @@ fun vaultViewScreenState(
         unarchiveCipherById = unarchiveCipherById,
         archiveCipherById = archiveCipherById,
         removeCipherById = removeCipherById,
+        confirmAccessByPassword = confirmAccessByPassword,
         favouriteCipherById = favouriteCipherById,
         downloadManager = downloadManager,
         downloadAttachment = downloadAttachment,
@@ -754,6 +762,7 @@ suspend fun RememberStateFlowScope.vaultViewScreenStateProducer(
     unarchiveCipherById: UnarchiveCipherById,
     archiveCipherById: ArchiveCipherById,
     removeCipherById: RemoveCipherById,
+    confirmAccessByPassword: ConfirmAccessByPasswordUseCase,
     favouriteCipherById: FavouriteCipherById,
     downloadManager: DownloadManager,
     downloadAttachment: DownloadAttachment,
@@ -1258,6 +1267,7 @@ suspend fun RememberStateFlowScope.vaultViewScreenStateProducer(
                         val deleteAction = cipherDeleteAction(
                             confirmationRouteFactory = confirmationRouteFactory,
                             removeCipherById = removeCipherById,
+                            confirmAccessByPassword = confirmAccessByPassword,
                             ciphers = listOf(cipher),
                         )
                         emit(deleteAction)
@@ -1285,6 +1295,7 @@ suspend fun RememberStateFlowScope.vaultViewScreenStateProducer(
                     val deleteAction = cipherDeleteAction(
                         confirmationRouteFactory = confirmationRouteFactory,
                         removeCipherById = removeCipherById,
+                        confirmAccessByPassword = confirmAccessByPassword,
                         ciphers = listOf(cipher),
                     )
                     emit(deleteAction)
@@ -1532,6 +1543,19 @@ suspend fun RememberStateFlowScope.vaultViewScreenStateProducer(
                         null
                     },
                     actions = listOfNotNull(
+                        if (accountOrNull.type == AccountType.NATIVE && !hasCanNotSeePassword) {
+                            FlatItemAction(
+                                id = "cipher.native.conflicts",
+                                icon = Icons.Outlined.KeyguardConflicts,
+                                title = Res.string.native_conflicts_title.wrap(),
+                                onClick = {
+                                    val route = NativeReviewRoute.Item(accountId, itemId, canEdit)
+                                    navigate(NavigationIntent.NavigateToRoute(route))
+                                },
+                            ).verify(verify)
+                        } else {
+                            null
+                        },
                         cipherEnableConfirmAccessAction(
                             rePromptCipherById = rePromptCipherById,
                             ciphers = listOf(secretOrNull),
@@ -1608,7 +1632,11 @@ suspend fun RememberStateFlowScope.vaultViewScreenStateProducer(
                             .takeIf {
                                 canEdit &&
                                         secretOrNull.type == DSecret.Type.GpgKey &&
-                                        secretOrNull.getGpgAgentPrivateKeyArmored()?.isNotBlank() == true &&
+                                        canEditGpgCertificate(
+                                            privateKeyArmored = secretOrNull.getGpgAgentPrivateKeyArmored(),
+                                            fingerprint = secretOrNull.getGpgAgentFingerprint(),
+                                            metadata = secretOrNull.parseGpgAgentMetadataOrNull(),
+                                        ) &&
                                         secretOrNull.getGpgAgentPublicKeyArmored()?.isNotBlank() == true &&
                                         gpgPublicKeyParser.isSupported &&
                                         changeGpgKeyExpirationById.isSupported
@@ -1691,6 +1719,7 @@ suspend fun RememberStateFlowScope.vaultViewScreenStateProducer(
                         cipherDeleteAction(
                             confirmationRouteFactory = confirmationRouteFactory,
                             removeCipherById = removeCipherById,
+                            confirmAccessByPassword = confirmAccessByPassword,
                             ciphers = listOf(secretOrNull),
                         ).takeIf {
                             canDelete &&
@@ -1810,6 +1839,16 @@ private fun RememberStateFlowScope.oh(
         )
         emit(qr)
         return@run true
+    }
+
+    if (cipher.isKeptCopy) {
+        emit(
+            VaultViewItem.Info(
+                id = "info.kept_copy",
+                name = translate(Res.string.native_kept_copy_title),
+                message = translate(Res.string.native_kept_copy_text),
+            ),
+        )
     }
 
     val cipherError = cipher.service.error
@@ -2047,18 +2086,21 @@ private fun RememberStateFlowScope.oh(
         emit(f)
     }
 
-    if (collections.isNotEmpty()) {
+    // A private vault's item is in its hidden collection,
+    // which only holds the item's permissions.
+    val shownCollections = collections.filterNot { it.hidden }
+    if (shownCollections.isNotEmpty()) {
         val section = VaultViewItem.Section(
             id = "collection",
             text =
-                if (collections.size == 1) {
+                if (shownCollections.size == 1) {
                     translate(Res.string.collection)
                 } else {
                     translate(Res.string.collections)
                 },
         )
         emit(section)
-        collections.forEach { collection ->
+        shownCollections.forEach { collection ->
             val f = VaultViewItem.Collection(
                 id = "collection.${collection.id}",
                 title = collection.name,

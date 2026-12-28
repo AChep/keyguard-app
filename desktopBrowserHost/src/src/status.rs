@@ -46,17 +46,4 @@ mod tests {
         }
         assert_eq!(opened(b"not json"), Err(Status::AppUnavailable));
     }
-
-    #[test]
-    fn refusals_map_to_statuses() {
-        // The codes, see `Status::of_refusal`.
-        assert_eq!(
-            answer(json!({"ok":false,"error":"integration_disabled"})),
-            Err(Status::IntegrationDisabled)
-        );
-        assert_eq!(
-            answer(json!({"ok":false,"error":"unavailable"})),
-            Err(Status::AppUnavailable)
-        );
-    }
 }

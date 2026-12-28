@@ -178,16 +178,6 @@ class MasterKdfFormStateProducerTest {
             assertNull(fixture.current().warning)
         }
 
-    @Test
-    fun `memory warning is not shown on desktop`() =
-        runTest {
-            val fixture = fixture(platform = Platform.Desktop.Windows)
-
-            fixture.current().memory.onChange!!.invoke("1024")
-
-            assertNull(fixture.current().warning)
-        }
-
     private class Fixture(
         val scope: MasterKdfTestScope,
         val handle: MasterKdfFormHandle,

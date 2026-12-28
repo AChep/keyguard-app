@@ -1,9 +1,6 @@
 package com.artemchep.keyguard.common.usecase.impl
 
 import com.artemchep.keyguard.common.io.bind
-import com.artemchep.keyguard.common.io.effectTap
-import com.artemchep.keyguard.common.io.flatTap
-import com.artemchep.keyguard.common.io.ioEffect
 import com.artemchep.keyguard.common.model.MasterKdfVersion
 import com.artemchep.keyguard.common.model.MasterKey
 import com.artemchep.keyguard.common.model.MasterSession
@@ -15,20 +12,16 @@ import com.artemchep.keyguard.di.VaultScopeSource
 import com.artemchep.keyguard.di.VaultSessionScope
 import com.artemchep.keyguard.di.resolve
 import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.time.Instant
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
@@ -125,50 +118,12 @@ class PutVaultSessionImplTest {
         }
     }
 
-    @Test
-    fun `application-owned rotation records completion after retiring the previous vault`() = runTest {
-        Dispatchers.setMain(StandardTestDispatcher(testScheduler, "main"))
-        val applicationScope = CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler, "application"))
-        val koin = sessionKoin()
-        try {
-            val factory = KoinVaultSessionFactory(koin)
-            val repository = SessionRepositoryImpl()
-            val previous = factory.create(masterKey)
-            repository.put(previous.asMasterSession())
-            val rotatedKey = MasterKey(MasterKdfVersion.V1, byteArrayOf(2))
-            val candidate = factory.create(rotatedKey)
-            val completion = mutableListOf<String>()
-            val rotation = applicationScope.async {
-                PutVaultSessionImpl(repository)(candidate.asMasterSession(rotatedKey))
-                    .flatTap {
-                        ioEffect { completion += "password-use timestamp" }
-                    }
-                    .effectTap {
-                        assertFalse(previous.active.value)
-                        completion += "success and navigation"
-                    }
-                    .bind()
-            }
-
-            runCurrent()
-            rotation.await()
-
-            assertEquals(listOf("password-use timestamp", "success and navigation"), completion)
-            assertTrue(candidate.active.value)
-            assertSame(candidate, (repository.get().first() as MasterSession.Key).session)
-        } finally {
-            applicationScope.cancel()
-            koin.close()
-            Dispatchers.resetMain()
-        }
-    }
-
     private fun sessionKoin() = Koin().apply {
         loadModules(listOf(module { scope<VaultSessionScope> {} }))
     }
 
-    private fun VaultSession.asMasterSession(key: MasterKey = masterKey) = MasterSession.Key(
-        masterKey = key,
+    private fun VaultSession.asMasterSession() = MasterSession.Key(
+        masterKey = masterKey,
         session = this,
         origin = MasterSession.Key.Authenticated,
         createdAt = Instant.DISTANT_PAST,

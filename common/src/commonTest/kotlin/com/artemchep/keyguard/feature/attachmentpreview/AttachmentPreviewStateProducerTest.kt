@@ -120,18 +120,6 @@ class AttachmentPreviewStateProducerTest {
     }
 
     @Test
-    fun `tsv files split on tabs`() {
-        val content = decodeTextPreview(
-            fileName = "data.tsv",
-            bytes = "a,b\tc\n1\t2".encodeToByteArray(),
-            copyText = testCopyText(),
-        )
-
-        val table = assertIs<AttachmentPreviewContent.Table>(content)
-        assertEquals(listOf("a,b", "c"), table.table.rows[0])
-    }
-
-    @Test
     fun `malformed csv files fall back to text content`() {
         val content = decodeTextPreview(
             fileName = "broken.csv",
@@ -257,10 +245,10 @@ class AttachmentPreviewStateProducerTest {
     }
 
     @Test
-    fun `gzip tsv files split on tabs`() = runTest {
+    fun `gzip tsv files split on tabs case insensitively`() = runTest {
         val state = createGzipPreviewState(
-            fileName = "data.tsv.gz",
-            bytes = "a,b\tc\n1\t2".encodeToByteArray().gzip(),
+            fileName = "data.TSV.gz",
+            bytes = listOf("a,b\tc", "1\t2").joinToString("\n").encodeToByteArray().gzip(),
         )
 
         val table = assertIs<AttachmentPreviewContent.Table>(state.content)
@@ -341,7 +329,11 @@ class AttachmentPreviewStateProducerTest {
 
     @Test
     fun `gzip PEM files inflate and decode as pem content`() = runTest {
-        val source = "-----BEGIN CERTIFICATE-----\nAQID\n-----END CERTIFICATE-----\n"
+        val source = """
+            -----BEGIN CERTIFICATE-----
+            AQID
+            -----END CERTIFICATE-----
+        """.trimIndent() + "\n"
         val decoder = testPemDecoder(
             parser = testPemParser(
                 PemParseResult.Success(

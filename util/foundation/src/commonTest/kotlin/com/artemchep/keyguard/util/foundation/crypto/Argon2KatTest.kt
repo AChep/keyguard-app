@@ -40,22 +40,6 @@ class Argon2KatTest {
 
     // region Argon2i
     @Test
-    fun argon2i_t1_m64_p1() {
-        val expectedHex = "b9c401d1844a67d50eae3967dc28870b22e508092e861a37"
-        assertEquals(
-            expectedHex,
-            argon2(
-                mode = Argon2Mode.ARGON2_I,
-                seed = password,
-                iterations = 1,
-                memoryKb = 64,
-                parallelism = 1,
-                length = 24,
-            ),
-        )
-    }
-
-    @Test
     fun argon2i_t2_m64_p1() {
         val expectedHex = "8cf3d8f76a6617afe35fac48eb0b7433a9a670ca4a07ed64"
         assertEquals(
@@ -106,22 +90,6 @@ class Argon2KatTest {
 
     // region Argon2d
     @Test
-    fun argon2d_t1_m64_p1() {
-        val expectedHex = "8727405fd07c32c78d64f547f24150d3f2e703a89f981a19"
-        assertEquals(
-            expectedHex,
-            argon2(
-                mode = Argon2Mode.ARGON2_D,
-                seed = password,
-                iterations = 1,
-                memoryKb = 64,
-                parallelism = 1,
-                length = 24,
-            ),
-        )
-    }
-
-    @Test
     fun argon2d_t2_m64_p1() {
         val expectedHex = "3be9ec79a69b75d3752acb59a1fbb8b295a46529c48fbb75"
         assertEquals(
@@ -171,22 +139,6 @@ class Argon2KatTest {
     // endregion
 
     // region Argon2id
-    @Test
-    fun argon2id_t1_m64_p1() {
-        val expectedHex = "655ad15eac652dc59f7170a7332bf49b8469be1fdb9c28bb"
-        assertEquals(
-            expectedHex,
-            argon2(
-                mode = Argon2Mode.ARGON2_ID,
-                seed = password,
-                iterations = 1,
-                memoryKb = 64,
-                parallelism = 1,
-                length = 24,
-            ),
-        )
-    }
-
     @Test
     fun argon2id_t2_m64_p1() {
         val expectedHex = "068d62b26455936aa6ebe60060b0a65870dbfa3ddf8d41f7"

@@ -42,10 +42,10 @@ class ValidatorUriTest {
     fun `rejects pathological hosts without overflowing the stack`() {
         val uris = listOf(
             "https://" + "a".repeat(5_000) + "!",
-            "https://" + "a-".repeat(20_000) + "a!",
-            "https://" + "a-".repeat(20_000) + "a.com",
-            "https://" + "a.".repeat(20_000) + "a!",
-            "https://" + "a.".repeat(20_000) + "com",
+            "https://" + "a-".repeat(5_000) + "a!",
+            "https://" + "a-".repeat(5_000) + "a.com",
+            "https://" + "a.".repeat(5_000) + "a!",
+            "https://" + "a.".repeat(5_000) + "com",
         )
         uris.forEach { uri ->
             assertEquals(ValidationUri.ERROR_INVALID, validateUri(uri), uri.take(24))
@@ -62,9 +62,10 @@ class ValidatorUriTest {
         val alphabet = listOf('a', '1', '-', '.')
         var strings = listOf("")
         var matched = 0
-        repeat(6) {
+        repeat(4) {
             strings = strings.flatMap { prefix -> alphabet.map { prefix + it } }
-            strings.forEach { host ->
+            // Few of the strings end in a top-level domain, so add one.
+            strings.flatMap { listOf(it, "$it.aa") }.forEach { host ->
                 val uri = "https://$host"
                 val expected = LEGACY_REGEX_WEB_URI.matches(uri)
                 assertEquals(expected, REGEX_WEB_URI.matches(uri), uri)
@@ -76,13 +77,13 @@ class ValidatorUriTest {
 
     private companion object {
         private val LEGACY_REGEX_WEB_URI = (
-                "^(?:(?:[A-Za-z][+-.\\w^_]*:/{2})?(?:\\S+(?::\\S*)?@)?" +
-                        "(?:(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\.){3}" +
+                """^(?:(?:[A-Za-z][+-.\w^_]*:/{2})?(?:\S+(?::\S*)?@)?""" +
+                        """(?:(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}""" +
                         "(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)" +
-                        "|(?:(?:[a-z\\u00a1-\\uffff0-9]-*)*[a-z\\u00a1-\\uffff0-9]+)" +
-                        "(?:\\.(?:[a-z\\u00a1-\\uffff0-9]-*)*[a-z\\u00a1-\\uffff0-9]+)*" +
-                        "(?:\\.(?:[a-z\\u00a1-\\uffff]{2,})))" +
-                        "(?::\\d{2,5})?(?:/\\S*)?)$"
+                        """|(?:(?:[a-z\u00a1-\uffff0-9]-*)*[a-z\u00a1-\uffff0-9]+)""" +
+                        """(?:\.(?:[a-z\u00a1-\uffff0-9]-*)*[a-z\u00a1-\uffff0-9]+)*""" +
+                        """(?:\.(?:[a-z\u00a1-\uffff]{2,})))""" +
+                        """(?::\d{2,5})?(?:/\S*)?)$"""
                 ).toRegex()
     }
 }

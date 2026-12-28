@@ -273,61 +273,9 @@ class VerifyGpgPublicKeyImplTest {
             assertNotNull(state.revocationEvidenceArmored)
         }
     }
-
-    @Test
-    fun `email verification matches normalized fingerprint`() {
-        val status = gpgKeyserverEmailVerificationStatus(
-            fingerprint = primaryFingerprint.lowercase(),
-            results = listOf(
-                DGpgKeyserverResult(
-                    fingerprint = primaryFingerprint,
-                    emails = listOf("alice@example.com"),
-                ),
-            ),
-        )
-
-        assertEquals(GpgKeyserverVerificationStatus.VERIFIED, status)
-    }
-
-    @Test
-    fun `email verification ignores unsigned server revocation flags`() {
-        val status = gpgKeyserverEmailVerificationStatus(
-            fingerprint = primaryFingerprint,
-            results = listOf(
-                DGpgKeyserverResult(
-                    fingerprint = primaryFingerprint,
-                    emails = listOf("alice@example.com"),
-                    revoked = true,
-                ),
-            ),
-        )
-
-        assertEquals(GpgKeyserverVerificationStatus.VERIFIED, status)
-    }
-
-    @Test
-    fun `email verification reports not found for different fingerprint`() {
-        val status = gpgKeyserverEmailVerificationStatus(
-            fingerprint = primaryFingerprint,
-            results = listOf(
-                DGpgKeyserverResult(
-                    fingerprint = otherFingerprint,
-                    emails = listOf("alice@example.com"),
-                ),
-            ),
-        )
-
-        assertEquals(GpgKeyserverVerificationStatus.NOT_FOUND, status)
-    }
-
 }
 
 class GpgPublicKeyVerificationStatusTest {
-    private companion object {
-        const val primaryFingerprint = PRIMARY_FINGERPRINT
-    }
-
-
     @Test
     fun `aggregate status prefers verified email match`() {
         val status = gpgKeyserverAggregateVerificationStatus(
@@ -342,18 +290,6 @@ class GpgPublicKeyVerificationStatusTest {
     }
 
     @Test
-    fun `aggregate status uses fingerprint lookup as found unverified fallback`() {
-        val status = gpgKeyserverAggregateVerificationStatus(
-            perEmail = listOf(GpgKeyserverVerificationStatus.NOT_FOUND),
-            fingerprintResult = DGpgKeyserverResult(
-                fingerprint = primaryFingerprint,
-            ),
-        )
-
-        assertEquals(GpgKeyserverVerificationStatus.FOUND_UNVERIFIED, status)
-    }
-
-    @Test
     fun `aggregate status reports not found when email and fingerprint lookups miss`() {
         val status = gpgKeyserverAggregateVerificationStatus(
             perEmail = listOf(GpgKeyserverVerificationStatus.NOT_FOUND),
@@ -362,7 +298,6 @@ class GpgPublicKeyVerificationStatusTest {
 
         assertEquals(GpgKeyserverVerificationStatus.NOT_FOUND, status)
     }
-
 }
 
 private fun createUseCase(

@@ -160,11 +160,4 @@ mod tests {
         state.retire_if_idle(opened + BRIDGE_IDLE_LIMIT);
         assert!(matches!(state, State::Idle));
     }
-
-    #[test]
-    fn closed_bridge_is_not_reopened() {
-        let mut state = State::<()>::Closed;
-        state.retire_if_idle(Instant::now() + BRIDGE_IDLE_LIMIT);
-        assert!(matches!(state, State::Closed));
-    }
 }

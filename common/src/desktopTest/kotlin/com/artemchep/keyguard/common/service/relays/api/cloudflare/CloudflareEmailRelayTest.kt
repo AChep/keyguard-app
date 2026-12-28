@@ -134,6 +134,26 @@ class CloudflareEmailRelayTest {
     }
 
     @Test
+    fun `blank and malformed fields retain distinct errors before alias generation`() = runTest {
+        val requests = mutableListOf<RecordedRequest>()
+        recordingClient(requests).use { client ->
+            val relay = CloudflareEmailRelay(client, FakeCryptoGenerator())
+            for ((key, input, message) in listOf(
+                Triple("zoneId", " ", "Zone ID is required for creating an email alias."),
+                Triple("domain", " \t ", "Domain is required for creating an email alias."),
+                Triple("domain", "@@example.com", "Invalid domain."),
+                Triple("destinationEmail", "user", "Invalid destination email."),
+            )) {
+                val error = assertFailsWith<IllegalArgumentException> {
+                    relay.generate(GeneratorContext(null), validConfig().putting(key, input)).bind()
+                }
+                assertEquals(message, error.message)
+            }
+        }
+        assertTrue(requests.isEmpty())
+    }
+
+    @Test
     fun `generate surfaces http error message`() = runTest {
         val relay = CloudflareEmailRelay(
             httpClient = recordingClient(

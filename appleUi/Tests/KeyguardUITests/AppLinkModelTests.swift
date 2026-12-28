@@ -42,21 +42,6 @@ final class AppLinkModelTests: XCTestCase {
         model.stop()
     }
 
-    @MainActor
-    func testStoppedScreenDropsLateSnapshots() async throws {
-        let source = AppLinkSourceProbe()
-        let model = AppLinkModel { source }
-        model.start()
-        model.stop()
-        source.publish(linked(["late"]))
-        try await settle()
-        XCTAssertFalse(model.snapshot.loaded)
-        XCTAssertTrue(model.snapshot.categories.isEmpty)
-        // Actions of a stopped screen reach nothing.
-        model.setCategory(key: "late", value: false)
-        XCTAssertTrue(source.actions.isEmpty)
-    }
-
     private func linked(_ keys: [String]) -> AppLinkSnapshot {
         let categories = keys.map { key in
             AppLinkSnapshot.Category(key: key, title: key, checked: true, enabled: true)

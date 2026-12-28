@@ -8,7 +8,7 @@ internal suspend fun PendingUploadCoordinator.deleteBestEffort(
     pendingUploads: Iterable<PendingUploadFile>,
 ) {
     pendingUploads
-        .distinctBy { pendingUpload -> pendingUpload.path }
+        .distinctBy { pendingUpload -> pendingUpload.ref }
         .forEach { pendingUpload ->
             runCatching {
                 delete(pendingUpload)
@@ -25,9 +25,9 @@ internal suspend fun PendingUploadCoordinator.deleteObsoletePendingUploads(
     saved: Set<PendingUploadFile>,
 ) {
     if (previous.isEmpty()) return
-    val savedPaths = saved.mapTo(mutableSetOf()) { pendingUpload -> pendingUpload.path }
+    val savedRefs = saved.mapTo(mutableSetOf()) { pendingUpload -> pendingUpload.ref }
     val obsoletePendingUploads = previous
-        .filterNot { pendingUpload -> pendingUpload.path in savedPaths }
+        .filterNot { pendingUpload -> pendingUpload.ref in savedRefs }
     if (obsoletePendingUploads.isEmpty()) return
 
     deleteBestEffort(obsoletePendingUploads)

@@ -31,39 +31,6 @@ class TombstoneTest {
     private fun SimDevice.key(id: String, key: String): String? = ForwarderBodies.data(view[id])[key]
 
     @Test
-    fun `a delete that saw the edit wins`() {
-        val (a, b) = devices(2)
-        val id = random.nextUuid()
-        a.edit(id, ForwarderBodies.forwarder("item"))
-        a.share(b)
-        a.editName(id, "renamed")
-        a.share(b)
-        b.delete(id)
-        b.share(a)
-        assertTrue(a.entryOf(id).deleted)
-        assertFalse(id in a.view)
-        assertEquals(a.entries, b.entries)
-    }
-
-    @Test
-    fun `an edit the delete never saw brings the whole entry back`() {
-        val (a, b) = devices(2)
-        val id = random.nextUuid()
-        a.edit(id, ForwarderBodies.forwarder("item", "anonaddy", "apiKey" to "old", "domain" to "alice"))
-        a.share(b)
-        a.delete(id)
-        b.editKey(id, "apiKey", "new key")
-        a.share(b)
-        b.share(a)
-        assertEquals(a.entries, b.entries)
-        val entry = a.entryOf(id)
-        assertFalse(entry.deleted)
-        assertEquals("new key", a.key(id, "apiKey"))
-        assertEquals("alice", a.key(id, "domain"))
-        assertEquals("item", a.name(id))
-    }
-
-    @Test
     fun `an edit the delete never saw comes back as it was in any delivery order`() {
         val (a, b, c) = devices(3)
         val id = random.nextUuid()

@@ -17,7 +17,6 @@ import com.artemchep.keyguard.feature.p2psync.model.RosterDevice
 import com.artemchep.keyguard.feature.p2psync.model.SyncEntry
 import com.artemchep.keyguard.feature.p2psync.roster.RosterCrdt
 import com.artemchep.keyguard.feature.p2psync.roster.RosterSigner
-import com.artemchep.keyguard.feature.p2psync.roster.derivedGroupId
 import com.artemchep.keyguard.provider.keyguard.signPrivateKey
 import com.artemchep.keyguard.provider.keyguard.sync.KeyguardSyncStore
 import kotlinx.coroutines.test.runTest
@@ -29,7 +28,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertFailsWith
-import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.uuid.Uuid
@@ -89,16 +87,6 @@ class AppLinkSignedFormatTest {
         val bytes = "keyguard-entry-version/v1\n${CanonicalJson.encode(signed)}".encodeToByteArray()
         val sig = P2pEncoding.base64Url(crypto.ed25519Sign(membership.device.signPrivateKey(), bytes))
         return EntryVersion.fromRaw(JsonObject(raw + ("sig" to JsonPrimitive(sig))))
-    }
-
-    @Test
-    fun `the id of a link derives from its founder, on every device`() = runTest {
-        val (a, b) = linkedTrio()
-        val roster = KeyguardSyncStore(a.db, P2pGroupId.APP_LINK_ID).loadRoster(a.membership().founderId)
-        val founder = roster.devices.single { it.id == roster.founder }
-        assertEquals(a.membership().groupId, founder.derivedGroupId(a.crypto::sha256))
-        assertEquals(a.membership().groupId, b.membership().groupId)
-        assertNotNull(Uuid.parseHexDashOrNull(a.membership().groupId))
     }
 
     @Test

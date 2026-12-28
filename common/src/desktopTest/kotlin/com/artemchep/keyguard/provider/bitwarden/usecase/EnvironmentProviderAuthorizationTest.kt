@@ -1,5 +1,7 @@
 package com.artemchep.keyguard.provider.bitwarden.usecase
 
+import com.artemchep.keyguard.provider.nativeaccount.testNativeAccountSave
+import com.artemchep.keyguard.provider.nativeaccount.testNativeBlobStore
 import com.artemchep.keyguard.test.environmentPayload
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.artemchep.keyguard.common.io.IO
@@ -36,6 +38,7 @@ import com.artemchep.keyguard.provider.bitwarden.mapper.toDomain
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.UploadTestCryptoGenerator
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.UploadTestMarkBackupAsDirty
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.UploadTestPasswordStrength
+import com.artemchep.keyguard.provider.bitwarden.sync.v2.UploadTestUnusedFileService
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.UploadTestPendingUploadCoordinator
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.UploadTestVaultDatabaseManager
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.createUploadTestDatabase
@@ -82,6 +85,8 @@ class EnvironmentProviderAuthorizationTest {
             fixture.resume.complete(Unit)
             val failure = assertIs<EnvironmentServiceException>(pending.await().exceptionOrNull())
             assertEquals("integration_disabled", failure.code)
+            // Refused right after the wait, not by the later check before the transaction.
+            assertEquals(0, fixture.persistCalls)
             assertNull(fixture.row())
         }
     }
@@ -106,14 +111,6 @@ class EnvironmentProviderAuthorizationTest {
             val failure = assertIs<EnvironmentServiceException>(pending.await().exceptionOrNull())
             assertEquals("integration_disabled", failure.code)
             assertNull(fixture.row())
-        }
-    }
-
-    @Test
-    fun `authorized provider writes still reach the database`() = runTest {
-        Fixture(Boundary.NONE).use { fixture ->
-            withContext(EnvironmentOperationGuard(currentCoroutineContext()) {}) { fixture.save() }
-            assertEquals("Environment", assertNotNull(fixture.row()).data_.name)
         }
     }
 
@@ -191,6 +188,8 @@ class EnvironmentProviderAuthorizationTest {
         private val database = createUploadTestDatabase(driver.also { Database.Schema.create(it) })
         val entered = CompletableDeferred<Unit>()
         val resume = CompletableDeferred<Unit>()
+        var persistCalls = 0
+            private set
 
         init { database.insertUploadTestAccount("account") }
 
@@ -213,6 +212,7 @@ class EnvironmentProviderAuthorizationTest {
                 removedPendingUploads: Collection<PendingUploadFile>,
                 block: suspend () -> T,
             ): T {
+                persistCalls += 1
                 waitAt(Boundary.TRANSACTION)
                 return block()
             }
@@ -224,7 +224,7 @@ class EnvironmentProviderAuthorizationTest {
             queueSyncById = object : QueueSyncById { override fun invoke(accountId: AccountId) = io(Unit) },
             markBackupAsDirty = UploadTestMarkBackupAsDirty,
         )
-        private val modifyCipher = ModifyCipherById(modifyDatabase)
+        private val modifyCipher = ModifyCipherById(modifyDatabase, testNativeAccountSave(manager))
         private val addFolder = object : AddFolder {
             override fun invoke(requests: Collection<AddFolderRequest>): IO<List<String>> = error("Unexpected folder")
         }
@@ -240,6 +240,9 @@ class EnvironmentProviderAuthorizationTest {
             gpgKeyMetadataResolver = null,
             base64Service = Base64ServiceJvm(),
             pendingUploadCoordinator = uploads,
+            nativeSave = testNativeAccountSave(manager),
+            nativeBlobs = testNativeBlobStore(manager),
+            fileService = UploadTestUnusedFileService,
         )
 
         suspend fun save(
@@ -277,6 +280,7 @@ class EnvironmentProviderAuthorizationTest {
                 object : CryptoGenerator by UploadTestCryptoGenerator {
                     override fun uuid() = "copied-environment"
                 },
+                modifyDatabase, testNativeAccountSave(manager), testNativeBlobStore(manager),
             )
             useCase(mapOf("generated-uuid" to CreateRequest.Ownership2(
                 "account", FolderInfo.None, null, emptySet(),

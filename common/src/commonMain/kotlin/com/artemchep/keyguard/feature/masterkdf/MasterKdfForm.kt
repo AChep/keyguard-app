@@ -37,6 +37,7 @@ import com.artemchep.keyguard.ui.ExpandedIfNotEmpty
 import com.artemchep.keyguard.ui.FlatTextField
 import com.artemchep.keyguard.ui.KeyguardLoadingIndicator
 import com.artemchep.keyguard.ui.MediumEmphasisAlpha
+import com.artemchep.keyguard.ui.theme.Dimens
 import com.artemchep.keyguard.ui.theme.combineAlpha
 import com.artemchep.keyguard.ui.theme.warning
 import org.jetbrains.compose.resources.stringResource
@@ -55,7 +56,8 @@ fun MasterKdfForm(
     ) {
         Text(
             modifier = Modifier
-                .fillMaxWidth(),
+                .fillMaxWidth()
+                .padding(horizontal = Dimens.textHorizontalPadding),
             text = stringResource(Res.string.masterkdf_note),
             style = MaterialTheme.typography.bodySmall,
             color = LocalContentColor.current
@@ -70,7 +72,11 @@ fun MasterKdfForm(
         ) { warning ->
             MasterKdfWarning(
                 modifier = Modifier
-                    .padding(top = 8.dp),
+                    .padding(
+                        start = Dimens.textHorizontalPadding,
+                        end = Dimens.textHorizontalPadding,
+                        top = 8.dp,
+                    ),
                 text = warning,
             )
         }
@@ -84,7 +90,11 @@ fun MasterKdfForm(
             Text(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 4.dp),
+                    .padding(
+                        start = Dimens.textHorizontalPadding,
+                        end = Dimens.textHorizontalPadding,
+                        top = 4.dp,
+                    ),
                 text = text,
                 style = MaterialTheme.typography.bodyMedium,
             )
@@ -131,7 +141,8 @@ private fun MasterKdfNumberField(
 ) {
     FlatTextField(
         modifier = Modifier
-            .fillMaxWidth(),
+            .fillMaxWidth()
+            .padding(horizontal = Dimens.fieldHorizontalPadding),
         testTag = testTag,
         label = label,
         value = value,
@@ -180,7 +191,8 @@ private fun MasterKdfActions(
 ) {
     Row(
         modifier = Modifier
-            .fillMaxWidth(),
+            .fillMaxWidth()
+            .padding(horizontal = Dimens.buttonHorizontalPadding),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val onTest by rememberUpdatedState(state.test.onTest)

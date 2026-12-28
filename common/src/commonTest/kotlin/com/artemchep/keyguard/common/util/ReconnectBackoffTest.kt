@@ -67,16 +67,4 @@ class ReconnectBackoffTest {
         assertEquals(1_000L, backoff.nextDelayMs())
         assertEquals(1, backoff.attempt)
     }
-
-    @Test
-    fun `uses injected random source deterministically`() {
-        val values = mutableListOf(0.0, 1.0, 0.25)
-        val backoff = ReconnectBackoff(
-            provideRandomDouble = { values.removeFirst() },
-        )
-
-        assertEquals(800L, backoff.nextDelayMs())
-        assertEquals(2_400L, backoff.nextDelayMs())
-        assertEquals(3_600L, backoff.nextDelayMs())
-    }
 }

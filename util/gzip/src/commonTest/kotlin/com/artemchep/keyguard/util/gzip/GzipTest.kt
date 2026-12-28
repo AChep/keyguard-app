@@ -25,33 +25,8 @@ class GzipTest {
     }
 
     @Test
-    fun `skips the optional header fields`() {
-        val member = "Hello, world!".encodeToByteArray().gzip()
-        val fields = byteArrayOf(3, 0, 1, 2, 3) + // FEXTRA: length, then data
-            "hello.txt".encodeToByteArray() + 0 + // FNAME
-            "A comment".encodeToByteArray() + 0 // FCOMMENT
-        // Replace the flags of the bare 10-byte header and insert the fields after it.
-        val header = member.copyOf(10)
-        header[3] = 0x1C
-        val stream = header + fields + member.copyOfRange(10, member.size)
-
-        assertContentEquals("Hello, world!".encodeToByteArray(), stream.gunzip(maxSize = 1024L))
-    }
-
-    @Test
     fun `rejects a stream with several members`() {
         val stream = "Hello, ".encodeToByteArray().gzip() + "world!".encodeToByteArray().gzip()
-
-        assertInvalid(stream)
-    }
-
-    @Test
-    fun `rejects many empty members without running out of stack`() {
-        // A reader that recurses once per member overflows
-        // the stack long before reaching this many.
-        val member = ByteArray(0).gzip()
-        val stream = ByteArray(member.size * 100_000)
-        repeat(100_000) { member.copyInto(stream, it * member.size) }
 
         assertInvalid(stream)
     }

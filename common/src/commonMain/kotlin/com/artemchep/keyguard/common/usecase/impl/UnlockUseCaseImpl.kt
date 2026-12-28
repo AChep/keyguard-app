@@ -3,9 +3,6 @@ package com.artemchep.keyguard.common.usecase.impl
 import arrow.core.Either
 import arrow.core.getOrElse
 import arrow.core.partially1
-import com.artemchep.keyguard.provider.keyguard.KeyguardAuthorityKeys
-import com.artemchep.keyguard.provider.keyguard.KeyguardAuthorityResealer
-import com.artemchep.keyguard.provider.keyguard.KeyguardAuthorityReseals
 import com.artemchep.keyguard.common.exception.MasterPasswordChangedException
 import com.artemchep.keyguard.common.exception.PasswordMismatchException
 import com.artemchep.keyguard.common.exception.YubiKeyUnlockDecryptException
@@ -30,8 +27,6 @@ import com.artemchep.keyguard.common.model.BiometricBindingException
 import com.artemchep.keyguard.common.model.BiometricPurpose
 import com.artemchep.keyguard.common.model.BiometricStatus
 import com.artemchep.keyguard.common.model.DKey
-import com.artemchep.keyguard.util.fido2.FIDO2_INPUT_LENGTH
-import com.artemchep.keyguard.util.foundation.constantTimeEquals
 import com.artemchep.keyguard.common.model.Fingerprint
 import com.artemchep.keyguard.common.model.FingerprintBiometric
 import com.artemchep.keyguard.common.model.FingerprintPassword
@@ -44,6 +39,7 @@ import com.artemchep.keyguard.common.model.YUBIKEY_UNLOCK_HKDF_INFO
 import com.artemchep.keyguard.common.service.biometrics.BiometricKeyRepository
 import com.artemchep.keyguard.common.service.crypto.CipherEncryptor
 import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
+import com.artemchep.keyguard.common.service.crypto.SymmetricCryptoKey2
 import com.artemchep.keyguard.common.service.database.vault.VaultDatabaseManager
 import com.artemchep.keyguard.common.service.keyvalue.KeyValueStoreUnavailableException
 import com.artemchep.keyguard.common.service.logging.LogLevel
@@ -58,6 +54,7 @@ import com.artemchep.keyguard.common.usecase.AuthGenerateMasterKeyUseCase
 import com.artemchep.keyguard.common.usecase.BiometricKeyDecryptUseCase
 import com.artemchep.keyguard.common.usecase.BiometricKeyEncryptUseCase
 import com.artemchep.keyguard.common.usecase.BiometricStatusUseCase
+import com.artemchep.keyguard.common.usecase.DesktopAutoUnlock
 import com.artemchep.keyguard.common.usecase.DisableBiometric
 import com.artemchep.keyguard.common.usecase.GenerateMasterHashUseCase
 import com.artemchep.keyguard.common.usecase.GetBiometricRemainingDuration
@@ -66,7 +63,6 @@ import com.artemchep.keyguard.common.usecase.GetVaultSession
 import com.artemchep.keyguard.common.usecase.PutVaultSession
 import com.artemchep.keyguard.common.usecase.RewrapMasterKeyUseCase
 import com.artemchep.keyguard.common.usecase.UnlockUseCase
-import com.artemchep.keyguard.common.usecase.DesktopAutoUnlock
 import com.artemchep.keyguard.common.usecase.YubiKeyUnlockAvailability
 import com.artemchep.keyguard.common.util.catch
 import com.artemchep.keyguard.common.util.flow.measureTimeTillFirstEvent
@@ -74,14 +70,16 @@ import com.artemchep.keyguard.common.util.memoize
 import com.artemchep.keyguard.common.util.useAndClear
 import com.artemchep.keyguard.feature.crashlytics.crashlyticsTap
 import com.artemchep.keyguard.platform.LeBiometricCipher
-import com.artemchep.keyguard.common.service.crypto.SymmetricCryptoKey2
-import kotlin.time.Clock
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.seconds
-import kotlin.math.pow
-import kotlinx.coroutines.Dispatchers
+import com.artemchep.keyguard.provider.keyguard.KeyguardAuthorityKeys
+import com.artemchep.keyguard.provider.keyguard.KeyguardAuthorityResealer
+import com.artemchep.keyguard.provider.keyguard.KeyguardAuthorityReseals
+import com.artemchep.keyguard.provider.nativeaccount.keys.NativeAccountRewrapper
+import com.artemchep.keyguard.util.fido2.FIDO2_INPUT_LENGTH
+import com.artemchep.keyguard.util.foundation.constantTimeEquals
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -95,10 +93,12 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.take
-import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlin.math.pow
+import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 // Creating, unlocking and changing the password of the vault share the fingerprint flow.
 @Suppress("TooManyFunctions")
@@ -137,6 +137,8 @@ class UnlockUseCaseImpl(
     ),
     /** Waits before retrying to open an unavailable fingerprint store. */
     private val delayForRetry: suspend (Duration) -> Unit = { delay(it) },
+    /** Wraps the native accounts' signing seeds again as the master password changes. */
+    private val nativeAccountRewrapper: NativeAccountRewrapper = NativeAccountRewrapper(),
     private val scope: CoroutineScope = GlobalScope,
 ) : UnlockUseCase {
     companion object {
@@ -155,7 +157,8 @@ class UnlockUseCaseImpl(
      * Runs the changes of the master password one at a time:
      * each one replaces the fingerprint.
      */
-    private val changeMasterPasswordMutex = Mutex()
+    private val changeMasterPasswordMutex = nativePasswordMutex
+    private val nativeChange = NativePasswordChange(keyReadWriteRepository, nativeAccountRewrapper, ::logWarning)
 
     private val creatingFrom = MutableStateFlow<MasterSession.Empty?>(null)
 
@@ -549,12 +552,14 @@ class UnlockUseCaseImpl(
         ioRaise(YubiKeyUnlockDecryptException(e))
     }
 
-    private fun createMainVaultState(
+    private suspend fun createMainVaultState(
         tokens: Fingerprint,
         masterKey: MasterKey,
         session: VaultSession,
     ): VaultState {
         val databaseManager = vaultDatabaseSessionAccess.get(session) ?: return VaultState.Loading
+        // Includes biometric unlock and a restored session.
+        changeMasterPasswordMutex.withLock { nativeChange.recover(databaseManager) }
         val changePassword = VaultState.Main.ChangePassword(
             key = tokens.master,
             kdf = tokens.master.kdf,
@@ -622,41 +627,36 @@ class UnlockUseCaseImpl(
                 masterKey = masterKey,
                 password = currentPassword,
             )
+            nativeChange.resolveBeforeChange(databaseManager, tokens.master)
             val newMaster = MasterPassword.of(newPassword).let { password ->
                 password.byteArray.useAndClear {
                     rewrapMasterKeyUseCase(masterKey, password, newKdf).bind()
                 }
             }
-            // The key derivations are slow: re-seal the authority keys in memory first.
-            // They use their own key derivation, so a new key derivation of the vault
-            // alone leaves them as they are.
-            val prepared = if (change is VaultState.Main.ChangePassword.Change.Password) {
+            // The key derivations are slow: re-seal the authority keys, and wrap
+            // the native accounts' seeds again, in memory first. They use their own
+            // key derivation, so a new key derivation of the vault alone leaves them
+            // as they are.
+            val passwordChanged = change is VaultState.Main.ChangePassword.Change.Password
+            val prepared = if (passwordChanged) {
                 authorityResealer.prepare(databaseManager, currentPassword, newPassword)
             } else {
                 null
             }
-            val skipped = withContext(NonCancellable) {
-                keyReadWriteRepository
-                    .update { latest ->
-                        if (latest == null || latest.master != tokens.master) {
-                            throw MasterPasswordChangedException()
-                        }
-                        // Keeps the other unlock methods.
-                        latest.copy(master = newMaster)
-                    }
-                    .bind()
-                commitReseals(databaseManager, prepared)
+            val nativePrepared = if (passwordChanged) {
+                nativeAccountRewrapper.prepare(databaseManager, currentPassword, newPassword)
+            } else {
+                null
             }
-            val stale = prepared?.stale.orEmpty()
-            val notResealed = stale.size + skipped.size
-            if (notResealed > 0) {
-                val msg = "The authority keys of $notResealed linked device groups stay sealed " +
-                        "under another password: ${stale.size} did not open, ${skipped.size} changed."
-                logRepository.post(TAG, msg, level = LogLevel.WARNING)
+            val (notResealed, notRewrapped) = withContext(NonCancellable) {
+                val count = nativeChange.replace(databaseManager, tokens.master, newMaster, nativePrepared)
+                commitReseals(databaseManager, prepared) to count
             }
             writeLastPasswordUseTimestamp().bind()
             VaultState.Main.ChangePassword.Report(
                 authoritiesNotResealed = notResealed,
+                nativeAccountsNotRewrapped = notRewrapped.stale,
+                nativeCleanupPending = notRewrapped.cleanupPending,
             )
         }
     }
@@ -666,20 +666,30 @@ class UnlockUseCaseImpl(
         .dispatchOn(Dispatchers.Default)
 
     /**
-     * Writes the [prepared] re-seals of the authority keys, and returns
-     * the groups it skipped.
+     * Writes the [prepared] re-seals of the authority keys, and returns how many
+     * linked device groups stay sealed under another password.
      */
     private suspend fun commitReseals(
         databaseManager: VaultDatabaseManager,
         prepared: KeyguardAuthorityReseals?,
-    ): List<String> = prepared
-        ?.let {
-            authorityResealer.commit(databaseManager, it.reseals) { e ->
-                val msg = "Failed to write the re-sealed authority key of a linked device: ${e.message}"
-                logRepository.post(TAG, msg, level = LogLevel.WARNING)
-            }
+    ): Int {
+        if (prepared == null) return 0
+        val skipped = authorityResealer.commit(databaseManager, prepared.reseals) { e ->
+            logWarning("Failed to write the re-sealed authority key of a linked device: ${e.message}")
         }
-        .orEmpty()
+        val notResealed = prepared.stale.size + skipped.size
+        if (notResealed > 0) {
+            logWarning(
+                "The authority keys of $notResealed linked device groups stay sealed " +
+                    "under another password: ${prepared.stale.size} did not open, ${skipped.size} changed.",
+            )
+        }
+        return notResealed
+    }
+
+    private fun logWarning(message: String) {
+        logRepository.post(TAG, message, level = LogLevel.WARNING)
+    }
 
     /**
      * Verifies that the [password] opens the [master], and that the [master]

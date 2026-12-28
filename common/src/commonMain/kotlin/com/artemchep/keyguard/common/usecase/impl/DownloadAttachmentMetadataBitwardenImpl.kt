@@ -4,7 +4,6 @@ import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.io.ioEffect
 import com.artemchep.keyguard.common.io.map
-import com.artemchep.keyguard.common.io.runCatchingNonFatal
 import com.artemchep.keyguard.common.io.runCatchingUnlessCancelled
 import com.artemchep.keyguard.common.io.toIO
 import com.artemchep.keyguard.common.model.AccountId
@@ -18,13 +17,12 @@ import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenToken
 import com.artemchep.keyguard.provider.bitwarden.api.builder.api
 import com.artemchep.keyguard.provider.bitwarden.api.builder.get
+import com.artemchep.keyguard.provider.bitwarden.codec.decryptMetadata
 import com.artemchep.keyguard.provider.bitwarden.codec.encrypted
-import com.artemchep.keyguard.provider.bitwarden.codec.transform
 import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenAccountCrypto
 import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenKeyring
 import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenSymmetricKey
 import com.artemchep.keyguard.provider.bitwarden.crypto.EncStringCodec
-import com.artemchep.keyguard.provider.bitwarden.crypto.FieldCrypto
 import com.artemchep.keyguard.provider.bitwarden.crypto.of
 import com.artemchep.keyguard.provider.bitwarden.repository.BitwardenCipherRepository
 import com.artemchep.keyguard.provider.bitwarden.repository.BitwardenOrganizationRepository
@@ -148,7 +146,6 @@ class DownloadAttachmentMetadataBitwardenImpl(
             ?.let(base64Service::decode)
             ?.let(BitwardenSymmetricKey::of)
             ?.let(crypto::decryptor)
-        val attachmentCryptos = listOfNotNull(itemCrypto, globalCrypto)
 
         runCatchingUnlessCancelled {
             val entity = withRefreshableAccessToken(
@@ -170,11 +167,7 @@ class DownloadAttachmentMetadataBitwardenImpl(
             }
             val encryptedAttachment = BitwardenCipher.Attachment
                 .encrypted(attachment = entity)
-            val model = BitwardenCipher.Attachment
-                .decryptMetadata(
-                    attachment = encryptedAttachment,
-                    cryptoCandidates = attachmentCryptos,
-                )
+            val model = encryptedAttachment.decryptMetadata(itemCrypto, globalCrypto)
             val source = DownloadAttachmentRequestData.UrlSource(
                 url = requireNotNull(model.url),
                 urlIsOneTime = true,
@@ -201,19 +194,4 @@ class DownloadAttachmentMetadataBitwardenImpl(
             )
         }
     }
-}
-
-internal fun BitwardenCipher.Attachment.Companion.decryptMetadata(
-    attachment: BitwardenCipher.Attachment.Remote,
-    cryptoCandidates: List<FieldCrypto>,
-): BitwardenCipher.Attachment.Remote {
-    var lastError: Throwable? = null
-    cryptoCandidates.forEach { crypto ->
-        runCatchingNonFatal {
-            return attachment.transform(crypto = crypto)
-        }.onFailure { e ->
-            lastError = e
-        }
-    }
-    throw lastError ?: IllegalStateException("Could not decrypt attachment metadata.")
 }

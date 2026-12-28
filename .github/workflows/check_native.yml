@@ -149,7 +149,7 @@ jobs:
         run: cargo clippy --workspace --all-targets --all-features --locked --no-deps -- -D warnings
       # The browser extension's Wasm builds without the `full` feature. Tests
       # that need `full` are gated on it; the benches are left out.
-      - name: "Run Clippy and tests on the Noise-only build"
+      - name: "Run Clippy and tests on the browser build"
         working-directory: util/crypto/rust
         run: |
           cargo clippy -p keyguard-crypto-core -p keyguard-crypto-c --no-default-features --lib --tests --locked --no-deps -- -D warnings
@@ -640,6 +640,18 @@ jobs:
           "$RUNNER_TEMP/keyguard-dotenv/bin/pip" install 'python-dotenv==1.2.2'
           npm install --prefix "$RUNNER_TEMP/keyguard-dotenv-node" --ignore-scripts --no-audit --no-fund dotenv@16.6.1
           NODE_PATH="$RUNNER_TEMP/keyguard-dotenv-node/node_modules" "$RUNNER_TEMP/keyguard-dotenv/bin/python" scripts/check_environment_dotenv.py
+      - name: "Run Windows portable profile, backup and upload regressions"
+        if: runner.os == 'Windows' && (needs.changes.outputs.desktop == 'true' || needs.changes.outputs.desktop_regressions == 'true')
+        run: >-
+          ${{ matrix.gradle }} --max-workers=1
+          "-Pkeyguard.nativeCargo.cargoOffline=true"
+          :common:desktopTest
+          --tests "com.artemchep.keyguard.*Portable*Test"
+          --tests "com.artemchep.keyguard.*BackupImportServiceTest.portable*"
+          --tests "com.artemchep.keyguard.*BackupRunnerTest.portable*"
+          --tests "com.artemchep.keyguard.*BackupConfigRepositoryTest"
+          --tests "com.artemchep.keyguard.*SyncV2SendUploadIntegrationTest.portableSend*"
+          --tests "com.artemchep.keyguard.*SyncV2CipherUploadIntegrationTest.portableCipher*"
       - name: "Run Windows private staging regressions"
         if: runner.os == 'Windows' && (needs.changes.outputs.io == 'true' || needs.changes.outputs.crypto == 'true')
         run: >-
@@ -660,7 +672,15 @@ jobs:
           ${{ matrix.gradle }} --max-workers=1
           "-Pkeyguard.nativeCargo.cargoOffline=true"
           "-Pkeyguard.safariExtension=false"
-          :desktopApp:createDistributable
+          ${{ matrix.platform == 'windows' && ':desktopApp:packagePortableZip' || ':desktopApp:createDistributable' }}
+      - name: "Verify Windows portable ZIP"
+        if: matrix.platform == 'windows' && needs.changes.outputs.desktop == 'true'
+        env:
+          JAVA_TOOL_OPTIONS: ${{ format('{0} -Dkeyguard.windows.excludeHeapFromErrorReports=true', env.JAVA_TOOL_OPTIONS) }}
+        run: >-
+          python scripts/verify_native_bundle.py portable
+          desktopApp/build/compose/binaries/main/portable
+          --arch ${{ matrix.arch }}
       - name: "Verify desktop bundle"
         if: needs.changes.outputs.desktop == 'true'
         env:
@@ -678,6 +698,7 @@ jobs:
           :util:agent-ipc:macosArm64Test
           :util:crypto:macosArm64Test
           :util:dns:macosArm64Test
+          :util:encoding:macosArm64Test
           :util:ffi:macosArm64Test
           :util:io:macosArm64Test
           :util:instance:macosArm64Test

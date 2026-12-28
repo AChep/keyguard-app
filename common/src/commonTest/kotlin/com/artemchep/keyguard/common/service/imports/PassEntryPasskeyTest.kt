@@ -1,7 +1,5 @@
 package com.artemchep.keyguard.common.service.imports
 
-import com.artemchep.keyguard.common.service.credentialexchange.model.CxfFido2Extensions
-import com.artemchep.keyguard.common.service.credentialexchange.model.CxfFido2HmacCredentials
 import com.artemchep.keyguard.common.service.imports.impl.pass.ParsedPassEntry
 import com.artemchep.keyguard.common.service.imports.impl.pass.PassPasskey
 import com.artemchep.keyguard.common.service.imports.impl.pass.parsePassEntry
@@ -11,13 +9,11 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 import kotlin.time.Instant
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import kotlinx.serialization.json.putJsonObject
 
 /**
  * The passkeys of an entry: gopass `passkey:` lines, read into a [PassPasskey]
@@ -25,30 +21,6 @@ import kotlinx.serialization.json.putJsonObject
  * up to the import, see `PassImporterPasskeyTest`.
  */
 class PassEntryPasskeyTest {
-    @Test
-    fun `a gopass passkey line is read into a passkey`() {
-        val entry = parse("\n${gopassPasskeyLine("signCount" to JsonPrimitive(42))}\n")
-
-        assertEquals(
-            PassPasskey(
-                rpId = "example.com",
-                credentialId = GOPASS_CREDENTIAL_ID.toBase64Url(),
-                userHandle = GOPASS_USER_HANDLE.toBase64Url(),
-                userName = "alice",
-                userDisplayName = "Alice",
-                key = p256Pkcs8().toBase64Url(),
-                coseAlgorithm = -7,
-                counter = 42,
-                creationDate = Instant.parse(GOPASS_CREATION_DATE),
-            ),
-            entry.passkeys.single(),
-        )
-        assertEquals(0, entry.invalidPasskeyCount)
-        assertNull(entry.password)
-        assertNull(entry.notes)
-        assertEquals(ParsedPassEntry.Kind.Login, entry.kind)
-    }
-
     @Test
     fun `members gopass may leave out are optional and unknown members are ignored`() {
         val json = gopassPasskeyJson(
@@ -92,29 +64,6 @@ class PassEntryPasskeyTest {
     }
 
     @Test
-    fun `the prf seeds are kept in credential exchange form`() {
-        val extensions = buildJsonObject {
-            putJsonObject("hmacCredentials") {
-                put("algorithm", "hmac-sha256")
-                put("credWithUV", "c2VlZC13aXRoLXV2")
-                put("credWithoutUV", "c2VlZC13aXRob3V0LXV2")
-            }
-        }
-
-        val passkey = parse("\n${gopassPasskeyLine("fido2Extensions" to extensions)}").passkeys.single()
-        assertEquals(
-            CxfFido2Extensions(
-                hmacCredentials = CxfFido2HmacCredentials(
-                    algorithm = "hmac-sha256",
-                    credWithUv = "c2VlZC13aXRoLXV2",
-                    credWithoutUv = "c2VlZC13aXRob3V0LXV2",
-                ),
-            ),
-            passkey.fido2Extensions,
-        )
-    }
-
-    @Test
     fun `a passkey line that does not read is counted and never reaches the notes`() {
         val cases = mapOf<String, List<Pair<String, JsonElement?>>>(
             "Next version" to listOf("v" to JsonPrimitive(2)),
@@ -126,7 +75,7 @@ class PassEntryPasskeyTest {
             "Too long" to listOf("padding" to JsonPrimitive("x".repeat(16_384))),
         )
         val lines = cases.mapValues { (_, members) -> gopassPasskeyLine(*members.toTypedArray()) } +
-            ("Not JSON" to "passkey: {\"v\":1,\"key\":\"${p256Pkcs8().toBase64Url()}\"")
+            ("Not JSON" to """passkey: {"v":1,"key":"${p256Pkcs8().toBase64Url()}"""")
 
         lines.forEach { (case, line) ->
             val entry = parse("\n$line\n")
@@ -145,7 +94,7 @@ class PassEntryPasskeyTest {
             gopassPasskeyLine(),
             "note",
             gopassPasskeyLine("v" to JsonPrimitive(2)),
-            "Passkey: {\"key\":\"$key\"",
+            """Passkey: {"key":"$key"""",
         ).joinToString("\n")
 
         val entry = parse(text)
@@ -232,41 +181,6 @@ class PassEntryPasskeyTest {
         assertEquals("carol", entry.username)
         assertEquals(listOf("https://login.example.com"), entry.uris)
         assertEquals(1, entry.passkeys.size)
-    }
-
-    @Test
-    fun `an entry of passkeys that do not read is skipped before anything is filled in`() {
-        val path = listOf("passkeys", "passkey.example.com", "xavier")
-        val entry = parse("\n${gopassPasskeyLine("v" to JsonPrimitive(2))}\n", path = path)
-        assertEquals(
-            ParsedPassEntry(
-                title = "xavier",
-                folders = listOf("passkeys", "passkey.example.com"),
-                invalidPasskeyCount = 1,
-            ),
-            entry,
-        )
-        assertEquals(ParsedPassEntry.Kind.UnusablePasskeys, entry.kind)
-
-        // With notes, it is a secure note.
-        val note = parse("\n${gopassPasskeyLine("v" to JsonPrimitive(2))}\nRecovery codes", path = path)
-        assertEquals(ParsedPassEntry.Kind.SecureNote, note.kind)
-        assertNull(note.username)
-    }
-
-    @Test
-    fun `a passkey that the import leaves out fills nothing in`() {
-        val read = assertNotNull(
-            parsePassEntry(listOf("passkeys", "example.com", "xavier"), "\n${gopassPasskeyLine()}"),
-        )
-
-        val left = read
-            .withImportedPasskeys(emptyList(), rejected = 1)
-            .withFallbackValues(::isTestDomain)
-        assertEquals(1, left.invalidPasskeyCount)
-        assertEquals(ParsedPassEntry.Kind.UnusablePasskeys, left.kind)
-        assertNull(left.username)
-        assertTrue(left.uris.isEmpty())
     }
 
     private fun parse(

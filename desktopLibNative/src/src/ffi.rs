@@ -144,25 +144,11 @@ pub(crate) fn free_ptr(ptr: *mut c_void) {
 #[cfg(test)]
 mod tests {
     use super::{
-        bool_from_c_int, format_failure_log, free_ptr, malloc_cstring, optional_cstring,
-        optional_cstring_ptr, require_non_null, require_string, FailureLogDetail,
+        bool_from_c_int, free_ptr, malloc_cstring, optional_cstring, optional_cstring_ptr,
+        with_redacted_ffi_boundary,
     };
-    use std::ffi::{CStr, CString};
-
-    #[test]
-    fn require_non_null_rejects_null() {
-        let result = require_non_null::<u8>(std::ptr::null(), "payload");
-        assert_eq!(result.unwrap_err(), "payload pointer was null");
-    }
-
-    #[test]
-    fn require_string_reads_utf8_string() {
-        let value = CString::new("hello").unwrap();
-        // SAFETY: `value` is an immutable, readable, NUL-terminated C string
-        // that remains alive for the duration of the conversion.
-        let result = unsafe { require_string(value.as_ptr(), "payload") }.unwrap();
-        assert_eq!(result, "hello");
-    }
+    use std::ffi::CStr;
+    use std::process::Command;
 
     #[test]
     fn c_int_boolean_conversion_accepts_only_canonical_values() {
@@ -179,16 +165,6 @@ mod tests {
         assert!(optional_cstring_ptr(&optional_cstring(None)).is_null());
         assert!(optional_cstring_ptr(&optional_cstring(Some("a\0b"))).is_null());
         assert!(!optional_cstring_ptr(&optional_cstring(Some("ok"))).is_null());
-    }
-
-    #[test]
-    fn free_ptr_releases_c_allocation() {
-        // SAFETY: Request a nonzero C allocation, check it below, and release
-        // it exactly once without reading its uninitialized contents.
-        let allocation = unsafe { libc::malloc(1) };
-        assert!(!allocation.is_null());
-
-        free_ptr(allocation);
     }
 
     #[test]
@@ -211,16 +187,37 @@ mod tests {
     }
 
     #[test]
-    fn format_failure_log_includes_message_by_default() {
-        let formatted = format_failure_log("autoType", "secret payload", FailureLogDetail::Full);
-        assert_eq!(formatted, "keyguard-lib::autoType failed: secret payload");
-    }
-
-    #[test]
-    fn format_failure_log_redacts_sensitive_messages() {
-        let formatted =
-            format_failure_log("autoType", "secret payload", FailureLogDetail::Redacted);
-        assert_eq!(formatted, "keyguard-lib::autoType failed");
-        assert!(!formatted.contains("secret payload"));
+    fn redacted_boundary_keeps_messages_out_of_the_log() {
+        // The log is the stderr of the process, so read it from a child.
+        const CHILD: &str = "KEYGUARD_TEST_REDACTED_BOUNDARY";
+        if std::env::var_os(CHILD).is_some() {
+            with_redacted_ffi_boundary("autoType", (), || Err("secret payload".to_owned()));
+            // SAFETY: The export rejects the missing callback before it reads a field.
+            unsafe { crate::autoTypeLogin(0, std::ptr::null(), std::ptr::null(), 1, None) };
+            return;
+        }
+        let child = Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "ffi::tests::redacted_boundary_keeps_messages_out_of_the_log",
+                "--nocapture",
+            ])
+            .env(CHILD, "1")
+            .output()
+            .unwrap();
+        let log = String::from_utf8_lossy(&child.stderr);
+        assert!(child.status.success(), "{log}");
+        let failures: Vec<_> = log
+            .lines()
+            .filter(|line| line.starts_with("keyguard-lib::"))
+            .collect();
+        assert_eq!(
+            failures,
+            [
+                "keyguard-lib::autoType failed",
+                "keyguard-lib::autoTypeLogin failed",
+            ]
+        );
+        assert!(!log.contains("secret payload"), "{log}");
     }
 }

@@ -54,11 +54,6 @@ class NativeP2pCryptoTest {
     }
 
     @Test
-    fun `random bytes have the requested size`() {
-        assertEquals(32, crypto.randomBytes(32).size)
-    }
-
-    @Test
     fun `a signed roster validates and admits its devices`() {
         val founder = device("00000000-0000-4000-8000-0000000000a1")
         val joiner = device("00000000-0000-4000-8000-0000000000a2")

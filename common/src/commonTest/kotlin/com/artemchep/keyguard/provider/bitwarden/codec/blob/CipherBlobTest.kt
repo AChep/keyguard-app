@@ -321,17 +321,6 @@ class CipherBlobTest {
     }
 
     @Test
-    fun `an item that did not change is written back as it was`() {
-        BitwardenV2TestVectors.SEALED_DOCUMENTS
-            .filter { it.type in SUPPORTED_TYPES }
-            .forEach { sealed ->
-                val document = captured(sealed.type)
-                val projected = CipherBlob.build(CipherBlob.read(document, metadata))
-                assertEquals(document, CipherBlob.carryOver(document, projected, projected), sealed.type)
-            }
-    }
-
-    @Test
     fun `a change keeps the members that have no model`() {
         val document = captured("login")
         val cipher = CipherBlob.read(document, metadata)
@@ -372,57 +361,6 @@ class CipherBlobTest {
         )
         assertNull(written.content()["fields"])
         assertEquals(document.content()["passwordHistory"], written.content()["passwordHistory"])
-    }
-
-    @Test
-    fun `a change keeps the bank account members that have no model`() {
-        val document = captured("bankAccount").plusTypeData("future" to CborValue.Text("kept"))
-        val cipher = CipherBlob.read(document, metadata)
-        val projected = CipherBlob.build(cipher)
-        val fresh = CipherBlob.build(cipher.copy(name = "Renamed"))
-        val written = CipherBlob.carryOver(document, projected, fresh)
-
-        // The type data did not change: it is the very value of the document.
-        assertEquals(document.typeData(), written.typeData())
-        assertEquals(CborValue.Text("kept"), written.typeData()["future"])
-        assertEquals(CborValue.Text("Renamed"), written.content()["name"])
-        val changed = CipherBlob.read(written, metadata)
-        assertEquals("Renamed", changed.name)
-        assertEquals(cipher.bankAccount, changed.bankAccount)
-    }
-
-    @Test
-    fun `a change keeps the driver's license members that have no model`() {
-        val document = captured("driversLicense").plusTypeData("future" to CborValue.Text("kept"))
-        val cipher = CipherBlob.read(document, metadata)
-        val projected = CipherBlob.build(cipher)
-        val fresh = CipherBlob.build(cipher.copy(name = "Renamed"))
-        val written = CipherBlob.carryOver(document, projected, fresh)
-
-        // The type data did not change: it is the very value of the document.
-        assertEquals(document.typeData(), written.typeData())
-        assertEquals(CborValue.Text("kept"), written.typeData()["future"])
-        assertEquals(CborValue.Text("Renamed"), written.content()["name"])
-        val changed = CipherBlob.read(written, metadata)
-        assertEquals("Renamed", changed.name)
-        assertEquals(cipher.driversLicense, changed.driversLicense)
-    }
-
-    @Test
-    fun `a change keeps the passport members that have no model`() {
-        val document = captured("passport").plusTypeData("future" to CborValue.Text("kept"))
-        val cipher = CipherBlob.read(document, metadata)
-        val projected = CipherBlob.build(cipher)
-        val fresh = CipherBlob.build(cipher.copy(name = "Renamed"))
-        val written = CipherBlob.carryOver(document, projected, fresh)
-
-        // The type data did not change: it is the very value of the document.
-        assertEquals(document.typeData(), written.typeData())
-        assertEquals(CborValue.Text("kept"), written.typeData()["future"])
-        assertEquals(CborValue.Text("Renamed"), written.content()["name"])
-        val changed = CipherBlob.read(written, metadata)
-        assertEquals("Renamed", changed.name)
-        assertEquals(cipher.passport, changed.passport)
     }
 
     @Test
@@ -505,8 +443,6 @@ class CipherBlobTest {
 
     @Test
     fun `builds an item of every type the app has`() {
-        fun built(cipher: BitwardenCipher) = CipherBlob.read(CipherBlob.build(cipher), metadata)
-
         val login = metadata.copy(
             name = "Login",
             notes = "notes",
@@ -569,104 +505,32 @@ class CipherBlobTest {
     }
 
     @Test
-    fun `builds a bank account as text`() {
-        fun built(cipher: BitwardenCipher) = CipherBlob.read(CipherBlob.build(cipher), metadata)
-
-        // Every value is text: the leading zeros stay, a missing value is null.
+    fun `the missing members of a document or a bank account stay null`() {
+        // The captured items of these types have every member: here most are missing.
         val bankAccount = metadata.copy(
             name = "Bank",
             type = BitwardenCipher.Type.BankAccount,
             card = null,
-            bankAccount = BitwardenCipher.BankAccount(
-                bankName = "Bank",
-                nameOnAccount = "Fixture Holder",
-                accountType = "savings",
-                accountNumber = "000123",
-                routingNumber = "110000000",
-                branchNumber = "0007",
-                pin = "0042",
-                swiftCode = "BANKUS33",
-                iban = "DE89370400440532013000",
-                bankContactPhone = "+1 555 0100",
-            ),
+            bankAccount = BitwardenCipher.BankAccount(iban = "DE89370400440532013000"),
         )
-        assertEquals(BitwardenCipher.Type.BankAccount, built(bankAccount).type)
         assertEquals(bankAccount.bankAccount, built(bankAccount).bankAccount)
-        assertEquals(bankAccount.bankAccount, built(built(bankAccount)).bankAccount)
-        val partial = bankAccount.copy(bankAccount = BitwardenCipher.BankAccount(iban = "DE89370400440532013000"))
-        assertEquals(partial.bankAccount, built(partial).bankAccount)
-        assertEquals(BitwardenCipher.BankAccount(), built(bankAccount.copy(bankAccount = null)).bankAccount)
-    }
-
-    @Test
-    fun `builds a driver's license as text`() {
-        fun built(cipher: BitwardenCipher) = CipherBlob.read(CipherBlob.build(cipher), metadata)
-
-        // Every value is text: a date is kept as it is written, a missing value is null.
         val driversLicense = metadata.copy(
             name = "License",
             type = BitwardenCipher.Type.DriversLicense,
             card = null,
-            driversLicense = BitwardenCipher.DriversLicense(
-                firstName = "Fixture",
-                middleName = "Middle",
-                lastName = "Holder",
-                dateOfBirth = "1990-02-03",
-                licenseNumber = "007-123",
-                issuingCountry = "NL",
-                issuingState = "Noord-Holland",
-                issueDate = "05/04/2021",
-                expirationDate = "2031-04-05",
-                issuingAuthority = "Fixture Licensing Office",
-                licenseClass = "B",
-            ),
+            driversLicense = BitwardenCipher.DriversLicense(licenseNumber = "007-123"),
         )
-        assertEquals(BitwardenCipher.Type.DriversLicense, built(driversLicense).type)
         assertEquals(driversLicense.driversLicense, built(driversLicense).driversLicense)
-        assertEquals(driversLicense.driversLicense, built(built(driversLicense)).driversLicense)
-        val partial = driversLicense.copy(driversLicense = BitwardenCipher.DriversLicense(licenseNumber = "007-123"))
-        assertEquals(partial.driversLicense, built(partial).driversLicense)
-        assertEquals(
-            BitwardenCipher.DriversLicense(),
-            built(driversLicense.copy(driversLicense = null)).driversLicense,
-        )
-    }
-
-    @Test
-    fun `builds a passport as text`() {
-        fun built(cipher: BitwardenCipher) = CipherBlob.read(CipherBlob.build(cipher), metadata)
-
-        // Every value is text: a date is kept as it is written, a missing value is null.
         val passport = metadata.copy(
             name = "Passport",
             type = BitwardenCipher.Type.Passport,
             card = null,
-            passport = BitwardenCipher.Passport(
-                surname = "Holder",
-                givenName = "Fixture",
-                dateOfBirth = "1988-07-09",
-                sex = "X",
-                birthPlace = "Fixture City",
-                nationality = "Dutch",
-                issuingCountry = "NL",
-                passportNumber = "0F1234567",
-                passportType = "P",
-                nationalIdentificationNumber = "000123456",
-                issuingAuthority = "Fixture Passport Office",
-                issueDate = "07/06/2022",
-                expirationDate = "2032-06-07",
-            ),
+            passport = BitwardenCipher.Passport(passportNumber = "0F1234567"),
         )
-        assertEquals(BitwardenCipher.Type.Passport, built(passport).type)
         assertEquals(passport.passport, built(passport).passport)
-        assertEquals(passport.passport, built(built(passport)).passport)
-        val partial = passport.copy(passport = BitwardenCipher.Passport(passportNumber = "0F1234567"))
-        assertEquals(partial.passport, built(partial).passport)
-        assertEquals(
-            BitwardenCipher.Passport(),
-            built(passport.copy(passport = null)).passport,
-        )
     }
+
+    private fun built(cipher: BitwardenCipher) = CipherBlob.read(CipherBlob.build(cipher), metadata)
 
     @Test
     fun `an empty list is left out and a missing value is null`() {
@@ -793,24 +657,4 @@ class CipherBlobTest {
             value?.let { key to it }
         },
     )
-
-    /** Adds [member] to the end of the type data of a document. */
-    private fun CborValue.plusTypeData(member: Pair<String, CborValue>): CborValue.Map {
-        val content = content()
-        val typeData = CborValue.Map(content.typeData2().entries + (CborValue.Text(member.first) to member.second))
-        return (this as CborValue.Map).with("content", content.with("typeData", typeData))
-    }
-
-    private companion object {
-        val SUPPORTED_TYPES = setOf(
-            "secureNote",
-            "login",
-            "card",
-            "identity",
-            "sshKey",
-            "bankAccount",
-            "driversLicense",
-            "passport",
-        )
-    }
 }

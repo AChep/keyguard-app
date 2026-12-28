@@ -25,9 +25,10 @@ class KeyguardSessionResendTest {
             val clients = group.relay.clients.size
 
             // B takes the envelope that holds the forwarder, and drops the forwarder.
+            // An envelope is the whole state: once B has the wordlist, it took the forwarder too.
             a.addForwarder("Mail")
-            a.sync()
-            delay(QUIET_MS)
+            a.addWordlist("Marker", emptyList())
+            eventually { "Marker" in b.wordlists() }
             assertTrue(b.forwarders().isEmpty())
 
             // On again: the peer already sent its envelope, and sends it again only once asked.
@@ -43,7 +44,7 @@ class KeyguardSessionResendTest {
     }
 
     private companion object {
-        /** Long enough for a pass to merge what arrived. */
-        const val QUIET_MS = 1_500L
+        /** How long the peer gets to send its envelope unasked. */
+        const val QUIET_MS = 300L
     }
 }

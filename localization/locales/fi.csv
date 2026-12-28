@@ -20,6 +20,7 @@ access.otp,Kertakäyttöinen salasana,Kertakäyttökoodi,,General one-time passw
 access.passkey,Pääsyavain,Avainkoodi,,Use pääsyavaimen in Pääsyavaimen luominen and pääsyavainta in Pääsyavainta ei voitu ladata. Google uses avainkoodi.,R0132 R0137 R0430 R0431
 access.password,Salasana,,,"General password noun. Matches Apple, Google and Bitwarden.",
 access.pin,PIN,,,,
+access.recovery_code,Palautuskoodi,,Pariliitoskoodi|Kertakäyttöinen salasana,The user saves this code privately. A helper shows a separate pairing code.,V0718
 access.security_key,Suojausavain,Turva-avain,,Physical authenticator such as a USB key. Google and Apple use Suojausavain. Current Keyguard Turva-avain is an allowed variant.,R0132 R0133 R0432
 access.sign_in,Kirjaudu sisään,Kirjaudu,,Verb UI action. Use the same verb for phone and single sign-on flows.,
 access.sign_out,Kirjaudu ulos,,,Disconnects this account. Locking keeps the account connected.,
@@ -460,6 +461,8 @@ vault.item,Kohde,,Tuote,One vault entry of any type. Matches Bitwarden web.,
 vault.linked_app,Linkitetty sovellus,,,,
 vault.local,Paikallinen holvi,,,,
 vault.personal,Oma holvi,,,,
+vault.private,Yksityinen holvi,,Oma holvi|Paikallinen holvi,One person can use this vault on several devices.,
+vault.shared,Jaettu holvi,,,The owner chooses which collections to share with guests. AutoFill storage has a separate glossary entry.,
 vault.shared_storage,Jaettu holvi,,,Keyguard and its AutoFill extension on this device share access to this storage. Sharing with other people is a separate feature.,
 vault.suggested,Ehdotetut kohteet,,,,
 vault.view,Holvi,,,Main list tab. Matches Bitwarden web and Android.,

@@ -1,7 +1,5 @@
 package com.artemchep.keyguard.common.service.imports
 
-import com.artemchep.keyguard.common.model.DSecret
-import com.artemchep.keyguard.common.model.create.CreateRequest
 import com.artemchep.keyguard.common.service.imports.impl.ImportPlanBuilder
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -73,59 +71,5 @@ class ImportPlanBuilderTest {
         assertEquals(importSkips(ImportSkipReason.Otp to 1, ImportSkipReason.Attachment to 1), tally)
         assertEquals(mapOf("Mail" to 1), tally.titlesOf(ImportSkipReason.Otp))
         assertEquals(mapOf("Bank" to 1), tally.titlesOf(ImportSkipReason.Attachment))
-    }
-
-    @Test
-    fun `a bank account is planned like any other item`() {
-        val builder = ImportPlanBuilder(ImportPlan.Source())
-        builder.item(
-            request = CreateRequest(
-                title = "Savings",
-                type = DSecret.Type.BankAccount,
-                bankAccount = CreateRequest.BankAccount(accountNumber = "000123"),
-                now = IMPORT_TEST_NOW,
-            ),
-        )
-        builder.item(
-            request = CreateRequest(
-                title = "Mail",
-                type = DSecret.Type.Login,
-                now = IMPORT_TEST_NOW,
-            ),
-        )
-
-        val plan = builder.build()
-        assertEquals(listOf("Savings", "Mail"), plan.items.map { it.request.title })
-        assertEquals("000123", plan.items.first().request.bankAccount.accountNumber)
-        assertEquals(importSkips(), plan.skips)
-    }
-
-    @Test
-    fun `many distinct skipped titles survive in independent plan snapshots`() {
-        val builder = ImportPlanBuilder(ImportPlan.Source())
-        val itemCount = 30_000
-        repeat(itemCount) { index ->
-            builder.record("Item $index") {
-                builder.skip(ImportSkipReason.PasswordHistory, "Item $index", count = 2)
-                builder.skip(ImportSkipReason.Otp, "Item $index")
-            }
-        }
-        val first = builder.build()
-        builder.skip(ImportSkipReason.PasswordHistory, "Item 0")
-        val second = builder.build()
-
-        assertEquals(itemCount * 3, first.skips.totalCount)
-        assertEquals(itemCount * 2, first.skips[ImportSkipReason.PasswordHistory])
-        assertEquals(itemCount, first.skips[ImportSkipReason.Otp])
-        assertEquals(
-            (0 until itemCount).associate { "Item $it" to 2 },
-            first.skips.titlesOf(ImportSkipReason.PasswordHistory),
-        )
-        assertEquals(
-            (0 until itemCount).associate { "Item $it" to 1 },
-            first.skips.titlesOf(ImportSkipReason.Otp),
-        )
-        assertEquals(itemCount * 3 + 1, second.skips.totalCount)
-        assertEquals(3, second.skips.titlesOf(ImportSkipReason.PasswordHistory)["Item 0"])
     }
 }

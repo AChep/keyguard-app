@@ -14,6 +14,11 @@ data class DFolder(
     val name: String,
     val parentId: String? = null,
     val hierarchyMode: FolderHierarchyMode = FolderHierarchyMode.Path,
+    /**
+     * The revision of the folder's row as it was read: a native account's
+     * save is handed back where the row was written since. 0 for the other account types.
+     */
+    val revision: Long = 0L,
 ) : HasAccountId {
     companion object;
 

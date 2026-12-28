@@ -75,7 +75,6 @@ class CryptoDependencyPolicyPluginTest {
             """.trimIndent(),
         )
         root.resolve("build.gradle").writeText("plugins { id 'keyguard.crypto-dependency-policy' }\n")
-        root.resolve("gradle.properties").writeText("org.gradle.jvmargs=-Xmx1024m\n")
         publish(root, bouncyCastle)
         publish(root, bridge, transitiveDependency = bouncyCastle)
         publish(root, "com.hierynomus:sshj:1.0")

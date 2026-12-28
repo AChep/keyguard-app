@@ -27,11 +27,11 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 
 @Composable
-fun DatePickerScreen(
+fun DateDayPickerScreen(
     args: DateDayPickerRoute.Args,
     transmitter: RouteResultTransmitter<DateDayPickerResult>,
 ) {
-    val loadableState = produceDatePickerState(
+    val loadableState = produceDateDayPickerState(
         args = args,
         transmitter = transmitter,
     )

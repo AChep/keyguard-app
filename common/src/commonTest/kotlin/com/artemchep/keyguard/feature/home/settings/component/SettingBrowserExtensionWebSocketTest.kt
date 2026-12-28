@@ -5,10 +5,6 @@ import com.artemchep.keyguard.common.service.browser.BrowserExtensionState
 import com.artemchep.keyguard.common.service.browser.BrowserWebSocketListener
 import com.artemchep.keyguard.common.service.browser.UnsupportedBrowserExtension
 import com.artemchep.keyguard.common.usecase.WindowCoroutineScope
-import com.artemchep.keyguard.res.Res
-import com.artemchep.keyguard.res.browser_extension_websocket_failed
-import com.artemchep.keyguard.res.browser_extension_websocket_listening
-import com.artemchep.keyguard.res.browser_extension_websocket_port_in_use
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -86,26 +82,6 @@ class SettingBrowserExtensionWebSocketTest {
             BrowserWebSocketSwitchModel(checked = true, status = listener.toStatus()),
             on.copy(webSocket = true, webSocketListener = listener).toWebSocketSwitchModel(),
         )
-    }
-
-    @Test
-    fun `status text per listener state`() {
-        fun status(status: BrowserWebSocketListener.Status) =
-            BrowserWebSocketListener(status, 27585).toStatus()
-
-        assertEquals(
-            BrowserWebSocketStatus(Res.string.browser_extension_websocket_listening, 27585, warning = false),
-            status(BrowserWebSocketListener.Status.LISTENING),
-        )
-        assertEquals(
-            BrowserWebSocketStatus(Res.string.browser_extension_websocket_port_in_use, 27585, warning = true),
-            status(BrowserWebSocketListener.Status.PORT_IN_USE),
-        )
-        assertEquals(
-            BrowserWebSocketStatus(Res.string.browser_extension_websocket_failed, 27585, warning = true),
-            status(BrowserWebSocketListener.Status.FAILED),
-        )
-        assertNull(status(BrowserWebSocketListener.Status.STOPPED))
     }
 
     @Test

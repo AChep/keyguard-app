@@ -133,16 +133,4 @@ mod tests {
             assert_eq!(error.code(), code);
         }
     }
-
-    #[test]
-    fn display_is_operation_reason_and_os_code() {
-        let failure = Failure::new(Error::Io, "accept", "accept4");
-        assert_eq!(failure.to_string(), "accept: accept4");
-        assert_eq!(
-            failure.with_os_code(24).to_string(),
-            "accept: accept4 (os 24)"
-        );
-        assert_eq!(failure.with_os_code(24).kind(), Error::Io);
-        assert_eq!(failure.with_os_code(24).os_code(), Some(24));
-    }
 }

@@ -35,6 +35,8 @@ import com.artemchep.keyguard.provider.bitwarden.sync.v2.createUploadTestDatabas
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.insertAccount
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.insertLocalCipher
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.testBitwardenCipher
+import com.artemchep.keyguard.provider.nativeaccount.testNativeAttachmentStore
+import com.artemchep.keyguard.provider.nativeaccount.testNativeBlobStore
 import com.artemchep.keyguard.test.RecordingLogRepository
 import com.artemchep.keyguard.test.withTempDirectory
 import com.artemchep.keyguard.util.io.atomic.AtomicDirectoryDestination
@@ -166,12 +168,15 @@ internal class OfflineAttachmentTestFixture(
         FakeNetworkGate(allowsRuleFetches)
     }
 
+    private val blobs = testNativeBlobStore(databaseManager, directory)
+
     val fetcher = RecordingFetcher(
         OfflineAttachmentFetcherImpl(
             scope = scope,
             repository = repository,
             cipherRepository = cipherRepository,
             downloadAttachmentMetadata = FakeMetadata,
+            native = testNativeAttachmentStore(databaseManager, blobs, log = log),
             sourceLoader = sourceLoader,
             fileStore = fileStore,
             base64Service = base64Service,

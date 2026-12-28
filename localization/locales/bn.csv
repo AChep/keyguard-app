@@ -20,6 +20,7 @@ access.otp,ওয়ান-টাইম পাসওয়ার্ড,,,,R0025
 access.passkey,পাসকী,পাশকী,,Google Bengali pages write পাসকী while Apple writes পাশকী. Keep one spelling everywhere.,R0022 R0023 R0026
 access.password,পাসওয়ার্ড,,,,R0027
 access.pin,PIN,,,,
+access.recovery_code,রিকভারি কোড,,পেয়ারিং কোড|ওয়ান-টাইম পাসওয়ার্ড,The user saves this code privately. A helper shows a separate pairing code.,V0709
 access.security_key,নিরাপত্তা কী,সিকিউরিটি কী,,"Google writes নিরাপত্তা কী. Physical device only, distinct from the generated key terms.",R0022 R0023 R0026 R0027
 access.sign_in,সাইন ইন,সাইন-ইন,,Google writes সাইন-ইন while Apple writes সাইন ইন. Keep one form across the UI.,R0022 R0025 R0026
 access.sign_out,সাইন আউট,,,,R0022
@@ -460,6 +461,8 @@ vault.item,আইটেম,,,,
 vault.linked_app,লিঙ্ক করা অ্যাপ,,,,
 vault.local,লোকাল ভল্ট,,,,
 vault.personal,আমার ভল্ট,,,,
+vault.private,ব্যক্তিগত ভল্ট,,আমার ভল্ট|লোকাল ভল্ট,One person can use this vault on several devices.,
+vault.shared,শেয়ার করা ভল্ট,,,The owner chooses which collections to share with guests. AutoFill storage has a separate glossary entry.,
 vault.shared_storage,শেয়ার করা ভল্ট,,,Keyguard and its AutoFill extension on this device share access to this storage. Sharing with other people is a separate feature.,
 vault.suggested,প্রস্তাবিত আইটেম,,,,
 vault.view,ভল্ট,,,,

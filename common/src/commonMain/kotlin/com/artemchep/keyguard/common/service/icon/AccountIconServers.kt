@@ -3,6 +3,7 @@ package com.artemchep.keyguard.common.service.icon
 import com.artemchep.keyguard.common.model.AccountId
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenToken
 import com.artemchep.keyguard.core.store.bitwarden.KeePassToken
+import com.artemchep.keyguard.core.store.bitwarden.NativeAccountToken
 import com.artemchep.keyguard.core.store.bitwarden.ServiceToken
 import com.artemchep.keyguard.provider.bitwarden.ServerEnv
 import com.artemchep.keyguard.provider.bitwarden.api.builder.buildIconsRequestUrl
@@ -80,4 +81,5 @@ class AccountIconServersImpl(
 private fun ServiceToken.iconServerEnvOrNull(): ServerEnv? = when (this) {
     is BitwardenToken -> env.back()
     is KeePassToken -> null
+    is NativeAccountToken -> null
 }

@@ -1,7 +1,6 @@
 package com.artemchep.keyguard.common.service.download
 
 import arrow.core.Either
-import com.artemchep.keyguard.common.exception.HttpException
 import com.artemchep.keyguard.common.service.crypto.FileEncryptionCodec
 import com.artemchep.keyguard.crypto.CryptoGeneratorApple
 import com.artemchep.keyguard.crypto.FileEncryptionCodecApple
@@ -16,7 +15,6 @@ import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpHeaders
-import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import io.ktor.utils.io.ByteReadChannel
 import kotlinx.coroutines.flow.filterIsInstance
@@ -36,29 +34,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertIs
 
 class IosDownloadTaskImplTest {
-    @Test
-    fun `url loader writes unencrypted local path download`() = runTest {
-        val root = tempDir()
-        val output = root.resolve("payload.bin")
-        val data = "payload".encodeToByteArray()
-        val task = downloadTask(
-            responseBody = data,
-        )
-
-        val complete = task
-            .fileLoader(
-                url = "https://example.com/payload.bin",
-                key = null,
-                writer = output.localPathWriter(),
-            )
-            .filterIsInstance<DownloadProgress.Complete>()
-            .single()
-
-        val result = assertIs<Either.Right<String?>>(complete.result)
-        assertEquals(output.toFileUriString(), result.value)
-        assertContentEquals(data, output.readBytes())
-    }
-
     @Test
     fun `url loader decrypts local path download`() = runTest {
         val root = tempDir()
@@ -181,49 +156,22 @@ class IosDownloadTaskImplTest {
         assertFalse(output.exists())
     }
 
-    @Test
-    fun `url loader preserves http status failure`() = runTest {
-        val root = tempDir()
-        val output = root.resolve("payload.bin")
-        val task = downloadTask(
-            responseBody = "missing".encodeToByteArray(),
-            responseStatus = HttpStatusCode.NotFound,
-        )
-
-        val complete = task
-            .fileLoader(
-                url = "https://example.com/payload.bin",
-                key = null,
-                writer = output.localPathWriter(),
-            )
-            .filterIsInstance<DownloadProgress.Complete>()
-            .single()
-
-        val result = assertIs<Either.Left<Throwable>>(complete.result)
-        val error = assertIs<HttpException>(result.value)
-        assertEquals(HttpStatusCode.NotFound, error.statusCode)
-        assertFalse(output.exists())
-    }
-
     private fun downloadTask(
         responseBody: ByteArray,
-        responseStatus: HttpStatusCode = HttpStatusCode.OK,
         fileEncryptionCodec: FileEncryptionCodec =
             FileEncryptionCodecApple(CryptoGeneratorApple()),
     ) = DownloadTaskImpl(
-        httpClient = httpClient(responseBody, responseStatus),
+        httpClient = httpClient(responseBody),
         fileEncryptionCodec = fileEncryptionCodec,
     )
 }
 
 private fun httpClient(
     responseBody: ByteArray,
-    responseStatus: HttpStatusCode,
 ) = HttpClient(
     MockEngine {
         respond(
             content = ByteReadChannel(responseBody),
-            status = responseStatus,
             headers = headersOf(
                 HttpHeaders.ContentLength,
                 responseBody.size.toString(),

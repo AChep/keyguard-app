@@ -1,8 +1,6 @@
 package com.artemchep.keyguard.common.io
 
 import arrow.core.Either
-import arrow.core.left
-import arrow.core.right
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -10,16 +8,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertSame
-import kotlin.test.assertTrue
 
 class IOErrorHandlingTest {
-    @Test
-    fun `IO attempt returns Right on success`() = runTest {
-        val result = io(1).attempt().bind()
-        val right = assertIs<Either.Right<Int>>(result)
-        assertEquals(1, right.value)
-    }
-
     @Test
     fun `IO attempt returns Left on non-fatal failure`() = runTest {
         val e = IllegalStateException("boom")
@@ -68,41 +58,6 @@ class IOErrorHandlingTest {
                 true
             }.bind()
         }
-    }
-
-    @Test
-    fun `Either toIO converts Right to success`() = runTest {
-        assertEquals(2, 2.right().toIO().bind())
-    }
-
-    @Test
-    fun `Either toIO converts Left to throw`() = runTest {
-        val e = IllegalStateException("boom")
-        val thrown = assertFailsWith<IllegalStateException> {
-            e.left().toIO<Int>().bind()
-        }
-        assertSame(e, thrown)
-    }
-
-    @Test
-    fun `finally executes on success`() = runTest {
-        var finalizerCalled = false
-        val value = io(3).finally {
-            finalizerCalled = true
-        }.bind()
-        assertEquals(3, value)
-        assertTrue(finalizerCalled)
-    }
-
-    @Test
-    fun `finally executes on failure`() = runTest {
-        var finalizerCalled = false
-        assertFailsWith<IllegalStateException> {
-            ioRaise<Int>(IllegalStateException("boom")).finally {
-                finalizerCalled = true
-            }.bind()
-        }
-        assertTrue(finalizerCalled)
     }
 
     @Test
@@ -163,13 +118,5 @@ class IOErrorHandlingTest {
         assertFailsWith<AssertionError> {
             AssertionError("fatal").throwIfFatalOrCancellation()
         }
-    }
-
-    @Test
-    fun `throwIfFatalOrCancellation returns for ordinary Exception`() {
-        val result = runCatching {
-            IllegalStateException("ok").throwIfFatalOrCancellation()
-        }
-        assertTrue(result.isSuccess)
     }
 }

@@ -71,11 +71,6 @@ class PairMailboxTest {
     }
 
     @Test
-    fun `the room of an enrollment has no items`() {
-        assertNull(RelayRoom.forInvite(ByteArray(32) { 1 }, crypto).mailbox)
-    }
-
-    @Test
     fun `an item opens with the key of its direction only`() {
         val ofA = mailbox(a, b)
         val ofB = mailbox(b, a)

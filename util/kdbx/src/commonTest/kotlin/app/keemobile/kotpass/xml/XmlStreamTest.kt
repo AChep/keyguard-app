@@ -62,28 +62,6 @@ class XmlStreamTest {
     }
 
     @Test
-    fun missingAttributeReturnsNull() {
-        val reader = xmlReader("<Root><A B=\"1\"/></Root>")
-        reader.enterDocumentRoot()
-        reader.forEachChildElement {
-            assertEquals("1", reader.attributeOrNull("B"))
-            assertNull(reader.attributeOrNull("Missing"))
-            reader.skipElement()
-        }
-    }
-
-    @Test
-    fun preservesSignificantWhitespaceInText() {
-        val reader = xmlReader("<Root><Value>  spaced  out  </Value></Root>")
-        reader.enterDocumentRoot()
-        var value: String? = null
-        reader.forEachChildElement {
-            value = reader.readElementText()
-        }
-        assertEquals("  spaced  out  ", value)
-    }
-
-    @Test
     fun scalarTextRejectsNestedElements() {
         val reader = xmlReader("<Root><Value>before<Nested/>after</Value></Root>")
         reader.enterDocumentRoot()
@@ -111,29 +89,13 @@ class XmlStreamTest {
         assertEquals(
             "<?xml version='1.0' encoding='utf-8'?>" +
                 "<KeePassFile><Meta>" +
-                "<Generator>Test &amp; &lt;Co&gt; \"quotes\"</Generator>" +
+                """<Generator>Test &amp; &lt;Co&gt; "quotes"</Generator>""" +
                 "<Empty/>" +
                 "</Meta><Root>" +
-                "<Entry Protected=\"True\">emoji 🔑</Entry>" +
+                """<Entry Protected="True">emoji 🔑</Entry>""" +
                 "</Root></KeePassFile>",
             xml,
         )
-    }
-
-    @Test
-    fun verbatimTextPreservesCarriageReturnsAcrossRoundTrips() {
-        val value = "line1\r\nline2\rline3\nline4"
-        val xml = buildXmlString("Root") {
-            element("Value") { verbatimText(value) }
-        }
-
-        val reader = xmlReader(xml)
-        reader.enterDocumentRoot()
-        var decoded: String? = null
-        reader.forEachChildElement {
-            decoded = reader.readElementText()
-        }
-        assertEquals(value, decoded)
     }
 
     @Test

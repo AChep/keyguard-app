@@ -79,16 +79,18 @@ class DeviceIdUseCaseTest {
 
         assertEquals("existing", useCase().bind())
         assertEquals("existing", repository.storedId)
+        // The id came from the cache, not from another read.
+        assertEquals(1, repository.getCount)
     }
 
     @Test
     fun `rotate clears device id cache before removing accounts`() = runTest {
         val repository = FakeIdRepository(storedId = "existing")
         val deviceIdUseCase = DeviceIdUseCase(repository)
-        var removeAccountsCalls = 0
+        val storedIdsOnRemoveAccounts = mutableListOf<String>()
         val removeAccounts = object : RemoveAccounts {
             override fun invoke(): IO<Unit> = ioEffect {
-                removeAccountsCalls++
+                storedIdsOnRemoveAccounts += repository.storedId
             }
         }
         val rotateDeviceId = RotateDeviceIdUseCase(
@@ -98,10 +100,17 @@ class DeviceIdUseCaseTest {
 
         assertEquals("existing", deviceIdUseCase().bind())
 
+        // The accounts stay if the id could not be cleared.
+        repository.failNextPut = IllegalStateException("disk")
+        assertFailsWith<IllegalStateException> {
+            rotateDeviceId().bind()
+        }
+        assertEquals(emptyList(), storedIdsOnRemoveAccounts)
+
         rotateDeviceId().bind()
         val rotatedDeviceId = deviceIdUseCase().bind()
 
-        assertEquals(1, removeAccountsCalls)
+        assertEquals(listOf(""), storedIdsOnRemoveAccounts)
         assertNotEquals("existing", rotatedDeviceId)
         assertEquals(rotatedDeviceId, repository.storedId)
     }

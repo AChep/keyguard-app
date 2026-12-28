@@ -64,11 +64,14 @@ class DesktopLaunchAtLoginServiceTest {
 
     @Test
     fun failurePreservesObservedStatusClearsBusyAndAllowsRetry() = runTest {
+        val logs = Logs()
         val backend = Backend().apply { observed = LaunchAtLoginStatus.ENABLED }
-        val service = DesktopLaunchAtLoginService(Logs(), { backend }, StandardTestDispatcher(testScheduler))
+        val service = DesktopLaunchAtLoginService(logs, { backend }, StandardTestDispatcher(testScheduler))
         service.refresh()
         backend.failure = IllegalStateException("permission denied")
         service.setEnabled(false)
+        val message = logs.entries.single().message
+        assertTrue("disable" in message, message)
         assertEquals(LaunchAtLoginStatus.ENABLED, service.state.value.status)
         assertTrue(service.state.value.failed)
         assertFalse(service.state.value.busy)
@@ -243,18 +246,6 @@ class DesktopLaunchAtLoginServiceTest {
         assertEquals(LogLevel.WARNING, entry.level)
         assertTrue("repair" in entry.message, entry.message)
         assertTrue("IllegalStateException: fixture: read-only autostart" in entry.message, entry.message)
-    }
-
-    @Test
-    fun failureIsLoggedWithTheOperationAndCause() = runTest {
-        val logs = Logs()
-        val backend = Backend().apply { failure = IllegalStateException("permission denied") }
-        val service = DesktopLaunchAtLoginService(logs, { backend }, StandardTestDispatcher(testScheduler))
-        service.setEnabled(true)
-        val entry = logs.entries.single()
-        assertEquals(LogLevel.WARNING, entry.level)
-        assertTrue("enable" in entry.message, entry.message)
-        assertTrue("IllegalStateException: permission denied" in entry.message, entry.message)
     }
 
     @Test

@@ -1,0 +1,81 @@
+-- The protocol's state of one native account, beside its rows.
+--
+-- revision: the one rising count the revisions of the account's cipher, folder
+-- and collection rows are drawn from. stateNumber: raised by every transaction
+-- that takes or drops a statement, records a statement's signature checked, or
+-- erases a payload. rowsModel: which version of this build's rules and row
+-- mapping made the rows; a rebuild runs when it is not the build's. fetchCursor,
+-- fetchCursorAt: where the mailbox fetch's rotation of the silent devices stands
+-- (sync.NativeMailboxFetch): the id of the last one a round read, and the time in
+-- milliseconds the rotation caught up to; NULL before a round read one.
+-- fetchRetry: the silent devices whose listing failed, which the next round tries
+-- first, at most 128: their ids, each after a byte of its length; NULL or empty
+-- where there is none.
+CREATE TABLE nativeAccountState (
+  accountId TEXT NOT NULL PRIMARY KEY,
+  revision INTEGER NOT NULL,
+  stateNumber INTEGER NOT NULL,
+  rowsModel INTEGER NOT NULL,
+  fetchCursor BLOB,
+  fetchCursorAt INTEGER,
+  fetchRetry BLOB,
+  FOREIGN KEY (accountId) REFERENCES account(accountId) ON DELETE CASCADE
+);
+
+insert:
+INSERT INTO nativeAccountState(accountId, revision, stateNumber, rowsModel)
+VALUES (:accountId, 0, 0, :rowsModel);
+
+getByAccountId:
+SELECT *
+FROM nativeAccountState
+WHERE
+    accountId == :accountId;
+
+-- A save need not advance stateNumber. Include even headers which project no row.
+getSyncState:
+SELECT stateNumber, coalesce((
+    SELECT sum(headers) FROM nativeEntryChain WHERE accountId = :accountId
+), 0) AS headers
+FROM nativeAccountState WHERE accountId = :accountId;
+
+raiseRevision:
+UPDATE nativeAccountState
+SET
+    revision = revision + 1
+WHERE
+    accountId = :accountId;
+
+-- During a batched rebuild each cipher writer draws the consecutive
+-- revisions locally and advances the counter once, in the same transaction.
+advanceRevision:
+UPDATE nativeAccountState SET revision = revision + :count WHERE accountId = :accountId;
+
+raiseStateNumber:
+UPDATE nativeAccountState
+SET
+    stateNumber = stateNumber + 1
+WHERE
+    accountId = :accountId;
+
+updateRowsModel:
+UPDATE nativeAccountState
+SET
+    rowsModel = :rowsModel
+WHERE
+    accountId = :accountId;
+
+updateFetchCursor:
+UPDATE nativeAccountState
+SET
+    fetchCursor = :cursor,
+    fetchCursorAt = :cursorAt
+WHERE
+    accountId = :accountId;
+
+updateFetchRetry:
+UPDATE nativeAccountState
+SET
+    fetchRetry = :retry
+WHERE
+    accountId = :accountId;

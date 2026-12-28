@@ -22,6 +22,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -310,12 +311,16 @@ class EnvironmentAccessTest {
         fixture.mounts.configure(supported = true)
         val challenge = assertNotNull(fixture.access.elevationChallenge("environment"))
         fixture.access.grantElevatedAccess("environment", challenge)
-        val capabilityEpoch = fixture.access.generation.value
+        val initial = fixture.access.generation.value
         val mount = fixture.mounts.create("environment", "/tmp/environment-test.env", "bookmark")
+        val created = fixture.access.generation.value
+        assertNotEquals(initial, created)
         fixture.mounts.disable(mount.id)
+        val disabled = fixture.access.generation.value
+        assertNotEquals(created, disabled)
         fixture.mcp.setEnabled(false)
+        assertNotEquals(disabled, fixture.access.generation.value)
         runCurrent()
-        assertTrue(capabilityEpoch != fixture.access.generation.value)
         assertEquals(null, fixture.access.elevationChallenge("environment"))
         assertTrue(fixture.repository.load("environment").definition != null)
         // Retiring the session still revokes the confirmed access.

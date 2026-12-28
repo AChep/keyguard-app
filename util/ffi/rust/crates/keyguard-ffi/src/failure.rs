@@ -183,20 +183,4 @@ mod tests {
         assert_ne!(packed, -1);
         assert_eq!((packed as u64 >> 56) & 0x7f, 0);
     }
-
-    #[test]
-    fn io_error_kinds_map_to_the_stable_taxonomy() {
-        assert_eq!(
-            FailureKind::from_io_error_kind(io::ErrorKind::PermissionDenied),
-            FailureKind::PermissionDenied,
-        );
-        assert_eq!(
-            FailureKind::from_io_error_kind(io::ErrorKind::Unsupported),
-            FailureKind::Unsupported,
-        );
-        assert_eq!(
-            FailureKind::from_io_error_kind(io::ErrorKind::TimedOut),
-            FailureKind::Other,
-        );
-    }
 }

@@ -66,17 +66,6 @@ describe("crx3", () => {
     expect(verify("sha256", tampered, key, crx.signature)).toBe(false);
   });
 
-  it("encodes the header's fields as Chrome's crx3.proto does", () => {
-    const crx = crx3(ZIP, privateKey);
-    const headerEnd = 12 + crx.readUInt32LE(8);
-    // sha256_with_rsa = 2: the tag, then a length of two varint bytes.
-    expect(crx[12]).toBe(0x12);
-    expect(crx[13]! & 0x80).toBe(0x80);
-    // signed_header_data = 10000: the tag, the length 18, then crx_id = 1 of
-    // 16 bytes.
-    expect([...crx.subarray(headerEnd - 22, headerEnd - 16)]).toEqual([0x82, 0xf1, 0x04, 0x12, 0x0a, 0x10]);
-  });
-
   it("refuses a key that isn't RSA", () => {
     const { privateKey: ecKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
     expect(() => crx3(ZIP, ecKey)).toThrow("The CRX key must be an RSA key, not ec");

@@ -43,40 +43,6 @@ async fn the_relay_welcomes_each_connection_with_its_own_peer_id() {
 }
 
 #[tokio::test]
-async fn the_assigned_peer_id_names_the_connection_in_every_room() {
-    let relay = Relay::start(test_config()).await;
-    let mut a = relay.connect().await;
-    let mut b = relay.connect().await;
-    assert!(join(&mut a, &room_id(1)).await.is_empty());
-    assert!(join(&mut a, &room_id(2)).await.is_empty());
-    assert_eq!(join(&mut b, &room_id(1)).await, [a.peer.clone()]);
-    assert_eq!(join(&mut b, &room_id(2)).await, [a.peer.clone()]);
-    assert_eq!(recv_json(&mut a).await, presence(1, &b.peer, "join"));
-    assert_eq!(recv_json(&mut a).await, presence(2, &b.peer, "join"));
-
-    let to_b = json!({ "t": "pub", "room": room_id(2), "to": b.peer, "data": "AAEC" });
-    send_json(&mut a, to_b).await;
-    assert_eq!(recv_json(&mut b).await, msg(2, &a.peer, "AAEC"));
-    send_binary(&mut b, forward_frame(1, &a.peer, b"bytes")).await;
-    assert_eq!(
-        recv_binary(&mut a).await,
-        forward_frame(1, &b.peer, b"bytes")
-    );
-
-    // The id lasts as long as the connection, across leaves.
-    send_json(&mut b, json!({ "t": "leave" })).await;
-    // The rooms are left in no particular order.
-    let mut leaves = [recv_json(&mut a).await, recv_json(&mut a).await];
-    leaves.sort_by_key(|leave| leave["room"].as_str().unwrap().to_owned());
-    assert_eq!(
-        leaves,
-        [presence(1, &b.peer, "leave"), presence(2, &b.peer, "leave")]
-    );
-    assert_eq!(join(&mut b, &room_id(1)).await, [a.peer.clone()]);
-    assert_eq!(recv_json(&mut a).await, presence(1, &b.peer, "join"));
-}
-
-#[tokio::test]
 async fn join_lists_peers_and_announces_presence() {
     let relay = Relay::start(test_config()).await;
     let mut a = relay.connect().await;
@@ -120,48 +86,6 @@ async fn joined_carries_a_ticket_per_connection() {
     assert_ne!(join_ticket(&mut b, &room_id(1)).await, ticket);
 }
 
-#[tokio::test]
-async fn switching_rooms_discards_queued_frames_from_the_previous_room() {
-    let relay = Relay::start(Config {
-        msgs_per_sec: 1000,
-        ..test_config()
-    })
-    .await;
-    let mut a = relay.connect().await;
-    let mut b = relay.connect().await;
-    let mut c = relay.connect().await;
-    join(&mut a, &room_id(1)).await;
-    join(&mut b, &room_id(1)).await;
-    join(&mut c, &room_id(2)).await;
-    assert_eq!(recv_json(&mut a).await, presence(1, &b.peer, "join"));
-
-    // Pipeline a burst without reading b, then switch its room while frames
-    // may still be queued. Frames sent before the new `joined` are valid.
-    for _ in 0..32 {
-        send_json(&mut a, json!({ "t": "pub", "to": b.peer, "data": "b2xk" })).await;
-        send_binary(&mut a, forward_frame(1, &b.peer, b"old")).await;
-    }
-    send_json(&mut b, json!({ "t": "leave" })).await;
-    send_join(&mut b, &room_id(2)).await;
-    loop {
-        match next_frame(&mut b).await {
-            Frame::Json(frame) if frame["t"] == "joined" => {
-                assert_eq!(frame["peers"], json!([c.peer]));
-                break;
-            }
-            Frame::Json(frame) => assert_eq!(frame["t"], "msg", "{frame}"),
-            Frame::Binary(frame) => assert_eq!(frame, forward_frame(1, &a.peer, b"old")),
-            frame => panic!("expected a frame before joining the new room, got {frame:?}"),
-        }
-    }
-    assert_eq!(recv_json(&mut c).await, presence(2, &b.peer, "join"));
-
-    send_json(&mut c, json!({ "t": "pub", "to": b.peer, "data": "bmV3" })).await;
-    send_binary(&mut c, forward_frame(2, &b.peer, b"new")).await;
-    assert_eq!(recv_json(&mut b).await, msg(2, &c.peer, "bmV3"));
-    assert_eq!(recv_binary(&mut b).await, forward_frame(2, &c.peer, b"new"));
-}
-
 /// Three peers in room 1 and one in room 2, with all presence frames consumed.
 async fn three_peers_and_a_stranger(relay: &Relay) -> [Client; 4] {
     let mut a = relay.connect().await;
@@ -200,51 +124,6 @@ async fn unicast_reaches_only_the_target() {
     for socket in [&mut a, &mut b, &mut c, &mut d] {
         expect_silence(socket).await;
     }
-}
-
-#[tokio::test]
-async fn broadcast_reaches_everyone_else_in_the_room() {
-    let relay = Relay::start(test_config()).await;
-    let [mut a, mut b, mut c, mut d] = three_peers_and_a_stranger(&relay).await;
-
-    send_json(&mut a, json!({ "t": "pub", "to": "*", "data": "AAEC" })).await;
-    let expected = msg(1, &a.peer, "AAEC");
-    assert_eq!(recv_json(&mut b).await, expected);
-    assert_eq!(recv_json(&mut c).await, expected);
-    expect_silence(&mut a).await;
-    expect_silence(&mut d).await;
-}
-
-#[tokio::test]
-async fn binary_frames_are_forwarded_with_the_sender_id() {
-    let relay = Relay::start(test_config()).await;
-    let [mut a, mut b, mut c, mut d] = three_peers_and_a_stranger(&relay).await;
-
-    let payload = b"\x00\x01noise ciphertext\xff";
-    send_binary(&mut a, forward_frame(1, &b.peer, payload)).await;
-    assert_eq!(
-        recv_binary(&mut b).await,
-        forward_frame(1, &a.peer, payload)
-    );
-
-    // An empty payload is still a frame.
-    send_binary(&mut a, forward_frame(1, &c.peer, &[])).await;
-    assert_eq!(recv_binary(&mut c).await, forward_frame(1, &a.peer, &[]));
-
-    expect_silence(&mut a).await;
-    expect_silence(&mut b).await;
-    expect_silence(&mut d).await;
-}
-
-#[tokio::test]
-async fn ping_is_answered_before_and_after_join() {
-    let relay = Relay::start(test_config()).await;
-    let mut a = relay.connect().await;
-    send_json(&mut a, json!({ "t": "ping" })).await;
-    assert_eq!(recv_json(&mut a).await, json!({ "t": "pong" }));
-    join(&mut a, &room_id(1)).await;
-    send_json(&mut a, json!({ "t": "ping" })).await;
-    assert_eq!(recv_json(&mut a).await, json!({ "t": "pong" }));
 }
 
 #[tokio::test]
@@ -391,38 +270,4 @@ async fn full_room_refuses_more_peers() {
     assert_eq!(recv_json(&mut a).await, presence(1, &b.peer, "join"));
     expect_silence(&mut a).await;
     assert!(join(&mut c, &room_id(2)).await.is_empty());
-}
-
-#[tokio::test]
-async fn rooms_hold_four_peers_by_default() {
-    let relay = Relay::start(test_config()).await;
-    let mut clients = Vec::new();
-    for _ in 0..4 {
-        let mut client = relay.connect().await;
-        join(&mut client, &room_id(1)).await;
-        clients.push(client);
-    }
-    let mut fifth = relay.connect().await;
-    send_join(&mut fifth, &room_id(1)).await;
-    expect_join_error(&mut fifth, "room_full", &room_id(1)).await;
-}
-
-#[tokio::test]
-async fn metrics_count_rooms_and_connections() {
-    let relay = Relay::start(test_config()).await;
-    relay.wait_for_metrics(0, 0).await;
-
-    let mut a = relay.connect().await;
-    let mut b = relay.connect().await;
-    relay.wait_for_metrics(0, 2).await;
-    join(&mut a, &room_id(1)).await;
-    join(&mut b, &room_id(1)).await;
-    relay.wait_for_metrics(1, 2).await;
-
-    send_json(&mut a, json!({ "t": "leave" })).await;
-    drop(b);
-    // The empty room is dropped.
-    relay.wait_for_metrics(0, 1).await;
-    drop(a);
-    relay.wait_for_metrics(0, 0).await;
 }

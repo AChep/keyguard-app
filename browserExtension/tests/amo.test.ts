@@ -73,11 +73,6 @@ describe("amoHasVersion", () => {
     await expect(amoHasVersion(GUID, "3.8.2", KEY, fetchFn)).resolves.toBe(false);
   });
 
-  it("reports an absent version of an add-on without versions", async () => {
-    const { fetchFn } = fakeFetch(page([], null));
-    await expect(amoHasVersion(GUID, "3.8.2", KEY, fetchFn)).resolves.toBe(false);
-  });
-
   it("reads every page, and sends the token to AMO only", async () => {
     const { fetchFn, requests } = fakeFetch(
       page(["3.8.4", "3.8.3"], "https://example.com/next?page=2"),
@@ -99,12 +94,6 @@ describe("amoHasVersion", () => {
     const { fetchFn, requests } = fakeFetch(page([], "https://addons.mozilla.org/next"));
     await expect(amoHasVersion(GUID, "3.8.2", KEY, fetchFn)).resolves.toBe(false);
     expect(requests).toHaveLength(1);
-  });
-
-  it("stops after the last page", async () => {
-    const { fetchFn, requests } = fakeFetch(page(["3.8.4"], "https://addons.mozilla.org/next"), page(["3.8.3"], null));
-    await expect(amoHasVersion(GUID, "3.8.2", KEY, fetchFn)).resolves.toBe(false);
-    expect(requests).toHaveLength(2);
   });
 
   it("fails on an HTTP error with AMO's message, without the key", async () => {

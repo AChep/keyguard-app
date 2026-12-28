@@ -5,6 +5,12 @@ import kotlin.time.Instant
 import kotlinx.io.Sink
 import kotlinx.io.Source
 
+sealed interface BackupRepositoryAccess {
+    data object OpenOrCreate : BackupRepositoryAccess
+    data object CreateNew : BackupRepositoryAccess
+    data class Existing(val repoId: String) : BackupRepositoryAccess
+}
+
 /**
  * Repository metadata, indexes and snapshot manifests are limited to 64 MiB each
  * after decompression. Larger entries fail the operation before decoding or publication.
@@ -15,13 +21,18 @@ interface BackupRepository {
      * Upgrades repository metadata and future index writes; preserves existing archives.
      * Callers must exclude other writers.
      */
-    suspend fun upgradeEncryption(store: BackupObjectStore, password: Password)
+    suspend fun upgradeEncryption(
+        store: BackupObjectStore,
+        password: Password,
+        expectedRepoId: String? = null,
+    )
 
     suspend fun getOrCreateMetadata(
         store: BackupObjectStore,
         password: Password?,
         nowProvider: () -> Instant,
         repoIdProvider: () -> String,
+        access: BackupRepositoryAccess = BackupRepositoryAccess.OpenOrCreate,
     ): BackupRepositoryMetadata
 
     /**

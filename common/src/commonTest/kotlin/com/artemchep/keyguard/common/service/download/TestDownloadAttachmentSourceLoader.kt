@@ -30,6 +30,9 @@ internal fun DownloadTask.asSourceLoader(): DownloadAttachmentSourceLoader =
 
             is DownloadAttachmentRequestData.OfflineCopySource ->
                 error("Unexpected offline copy source in DownloadTask-backed test loader.")
+
+            is DownloadAttachmentRequestData.NativeSource ->
+                error("Unexpected native source in DownloadTask-backed test loader.")
         }
     }
 

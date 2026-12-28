@@ -1,18 +1,23 @@
 package com.artemchep.keyguard.provider.keyguard.applink
 
+import app.cash.sqldelight.coroutines.asFlow
+import app.cash.sqldelight.coroutines.mapToOneOrNull
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.io.ioEffect
 import com.artemchep.keyguard.common.io.runCatchingUnlessCancelled
+import com.artemchep.keyguard.common.model.DAppLinkSyncCategory
 import com.artemchep.keyguard.common.model.P2pGroupId
 import com.artemchep.keyguard.common.service.database.vault.VaultDatabaseManager
 import com.artemchep.keyguard.common.service.logging.LogLevel
 import com.artemchep.keyguard.common.service.logging.LogRepository
 import com.artemchep.keyguard.core.store.bitwarden.P2pMembership
 import com.artemchep.keyguard.feature.p2psync.crypto.P2pCrypto
+import com.artemchep.keyguard.feature.p2psync.model.EntryKind
 import com.artemchep.keyguard.feature.p2psync.model.ObjectKey
 import com.artemchep.keyguard.feature.p2psync.model.Roster
 import com.artemchep.keyguard.provider.keyguard.KeyguardRosterAlerts
+import com.artemchep.keyguard.provider.keyguard.observeP2pGroup
 import com.artemchep.keyguard.provider.keyguard.session.KeyguardSessionLauncher
 import com.artemchep.keyguard.provider.keyguard.sync.KeyguardInbox
 import com.artemchep.keyguard.provider.keyguard.sync.KeyguardSyncExchange
@@ -21,12 +26,22 @@ import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.concurrent.Volatile
 import kotlin.time.Clock
@@ -36,6 +51,9 @@ import kotlin.time.Instant
 interface AppLinkLauncher {
     /** Emits the live session while this app is linked to other devices, see [AppLinkService.observeLive]. */
     fun live(): Flow<AppLinkLive?>
+
+    /** Committed local reads waiting to be published. */
+    fun pendingReads(): Flow<Boolean> = emptyFlow()
 
     /** Queues a sync pass. */
     fun queueSync(): IO<Unit>
@@ -103,9 +121,33 @@ class AppLinkSync internal constructor(
 
     override fun live(): Flow<AppLinkLive?> = service.observeLive()
 
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun pendingReads(): Flow<Boolean> = flow {
+        val supported = db.observeP2pGroup(P2pGroupId.AppLink) { database ->
+            val membership = database.appLinkMembershipOrNull() ?: return@observeP2pGroup false
+            val roster = KeyguardSyncStore(database, GROUP_ID).loadValidated(membership, crypto)
+            roster.self != null && roster.caps.supports(EntryKind.WATCHTOWER_READ)
+        }
+        val query = db.get().bind().watchtowerThreatOwnReadQueries.firstPending()
+        val pending = combine(supported, switches.enabled()) { ready, enabled ->
+            ready && enabled[DAppLinkSyncCategory.WATCHTOWER_READ] == true
+        }.distinctUntilChanged().flatMapLatest { ready ->
+            if (!ready) return@flatMapLatest flowOf(false)
+            // Ignored inserts also invalidate this query. Compare the token so that a
+            // second read wakes the worker even if the intervening empty state conflates.
+            query.asFlow().mapToOneOrNull(Dispatchers.Default)
+                .distinctUntilChanged()
+                .map { it != null }
+        }
+        emitAll(pending)
+    }
+
     override fun queueSync(): IO<Unit> = ioEffect {
         requests.trySend(Unit)
     }
+
+    /** `false` once the passes stopped, see [close]. */
+    internal val isActive: Boolean get() = scope.isActive
 
     /** Stops the passes. */
     fun close() {
@@ -117,7 +159,7 @@ class AppLinkSync internal constructor(
     internal suspend fun pass(): Boolean {
         val membership = service.membership()
             ?: return false
-        val first = materialize(membership)
+        val first = drainReads(membership)
         var deferred = first.deferred
         val exchanged = first.canExchange
         if (exchanged) {
@@ -126,7 +168,7 @@ class AppLinkSync internal constructor(
             if (!inbox.peek(GROUP_ID).isEmpty) {
                 val wanted = blobs.wanted()
                 val key = objectKey
-                val merged = materialize(membership)
+                val merged = drainReads(membership)
                 deferred = merged.deferred || deferred
                 // The session ended before the merge named the blobs of the new records, or
                 // the new object key the relay holds the wanted ones under: one more
@@ -136,13 +178,23 @@ class AppLinkSync internal constructor(
                 if (ended && fetch && merged.canExchange) {
                     exchange().exchange(GROUP_ID, membership)
                     // Writes the records of the blobs that arrived.
-                    deferred = materialize(membership).deferred || deferred
+                    deferred = drainReads(membership).deferred || deferred
                 }
             }
         }
         // The records that did not fit go into the next pass.
         if (deferred) requests.trySend(Unit)
         return exchanged
+    }
+
+    /** Release the vault writer between batches without an exchange for each one. */
+    private suspend fun drainReads(membership: P2pMembership): Materialized {
+        var result = materialize(membership)
+        while (result.readsDeferred) {
+            delay(1)
+            result = materialize(membership)
+        }
+        return result
     }
 
     /** What a pass of [materialize] found. */
@@ -154,16 +206,17 @@ class AppLinkSync internal constructor(
          * with, see [AppLinkSyncPass.canExchange].
          */
         val canExchange: Boolean,
+        val readsDeferred: Boolean = false,
     )
 
     /** What a pass of [materialize] left to do. */
     private class Merged(
         val missing: Set<String>,
         val rosterChange: Pair<Roster, Roster>?,
-        val deferred: Boolean,
+        val result: Materialized,
         val dueFutureWrites: Map<String, Long>,
         val objectKey: ObjectKey?,
-        val canExchange: Boolean,
+        val relayStorage: Boolean,
     )
 
     /**
@@ -217,14 +270,7 @@ class AppLinkSync internal constructor(
                     // After the roster: a removal this pass learned of, or made, needs a new key.
                     pass.ensureObjectKey()
                     pass.materializeUnwritten()
-                    Merged(
-                        missing = pass.missingBlobs(),
-                        rosterChange = pass.rosterChange,
-                        deferred = pass.deferred,
-                        dueFutureWrites = pass.dueFutureWrites,
-                        objectKey = pass.objectKey,
-                        canExchange = pass.canExchange,
-                    )
+                    pass.outcome(relayStorage = current.network.relayStorage)
                 }
             }.bind()
         }
@@ -234,8 +280,7 @@ class AppLinkSync internal constructor(
             throw e
         } ?: return Materialized(deferred = false, canExchange = false)
         askAgainWhenDue(merged.dueFutureWrites)
-        objectKey = merged.objectKey
-        blobs.onWanted(merged.missing)
+        updateBlobs(merged)
         val rosterChange = merged.rosterChange
         // Away from the database, and the pass: posting may wait for a permission prompt.
         if (rosterChange != null) {
@@ -245,7 +290,28 @@ class AppLinkSync internal constructor(
                 }
             }
         }
-        return Materialized(deferred = merged.deferred, canExchange = merged.canExchange)
+        return merged.result
+    }
+
+    private fun AppLinkSyncPass.outcome(relayStorage: Boolean) = Merged(
+        missing = missingBlobs(),
+        rosterChange = rosterChange,
+        result = Materialized(
+            deferred = deferred,
+            canExchange = canExchange,
+            readsDeferred = readsDeferred,
+        ),
+        dueFutureWrites = dueFutureWrites,
+        objectKey = objectKey,
+        relayStorage = relayStorage,
+    )
+
+    /** A pass can retire relay objects even when there is no connection to the relay. */
+    private fun updateBlobs(merged: Merged) {
+        val usableKey = merged.objectKey?.takeIf { merged.relayStorage && merged.result.canExchange }
+        blobs.objectDownloads.retainKey(GROUP_ID, usableKey?.keyId(crypto::sha256))
+        objectKey = merged.objectKey
+        blobs.onWanted(merged.missing)
     }
 
     /** Logs that a pass refused the roster of the [senders], and the entries that came with it. */

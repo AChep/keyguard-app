@@ -1,12 +1,12 @@
 package com.artemchep.keyguard.common.service.backup
 
 import com.artemchep.keyguard.common.service.file.FileAccessToken
-
 import com.artemchep.keyguard.common.model.DFilter
 import com.artemchep.keyguard.common.model.Password
 import com.artemchep.keyguard.common.service.s3.normalizeS3Endpoint
 import com.artemchep.keyguard.common.service.s3.normalizeS3Prefix
 import com.artemchep.keyguard.core.store.bitwarden.OAuthAccount
+import com.artemchep.keyguard.platform.isPortable
 import kotlin.time.Duration.Companion.hours
 import kotlin.jvm.JvmInline
 import kotlin.time.Instant
@@ -22,8 +22,16 @@ data class BackupConfig(
     val filter: DFilter = DFilter.All,
     val intervalMs: Long = 24.hours.inWholeMilliseconds,
     val retention: BackupRetention = BackupRetention(),
+    /** Set only by explicit enrollment. Never infer this from a successful run. */
+    val expectedRepoId: String? = null,
 ) {
-    fun canRun(): Boolean = enabled && store.isConfigured
+    fun canRun(): Boolean = canRun(isPortable)
+
+    internal val isEnrolled: Boolean
+        get() = enabled && !expectedRepoId.isNullOrBlank() && store.supportsEnrollment
+
+    internal fun canRun(requireEnrollment: Boolean): Boolean =
+        if (requireEnrollment) isEnrolled else enabled && store.isConfigured
 
     fun requiresNetwork(): Boolean = includeAttachments ||
             store.requiresNetwork

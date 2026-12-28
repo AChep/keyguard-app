@@ -315,6 +315,7 @@ struct BackupSetupWizardContent: View {
             Text(L10n.prefItemAutomaticBackupsRetentionLabel)
         } footer: {
             Text(L10n.prefItemAutomaticBackupsRetentionPruneNote)
+            Text(L10n.prefItemAutomaticBackupsWizardSharedRetention)
         }
     }
 
@@ -335,6 +336,8 @@ struct BackupSetupWizardContent: View {
                 Label(error, systemImage: "exclamationmark.triangle")
                     .foregroundStyle(.red)
             }
+        } footer: {
+            Text(L10n.prefItemAutomaticBackupsWizardExclusions)
         }
     }
 

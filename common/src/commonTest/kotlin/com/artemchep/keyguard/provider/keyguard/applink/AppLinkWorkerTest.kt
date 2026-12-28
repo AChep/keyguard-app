@@ -65,6 +65,24 @@ class AppLinkWorkerTest {
         assertEquals(emptyList(), sessions.resends)
     }
 
+    @Test
+    fun `the foreground worker queues committed reads only while linked`() = runTest {
+        AppLinkWorker(launcher, sessions).launch(backgroundScope)
+        launcher.live.value = linked
+        runCurrent()
+        assertEquals(1, launcher.queued)
+        launcher.pending.value = true
+        runCurrent()
+        assertEquals(2, launcher.queued)
+        launcher.live.value = null
+        runCurrent()
+        launcher.pending.value = false
+        runCurrent()
+        launcher.pending.value = true
+        runCurrent()
+        assertEquals(2, launcher.queued)
+    }
+
     private fun testMembership(label: String) = P2pMembership(
         groupId = "group",
         groupKeyBase64 = "group-key",
@@ -89,6 +107,9 @@ private class TestAppLinkLauncher : AppLinkLauncher {
     /** How many sync passes were queued. */
     var queued = 0
         private set
+
+    val pending = MutableStateFlow(false)
+    override fun pendingReads(): Flow<Boolean> = pending
 
     override fun live(): Flow<AppLinkLive?> = live
 

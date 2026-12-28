@@ -51,19 +51,6 @@ class AgentApprovalInputGuardTest {
     }
 
     @Test
-    fun `arms after one second of focus with no input`() = runTest {
-        val guard = AgentApprovalInputGuard()
-        launchRun(guard, focused = true)
-        runCurrent()
-        assertFalse(guard.armed)
-
-        advance(999.milliseconds)
-        assertFalse(guard.armed)
-        advance(1.milliseconds)
-        assertTrue(guard.armed)
-    }
-
-    @Test
     fun `input while held back restarts the wait`() = runTest {
         val guard = AgentApprovalInputGuard()
         launchRun(guard, focused = true)

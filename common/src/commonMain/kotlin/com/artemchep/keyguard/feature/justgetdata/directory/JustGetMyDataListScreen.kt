@@ -47,7 +47,7 @@ fun JustGetMyDataListScreen(
             NoItemsPlaceholder()
         },
         contentItem = { modifier, item ->
-            AppItem(
+            JustGetMyDataItem(
                 modifier = modifier,
                 item = item,
             )
@@ -67,7 +67,7 @@ private fun NoItemsPlaceholder() {
 }
 
 @Composable
-private fun AppItem(
+private fun JustGetMyDataItem(
     modifier: Modifier,
     item: ServiceDirectoryItem.Content<JustGetMyDataServiceInfo>,
 ) {

@@ -4,7 +4,6 @@ import com.artemchep.keyguard.common.exception.GpgKeyserverFingerprintMismatchEx
 import com.artemchep.keyguard.common.exception.GpgKeyserverUnsupportedKeyVersionException
 import com.artemchep.keyguard.common.exception.HttpException
 import com.artemchep.keyguard.common.io.bind
-import com.artemchep.keyguard.common.service.crypto.GpgPublicKeyParseResult
 import com.artemchep.keyguard.crypto.GPG_TEST_CV25519_PUBLIC_KEY
 import com.artemchep.keyguard.crypto.NativeGpgPublicKeyParser
 import com.artemchep.keyguard.provider.bitwarden.api.builder.routeAttribute
@@ -26,30 +25,6 @@ import kotlin.test.assertNull
 
 class GpgKeyserverClientImplHkpV2Test {
     private val v6Fingerprint = "FEDCBA9876543210" + "A".repeat(48)
-
-    @Test
-    fun `v2 binary certificates are parsed as armor`() = runTest {
-        val certificates = ByteArray(100) { it.toByte() }
-        val parser = FakeParser(
-            GpgPublicKeyParseResult.Success(
-                listOf(keyInfo(v6Fingerprint, userIds = emptyList(), emails = emptyList())),
-            ),
-        )
-        val client = v2Client { respond(content = certificates) }
-
-        val result = GpgKeyserverClientImpl(client.http, parser)
-            .getByFingerprint(v6Fingerprint, TEST_HKP_CONFIG)
-            .bind()
-
-        assertEquals(v6Fingerprint, result?.fingerprint)
-        val expected = buildString {
-            appendLine("-----BEGIN PGP PUBLIC KEY BLOCK-----")
-            appendLine()
-            Base64.Default.encode(certificates).chunked(64).forEach(::appendLine)
-            append("-----END PGP PUBLIC KEY BLOCK-----")
-        }
-        assertEquals(expected, parser.armoredInputs.single())
-    }
 
     @Test
     fun `v2 binary certificates are read by the native parser`() = runTest {

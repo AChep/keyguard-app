@@ -13,41 +13,54 @@ struct KeyguardDevicesListSection: View {
 
     var body: some View {
         let devices = snapshot.devices.filter { !$0.isThisDevice }
-        if !devices.isEmpty || addDevice != nil {
+        if devices.isEmpty, let addDevice {
+            Section {
+                KeyguardPairMenuRow(
+                    title: L10n.appLinkLinkDeviceTitle,
+                    text: L10n.appLinkLinkDeviceText,
+                    systemImage: "link.badge.plus",
+                    pair: addDevice
+                )
+            }
+        } else if !devices.isEmpty {
             Section(title) {
+                if let addDevice {
+                    Menu {
+                        KeyguardPairMethodButtons(pair: addDevice)
+                    } label: {
+                        Label(snapshot.addDeviceTitle, systemImage: "plus")
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .touchTarget()
+                            .contentShape(Rectangle())
+                    }
+                    .menuStyle(.borderlessButton)
+                    .menuIndicator(.hidden)
+                }
                 ForEach(devices, id: \.id) { device in
                     KeyguardDeviceRow(
                         device: device,
                         remove: { model.remove(id: device.id) }
                     )
                 }
-                if let addDevice {
-                    Menu {
-                        KeyguardPairMethodButtons(pair: addDevice)
-                    } label: {
-                        Label(snapshot.addDeviceTitle, systemImage: "plus")
-                            .contentShape(Rectangle())
-                    }
-                    .menuStyle(.borderlessButton)
-                    .menuIndicator(.hidden)
-                }
             }
         }
     }
 }
 
-/// Warns that this device was removed from the group, if it was.
+/// Warns that this device was removed from the group.
 struct KeyguardDevicesRemovedRow: View {
     let snapshot: KeyguardDevicesSnapshot
 
     var body: some View {
-        if snapshot.removed {
-            Label(
+        Label {
+            Text(
                 snapshot.removedByRemoved
-                    ? L10n.appLinkAlertRemovedThisByFormerText : L10n.appLinkRemovedThisDeviceText,
-                systemImage: "exclamationmark.triangle.fill"
+                    ? L10n.appLinkAlertRemovedThisByFormerText : L10n.appLinkRemovedRelinkText
             )
-            .foregroundStyle(.orange)
+            .fixedSize(horizontal: false, vertical: true)
+        } icon: {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .foregroundStyle(.red)
         }
     }
 }
@@ -62,13 +75,24 @@ struct KeyguardDevicesLeaveSection: View {
         if snapshot.canLeave {
             Section {
                 Button(role: .destructive, action: model.leave) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(snapshot.leaveTitle)
-                        Text(snapshot.leaveText)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                    Label {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(snapshot.leaveTitle)
+                                .foregroundStyle(.red)
+                            Text(snapshot.leaveText)
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                        }
+                        .fixedSize(horizontal: false, vertical: true)
+                    } icon: {
+                        Image(systemName: "rectangle.portrait.and.arrow.right")
+                            .foregroundStyle(.red)
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .touchTarget()
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
             }
         }
     }
@@ -78,27 +102,25 @@ struct KeyguardDevicesHeaderRow: View {
     let header: KeyguardDevicesSnapshot.Header
 
     var body: some View {
-        HStack(spacing: 12) {
-            KeyguardStatusDot(status: header.status)
-            VStack(alignment: .leading, spacing: 2) {
-                if let upToDateText = header.upToDateText {
-                    Text(upToDateText)
-                        .font(.headline)
-                    Text(header.relayText)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                } else {
-                    Text(header.relayText)
-                        .font(.headline)
-                }
-                if let storageText = header.storageText {
-                    Text(storageText)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
+        let count = header.upToDateText ?? L10n.nativeDevicesAloneTitle
+        let failed = header.status == .error
+        VStack(spacing: 4) {
+            Text(failed ? header.relayText : count)
+                .font(.title2.weight(.semibold))
+                .foregroundStyle(failed ? Color.red : Color.primary)
+            Text(failed ? count : header.relayText)
+                .font(.callout)
+                .foregroundStyle(.secondary)
+            if let storageText = header.storageText {
+                Text(storageText)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
             }
         }
+        .multilineTextAlignment(.center)
+        .fixedSize(horizontal: false, vertical: true)
         .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
     }
 }
 
@@ -116,32 +138,23 @@ private struct KeyguardDeviceRow: View {
                 .frame(width: 28)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 6) {
-                    Text(device.label)
-                        .font(.body.weight(.medium))
-                        .lineLimit(1)
-                    if device.isThisDevice {
-                        Text(L10n.appLinkThisDevice)
-                            .font(.caption2.weight(.semibold))
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 2)
-                            .background(.tint.opacity(0.15), in: Capsule())
-                    }
-                }
+                Text(device.label)
+                    .font(.body.weight(.medium))
+                    .fixedSize(horizontal: false, vertical: true)
                 Text(device.fingerprint)
-                    .font(.caption.monospaced())
+                    .font(.footnote.monospaced())
                     .foregroundStyle(.secondary)
                     .textSelection(.enabled)
-                Text(device.addedText)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
                 TimelineView(.periodic(from: .now, by: 60)) { context in
                     if let text = device.statusLine(now: context.date, locale: locale) {
                         Text(text)
-                            .font(.caption)
+                            .font(.footnote)
                             .foregroundStyle(.secondary)
                     }
                 }
+                Text(device.addedText)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
             }
             Spacer(minLength: 8)
             if let status = device.status {
@@ -155,8 +168,10 @@ private struct KeyguardDeviceRow: View {
                         .touchTarget()
                 }
                 .menuStyle(.borderlessButton)
+                .menuIndicator(.hidden)
                 .fixedSize()
                 .accessibilityLabel(L10n.moreActions)
+                .accessibilityValue(device.label)
             }
         }
         .contextMenu {
@@ -186,7 +201,7 @@ struct KeyguardDeviceActions: View {
 }
 
 extension KeyguardDevicesSnapshot.Device {
-    /// "Last seen 5 min. ago via relay" for a device seen before; otherwise how it is connected.
+    /// How the device is connected, and "Last seen 5 min. ago via relay" while it has no session.
     func statusLine(now: Date, locale: Locale) -> String? {
         guard let lastSeenAtMs = lastSeenAtMs?.int64Value, let transport = lastTransportText else {
             return statusText
@@ -195,7 +210,8 @@ extension KeyguardDevicesSnapshot.Device {
         let formatter = RelativeDateTimeFormatter()
         formatter.locale = locale
         formatter.unitsStyle = .abbreviated
-        return L10n.appLinkDeviceLastSeen(formatter.localizedString(for: lastSeenAt, relativeTo: now), transport)
+        let seen = L10n.appLinkDeviceLastSeen(formatter.localizedString(for: lastSeenAt, relativeTo: now), transport)
+        return [statusText, seen].compactMap { $0 }.joined(separator: "\n")
     }
 }
 

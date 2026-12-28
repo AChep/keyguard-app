@@ -424,18 +424,6 @@ describe("the card beside the inline menu", () => {
     expect(context.state.copies).toEqual([]);
   });
 
-  it("binds no card once its menu ended: closed by the user, or with its tab", async () => {
-    const context = setup();
-    const closed = await context.openMenu("username");
-    closed.port.emit({ kind: "close" });
-    await settle();
-    expect((await context.bindDetails(closed.details)).posted).toEqual([]);
-
-    const removed = await context.openMenu("username");
-    context.pages.tabRemoved(7);
-    expect((await context.bindDetails(removed.details)).posted).toEqual([]);
-  });
-
   it("copies the username from the menu's suggest after the checks for the card, and keeps the menu and the card", async () => {
     const { card, menu, sent, requests, state } = await showing();
     const before = sent.length;

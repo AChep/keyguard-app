@@ -45,8 +45,12 @@ class SshAgentRuntimeMacosTest {
             // Emulates the lifecycle contract, without cryptography or a vault.
             writeHelper(
                 binary,
-                "IFS= read -r token\nprintf '%s\\n' \"\$@\" > \"$root/args\"\n" +
-                    "printf 'KEYGUARD_AGENT_READY 1\\n'\nwhile IFS= read -r line; do :; done\n",
+                """
+                    IFS= read -r token
+                    printf '%s\n' "$@" > "$root/args"
+                    printf 'KEYGUARD_AGENT_READY 1\n'
+                    while IFS= read -r line; do :; done
+                """.trimIndent() + "\n",
             )
             val runtime = MacosSshAgentRuntime({ binary }, { root })
             assertEquals("$root/ssh-agent.sock", runtime.sshAuthSockPath)
@@ -86,8 +90,11 @@ class SshAgentRuntimeMacosTest {
             // becomes the client, keeping its process identity.
             writeHelper(
                 binary,
-                "IFS= read -r token\nprintf 'KEYGUARD_AGENT_READY 1\\n'\n" +
-                    "exec /usr/bin/nc -U \"\$2\" < \"$root/request\" > \"$root/response\"\n",
+                """
+                    IFS= read -r token
+                    printf 'KEYGUARD_AGENT_READY 1\n'
+                    exec /usr/bin/nc -U "$2" < "$root/request" > "$root/response"
+                """.trimIndent() + "\n",
             )
             val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
             val expected = frame(ProtoBuf.encodeToByteArray(rejection()))

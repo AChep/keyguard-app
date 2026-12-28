@@ -1,25 +1,30 @@
 ---
 title: Self-host a relay server
-description: Run a private Keyguard relay and a TURN server with Docker Compose to sync app settings between linked devices.
-section: accounts
+description: Run a Keyguard relay and a TURN server with Docker Compose to sync vaults or app settings between devices.
+section: sync
 type: how-to
-order: 80
+order: 30
 platforms: all
-related: [linked-devices, passkey-provider]
+related: [peer-to-peer/vaults, linked-devices, passkey-provider, protocol/sync]
 ---
 
-To sync app settings between [Linked devices](/docs/linked-devices/), run the
+To host your own relay for [private and shared vaults](/docs/peer-to-peer/vaults/)
+or [linked devices](/docs/linked-devices/), run the
 [Keyguard relay](https://github.com/AChep/keyguard-app/pkgs/container/keyguard-relay)
 and coturn on one server.
 
 ### Before you begin
 
 - A Linux host with Docker Compose 2.23.1 or later, OpenSSL and curl.
-- A domain pointing to the host's public IP address. Replace
+- A domain pointing to the host's IP address. Replace
   `relay.example.com` with your domain throughout.
 - A TLS reverse proxy on the same host. The example uses Caddy.
 
-Allow these incoming connections through your firewall.
+Peer-to-peer accounts don't send a relay access token. Without a token, anyone
+who can reach the relay can use it. For vault sync, restrict access to your
+private network or VPN.
+
+Allow these incoming connections from your devices.
 
 | Port | Protocol | Service |
 | --- | --- | --- |
@@ -36,8 +41,9 @@ Allow these incoming connections through your firewall.
    curl -fsSLO https://keyguard.dev/relay/compose.yaml
    ```
 
-2. Create a private `.env` file alongside `compose.yaml`. For each placeholder,
-   run this command once and paste the result in its place.
+2. Create a private `.env` file alongside `compose.yaml`. For vault sync,
+   leave `RELAY_TOKEN=` empty. For each remaining placeholder, run this
+   command once and paste the result in its place.
 
    ```sh
    openssl rand -hex 32
@@ -51,8 +57,7 @@ Allow these incoming connections through your firewall.
    TURN_URLS=turn:relay.example.com:3478?transport=udp
    ```
 
-Keep `TURN_SECRET` on the server. An empty `RELAY_TOKEN` lets anyone use
-the relay for sync.
+Keep `TURN_SECRET` on the server.
 
 | Optional setting in `.env` | When to use it |
 | --- | --- |
@@ -95,17 +100,18 @@ For other proxies, see [Reverse proxy and TLS](https://github.com/AChep/keyguard
    curl -fsS https://relay.example.com/healthz
    ```
 
-2. On each device, follow [Use your own relay](/docs/linked-devices/#use-your-own-relay)
-   with these values.
+2. Follow [Use your own relay](/docs/linked-devices/#use-your-own-relay)
+   on the device where you'll create the vault. For app settings, do this on each device.
 
    | Field | Value |
    | --- | --- |
    | **Relay URL** | `wss://relay.example.com` |
-   | **Access token** | The value of `RELAY_TOKEN` |
+   | **Access token** | Leave empty for vault sync. For app settings, enter the value of `RELAY_TOKEN`. |
    | **ICE servers URL** | Leave empty |
 
-3. [Link a device](/docs/linked-devices/#link-a-device). Each device appears
-   in the other's **Other devices** list.
+3. For vault sync, follow [Create a vault](/docs/peer-to-peer/vaults/#create-a-vault)
+   and [Add a device](/docs/peer-to-peer/vaults/#add-a-device). The pairing code includes
+   the relay address. For app settings, follow [Link a device](/docs/linked-devices/#link-a-device).
 
 ## Enable passkey tunnels
 

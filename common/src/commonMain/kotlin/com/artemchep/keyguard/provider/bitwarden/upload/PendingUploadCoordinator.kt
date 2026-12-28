@@ -52,6 +52,11 @@ import kotlin.time.Instant
  * @see PendingUploadFile
  */
 interface PendingUploadCoordinator {
+    suspend fun content(
+        upload: PendingUploadFile,
+        scope: PendingUploadScope,
+    ): PendingUploadContent
+
     /**
      * Encrypts [sourceUri] into a local pending-upload file for [target].
      *
@@ -151,14 +156,13 @@ interface PendingUploadCoordinator {
      * Removes stale staged-file artifacts that are no longer referenced by
      * committed local state.
      *
-     * The caller must supply references for exactly one [accountId] and
-     * [namespace]. Recent artifacts are retained to protect the interval
-     * between staging a file and committing its metadata.
+     * The caller must supply references for exactly one [scope]. Recent
+     * artifacts are retained to protect the interval between staging a file
+     * and committing its metadata.
      */
     suspend fun sweepOrphans(
-        accountId: String,
-        namespace: String,
-        referencedPaths: Set<String>,
+        scope: PendingUploadScope,
+        references: Set<PendingUploadRef>,
         olderThan: Instant,
     )
 

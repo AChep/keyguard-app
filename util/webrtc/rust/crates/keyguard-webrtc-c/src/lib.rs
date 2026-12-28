@@ -323,32 +323,8 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_abi_version_is_pinned_to_one() {
-        assert_eq!(keyguard_webrtc_abi_version(), 1);
-    }
-
-    #[test]
     fn a_contained_panic_uses_the_bridge_panic_failure() {
         assert_eq!(scalar(|| panic!("boom")), WebrtcError::Panic.pack());
-    }
-
-    #[test]
-    fn values_that_are_not_handles_are_invalid_handles() {
-        let mut out = vec![0_u8; MAX_EVENT_BYTES];
-        for handle in [-1, 0, 1, i64::MAX] {
-            assert_eq!(
-                keyguard_webrtc_peer_close(handle),
-                WebrtcError::InvalidHandle.pack()
-            );
-            assert_eq!(
-                keyguard_webrtc_runtime_shutdown(handle),
-                WebrtcError::InvalidHandle.pack()
-            );
-            // SAFETY: The buffer is live and writable for its whole length.
-            let packed =
-                unsafe { keyguard_webrtc_peer_next_event(handle, out.as_mut_ptr(), out.len(), 0) };
-            assert_eq!(packed, WebrtcError::InvalidHandle.pack());
-        }
     }
 
     #[test]

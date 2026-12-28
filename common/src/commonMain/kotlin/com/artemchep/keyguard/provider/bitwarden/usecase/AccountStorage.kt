@@ -94,6 +94,7 @@ internal fun accountStorage(
     val totals = StorageTotals(includeLargest)
     val entries = ciphers.asSequence().filter { it.accountId == accountId && !it.service.deleted }
     when (type) {
+        AccountType.NATIVE -> error("Native accounts use NativeStorageUsage")
         AccountType.KEEPASS -> {
             // References share a binary. Only attribute it to Trash when no live entry uses it.
             val seen = mutableSetOf<String>()

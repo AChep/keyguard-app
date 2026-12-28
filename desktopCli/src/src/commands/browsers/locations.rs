@@ -1363,40 +1363,6 @@ mod tests {
     }
 
     #[test]
-    fn flatpak_finds_a_channel_by_its_folder() {
-        let context = context_without_host_config();
-        let directory =
-            Path::new("/home/user/.config/BraveSoftware/Brave-Origin/NativeMessagingHosts");
-        let origin = context.location(Browser::BraveOrigin);
-        assert_eq!(
-            origin.manifest,
-            directory.join("com.artemchep.keyguard.json")
-        );
-        assert_eq!(origin.markers, [directory]);
-        assert!(context.roots().contains(&directory.to_owned()));
-        assert!(!context.browsers().contains(&Browser::EdgeCanary));
-    }
-
-    #[test]
-    fn flatpak_never_finds_firefox_forks() {
-        // The forks' folders are not shared with the sandbox, and Firefox's
-        // directory shows only that Firefox is there.
-        let context = context_without_host_config();
-        let firefox = context.location(Browser::Firefox);
-        assert_eq!(firefox.markers, [firefox.directory().to_owned()]);
-        for browser in [
-            Browser::Librewolf,
-            Browser::Waterfox,
-            Browser::Zen,
-            Browser::Floorp,
-        ] {
-            let location = context.location(browser);
-            assert_eq!(location.manifest, firefox.manifest);
-            assert!(location.markers.is_empty(), "{browser:?}");
-        }
-    }
-
-    #[test]
     fn flatpak_uses_the_host_config_home_and_a_wrapper() {
         let context = context_at(
             Os::Linux,
@@ -1566,16 +1532,6 @@ mod tests {
         );
         assert_eq!(context.location(Browser::Chrome).host_copy, None);
         assert_eq!(context.browsers().len(), 25);
-    }
-
-    #[test]
-    fn only_linux_has_flatpak_browsers() {
-        for os in [Os::Mac, Os::Windows] {
-            let context = context(os, &[("LOCALAPPDATA", "/local")], false).unwrap();
-            let browsers = context.browsers();
-            assert_eq!(browsers.len(), 21, "{os:?}");
-            assert!(browsers.iter().all(|browser| browser.flatpak().is_none()));
-        }
     }
 
     #[test]

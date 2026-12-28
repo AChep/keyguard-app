@@ -335,25 +335,40 @@ mod tests {
     #[test]
     fn authenticator_info_advertises_enabled_registration_algorithms() {
         let bytes = authenticator_info().unwrap();
-        let Value::Map(fields) = ciborium::from_reader::<Value, _>(bytes.as_slice()).unwrap()
-        else {
-            panic!("not a map")
-        };
-        let (_, algorithms) = fields.iter().find(|(key, _)| *key == number(10)).unwrap();
+        let info: Value = ciborium::from_reader(bytes.as_slice()).unwrap();
         let public_key = |alg| {
             Value::Map(vec![
                 (text("alg"), number(alg)),
                 (text("type"), text("public-key")),
             ])
         };
-        let mut expected = vec![public_key(-7)];
+        let mut algorithms = vec![public_key(-7)];
         if ENABLE_ES384_PASSKEY_CREATION {
-            expected.push(public_key(-35));
+            algorithms.push(public_key(-35));
         }
         if ENABLE_ML_DSA_PASSKEY_CREATION {
-            expected.extend([public_key(-48), public_key(-49)]);
+            algorithms.extend([public_key(-48), public_key(-49)]);
         }
-        assert_eq!(*algorithms, Value::Array(expected));
+        let aaguid = 0xd548826e_79b4_db40_a3d8_11116f7e8349_u128;
+        assert_eq!(
+            info,
+            Value::Map(vec![
+                (number(1), Value::Array(vec![text("FIDO_2_0")])),
+                (number(2), Value::Array(vec![text("prf")])),
+                (number(3), Value::Bytes(aaguid.to_be_bytes().to_vec())),
+                (
+                    number(4),
+                    Value::Map(vec![
+                        (text("rk"), Value::Bool(true)),
+                        (text("up"), Value::Bool(true)),
+                        (text("uv"), Value::Bool(true)),
+                    ])
+                ),
+                (number(5), number(65_536)),
+                (number(9), Value::Array(vec![text("internal")])),
+                (number(10), Value::Array(algorithms)),
+            ])
+        );
     }
 
     #[test]

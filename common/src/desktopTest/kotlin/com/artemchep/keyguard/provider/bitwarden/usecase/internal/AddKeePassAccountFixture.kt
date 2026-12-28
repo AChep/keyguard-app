@@ -20,6 +20,7 @@ import com.artemchep.keyguard.common.usecase.GetAccounts
 import com.artemchep.keyguard.common.usecase.GetPurchased
 import com.artemchep.keyguard.common.usecase.QueueSyncById
 import com.artemchep.keyguard.common.usecase.SyncById
+import com.artemchep.keyguard.common.usecase.WatchdogImpl
 import com.artemchep.keyguard.common.usecase.WindowCoroutineScope
 import com.artemchep.keyguard.crypto.staging.DefaultStagingSpoolFactory
 import com.artemchep.keyguard.data.Database
@@ -27,6 +28,8 @@ import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountType
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.TestVaultDatabaseManager
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.testBase64Service
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.testCryptoGenerator
+import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.flowOf
 
@@ -43,6 +46,7 @@ internal fun createAddKeePassAccountFixture(
     purchased: Boolean = true,
     accounts: List<DAccount> = emptyList(),
     syncFailure: Throwable? = null,
+    watchdog: WatchdogImpl = WatchdogImpl(LogRepositoryBridge(emptyList())),
     webDavClientFactory: WebDavClientFactory = FakeKeePassWebDavClientFactory(),
     s3ClientFactory: S3ClientFactory = InMemoryS3ClientFactory(),
     googleDriveClientFactory: GoogleDriveClientFactory = GoogleDriveClientFactory { InMemoryGoogleDriveClient() },
@@ -72,9 +76,13 @@ internal fun createAddKeePassAccountFixture(
         getAccounts = getAccounts,
         queueSyncById = queueSyncById,
         syncById = syncById,
+        supervisor = watchdog,
         windowCoroutineScope = TestWindowCoroutineScope(scope),
         logRepository = LogRepositoryBridge(emptyList()),
-        cryptoGenerator = testCryptoGenerator,
+        // A constant ID would let the collision guard mask duplicate database checks.
+        cryptoGenerator = object : CryptoGenerator by testCryptoGenerator {
+            override fun uuid(): String = Uuid.random().toString()
+        },
         fileService = FileServiceImpl(),
         base64Service = testBase64Service,
         webDavClientFactory = webDavClientFactory,

@@ -25,6 +25,7 @@ import kotlin.io.encoding.Base64
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -71,14 +72,35 @@ class BrowserProtocolVectorsTest {
     }
 
     @Test
-    fun `the app verifies the shared browser identity proof`() {
+    fun `browser proofs bind the signer to the role in the shared vector`() {
         val vector = readVectors("identity.json")
-        val app = NativeCryptoPrimitives.mlDsa87PublicKeyFromSeed(vector.hex("app_seed"))
+        val seed = vector.hex("app_seed")
+        val algorithm = NativeCryptoPrimitives.mlDsa87
+        val key = algorithm.publicKeyFromSeed(seed)
         val hash = vector.hex("transcript")
-        val proof = BrowserIdentityExchange.proof(false, hash)
+        val domain = "keyguard-browser-proof/v1\n".encodeToByteArray()
+        val appMessage = domain + byteArrayOf(0) + hash
         val signature = Base64.decode(vector.getValue("app_signature").jsonPrimitive.content)
-        assertTrue(NativeCryptoPrimitives.mlDsa87Verify(app, proof, signature))
-        assertFalse(NativeCryptoPrimitives.mlDsa87Verify(app, BrowserIdentityExchange.proof(true, hash), signature))
+        assertTrue(algorithm.verify(key, appMessage, signature))
+        assertFalse(BrowserIdentityExchange.verifyExtensionProof(key, hash, signature))
+
+        val app = BrowserIdentityExchange.signAppProof(seed, hash)
+        assertTrue(algorithm.verify(key, appMessage, app))
+        assertFalse(BrowserIdentityExchange.verifyExtensionProof(key, hash, app))
+        val extension = algorithm.sign(seed, domain + byteArrayOf(1) + hash)
+        assertTrue(BrowserIdentityExchange.verifyExtensionProof(key, hash, extension))
+    }
+
+    @Test
+    fun `browser proofs require a SHA-256 transcript digest`() {
+        val seed = ByteArray(32)
+        val key = NativeCryptoPrimitives.mlDsa87.publicKeyFromSeed(seed)
+        for (size in listOf(31, 33)) {
+            assertFailsWith<IllegalArgumentException> { BrowserIdentityExchange.signAppProof(seed, ByteArray(size)) }
+            assertFailsWith<IllegalArgumentException> {
+                BrowserIdentityExchange.verifyExtensionProof(key, ByteArray(size), byteArrayOf())
+            }
+        }
     }
 
     @Test

@@ -1,7 +1,7 @@
 package com.artemchep.keyguard.provider.bitwarden.usecase
 
-import app.keemobile.kotpass.database.modifiers.modifyMeta
 import com.artemchep.keyguard.common.exception.KeePassDatabaseModifiedExternallyException
+import app.keemobile.kotpass.database.modifiers.modifyMeta
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.io.ioEffect
@@ -35,6 +35,7 @@ import kotlinx.serialization.json.Json
  * @author Artem Chepurnyi
  */
 class PutAccountNameByIdImpl internal constructor(
+    db: VaultDatabaseManager,
     logRepository: LogRepository,
     tokenRepository: ServiceTokenRepository,
     profileRepository: BitwardenProfileRepository,
@@ -65,6 +66,10 @@ class PutAccountNameByIdImpl internal constructor(
                 profile = profile,
             )
         },
+        putNative = { accountName, _, profile ->
+            // Local to the profile row: nothing is sent anywhere.
+            ioEffect { db.updateProfileField(profile) { it.copy(name = accountName, useNativePersonName = false) } }
+        },
     )
 
     override fun invoke(
@@ -73,7 +78,6 @@ class PutAccountNameByIdImpl internal constructor(
 }
 
 internal class PutBitwardenAccountNameByIdImpl(
-    private val profileRepository: BitwardenProfileRepository,
     private val base64Service: Base64Service,
     private val json: Json,
     private val httpClientProvider: BitwardenHttpClientProvider,
@@ -108,9 +112,7 @@ internal class PutBitwardenAccountNameByIdImpl(
 
         // TODO: Instead of using cached profile model, use the one returned
         //  from the avatar update call.
-        val newProfile = BitwardenProfile.name.set(profile, accountName)
-        profileRepository.put(newProfile)
-            .bind()
+        db.updateProfileField(profile) { BitwardenProfile.name.set(it, accountName) }
     }
 }
 
@@ -123,7 +125,7 @@ internal interface PutKeePassAccountNameById {
 }
 
 internal class PutKeePassAccountNameByIdImpl(
-    private val profileRepository: BitwardenProfileRepository,
+    private val db: VaultDatabaseManager,
     private val base64Service: Base64Service,
     private val fileService: FileService,
     private val webDavClientFactory: WebDavClientFactory,
@@ -151,6 +153,9 @@ internal class PutKeePassAccountNameByIdImpl(
             s3ClientFactory = s3ClientFactory,
             googleDriveClientFactory = googleDriveClientFactory,
         )
+        check(db.get().bind().recognizesDatabase(token, curDatabase)) {
+            "Cannot verify KeePass database identity."
+        }
         val newDatabase = curDatabase.modifyMeta {
             copy(
                 name = accountName,
@@ -188,8 +193,6 @@ internal class PutKeePassAccountNameByIdImpl(
             stagingSpoolFactory = stagingSpoolFactory,
         )
 
-        val newProfile = BitwardenProfile.name.set(profile, accountName)
-        profileRepository.put(newProfile)
-            .bind()
+        db.updateProfileField(profile) { BitwardenProfile.name.set(it, accountName) }
     }
 }

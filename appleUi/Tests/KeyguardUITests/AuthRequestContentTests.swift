@@ -37,22 +37,8 @@ final class AuthRequestContentTests: XCTestCase {
     }
 
     func testListKeepsRequestsInOneCard() {
-        let sections = authRequestSections([row("request.1", .request), row("request.2", .request)])
-        XCTAssertEqual(sections.map { $0.rows.map(\.id) }, [["request.1", "request.2"]])
-        XCTAssertTrue(authRequestSections([]).isEmpty)
-    }
-
-    func testDeviceSymbols() {
-        XCTAssertEqual(authRequestDeviceSymbol(.cli), "terminal")
-        XCTAssertEqual(authRequestDeviceSymbol(.extension), "puzzlepiece.extension")
-        XCTAssertEqual(authRequestDeviceSymbol(.browser), "globe")
-        XCTAssertEqual(authRequestDeviceSymbol(.android), keyguardPlatformSymbol("android"))
-        XCTAssertEqual(authRequestDeviceSymbol(.ios), keyguardPlatformSymbol("ios"))
-        XCTAssertEqual(authRequestDeviceSymbol(.macos), keyguardPlatformSymbol("macos"))
-        XCTAssertEqual(authRequestDeviceSymbol(.windows), keyguardPlatformSymbol("windows"))
-        XCTAssertEqual(authRequestDeviceSymbol(.linux), keyguardPlatformSymbol("linux"))
-        XCTAssertEqual(authRequestDeviceSymbol(.other), keyguardPlatformSymbol(""))
-        XCTAssertEqual(authRequestDeviceSymbol(nil), keyguardPlatformSymbol(""))
+        let sections = authRequestSections([row("request:1", .request), row("request:2", .request)])
+        XCTAssertEqual(sections.map { $0.rows.map(\.id) }, [["request:1", "request:2"]])
     }
 
     func testCountdownMatchesSharedFormat() {

@@ -4,7 +4,6 @@ import com.artemchep.keyguard.feature.home.settings.LocalSettingItemArgs
 import com.artemchep.keyguard.feature.home.vault.component.Section
 import com.artemchep.keyguard.feature.localization.TextHolder
 import com.artemchep.keyguard.feature.localization.textResource
-import com.artemchep.keyguard.ui.theme.LocalExpressive
 import kotlinx.coroutines.flow.flowOf
 import org.koin.core.scope.Scope
 
@@ -22,7 +21,6 @@ fun settingSectionProvider(): SettingComponent = kotlin.run {
 
         Section(
             text = text,
-            expressive = LocalExpressive.current,
         )
     }
     flowOf(item)

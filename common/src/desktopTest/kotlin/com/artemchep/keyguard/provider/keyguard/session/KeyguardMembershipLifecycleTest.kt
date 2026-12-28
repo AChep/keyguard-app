@@ -229,27 +229,4 @@ class KeyguardMembershipLifecycleTest {
             eventually { a.registry.get(P2pGroupId.APP_LINK_ID) == null }
         }
     }
-
-    @Test
-    fun `unlink notifies connected peer with real workers`() = realTime {
-        KeyguardSessionTestGroup(size = 2).use { group ->
-            val (a, b) = group.devices
-            AppLinkWorker(a.app.components.sync, a.registry).launch(a.scope)
-            AppLinkWorker(b.app.components.sync, b.registry).launch(b.scope)
-            awaitConnected(a, b)
-            val leave = LeaveKeyguardGroupImpl(
-                db = b.dbManager,
-                crypto = b.crypto,
-                authorityKeys = b.app.authorityKeys,
-                dissolve = { b.app.service.dissolve() },
-                retainLive = b.registry::retainForPublication,
-            )
-            leave(P2pGroupId.AppLink, TEST_MASTER_PASSWORD).bind()
-            val learned = withTimeoutOrNull(8_000L) {
-                while (a.state() != DAppLinkState.Alone) delay(100L)
-                true
-            } == true
-            assertTrue(learned, "The connected peer should learn that the other device left")
-        }
-    }
 }

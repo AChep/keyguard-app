@@ -13,26 +13,6 @@ import org.junit.Test
 
 class CredentialProviderPlatformConfigTest {
     @Test
-    fun `phone config points to phone provider activities`() {
-        assertEquals(
-            PasswordGetActivity::class.java,
-            PhoneCredentialProviderPlatformConfig.getPasswordActivityClass,
-        )
-        assertEquals(
-            PasskeyGetActivity::class.java,
-            PhoneCredentialProviderPlatformConfig.getPasskeyActivityClass,
-        )
-        assertEquals(
-            CredentialGetUnlockActivity::class.java,
-            PhoneCredentialProviderPlatformConfig.getUnlockCredentialActivityClass,
-        )
-        assertEquals(
-            PasskeyCreateActivity::class.java,
-            PhoneCredentialProviderPlatformConfig.createCredentialActivityClass,
-        )
-    }
-
-    @Test
     fun `find credential returns matching credential`() {
         val args = PasskeyProviderGetActivityArgs(
             accountId = "account-1",
@@ -73,9 +53,15 @@ class CredentialProviderPlatformConfigTest {
         )
         val credential = findCredentialOrNull(
             ciphers = listOf(
+                // An organization item has the same id in every account.
+                createSecret(
+                    id = "cipher-1",
+                    accountId = "account-2",
+                    credentialIds = listOf("credential-1", "credential-2"),
+                ),
                 createSecret(
                     id = "cipher-2",
-                    accountId = "account-2",
+                    accountId = "account-1",
                     credentialIds = listOf("credential-1", "credential-2"),
                 ),
             ),
@@ -125,20 +111,32 @@ class CredentialProviderPlatformConfigTest {
             userVerified = false,
         )
 
-        val credential = findPasswordCipherOrNull(
-            ciphers = listOf(
-                createSecret(
-                    id = "cipher-1",
-                    accountId = "account-1",
-                    username = "alice@example.com",
-                    password = "secret",
-                ),
+        val cipher = createSecret(
+            id = "cipher-1",
+            accountId = "account-1",
+            username = "alice@example.com",
+            password = "secret",
+        )
+        val ciphers = listOf(
+            // An organization item has the same id in every account.
+            createSecret(
+                id = "cipher-1",
+                accountId = "account-2",
+                username = "alice@example.com",
+                password = "secret",
             ),
-            args = args,
+            createSecret(
+                id = "cipher-2",
+                accountId = "account-1",
+                username = "alice@example.com",
+                password = "secret",
+            ),
+            cipher,
         )
 
-        assertNotNull(credential)
-        assertEquals("cipher-1", credential?.id)
+        assertEquals(cipher, findPasswordCipherOrNull(ciphers = ciphers, args = args))
+        // The username has changed since the entry was listed.
+        assertNull(findPasswordCipherOrNull(ciphers = ciphers, args = args.copy(id = "bob@example.com")))
     }
 
     @Test

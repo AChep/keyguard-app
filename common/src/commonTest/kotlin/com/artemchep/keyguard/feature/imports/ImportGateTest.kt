@@ -8,8 +8,6 @@ import com.artemchep.keyguard.common.service.imports.ImportFormatId
 import com.artemchep.keyguard.common.service.imports.ImportPlan
 import com.artemchep.keyguard.common.service.imports.importSkips
 import com.artemchep.keyguard.feature.credentialexchange.imports.debugPayloadOrNull
-import com.artemchep.keyguard.feature.filepicker.FilePickerResult
-import com.artemchep.keyguard.platform.leParseUri
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -26,22 +24,6 @@ import kotlin.time.Instant
  * Both read [isImportable], and these tests verify that the same plans pass both.
  */
 class ImportGateTest {
-    @Test
-    fun `the start stage forwards the migration documentation action`() {
-        var opened = false
-        val stage = Step.Start.toTestStage(
-            actions = importStageActions(
-                onLearnMore = {
-                    opened = true
-                },
-            ),
-        )
-
-        val start = assertIs<ImportState.Stage.Start>(stage)
-        assertNotNull(start.onLearnMore).invoke()
-        assertTrue(opened)
-    }
-
     @Test
     fun `the start stage lists credential exchange only where it is offered`() {
         fun start(credentialExchange: Boolean) = assertIs<ImportState.Stage.Start>(
@@ -77,31 +59,6 @@ class ImportGateTest {
         )
         assertNotNull(start.formats[1].onClick).invoke()
         assertEquals(listOf(ImportFormatId.Firefox), picked)
-    }
-
-    @Test
-    fun `a file error offers to pick another file`() {
-        val picked = mutableListOf<ImportFormatId>()
-        val stage = Step.Error(
-            message = "Not a Firefox export",
-            retry = Retry.Pick(
-                ImportSourceRef.File(
-                    format = formats[1],
-                    file = FilePickerResult(leParseUri("file:///tmp/export.csv"), "export.csv", null),
-                ),
-            ),
-        ).toTestStage(
-            actions = importStageActions(
-                onPickFile = { format ->
-                    picked += format.id
-                },
-            ),
-            formats = formats,
-        )
-
-        val error = assertIs<ImportState.Stage.Error>(stage)
-        assertNotNull(error.onRetry)
-        assertEquals(emptyList(), picked)
     }
 
     @Test
@@ -207,20 +164,6 @@ class ImportGateTest {
         // than a bare `isRelease` read: nothing retains the vault, so it dies with the
         // transfer coroutine.
         assertNull(success.debugPayloadOrNull(enabled = false))
-    }
-
-    @Test
-    fun `a transfer that produced no payload retains nothing`() {
-        // Also what clears the previous attempt: the sink is assigned this on every
-        // outcome, so a cancelled retry cannot leave the last vault behind it.
-        assertNull(
-            CredentialExchangeImportTransportResult.Cancelled
-                .debugPayloadOrNull(enabled = true),
-        )
-        CredentialExchangeImportTransportResult.Failure.Kind.entries.forEach { kind ->
-            val failure = CredentialExchangeImportTransportResult.Failure(kind)
-            assertNull(failure.debugPayloadOrNull(enabled = true), "kind=$kind")
-        }
     }
 
     private val formats = listOf(

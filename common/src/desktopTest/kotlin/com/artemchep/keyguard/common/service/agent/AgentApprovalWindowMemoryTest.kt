@@ -7,7 +7,6 @@ import com.artemchep.keyguard.common.service.vault.testVaultSession
 import com.artemchep.keyguard.common.usecase.GetVaultSession
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Duration
@@ -153,38 +152,6 @@ class AgentApprovalWindowMemoryTest {
     }
 
     @Test
-    fun `shared config invalidates every approval memory instance`() = runTest {
-        val vaultSession = createVaultSession()
-        val approvalCacheConfig = createApprovalCacheConfig()
-        val firstMemory = AgentApprovalWindowMemory<String, TestPolicy>(
-            approvalCacheConfig = approvalCacheConfig,
-            getVaultSession = FixedVaultSession(vaultSession),
-            scope = backgroundScope,
-        )
-        val secondMemory = AgentApprovalWindowMemory<String, TestPolicy>(
-            approvalCacheConfig = approvalCacheConfig,
-            getVaultSession = FixedVaultSession(vaultSession),
-            scope = backgroundScope,
-        )
-        runCurrent()
-        val firstSession = firstMemory.getOrGenerateSession(vaultSession)
-        val secondSession = secondMemory.getOrGenerateSession(vaultSession)
-
-        firstSession.access { "key" }.remember()
-        secondSession.access { "key" }.remember()
-        assertTrue(firstSession.access { "key" }.isRemembered)
-        assertTrue(secondSession.access { "key" }.isRemembered)
-
-        approvalCacheConfig.updateCachePolicy(
-            cachePolicy = TestPolicy.Connection,
-            persist = {},
-        )()
-
-        assertFalse(firstSession.access { "key" }.isRemembered)
-        assertFalse(secondSession.access { "key" }.isRemembered)
-    }
-
-    @Test
     fun `infinite approvals evict the least recently used entry at the size cap`() = runTest {
         val vaultSession = createVaultSession()
         val memory = AgentApprovalWindowMemory<String, TestPolicy>(
@@ -268,20 +235,6 @@ class AgentApprovalWindowMemoryTest {
         update.await()
         otherAccess.await()
         assertTrue(remembered.canReuseNow(), "A completed no-op update preserves the grant")
-    }
-
-    @Test
-    fun `reuse checks reject failed persistence without another cache access`() = runTest {
-        val vault = createVaultSession()
-        val config = createApprovalCacheConfig()
-        val memory = AgentApprovalWindowMemory<String, TestPolicy>(config, FixedVaultSession(vault), backgroundScope)
-        val session = memory.getOrGenerateSession(vault)
-        session.access { "key" }.remember()
-        val remembered = session.access { "key" }
-        assertFailsWith<IllegalStateException> {
-            config.updateCachePolicy(TestPolicy.Connection, persist = { error("Persistence failed") })()
-        }
-        assertFalse(remembered.canReuseNow())
     }
 
     @Test

@@ -20,6 +20,7 @@ access.otp,Κωδικός μίας χρήσης,,,,V0568
 access.passkey,Κλειδί πρόσβασης,Κλειδιά πρόσβασης,,Matches Google Apple Microsoft and Bitwarden Greek. Never use κωδικός for passkey,R0086 R0087 R0091
 access.password,Κωδικός πρόσβασης,Κωδικοί πρόσβασης,,Apple Greek says συνθηματικό but Google Microsoft and Bitwarden say κωδικός πρόσβασης,R0091
 access.pin,PIN,,,,R0092
+access.recovery_code,Κωδικός ανάκτησης,,Κωδικός σύζευξης|Κωδικός μίας χρήσης,The user saves this code privately. A helper shows a separate pairing code.,V0714
 access.security_key,Κλειδί ασφαλείας,Κλειδιά ασφαλείας,,Physical security key as in Google Greek help,R0086 R0087
 access.sign_in,Σύνδεση,Είσοδος,,Microsoft Windows uses είσοδος. Google Apple and Bitwarden use σύνδεση,R0092
 access.sign_out,Αποσύνδεση,,,,
@@ -460,6 +461,8 @@ vault.item,Στοιχείο,,,,
 vault.linked_app,Συνδεδεμένη εφαρμογή,,,,
 vault.local,Τοπικό θησαυροφυλάκιο,,,,
 vault.personal,Το θησαυροφυλάκιό μου,,,,
+vault.private,Ιδιωτικό θησαυροφυλάκιο,,Το θησαυροφυλάκιό μου|Τοπικό θησαυροφυλάκιο,One person can use this vault on several devices.,
+vault.shared,Κοινόχρηστο θησαυροφυλάκιο,,,The owner chooses which collections to share with guests. AutoFill storage has a separate glossary entry.,
 vault.shared_storage,Κοινόχρηστο θησαυροφυλάκιο,,,Keyguard and its AutoFill extension on this device share access to this storage. Sharing with other people is a separate feature.,
 vault.suggested,Προτεινόμενα στοιχεία,,,,
 vault.view,Θησαυροφυλάκιο,,,,

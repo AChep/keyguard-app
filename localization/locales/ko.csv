@@ -20,6 +20,7 @@ access.otp,일회용 비밀번호,OTP,,Use OTP in compact labels.,
 access.passkey,패스키,,,,R0216 R0221
 access.password,비밀번호,암호,,Google and Samsung say 비밀번호 and Apple and Windows say 암호. Keyguard stays with 비밀번호 everywhere.,R0222
 access.pin,PIN,,,,R0224
+access.recovery_code,복구 코드,,페어링 코드|일회용 비밀번호,The user saves this code privately. A helper shows a separate pairing code.,V0725
 access.security_key,보안 키,,,,R0216 R0217 R0224
 access.sign_in,로그인,,,,R0216
 access.sign_out,로그아웃,계정 연결 해제,,Use 계정 연결 해제 where the text stresses that local data is removed.,R0216
@@ -460,6 +461,8 @@ vault.item,항목,,,,
 vault.linked_app,항목에 연결된 앱,,연결된 앱,Include 항목 to identify the app linked to a vault item for autofill. 연결된 앱 names the list of connected apps.,
 vault.local,로컬 보관함,,,,
 vault.personal,내 보관함,,,,
+vault.private,개인 보관함,,내 보관함|로컬 보관함,One person can use this vault on several devices.,
+vault.shared,공유 보관함,,앱 간 공유 보관함,The owner chooses which collections to share with guests. AutoFill storage has a separate glossary entry.,
 vault.shared_storage,앱 간 공유 보관함,,,Keyguard and its AutoFill extension on this device share access to this storage. Sharing with other people is a separate feature.,
 vault.suggested,추천 항목,,,,
 vault.view,보관함,,,,

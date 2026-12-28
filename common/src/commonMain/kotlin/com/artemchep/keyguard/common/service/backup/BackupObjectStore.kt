@@ -352,6 +352,12 @@ interface BackupObjectStore {
      */
     val capabilities: BackupObjectStoreCapabilities
 
+    /** For new repository setup. Include foreign entries that [list] may filter out. */
+    suspend fun isEmptyDestination(): Boolean {
+        val page = list(BackupObjectKeyPrefix(""))
+        return page.items.isEmpty() && page.nextCursor == null
+    }
+
     /**
      * Returns metadata for the object at [key], or `null` when the key is absent
      * or resolves to a non-object entry such as a directory.
@@ -582,11 +588,9 @@ interface BackupObjectStoreFactory {
     }
 }
 
-private const val BACKUP_OBJECT_STORE_TEST_PREFIX_VALUE = "health-check/"
+internal const val BACKUP_OBJECT_STORE_TEST_DIRECTORY = "health-check"
 
-private val BACKUP_OBJECT_STORE_TEST_PREFIX = BackupObjectKeyPrefix(
-    BACKUP_OBJECT_STORE_TEST_PREFIX_VALUE,
-)
+private val BACKUP_OBJECT_STORE_TEST_PREFIX = BackupObjectKeyPrefix("$BACKUP_OBJECT_STORE_TEST_DIRECTORY/")
 
 private val BACKUP_OBJECT_STORE_TEST_PAYLOAD =
     "keyguard-object-store-test\n".encodeToByteArray()
@@ -594,11 +598,11 @@ private val BACKUP_OBJECT_STORE_TEST_PAYLOAD =
 internal fun createBackupObjectStoreTestKey(): BackupObjectKey {
     val timestamp = Clock.System.now().toEpochMilliseconds()
     val nonce = Random.nextLong().toString().replace("-", "n")
-    return BackupObjectKey("$BACKUP_OBJECT_STORE_TEST_PREFIX_VALUE$timestamp-$nonce.probe")
+    return BackupObjectKey("${BACKUP_OBJECT_STORE_TEST_PREFIX.value}$timestamp-$nonce.probe")
 }
 
 internal val BackupObjectKey.isTestProbe: Boolean
-    get() = value.startsWith(BACKUP_OBJECT_STORE_TEST_PREFIX_VALUE) && value.endsWith(".probe")
+    get() = value.startsWith(BACKUP_OBJECT_STORE_TEST_PREFIX.value) && value.endsWith(".probe")
 
 private fun verifyBackupObjectStoreSize(
     key: BackupObjectKey,

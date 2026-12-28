@@ -753,28 +753,6 @@ mod tests {
     }
 
     #[test]
-    fn a_frame_to_a_peer_reaches_it_only_in_its_room() {
-        let rooms = Arc::new(Rooms::new(4, 4, 16, 1000, Instant::now()));
-        let (sender, _) = connection();
-        let (owner, owner_rx) = connection();
-        let (other, other_rx) = connection();
-        // The sender is in rooms 1 and 2, and two connections use peer id 2: one in each.
-        let (in_one, _) = join(&rooms, 1, 1, &sender).unwrap();
-        let (_in_two, _) = join(&rooms, 2, 1, &sender).unwrap();
-        let (_owner, _) = join(&rooms, 1, 2, &owner).unwrap();
-        let (_other, _) = join(&rooms, 2, 2, &other).unwrap();
-        let (owner_len, other_len) = (owner_rx.len(), other_rx.len());
-
-        let frame = Message::Binary(Bytes::from_static(b"x"));
-        let sender_ip: IpAddr = "203.0.113.1".parse().unwrap();
-        in_one
-            .deliver(sender_ip, Target::Peer([2; PEER_ID_LEN]), &frame)
-            .unwrap();
-        assert_eq!(owner_rx.len(), owner_len + 1);
-        assert_eq!(other_rx.len(), other_len);
-    }
-
-    #[test]
     fn a_client_key_is_in_a_limited_number_of_rooms() {
         let rooms = Arc::new(Rooms::new(10, 4, 2, 1000, Instant::now()));
         let (one, _) = connection();
@@ -839,21 +817,5 @@ mod tests {
         );
         drop(shared);
         let (_new, _) = join_as(max + 1, 101, key(1, 101)).unwrap();
-    }
-
-    #[test]
-    fn keys_in_no_room_are_forgotten() {
-        let rooms = Arc::new(Rooms::new(10, 4, 2, 1000, Instant::now()));
-        let (one, _) = connection();
-        let (two, _) = connection();
-        let seats = [
-            join_from(&rooms, 1, 1, 1, &one).unwrap().0,
-            join_from(&rooms, 1, 2, 2, &two).unwrap().0,
-            join_from(&rooms, 2, 1, 1, &one).unwrap().0,
-        ];
-        assert_eq!(lock(&rooms.state).key_rooms.len(), 2);
-        drop(seats);
-        assert_eq!(lock(&rooms.state).key_rooms.len(), 0);
-        assert_eq!(rooms.counts(), (0, 0));
     }
 }

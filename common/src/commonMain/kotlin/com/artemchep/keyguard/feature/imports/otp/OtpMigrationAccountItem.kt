@@ -45,11 +45,9 @@ internal fun OtpMigrationAccountItem(
     item: OtpMigrationImportState.Item,
     copyText: CopyText?,
     enabled: Boolean,
-    shapeState: Int,
 ) {
     val onIncludedChange by rememberUpdatedState(item.onIncludedChange)
     FlatDropdownSimpleExpressive(
-        shapeState = shapeState,
         leading = {
             val accent = rememberSecretAccentColor(
                 accentLight = item.accent.light,

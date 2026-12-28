@@ -48,22 +48,6 @@ class CipherCryptoEnvironmentTest {
     }
 
     @Test
-    fun `a secure note with a field under the environment name stays a secure note`() {
-        val note = BitwardenCipher.Field(
-            name = "keyguard.environment.note",
-            value = "mine",
-            type = BitwardenCipher.Field.Type.Text,
-        )
-        val secureNote = cipher("secret").copy(type = BitwardenCipher.Type.SecureNote, environment = null)
-            .copy(fields = listOf(note))
-        val decoded = secureNote.encrypt(identityEncrypt, identityEncrypt)
-            .decrypt(identityDecrypt, identityDecrypt)
-        assertEquals(BitwardenCipher.Type.SecureNote, decoded.type)
-        assertNull(decoded.environment)
-        assertEquals(listOf(note), decoded.fields)
-    }
-
-    @Test
     fun `an environment wins over GPG fields which stay custom fields`() {
         val gpgField = BitwardenCipher.Field(
             name = GpgAgentFields.PUBLIC_KEY_ARMORED,

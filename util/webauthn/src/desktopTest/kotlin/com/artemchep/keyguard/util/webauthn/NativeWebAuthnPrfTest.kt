@@ -11,6 +11,9 @@ import com.artemchep.keyguard.util.webauthn.entity.CreatePasskeyUser
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
+import java.security.MessageDigest
+import javax.crypto.Mac
+import javax.crypto.spec.SecretKeySpec
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -19,16 +22,16 @@ class NativeWebAuthnPrfTest {
     /** https://www.w3.org/TR/webauthn-3/#sctn-test-vectors-prf */
     @Test
     fun `evaluates the W3C test vectors`() {
-        val secret = "437e065e723a98b2f08f39d8baf7c53ecb3c363c5e5104bdaaf5d5ca2e028154".hexToByteArray()
-        val first = "576562417574686e20505246207465737420766563746f727302".hexToByteArray()
-        val second = "576562417574686e20505246207465737420766563746f727303".hexToByteArray()
+        val secret = W3C_SECRET.hexToByteArray()
+        val first = W3C_FIRST_INPUT.hexToByteArray()
+        val second = W3C_SECOND_INPUT.hexToByteArray()
 
         assertEquals(
-            "3c33e07d202c3b029cc21f1722767021bf27d595933b3d2b6a1b9d5dddc77fae",
+            W3C_FIRST_OUTPUT,
             webAuthnPrf(secret, first, ::hmacSha256, NativeCrypto.primitives::sha256).toHexString(),
         )
         assertEquals(
-            "a62a8773b19cda90d7ed4ef72a80a804320dbd3997e2f663805ad1fd3293d50b",
+            W3C_SECOND_OUTPUT,
             webAuthnPrf(secret, second, ::hmacSha256, NativeCrypto.primitives::sha256).toHexString(),
         )
     }
@@ -56,27 +59,51 @@ class NativeWebAuthnPrfTest {
             userVerified = true,
             transports = listOf("internal"),
         )
-        assertEquals(
-            WEBAUTHN_PRF_SECRET_BYTES,
-            PasskeyBase64.decode(requireNotNull(registration.credential.prfSecret)).size,
-        )
+        val storedSecret = PasskeyBase64.decode(requireNotNull(registration.credential.prfSecret))
+        assertEquals(WEBAUTHN_PRF_SECRET_BYTES, storedSecret.size)
 
-        val assertion = authenticator.getAssertion(
+        fun assertPrf(
+            credential: WebAuthnCredential,
+            values: WebAuthnPrfValues,
+        ): JsonObject = authenticator.getAssertion(
             request = WebAuthnAssertionRequest(
                 challenge = byteArrayOf(0x62),
                 userVerification = "required",
                 allowedCredentials = WebAuthnAllowedCredentialDescriptors.NONE,
-                prf = WebAuthnPrfAssertionInputs(eval = WebAuthnPrfValues(PasskeyBase64.decode(input))),
+                prf = WebAuthnPrfAssertionInputs(eval = values),
             ),
             context = caller,
-            credential = registration.credential,
+            credential = credential,
             userVerified = true,
+        ).prfResults()
+
+        val registered = registration.responseJson.prfResults().decodeBytes("first")
+        assertContentEquals(jdkPrf(storedSecret, "salt"), registered)
+        assertContentEquals(
+            registered,
+            assertPrf(registration.credential, WebAuthnPrfValues(PasskeyBase64.decode(input))).decodeBytes("first"),
         )
 
-        assertContentEquals(
-            registration.responseJson.prfResults().decodeBytes("first"),
-            assertion.prfResults().decodeBytes("first"),
+        // The authenticator uses its default hash and HMAC, so pin them to the W3C vectors too.
+        val vectors = assertPrf(
+            credential = registration.credential.copy(
+                prfSecret = PasskeyBase64.encodeToString(W3C_SECRET.hexToByteArray()),
+            ),
+            values = WebAuthnPrfValues(
+                first = W3C_FIRST_INPUT.hexToByteArray(),
+                second = W3C_SECOND_INPUT.hexToByteArray(),
+            ),
         )
+        assertEquals(W3C_FIRST_OUTPUT, vectors.decodeBytes("first").toHexString())
+        assertEquals(W3C_SECOND_OUTPUT, vectors.decodeBytes("second").toHexString())
+    }
+
+    private fun jdkPrf(secret: ByteArray, input: String): ByteArray {
+        val salt = MessageDigest.getInstance("SHA-256")
+            .digest("WebAuthn PRF\u0000$input".encodeToByteArray())
+        return Mac.getInstance("HmacSHA256")
+            .apply { init(SecretKeySpec(secret, "HmacSHA256")) }
+            .doFinal(salt)
     }
 
     private fun hmacSha256(key: ByteArray, data: ByteArray) =
@@ -86,4 +113,12 @@ class NativeWebAuthnPrfTest {
         .getValue("clientExtensionResults").jsonObject
         .getValue("prf").jsonObject
         .getValue("results").jsonObject
+
+    private companion object {
+        const val W3C_SECRET = "437e065e723a98b2f08f39d8baf7c53ecb3c363c5e5104bdaaf5d5ca2e028154"
+        const val W3C_FIRST_INPUT = "576562417574686e20505246207465737420766563746f727302"
+        const val W3C_FIRST_OUTPUT = "3c33e07d202c3b029cc21f1722767021bf27d595933b3d2b6a1b9d5dddc77fae"
+        const val W3C_SECOND_INPUT = "576562417574686e20505246207465737420766563746f727303"
+        const val W3C_SECOND_OUTPUT = "a62a8773b19cda90d7ed4ef72a80a804320dbd3997e2f663805ad1fd3293d50b"
+    }
 }

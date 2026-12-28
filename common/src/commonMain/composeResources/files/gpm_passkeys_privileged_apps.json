@@ -1139,6 +1139,18 @@
           }
         ]
       }
+    },
+    {
+      "type": "android",
+      "info": {
+        "package_name": "com.aeriumbrowser.android",
+        "signatures": [
+          {
+            "build": "release",
+            "cert_fingerprint_sha256": "BD:ED:28:12:DF:1D:31:54:C0:1A:E7:13:89:D4:52:D9:21:00:02:00:D4:66:C1:90:4D:9A:DF:A8:45:68:5D:D4"
+          }
+        ]
+      }
     }
   ]
 }

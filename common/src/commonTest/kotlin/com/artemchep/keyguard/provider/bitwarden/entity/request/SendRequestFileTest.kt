@@ -3,6 +3,7 @@ package com.artemchep.keyguard.provider.bitwarden.entity.request
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenSend
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenService
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadFile
+import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadRef
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -68,7 +69,7 @@ private fun createFileSend(
         fileName = "invoice.pdf",
         size = 123L,
         pendingUpload = PendingUploadFile(
-            path = "/tmp/send-1.bin",
+            ref = PendingUploadRef("/tmp/send-1.bin"),
             plainSize = 123L,
             encryptedSize = 321L,
         ),

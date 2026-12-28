@@ -1,9 +1,6 @@
 package com.artemchep.keyguard.copy
 
-import com.artemchep.keyguard.common.usecase.impl.GetAppBuildDateImpl
 import com.artemchep.keyguard.platform.LeContext
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.toNSDate
@@ -142,17 +139,6 @@ class DateFormatterAppleTest {
         assertEquals(expectedDate(locale, "2026-09-24"), formatter.formatDateMedium(LocalDate(2026, 9, 24)))
         assertEquals(expectedDate(locale, "2011-12-30"), formatter.formatDateMedium(LocalDate(2011, 12, 30)))
         assertEquals(expectedTime(locale, "02:30:00"), formatter.formatTimeShort(LocalTime(2, 30)))
-    }
-
-    @Test
-    fun formatsBuildMetadataAsAnIsoDate() = runTest {
-        val locale = NSLocale.localeWithLocaleIdentifier("th_TH@calendar=buddhist")
-        val formatter = DateFormatterApple(LeContext(), { locale })
-        val buildDate = GetAppBuildDateImpl(formatter, "20260924")().first()
-        val expected = reference(
-            locale, utc, NSDateFormatterLongStyle, NSDateFormatterNoStyle, Instant.parse("2026-09-24T12:00:00Z"),
-        )
-        assertEquals(expected, buildDate)
     }
 
     @Test

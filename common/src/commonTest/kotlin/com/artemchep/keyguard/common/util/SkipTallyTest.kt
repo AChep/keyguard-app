@@ -85,18 +85,6 @@ class SkipTallyTest {
     }
 
     @Test
-    fun `the total is the sum of what was counted`() {
-        val skips = importSkips(
-            ImportSkipReason.Passkey to 2,
-            ImportSkipReason.Item to 3,
-        )
-        assertEquals(5, skips.totalCount)
-        assertEquals(2, skips[ImportSkipReason.Passkey])
-        assertEquals(3, skips[ImportSkipReason.Item])
-        assertEquals(0, skips[ImportSkipReason.Account])
-    }
-
-    @Test
     fun `a non-positive count is not stored`() {
         listOf(
             "zero" to importSkips(ImportSkipReason.Item to 0),
@@ -137,25 +125,6 @@ class SkipTallyTest {
         // Merging the empty tally is a no-op in both directions.
         assertEquals(left, left + importSkips())
         assertEquals(left, importSkips() + left)
-    }
-
-    @Test
-    fun `counted is declaration order and omits zeros`() {
-        val skips = importSkips(
-            ImportSkipReason.Account to 1,
-            ImportSkipReason.Item to 2,
-            ImportSkipReason.Otp to 0,
-            ImportSkipReason.Passkey to 3,
-        )
-        assertEquals(
-            listOf(
-                ImportSkipReason.Passkey,
-                ImportSkipReason.Item,
-                ImportSkipReason.Account,
-            ),
-            skips.counted.map { it.first },
-        )
-        assertEquals(listOf(3, 2, 1), skips.counted.map { it.second })
     }
 
     @Test

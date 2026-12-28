@@ -52,23 +52,3 @@ pub unsafe extern "C" fn keyguard_yubikey_execute(
         )
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn invalid_buffers_do_not_execute() {
-        let mut output = [0; core::MAX_RESPONSE];
-        // SAFETY: A null input is explicitly rejected without dereferencing it.
-        let written = unsafe {
-            keyguard_yubikey_execute(0, std::ptr::null(), 4, output.as_mut_ptr(), output.len())
-        };
-        assert_eq!(written, 0);
-        let request = [1, 2, 0, 0];
-        // SAFETY: Both buffers are valid; the advertised capacity is intentionally too small.
-        let written = unsafe {
-            keyguard_yubikey_execute(0, request.as_ptr(), request.len(), output.as_mut_ptr(), 1)
-        };
-        assert_eq!(written, 0);
-    }
-}

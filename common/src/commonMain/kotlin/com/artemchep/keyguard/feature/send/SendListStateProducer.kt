@@ -17,6 +17,7 @@ import com.artemchep.keyguard.common.model.AccountTask
 import com.artemchep.keyguard.common.model.DSend
 import com.artemchep.keyguard.common.model.GlobalShortcutKey
 import com.artemchep.keyguard.common.model.LockReason
+import com.artemchep.keyguard.common.model.filterSends
 import com.artemchep.keyguard.ui.icons.iconImageVector
 import com.artemchep.keyguard.common.model.titleH
 import com.artemchep.keyguard.common.service.clipboard.ClipboardService
@@ -553,16 +554,7 @@ suspend fun RememberStateFlowScope.sendListScreenStateProducer(
                         indexedOther = indexed,
                     )
                 }
-                .run {
-                    if (args.filter != null) {
-                        val ciphers = map { it.model.source }
-                        val predicate = args.filter.prepare(ciphers)
-                        this
-                            .filter { predicate(it.model.source) }
-                    } else {
-                        this
-                    }
-                }
+                .run { args.filter.filterSends(this) { it.model.source } }
             items
         }
         .flowOn(Dispatchers.Default)
@@ -942,31 +934,9 @@ private fun createFilteredSendsFlow(
     .combine(
         flow = filterFlow,
     ) { state, filterConfig ->
-        // Fast path: if the there are no filters, then
-        // just return original list of items.
-        if (filterConfig.state.isEmpty()) {
-            return@combine state.copy(
-                filterConfig = filterConfig,
-            )
-        }
-
-        val filteredAllItems = state
-            .list
-            .run {
-                val ciphers = map { it.model.source }
-                val predicate = filterConfig.filter.prepare(ciphers)
-                filter { predicate(it.model.source) }
-            }
-        val filteredPreferredItems = state
-            .preferredList
-            .run {
-                val ciphers = map { it.model.source }
-                val predicate = filterConfig.filter.prepare(ciphers)
-                filter { predicate(it.model.source) }
-            }
         state.copy(
-            list = filteredAllItems,
-            preferredList = filteredPreferredItems,
+            list = filterConfig.activeFilter.filterSends(state.list) { it.model.source },
+            preferredList = filterConfig.activeFilter.filterSends(state.preferredList) { it.model.source },
             filterConfig = filterConfig,
         )
     }

@@ -13,20 +13,21 @@ import java.nio.file.Path
  * App data is created below AppDirs' platform-data directory.
  */
 internal fun DataDirectory.atomicDataDirectory(): AtomicDirectoryDestination =
-    atomicAppDirectory(dataPlatformBlocking())
+    dataPlatformBlocking().let { atomicAppDirectory(it, dataDirectory(it)) }
 
 /**
  * Downloads are created below AppDirs' platform-downloads directory.
  */
 internal fun DataDirectory.atomicDownloadsDirectory(): AtomicDirectoryDestination =
-    atomicAppDirectory(downloadsPlatformBlocking())
+    downloadsPlatformBlocking().let { atomicAppDirectory(it, downloadsDirectory(it)) }
 
 private fun DataDirectory.atomicAppDirectory(
     platformDirectory: String,
+    directory: String,
 ): AtomicDirectoryDestination = atomicAppDirectory(
     platformDirectory = Path.of(platformDirectory),
-    appDirectory = Path.of(appDirectory(platformDirectory)),
-    creatableRoot = creatableRoot(),
+    appDirectory = Path.of(directory),
+    creatableRoot = if (portableRoot == null) creatableRoot() else null,
 )
 
 /**

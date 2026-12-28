@@ -11,6 +11,7 @@ import com.artemchep.keyguard.feature.p2psync.testing.ForwarderBodies
 import com.artemchep.keyguard.feature.p2psync.testing.SimDevice
 import com.artemchep.keyguard.feature.p2psync.testing.TestCrypto
 import com.artemchep.keyguard.feature.p2psync.testing.TestGroup
+import com.artemchep.keyguard.feature.p2psync.testing.exchangeUntilQuiet
 import com.artemchep.keyguard.feature.p2psync.testing.schema
 import com.artemchep.keyguard.feature.p2psync.testing.nextUuid
 import kotlin.random.Random
@@ -122,9 +123,7 @@ class WriteIntegrityTest {
                     else -> device.edit(id, ForwarderBodies.rename(body, "$step"))
                 }
             }
-            repeat(sims.size + 1) {
-                sims.forEach { from -> sims.forEach { to -> if (from !== to) to.receive(from) } }
-            }
+            sims.exchangeUntilQuiet()
             (sims - removed).forEach { device ->
                 assertEquals(founder.entries, device.entries, "seed=$seed: ${device.id} diverged")
                 assertEquals(founder.view, device.view, "seed=$seed: ${device.id} is stale")

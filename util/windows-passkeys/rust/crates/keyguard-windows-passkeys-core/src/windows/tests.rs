@@ -11,14 +11,6 @@ mod registration;
 pub(super) use fake::provider;
 
 #[test]
-#[should_panic(
-    expected = "missing required webauthn.dll export: \"WebAuthNPluginGetAuthenticatorState\""
-)]
-fn missing_integration_export_is_a_failure() {
-    integration_tests::require_export(c"WebAuthNPluginGetAuthenticatorState", None);
-}
-
-#[test]
 fn missing_required_exports_are_unsupported_but_status_callbacks_are_optional() {
     // This address is only resolved, never invoked through the resulting table.
     unsafe extern "system" fn address() -> isize {

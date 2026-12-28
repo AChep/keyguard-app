@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.common.service.export.impl
 
+import app.keemobile.kotpass.database.Credentials
 import app.keemobile.kotpass.database.KeePassDatabase
 import app.keemobile.kotpass.database.KeePassDatabaseWriter
 import app.keemobile.kotpass.database.modifiers.modifyContent
@@ -52,6 +53,7 @@ class KdbxExportServiceImpl internal constructor(
     private val cipherCodec: KeePassCipherCodec,
     private val stagingSpoolFactory: StagingSpoolFactory,
     private val vault: VaultDatabaseManager? = null,
+    private val createDatabase: (Credentials) -> KeePassDatabase.Ver4x = ::createKeePassDatabase,
 ) : KdbxExportService {
     private val folderCodec = KeePassFolderCodec()
 
@@ -127,7 +129,7 @@ class KdbxExportServiceImpl internal constructor(
             passphrase = password.toPassphraseOrNull(),
             keyData = null,
         )
-        val database = createKeePassDatabase(credentials)
+        val database = createDatabase(credentials)
 
         val root = GroupNode(database.content.group)
         val groupsByFolderId = mutableMapOf<String, GroupNode>()

@@ -6,7 +6,6 @@ import com.artemchep.keyguard.common.service.gpgagent.GpgAgentApprovalPrompt
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentOperation
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
-import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -37,6 +36,13 @@ class GpgAgentApprovalQueueTest {
         assertTrue(sign.await())
         assertFalse(decrypt.await())
         assertTrue(queue.requests.value.isEmpty())
+
+        // A new prompt gets a new id, so a late answer to an old one cannot approve it.
+        val next = async { queue.await(prompt(GpgAgentOperation.SIGN)) }
+        runCurrent()
+        assertFalse(queue.requests.value.single().id in requests.map { it.id })
+        queue.denyAll()
+        assertFalse(next.await())
     }
 
     @Test
@@ -49,28 +55,6 @@ class GpgAgentApprovalQueueTest {
         runCurrent()
         assertEquals(AgentApprovalBroker.Result.Expired, result.await())
         assertTrue(queue.requests.value.isEmpty())
-    }
-
-    @Test
-    fun cancellationAndStoppingDrainEveryPrompt() = runTest {
-        val queue = gpgAgentApprovalQueue()
-        val cancelled = async { queue.await(prompt(GpgAgentOperation.SIGN)) }
-        val stopped = async { queue.await(prompt(GpgAgentOperation.DECRYPT)) }
-        runCurrent()
-        val cancelledId = queue.requests.value.first().id
-        cancelled.cancelAndJoin()
-        assertEquals(1, queue.requests.value.size)
-        queue.resolve(cancelledId, true)
-        queue.denyAll()
-        assertFalse(stopped.await())
-        assertTrue(queue.requests.value.isEmpty())
-
-        val next = async { queue.await(prompt(GpgAgentOperation.SIGN)) }
-        runCurrent()
-        queue.resolve(cancelledId, true)
-        assertFalse(next.isCompleted)
-        queue.resolve(queue.requests.value.single().id, true)
-        assertTrue(next.await())
     }
 
     @Test

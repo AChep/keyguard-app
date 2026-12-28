@@ -154,12 +154,13 @@ internal class TestHttpTarget : TestSocketServer() {
         while (readHead(input) != null) {
             requests.incrementAndGet()
             output.write(
-                (
-                    "HTTP/1.1 200 OK\r\n" +
-                        "Content-Type: text/plain\r\n" +
-                        "Content-Length: 2\r\n\r\n" +
-                        "ok"
-                    ).toByteArray(),
+                listOf(
+                    "HTTP/1.1 200 OK",
+                    "Content-Type: text/plain",
+                    "Content-Length: 2",
+                    "",
+                    "ok",
+                ).joinToString("\r\n").toByteArray(),
             )
             output.flush()
         }
@@ -250,11 +251,11 @@ internal class TestHttpProxy(
             requests += requestLine to authorization
             if (expectedAuthorization != null && authorization != expectedAuthorization) {
                 output.write(
-                    (
-                        "HTTP/1.1 407 Proxy Authentication Required\r\n" +
-                            "Proxy-Authenticate: Basic realm=\"test\"\r\n" +
-                            "Content-Length: 0\r\n\r\n"
-                        ).toByteArray(),
+                    listOf(
+                        "HTTP/1.1 407 Proxy Authentication Required",
+                        """Proxy-Authenticate: Basic realm="test"""",
+                        "Content-Length: 0",
+                    ).joinToString("\r\n", postfix = "\r\n\r\n").toByteArray(),
                 )
                 output.flush()
                 continue

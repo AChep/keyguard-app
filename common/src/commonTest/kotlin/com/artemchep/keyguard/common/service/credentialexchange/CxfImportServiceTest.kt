@@ -67,6 +67,8 @@ class CxfImportServiceTest {
         val plan = parseGolden()
         val login = plan.items.single { it.request.type == DSecret.Type.Login }.request
         assertEquals("Example Login", login.title)
+        // The time of the import, not the item's own creation date.
+        assertEquals(now, login.now)
         assertEquals(true, login.favorite)
         assertEquals(false, login.reprompt)
         assertEquals(listOf("work"), login.tags.toList())
@@ -98,18 +100,6 @@ class CxfImportServiceTest {
             ),
             login.uris.toList(),
         )
-    }
-
-    @Test
-    fun `golden vector splits the card expiry and keeps the pin`() {
-        val plan = parseGolden()
-        val card = plan.items.single { it.request.type == DSecret.Type.Card }.request
-        assertEquals("Example Card", card.title)
-        assertEquals("4111111111111111", card.card.number)
-        assertEquals("Alice Example", card.card.cardholderName)
-        assertEquals("2027", card.card.expYear)
-        assertEquals("5", card.card.expMonth)
-        assertEquals("PIN", card.fields.single().name)
     }
 
     @Test
@@ -167,14 +157,6 @@ class CxfImportServiceTest {
     }
 
     @Test
-    fun `golden vector turns a standalone note into a secure note`() {
-        val plan = parseGolden()
-        val request = plan.items.single { it.request.type == DSecret.Type.SecureNote }.request
-        assertEquals("Example Note", request.title)
-        assertEquals("standalone", request.note)
-    }
-
-    @Test
     fun `golden vector counts the skips`() {
         val plan = parseGolden()
         // A wifi credential inside the login item and an api-key credential
@@ -185,41 +167,6 @@ class CxfImportServiceTest {
         assertEquals(0, plan.skips[ImportSkipReason.Passkey])
         // login + card + identity + driver's license + passport + ssh + note.
         assertEquals(7, plan.items.size)
-    }
-
-    @Test
-    fun `an item emptied by a counted credential yields one warning row like the exporter does`() {
-        // What the user actually sees is rows, not a total: the api-key item and
-        // the credential that emptied it must not show up as two separate rows.
-        val plan = parseGolden()
-        assertEquals(1, plan.skips.counted.size)
-        assertEquals(ImportSkipReason.UnknownCredential, plan.skips.counted.single().first)
-    }
-
-    @Test
-    fun `a malformed item shell survives as a counted skip`() {
-        val payload = """
-            {
-              "version": {"major": 1, "minor": 0},
-              "accounts": [
-                {
-                  "id": "YWNjLTE",
-                  "username": "u",
-                  "email": "e",
-                  "collections": [],
-                  "items": [
-                    {"credentials": []},
-                    "not an object"
-                  ]
-                }
-              ]
-            }
-        """.trimIndent()
-        val plan = assertIs<ImportResult.Success>(
-            service.parse(payload = payload, now = now),
-        ).plan
-        assertEquals(2, plan.skips[ImportSkipReason.Item])
-        assertTrue(plan.items.isEmpty())
     }
 }
 

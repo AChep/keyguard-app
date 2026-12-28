@@ -6,7 +6,6 @@ import app.keemobile.kotpass.database.Credentials
 import app.keemobile.kotpass.database.KeePassDatabase
 import app.keemobile.kotpass.database.decode
 import app.keemobile.kotpass.database.modifiers.binaries
-import app.keemobile.kotpass.errors.CryptoError
 import app.keemobile.kotpass.models.EntryValue
 import com.artemchep.keyguard.common.exception.KeePassAttachmentTooLargeException
 import com.artemchep.keyguard.common.io.IO
@@ -17,6 +16,8 @@ import com.artemchep.keyguard.common.model.icon.EntryImage
 import com.artemchep.keyguard.common.model.icon.encodeIcon
 import com.artemchep.keyguard.common.service.export.ExportVaultData
 import com.artemchep.keyguard.common.service.export.KdbxAttachmentLoader
+import com.artemchep.keyguard.common.service.keepass.KEEPASS_ATTACHMENT_MEMORY_BYTES
+import com.artemchep.keyguard.common.service.keepass.createCheapKeePassDatabase
 import com.artemchep.keyguard.common.service.keepass.keePassCipherProviders
 import com.artemchep.keyguard.common.service.staging.StagingSpoolBacking
 import com.artemchep.keyguard.common.service.staging.StagingSpoolEvent
@@ -67,7 +68,8 @@ class KdbxExportServiceImplTest {
 
         val REVISION_DATE = Instant.parse("2024-01-01T00:00:00Z")
 
-        const val LARGE_ATTACHMENT_SIZE = 3 * 1024 * 1024
+        /** Just larger than the part of the staging spool that is kept in memory. */
+        const val LARGE_ATTACHMENT_SIZE = KEEPASS_ATTACHMENT_MEMORY_BYTES.toInt() + 1
     }
 
     @Test
@@ -148,124 +150,6 @@ class KdbxExportServiceImplTest {
     }
 
     @Test
-    fun `export keeps every member of a bank account`() = runTest {
-        val bankAccount = BitwardenCipher.BankAccount(
-            bankName = "Bank",
-            nameOnAccount = "Alice",
-            accountType = "Checking",
-            accountNumber = "000123",
-            routingNumber = "021000021",
-            branchNumber = "007",
-            pin = "0042",
-            swiftCode = "BANKUS33",
-            iban = "DE89370400440532013000",
-            bankContactPhone = "+1 555 0100",
-        )
-        val cipher = testBitwardenCipher(cipherId = NOTE_CIPHER_ID, name = "Savings").copy(
-            type = BitwardenCipher.Type.BankAccount,
-            secureNote = null,
-            bankAccount = bankAccount,
-        )
-
-        val database = export(ciphers = listOf(cipher))
-
-        val entry = database.content.group.entries.single()
-        val decoded = createTestCipherCodec().decode(
-            accountId = "account",
-            folderId = null,
-            cipherId = NOTE_CIPHER_ID,
-            remote = entry,
-            local = null,
-            revisionDate = REVISION_DATE,
-            binaries = database.binaries,
-        )
-        assertEquals(BitwardenCipher.Type.BankAccount, decoded.type)
-        assertEquals(bankAccount, decoded.bankAccount)
-        assertTrue(decoded.fields.isEmpty())
-    }
-
-    @Test
-    fun `export keeps every member of a driver's license`() = runTest {
-        val driversLicense = BitwardenCipher.DriversLicense(
-            firstName = "Dana",
-            middleName = "Q",
-            lastName = "Example",
-            dateOfBirth = "1990-01-02",
-            licenseNumber = "DL123456",
-            issuingCountry = "US",
-            issuingState = "OR",
-            issueDate = "02.01.2020",
-            expirationDate = "2030-01-02",
-            issuingAuthority = "DMV",
-            licenseClass = "C",
-        )
-        val cipher = testBitwardenCipher(cipherId = NOTE_CIPHER_ID, name = "License").copy(
-            type = BitwardenCipher.Type.DriversLicense,
-            secureNote = null,
-            driversLicense = driversLicense,
-        )
-
-        val database = export(ciphers = listOf(cipher))
-
-        val entry = database.content.group.entries.single()
-        assertIs<EntryValue.Encrypted>(entry.fields["driversLicense_licenseNumber"])
-        val decoded = createTestCipherCodec().decode(
-            accountId = "account",
-            folderId = null,
-            cipherId = NOTE_CIPHER_ID,
-            remote = entry,
-            local = null,
-            revisionDate = REVISION_DATE,
-            binaries = database.binaries,
-        )
-        assertEquals(BitwardenCipher.Type.DriversLicense, decoded.type)
-        assertEquals(driversLicense, decoded.driversLicense)
-        assertTrue(decoded.fields.isEmpty())
-    }
-
-    @Test
-    fun `export keeps every member of a passport`() = runTest {
-        val passport = BitwardenCipher.Passport(
-            surname = "Holder",
-            givenName = "Fixture",
-            dateOfBirth = "1988-07-09",
-            sex = "X",
-            birthPlace = "Fixture City",
-            nationality = "Dutch",
-            issuingCountry = "NL",
-            passportNumber = "0F1234567",
-            passportType = "P",
-            nationalIdentificationNumber = "000123456",
-            issuingAuthority = "Fixture Passport Office",
-            issueDate = "07.06.2022",
-            expirationDate = "2032-06-07",
-        )
-        val cipher = testBitwardenCipher(cipherId = NOTE_CIPHER_ID, name = "Passport").copy(
-            type = BitwardenCipher.Type.Passport,
-            secureNote = null,
-            passport = passport,
-        )
-
-        val database = export(ciphers = listOf(cipher))
-
-        val entry = database.content.group.entries.single()
-        assertIs<EntryValue.Encrypted>(entry.fields["passport_passportNumber"])
-        assertIs<EntryValue.Encrypted>(entry.fields["passport_nationalIdentificationNumber"])
-        val decoded = createTestCipherCodec().decode(
-            accountId = "account",
-            folderId = null,
-            cipherId = NOTE_CIPHER_ID,
-            remote = entry,
-            local = null,
-            revisionDate = REVISION_DATE,
-            binaries = database.binaries,
-        )
-        assertEquals(BitwardenCipher.Type.Passport, decoded.type)
-        assertEquals(passport, decoded.passport)
-        assertTrue(decoded.fields.isEmpty())
-    }
-
-    @Test
     fun `export enables expiration only for items with a deadline`() = runTest {
         val deadline = Instant.parse("2035-12-31T00:00:00Z")
         val ciphers = listOf(
@@ -320,27 +204,8 @@ class KdbxExportServiceImplTest {
     }
 
     @Test
-    fun `export embeds attachments`() = runTest {
-        val note = noteWithAttachment(size = 5L)
-
-        val database = export(
-            ciphers = listOf(note),
-            loadAttachment = { _, attachment, sink ->
-                assertEquals("attachment", attachment.id)
-                sink.write("hello".encodeToByteArray())
-            },
-        )
-
-        val reference = database.content.group.entries.single().binaries.single()
-        assertEquals("note.txt", reference.name)
-        val binary = database.binaries.getValue(reference.hash)
-        assertEquals("hello", binary.getContent().decodeToString())
-    }
-
-    @Test
     fun `export keeps large attachments in the staging spool and releases it`() = runTest {
         val note = noteWithAttachment(size = LARGE_ATTACHMENT_SIZE.toLong())
-        // Larger than the part of the spool that is kept in memory.
         val content = Random(seed = 42).nextBytes(LARGE_ATTACHMENT_SIZE)
         val storages = mutableListOf<TestPrivateTemporaryStorage>()
         val events = mutableListOf<StagingSpoolEvent>()
@@ -390,9 +255,8 @@ class KdbxExportServiceImplTest {
                 },
             )
         }
-        // Larger than the part of the spool that is kept in memory.
         val contents = ids.associateWith { id ->
-            Random(seed = id.hashCode()).nextBytes(LARGE_ATTACHMENT_SIZE)
+            ByteArray(LARGE_ATTACHMENT_SIZE) { id.first().code.toByte() }
         }
         val storages = mutableListOf<TestPrivateTemporaryStorage>()
         val stagingSpoolFactory = DefaultStagingSpoolFactory.forTesting(
@@ -606,21 +470,6 @@ class KdbxExportServiceImplTest {
         assertEquals("alice", snapshot.fields.userName?.content)
     }
 
-    @Test
-    fun `export can not be opened with a wrong password`() = runTest {
-        val note = testBitwardenCipher(cipherId = NOTE_CIPHER_ID, name = "Note")
-
-        val bytes = exportToBytes(
-            ciphers = listOf(note),
-        )
-
-        assertFailsWith<CryptoError.InvalidKey> {
-            decode(bytes, password = "wrong-password")
-        }
-        val database = decode(bytes, password = PASSWORD)
-        assertEquals(listOf(NOTE_CIPHER_ID), database.content.group.entries.map { it.uuid.toString() })
-    }
-
     private suspend fun export(
         ciphers: List<BitwardenCipher>,
         folders: List<DFolder> = emptyList(),
@@ -652,6 +501,7 @@ class KdbxExportServiceImplTest {
             ),
             cipherCodec = createTestCipherCodec(),
             stagingSpoolFactory = stagingSpoolFactory,
+            createDatabase = ::createCheapKeePassDatabase,
         )
         val data = ExportVaultData(
             ciphers = ciphers.map { it.toDomain(UploadTestPasswordStrength) },

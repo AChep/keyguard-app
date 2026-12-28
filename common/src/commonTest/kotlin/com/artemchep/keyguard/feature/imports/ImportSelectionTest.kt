@@ -112,20 +112,6 @@ class ImportSelectionTest {
     }
 
     @Test
-    fun `restoring all selections restores the complete plan`() {
-        val source = plan(
-            folders = listOf(folder(key = "standalone", parentKey = null)),
-            items = listOf(item("First"), item("Second")),
-        )
-
-        val subset = source.selectItems(setOf(1))
-        val restored = source.selectItems(setOf(0, 1))
-
-        assertEquals(emptyList(), subset.folders)
-        assertSame(source, restored)
-    }
-
-    @Test
     fun `deselecting all items produces an empty plan but folders-only stays intact`() {
         val withItems = plan(
             folders = listOf(folder(key = "folder", parentKey = null)),

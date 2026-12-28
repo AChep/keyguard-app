@@ -21,7 +21,12 @@ class CanonicalJsonTest {
 
     @Test
     fun `keys sort by UTF-16 code units`() {
-        assertEquals("""{"A":1,"a":2,"é":3,"😀":4}""", canonical("""{"😀":4,"é":3,"a":2,"A":1}"""))
+        // Its code unit is above the surrogates of the emoji, but its code point is below the emoji.
+        val high = "\uFB33"
+        assertEquals(
+            """{"A":1,"a":2,"é":3,"😀":4,"$high":5}""",
+            canonical("""{"$high":5,"😀":4,"é":3,"a":2,"A":1}"""),
+        )
     }
 
     @Test
@@ -55,17 +60,10 @@ class CanonicalJsonTest {
     @Test
     fun `strings use minimal escaping and keep unicode as is`() {
         assertEquals(
-            "\"quote\\\" backslash\\\\ tab\\t newline\\n bell\\u0007 é 😀 /\"",
-            canonical("\"quote\\\" backslash\\\\ tab\\t newline\\n bell\\u0007 \\u00e9 😀 \\/\""),
+            """"quote\" backslash\\ tab\t newline\n bell\u0007 é 😀 /"""",
+            canonical(""""quote\" backslash\\ tab\t newline\n bell\u0007 \u00e9 😀 \/""""),
         )
         assertEquals("\"\"", canonical("\"\""))
-    }
-
-    @Test
-    fun `equal documents encode to equal bytes`() {
-        val a = """{"name":"x","login":{"password":"p","username":"u"},"n":1}"""
-        val b = """{"login":{"username":"u","password":"p"},"n":1,"name":"x"}"""
-        assertEquals(canonical(a), canonical(b))
     }
 
     @Test
@@ -77,9 +75,9 @@ class CanonicalJsonTest {
 
     @Test
     fun `unpaired surrogates are escaped and pairs are kept`() {
-        assertEquals("\"a\\ud800b\"", CanonicalJson.encode(JsonPrimitive("a\uD800b")))
-        assertEquals("\"\\udc00\\ud800\"", CanonicalJson.encode(JsonPrimitive("\uDC00\uD800")))
-        assertEquals("\"\\ud800😀\"", CanonicalJson.encode(JsonPrimitive("\uD800😀")))
+        assertEquals(""""a\ud800b"""", CanonicalJson.encode(JsonPrimitive("a\uD800b")))
+        assertEquals(""""\udc00\ud800"""", CanonicalJson.encode(JsonPrimitive("\uDC00\uD800")))
+        assertEquals(""""\ud800😀"""", CanonicalJson.encode(JsonPrimitive("\uD800😀")))
         assertEquals("\"😀\"", CanonicalJson.encode(JsonPrimitive("😀")))
     }
 

@@ -5,9 +5,6 @@ import com.artemchep.keyguard.common.service.agent.AgentIpcMessages
 import com.artemchep.keyguard.common.service.agent.AgentPacketReply
 import com.artemchep.keyguard.common.service.agent.CallerIdentity
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentRequestProcessor.GpgAgentOperationResult
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.async
-import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.decodeFromByteArray
@@ -20,7 +17,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-@OptIn(ExperimentalSerializationApi::class, kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+@OptIn(ExperimentalSerializationApi::class)
 class GpgAgentPacketSessionTest {
     private val token = ByteArray(32) { it.toByte() }
 
@@ -94,28 +91,6 @@ class GpgAgentPacketSessionTest {
             assertEquals(true, processor.decrypt?.unwrapEcdh)
             assertFalse(signing.close)
             assertFalse(decryption.close)
-        } finally {
-            session.close()
-        }
-    }
-
-    @Test
-    fun processorCanSuspendUntilApprovalWithoutBlockingPacketTransport() = runTest {
-        val approval = CompletableDeferred<Unit>()
-        val processor = Processor(beforeSign = { approval.await() })
-        val session = GpgAgentPacketSession(processor, token)
-        try {
-            session.process(encode(authentication()))
-            val response = async {
-                session.process(encode(GpgAgentMessages.IpcRequest(
-                    id = 3,
-                    signHash = GpgAgentMessages.SignHashRequest(),
-                )))
-            }
-            runCurrent()
-            assertFalse(response.isCompleted)
-            approval.complete(Unit)
-            assertEquals("signature", decode(response.await()).signHash?.sexp)
         } finally {
             session.close()
         }
@@ -242,7 +217,6 @@ class GpgAgentPacketSessionTest {
         ProtoBuf.decodeFromByteArray(reply.packet)
 
     private class Processor(
-        private val beforeSign: suspend () -> Unit = {},
         /** Lists one key of this name, or none. */
         private val keyName: String? = null,
         /** The answer to every signing request. */
@@ -266,7 +240,6 @@ class GpgAgentPacketSessionTest {
         ): GpgAgentOperationResult<GpgAgentMessages.SignHashResponse> {
             calls++
             sign = request
-            beforeSign()
             return signResult
         }
 

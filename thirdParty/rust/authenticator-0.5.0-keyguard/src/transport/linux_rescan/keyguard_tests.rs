@@ -5,6 +5,7 @@
 use super::*;
 use std::cell::Cell;
 use std::io;
+use std::os::unix::fs::PermissionsExt;
 
 fn paths(names: &[&str]) -> Vec<PathBuf> {
     names.iter().map(PathBuf::from).collect()
@@ -154,7 +155,7 @@ fn cancellation_during_initialization_discards_the_device() {
 }
 
 #[test]
-fn access_check_requires_an_existing_node() {
+fn access_check_requires_a_readable_and_writable_node() {
     let dir = env::temp_dir().join(format!("keyguard-access-{}", std::process::id()));
     fs::create_dir_all(&dir).unwrap();
     let node = dir.join("hidraw");
@@ -162,6 +163,14 @@ fn access_check_requires_an_existing_node() {
 
     assert!(is_accessible(&node));
     assert!(!is_accessible(&dir.join("missing")));
+    // Root can access the node whatever its mode is.
+    // SAFETY: `geteuid` has no arguments and cannot fail.
+    if unsafe { libc::geteuid() } != 0 {
+        for mode in [0o000, 0o200, 0o400] {
+            fs::set_permissions(&node, fs::Permissions::from_mode(mode)).unwrap();
+            assert!(!is_accessible(&node), "mode {:o}", mode);
+        }
+    }
 
     fs::remove_dir_all(&dir).unwrap();
 }

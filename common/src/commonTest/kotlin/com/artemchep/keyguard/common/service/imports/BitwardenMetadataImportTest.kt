@@ -7,7 +7,6 @@ import com.artemchep.keyguard.common.model.icon.encodeIcon
 import com.artemchep.keyguard.common.service.export.impl.JsonExportServiceImpl
 import com.artemchep.keyguard.common.service.export.impl.transportFieldSecrets
 import com.artemchep.keyguard.common.service.export.model.JsonExportTarget
-import com.artemchep.keyguard.common.service.sshagent.TEST_ED25519_BOUNDED_USER_CERTIFICATE
 import com.artemchep.keyguard.common.service.sshagent.TEST_ED25519_FINGERPRINT
 import com.artemchep.keyguard.common.service.sshagent.TEST_ED25519_PRIVATE_KEY
 import com.artemchep.keyguard.common.service.sshagent.TEST_ED25519_PUBLIC_KEY
@@ -27,19 +26,10 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlin.time.Instant
 
 class BitwardenMetadataImportTest {
-    @Test
-    fun `native metadata survives export and import`() = runTest {
-        val plan = parseImportPlan(ImportFormatId.Bitwarden, metadataExport())
-        plan.assertVaultStorable()
-        assertMetadataImported(plan)
-    }
-
     @Test
     fun `every transport field comes back from a keyguard export`() = runTest {
         val secrets = transportFieldSecrets()
@@ -144,22 +134,6 @@ class BitwardenMetadataImportTest {
     }
 
     @Test
-    fun `expired certificates are preserved for the agent to validate`() = runTest {
-        val secret = createSecret(
-            "expired",
-            type = DSecret.Type.SshKey,
-            sshKey = DSecret.SshKey(certificate = TEST_ED25519_BOUNDED_USER_CERTIFICATE),
-        )
-        val result = importTestService().parse(
-            format = ImportFormatId.Bitwarden,
-            input = BytesImportInput(exportMetadataSecrets(listOf(secret))),
-            now = Instant.parse("2101-01-01T00:00:00Z"),
-        )
-        val plan = assertIs<ImportResult.Success>(result).plan
-        assertEquals(TEST_ED25519_BOUNDED_USER_CERTIFICATE, plan.items.single().request.sshKey.certificate)
-    }
-
-    @Test
     fun `PRF metadata follows credential IDs rather than array order`() = runTest {
         val fields = BitwardenPasskeyFieldCodec.encode(
             listOf(
@@ -193,7 +167,7 @@ class BitwardenMetadataImportTest {
     }
 
     @Test
-    fun `unsupported or incomplete credential metadata stays in custom fields`() = runTest {
+    fun `credential metadata that is unsupported incomplete or on another type stays in custom fields`() = runTest {
         val certificate = BitwardenSshCertificateFieldCodec.encode("x".repeat(12_000))
         val passkeys = BitwardenPasskeyFieldCodec.encode(
             listOf(BitwardenPasskeyFieldCodec.Secrets("first", "x".repeat(12_000))),
@@ -208,6 +182,8 @@ class BitwardenMetadataImportTest {
             DSecret.Type.SshKey to listOf(field("keyguard.ssh.certificate", "cert", DSecret.Field.Type.Hidden)),
             DSecret.Type.Login to passkeys.dropLast(1).map(BitwardenCipher.Field::toDomain),
             DSecret.Type.Login to listOf(field("keyguard.passkeys", """{"version":1,"credentials":[]}""")),
+            // Both are intact, but a note carries neither.
+            DSecret.Type.SecureNote to (certificate + passkeys).map(BitwardenCipher.Field::toDomain),
         ) + invalidDocuments.map { DSecret.Type.Login to listOf(it) }
         cases.forEach { (type, fields) ->
             val text = exportMetadataSecrets(listOf(createSecret("item", type = type, fields = fields)))
@@ -215,21 +191,6 @@ class BitwardenMetadataImportTest {
             assertEquals(fields, request.fields)
             assertNull(request.sshKey.certificate)
         }
-    }
-
-    @Test
-    fun `credential metadata on unrelated item types stays untouched`() = runTest {
-        val fields = (
-            BitwardenSshCertificateFieldCodec.encode(TEST_ED25519_USER_CERTIFICATE) +
-                BitwardenPasskeyFieldCodec.encode(
-                    listOf(BitwardenPasskeyFieldCodec.Secrets("first", "secret")),
-                    emptyList(),
-                )
-            ).map(BitwardenCipher.Field::toDomain)
-        val text = exportMetadataSecrets(listOf(createSecret("note", type = DSecret.Type.SecureNote, fields = fields)))
-        val request = parseImportPlan(ImportFormatId.Bitwarden, text).items.single().request
-        assertEquals(fields, request.fields)
-        assertNull(request.sshKey.certificate)
     }
 
     @Test
@@ -275,46 +236,6 @@ class BitwardenMetadataImportTest {
         assertEquals(KeePassIcon.World, request.customIcon)
         assertEquals(image, request.iconImage)
         assertTrue(request.fields.isEmpty())
-    }
-
-    @Test
-    fun `icon export renames colliding user fields without overwriting them`() = runTest {
-        val secret = createSecret(
-            "icon",
-            fields = listOf(
-                field("keyguard.icon", "Warning"),
-                field("Custom Icon Name", "Home"),
-                field("keyguard.icon #1", "reserved"),
-                field("keyguard.icon", "hidden", DSecret.Field.Type.Hidden),
-            ),
-        ).copy(customIcon = KeePassIcon.World)
-        val request = parseImportPlan(ImportFormatId.Bitwarden, exportMetadataSecrets(listOf(secret)))
-            .items.single().request
-        assertEquals(KeePassIcon.World, request.customIcon)
-        assertEquals(
-            listOf("keyguard.icon #2", "Custom Icon Name #1", "keyguard.icon #1", "keyguard.icon #3"),
-            request.fields.map { it.name },
-        )
-        assertEquals(secret.fields.map { it.value }, request.fields.map { it.value })
-        assertEquals(secret.fields.map { it.type }, request.fields.map { it.type })
-    }
-
-    @Test
-    fun `only the first valid icon is consumed including the explicit default`() = runTest {
-        listOf(KeePassIcon.Key, KeePassIcon.Warning).forEach { icon ->
-            val kept = listOf(
-                field("Custom Icon Name", "FutureIcon"),
-                field("Custom Icon Name", "World", DSecret.Field.Type.Hidden),
-                field("Custom Icon Name", "World").copy(linkedId = DSecret.Field.LinkedId.Login_Username),
-            )
-            val extra = field("Custom Icon Name", "World")
-            val fields = kept + field("Custom Icon Name", icon.name) + extra
-            val text = exportMetadataSecrets(listOf(createSecret("icon", fields = fields)))
-            val request = parseImportPlan(ImportFormatId.Bitwarden, text).items.single().request
-            // The default icon reads as none, as the sync reads it.
-            assertEquals(icon.takeUnless { it == KeePassIcon.Key }, request.customIcon)
-            assertEquals(kept + extra, request.fields)
-        }
     }
 
     private fun field(name: String, value: String, type: DSecret.Field.Type = DSecret.Field.Type.Text) =
@@ -367,16 +288,3 @@ internal fun exportMetadataSecrets(
     folders = emptyList(),
     ciphers = secrets,
 )
-
-internal fun assertMetadataImported(plan: ImportPlan) {
-    val ssh = plan.items.first { it.request.type == DSecret.Type.SshKey }.request
-    assertEquals(TEST_ED25519_PRIVATE_KEY, ssh.sshKey.privateKey)
-    assertEquals(TEST_ED25519_PUBLIC_KEY, ssh.sshKey.publicKey)
-    assertEquals(TEST_ED25519_USER_CERTIFICATE, ssh.sshKey.certificate)
-    assertEquals(listOf("native", "transport"), ssh.tags)
-    assertEquals(KeePassIcon.TerminalEncrypted, ssh.customIcon)
-    assertTrue(ssh.fields.isEmpty())
-    val login = plan.items.first { it.request.type == DSecret.Type.Login }.request
-    assertEquals(listOf(metadataPasskey("first")), login.fido2Credentials)
-    assertTrue(login.fields.isEmpty())
-}

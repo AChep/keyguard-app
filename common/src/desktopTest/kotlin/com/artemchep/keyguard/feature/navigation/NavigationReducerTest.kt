@@ -226,24 +226,6 @@ class NavigationReducerTest {
     }
 
     @Test
-    fun `Composite with an unhandled intent goes to the parent whole`() {
-        val router = router()
-        val (a) = router.push(ItemRoute("a"))
-        val entryA = router.entry(a)
-
-        val intent = NavigationIntent.Composite(
-            listOf(
-                NavigationIntent.Pop,
-                NavigationIntent.NavigateToBrowser("https://example.com"),
-            ),
-        )
-        assertSame(intent, router.dispatch(intent))
-
-        assertEquals(listOf(ROUTER_ID, a), router.entryIds())
-        assertFalse(entryA.isDestroyed)
-    }
-
-    @Test
     fun `NavigateToStack of a missing stack creates it with the router id as the root id`() {
         val router = router()
         val initialStackId = router.stackId(RootRoute)

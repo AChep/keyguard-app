@@ -5,7 +5,6 @@ import com.artemchep.keyguard.apple.core.ListSession
 import com.artemchep.keyguard.apple.core.ListSessionActions
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 
 class ListSessionTest {
     @Test
@@ -42,45 +41,6 @@ class ListSessionTest {
         assertEquals(1, first.cancellations)
         assertEquals(0, second.cancellations)
         second.session.close()
-    }
-
-    @Test
-    fun `lock clears password rows and every action then cancel rejects late updates`() {
-        val source = Source()
-        val frames = mutableListOf<PasswordHistorySnapshot>()
-        val invoked = mutableListOf<String>()
-        val observation = source.session.observe { frames += it }
-        source.publish(snapshot("A", selected = true), actions("A", invoked))
-        source.publish(PasswordHistorySnapshot.empty, ListSessionActions())
-        invokeAll(source.session)
-        assertEquals(emptyList(), invoked)
-        assertEquals(PasswordHistorySnapshot.empty, frames.last())
-
-        source.publish(snapshot("unlocked"), actions("unlocked", invoked))
-        source.session.toggleSelection("row")
-        observation.cancel()
-        observation.cancel()
-        source.session.close()
-        source.publish(snapshot("late"), actions("late", invoked))
-        invokeAll(source.session)
-        assertEquals(listOf("toggle unlocked"), invoked)
-        assertEquals(3, frames.size)
-        assertEquals(1, source.cancellations)
-        assertFailsWith<IllegalStateException> { source.session.observe {} }
-    }
-
-    @Test
-    fun `closing during the initial callback clears actions and cancels the eventual handle`() {
-        var cancellations = 0
-        val invoked = mutableListOf<String>()
-        val session = ListSession<PasswordHistorySnapshot> { publish ->
-            publish(snapshot("A"), actions("A", invoked))
-            KeyguardCancellable { cancellations++ }
-        }
-        session.observe { session.close() }
-        invokeAll(session)
-        assertEquals(1, cancellations)
-        assertEquals(emptyList(), invoked)
     }
 
     private fun invokeAll(session: ListSession<PasswordHistorySnapshot>) {

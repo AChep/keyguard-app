@@ -38,7 +38,6 @@ import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.ui.DefaultSelection
 import com.artemchep.keyguard.ui.ExpandedIfNotEmptyForRow
 import com.artemchep.keyguard.ui.FlatItemAction
-import com.artemchep.keyguard.ui.FlatItemTextContent
 import com.artemchep.keyguard.ui.OptionsButton
 import com.artemchep.keyguard.ui.ScaffoldLazyColumn
 import com.artemchep.keyguard.ui.colorizePassword
@@ -57,7 +56,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun GeneratorHistoryScreen() {
     val loadableState = produceGeneratorHistoryState()
-    GeneratorPaneMaster(
+    GeneratorHistoryScreenContent(
         modifier = Modifier,
         loadableState = loadableState,
     )
@@ -68,7 +67,7 @@ fun GeneratorHistoryScreen() {
     ExperimentalMaterialApi::class,
 )
 @Composable
-private fun GeneratorPaneMaster(
+private fun GeneratorHistoryScreenContent(
     modifier: Modifier,
     loadableState: Loadable<GeneratorHistoryState>,
 ) {
@@ -111,10 +110,10 @@ private fun GeneratorPaneMaster(
     ) {
         loadableState.fold(
             ifLoading = {
-                populateGeneratorPaneMasterSkeleton()
+                populateGeneratorHistorySkeleton()
             },
             ifOk = { state ->
-                populateGeneratorPaneMasterContent(
+                populateGeneratorHistoryContent(
                     state = state,
                 )
             },
@@ -122,7 +121,7 @@ private fun GeneratorPaneMaster(
     }
 }
 
-private fun LazyListScope.populateGeneratorPaneMasterSkeleton() {
+private fun LazyListScope.populateGeneratorHistorySkeleton() {
     item("skeleton.section") {
         SkeletonSection()
     }
@@ -132,7 +131,7 @@ private fun LazyListScope.populateGeneratorPaneMasterSkeleton() {
 }
 
 @OptIn(ExperimentalFoundationApi::class)
-private fun LazyListScope.populateGeneratorPaneMasterContent(
+private fun LazyListScope.populateGeneratorHistoryContent(
     state: GeneratorHistoryState,
 ) {
     if (state.items.isEmpty()) {
@@ -215,35 +214,31 @@ private fun GeneratorHistoryItem(
                 )
             }
         },
-        content = {
-            FlatItemTextContent(
-                title = {
-                    when (item.type) {
-                        GeneratorHistoryItem.Value.Type.USERNAME,
-                        GeneratorHistoryItem.Value.Type.EMAIL,
-                        GeneratorHistoryItem.Value.Type.EMAIL_RELAY,
-                        ->
-                            Text(
-                                text = item.title,
-                                fontFamily = monoFontFamily,
-                            )
+        title = {
+            when (item.type) {
+                GeneratorHistoryItem.Value.Type.USERNAME,
+                GeneratorHistoryItem.Value.Type.EMAIL,
+                GeneratorHistoryItem.Value.Type.EMAIL_RELAY,
+                ->
+                    Text(
+                        text = item.title,
+                        fontFamily = monoFontFamily,
+                    )
 
-                        else ->
-                            Text(
-                                text = colorizePassword(item.title, LocalContentColor.current),
-                                fontFamily = monoFontFamily,
-                            )
-                    }
-                },
-                text = if (item.text.isNotBlank()) {
-                    // composable
-                    {
-                        Text(item.text)
-                    }
-                } else {
-                    null
-                },
-            )
+                else ->
+                    Text(
+                        text = colorizePassword(item.title, LocalContentColor.current),
+                        fontFamily = monoFontFamily,
+                    )
+            }
+        },
+        text = if (item.text.isNotBlank()) {
+            // composable
+            {
+                Text(item.text)
+            }
+        } else {
+            null
         },
         dropdown = item.dropdown,
         trailing = {

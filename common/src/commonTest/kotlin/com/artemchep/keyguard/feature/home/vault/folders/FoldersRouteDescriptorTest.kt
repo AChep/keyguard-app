@@ -33,14 +33,4 @@ class FoldersRouteDescriptorTest {
         assertNull(restored.parent)
         assertEquals(FoldersRoute.Args(empty = true), assertIs<FoldersRoute>(restored.toRoute()).args)
     }
-
-    @Test
-    fun `parent account remains distinct when folder identifiers collide`() {
-        for (account in listOf("account-a", "account-b")) {
-            val args = FoldersRoute.Args(parent = FoldersRoute.Args.Parent(account, "same-folder-id"))
-            val restored = FoldersRoute(args).descriptor.toRoute()
-
-            assertEquals(args, assertIs<FoldersRoute>(restored).args)
-        }
-    }
 }

@@ -34,6 +34,12 @@ class Kg2LicenseKeyDecoderTest {
     }
 
     @Test
+    fun usesTheLastSymbolOfTheLicenseAlphabet() {
+        val token = tokenWithMutatedPayload { it.fill(-1, fromIndex = 1, toIndex = 11) }
+        assertEquals("9999999999999999", parserOnlyDecoder.decodeOrNull(token)?.licenseId)
+    }
+
+    @Test
     fun acceptsWhitespaceAroundSignedTokens() {
         val metadata = assertNotNull(decoder.decodeOrNull("\n  $subscriptionToken  \t"))
 
@@ -43,7 +49,16 @@ class Kg2LicenseKeyDecoderTest {
 
     @Test
     fun rejectsTamperedTokens() {
-        assertNull(decoder.decodeOrNull(tamperSignature(subscriptionToken)))
+        val tamperedTokens = listOf(
+            tamperPayload(subscriptionToken),
+            tamperSignature(subscriptionToken),
+        )
+
+        tamperedTokens.forEach { token ->
+            // The token is well-formed, so only its signature can refuse it.
+            assertNotNull(parserOnlyDecoder.decodeOrNull(token), token)
+            assertNull(decoder.decodeOrNull(token), token)
+        }
     }
 
     @Test
@@ -155,10 +170,16 @@ class Kg2LicenseKeyDecoderTest {
     }
 }
 
-private fun tamperSignature(token: String): String {
-    val index = token.lastIndexOf('.') + 1
-    val replacement = if (token[index] == 'A') 'B' else 'A'
-    return token.substring(0, index) + replacement
+/** Changes the license ID and keeps the signature. */
+private fun tamperPayload(token: String): String =
+    replaceCharAt(token, index = token.indexOf('.') + 6)
+
+private fun tamperSignature(token: String): String =
+    replaceCharAt(token, index = token.lastIndexOf('.') + 1)
+
+private fun replaceCharAt(token: String, index: Int): String {
+    val replacement = if (token[index] == 'A') "B" else "A"
+    return token.replaceRange(index, index + 1, replacement)
 }
 
 private fun tokenWithMutatedPayload(

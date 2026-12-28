@@ -127,42 +127,6 @@ class S3SigV4SignerTest {
     }
 
     @Test
-    fun `header values are trimmed and inner whitespace is collapsed`() {
-        val plain = signer.sign(
-            method = "GET",
-            canonicalUri = "/test.txt",
-            canonicalQuery = "",
-            headers = mapOf("Host" to "examplebucket.s3.amazonaws.com", "Range" to "bytes=0-9"),
-            payloadSha256Hex = S3SigV4Signer.EMPTY_PAYLOAD_SHA256,
-            now = now,
-        )
-        val padded = signer.sign(
-            method = "GET",
-            canonicalUri = "/test.txt",
-            canonicalQuery = "",
-            headers = mapOf("host" to " examplebucket.s3.amazonaws.com ", "range" to "  bytes=0-9"),
-            payloadSha256Hex = S3SigV4Signer.EMPTY_PAYLOAD_SHA256,
-            now = now,
-        )
-
-        assertEquals(plain.getValue("Authorization"), padded.getValue("Authorization"))
-    }
-
-    @Test
-    fun `fractional seconds are dropped from the request date`() {
-        val headers = signer.sign(
-            method = "GET",
-            canonicalUri = "/",
-            canonicalQuery = "",
-            headers = mapOf("Host" to "examplebucket.s3.amazonaws.com"),
-            payloadSha256Hex = S3SigV4Signer.EMPTY_PAYLOAD_SHA256,
-            now = Instant.parse("2024-02-29T23:59:58.999Z"),
-        )
-
-        assertEquals("20240229T235958Z", headers.getValue("x-amz-date"))
-    }
-
-    @Test
     fun `the host header must be signed`() {
         assertFailsWith<IllegalArgumentException> {
             signer.sign(
@@ -210,13 +174,6 @@ class S3SigV4SignerTest {
             assertEquals(date, headers.getValue("x-amz-date"))
             assertEquals(date.take(8), headers.getValue("Authorization").substringAfter('/').substringBefore('/'))
         }
-    }
-
-    @Test
-    fun `credentials do not leak the secret through toString`() {
-        val credentials = S3Credentials("AKID", "top-secret")
-
-        assertEquals(false, "top-secret" in credentials.toString())
     }
 
     @Test

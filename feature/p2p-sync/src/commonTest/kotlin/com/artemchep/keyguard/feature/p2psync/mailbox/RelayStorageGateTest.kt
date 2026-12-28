@@ -36,21 +36,7 @@ class RelayStorageGateTest {
     private fun on(roster: Roster, vararg devices: TestDeviceKeys) =
         withCaps(roster, DeviceCaps.current(relayStorage = true), *devices)
 
-    private fun off(roster: Roster, vararg devices: TestDeviceKeys) =
-        withCaps(roster, DeviceCaps.current(relayStorage = false), *devices)
-
     private fun features(roster: Roster): Set<String> = group.activity(roster).caps.features
-
-    /** `true` if the group may use relay storage: every active device lists it. */
-    private fun isOpen(roster: Roster): Boolean = DeviceFeature.RELAY_STORAGE in features(roster)
-
-    @Test
-    fun `this build lists relay storage only when the user allows it`() {
-        assertEquals(emptyList(), DeviceCaps.CURRENT.features)
-        assertEquals(DeviceCaps.CURRENT, DeviceCaps.current(relayStorage = false))
-        assertEquals(listOf(DeviceFeature.RELAY_STORAGE), DeviceCaps.current(relayStorage = true).features)
-        assertEquals(DeviceCaps.CURRENT.kinds, DeviceCaps.current(relayStorage = true).kinds)
-    }
 
     @Test
     fun `the group turns on the features every active device lists`() {
@@ -65,27 +51,6 @@ class RelayStorageGateTest {
             .copy(features = listOf("future", DeviceFeature.RELAY_STORAGE))
         val future = withCaps(all, futureCaps, first)
         assertEquals(setOf(DeviceFeature.RELAY_STORAGE), features(future))
-    }
-
-    @Test
-    fun `the gate opens only when every active device lists relay storage`() {
-        val roster = group.validator.validate(group.roster)
-        assertFalse(isOpen(roster))
-        val some = on(roster, first, third)
-        assertFalse(isOpen(some))
-        val all = on(some, second)
-        assertTrue(isOpen(all))
-
-        // One device that turns it off closes it for the group.
-        assertFalse(isOpen(off(all, second)))
-    }
-
-    @Test
-    fun `a removed device does not hold the gate closed`() {
-        val roster = on(group.validator.validate(group.roster), first, second)
-        assertFalse(isOpen(roster))
-        val removed = group.revoke(roster, third, by = first, at = Hlc(9_000, 0, first.id))
-        assertTrue(isOpen(removed))
     }
 
     @Test

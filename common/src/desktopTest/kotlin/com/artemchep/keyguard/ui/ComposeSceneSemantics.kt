@@ -30,6 +30,9 @@ internal fun ImageComposeScene.nodeWithTextOrNull(text: String, firstLayer: Int 
 internal fun ImageComposeScene.nodeWithText(text: String): SemanticsNode =
     assertNotNull(nodeWithTextOrNull(text), "No node with the text $text")
 
+internal fun ImageComposeScene.nodeWithDescription(label: String): SemanticsNode = mergedNodes()
+    .single { label in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
+
 /** The menu is a popup, so it is not on the first, main layer. */
 internal const val MENU_FIRST_LAYER = 1
 
@@ -59,6 +62,3 @@ internal fun ImageComposeScene.assertFocusedFullyInView() {
 
 /** The texts of the focused node, or an empty list. */
 internal fun ImageComposeScene.focusedTexts(): List<String> = focusedNodeOrNull()?.texts().orEmpty()
-
-internal fun SemanticsNode.texts(): List<String> =
-    config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }

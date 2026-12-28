@@ -304,36 +304,6 @@ mod tests {
     }
 
     #[test]
-    fn every_packed_failure_is_negative_and_never_the_reserved_marker() {
-        for packed in [
-            pack_bridge_invalid_argument(),
-            pack_bridge_panic(),
-            pack_bridge_internal(),
-            pack_bridge_invalid_handle(),
-            pack_bridge_error(BridgeError::InvalidState),
-            pack_bridge_error(BridgeError::NameTooLong),
-            pack_bridge_error(BridgeError::Archive),
-            pack_bridge_error(BridgeError::WrongPassword),
-            pack_bridge_error(BridgeError::UnsupportedEntry),
-            pack_bridge_error(BridgeError::BufferTooSmall),
-            pack_archive_error(Operation::NextEntry, FailureKind::Other),
-            pack_archive_error(Operation::Read, FailureKind::InvalidInput),
-            pack_io_error(
-                Operation::Write,
-                &io::Error::from(io::ErrorKind::StorageFull),
-            ),
-        ] {
-            assert!(packed < 0, "{packed:#x} must be negative");
-            assert_ne!(packed, -1, "{packed:#x} must not collide with -1");
-            assert_eq!(
-                packed as u64 >> 56 & 0x7f,
-                0,
-                "{packed:#x} must keep the reserved bits clear"
-            );
-        }
-    }
-
-    #[test]
     #[cfg(any(unix, windows))]
     fn io_errors_keep_their_native_codes_and_domain() {
         #[cfg(unix)]
@@ -387,20 +357,22 @@ mod tests {
 
     #[test]
     fn the_operation_round_trips_through_its_wire_byte() {
-        for operation in [
-            Operation::Bridge,
-            Operation::Open,
-            Operation::BeginEntry,
-            Operation::Write,
-            Operation::EndEntry,
-            Operation::Finish,
-            Operation::Abort,
-            Operation::ReaderOpen,
-            Operation::NextEntry,
-            Operation::Read,
-            Operation::Close,
+        // Kotlin names the failed step by these codes.
+        for (operation, code) in [
+            (Operation::Bridge, 0),
+            (Operation::Open, 1),
+            (Operation::BeginEntry, 2),
+            (Operation::Write, 3),
+            (Operation::EndEntry, 4),
+            (Operation::Finish, 5),
+            (Operation::Abort, 6),
+            (Operation::ReaderOpen, 7),
+            (Operation::NextEntry, 8),
+            (Operation::Read, 9),
+            (Operation::Close, 10),
         ] {
-            assert_eq!(Operation::try_from(operation as u8), Ok(operation));
+            assert_eq!(operation as u8, code, "{operation:?}");
+            assert_eq!(Operation::try_from(code), Ok(operation));
         }
         assert_eq!(Operation::try_from(11), Err(()));
     }

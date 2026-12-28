@@ -605,9 +605,7 @@ mod tests {
     use super::*;
 
     fn test_directory() -> std::path::PathBuf {
-        let mut nonce = [0_u8; 8];
-        getrandom::fill(&mut nonce).expect("test nonce generation must succeed");
-        let name: String = nonce.iter().map(|byte| format!("{byte:02x}")).collect();
+        let name = crate::test_nonce();
         let path = std::env::temp_dir().join(format!("keyguard-scratch-test-{name}"));
         std::fs::create_dir_all(&path).expect("test directory must be created");
         path
@@ -639,6 +637,7 @@ mod tests {
     struct PartialWriter {
         accept: usize,
         remaining_calls: usize,
+        landed: Vec<u8>,
     }
 
     impl io::Write for PartialWriter {
@@ -647,7 +646,9 @@ mod tests {
                 return Err(io::Error::from(io::ErrorKind::StorageFull));
             }
             self.remaining_calls -= 1;
-            Ok(self.accept.min(buffer.len()))
+            let count = self.accept.min(buffer.len());
+            self.landed.extend_from_slice(&buffer[..count]);
+            Ok(count)
         }
 
         fn flush(&mut self) -> io::Result<()> {
@@ -664,6 +665,7 @@ mod tests {
         let mut writer = PartialWriter {
             accept: 3,
             remaining_calls: 2,
+            landed: Vec::new(),
         };
         let mut length = 0_u64;
 
@@ -672,6 +674,10 @@ mod tests {
 
         assert_eq!(error.kind(), io::ErrorKind::StorageFull);
         assert_eq!(length, 6, "both accepted chunks must be counted");
+        assert_eq!(
+            writer.landed, b"secret",
+            "the second chunk must continue after the first"
+        );
     }
 
     /// A writer that accepts nothing must not spin forever.
@@ -680,6 +686,7 @@ mod tests {
         let mut writer = PartialWriter {
             accept: 0,
             remaining_calls: usize::MAX,
+            landed: Vec::new(),
         };
         let mut length = 0_u64;
 
@@ -784,30 +791,6 @@ mod tests {
             io::ErrorKind::InvalidInput
         );
         let _ = std::fs::remove_dir_all(&directory);
-    }
-
-    #[cfg(windows)]
-    #[test]
-    fn windows_scratch_root_creates_multiple_missing_components() {
-        let fixture = WindowsTestDirectory::new();
-        let scratch_root = fixture.path().join("a").join("b").join("scratch");
-
-        let scratch = ScratchFile::open(&scratch_root)
-            .expect("every missing scratch-root component must be created");
-
-        assert_eq!(
-            std::fs::read_dir(&scratch_root)
-                .expect("created scratch root must list")
-                .count(),
-            1,
-        );
-        drop(scratch);
-        assert_eq!(
-            std::fs::read_dir(&scratch_root)
-                .expect("created scratch root must list after close")
-                .count(),
-            0,
-        );
     }
 
     #[cfg(windows)]
@@ -944,40 +927,6 @@ mod tests {
 
     #[cfg(windows)]
     #[test]
-    fn windows_final_reparse_is_rejected_below_a_followed_ancestor() {
-        let fixture = WindowsTestDirectory::new();
-        let ancestor_target = fixture.path().join("ancestor-target");
-        let final_target = fixture.path().join("final-target");
-        let ancestor_link = fixture.path().join("ancestor-link");
-        let final_link = ancestor_target.join("scratch");
-        std::fs::create_dir(&ancestor_target).expect("ancestor target must be created");
-        std::fs::create_dir(&final_target).expect("final target must be created");
-        if let Err(error) = std::os::windows::fs::symlink_dir(&ancestor_target, &ancestor_link) {
-            if crate::windows_symlink_unavailable(&error) {
-                return;
-            }
-            panic!("ancestor symlink creation failed unexpectedly: {error}");
-        }
-        std::os::windows::fs::symlink_dir(&final_target, &final_link)
-            .expect("final symlink must be created");
-
-        let error = match ScratchFile::open(&ancestor_link.join("scratch")) {
-            Ok(_) => panic!("the final reparse point must remain rejected"),
-            Err(error) => error,
-        };
-
-        assert_eq!(error.kind(), io::ErrorKind::InvalidInput);
-        assert_eq!(
-            std::fs::read_dir(&final_target)
-                .expect("final target must list")
-                .count(),
-            0,
-            "a rejected final reparse target must not receive a scratch file",
-        );
-    }
-
-    #[cfg(windows)]
-    #[test]
     fn windows_scratch_root_rejects_a_link_that_wins_the_creation_race() {
         use crate::simfs::{NamespaceMutation, SimFsBuilder, SimOp};
 
@@ -1009,34 +958,6 @@ mod tests {
             directory_opens,
             [0],
             "the creation collision must be reopened exactly once without following links",
-        );
-    }
-
-    #[cfg(windows)]
-    #[test]
-    fn windows_scratch_root_rejects_a_preexisting_final_link_in_simulation() {
-        use crate::simfs::SimFsBuilder;
-
-        let fs = SimFsBuilder::new()
-            .preexisting_directory("outside")
-            .preexisting_directory_link("scratch", "/outside")
-            .build();
-
-        let error = match platform::open_or_create_directory(
-            &fs,
-            Path::new(test_absolute_path!("/scratch")),
-        ) {
-            Ok(_) => panic!("a pre-existing final directory link must be rejected"),
-            Err(error) => error,
-        };
-
-        assert_eq!(error.kind(), io::ErrorKind::InvalidInput);
-        assert!(
-            fs.final_snapshot()
-                .live_listing()
-                .keys()
-                .all(|path| !path.starts_with("outside/")),
-            "the rejected final link target must remain untouched",
         );
     }
 

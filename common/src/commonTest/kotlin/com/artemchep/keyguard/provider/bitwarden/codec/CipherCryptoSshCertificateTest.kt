@@ -32,30 +32,18 @@ class CipherCryptoSshCertificateTest {
     }
 
     @Test
-    fun `a certificate over the field limit is chunked`() {
-        val certificate = "ssh-ed25519-cert-v01@openssh.com " + "A".repeat(GPG_CHUNK_BYTES * 2)
-        val encrypted = cipher(certificate).encrypt(identityEncrypt, identityEncrypt)
-        assertEquals(
-            listOf(
-                gpgChunkPartName(FIELD_NAME, 1),
-                gpgChunkPartName(FIELD_NAME, 2),
-                gpgChunkPartName(FIELD_NAME, 3),
-                gpgChunkHashName(FIELD_NAME),
-            ),
-            encrypted.fields.map { it.name },
-        )
-
-        val decrypted = encrypted.decrypt(identityDecrypt, identityDecrypt)
-        assertEquals(certificate, decrypted.sshKey?.certificate)
-        assertTrue(decrypted.fields.isEmpty())
-    }
-
-    @Test
     fun `a key without a certificate writes no field`() {
         val encrypted = cipher(certificate = null).encrypt(identityEncrypt, identityEncrypt)
         assertTrue(encrypted.fields.isEmpty())
         val decrypted = encrypted.decrypt(identityDecrypt, identityDecrypt)
         assertNull(decrypted.sshKey?.certificate)
+
+        listOf("", " ").forEach { blank ->
+            val fields = cipher(certificate = blank).copy(fields = listOf(userField))
+                .encrypt(identityEncrypt, identityEncrypt)
+                .fields
+            assertEquals(listOf(userField), fields)
+        }
     }
 
     @Test

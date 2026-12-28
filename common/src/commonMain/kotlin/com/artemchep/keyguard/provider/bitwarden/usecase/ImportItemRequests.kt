@@ -1,6 +1,7 @@
 package com.artemchep.keyguard.provider.bitwarden.usecase
 
 import com.artemchep.keyguard.common.model.AccountId
+import com.artemchep.keyguard.common.model.DCollection
 import com.artemchep.keyguard.common.model.create.CreateRequest
 import com.artemchep.keyguard.common.service.imports.ImportPlan
 import com.artemchep.keyguard.common.service.imports.mapping.resolveTitle
@@ -19,6 +20,7 @@ internal fun ImportPlan.toCreateRequests(
     folderIdByKey: Map<String, String>,
     untitledTitle: String,
     folderId: String? = null,
+    destination: DCollection? = null,
 ): List<CreateRequest> = items.map { item ->
     // The default folder is only for the items without a planned one.
     val itemFolderId = if (item.folderKey != null) {
@@ -33,8 +35,8 @@ internal fun ImportPlan.toCreateRequests(
             folder = itemFolderId
                 ?.let { FolderInfo.Id(it) }
                 ?: FolderInfo.None,
-            organizationId = null,
-            collectionIds = emptySet(),
+            organizationId = destination?.organizationId,
+            collectionIds = setOfNotNull(destination?.id),
         ),
         // Written with the item rather than moved after it, so an item is
         // never left behind outside the archive or the trash.

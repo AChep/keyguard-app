@@ -1,0 +1,406 @@
+-- Kept copies: what a device held of a collection when a statement stopped it
+-- reading the collection, as it was fixed then. A device keeps every copy it
+-- fixed of a collection, each as it was fixed, until its person discards them
+-- all at once.
+--
+-- nativeCopy: one row for each copy. loss: the statement that stopped the
+-- device; it names the statements the device held then (nativeCopyStatement),
+-- one set for every copy of that loss. device: the device's own `deviceAdd`
+-- then.
+CREATE TABLE nativeCopy (
+  accountId TEXT NOT NULL,
+  collection BLOB NOT NULL,
+  loss BLOB NOT NULL,
+  device BLOB,
+  PRIMARY KEY (accountId, collection, loss),
+  FOREIGN KEY (accountId) REFERENCES account(accountId) ON DELETE CASCADE
+);
+
+-- The statements a device held when the statement `loss` stopped it, the one
+-- that stopped it included: held (beside 0), or kept beside a header (beside
+-- 1); each with the checks of its signatures as recorded then.
+CREATE TABLE nativeCopyStatement (
+  accountId TEXT NOT NULL,
+  loss BLOB NOT NULL,
+  statementId BLOB NOT NULL,
+  beside INTEGER NOT NULL,
+  personSigned INTEGER NOT NULL,
+  deviceSigned INTEGER NOT NULL,
+  PRIMARY KEY (accountId, loss, statementId),
+  FOREIGN KEY (accountId) REFERENCES account(accountId) ON DELETE CASCADE
+);
+
+-- The bytes of each statement a copy holds, once: a statement the device
+-- holds now may be dropped later (a `personRemove` makes it void).
+CREATE TABLE nativeCopyBytes (
+  accountId TEXT NOT NULL,
+  statementId BLOB NOT NULL,
+  bytes BLOB NOT NULL,
+  PRIMARY KEY (accountId, statementId),
+  FOREIGN KEY (accountId) REFERENCES account(accountId) ON DELETE CASCADE
+);
+
+-- The headers a copy holds, by their row of nativeEntry, which stays while a
+-- copy holds it: signed, its signature as checked then; payload, 1 where the
+-- copy holds its payload, whose bytes then stay in nativePayload, whatever
+-- its state says of the collection as the device reads it.
+CREATE TABLE nativeCopyEntry (
+  accountId TEXT NOT NULL,
+  collection BLOB NOT NULL,
+  loss BLOB NOT NULL,
+  entryId BLOB NOT NULL,
+  signed INTEGER NOT NULL,
+  payload INTEGER NOT NULL,
+  PRIMARY KEY (accountId, collection, loss, entryId),
+  FOREIGN KEY (accountId) REFERENCES account(accountId) ON DELETE CASCADE
+);
+
+CREATE INDEX idx_nativeCopyEntry_entry ON nativeCopyEntry(accountId, entryId);
+
+-- The blobs a copy holds: each stays until the copy is discarded.
+CREATE TABLE nativeCopyBlob (
+  accountId TEXT NOT NULL,
+  collection BLOB NOT NULL,
+  loss BLOB NOT NULL,
+  blobId BLOB NOT NULL,
+  PRIMARY KEY (accountId, collection, loss, blobId),
+  FOREIGN KEY (accountId) REFERENCES account(accountId) ON DELETE CASCADE
+);
+
+CREATE INDEX idx_nativeCopyBlob_blob ON nativeCopyBlob(accountId, blobId);
+
+-- The rows the app reads that a kept copy has, by their own ids: the way back
+-- from a row to the collection, and to the item (NULL for the copy's
+-- `collection` row). The id a row took is kept here: a pass and a rebuild give
+-- it again, and no other row takes it.
+CREATE TABLE nativeCopyRow (
+  accountId TEXT NOT NULL,
+  rowId TEXT NOT NULL,
+  collection BLOB NOT NULL,
+  item BLOB,
+  PRIMARY KEY (accountId, rowId),
+  FOREIGN KEY (accountId) REFERENCES account(accountId) ON DELETE CASCADE
+);
+
+CREATE INDEX idx_nativeCopyRow_collection ON nativeCopyRow(accountId, collection);
+
+-- Whether an id is a kept copy's row, of any account.
+CREATE INDEX idx_nativeCopyRow_rowId ON nativeCopyRow(rowId);
+
+insertCopy:
+INSERT INTO nativeCopy(accountId, collection, loss, device)
+VALUES (:accountId, :collection, :loss, :device);
+
+insertStatement:
+INSERT OR IGNORE INTO nativeCopyStatement(accountId, loss, statementId, beside, personSigned, deviceSigned)
+VALUES (:accountId, :loss, :statementId, :beside, :personSigned, :deviceSigned);
+
+insertBytes:
+INSERT OR IGNORE INTO nativeCopyBytes(accountId, statementId, bytes)
+VALUES (:accountId, :statementId, :bytes);
+
+insertEntry:
+INSERT INTO nativeCopyEntry(accountId, collection, loss, entryId, signed, payload)
+VALUES (:accountId, :collection, :loss, :entryId, :signed, :payload);
+
+insertCopyPage:
+INSERT INTO nativeCopyEntry(accountId, collection, loss, entryId, signed, payload)
+SELECT accountId, :collection, :loss, entryId, coalesce(signed, 0), :payload
+FROM nativeEntry NOT INDEXED WHERE accountId = :accountId AND rowid IN :positions;
+
+-- Walk the same id index as the inner LIMIT in insertCopyRange. The next
+-- page starts at the first id beyond this page, including when none of
+-- the current page's entries are eligible for the copy.
+getNextCopyRange:
+SELECT entryId FROM nativeEntry
+WHERE accountId = :accountId AND entryId >= :firstId
+ORDER BY entryId LIMIT 1 OFFSET :pageSize;
+
+-- Write disjoint id ranges so later batches don't revisit earlier index
+-- pages. Within a range, look up headers in storage order, then sort just
+-- the eligible ids and frozen flags. OFFSET 0 keeps constants out of the sort.
+-- Headers and payloads often arrive together. Verify both ids before using
+-- the predicted position. Reordering or a missing payload uses the original index.
+insertCopyRange:
+INSERT INTO nativeCopyEntry(accountId, collection, loss, entryId, signed, payload)
+SELECT :accountId, :collection, :loss, batch.entryId, batch.checked, batch.retained
+FROM (
+    SELECT e.entryId, coalesce(e.signed, 0) AS checked,
+        CASE WHEN p.state = 'held' THEN 1 ELSE 0 END AS retained
+    FROM nativeEntry e NOT INDEXED
+    LEFT JOIN nativePayload p ON p.rowid = coalesce(
+        (SELECT candidate.rowid FROM nativePayload candidate
+         WHERE candidate.rowid = e.rowid AND candidate.accountId = e.accountId
+           AND candidate.entryId = e.entryId),
+        (SELECT actual.rowid FROM nativePayload actual
+         WHERE actual.accountId = e.accountId AND actual.entryId = e.entryId)
+    )
+    WHERE e.rowid IN (
+        SELECT rowid FROM nativeEntry WHERE accountId = :accountId AND entryId >= :firstId
+        ORDER BY entryId LIMIT :pageSize
+    ) AND e.auth IN :authorities AND e.what IS NOT NULL AND e.item IS NOT NULL AND e.time IS NOT NULL
+    ORDER BY e.entryId LIMIT -1 OFFSET 0
+) AS batch;
+
+-- Named entries in this collection already carry their own payload bit.
+-- A named entry from another chain is evidence only.
+insertCopyWitnesses:
+INSERT INTO nativeCopyEntry(accountId, collection, loss, entryId, signed, payload)
+SELECT accountId, :collection, :loss, entryId, coalesce(signed, 0), 0
+FROM nativeEntry
+WHERE accountId = :accountId AND entryId IN :named AND auth NOT IN :authorities
+    AND what IS NOT NULL AND item IS NOT NULL AND time IS NOT NULL;
+
+insertBlob:
+INSERT INTO nativeCopyBlob(accountId, collection, loss, blobId)
+VALUES (:accountId, :collection, :loss, :blobId);
+
+hasCopies:
+SELECT EXISTS (SELECT 1 FROM nativeCopy WHERE accountId = :accountId);
+
+getCollections:
+SELECT DISTINCT collection FROM nativeCopy
+WHERE accountId = :accountId
+ORDER BY collection;
+
+getCopies:
+SELECT *
+FROM nativeCopy
+WHERE
+    accountId = :accountId
+ORDER BY collection, loss;
+
+getCopiesOf:
+SELECT *
+FROM nativeCopy
+WHERE
+    accountId = :accountId AND
+    collection = :collection
+ORDER BY loss;
+
+getStatements:
+SELECT s.statementId, s.beside, s.personSigned, s.deviceSigned, b.bytes
+FROM nativeCopyStatement s
+JOIN nativeCopyBytes b ON b.accountId = s.accountId AND b.statementId = s.statementId
+WHERE
+    s.accountId = :accountId AND
+    s.loss = :loss;
+
+getEntries:
+SELECT c.signed AS copySigned, c.payload AS copyPayload, e.*
+FROM nativeCopyEntry c
+JOIN nativeEntry e ON e.accountId = c.accountId AND e.entryId = c.entryId
+WHERE
+    c.accountId = :accountId AND
+    c.collection = :collection AND
+    c.loss = :loss;
+
+countEntriesOf:
+SELECT count(*)
+FROM nativeCopyEntry
+WHERE
+    accountId = :accountId AND
+    collection = :collection AND
+    loss = :loss;
+
+-- Copy selection depends on the statement set at each loss. Never use the
+-- current collection or verdict columns to decide which headers to freeze.
+-- The account-only prefix of a secondary index would sort the remaining
+-- history again for every page. Walk forward by the integer primary key.
+getCopyCandidates:
+SELECT e.rowid AS position, e.entryId, e.auth, e.item, p.state
+FROM nativeEntry e NOT INDEXED
+LEFT JOIN nativePayload p ON p.accountId = e.accountId AND p.entryId = e.entryId
+WHERE e.accountId = :accountId AND e.rowid >= :firstRow
+    AND e.what IS NOT NULL AND e.time IS NOT NULL AND e.item IS NOT NULL
+ORDER BY e.rowid
+LIMIT :pageSize;
+
+-- Bound the extra links when the live and kept walks run side by side.
+-- The chain index covers the grouping, including rows with no decoded header.
+hasLongCopyChain:
+SELECT EXISTS (
+    SELECT 1 FROM nativeEntry
+    WHERE accountId = :accountId
+    GROUP BY dev, auth HAVING count(*) > :maxRows
+);
+
+-- Resolve frozen ids through the two covering indexes. Read each header
+-- once in storage order, even if it belongs to more than one loss.
+getCopyChains:
+SELECT DISTINCT dev, auth FROM nativeEntry NOT INDEXED
+WHERE rowid IN (
+    SELECT e.rowid FROM nativeCopyEntry c
+    JOIN nativeEntry e ON e.accountId = c.accountId AND e.entryId = c.entryId
+    WHERE c.accountId = :accountId AND c.collection = :collection
+);
+
+-- A single loss can read the two frozen bits in primary key order.
+-- The header index gives the transaction-local position without its bytes.
+getCopyFlagPage:
+SELECT c.entryId, e.rowid AS position, c.signed, c.payload
+FROM nativeCopyEntry c
+JOIN nativeEntry e ON e.accountId = c.accountId AND e.entryId = c.entryId
+WHERE c.accountId = :accountId AND c.collection = :collection AND c.loss = :loss
+    AND c.entryId > :afterId
+ORDER BY c.entryId LIMIT :pageSize;
+
+-- Page the chain before the join. A header present at two losses must
+-- return both forms even if it ends the page. An empty membership still
+-- advances the cursor past headers received after the loss.
+getCopyChainPage:
+SELECT e.position, e.entryId, e.prev, e.gen, e.item, e.changeBytes, c.loss, c.signed, c.payload
+FROM (
+    SELECT rowid AS position, accountId, entryId, prev, gen, item, length(CAST(what AS BLOB)) AS changeBytes
+    FROM nativeEntry
+    WHERE accountId = :accountId AND dev = :dev AND auth = :auth
+        AND rowid >= :firstRow AND what IS NOT NULL AND item IS NOT NULL AND time IS NOT NULL
+    ORDER BY rowid LIMIT :pageSize
+) AS e
+LEFT JOIN nativeCopyEntry c ON c.accountId = e.accountId AND c.entryId = e.entryId AND c.collection = :collection
+ORDER BY e.position;
+
+getCopyMemberships:
+SELECT entryId, loss, signed, payload FROM nativeCopyEntry
+WHERE accountId = :accountId AND collection = :collection AND entryId IN :entryIds;
+
+-- At 512 positions SQLite can otherwise scan every row of the account
+-- through a secondary index and sort it. Each position already names a row.
+-- Map the frozen reader's excluded entry ids without decoding their bodies.
+-- Only the item id is immutable here. Visibility comes from the copy.
+getExcludedItems:
+SELECT DISTINCT item FROM nativeEntry
+WHERE accountId = :accountId AND entryId IN :entryIds AND item IS NOT NULL;
+
+getCopyChanges:
+SELECT rowid AS position, entryId, dev, auth, prev, gen, what, time
+FROM nativeEntry NOT INDEXED
+WHERE accountId = :accountId AND rowid IN :positions;
+
+-- Only requested winners, with an individual cap. Larger values still
+-- take the single-entry reader, which is also used outside a rebuild.
+getSmallCopyPayloads:
+SELECT e.entryId, e.bytes, e.item, e.time, e.what, p.bytes AS payload
+FROM nativeEntry e
+JOIN nativePayload p ON p.accountId = e.accountId AND p.entryId = e.entryId
+WHERE e.accountId = :accountId AND e.entryId IN :entryIds AND p.state IN ('held', 'erased')
+    AND length(e.bytes) + length(p.bytes) + length(CAST(e.what AS BLOB)) <= :maxBytes;
+
+getCopyReferences:
+SELECT entryId, collection, payload FROM nativeCopyEntry
+WHERE accountId = :accountId AND entryId IN :entryIds;
+
+hasHeldBlobs:
+SELECT EXISTS (SELECT 1 FROM nativeBlob WHERE accountId = :accountId AND state = 'held');
+
+-- A missing listing must remain visible to the caller. It falls back to
+-- opening every held payload if any held file has no indexed item.
+getHeldBlobItems:
+SELECT b.blobId, i.item
+FROM nativeBlob b
+LEFT JOIN nativeBlobItem i ON i.accountId = b.accountId AND i.blobId = b.blobId
+WHERE b.accountId = :accountId AND b.state = 'held'
+LIMIT :maxRows;
+
+getBlobs:
+SELECT blobId
+FROM nativeCopyBlob
+WHERE
+    accountId = :accountId AND
+    collection = :collection AND
+    loss = :loss;
+
+holdsPayload:
+SELECT count(*)
+FROM nativeCopyEntry
+WHERE
+    accountId = :accountId AND
+    entryId = :entryId AND
+    payload = 1;
+
+getKeptBlobs:
+SELECT DISTINCT blobId FROM nativeCopyBlob
+WHERE accountId = :accountId;
+
+holdsBlob:
+SELECT count(*)
+FROM nativeCopyBlob
+WHERE
+    accountId = :accountId AND
+    blobId = :blobId;
+
+deleteCopiesOf:
+DELETE FROM nativeCopy
+WHERE
+    accountId = :accountId AND
+    collection = :collection;
+
+deleteEntriesOf:
+DELETE FROM nativeCopyEntry
+WHERE
+    accountId = :accountId AND
+    collection = :collection;
+
+deleteBlobsOf:
+DELETE FROM nativeCopyBlob
+WHERE
+    accountId = :accountId AND
+    collection = :collection;
+
+-- The sets of statements no copy names any more, and the bytes no set names.
+deleteUnusedStatements {
+  DELETE FROM nativeCopyStatement
+  WHERE
+      accountId = :accountId AND
+      loss NOT IN (SELECT loss FROM nativeCopy WHERE accountId = :accountId);
+
+  DELETE FROM nativeCopyBytes
+  WHERE
+      accountId = :accountId AND
+      statementId NOT IN (SELECT statementId FROM nativeCopyStatement WHERE accountId = :accountId);
+}
+
+-- The writer has already checked this id and released any previous mapping.
+insertRow:
+INSERT INTO nativeCopyRow(accountId, rowId, collection, item)
+VALUES (:accountId, :rowId, :collection, :item);
+
+getRow:
+SELECT *
+FROM nativeCopyRow
+WHERE
+    accountId = :accountId AND
+    rowId = :rowId;
+
+getRowsById:
+SELECT *
+FROM nativeCopyRow
+WHERE
+    rowId = :rowId;
+
+-- Used only after excluding competing live owners. Copy mappings, including
+-- newly allocated ones, reserve their ids independently of the live rows.
+deleteLostCiphers:
+DELETE FROM cipher
+WHERE accountId = :accountId AND cipherId IN :ids AND NOT EXISTS (
+    SELECT 1 FROM nativeCopyRow WHERE accountId = :accountId AND rowId = cipher.cipherId
+);
+
+getRowsOf:
+SELECT *
+FROM nativeCopyRow
+WHERE
+    accountId = :accountId AND
+    collection = :collection;
+
+deleteRowsOf:
+DELETE FROM nativeCopyRow
+WHERE
+    accountId = :accountId AND
+    collection = :collection;
+
+deleteRow:
+DELETE FROM nativeCopyRow
+WHERE
+    accountId = :accountId AND
+    rowId = :rowId;

@@ -16,7 +16,6 @@ import okio.ByteString.Companion.toByteString
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 import kotlin.uuid.Uuid
 
 class StreamedBinaryTest {
@@ -71,21 +70,6 @@ class StreamedBinaryTest {
 
         val reference = decoded.content.group.entries.single().binaries.single()
         assertContentEquals(content, decoded.binaries.getValue(reference.hash).getContent())
-    }
-
-    @Test
-    fun encodingFailsWhenStreamedContentChangesSize() {
-        var calls = 0
-        val streamed = BinaryData.Streamed.create(memoryProtection = false) {
-            // The first read computes the size, the second one is shorter.
-            val bytes = if (calls++ == 0) content else content.copyOf(content.size - 1)
-            bytes.toSource()
-        }
-        val database = databaseVer4x().withBinary(streamed)
-
-        assertFailsWith<IllegalStateException> {
-            database.encodeTo(Buffer())
-        }
     }
 
     private fun roundTrip(

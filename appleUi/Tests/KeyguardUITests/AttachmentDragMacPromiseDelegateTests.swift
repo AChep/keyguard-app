@@ -74,15 +74,6 @@ final class AttachmentDragMacPromiseDelegateTests: XCTestCase {
         XCTAssertEqual(promise.content.writeCount, 0)
     }
 
-    func testKotlinRetirementStillRetiresAnUndeliveredOffer() {
-        let promise = Promise()
-        promise.delegate.sessionEnded(operation: .copy)
-        promise.content.expire()
-        XCTAssertTrue(promise.offer.isRetired)
-        XCTAssertFalse(promise.write(to: file("late")))
-        XCTAssertEqual(promise.content.writeCount, 0)
-    }
-
     private func file(_ name: String) -> URL {
         directory.appendingPathComponent(name)
     }

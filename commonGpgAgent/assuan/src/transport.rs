@@ -377,28 +377,6 @@ mod tests {
         assert_eq!(assuan_escape(b"a%b\r\nc"), b"a%25b%0D%0Ac".to_vec());
     }
 
-    #[test]
-    fn assuan_escape_preserves_high_bytes_verbatim() {
-        // High bytes (>= 0x80) of a binary S-expression must pass through as single
-        // raw bytes, NOT be widened into 2-byte UTF-8 sequences.
-        let input = [0x00u8, 0x80, 0xff, b'(', b')'];
-        assert_eq!(assuan_escape(&input), input.to_vec());
-        // Round-trips through the inbound unescaper too.
-        assert_eq!(assuan_unescape(&assuan_escape(&input)), input.to_vec());
-    }
-
-    #[tokio::test]
-    async fn write_data_chunks_long_d_lines() {
-        let input = vec![b'A'; ASSUAN_MAX_LINE_CONTENT_LEN * 2];
-        let mut output = Vec::new();
-
-        write_data(&mut output, &input).await.unwrap();
-
-        let (decoded, line_count) = decode_data_lines(&output);
-        assert_eq!(decoded, input);
-        assert!(line_count > 1, "expected chunked D-lines: {output:?}");
-    }
-
     #[tokio::test]
     async fn write_data_does_not_split_percent_escapes() {
         let mut input = vec![b'A'; ASSUAN_MAX_LINE_CONTENT_LEN - b"D ".len() - 1];
@@ -438,6 +416,9 @@ mod tests {
         assert_eq!(assuan_unescape(b"a%25b%0D%0Ac"), b"a%b\r\nc");
         assert_eq!(assuan_unescape(b"%00%FF%ff"), &[0x00, 0xff, 0xff]);
         assert_eq!(assuan_unescape(b"hello"), b"hello");
+        for byte in 0..=u8::MAX {
+            assert_eq!(assuan_unescape(format!("%{byte:02X}").as_bytes()), [byte]);
+        }
     }
 
     #[test]
@@ -446,16 +427,6 @@ mod tests {
         assert_eq!(assuan_unescape(b"%"), b"%");
         assert_eq!(assuan_unescape(b"%2"), b"%2");
         assert_eq!(assuan_unescape(b"%zz"), b"%zz");
-    }
-
-    #[test]
-    fn assuan_unescape_decodes_all_byte_values() {
-        // gpg escapes binary D-line payloads as explicit %XX pairs; verify every
-        // byte value round-trips through the unescaper.
-        for b in 0u16..=255 {
-            let escaped = format!("%{:02X}", b);
-            assert_eq!(assuan_unescape(escaped.as_bytes()), vec![b as u8]);
-        }
     }
 
     #[tokio::test]
@@ -513,7 +484,13 @@ mod tests {
     #[tokio::test(start_paused = true)]
     async fn partial_assuan_line_has_an_absolute_completion_deadline() {
         let (mut client, server) = tokio::io::duplex(16);
-        client.write_all(b"N").await.unwrap();
+        let started = Instant::now();
+        // A slow client must not extend the deadline with each byte.
+        let client = tokio::spawn(async move {
+            while client.write_all(b"N").await.is_ok() {
+                tokio::time::sleep(Duration::from_secs(4)).await;
+            }
+        });
         let line_timeout = Duration::from_secs(10);
         let mut reader = DeadlineReader::new(
             BufReader::new(server),
@@ -531,6 +508,12 @@ mod tests {
 
         assert!(error.to_string().contains("complete a line"));
         assert!(error.to_string().contains("10s"));
+        let elapsed = started.elapsed();
+        assert!(
+            (line_timeout..line_timeout + Duration::from_secs(1)).contains(&elapsed),
+            "{elapsed:?}"
+        );
+        client.abort();
     }
 
     #[tokio::test(start_paused = true)]

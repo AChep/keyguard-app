@@ -5,8 +5,10 @@ import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentReconciler
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenToken
 import com.artemchep.keyguard.core.store.bitwarden.KeePassToken
+import com.artemchep.keyguard.core.store.bitwarden.NativeAccountToken
 import com.artemchep.keyguard.core.store.bitwarden.ServiceToken
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadGarbageCollector
+import com.artemchep.keyguard.test.createNativeAccountToken
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -211,6 +213,28 @@ class SyncByTokenImplTest {
     }
 
     @Test
+    fun `native account syncs through its own sync`() = runTest {
+        val delegate = ControlledSync()
+        val garbageCollector = RecordingPendingUploadGarbageCollector()
+        val sync = syncByToken(
+            delegate = delegate,
+            syncScope = this,
+            pendingUploadGarbageCollector = garbageCollector,
+        )
+        val job = async {
+            sync(createNativeAccountToken(id = "native-account")).bind()
+        }
+        runCurrent()
+        val invocation = delegate.started.receive()
+        assertIs<NativeAccountToken>(invocation.token)
+
+        invocation.result.complete(Unit)
+        job.await()
+
+        assertEquals(listOf("native-account"), garbageCollector.accountIds)
+    }
+
+    @Test
     fun `failed sync does not sweep pending uploads`() = runTest {
         val delegate = ControlledSync()
         val garbageCollector = RecordingPendingUploadGarbageCollector()
@@ -251,6 +275,10 @@ class SyncByTokenImplTest {
         syncByKeePassToken =
             object : SyncByKeePassToken {
                 override fun invoke(user: KeePassToken): IO<Unit> = delegate.sync(user)
+            },
+        syncByNativeAccountToken =
+            object : SyncByNativeAccountToken {
+                override fun invoke(token: NativeAccountToken): IO<Unit> = delegate.sync(token)
             },
         pendingUploadGarbageCollector = pendingUploadGarbageCollector,
         offlineAttachmentReconciler = offlineAttachmentReconciler,

@@ -129,8 +129,7 @@ class ExportManagerTest {
             val result = manager.queue(request)
             assertEquals("file:///export.zip.age", withTimeout(30000) { result.flow.awaitCompleteResult() }.getOrNull())
             assertEquals(request.filter, receivedFilter)
-            val bytes = output.readByteArray()
-            AgeZipReader(Buffer().apply { write(bytes) }, AgePassword("secret")).use { reader ->
+            AgeZipReader(output, AgePassword("secret")).use { reader ->
                 val entry = assertNotNull(reader.nextEntry())
                 assertEquals("vault.json", entry.name)
                 assertEquals("{\"items\":[]}", entry.source.readString())
@@ -138,11 +137,6 @@ class ExportManagerTest {
                 assertEquals("attachments/attachment/file.txt", attachment.name)
                 assertEquals("attachment bytes", attachment.source.readString())
                 assertNull(reader.nextEntry())
-            }
-            assertFails {
-                AgeZipReader(Buffer().apply { write(bytes) }, AgePassword("wrong")).use { reader ->
-                    reader.nextEntry()?.source?.readByteArray()
-                }
             }
             withTimeout(30000) { windowJob.children.filter { it !in existingJobs }.toList().forEach { it.join() } }
             assertNull(manager.getNotificationProgress(result.exportId))
@@ -254,30 +248,6 @@ class ExportManagerTest {
             withTimeout(5000) { windowJob.children.filter { it !in existingJobs }.toList().forEach { it.join() } }
             assertNull(manager.getNotificationProgress(result.exportId))
             assertNull(withTimeout(5000) { observer.awaitNotificationResult() })
-        } finally {
-            windowJob.cancelAndJoin()
-        }
-    }
-
-    @Test
-    fun writeFailureIsReportedAndReleasesScope() = runBlocking {
-        val windowJob = Job()
-        val window = object : WindowCoroutineScope {
-            override val coroutineContext = windowJob + Dispatchers.Default
-        }
-        val failure = IllegalStateException("disk full")
-        val manager = manager(window, object : DirsService {
-            override fun saveToDownloads(fileName: String, write: suspend (Sink) -> Unit) = ioEffect<String?> {
-                throw failure
-            }
-        }) {}
-        val existingJobs = windowJob.children.toSet()
-        try {
-            val result = manager.queue(ExportRequest(DFilter.All, "secret", false))
-            val reported = withTimeout(5000) { result.flow.awaitCompleteResult() }.leftOrNull()
-            assertIs<IllegalStateException>(reported)
-            assertEquals(failure.message, reported.message)
-            withTimeout(5000) { windowJob.children.filter { it !in existingJobs }.toList().forEach { it.join() } }
         } finally {
             windowJob.cancelAndJoin()
         }

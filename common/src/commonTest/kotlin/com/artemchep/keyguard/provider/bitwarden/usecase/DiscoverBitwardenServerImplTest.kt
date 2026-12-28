@@ -8,7 +8,6 @@ import com.artemchep.keyguard.common.service.tld.TldService
 import com.artemchep.keyguard.common.service.tld.impl.TldServiceImpl
 import com.artemchep.keyguard.feature.auth.common.util.extractEmailDomainOrNull
 import com.artemchep.keyguard.provider.bitwarden.ServerEnv
-import com.artemchep.keyguard.provider.bitwarden.model.ServerDiscoveryCandidate
 import com.artemchep.keyguard.util.dns.DnsLookupException
 import com.artemchep.keyguard.util.dns.DnsTxtResolver
 import com.artemchep.keyguard.util.dns.UnsupportedDnsLookupException
@@ -19,7 +18,6 @@ import kotlinx.io.Source
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertFalse
 import kotlin.test.assertNull
 
 private const val DOMAIN = "example.com"
@@ -28,36 +26,6 @@ private const val VAULTWARDEN_NAME = "_vaultwarden.example.com"
 private const val SERVER_URL = "https://vault.example.com"
 
 class DiscoverBitwardenServerImplTest {
-    @Test
-    fun `returns a candidate from the bitwarden record`() = runTest {
-        val useCase = createUseCase(
-            records = mapOf(BITWARDEN_NAME to listOf(SERVER_URL)),
-        )
-
-        val candidates = useCase(DOMAIN).bind()
-
-        assertEquals(
-            listOf(
-                ServerDiscoveryCandidate(
-                    env = ServerEnv(baseUrl = SERVER_URL),
-                    sameDomain = true,
-                ),
-            ),
-            candidates,
-        )
-    }
-
-    @Test
-    fun `returns a candidate from the vaultwarden record`() = runTest {
-        val useCase = createUseCase(
-            records = mapOf(VAULTWARDEN_NAME to listOf(SERVER_URL)),
-        )
-
-        val candidates = useCase(DOMAIN).bind()
-
-        assertEquals(listOf(SERVER_URL), candidates.map { it.env.baseUrl })
-    }
-
     @Test
     fun `queries both records and lists bitwarden first`() = runTest {
         val resolver = FakeDnsTxtResolver(
@@ -140,18 +108,17 @@ class DiscoverBitwardenServerImplTest {
         )
 
         assertFailsWith<DnsLookupException> { useCase(DOMAIN).bind() }
-    }
 
-    @Test
-    fun `fails on platforms without a dns api`() = runTest {
-        val useCase = createUseCase(
+        // Without a TXT API every lookup fails, which does not mean
+        // that the domain has no server.
+        val unsupportedUseCase = createUseCase(
             failures = mapOf(
                 BITWARDEN_NAME to UnsupportedDnsLookupException(),
                 VAULTWARDEN_NAME to UnsupportedDnsLookupException(),
             ),
         )
 
-        assertFailsWith<UnsupportedDnsLookupException> { useCase(DOMAIN).bind() }
+        assertFailsWith<UnsupportedDnsLookupException> { unsupportedUseCase(DOMAIN).bind() }
     }
 
     @Test
@@ -170,46 +137,21 @@ class DiscoverBitwardenServerImplTest {
     }
 
     @Test
-    fun `flags servers outside the registrable domain of the email`() = runTest {
-        val useCase = createUseCase(
-            records = mapOf(
-                BITWARDEN_NAME to listOf(
-                    "https://vault.example.com",
-                    "https://vault.hosting.net",
-                ),
-            ),
-        )
-
-        val candidates = useCase(DOMAIN).bind()
-
-        assertEquals(listOf(true, false), candidates.map { it.sameDomain })
-    }
-
-    @Test
     fun `compares registrable domains using the public suffix list`() = runTest {
         val useCase = createUseCase(
             records = mapOf(
                 "_bitwarden.mail.example.co.uk" to listOf(
                     "https://vault.example.co.uk",
                     "https://vault.other.co.uk",
+                    // Has no registrable domain.
+                    "https://192.168.1.10:8443",
                 ),
             ),
         )
 
         val candidates = useCase("mail.example.co.uk").bind()
 
-        assertEquals(listOf(true, false), candidates.map { it.sameDomain })
-    }
-
-    @Test
-    fun `flags an ip address as outside the email domain`() = runTest {
-        val useCase = createUseCase(
-            records = mapOf(BITWARDEN_NAME to listOf("https://192.168.1.10:8443")),
-        )
-
-        val candidate = useCase(DOMAIN).bind().single()
-
-        assertFalse(candidate.sameDomain)
+        assertEquals(listOf(true, false, false), candidates.map { it.sameDomain })
     }
 
     @Test

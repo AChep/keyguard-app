@@ -25,8 +25,14 @@ class SshImportCompatibilityCorpusTest {
     @Test
     fun `frozen corpus preserves import results and exact public identity`() {
         val goldens = goldenRows().associateBy { it.required("id") }
+        val rows = manifestRows()
+        // A passphrase of an OpenSSH key costs a bcrypt run. The Rust tests try a wrong one on
+        // every cipher, so here the default cipher of ssh-keygen stands for all of them.
+        val openSshWrongPassphraseRow = rows.first { row ->
+            row.required("container") == "OPENSSH" && row.required("encryption") == "aes256-ctr"
+        }
 
-        manifestRows().forEach { row ->
+        rows.forEach { row ->
             assertTrue(
                 row.required("coverage").startsWith("FROZEN_"),
                 "${row.required("id")}: unchecked compatibility row",
@@ -52,6 +58,11 @@ class SshImportCompatibilityCorpusTest {
                     result = import(content, resource, passphrase),
                     golden = golden,
                 )
+            }
+            if (
+                passphrase != null &&
+                (row.required("container") != "OPENSSH" || row === openSshWrongPassphraseRow)
+            ) {
                 assertExpected(
                     caseId = "${row.required("id")}: wrong-passphrase result",
                     expectation = row.required("wrong_passphrase"),
@@ -59,155 +70,6 @@ class SshImportCompatibilityCorpusTest {
                     golden = null,
                 )
             }
-        }
-    }
-
-    @Test
-    fun `manifest covers every SSHJ OpenSSH-v1 cipher`() {
-        val actual = manifestRows()
-            .filter { it.required("container") == "OPENSSH" }
-            .map { it.required("encryption") }
-            .filterNot { it == "none" }
-            .toSet()
-
-        assertEquals(
-            setOf(
-                "3des-cbc",
-                "aes128-cbc",
-                "aes192-cbc",
-                "aes256-cbc",
-                "aes128-ctr",
-                "aes192-ctr",
-                "aes256-ctr",
-                "aes128-gcm@openssh.com",
-                "aes256-gcm@openssh.com",
-                "chacha20-poly1305@openssh.com",
-            ),
-            actual,
-        )
-    }
-
-    @Test
-    fun `manifest covers PPK versions algorithms and v3 Argon2 modes`() {
-        val puttyRows = manifestRows().filter { it.required("container") == "PPK" }
-
-        assertEquals(setOf("1", "2", "3"), puttyRows.map { it.required("version") }.toSet())
-        assertTrue(puttyRows.any { it.isSuccessfulUnencrypted("RSA") })
-        assertTrue(puttyRows.any { it.isSuccessfulUnencrypted("ED25519") })
-        assertEquals(
-            setOf("Argon2d-1.3", "Argon2i-1.3", "Argon2id-1.3"),
-            puttyRows
-                .filter { it.required("version") == "3" && it.required("encryption") != "none" }
-                .map { it.required("kdf") }
-                .toSet(),
-        )
-        assertTrue(puttyRows.any { it.isSuccessfulUnencrypted("ECDSA_P256") })
-    }
-
-    @Test
-    fun `manifest covers every ECDSA curve and container`() {
-        val ecdsaRows = manifestRows().filter {
-            it.required("algorithm").startsWith("ECDSA_") &&
-                    it.required("with_passphrase") == "SUCCESS"
-        }
-
-        assertEquals(
-            setOf("ECDSA_P256", "ECDSA_P384", "ECDSA_P521"),
-            ecdsaRows.map { it.required("algorithm") }.toSet(),
-        )
-        assertEquals(
-            setOf("OPENSSH", "PEM_SEC1", "PEM_PKCS8", "PPK"),
-            ecdsaRows.map { it.required("container") }.toSet(),
-        )
-        assertEquals(
-            setOf("OPENSSH", "PEM_SEC1", "PEM_PKCS8", "PPK"),
-            ecdsaRows
-                .filter { it.required("encryption") != "none" }
-                .map { it.required("container") }
-                .toSet(),
-        )
-    }
-
-    @Test
-    fun `legacy PEM matrix freezes every BC 1_84 DEK spelling`() {
-        val rows = tsv("legacy-pem-dek-matrix.tsv")
-        val algorithms = rows.map { it.required("dek_algorithm") }.toSet()
-        val expected = buildSet {
-            listOf(128, 192, 256).forEach { bits ->
-                listOf("CBC", "CFB", "OFB", "ECB").forEach { mode -> add("AES-$bits-$mode") }
-            }
-            listOf("CBC", "CFB", "OFB", "ECB").forEach { mode -> add("DES-$mode") }
-            listOf("DES-EDE", "DES-EDE3").forEach { family ->
-                listOf("CBC", "CFB", "OFB").forEach { mode -> add("$family-$mode") }
-                add(family)
-                add("$family-ECB")
-            }
-            listOf("CBC", "CFB", "OFB", "ECB").forEach { mode -> add("BF-$mode") }
-            listOf("RC2", "RC2-40", "RC2-64").forEach { family ->
-                listOf("CBC", "CFB", "OFB", "ECB").forEach { mode -> add("$family-$mode") }
-            }
-        }
-
-        assertEquals(expected, algorithms)
-        assertEquals(42, rows.size)
-        assertEquals(setOf("FROZEN"), rows.map { it.required("coverage") }.toSet())
-        assertEquals(setOf("SUCCESS"), rows.map { it.required("outcome") }.toSet())
-        rows.forEach { row -> resourceBytes(row.required("resource")) }
-    }
-
-    @Test
-    fun `PKCS8 PBE matrix freezes the exact SSHJ JDK21 boundary`() {
-        val rows = tsv("pkcs8-pbe-matrix.tsv")
-        val accepted = rows.filter { it.required("coverage") == "FROZEN_ACCEPTED" }
-        val rejected = rows.filter { it.required("coverage") == "FROZEN_REJECTED" }
-
-        assertEquals(14, accepted.size)
-        assertEquals(
-            setOf(
-                "HmacSHA1",
-                "HmacSHA224",
-                "HmacSHA256",
-                "HmacSHA384",
-                "HmacSHA512",
-                "HmacSHA512/224",
-                "HmacSHA512/256",
-            ),
-            accepted.map { it.required("prf") }.toSet(),
-        )
-        assertEquals(setOf("AES-128-CBC", "AES-256-CBC"), accepted.map { it.required("cipher") }.toSet())
-        assertEquals(setOf("SUCCESS"), accepted.map { it.required("outcome") }.toSet())
-        accepted.forEach { row -> resourceBytes(row.required("resource")) }
-
-        assertEquals(7, rejected.size)
-        assertEquals(setOf("MALFORMED_KEY"), rejected.map { it.required("outcome") }.toSet())
-        assertEquals(setOf("-"), rejected.map { it.required("resource") }.toSet())
-    }
-
-    @Test
-    fun `frozen fixture checksums prevent accidental corpus drift`() {
-        val expectedResources = manifestRows().map { it.required("resource") }.toSet() + setOf(
-            "openssh/id_ed25519.pub",
-            "openssh/id_mldsa44_ed25519.pub",
-            "openssh/id_mldsa44_ed25519.aes256-ctr.enc.pub",
-            "openssh/id_rsa_3072.pub",
-        )
-        val checksums = resourceText("checksums.sha256")
-            .lineSequence()
-            .filter { it.isNotBlank() }
-            .associate { line ->
-                val separator = line.indexOf("  ")
-                require(separator > 0) { "Malformed checksum line: $line" }
-                line.substring(separator + 2) to line.substring(0, separator)
-            }
-
-        assertEquals(expectedResources, checksums.keys)
-        checksums.forEach { (resource, expected) ->
-            val actual = MessageDigest.getInstance("SHA-256")
-                .digest(resourceBytes(resource))
-                .joinToString(separator = "") { byte ->
-                    (byte.toInt() and 0xff).toString(16).padStart(2, '0')
-                }
-            assertEquals(expected, actual, resource)
         }
     }
 
@@ -315,11 +177,6 @@ class SshImportCompatibilityCorpusTest {
         ),
     )
 
-    private fun Map<String, String>.isSuccessfulUnencrypted(algorithm: String): Boolean =
-        required("algorithm") == algorithm &&
-                required("encryption") == "none" &&
-                required("with_passphrase") == "SUCCESS"
-
     private fun manifestRows(): List<Map<String, String>> = tsv("manifest.tsv")
 
     private fun goldenRows(): List<Map<String, String>> = tsv("public-key-goldens.tsv")
@@ -349,7 +206,7 @@ class SshImportCompatibilityCorpusTest {
 
     private fun ByteArray.sha256Hex(): String = MessageDigest.getInstance("SHA-256")
         .digest(this)
-        .toHex()
+        .toHexString()
 
     private fun assertEd25519OpenSshPrivateKey(
         caseId: String,
@@ -384,7 +241,7 @@ class SshImportCompatibilityCorpusTest {
         assertEquals(32, public.size, "$caseId: public-key length")
         assertEquals(64, seedAndPublic.size, "$caseId: private-key length")
         assertContentEquals(public, seedAndPublic.copyOfRange(32, 64), "$caseId: embedded public key")
-        assertEquals(expectedSeedHex, seedAndPublic.copyOfRange(0, 32).toHex(), "$caseId: seed")
+        assertEquals(expectedSeedHex, seedAndPublic.copyOfRange(0, 32).toHexString(), "$caseId: seed")
         assertEquals(expectedComment, private.readString().decodeToString(), "$caseId: comment")
 
         val publicCursor = SshCursor(outerPublic)
@@ -434,7 +291,7 @@ class SshImportCompatibilityCorpusTest {
         val public = private.readString()
         val seeds = private.readString()
         assertEquals(1344, public.size, "$caseId: public-key length")
-        assertEquals(expectedSeedHex, seeds.toHex(), "$caseId: seeds")
+        assertEquals(expectedSeedHex, seeds.toHexString(), "$caseId: seeds")
         assertEquals("", private.readString().decodeToString(), "$caseId: comment")
 
         val publicCursor = SshCursor(outerPublic)
@@ -549,10 +406,6 @@ class SshImportCompatibilityCorpusTest {
         val signatureAlgorithm: String,
         val fieldBytes: Int,
     )
-
-    private fun ByteArray.toHex(): String = joinToString(separator = "") { byte ->
-        (byte.toInt() and 0xff).toString(16).padStart(2, '0')
-    }
 
     private fun resourceBytes(path: String): ByteArray = checkNotNull(
         javaClass.classLoader.getResourceAsStream("ssh-import-corpus/$path"),

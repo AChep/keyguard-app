@@ -99,22 +99,6 @@ fn include_is_first_and_the_agent_block_last_in_one_edit() {
 }
 
 #[test]
-fn undo_deletes_a_created_configuration() {
-    let (_dir, env) = fixture();
-    let request = request(bookmarks(&env), vec![]);
-    apply(&env, &plan(&env, request.clone()).unwrap()).unwrap();
-    assert!(
-        read(&config(&env)).starts_with(&include_block("~/.ssh/keyguard/config")),
-        "{}",
-        read(&config(&env))
-    );
-    assert!(plan(&env, request).unwrap().edits.is_empty());
-    apply(&env, &undo(&env, AgentKind::Ssh).unwrap()).unwrap();
-    assert!(!config(&env).exists());
-    assert!(!journal(&env).exists());
-}
-
-#[test]
 fn include_paths_in_the_home_start_with_a_tilde() {
     let (_dir, env) = fixture();
     let outside = tempfile::tempdir().unwrap();

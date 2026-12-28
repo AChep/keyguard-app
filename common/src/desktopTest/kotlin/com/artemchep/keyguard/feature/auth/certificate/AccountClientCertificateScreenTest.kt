@@ -73,6 +73,12 @@ class AccountClientCertificateScreenTest {
                                 "${variant.name}: shows the fingerprint",
                             )
                         }
+                        when (variant.state.certificate?.status) {
+                            ClientCertificateStatus.EXPIRING_SOON -> assertTrue("Expiring soon" in texts)
+                            ClientCertificateStatus.NOT_YET_VALID ->
+                                assertTrue("This certificate is not valid yet." in texts)
+                            else -> Unit
+                        }
                         if (!configured) assertFalse(texts.any { it == "Remove certificate" })
                     }
                 }
@@ -90,6 +96,8 @@ class AccountClientCertificateScreenTest {
             state(certificate(ClientCertificateStatus.EXPIRING_SOON, 0.97f), unsaved = true),
             dark = true,
         ),
+        Variant("expiring", state(certificate(ClientCertificateStatus.EXPIRING_SOON, 0.97f))),
+        Variant("future", state(certificate(ClientCertificateStatus.NOT_YET_VALID, 0f))),
         Variant("expired", state(certificate(ClientCertificateStatus.EXPIRED, 1f))),
         Variant(
             "unreadable-error",

@@ -16,7 +16,6 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import com.artemchep.keyguard.common.model.Loadable
-import com.artemchep.keyguard.common.model.ShapeState
 import com.artemchep.keyguard.common.model.getShapeState
 import com.artemchep.keyguard.common.util.flow.foldAsList
 import com.artemchep.keyguard.feature.EmptyView
@@ -198,7 +197,9 @@ import com.artemchep.keyguard.feature.home.settings.component.settingFido2Unlock
 import com.artemchep.keyguard.feature.home.settings.component.settingAutoUnlockMethodProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingAutoUnlockFallbackProvider
 import com.artemchep.keyguard.feature.home.settings.component.settingYubiKeyUnlockProvider
+import com.artemchep.keyguard.feature.home.vault.component.LocalItemShapeState
 import com.artemchep.keyguard.feature.navigation.NavigationIcon
+import com.artemchep.keyguard.platform.isPortable
 import com.artemchep.keyguard.ui.rememberListScreenState
 import com.artemchep.keyguard.platform.CurrentPlatform
 import com.artemchep.keyguard.ui.ScaffoldLazyColumn
@@ -392,10 +393,6 @@ object Setting {
     const val KEEP_SCREEN_ON = "keep_screen_on"
 }
 
-val LocalSettingItemShape = staticCompositionLocalOf<Int> {
-    ShapeState.ALL
-}
-
 val LocalSettingItemArgs = staticCompositionLocalOf<Any?> {
     null
 }
@@ -578,7 +575,21 @@ val hub = mapOf<String, (Scope) -> SettingComponent>(
     Setting.LICENSE_REDEEM to ::settingRedeemLicenseProvider,
     Setting.SCREEN_DELAY to ::settingScreenDelay,
     Setting.KEEP_SCREEN_ON to ::settingKeepScreenOnProvider,
-)
+).let { providers ->
+    // Both the settings panes and search instantiate providers from this registry.
+    if (isPortable) providers.filterKeys(::portableSettingAvailable) else providers
+}
+
+internal fun portableSettingAvailable(key: String): Boolean = when (key) {
+    Setting.VAULT_PERSIST, Setting.BIOMETRIC, Setting.BIOMETRIC_REQUIRE_CONFIRMATION,
+    Setting.REQUIRE_MASTER_PASSWORD, Setting.AUTO_UNLOCK_FALLBACK, Setting.CREDENTIAL_PROVIDER,
+    Setting.LAUNCH_AT_LOGIN, Setting.START_IN_BACKGROUND, Setting.CLOSE_TO_TRAY,
+    Setting.CONNECTED_APPS, Setting.AGENT_HISTORY_RETENTION, Setting.GPG_SETTINGS,
+    -> false
+    else -> !key.startsWith("ssh_") && !key.startsWith("gpg_agent") &&
+        !key.startsWith("cli_") && key != Setting.CLI &&
+        !key.startsWith("browser_extension") && !key.startsWith("environments")
+}
 
 @Composable
 fun SettingPaneContent(
@@ -762,7 +773,7 @@ private fun LazyListScope.settingPaneItems(
         ) {
             CompositionLocalProvider(
                 LocalSettingItemArgs provides model.args,
-                LocalSettingItemShape provides shapeState,
+                LocalItemShapeState provides shapeState,
             ) {
                 model.content?.invoke()
             }

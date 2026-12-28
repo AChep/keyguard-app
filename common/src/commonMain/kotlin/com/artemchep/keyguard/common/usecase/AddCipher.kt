@@ -14,7 +14,13 @@ import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
  */
 interface AddCipher : (
     Map<String?, CreateRequest>,
-) -> IO<List<String>>
+) -> IO<List<String>> {
+    /** A batch of new items for one account. Report a failure by request order when known. */
+    fun createBatch(
+        cipherIdsToRequests: Map<String?, CreateRequest>,
+        onItemFailure: ((Int) -> Unit)?,
+    ): IO<List<String>> = invoke(cipherIdsToRequests)
+}
 
 /**
  * Creates every request as a new cipher within a single transaction and
@@ -24,6 +30,7 @@ interface AddCipher : (
 fun AddCipher.createCiphers(
     requests: List<CreateRequest>,
     cryptoGenerator: CryptoGenerator,
+    onItemFailure: ((Int) -> Unit)? = null,
 ): IO<List<String>> {
     if (requests.isEmpty()) {
         return io(emptyList())
@@ -33,5 +40,5 @@ fun AddCipher.createCiphers(
         .associateBy<CreateRequest, String?> {
             cryptoGenerator.uuid()
         }
-    return this(requestMap)
+    return if (onItemFailure == null) invoke(requestMap) else createBatch(requestMap, onItemFailure)
 }

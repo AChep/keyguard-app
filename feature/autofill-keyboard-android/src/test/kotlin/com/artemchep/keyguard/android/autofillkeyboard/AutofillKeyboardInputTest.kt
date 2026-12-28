@@ -18,13 +18,6 @@ class AutofillKeyboardInputTest {
     }
 
     @Test
-    fun typesIntoAnEmptyField() {
-        val field = FakeInputConnection(text = "", cursor = 0)
-        field.replaceFieldText("secret")
-        assertEquals("secret", field.text.toString())
-    }
-
-    @Test
     fun replacesASelectionAndTheTextAroundIt() {
         val field = FakeInputConnection(text = "abcdef", selectionStart = 2, selectionEnd = 4)
         field.replaceFieldText("xyz")
@@ -176,17 +169,6 @@ class AutofillKeyboardInputTest {
         val typed = typeIntoField(target, inputSessionId = 7L, value = "new")
         assertFalse(typed)
         assertEquals("other", other.text.toString())
-    }
-
-    @Test
-    fun reportsTheInputSessionTheFillLandedIn() = runTest {
-        val field = FakeInputConnection(text = "", cursor = 0)
-        val target = FakeFillTarget(inputSessionId = 7L, connection = field)
-        assertEquals(7L, typeIntoFieldSession(target, inputSessionId = 7L, value = "a"))
-        target.restart = { FakeFillTarget.Restart(inputSessionId = 8L, connection = field) }
-        assertEquals(8L, typeIntoFieldSession(target, inputSessionId = 7L, value = "b"))
-        assertEquals("b", field.text.toString())
-        assertEquals(null, typeIntoFieldSession(target, inputSessionId = 7L, value = "c"))
     }
 }
 

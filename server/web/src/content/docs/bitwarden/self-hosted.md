@@ -3,7 +3,7 @@ title: Connect to a Bitwarden server
 description: "Connect Keyguard to bitwarden.com, bitwarden.eu, Vaultwarden or another self-hosted Bitwarden server."
 section: accounts
 type: how-to
-order: 10
+order: 40
 platforms: [android, wear-os, linux, macos, windows]
 related: [bitwarden/two-factor-login, multi-account, sync-and-conflicts]
 ---

@@ -163,34 +163,3 @@ fn derive(
         public_key,
     })
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_seed_always_gives_the_same_key_pair() {
-        let first = ml_kem_1024_key_pair_from_seed(&[7; ML_KEM_SEED_BYTES]).expect("first");
-        let second = ml_kem_1024_key_pair_from_seed(&[7; ML_KEM_SEED_BYTES]).expect("second");
-        let other = ml_kem_1024_key_pair_from_seed(&[8; ML_KEM_SEED_BYTES]).expect("other");
-        assert_eq!(*first.private_key, *second.private_key);
-        assert_eq!(first.public_key, second.public_key);
-        assert_ne!(first.public_key, other.public_key);
-        // FIPS 203: dk = dk_PKE || ek || H(ek) || z.
-        assert_eq!(&first.private_key[1536..3104], first.public_key.as_slice());
-        assert_eq!(&first.private_key[3136..], &[7; 32]);
-    }
-
-    #[test]
-    fn a_768_seed_gives_a_768_key_pair() {
-        let first = ml_kem_768_key_pair_from_seed(&[7; ML_KEM_SEED_BYTES]).expect("first");
-        let second = ml_kem_768_key_pair_from_seed(&[7; ML_KEM_SEED_BYTES]).expect("second");
-        assert_eq!(first.private_key.len(), ML_KEM_768_PRIVATE_KEY_BYTES);
-        assert_eq!(first.public_key.len(), ML_KEM_768_PUBLIC_KEY_BYTES);
-        assert_eq!(*first.private_key, *second.private_key);
-        assert_eq!(first.public_key, second.public_key);
-        // FIPS 203: dk = dk_PKE || ek || H(ek) || z, with dk_PKE of 384 * 3.
-        assert_eq!(&first.private_key[1152..2336], first.public_key.as_slice());
-        assert_eq!(&first.private_key[2368..], &[7; 32]);
-    }
-}

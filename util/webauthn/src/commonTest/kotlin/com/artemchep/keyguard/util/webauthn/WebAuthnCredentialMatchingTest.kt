@@ -109,7 +109,12 @@ class WebAuthnCredentialMatchingTest {
             }
             assertFailsWith<WebAuthnEncodingException> {
                 findExcludedPasskeyCredentialOrNull(
-                    options(listOf(CreatePasskeyPublicKeyCredentialDescriptor(type, "%%%"))),
+                    options(
+                        listOf(
+                            CreatePasskeyPublicKeyCredentialDescriptor("public-key", encodedId),
+                            CreatePasskeyPublicKeyCredentialDescriptor(type, "%%%"),
+                        ),
+                    ),
                     credential.rpId,
                     listOf(credential),
                 )
@@ -122,6 +127,7 @@ class WebAuthnCredentialMatchingTest {
         val options = options(listOf(CreatePasskeyPublicKeyCredentialDescriptor("public-key", encodedId)))
         assertSame(credential, findExcludedPasskeyCredentialOrNull(options, credential.rpId, listOf(credential)))
         assertNull(findExcludedPasskeyCredentialOrNull(options, "other.example", listOf(credential)))
+        assertNull(findExcludedPasskeyCredentialOrNull(options, "login.${credential.rpId}", listOf(credential)))
         assertNull(
             findExcludedPasskeyCredentialOrNull(options, credential.rpId, listOf(credential.copy(keyType = "unknown"))),
         )

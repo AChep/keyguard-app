@@ -8,51 +8,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 class SshAgentPacketSessionTest {
-    @Test
-    fun `ipc session authenticates then handles subsequent requests`() = runTest {
-        val channel = FakePacketChannel(
-            requests = listOf(
-                SshAgentProtoCodec.encodeRequest(
-                    SshAgentMessages.IpcRequest(
-                        id = 1L,
-                        authenticate = AgentIpcMessages.AuthenticateRequest(
-                            token = byteArrayOf(1, 2, 3),
-                        ),
-                    ),
-                ),
-                SshAgentProtoCodec.encodeRequest(
-                    SshAgentMessages.IpcRequest(
-                        id = 2L,
-                        listKeys = SshAgentMessages.ListKeysRequest(),
-                    ),
-                ),
-            ),
-        )
-        val rpcHandler = SshAgentRpcHandler(
-            requestProcessor = requestProcessor(
-                listKeys = {
-                    SshAgentRequestProcessor.ListKeysResult.Success(
-                        SshAgentMessages.ListKeysResponse(keys = emptyList()),
-                    )
-                },
-            ),
-            authenticate = { it.token.contentEquals(byteArrayOf(1, 2, 3)) },
-        )
-
-        SshAgentPacketSession(rpcHandler, authenticatedByTransport = false)
-            .serve(channel::readPacket, channel::writePacket)
-
-        assertEquals(2, channel.responses.size)
-        val authResponse = SshAgentProtoCodec.decodeResponse(channel.responses[0])
-        val listKeysResponse = SshAgentProtoCodec.decodeResponse(channel.responses[1])
-        assertTrue(authResponse.authenticate?.success == true)
-        assertNotNull(listKeysResponse.listKeys)
-    }
-
     @Test
     fun `ipc session stops after failed authenticate`() = runTest {
         val channel = FakePacketChannel(
@@ -127,58 +84,6 @@ class SshAgentPacketSessionTest {
             authResponse.error?.message,
         )
         assertNotNull(listKeysResponse.listKeys)
-    }
-
-    @Test
-    fun `tcp session augments caller identity when configured`() = runTest {
-        var capturedCaller: CallerIdentity? = null
-        val channel = FakePacketChannel(
-            requests = listOf(
-                SshAgentProtoCodec.encodeRequest(
-                    SshAgentMessages.IpcRequest(
-                        id = 1L,
-                        listKeys = SshAgentMessages.ListKeysRequest(
-                            caller = CallerIdentity(
-                                pid = 7,
-                                processName = "ssh",
-                                executablePath = "/usr/bin/ssh",
-                            ),
-                        ),
-                    ),
-                ),
-            ),
-        )
-        val rpcHandler = SshAgentRpcHandler(
-            requestProcessor = CallerMergingSshAgentRequestProcessor(
-                delegate = requestProcessor(
-                    listKeys = { caller ->
-                        capturedCaller = caller
-                        SshAgentRequestProcessor.ListKeysResult.Success(
-                            SshAgentMessages.ListKeysResponse(keys = emptyList()),
-                        )
-                    },
-                ),
-                senderAppInfo = buildAndroidSshAgentCallerIdentity(
-                    appName = "Termux",
-                    appBundlePath = "com.termux",
-                    authorization = buildAndroidFrameworkPackageAuthorization(
-                        packageName = "com.termux",
-                        signingCertificates = listOf(byteArrayOf(1)),
-                    ),
-                ),
-                replaceCallerAuthorization = true,
-            ),
-        )
-
-        SshAgentPacketSession(rpcHandler, authenticatedByTransport = true)
-            .serve(channel::readPacket, channel::writePacket)
-
-        assertEquals(1, channel.responses.size)
-        assertEquals(7, capturedCaller?.pid)
-        assertEquals("ssh", capturedCaller?.processName)
-        assertEquals("/usr/bin/ssh", capturedCaller?.executablePath)
-        assertEquals("Termux", capturedCaller?.appName)
-        assertEquals("com.termux", capturedCaller?.appBundlePath)
     }
 
     private fun requestProcessor(

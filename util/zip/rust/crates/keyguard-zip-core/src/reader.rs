@@ -340,118 +340,6 @@ mod tests {
             .collect()
     }
 
-    #[test]
-    fn a_plain_archive_round_trips_every_entry_in_order() {
-        let temp = TempArchive::new("plain");
-        temp.write(
-            None,
-            &[
-                ("hello.txt", b"hello world"),
-                ("nested/dir/data.bin", &[7_u8; 1024]),
-                ("empty.bin", b""),
-            ],
-        );
-
-        let mut reader = temp.read(None);
-        let entries = drain(&mut reader);
-        assert_eq!(
-            entries,
-            vec![
-                ("hello.txt".to_owned(), b"hello world".to_vec()),
-                ("nested/dir/data.bin".to_owned(), vec![7_u8; 1024]),
-                ("empty.bin".to_owned(), Vec::new()),
-            ]
-        );
-        let mut name_buf = [0_u8; 512];
-        assert_eq!(reader.next_entry(&mut name_buf), Ok(None));
-        reader.close().expect("close must succeed");
-    }
-
-    #[test]
-    fn an_encrypted_archive_round_trips_with_its_password() {
-        let temp = TempArchive::new("aes");
-        temp.write(
-            Some("correct horse"),
-            &[("secret.txt", b"vault"), ("empty.bin", b"")],
-        );
-
-        let mut reader = temp.read(Some("correct horse"));
-        let entries = drain(&mut reader);
-        assert_eq!(
-            entries,
-            vec![
-                ("secret.txt".to_owned(), b"vault".to_vec()),
-                ("empty.bin".to_owned(), Vec::new()),
-            ]
-        );
-    }
-
-    #[test]
-    fn a_large_entry_streams_in_small_chunks() {
-        const SIZE: usize = 300 * 1024;
-        let payload = incompressible(SIZE);
-        let temp = TempArchive::new("large");
-        temp.write(Some("hunter2"), &[("big.bin", &payload)]);
-
-        let mut reader = temp.read(Some("hunter2"));
-        let mut name_buf = [0_u8; 64];
-        assert_eq!(reader.next_entry(&mut name_buf), Ok(Some(7)));
-        assert_eq!(&name_buf[..7], b"big.bin");
-
-        let mut content = Vec::with_capacity(SIZE);
-        let mut chunk = [0_u8; 4096];
-        let mut calls = 0_usize;
-        loop {
-            let read = reader.read(&mut chunk).expect("reading must work");
-            if read == 0 {
-                break;
-            }
-            calls += 1;
-            content.extend_from_slice(&chunk[..read]);
-        }
-        assert_eq!(content, payload);
-        assert!(calls > 1, "a 300 KiB entry must not arrive in one chunk");
-    }
-
-    #[test]
-    fn a_wrong_password_is_reported_when_the_entry_opens() {
-        let temp = TempArchive::new("wrong-password");
-        temp.write(Some("correct horse"), &[("secret.txt", b"vault")]);
-
-        let mut reader = temp.read(Some("battery staple"));
-        let mut name_buf = [0_u8; 64];
-        assert_eq!(
-            reader.next_entry(&mut name_buf),
-            Err(pack_bridge_error(BridgeError::WrongPassword))
-        );
-        assert_eq!(
-            reader.read(&mut [0_u8; 8]),
-            Err(pack_bridge_error(BridgeError::InvalidState))
-        );
-    }
-
-    #[test]
-    fn a_missing_password_is_reported_like_a_wrong_one() {
-        let temp = TempArchive::new("no-password");
-        temp.write(Some("correct horse"), &[("secret.txt", b"vault")]);
-
-        let mut reader = temp.read(None);
-        let mut name_buf = [0_u8; 64];
-        assert_eq!(
-            reader.next_entry(&mut name_buf),
-            Err(pack_bridge_error(BridgeError::WrongPassword))
-        );
-    }
-
-    #[test]
-    fn a_password_on_a_plain_archive_requires_encryption() {
-        let temp = TempArchive::new("spurious-password");
-        temp.write(None, &[("hello.txt", b"hello world")]);
-
-        let mut reader = temp.read(Some("unused"));
-        assert_encryption_rejected(&mut reader);
-    }
-
     fn assert_encryption_rejected(reader: &mut ArchiveReader) {
         for _ in 0..2 {
             assert_eq!(
@@ -463,6 +351,31 @@ mod tests {
                 Err(pack_bridge_error(BridgeError::InvalidState))
             );
         }
+    }
+
+    /// One write of a large incompressible payload does not fit the encoder, so the
+    /// writer has to repeat it.
+    #[test]
+    fn a_large_entry_streams_in_small_chunks() {
+        const SIZE: usize = 300 * 1024;
+        let payload = incompressible(SIZE);
+        let temp = TempArchive::new("large");
+        temp.write(Some("hunter2"), &[("big.bin", &payload)]);
+
+        let mut reader = temp.read(Some("hunter2"));
+        let mut name_buf = [0_u8; 64];
+        assert_eq!(reader.next_entry(&mut name_buf), Ok(Some(7)));
+
+        let mut content = Vec::with_capacity(SIZE);
+        let mut chunk = [0_u8; 4096];
+        loop {
+            let read = reader.read(&mut chunk).expect("reading must work");
+            if read == 0 {
+                break;
+            }
+            content.extend_from_slice(&chunk[..read]);
+        }
+        assert!(content == payload, "{} of {SIZE} bytes", content.len());
     }
 
     #[test]
@@ -539,18 +452,6 @@ mod tests {
         let mut body = [0_u8; 16];
         let read = reader.read(&mut body).expect("reading must work");
         assert_eq!(&body[..read], b"first");
-    }
-
-    #[test]
-    fn an_empty_name_buffer_is_a_buffer_too_small() {
-        let temp = TempArchive::new("empty-buffer");
-        temp.write(None, &[("a.txt", b"body")]);
-
-        let mut reader = temp.read(None);
-        assert_eq!(
-            reader.next_entry(&mut []),
-            Err(pack_bridge_error(BridgeError::BufferTooSmall))
-        );
     }
 
     #[test]

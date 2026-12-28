@@ -1,6 +1,7 @@
 package com.artemchep.keyguard.feature.editor.model
 
 import com.artemchep.keyguard.common.model.AccentColors
+import com.artemchep.keyguard.common.model.icon.AccountIcons
 
 data class EditorOwnership(
     val account: Element? = null,
@@ -19,6 +20,7 @@ data class EditorOwnership(
             val text: String? = null,
             val stub: Boolean = false,
             val accentColors: AccentColors? = null,
+            val accountIcons: AccountIcons = AccountIcons(),
         )
     }
 }

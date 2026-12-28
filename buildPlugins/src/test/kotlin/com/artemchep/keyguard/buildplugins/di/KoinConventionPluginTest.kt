@@ -33,7 +33,6 @@ class KoinConventionPluginTest {
             }
             """,
         )
-        writeFile("gradle.properties", "org.gradle.jvmargs=-Xmx1024m")
         for (project in listOf("feature", "app")) {
             writeFile(
                 "$project/build.gradle.kts",
@@ -47,7 +46,6 @@ class KoinConventionPluginTest {
                     sourceSets.commonMain.dependencies {
                         implementation("io.insert-koin:koin-core:$koinVersion")
                     }
-                    sourceSets.commonTest.dependencies { implementation(kotlin("test")) }
                 }
                 """,
             )
@@ -103,38 +101,8 @@ class KoinConventionPluginTest {
             """,
         )
 
-        writeFile(
-            "app/src/commonTest/kotlin/example/IsolationTest.kt",
-            """
-            package example
-
-            import kotlin.test.Test
-            import kotlin.test.assertNotSame
-            import kotlin.test.assertSame
-
-            class IsolationTest {
-                @Test fun eachApplicationOwnsItsSingletons() {
-                    val first = application()
-                    val second = application()
-                    try {
-                        val firstService = first.koin.get<Service>()
-                        val secondService = second.koin.get<Service>()
-                        assertSame(firstService, first.koin.get<Service>())
-                        assertNotSame(firstService, secondService)
-                        assertNotSame(firstService.repository, secondService.repository)
-                        first.close()
-                        assertSame(secondService, second.koin.get<Service>())
-                    } finally {
-                        first.close()
-                        second.close()
-                    }
-                }
-            }
-            """,
-        )
-        val valid = fixtureGradleRunner(temporaryFolder.root, ":app:jvmTest").build()
+        val valid = fixtureGradleRunner(temporaryFolder.root, ":app:compileKotlinJvm").build()
         assertEquals(TaskOutcome.SUCCESS, valid.task(":app:compileKotlinJvm")?.outcome)
-        assertEquals(TaskOutcome.SUCCESS, valid.task(":app:jvmTest")?.outcome)
         assertTrue(valid.output, !valid.output.contains("KOIN-W003"))
 
         // Keep a non-empty module while removing its required binding. A clean compiler

@@ -262,10 +262,7 @@ async fn items_round_trip_through_put_get_head_and_delete() {
 
     // The disk holds a hash of the item id, never the id.
     let items = dir.path().join("items");
-    let name: String = Sha256::digest([1u8; 32])
-        .iter()
-        .map(|byte| format!("{byte:02x}"))
-        .collect();
+    let name = lower_hex(&Sha256::digest([1u8; 32]));
     assert_eq!(file_names(&items), [name]);
 
     // A replacement takes the place of the item.

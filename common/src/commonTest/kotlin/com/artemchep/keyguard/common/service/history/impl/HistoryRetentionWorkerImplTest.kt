@@ -23,7 +23,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
-import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -55,65 +54,6 @@ class HistoryRetentionWorkerImplTest {
     }
 
     @Test
-    fun `finite retention removes entries after the initial delay and then every interval`() = runTest {
-        val remove = RecordingRemoveAgentHistoryOlderThan()
-        val worker = createWorker(
-            retention = MutableStateFlow(7.days),
-            remove = remove,
-        )
-
-        val job = worker.launch(this)
-        try {
-            advanceTimeBy(initialDelay - 1.milliseconds)
-            runCurrent()
-            assertEquals(emptyList(), remove.cutoffs)
-
-            advanceTimeBy(1.milliseconds)
-            runCurrent()
-            assertEquals(listOf(now() - 7.days), remove.cutoffs)
-
-            advanceTimeBy(interval)
-            runCurrent()
-            assertEquals(2, remove.cutoffs.size)
-            assertEquals(now() - 7.days, remove.cutoffs.last())
-        } finally {
-            job.cancel()
-        }
-    }
-
-    @Test
-    fun `changing the retention restarts the cleanup with the new cutoff`() = runTest {
-        val retention = MutableStateFlow(7.days)
-        val remove = RecordingRemoveAgentHistoryOlderThan()
-        val worker = createWorker(
-            retention = retention,
-            remove = remove,
-        )
-
-        val job = worker.launch(this)
-        try {
-            advanceTimeBy(initialDelay)
-            runCurrent()
-            assertEquals(1, remove.cutoffs.size)
-
-            retention.value = 1.days
-            runCurrent()
-            advanceTimeBy(initialDelay)
-            runCurrent()
-            assertEquals(2, remove.cutoffs.size)
-            assertEquals(now() - 1.days, remove.cutoffs.last())
-
-            retention.value = Duration.INFINITE
-            runCurrent()
-            advanceTimeBy(initialDelay + interval * 3)
-            runCurrent()
-            assertEquals(2, remove.cutoffs.size)
-        } finally {
-            job.cancel()
-        }
-    }
-
-    @Test
     fun `a failed removal is logged and retried on the next interval`() = runTest {
         val remove = RecordingRemoveAgentHistoryOlderThan(
             failure = IllegalStateException("Database is closed"),
@@ -141,12 +81,13 @@ class HistoryRetentionWorkerImplTest {
     }
 
     @Test
-    fun `generator retention changes do not restart agent cleanup`() = runTest {
+    fun `a retention change restarts only its own cleanup`() = runTest {
         val agent = RecordingRemoveAgentHistoryOlderThan()
         val generator = RecordingRemoveAgentHistoryOlderThan()
+        val agentRetention = MutableStateFlow(7.days)
         val retention = MutableStateFlow(Duration.INFINITE)
         val worker = createWorker(
-            retention = MutableStateFlow(7.days),
+            retention = agentRetention,
             remove = agent,
             generatorRetention = retention,
             removeGenerator = RemoveGeneratorHistoryOlderThan(generator::invoke),
@@ -172,6 +113,13 @@ class HistoryRetentionWorkerImplTest {
         assertEquals(2, generator.cutoffs.size)
         assertEquals(2, agent.cutoffs.size)
         assertEquals(agent.cutoffs.first() + interval, agent.cutoffs.last())
+
+        agentRetention.value = 1.days
+        advanceTimeBy(initialDelay)
+        runCurrent()
+        assertEquals(3, agent.cutoffs.size)
+        assertEquals(now() - 1.days, agent.cutoffs.last())
+        assertEquals(2, generator.cutoffs.size)
     }
 
     private fun TestScope.now() = Instant.fromEpochMilliseconds(testScheduler.currentTime)

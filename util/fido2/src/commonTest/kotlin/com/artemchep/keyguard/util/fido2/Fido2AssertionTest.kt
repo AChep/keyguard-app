@@ -7,21 +7,40 @@ import kotlin.test.assertFails
 
 class Fido2AssertionTest {
     private val request = Fido2AssertionRequest(
-        "vault.example.com", "https://vault.example.com", ByteArray(32),
-        listOf(Fido2AllowedCredential(byteArrayOf(7)), Fido2AllowedCredential(byteArrayOf(8))),
+        "vault.example.com", "https://vault.example.com", byteArrayOf(1, 2, 3),
+        listOf(
+            Fido2AllowedCredential(byteArrayOf(7, 8), listOf("usb", "internal", "hybrid")),
+            Fido2AllowedCredential(byteArrayOf(9), listOf("nfc", "ble")),
+        ),
         userVerification = Fido2UserVerification.DISCOURAGED,
+        appId = "https://vault.example.com/app-id.json",
+        timeoutMillis = 30_000,
     )
 
     @Test
     fun assertionRequestPreservesMultipleCredentialsAndDoesNotRequirePrf() {
         val parsed = parseFido2AssertionRequest(request.webAuthnJson(), request.origin)
-        assertEquals(2, parsed.credentials.size)
+        assertEquals(listOf("0708", "09"), parsed.credentials.map { it.id.toHexString() })
         assertContentEquals(request.challenge, parsed.challenge)
         assertEquals(Fido2UserVerification.DISCOURAGED, parsed.userVerification)
-        val wire = encodeFido2Request(Fido2Operation.Assert(request), "1234")
-        assertEquals(3, wire[0].toInt())
-        assertContentEquals("1234".encodeToByteArray(), wire.takeLast(4).toByteArray())
+        // Rust reads the fields by position.
+        val clientData =
+            """{"type":"webauthn.get","challenge":"AQID","origin":"https://vault.example.com","crossOrigin":false}"""
+        val expected = "03" + // assertion
+            "00000000" + // user verification: discouraged
+            "00007530" + // timeout: 30 000 ms
+            "00000011" + textHex("vault.example.com") +
+            "00000019" + textHex("https://vault.example.com") +
+            "00000063" + textHex(clientData) +
+            "00000025" + textHex("https://vault.example.com/app-id.json") +
+            "00000002" + // credentials
+            "00000002" + "0708" + "00000031" + // USB 1, internal 16, hybrid 32
+            "00000001" + "09" + "00000006" + // NFC 2, BLE 4
+            "00000004" + textHex("1234")
+        assertEquals(expected, encodeFido2Request(Fido2Operation.Assert(request), "1234").toHexString())
     }
+
+    private fun textHex(text: String): String = text.encodeToByteArray().toHexString()
 
     @Test
     fun assertionResponseRejectsTruncationAndTrailingBytes() {

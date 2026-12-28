@@ -107,7 +107,7 @@ class NavigationStackPersistenceTest {
         val backing = RecordingStore()
         backing.state = persistentMapOf(
             "stacks" to "{malformed:$password",
-            "router_stacks" to "{\"vault\":[{\"type\":\"future.route\",\"value\":\"$password\"}]}",
+            "router_stacks" to """{"vault":[{"type":"future.route","value":"$password"}]}""",
         )
         val persistence = NavigationStackPersistence(JsonKeyValueStore(backing), json)
         for (format in NavigationStackPersistence.Format.entries) {

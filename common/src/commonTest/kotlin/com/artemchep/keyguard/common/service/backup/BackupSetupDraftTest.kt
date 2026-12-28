@@ -10,6 +10,26 @@ import kotlin.test.assertTrue
 
 class BackupSetupDraftTest {
     @Test
+    fun candidateKeepsTheVerifiedRepositoryOnlyForTheSavedDestination() {
+        val saved = BackupConfig(
+            enabled = true,
+            store = BackupStoreConfig.WebDav("https://example.com/backups/"),
+            expectedRepoId = "verified",
+        )
+        val draft = BackupSetupDraft(saved)
+        draft.setStore(BackupStoreConfig.WebDav("  https://example.com/backups/  "))
+        draft.setRetention(7)
+        assertEquals(saved.store, draft.candidate.store)
+        assertEquals("verified", draft.candidate.expectedRepoId)
+        draft.setStoreKind(BackupStoreKind.S3)
+        assertNull(draft.candidate.expectedRepoId)
+        draft.setStoreKind(BackupStoreKind.WebDav)
+        assertEquals("verified", draft.candidate.expectedRepoId)
+        draft.setWebDav("https://example.com/other/", "", "")
+        assertNull(draft.candidate.expectedRepoId)
+    }
+
+    @Test
     fun cancellingAnEditRestoresEverySavedSettingAndFolderGrant() {
         val folder = BackupStoreConfig.Local("file:///backups", FileAccessToken("saved-bookmark"))
         val saved = BackupConfig(

@@ -1,33 +1,32 @@
 package com.artemchep.keyguard.feature.keyguardsync.devices
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Cloud
+import androidx.compose.material.icons.outlined.CloudOff
+import androidx.compose.material.icons.outlined.CloudSync
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.artemchep.keyguard.common.model.ShapeState
-import com.artemchep.keyguard.common.model.getShapeState
 import com.artemchep.keyguard.feature.home.vault.component.FlatDropdownSimpleExpressive
 import com.artemchep.keyguard.feature.home.vault.component.FlatItemSimpleExpressive
+import com.artemchep.keyguard.feature.home.vault.component.ItemGroup
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.app_link_alert_removed_this_by_former_text
-import com.artemchep.keyguard.res.app_link_removed_this_device_text
+import com.artemchep.keyguard.res.app_link_connection_title
+import com.artemchep.keyguard.res.app_link_removed_relink_text
 import com.artemchep.keyguard.ui.ContextItem
-import com.artemchep.keyguard.ui.FlatItemTextContent
 import com.artemchep.keyguard.ui.FlatSimpleNote
 import com.artemchep.keyguard.ui.SimpleNote
-import com.artemchep.keyguard.ui.theme.Dimens
+import com.artemchep.keyguard.ui.icons.ChevronIcon
 import org.jetbrains.compose.resources.stringResource
 
 /** Warns that this device was removed from the group, if it was. */
@@ -41,76 +40,77 @@ internal fun KeyguardDevicesRemovedNote(
     val text = if (state.removedByRemoved) {
         Res.string.app_link_alert_removed_this_by_former_text
     } else {
-        Res.string.app_link_removed_this_device_text
+        Res.string.app_link_removed_relink_text
     }
     FlatSimpleNote(
-        type = SimpleNote.Type.WARNING,
+        type = SimpleNote.Type.ERROR,
         text = stringResource(text),
     )
     Spacer(Modifier.height(8.dp))
 }
 
 /**
- * The [devices] of the group, and what adds one: a popup asks which of the two devices
- * shows the code, see [addDeviceActions]. Without actions there is no add item.
+ * The [devices] of the group, and what adds one: [onAddDevice] if there is one, else a
+ * popup that asks which of the two devices shows the code, see [addDeviceActions]. A null
+ * [addDeviceTitle] hides the row. With a title and no actions the row stays disabled.
+ * A [leading] item, such as the person the devices are of,
+ * goes first; it, the devices and the add item read as one group.
  */
 @Composable
 internal fun KeyguardDevicesList(
     devices: List<KeyguardDevicesState.Device>,
-    addDeviceTitle: String,
-    addDeviceActions: List<ContextItem>,
+    addDeviceTitle: String? = null,
+    addDeviceActions: List<ContextItem> = emptyList(),
+    onAddDevice: (() -> Unit)? = null,
+    busy: Boolean = false,
+    leading: (@Composable () -> Unit)? = null,
 ) {
-    val canAddDevice = addDeviceActions.isNotEmpty()
-    devices.forEachIndexed { index, device ->
-        val shapeState = getShapeState(
-            list = devices,
-            index = index,
-            predicate = { _, _ -> true },
-        )
-        KeyguardDeviceItem(
-            device = device,
-            // The add item closes the group.
-            shapeState = if (canAddDevice) {
-                shapeState and ShapeState.END.inv()
-            } else {
-                shapeState
-            },
-        )
-    }
-    if (canAddDevice) {
-        KeyguardDevicesAddItem(
-            title = addDeviceTitle,
-            shapeState = if (devices.isEmpty()) ShapeState.ALL else ShapeState.END,
-            actions = addDeviceActions,
-        )
+    ItemGroup {
+        if (leading != null) {
+            item("leading", leading)
+        }
+        if (addDeviceTitle != null) {
+            item("add") {
+                KeyguardDevicesAddItem(
+                    title = addDeviceTitle,
+                    actions = addDeviceActions,
+                    onClick = onAddDevice,
+                )
+            }
+        }
+        devices.forEach { device ->
+            item(device.id) {
+                KeyguardDeviceItem(
+                    device = device,
+                    reserveMenuSpace = busy,
+                )
+            }
+        }
     }
 }
 
+/** Adds a device: a click runs [onClick] if there is one, else opens the popup of [actions]. */
 @Composable
 private fun KeyguardDevicesAddItem(
     title: String,
-    shapeState: Int,
     actions: List<ContextItem>,
+    onClick: (() -> Unit)?,
 ) {
     FlatDropdownSimpleExpressive(
         elevation = 1.dp,
-        shapeState = shapeState,
         leading = {
             Icon(
                 imageVector = Icons.Outlined.Add,
                 contentDescription = null,
             )
         },
-        content = {
-            FlatItemTextContent(
-                title = {
-                    Text(
-                        text = title,
-                    )
-                },
+        title = {
+            Text(
+                text = title,
             )
         },
         dropdown = actions,
+        onClick = onClick,
     )
 }
 
@@ -120,67 +120,69 @@ internal fun KeyguardDevicesLeaveItem(
     text: String,
     onClick: (() -> Unit)?,
 ) {
+    // The row dims its own content color while there is no action.
+    val colors = MaterialTheme.colorScheme.takeIf { onClick != null }
     FlatItemSimpleExpressive(
         leading = {
             Icon(
                 imageVector = Icons.AutoMirrored.Outlined.Logout,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.error,
+                tint = colors?.error ?: LocalContentColor.current,
             )
         },
         title = {
             Text(
                 text = title,
-                color = MaterialTheme.colorScheme.error,
+                color = colors?.error ?: LocalContentColor.current,
             )
         },
         text = {
             Text(
                 text = text,
+                color = colors?.onSurfaceVariant ?: LocalContentColor.current,
             )
         },
         onClick = onClick,
     )
 }
 
-/** How the devices of the group are doing: a status dot, and the status lines. */
+/** The relay settings row shared by Linked devices and native vault sync. */
 @Composable
-internal fun KeyguardDevicesHeader(
-    header: KeyguardDevicesState.Header,
-    modifier: Modifier = Modifier,
+internal fun KeyguardRelayItem(
+    name: String,
+    onClick: () -> Unit,
+    status: String? = null,
+    error: String? = null,
+    health: KeyguardDevicesState.Health? = null,
+    iconDescription: String? = null,
 ) {
-    Row(
-        modifier = modifier
-            .padding(horizontal = Dimens.textHorizontalPadding),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        KeyguardStatusDot(
-            color = header.health.color(),
-        )
-        Spacer(Modifier.width(12.dp))
-        Column {
-            val upToDateText = header.upToDateText
-            if (upToDateText != null) {
-                Text(
-                    text = upToDateText,
-                    style = MaterialTheme.typography.titleMedium,
-                )
-            }
-            Text(
-                text = header.relayText,
-                style = if (upToDateText != null) {
-                    MaterialTheme.typography.bodyMedium
-                } else {
-                    MaterialTheme.typography.titleMedium
+    val colors = MaterialTheme.colorScheme
+    FlatItemSimpleExpressive(
+        elevation = 1.dp,
+        leading = {
+            Icon(
+                imageVector = when (health) {
+                    KeyguardDevicesState.Health.ERROR -> Icons.Outlined.CloudOff
+                    KeyguardDevicesState.Health.WARNING -> Icons.Outlined.CloudSync
+                    else -> Icons.Outlined.Cloud
+                },
+                contentDescription = iconDescription,
+                tint = when (health) {
+                    null -> LocalContentColor.current
+                    KeyguardDevicesState.Health.ERROR -> colors.error
+                    else -> colors.onSurfaceVariant
                 },
             )
-            val storageText = header.storageText
-            if (storageText != null) {
-                Text(
-                    text = storageText,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
+        },
+        title = { Text(stringResource(Res.string.app_link_connection_title)) },
+        text = {
+            Column {
+                Text(name, color = colors.onSurfaceVariant)
+                if (status != null) Text(status, color = colors.onSurfaceVariant)
+                if (error != null) Text(error, color = colors.error)
             }
-        }
-    }
+        },
+        trailing = { ChevronIcon() },
+        onClick = onClick,
+    )
 }

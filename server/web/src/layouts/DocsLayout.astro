@@ -1,5 +1,6 @@
 ---
 import type { CollectionEntry } from 'astro:content';
+import OpenDetails from '../components/OpenDetails.astro';
 import BaseLayout from './BaseLayout.astro';
 import DocLink from '../components/DocLink.astro';
 import DocMeta from '../components/DocMeta.astro';
@@ -111,11 +112,7 @@ const search = import.meta.env.PROD;
   </div>
 
   <script is:inline>
-    // Open the collapsed blocks (src/lib/remark-blocks.mjs) the reader needs:
-    // platform blocks for the visitor's platform, a block the URL's fragment
-    // points to, and blocks holding a word of the search that led here. Runs
-    // right after the article, before it paints, so the blocks don't jump
-    // open. Without JS, every block stays collapsed.
+    // Expand platform notes for the current device before the article paints.
     (function () {
       // Order matters: Android UAs also contain "Linux", and iPadOS reports
       // itself as a Mac (but real Macs have no touch screen).
@@ -134,30 +131,9 @@ const search = import.meta.env.PROD;
           block.dataset.current = '';
         }
       });
-
-      // A block's id keeps the anchor of the heading it replaced.
-      const openTarget = () => {
-        const target = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
-        if (target && blocks.includes(target)) target.open = true;
-      };
-      openTarget();
-      window.addEventListener('hashchange', openTarget);
-
-      // Search matches word stems, so drop a plural "s" before comparing.
-      const url = new URL(location.href);
-      const words = url.searchParams.getAll('highlight')
-        .map((word) => word.toLowerCase().replace(/(.{3})s$/, '$1'))
-        .filter((word) => word.length >= 3);
-      if (url.searchParams.has('highlight')) {
-        blocks.forEach((block) => {
-          const text = block.textContent.toLowerCase();
-          if (words.some((word) => text.includes(word))) block.open = true;
-        });
-        url.searchParams.delete('highlight');
-        history.replaceState(history.state, '', url);
-      }
     })();
   </script>
+  <OpenDetails selector=".prose-doc details.details" />
 
   {search && <script is:inline type="module" src="/pagefind/pagefind-component-ui.js" onerror="document.getElementById('docs-search').dataset.missing = ''"></script>}
 

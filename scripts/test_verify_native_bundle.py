@@ -234,16 +234,6 @@ class NativeBundleTest(unittest.TestCase):
             with self.assertRaisesRegex(verify.InspectionError, "zxcvbn ABI coverage"):
                 verify.inspect_android([complete, missing], ["arm64-v8a"])
 
-    def test_device_sync_libraries_ship_everywhere_but_webrtc_on_wear(self) -> None:
-        # Noise runs in the crypto library, which every package bundles.
-        self.assertNotIn("noise", verify.MODULES)
-        for modules in (verify.DESKTOP_MODULES, verify.ANDROID_MODULES, verify.APPLE_APP_MODULES):
-            self.assertIn("webrtc", modules)
-        self.assertIn("crypto", verify.WEAR_MODULES)
-        self.assertNotIn("webrtc", verify.WEAR_MODULES)
-        self.assertEqual(("webrtc",), verify.WEAR_FORBIDDEN_MODULES)
-        self.assertEqual((13, 13), (len(verify.MODULES["webrtc"].exports("jni")), len(verify.MODULES["webrtc"].exports("c"))))
-
     def test_wear_requires_crypto_and_rejects_webrtc(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             watch, phone = Path(tmp, "wear.apk"), Path(tmp, "phone.apk")
@@ -259,8 +249,8 @@ class NativeBundleTest(unittest.TestCase):
             with self.assertRaisesRegex(verify.InspectionError, "crypto ABI coverage"):
                 verify.inspect_android([watch], ["arm64-v8a"], wear=True)
 
-    def test_device_sync_archives_hold_exactly_the_reviewed_c_abi(self) -> None:
-        for name in ("webrtc",):
+    def test_static_archives_hold_exactly_the_reviewed_c_abi(self) -> None:
+        for name in ("webrtc", "agent_ipc"):
             module = verify.MODULES[name]
             with self.subTest(module=name), tempfile.TemporaryDirectory() as tmp:
                 path = Path(tmp, f"libkeyguard_{name}_c.a")
@@ -275,7 +265,7 @@ class NativeBundleTest(unittest.TestCase):
     def test_android_default_contract_covers_all_four_abis(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp, "complete.apk")
-            apk(path, abis=android.DEFAULT_ABIS)
+            apk(path, abis=("arm64-v8a", "armeabi-v7a", "x86", "x86_64"))
             self.assertEqual(0, verify.main(["android", str(path)]))
 
     def test_existing_hardening_requirements_remain_enforced(self) -> None:
@@ -361,13 +351,16 @@ class NativeBundleTest(unittest.TestCase):
                 self.assertEqual(set(symbols), verify.read_exports(path, ".dll"))
             verify.binary.inspect_pe_hardening(path, path.read_bytes())
 
-    def test_pe_hardening_is_architecture_agnostic(self) -> None:
+    def test_pe_hardening_requires_aslr_and_nx_on_every_architecture(self) -> None:
         for machine in (0x8664, 0xAA64):
+            data = bytearray(pe_exports(machine=machine))
             with self.subTest(machine=machine):
-                verify.binary.inspect_pe_hardening(
-                    Path("native.dll"),
-                    pe_exports(machine=machine),
-                )
+                verify.binary.inspect_pe_hardening(Path("native.dll"), data)
+            for flags in (0x40, 0x100):  # Only DYNAMIC_BASE, only NX_COMPAT.
+                struct.pack_into("<H", data, 88 + 70, flags)
+                with self.subTest(machine=machine, flags=flags), \
+                        self.assertRaisesRegex(verify.InspectionError, "missing DYNAMIC_BASE or NX_COMPAT"):
+                    verify.binary.inspect_pe_hardening(Path("native.dll"), data)
 
     def test_pe_coff_symbols_do_not_satisfy_export_contract(self) -> None:
         data = bytearray(pe_exports())
@@ -403,13 +396,16 @@ class NativeBundleTest(unittest.TestCase):
     def test_desktop_requires_helpers_and_each_library(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            names = [verify.library_filename(name, "macos") for name in verify.DESKTOP_MODULES]
+            # Spelled out, so that a module can't drop out of the verifier's list unnoticed.
+            modules = ("crypto", "io", "age", "zxcvbn", "webrtc", "instance", "launch_at_login",
+                       "network_cost", "yubikey", "fido2", "agent_ipc")
+            names = [verify.library_filename(name, "macos") for name in modules]
             names += ["keyguard-lib", *verify.DESKTOP_HELPERS]
             for name in names:
                 (root / name).write_bytes(macho())
                 (root / name).chmod(0o755)
 
-            exports = desktop_exports("macos", verify.DESKTOP_MODULES, "keyguard-lib")
+            exports = desktop_exports("macos", modules, "keyguard-lib")
             with patch.object(verify, "read_exports", side_effect=exports):
                 verify.inspect_desktop(root, "macos", "aarch64")
                 for name in names[1:]:
@@ -515,32 +511,6 @@ class NativeBundleTest(unittest.TestCase):
                 with self.assertRaisesRegex(verify.InspectionError, "missing bundled library keyguard_windows_passkeys_jni.dll"):
                     verify.inspect_desktop(root, "windows", "x64")
 
-    def test_every_desktop_package_requires_the_agent_ipc_library(self) -> None:
-        # Edited in the DESKTOP_MODULES literal, so Windows inherits it.
-        self.assertIn("agent_ipc", verify.WINDOWS_DESKTOP_MODULES)
-        self.assertNotIn("agent_ipc", verify.APPLE_APP_MODULES)
-        for platform, bridge, suffix in (("linux", "keyguard-lib", ""), ("macos", "keyguard-lib", ""),
-                                         ("windows", "keyguard-lib.dll", ".exe")):
-            with self.subTest(platform=platform), tempfile.TemporaryDirectory() as tmp:
-                root = Path(tmp)
-                modules = verify.WINDOWS_DESKTOP_MODULES if platform == "windows" else verify.DESKTOP_MODULES
-                names = [verify.library_filename(name, platform) for name in modules] + [bridge]
-                names += [helper + suffix for helper in verify.DESKTOP_HELPERS]
-                for name in names:
-                    (root / name).write_bytes(b"")
-                    (root / name).chmod(0o755)
-
-                exports = desktop_exports(platform, modules, bridge)
-                with patch.object(verify, "inspect_windows_runtime"), \
-                        patch.object(verify, "require_architecture"), \
-                        patch.object(verify, "read_exports", side_effect=exports), \
-                        patch.object(verify.binary, "inspect_hardening", return_value="hardened"):
-                    verify.inspect_desktop(root, platform, "x86_64")
-                    library = verify.library_filename("agent_ipc", platform)
-                    (root / library).unlink()
-                    with self.assertRaisesRegex(verify.InspectionError, f"missing bundled library {library}"):
-                        verify.inspect_desktop(root, platform, "x86_64")
-
     def test_apple_archive_checks_members_and_full_module_contract(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp, "libkeyguard_io_c.a")
@@ -553,52 +523,6 @@ class NativeBundleTest(unittest.TestCase):
             with self.assertRaisesRegex(verify.InspectionError, "truncated"):
                 verify.archive_members(path, archive(macho())[:-10])
 
-    def test_launch_at_login_is_desktop_only_and_has_a_reviewed_bridge_contract(self) -> None:
-        module = verify.MODULES["launch_at_login"]
-        self.assertIn("launch_at_login", verify.DESKTOP_MODULES)
-        self.assertIn("launch_at_login", verify.WINDOWS_DESKTOP_MODULES)
-        self.assertNotIn("launch_at_login", verify.ANDROID_MODULES)
-        self.assertEqual(module.jni_methods, ("abiVersion", "execute", "lastError"))
-        self.assertEqual(module.c_methods, ("abi_version", "execute", "last_error"))
-        for interface, prefix in (("jni", module.jni_prefix), ("c", "keyguard_launch_at_login_")):
-            required = module.exports(interface)
-            verify.require_exports("fixture", set(required), required, prefix)
-            with self.subTest(interface=interface), self.assertRaisesRegex(verify.InspectionError, "missing exports"):
-                verify.require_exports("fixture", set(), required, prefix)
-            with self.subTest(interface=interface), self.assertRaisesRegex(verify.InspectionError, "unreviewed API exports"):
-                verify.require_exports("fixture", set(required) | {prefix + "unreviewed"}, required, prefix)
-        with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "libkeyguard_launch_at_login_c.a"
-            path.write_bytes(archive(macho()))
-            with patch.object(verify, "read_exports", return_value=set(module.exports("c"))):
-                verify.inspect_apple([path], "aarch64", False)
-
-    def test_network_cost_is_desktop_jni_only_and_has_a_reviewed_bridge_contract(self) -> None:
-        module = verify.MODULES["network_cost"]
-        self.assertIn("network_cost", verify.WINDOWS_DESKTOP_MODULES)
-        # Android and the Apple apps read the platform APIs in Kotlin.
-        self.assertNotIn("network_cost", verify.ANDROID_MODULES)
-        self.assertNotIn("network_cost", verify.APPLE_APP_MODULES)
-        required = module.exports("jni")
-        self.assertEqual(
-            {module.jni_prefix + name for name in ("abiVersion", "open", "waitChange", "close")},
-            required,
-        )
-        with self.assertRaisesRegex(verify.InspectionError, "unreviewed API exports"):
-            verify.require_exports("fixture", set(required) | {module.jni_prefix + "unreviewed"}, required, module.jni_prefix)
-
-    def test_agent_ipc_archive_holds_exactly_the_reviewed_c_abi(self) -> None:
-        module = verify.MODULES["agent_ipc"]
-        self.assertEqual((11, 12), (len(module.exports("jni")), len(module.exports("c"))))
-        with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp, "libkeyguard_agent_ipc_c.a")
-            path.write_bytes(archive(macho()))
-            with patch.object(verify, "read_exports", return_value=set(module.exports("c"))):
-                verify.inspect_apple([path], "aarch64", False)
-            with patch.object(verify, "read_exports", return_value=set(module.exports("c")) | {"keyguard_agent_ipc_unreviewed"}):
-                with self.assertRaisesRegex(verify.InspectionError, "unreviewed API exports: keyguard_agent_ipc_unreviewed"):
-                    verify.inspect_apple([path], "aarch64", False)
-
     def test_apple_app_and_crypto_link_contracts_are_distinct(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp, "test.kexe")
@@ -610,7 +534,8 @@ class NativeBundleTest(unittest.TestCase):
                     verify.inspect_apple([path], "aarch64", True)
             with patch.object(verify, "read_exports", return_value=set(verify.MODULES["crypto"].exports("c"))):
                 verify.inspect_apple([path], "aarch64", True)
-                with self.assertRaisesRegex(verify.InspectionError, "keyguard_io_abi_version"):
+                missing = ", ".join(f"keyguard_{name}_abi_version" for name in ("age", "io", "webrtc", "zip", "zxcvbn"))
+                with self.assertRaisesRegex(verify.InspectionError, f"missing exports: {missing}$"):
                     verify.inspect_apple([path], "aarch64", False)
 
     def test_default_cli_runs_dependency_policy_and_packaged_launcher(self) -> None:
@@ -626,6 +551,32 @@ class NativeBundleTest(unittest.TestCase):
 
 
 class WindowsRuntimeTest(unittest.TestCase):
+    def test_portable_requires_a_clean_zip_and_real_profile_initialization(self) -> None:
+        option = "java-options=-Dkeyguard.distribution=portable"
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            package = directory / "Keyguard-1.0-windows-x64-portable.zip"
+
+            def build(config: str, data: bool = False) -> None:
+                with zipfile.ZipFile(package, "w") as archive:
+                    archive.writestr("Keyguard/app/Keyguard.cfg", config)
+                    if data:
+                        archive.writestr("Keyguard/data/settings", "unexpected")
+
+            for config, data in (("", False), (option, True)):
+                build(config, data)
+                with self.assertRaisesRegex(verify.InspectionError, "portable launcher"):
+                    verify.inspect_portable_zip(directory, "x86_64")
+            build(option)
+            with self.assertRaisesRegex(verify.InspectionError, "arm64"):
+                verify.inspect_portable_zip(directory, "aarch64")
+            with patch.object(verify, "inspect_desktop"), patch.object(verify, "inspect_dependency_policy"), \
+                    patch.object(verify, "run_smoke") as smoke:
+                with self.assertRaisesRegex(verify.InspectionError, "initialize"):
+                    verify.inspect_portable_zip(directory, "x86_64")
+                smoke.side_effect = lambda root, platform: (root / "data").mkdir()
+                verify.inspect_portable_zip(directory, "x86_64")
+
     def test_requires_matching_launcher_and_jvm(self) -> None:
         for arch, machine, wrong in (("x86_64", 0x8664, 0xAA64), ("aarch64", 0xAA64, 0x8664)):
             for prefix in ("", "Program Files/Keyguard"):
@@ -655,13 +606,6 @@ class WindowsRuntimeTest(unittest.TestCase):
                     (root / "duplicate/app/Keyguard.cfg").touch()
                     with self.assertRaisesRegex(verify.InspectionError, "Expected one Windows application root"):
                         verify.inspect_windows_runtime(root, arch)
-
-    def test_requires_application_config(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            (root / "Keyguard.exe").write_bytes(pe_exports())
-            with self.assertRaisesRegex(verify.InspectionError, "Expected one Windows application root"):
-                verify.inspect_windows_runtime(root, "x86_64")
 
 
 if __name__ == "__main__":

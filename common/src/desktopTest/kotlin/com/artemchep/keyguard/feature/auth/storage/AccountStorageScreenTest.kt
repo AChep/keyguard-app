@@ -1,6 +1,9 @@
 package com.artemchep.keyguard.feature.auth.storage
 
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import com.artemchep.keyguard.common.model.ToastMessage
 import com.artemchep.keyguard.common.usecase.ShowMessage
 import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountType
@@ -181,6 +184,12 @@ class AccountStorageScreenTest {
                         sample.database?.let { assertTrue(it.title in texts && it.size in texts) }
                         assertEquals(sample.offline != null, state.offline?.size in texts)
                         assertTrue(texts.containsAll(sample.parts.map { it.size }))
+                        val categories = nodes.filter { node ->
+                            node.config.getOrNull(SemanticsProperties.Role) == Role.Button &&
+                                sample.parts.any { part -> part.size in node.texts() }
+                        }
+                        assertEquals(sample.parts.size, categories.size)
+                        assertTrue(categories.all { it.boundsInRoot.height >= 48f })
                         if (name != "rtl") assertTilePlacement(nodes, sample, stacked = large)
                         sample.largest.forEach { file ->
                             assertEquals(expanded, file.title in texts)

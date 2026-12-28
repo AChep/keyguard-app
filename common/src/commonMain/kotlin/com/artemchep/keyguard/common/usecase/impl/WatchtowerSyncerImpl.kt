@@ -1,15 +1,11 @@
 package com.artemchep.keyguard.common.usecase.impl
 
 import app.cash.sqldelight.coroutines.asFlow
-import arrow.core.getOrElse
 import com.artemchep.keyguard.build.FileHashes
+import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.attempt
 import com.artemchep.keyguard.common.io.bind
-import com.artemchep.keyguard.common.io.ioEffect
 import com.artemchep.keyguard.common.io.launchIn
-import com.artemchep.keyguard.common.io.map
-import com.artemchep.keyguard.common.io.measure
-import com.artemchep.keyguard.common.io.throwIfFatalOrCancellation
 import com.artemchep.keyguard.common.model.CheckPasswordSetLeakRequest
 import com.artemchep.keyguard.common.model.DNotification
 import com.artemchep.keyguard.common.model.DNotificationChannel
@@ -58,7 +54,9 @@ import com.artemchep.keyguard.common.usecase.GetWatchtowerUnreadAlerts
 import com.artemchep.keyguard.common.usecase.ShowNotification
 import com.artemchep.keyguard.common.usecase.WatchtowerSyncer
 import com.artemchep.keyguard.common.usecase.expirationField
+import com.artemchep.keyguard.common.usecase.matchesOrFalse
 import com.artemchep.keyguard.common.usecase.newBreachedCipherFinder
+import com.artemchep.keyguard.common.util.hasHttpScheme
 import com.artemchep.keyguard.common.util.int
 import com.artemchep.keyguard.common.util.parseHttpUrlHostOrNull
 import com.artemchep.keyguard.common.util.withLogTimeOfFirstEvent
@@ -162,10 +160,9 @@ internal class WatchtowerNotifications(
             // This also drops the first event, which
             // is exactly what we want.
             .runningReduce { oldValue, newValue ->
-                val alerts = newValue
-                    .filter { alert ->
-                        oldValue.none { it.alertId == alert.alertId }
-                    }
+                if (newValue.isEmpty()) return@runningReduce newValue
+                val previousIds = oldValue.mapTo(HashSet(oldValue.size)) { it.alertId }
+                val alerts = newValue.filter { it.alertId !in previousIds }
                 if (alerts.isNotEmpty()) {
                     GlobalScope.launchNewAlertsNotification(alerts)
                 }
@@ -294,6 +291,10 @@ internal suspend fun processActiveCiphers(
     ciphers: List<DSecret>,
     processBatch: suspend (List<DSecret>) -> List<WatchtowerClientResult>,
 ): List<WatchtowerClientResult> {
+    if (ciphers.all { it.isWatchtowerEligible }) {
+        return if (ciphers.isEmpty()) emptyList() else processBatch(ciphers)
+    }
+
     val (active, inactive) = ciphers.partition { it.isWatchtowerEligible }
     val results = if (active.isEmpty()) emptyList() else processBatch(active)
     // Record a clean result so the old alert clears and item checks can skip the same revision.
@@ -307,6 +308,15 @@ class WatchtowerPasswordStrength(
 ) : WatchtowerClientTyped {
     override val type: Long
         get() = DWatchtowerAlertType.WEAK_PASSWORD.value
+
+    override fun appliesTo(cipher: DSecret): Boolean {
+        val login = cipher.login ?: return false
+        // A failed strength calculation can leave an unchanged password
+        // without a score. Keep its previous report until a score is known.
+        val candidate = login.passwordStrength?.let { it.score == PasswordStrength.Score.Weak }
+            ?: (login.password != null)
+        return cipher.isWatchtowerEligible && candidate
+    }
 
     override fun version() = combineJoinToVersion(
         getCheckPinPasswords()
@@ -341,6 +351,10 @@ class WatchtowerSshKeyStrength(
     override val type: Long
         get() = DWatchtowerAlertType.WEAK_SSH_KEY.value
 
+    override fun appliesTo(cipher: DSecret): Boolean =
+        cipher.isWatchtowerEligible && cipher.type == DSecret.Type.SshKey &&
+            !cipher.sshKey?.privateKey.isNullOrBlank() && !shouldIgnore(cipher)
+
     override fun version() = flowOf("1")
 
     override suspend fun process(
@@ -372,6 +386,9 @@ class WatchtowerPasswordPwned(
     override val type: Long
         get() = DWatchtowerAlertType.PWNED_PASSWORD.value
 
+    override fun appliesTo(cipher: DSecret): Boolean =
+        cipher.isWatchtowerEligible && cipher.login?.password != null && !shouldIgnore(cipher)
+
     override fun version() = combineJoinToVersion(
         getDatabaseVersionFlow(),
         getCheckPwnedPasswords()
@@ -393,57 +410,23 @@ class WatchtowerPasswordPwned(
     override suspend fun process(
         ciphers: List<DSecret>,
     ): List<WatchtowerClientResult> {
-        val set = buildPwnedPasswordsState(
-            ciphers = ciphers,
-        )
-            .asSequence()
-            .mapNotNull { entry ->
-                entry.key.takeIf { entry.value > 0 }
-            }
-            .toSet()
-        return ciphers
-            .map { cipher ->
-                val value = cipher.login?.password
-                val threat = cipher.login
-                    ?.password
-                    ?.let { password ->
-                        password in set &&
-                                !shouldIgnore(cipher)
-                    } == true
-                WatchtowerClientResult(
-                    value = value,
-                    threat = threat,
-                    cipher = cipher,
-                )
-            }
-    }
-
-    private suspend fun buildPwnedPasswordsState(
-        ciphers: List<DSecret>,
-    ): Map<String, Int> = ioEffect {
-        val passwords = ciphers
-            .asSequence()
-            .mapNotNull { cipher ->
-                val shouldIgnore = shouldIgnore(cipher)
-                if (shouldIgnore) {
-                    return@mapNotNull null
-                }
-
-                cipher.login?.password
-            }
-            .toSet()
-        return@ioEffect checkPasswordSetLeak(CheckPasswordSetLeakRequest(passwords))
-            .map {
-                it.mapValues { it.value?.occurrences ?: 0 }
-            }
+        val passwords = ciphers.mapNotNullTo(mutableSetOf()) { cipher ->
+            cipher.login?.password?.takeUnless { shouldIgnore(cipher) }
+        }
+        val leaks = checkPasswordSetLeak(CheckPasswordSetLeakRequest(passwords))
             .attempt()
             .bind()
-            .getOrElse { emptyMap() }
-    }
-        .measure { duration, mutableMap ->
-            println("pwned calculated in $duration")
+            .getOrNull()
+        return ciphers.map { cipher ->
+            val password = cipher.login?.password
+            val occurrences = password?.let { leaks?.get(it)?.occurrences } ?: 0
+            WatchtowerClientResult(
+                value = password,
+                threat = occurrences > 0 && !shouldIgnore(cipher),
+                cipher = cipher,
+            )
         }
-        .bind()
+    }
 
     private fun shouldIgnore(
         cipher: DSecret,
@@ -461,6 +444,9 @@ class WatchtowerWebsitePwned(
 ) : WatchtowerClientTyped {
     override val type: Long
         get() = DWatchtowerAlertType.PWNED_WEBSITE.value
+
+    override fun appliesTo(cipher: DSecret): Boolean =
+        cipher.isWatchtowerEligible && cipher.login != null && cipher.uris.isNotEmpty() && !shouldIgnore(cipher)
 
     override fun version() = combineJoinToVersion(
         getDatabaseVersionFlow(),
@@ -491,16 +477,15 @@ class WatchtowerWebsitePwned(
         return { ciphers ->
             val set = findBreachedCipherIds(ciphers.filter { cipher -> !shouldIgnore(cipher) })
             ciphers.map { cipher ->
-                val value = sequence<String> {
-                    val revisionDate = cipher.login?.passwordRevisionDate
-                    if (revisionDate != null) {
-                        yield(revisionDate.toString())
+                val revisionDate = cipher.login?.passwordRevisionDate
+                val size = cipher.uris.sumOf { it.uri.length + 2 } + if (revisionDate != null) 32 else 0
+                val value = buildString(size) {
+                    if (revisionDate != null) append(revisionDate)
+                    cipher.uris.forEachIndexed { index, uri ->
+                        if (index > 0 || revisionDate != null) append(", ")
+                        append(uri.uri)
                     }
-
-                    cipher.uris.forEach {
-                        yield(it.uri)
-                    }
-                }.joinToString()
+                }
                 val threat = cipher.id in set
                 WatchtowerClientResult(
                     value = value,
@@ -537,7 +522,7 @@ class WatchtowerInactivePasskey(
         )
 
         context(tldService: TldService)
-        private suspend fun hasAlert(
+        internal suspend fun hasAlert(
             cipher: DSecret,
             passkeyIndex: PasskeyServiceDomainIndex,
             equivalentDomainsBuilder: EquivalentDomainsBuilder,
@@ -638,6 +623,8 @@ class WatchtowerInactivePasskey(
                 return directMatch.takeIf { "signin" in it.features }
             }
 
+            if (equivalentDomains.domains.isEmpty()) return null
+
             val domain = tldService.getDomainName(host)
                 .bind()
             val domainEq = equivalentDomains.domains[domain.lowercase()]
@@ -678,7 +665,8 @@ class WatchtowerInactivePasskey(
     override val type: Long
         get() = DWatchtowerAlertType.PASSKEY_WEBSITE.value
 
-    override fun appliesTo(cipher: DSecret): Boolean = canHaveAlert(cipher)
+    override fun appliesTo(cipher: DSecret): Boolean =
+        cipher.isWatchtowerEligible && canHaveAlert(cipher) && cipher.uris.any { hasHttpScheme(it.uri) }
 
     override fun version() = combineJoinToVersion(
         flowOf(passKeyService.version),
@@ -694,42 +682,54 @@ class WatchtowerInactivePasskey(
 
     override suspend fun process(
         ciphers: List<DSecret>,
-    ): List<WatchtowerClientResult> {
-        val equivalentDomainsBuilder = equivalentDomainsBuilderFactory
-            .build()
-        val passkeyLibrary = getPasskeys()
+    ): List<WatchtowerClientResult> = newBatchProcessor()(ciphers)
+
+    override fun newBatchProcessor(): suspend (List<DSecret>) -> List<WatchtowerClientResult> =
+        serviceBatchProcessor(
+            equivalentDomainsBuilderFactory = equivalentDomainsBuilderFactory,
+            getServices = getPasskeys,
+            buildIndex = ::PasskeyServiceDomainIndex,
+            canHaveAlert = ::canHaveAlert,
+        ) { cipher, index, equivalentDomains ->
+            with(tldService) {
+                hasAlert(cipher, index, equivalentDomains)
+            }
+        }
+}
+
+// One index per scan. A failed load can be retried by the next batch.
+private fun <Service, Index : Any> serviceBatchProcessor(
+    equivalentDomainsBuilderFactory: EquivalentDomainsBuilderFactory,
+    getServices: () -> IO<List<Service>>,
+    buildIndex: (List<Service>) -> Index,
+    canHaveAlert: (DSecret) -> Boolean,
+    hasAlert: suspend (DSecret, Index, EquivalentDomains) -> String?,
+): suspend (List<DSecret>) -> List<WatchtowerClientResult> {
+    val domainsByAccount = mutableMapOf<String, EquivalentDomains>()
+    var index: Index? = null
+    return { ciphers ->
+        val current = index ?: getServices()
             .crashlyticsTap()
             .attempt()
             .bind()
             .getOrNull()
-            .orEmpty()
-        val passkeyIndex = PasskeyServiceDomainIndex(passkeyLibrary)
-        val equivalentDomainsByAccount = mutableMapOf<String, EquivalentDomains>()
-
-        return ciphers
-            .map { cipher ->
-                val value = if (canHaveAlert(cipher)) {
-                    val equivalentDomains = equivalentDomainsByAccount[cipher.accountId]
-                        ?: equivalentDomainsBuilder
-                            .getAndCache(cipher.accountId)
-                            .also { equivalentDomainsByAccount[cipher.accountId] = it }
-                    with(tldService) {
-                        hasAlert(
-                            cipher = cipher,
-                            passkeyIndex = passkeyIndex,
-                            equivalentDomains = equivalentDomains,
-                        )
-                    }
-                } else {
-                    null
+            ?.let(buildIndex)
+            ?.also { index = it }
+        ciphers.map { cipher ->
+            val value = if (current != null && canHaveAlert(cipher)) {
+                val domains = domainsByAccount.getOrPut(cipher.accountId) {
+                    equivalentDomainsBuilderFactory.build().getAndCache(cipher.accountId)
                 }
-                val threat = value != null
-                WatchtowerClientResult(
-                    value = value,
-                    threat = threat,
-                    cipher = cipher,
-                )
+                hasAlert(cipher, current, domains)
+            } else {
+                null
             }
+            WatchtowerClientResult(
+                value = value,
+                threat = value != null,
+                cipher = cipher,
+            )
+        }
     }
 }
 
@@ -757,12 +757,14 @@ internal class PasskeyServiceDomainIndex(
         }
     }
 
+    private val minimumLength = servicesByDomain.keys.minOfOrNull { it.length.coerceAtLeast(1) } ?: Int.MAX_VALUE
+
     fun findFirstMatchOrNull(
         host: String,
     ): PassKeyServiceInfo? {
         var match = servicesByDomain[host]
         var separatorIndex = host.indexOf('.')
-        while (separatorIndex >= 0 && separatorIndex < host.lastIndex) {
+        while (separatorIndex >= 0 && host.lastIndex - separatorIndex >= minimumLength) {
             val domain = host.substring(separatorIndex + 1)
             val candidate = servicesByDomain[domain]
             if (candidate != null && (match == null || candidate.index < match.index)) {
@@ -797,6 +799,12 @@ class WatchtowerIncomplete(
 ) : WatchtowerClientTyped {
     override val type: Long
         get() = DWatchtowerAlertType.INCOMPLETE.value
+
+    // Environment validation walks the whole definition. Leave it to the
+    // versioned check so a warm scan can skip it for unchanged items.
+    override fun appliesTo(cipher: DSecret): Boolean =
+        cipher.isWatchtowerEligible && !shouldIgnore(cipher) &&
+            (cipher.type == DSecret.Type.Environment || cipherIncompleteCheck(cipher))
 
     override fun version() = flowOf("1")
 
@@ -911,6 +919,10 @@ class WatchtowerUnsecureWebsite(
     override val type: Long
         get() = DWatchtowerAlertType.UNSECURE_WEBSITE.value
 
+    override fun appliesTo(cipher: DSecret): Boolean =
+        cipher.isWatchtowerEligible && !shouldIgnore(cipher) &&
+            cipher.uris.any { cipherUnsecureUrlCheck.isCandidate(it.uri) }
+
     override fun version() = flowOf(FileHashes.public_suffix_list)
 
     override suspend fun process(
@@ -945,7 +957,7 @@ class WatchtowerUnsecureWebsite(
                 return@forEach
             }
 
-            val uriValue = uri.toString()
+            val uriValue = uri.watchtowerValue()
             val existingFirstUri = firstUri
             if (existingFirstUri == null) {
                 firstUri = uriValue
@@ -958,6 +970,16 @@ class WatchtowerUnsecureWebsite(
             }
         }
         return multipleUris?.toString() ?: firstUri
+    }
+
+    // Preserve the historical alert value across upgrades and linked devices.
+    // New fields on Uri or Signature must not change an existing alert's identity.
+    private fun DSecret.Uri.watchtowerValue(): String = buildString {
+        append("Uri(uri=$uri, match=${match?.name}, signatures=")
+        signatures.joinTo(this, prefix = "[", postfix = "]") {
+            "Signature(certFingerprintSha256=${it.certFingerprintSha256})"
+        }
+        append(", elementId=${elementId.value})")
     }
 
     private fun shouldIgnore(
@@ -986,7 +1008,7 @@ class WatchtowerInactiveTfa(
         )
 
         context(tldService: TldService)
-        private suspend fun hasAlert(
+        internal suspend fun hasAlert(
             cipher: DSecret,
             tfaIndex: TwoFaServiceDomainIndex,
             equivalentDomainsBuilder: EquivalentDomainsBuilder,
@@ -1074,6 +1096,8 @@ class WatchtowerInactiveTfa(
                 return directMatch.takeIf { "totp" in it.tfa }
             }
 
+            if (equivalentDomains.domains.isEmpty()) return null
+
             val domain = tldService.getDomainName(host)
                 .bind()
             val domainEq = equivalentDomains.domains[domain.lowercase()]
@@ -1120,7 +1144,8 @@ class WatchtowerInactiveTfa(
     override val type: Long
         get() = DWatchtowerAlertType.TWO_FA_WEBSITE.value
 
-    override fun appliesTo(cipher: DSecret): Boolean = canHaveAlert(cipher)
+    override fun appliesTo(cipher: DSecret): Boolean =
+        cipher.isWatchtowerEligible && canHaveAlert(cipher) && cipher.uris.any { hasHttpScheme(it.uri) }
 
     override fun version() = combineJoinToVersion(
         flowOf(tfaService.version),
@@ -1136,43 +1161,19 @@ class WatchtowerInactiveTfa(
 
     override suspend fun process(
         ciphers: List<DSecret>,
-    ): List<WatchtowerClientResult> {
-        val equivalentDomainsBuilder = equivalentDomainsBuilderFactory
-            .build()
-        val tfaLibrary = getTwoFa()
-            .crashlyticsTap()
-            .attempt()
-            .bind()
-            .getOrNull()
-            .orEmpty()
-        val tfaIndex = TwoFaServiceDomainIndex(tfaLibrary)
-        val equivalentDomainsByAccount = mutableMapOf<String, EquivalentDomains>()
+    ): List<WatchtowerClientResult> = newBatchProcessor()(ciphers)
 
-        return ciphers
-            .map { cipher ->
-                val value = if (canHaveAlert(cipher)) {
-                    val equivalentDomains = equivalentDomainsByAccount[cipher.accountId]
-                        ?: equivalentDomainsBuilder
-                            .getAndCache(cipher.accountId)
-                            .also { equivalentDomainsByAccount[cipher.accountId] = it }
-                    with(tldService) {
-                        hasAlert(
-                            cipher = cipher,
-                            tfaIndex = tfaIndex,
-                            equivalentDomains = equivalentDomains,
-                        )
-                    }
-                } else {
-                    null
-                }
-                val threat = value != null
-                WatchtowerClientResult(
-                    value = value,
-                    threat = threat,
-                    cipher = cipher,
-                )
+    override fun newBatchProcessor(): suspend (List<DSecret>) -> List<WatchtowerClientResult> =
+        serviceBatchProcessor(
+            equivalentDomainsBuilderFactory = equivalentDomainsBuilderFactory,
+            getServices = getTwoFa,
+            buildIndex = ::TwoFaServiceDomainIndex,
+            canHaveAlert = ::canHaveAlert,
+        ) { cipher, index, equivalentDomains ->
+            with(tldService) {
+                hasAlert(cipher, index, equivalentDomains)
             }
-    }
+        }
 }
 
 class WatchtowerDuplicateUris(
@@ -1183,7 +1184,8 @@ class WatchtowerDuplicateUris(
     override val type: Long
         get() = DWatchtowerAlertType.DUPLICATE_URIS.value
 
-    override fun appliesTo(cipher: DSecret): Boolean = cipher.uris.size >= 2 && !shouldIgnore(cipher)
+    override fun appliesTo(cipher: DSecret): Boolean =
+        cipher.isWatchtowerEligible && cipher.uris.size >= 2 && !shouldIgnore(cipher)
 
     override fun version() = combineJoinToVersion(
         getAutofillDefaultMatchDetection()
@@ -1197,80 +1199,46 @@ class WatchtowerDuplicateUris(
         val equivalentDomainsBuilder = equivalentDomainsBuilderFactory.build()
         val defaultMatchDetection = getAutofillDefaultMatchDetection()
             .first()
-        return ciphers
-            .map { cipher ->
-                val value = hasAlert(
-                    cipher = cipher,
-                    defaultMatchDetection = defaultMatchDetection,
-                    equivalentDomainsBuilder = equivalentDomainsBuilder,
-                )
-                val threat = value != null
-                WatchtowerClientResult(
-                    value = value,
-                    threat = threat,
-                    cipher = cipher,
-                )
+        return ciphers.map { cipher ->
+            val value = if (appliesTo(cipher)) {
+                val domains = equivalentDomainsBuilder.getAndCache(cipher.accountId)
+                val check = cipherUrlDuplicateCheck.prepare(cipher.uris, defaultMatchDetection, domains)
+                duplicateUris(cipher.uris, check)
+            } else {
+                null
             }
+            WatchtowerClientResult(
+                value = value,
+                threat = value != null,
+                cipher = cipher,
+            )
+        }
     }
 
-    private suspend fun hasAlert(
-        cipher: DSecret,
-        defaultMatchDetection: DSecret.Uri.MatchType,
-        equivalentDomainsBuilder: EquivalentDomainsBuilder,
+    private suspend fun duplicateUris(
+        uris: List<DSecret.Uri>,
+        check: CipherUrlDuplicateCheck.Prepared,
     ): String? {
-        if (!appliesTo(cipher)) {
-            return null
-        }
-
-        return match(cipher, defaultMatchDetection, equivalentDomainsBuilder)
-    }
-
-    private suspend fun match(
-        cipher: DSecret,
-        defaultMatchDetection: DSecret.Uri.MatchType,
-        equivalentDomainsBuilder: EquivalentDomainsBuilder,
-    ) = kotlin.run {
-        val uris = cipher.uris
-        val equivalentDomains = equivalentDomainsBuilder
-            .getAndCache(cipher.accountId)
-        val out = mutableSetOf<String>()
-        for (i in 0..<uris.lastIndex) {
+        var duplicates: MutableSet<String>? = null
+        pairs@ for (i in 0..<uris.lastIndex) {
             for (j in i + 1..uris.lastIndex) {
-                val a = uris[i]
-                val b = uris[j]
-                val forwardDuplicate = try {
-                    cipherUrlDuplicateCheck(
-                        a,
-                        b,
-                        defaultMatchDetection,
-                        equivalentDomains,
-                    ).bind() != null
-                } catch (e: Throwable) {
-                    e.throwIfFatalOrCancellation()
-                    false
-                }
-                val duplicate = forwardDuplicate || try {
-                    cipherUrlDuplicateCheck(
-                        b,
-                        a,
-                        defaultMatchDetection,
-                        equivalentDomains,
-                    ).bind() != null
-                } catch (e: Throwable) {
-                    e.throwIfFatalOrCancellation()
-                    false
-                }
-                if (duplicate) {
-                    out += a.uri
-                    out += b.uri
+                if (check.matchesOrFalse(i, j) || check.matchesOrFalse(j, i)) {
+                    val first = uris[i].uri
+                    val second = uris[j].uri
+                    if (uris.size == 2) return formatPair(first, second)
+                    val values = duplicates ?: mutableSetOf<String>().also { duplicates = it }
+                    values += first
+                    values += second
+                    if (values.size == uris.size) break@pairs
                 }
             }
         }
 
-        out
-            .takeIf { it.isNotEmpty() }
-            ?.joinToString()
+        return duplicates?.joinToString()
     }
+
+    private fun formatPair(first: String, second: String): String =
+        if (first == second) first else "$first, $second"
 
     private fun shouldIgnore(
         cipher: DSecret,

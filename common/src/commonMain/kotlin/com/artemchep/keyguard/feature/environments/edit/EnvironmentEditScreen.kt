@@ -31,6 +31,7 @@ import com.artemchep.keyguard.feature.filepicker.FileDrop
 import com.artemchep.keyguard.feature.filepicker.FileDropPlaceholder
 import com.artemchep.keyguard.feature.filepicker.fileDropTarget
 import com.artemchep.keyguard.feature.home.vault.component.Section
+import com.artemchep.keyguard.feature.home.vault.component.SectionDivider
 import com.artemchep.keyguard.feature.navigation.NavigationIcon
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.description
@@ -189,7 +190,7 @@ private fun LazyListScope.populateContent(
         )
     }
     item("ownership.section") {
-        Section()
+        SectionDivider()
     }
     if (content.note != null) {
         item("note") {
@@ -216,7 +217,6 @@ private fun LazyListScope.populateContent(
     item("variables.section") {
         Section(
             text = stringResource(Res.string.environments_variables),
-            expressive = true,
         )
     }
     if (fileDrop != null) {

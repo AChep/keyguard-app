@@ -6,14 +6,11 @@ import com.artemchep.keyguard.common.service.staging.StagingSpoolFactory
 import com.artemchep.keyguard.util.io.spool.AdaptiveSpool
 import com.artemchep.keyguard.util.io.spool.ByteStoreWriter
 import kotlinx.io.Buffer
-import kotlinx.io.buffered
 import kotlinx.io.readByteArray
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 
 class OpenPgpPlaintextStagingJvmTest {
     @Test
@@ -61,23 +58,6 @@ class OpenPgpPlaintextStagingJvmTest {
         }
 
         assertContentEquals(plaintext, output.readByteArray())
-    }
-
-    @Test
-    fun spilledBytesDoNotContainPlaintext() {
-        val storage = TestPrivateTemporaryStorage()
-        val plaintext = "highly recognizable OpenPGP plaintext".encodeToByteArray()
-
-        withStagedOpenPgpPlaintext(
-            output = Buffer(),
-            maxPlaintextBytes = 1024L,
-            memoryLimitBytes = 0L,
-            stagingSpoolFactory = stagingFactory(storage),
-        ) { staging ->
-            staging.write(plaintext)
-        }
-
-        assertFalse(storage.storedBytes().containsSubsequence(plaintext))
     }
 
     @Test

@@ -9,6 +9,7 @@ import com.artemchep.keyguard.common.util.sqldelight.flatMapQueryToList
 import com.artemchep.keyguard.common.util.sqldelight.flatMapQueryToOneOrNull
 import com.artemchep.keyguard.datadownload.DownloadInfo
 import com.artemchep.keyguard.datadownload.DownloadInfoQueries
+import com.artemchep.keyguard.provider.nativeaccount.blob.nativeBlobIdOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -69,8 +70,16 @@ class DownloadRepositoryImpl(
 
     override fun put(model: DownloadInfoEntity): IO<Unit> =
         queriesEffect { queries ->
-            queries.upsert(model.toRow())
+            queries.upsert(model.toRow().withoutNativeName())
         }
+
+    /**
+     * The journal is a database outside the vault: for an attachment of a native account, whose
+     * `url` names a blob, it keeps no file name. A reader of an empty name
+     * shows what it shows for a download with no name.
+     */
+    private fun DownloadInfo.withoutNativeName(): DownloadInfo =
+        if (nativeBlobIdOf(url) != null) copy(name = "") else this
 
     private inline fun <T> queriesEffect(
         crossinline block: suspend (DownloadInfoQueries) -> T,

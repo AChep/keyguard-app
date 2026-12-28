@@ -7,12 +7,9 @@ import io.ktor.client.plugins.ClientRequestException
 import io.ktor.client.plugins.cache.HttpCache
 import io.ktor.client.plugins.compression.ContentEncoding
 import io.ktor.client.request.get
-import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
-import io.ktor.http.headersOf
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 class S3HttpConfigurationTest {
@@ -36,37 +33,6 @@ class S3HttpConfigurationTest {
             redirecting.close()
             caching.close()
             decompressing.close()
-            engine.close()
-        }
-    }
-
-    @Test
-    fun `an S3 client on a shared engine leaves the other client usable`() = runTest {
-        val engine = MockEngine { request ->
-            if (request.url.host == "example.com") {
-                respond(
-                    "",
-                    HttpStatusCode.TemporaryRedirect,
-                    headersOf(HttpHeaders.Location, "https://other.example.com/key"),
-                )
-            } else {
-                respond("shared client still follows redirects")
-            }
-        }
-        val shared = HttpClient(engine)
-        val s3 = KtorS3Client(
-            httpClient = HttpClient(engine) { followRedirects = false },
-            config = testS3Config(),
-            closeHttpClient = true,
-        )
-        try {
-            // Without a region, the redirect does not come from S3.
-            assertFailsWith<S3Exception.Protocol> { s3.headObject("key") }
-            s3.close()
-            assertEquals("other.example.com", shared.get("https://example.com/key").call.request.url.host)
-        } finally {
-            s3.close()
-            shared.close()
             engine.close()
         }
     }

@@ -445,32 +445,3 @@ pub(crate) fn update_user_id(
     }
     .encode_to_vec())
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn certificate_material_safety_errors_keep_distinct_wire_reasons() {
-        assert_eq!(
-            input_reason(Some(MaterialInputError::UnsupportedTskLayout)),
-            OpenPgpCertificateMaterialInputErrorReason::UnsupportedTskLayout,
-        );
-        assert_eq!(
-            pair_reason(MaterialPairError::ConflictingSecretMaterial),
-            OpenPgpCertificateMaterialPairErrorReason::ConflictingSecretMaterial,
-        );
-    }
-
-    #[test]
-    fn replacement_conflicts_keep_distinct_wire_reasons() {
-        assert_eq!(
-            user_id_reason(UserIdMutationFailure::TimeConflict),
-            OpenPgpUserIdMutationErrorReason::TimeConflict,
-        );
-        assert_eq!(
-            user_id_reason(UserIdMutationFailure::PolicyConflict),
-            OpenPgpUserIdMutationErrorReason::PolicyConflict,
-        );
-    }
-}

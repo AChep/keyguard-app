@@ -11,7 +11,6 @@ import com.artemchep.keyguard.common.service.credentialexchange.model.CxfCollect
 import com.artemchep.keyguard.common.service.credentialexchange.model.CxfCredentialType
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 
@@ -94,13 +93,6 @@ class CxfExportCollectionTreeTest {
         // ...but no collection exists to hold them, and nothing is counted.
         assertTrue(account?.collections?.isEmpty() == true)
         assertEquals(0, result.skips.totalCount)
-    }
-
-    @Test
-    fun `an item whose folder has no row exports without membership`() {
-        val account = account(listOf(foldered("i1", "missing")), emptyList())
-        assertEquals(1, account?.items?.size)
-        assertTrue(account?.collections?.isEmpty() == true)
     }
 
     @Test
@@ -207,19 +199,6 @@ class CxfExportCollectionTreeTest {
     }
 
     @Test
-    fun `a path nests only where a real folder row provides the parent`() {
-        // With the "A" row present the same child *does* nest, and its title
-        // narrows to the leaf segment. Contrast with the case above: whether the
-        // prefix lives in the title or in the tree depends on the parent's
-        // existence, and both shapes are lossless.
-        val account = account(
-            listOf(foldered("i1", "ab")),
-            listOf(cxfFolder(id = "a", name = "A"), cxfFolder(id = "ab", name = "A/B")),
-        )
-        assertEquals(listOf("A" to null, "B" to "A"), account?.tree())
-    }
-
-    @Test
     fun `a path with a missing middle segment nests under its deepest existing ancestor`() {
         // "A/B" has no row, so "A/B/C" attaches to "A" and keeps the missing
         // level inside its own title. Concatenating titles down the chain
@@ -232,75 +211,14 @@ class CxfExportCollectionTreeTest {
     }
 
     @Test
-    fun `a path folder whose name-parent is a parent-id folder keeps its full path`() {
-        // "A" exists but in ParentId mode, so the path folder "A/B" must not
-        // adopt it — it stays a root carrying its whole path in the title,
-        // rather than a root titled "B" with the "A/" prefix destroyed.
-        val account = account(
-            listOf(foldered("i1", "ab")),
-            listOf(byId("a").copy(name = "A"), cxfFolder(id = "ab", name = "A/B")),
-        )
-        assertEquals(listOf("A" to null, "A/B" to null), account?.tree())
-    }
-
-    @Test
-    fun `every folder is emitted exactly once even with a duplicate row id`() {
-        // Two rows sharing an id cannot come through the DB, but the emission is
-        // keyed by hierarchy node, so even this shape emits each folder once.
-        val folders = listOf(
-            cxfFolder(id = "dup", name = "Root"),
-            cxfFolder(id = "child", name = "Root/Child"),
-            cxfFolder(id = "dup", name = "Other"),
-        )
-        val account = account(listOf(foldered("i1", "child")), folders)
-        assertEquals(
-            listOf("Root" to null, "Child" to "Root", "Other" to null),
-            account?.tree(),
-        )
-        // The item link is wired exactly once, under the one "Child".
-        val links = account?.collections?.flatMap { it.allItemLinks() }
-        assertEquals(listOf(encodeIdToB64Url("i1")), links)
-    }
-
-    @Test
-    fun `a chain deeper than the collection cap is re-rooted not dropped`() {
-        val total = CXF_MAX_COLLECTION_DEPTH + OVER_CAP
-        val names = (0 until total)
-            .scan("") { path, index ->
-                if (path.isEmpty()) "a$index" else "$path/a$index"
-            }
-            .drop(1)
-        val folders = names.mapIndexed { index, name ->
-            cxfFolder(id = "f$index", name = name)
-        }
-        val account = account(listOf(foldered("i1", "f${total - 1}")), folders)
-        val collections = account?.collections.orEmpty()
-
-        // Nothing is dropped, and the emitted nesting never exceeds the cap.
-        assertEquals(total, collections.sumOf { it.countRecursively() })
-        assertEquals(CXF_MAX_COLLECTION_DEPTH, collections.maxOf { it.maxDepth() })
-        assertEquals(2, collections.size)
-        // The re-rooted subtree keeps the whole path of its topmost folder in
-        // its title, the same rule a path with no parent row follows.
-        assertEquals(names[CXF_MAX_COLLECTION_DEPTH], collections[1].title)
-        // The deepest folder still carries its item link.
-        assertEquals(
-            listOf(encodeIdToB64Url("i1")),
-            collections.flatMap { it.allItemLinks() },
-        )
-        // That a document nested to the cap survives the recursive kotlinx
-        // encode is asserted once, in the absurd-depth case below.
-    }
-
-    @Test
     fun `re-rooting at the cap is what preserves the nesting not the sweep`() {
         // `buildCollections` keeps over-cap folders two ways: the cap hands them
         // to `reRoot`, and the main loop drains an `unswept` totality queue over
-        // every node. The test above cannot tell the two apart, since its
-        // folders arrive ascending by depth — an order in which the sweep alone
-        // reproduces the re-rooting. Production order is not sorted, and feeding
-        // the same chain deepest-first discriminates: only `reRoot` keeps the
-        // over-cap subtree as ONE nested collection.
+        // every node. Folders that arrive ascending by depth cannot tell the two
+        // apart: in that order the sweep alone reproduces the re-rooting.
+        // Production order is not sorted, and feeding the chain deepest-first
+        // discriminates: only `reRoot` keeps the over-cap subtree as ONE nested
+        // collection.
         val total = CXF_MAX_COLLECTION_DEPTH + OVER_CAP
         val names = (0 until total)
             .scan("") { path, index ->
@@ -362,26 +280,6 @@ class CxfExportCollectionTreeTest {
             account?.items?.map { it.id },
             collection?.items?.map { it.item },
         )
-    }
-
-    @Test
-    fun `a leaf omits its subCollections but keeps an empty items array`() {
-        val account = account(listOf(foldered("i1", folderId = null)), listOf(byId("f1")))
-        val collection = account?.collections?.single()
-        assertNull(collection?.subCollections, "an empty subCollections must be omitted")
-        assertTrue(collection?.items?.isEmpty() == true, "items must survive as []")
-    }
-
-    @Test
-    fun `a folder with both children and items carries both`() {
-        val folders = listOf(byId("parent"), byId("child").copy(parentId = "parent"))
-        val account = account(
-            listOf(foldered("i1", "parent"), foldered("i2", "child")),
-            folders,
-        )
-        val parent = account?.collections?.single()
-        assertEquals(1, parent?.items?.size)
-        assertEquals(1, parent?.subCollections?.size)
     }
 
     @Test

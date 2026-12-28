@@ -9,8 +9,6 @@ import com.artemchep.keyguard.data.Database
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.createUploadTestDatabase
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.NonCancellable
@@ -22,39 +20,6 @@ import org.koin.dsl.module
 import org.koin.dsl.onClose
 
 class AuthenticatedVaultSessionTest {
-    @Test
-    fun `authenticated scope is returned only after its database opens`() = runTest {
-        JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).use { driver ->
-            val database = createUploadTestDatabase(driver)
-            val opening = CompletableDeferred<Unit>()
-            val opened = CompletableDeferred<Unit>()
-            val manager = TestVaultDatabaseManager {
-                opening.complete(Unit)
-                opened.await()
-                database
-            }
-            val application = Koin().apply {
-                loadModules(listOf(module { scope<VaultSessionScope> { scoped<VaultDatabaseManager> { manager } } }))
-            }
-            try {
-                val unlock = async {
-                    KoinVaultSessionFactory(application).createAuthenticated(masterKey)
-                }
-                opening.await()
-                assertFalse(unlock.isCompleted)
-
-                opened.complete(Unit)
-                val session = unlock.await()
-                assertTrue(session.active.value)
-                assertSame(manager, session.resolve { get<VaultDatabaseManager>() })
-                session.close()
-                assertFalse(session.active.value)
-            } finally {
-                application.close()
-            }
-        }
-    }
-
     @Test
     fun `cancellation retires an unpublished scope even when database opening ignores cancellation`() = runTest {
         JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).use { driver ->

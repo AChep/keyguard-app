@@ -3,6 +3,7 @@ package com.artemchep.keyguard.provider.bitwarden.usecase
 import com.artemchep.keyguard.common.model.create.CreateSendRequest
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenSend
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenService
+import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadRef
 import com.artemchep.keyguard.provider.bitwarden.upload.assertKeyCleared
 import com.artemchep.keyguard.provider.bitwarden.upload.StagingPendingUploadCoordinator
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadFile
@@ -19,7 +20,7 @@ class AddSendPendingUploadPreparationTest {
     @Test
     fun `new file send stages upload once and uses encrypted size`() = runTest {
         val pendingUpload = PendingUploadFile(
-            path = "/tmp/send-1.bin",
+            ref = PendingUploadRef("/tmp/send-1.bin"),
             plainSize = 123L,
             encryptedSize = 456L,
         )
@@ -68,7 +69,7 @@ class AddSendPendingUploadPreparationTest {
     @Test
     fun `existing staged file send is reused without restaging`() = runTest {
         val pendingUpload = PendingUploadFile(
-            path = "/tmp/send-1.bin",
+            ref = PendingUploadRef("/tmp/send-1.bin"),
             plainSize = 123L,
             encryptedSize = 456L,
         )

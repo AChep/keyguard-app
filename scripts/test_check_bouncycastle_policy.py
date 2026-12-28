@@ -6,7 +6,7 @@ import struct
 import tempfile
 import unittest
 import zipfile
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 from pathlib import Path
 
@@ -73,29 +73,22 @@ class BouncyCastlePolicyTest(unittest.TestCase):
         self.assertTrue(any("org/bouncycastle" in item for item in findings))
         self.assertTrue(any("net/schmizz/sshj" in item for item in findings))
 
-    def test_artifact_scan_accepts_native_only_package(self) -> None:
-        package = self.repository / "package"
-        package.mkdir()
-        self.write("package/lib/keyguard_crypto_jni.so", "native bytes")
-
-        self.assertEqual([], scan_artifact(package))
-
     def test_cli_resolves_relative_artifacts_against_repository(self) -> None:
         package = self.repository / "package"
         package.mkdir()
         self.write("package/lib/keyguard_crypto_jni.so", "native bytes")
 
-        with redirect_stdout(StringIO()):
-            result = main(
-                [
-                    "--repository",
-                    str(self.repository),
-                    "--artifact",
-                    "package",
-                ],
-            )
+        arguments = ["--repository", str(self.repository), "--artifact", "package"]
 
-        self.assertEqual(0, result)
+        with redirect_stdout(StringIO()):
+            self.assertEqual(0, main(arguments))
+
+        self.write("package/lib/bcprov-jdk18on.jar", "not even a valid jar")
+
+        errors = StringIO()
+        with redirect_stdout(StringIO()), redirect_stderr(errors):
+            self.assertEqual(1, main(arguments))
+        self.assertIn("bcprov-jdk18on.jar", errors.getvalue())
 
     def test_artifact_scan_allows_only_exact_okhttp_optional_bc_entries(self) -> None:
         package = self.repository / "okhttp-jvm-5.5.1-deadbeef.jar"

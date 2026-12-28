@@ -15,6 +15,7 @@ use zeroize::{Zeroize, Zeroizing};
 
 const AES_BLOCK_BYTES: usize = 16;
 const HMAC_SHA256_BYTES: usize = 32;
+const SHA256_BYTES: usize = 32;
 const ZERO_CHUNK: [jbyte; 8 * 1024] = [0; 8 * 1024];
 
 /// Returns the native function ABI version.
@@ -69,7 +70,7 @@ pub extern "system" fn Java_com_artemchep_keyguard_nativecrypto_NativeCryptoJni_
         input,
         "call",
         core::MAX_CONTROL_ENVELOPE_BYTES,
-        core::call,
+        core::call_guarded,
     )
 }
 
@@ -85,7 +86,7 @@ pub extern "system" fn Java_com_artemchep_keyguard_nativecrypto_NativeCryptoJni_
         input,
         "stream.open",
         core::MAX_CONTROL_ENVELOPE_BYTES,
-        core::stream_open,
+        core::stream_open_guarded,
     )
 }
 
@@ -102,7 +103,7 @@ pub extern "system" fn Java_com_artemchep_keyguard_nativecrypto_NativeCryptoJni_
         input,
         "stream.update",
         core::MAX_STREAM_CHUNK_BYTES,
-        |input| core::stream_update(handle as u64, input),
+        |input| core::stream_update(handle as u64, input).into(),
     )
 }
 
@@ -229,24 +230,49 @@ pub extern "system" fn Java_com_artemchep_keyguard_nativecrypto_NativeCryptoJni_
     })
 }
 
+/// Writes SHA-256 of `prefix || data` into a caller-owned JVM array, without
+/// joining the inputs or a protobuf control envelope.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_artemchep_keyguard_nativecrypto_NativeCryptoJni_sha256Prefixed(
+    environment: EnvUnowned<'_>,
+    _object: JObject<'_>,
+    prefix: JByteArray<'_>,
+    data: JByteArray<'_>,
+    digest_output: JByteArray<'_>,
+) -> jlong {
+    fast_array_boundary(environment, &[&digest_output], |environment| {
+        ensure_fast_array_ownership(environment, &[&digest_output], &[&prefix, &data])?;
+        let prefix = read_java_bytes(environment, &prefix)?;
+        let data = read_java_bytes(environment, &data)?;
+        if java_array_len(environment, &digest_output)? != SHA256_BYTES {
+            return Err(NativeErrorCode::InvalidArgument);
+        }
+
+        let mut digest = SensitiveOutputElements::new(environment, &digest_output)?;
+        core::fast::sha256_prefixed_into(&prefix, &data, digest.as_bytes_mut())?;
+        digest.commit_success()?;
+        Ok(SHA256_BYTES)
+    })
+}
+
 fn with_byte_array(
     environment: EnvUnowned<'_>,
     input: JByteArray<'_>,
     operation: &'static str,
     maximum_input_len: usize,
-    function: impl FnOnce(&[u8]) -> Vec<u8>,
+    function: impl FnOnce(&[u8]) -> core::PendingResponse,
 ) -> jbyteArray {
     byte_array_boundary(environment, operation, |environment| {
         let length = match input.len(environment) {
             Ok(length) => length,
-            Err(_) => return core::internal_response(operation),
+            Err(_) => return core::internal_response(operation).into(),
         };
         if length > maximum_input_len {
-            return core::resource_limit_response(operation);
+            return core::resource_limit_response(operation).into();
         }
         let input = match environment.convert_byte_array(input) {
             Ok(input) => input,
-            Err(_) => return core::internal_response(operation),
+            Err(_) => return core::internal_response(operation).into(),
         };
         let input = Zeroizing::new(input);
         function(&input)
@@ -258,7 +284,7 @@ fn without_input(
     operation: &'static str,
     function: impl FnOnce() -> Vec<u8>,
 ) -> jbyteArray {
-    byte_array_boundary(environment, operation, |_| function())
+    byte_array_boundary(environment, operation, |_| function().into())
 }
 
 /// Runs `body` with the environment of the current native method call. Panics
@@ -285,7 +311,7 @@ fn with_env<'local, R>(
 fn byte_array_boundary(
     mut environment: EnvUnowned<'_>,
     operation: &'static str,
-    function: impl FnOnce(&mut Env<'_>) -> Vec<u8>,
+    function: impl FnOnce(&mut Env<'_>) -> core::PendingResponse,
 ) -> jbyteArray {
     match std::panic::catch_unwind(AssertUnwindSafe(|| {
         core::install_redacting_panic_hook();
@@ -297,7 +323,7 @@ fn byte_array_boundary(
         Ok(output) => output,
         Err(_) => std::panic::catch_unwind(AssertUnwindSafe(|| {
             with_env(&mut environment, |environment| {
-                return_response(environment, core::panic_response(operation))
+                return_response(environment, core::panic_response(operation).into())
             })
         }))
         .unwrap_or_else(|_| {
@@ -528,40 +554,111 @@ fn pack_int_result(code: NativeErrorCode, value: i32) -> jlong {
     ((status << 32) | u64::from(value as u32)) as jlong
 }
 
-fn return_response(environment: &mut Env<'_>, response: Vec<u8>) -> jbyteArray {
-    let response = Zeroizing::new(response);
-    match environment.byte_array_from_slice(&response) {
-        Ok(output) => output.into_raw(),
-        Err(_) => throw_bridge_failure(environment),
+fn return_response(environment: &mut Env<'_>, response: core::PendingResponse) -> jbyteArray {
+    if environment.exception_check() {
+        return ptr::null_mut();
     }
+    response
+        .deliver(|bytes| {
+            let output = environment.byte_array_from_slice(bytes)?;
+            if environment.exception_check() {
+                return Err(jni::errors::Error::JavaException);
+            }
+            Ok(output.into_raw())
+        })
+        .unwrap_or_else(|_| throw_bridge_failure(environment))
 }
 
 fn throw_bridge_failure(environment: &mut Env<'_>) -> jbyteArray {
-    let _ = environment.throw_new(
-        jni_str!("java/lang/IllegalStateException"),
-        jni_str!("native crypto JNI bridge failed"),
-    );
+    // JNI may clear an allocation exception and return NoMemory. Keep the
+    // existing bridge error in that case, but never replace a pending exception.
+    if !environment.exception_check() {
+        let _ = environment.throw_new(
+            jni_str!("java/lang/IllegalStateException"),
+            jni_str!("native crypto JNI bridge failed"),
+        );
+    }
     ptr::null_mut()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use keyguard_crypto_core::protocol::{NativeErrorCode, NativeResponse};
+    use keyguard_crypto_core::protocol::{
+        DigestStreamOpenRequest, HashAlgorithm, NativeErrorCode, NativeResponse,
+        NativeStreamOpenRequest, native_response, native_stream_open_request,
+    };
     use prost::Message;
 
+    fn open_digest() -> core::PendingResponse {
+        let request = NativeStreamOpenRequest {
+            protocol_version: core::PROTOCOL_VERSION,
+            operation: Some(native_stream_open_request::Operation::Digest(
+                DigestStreamOpenRequest {
+                    algorithm: HashAlgorithm::Sha256 as i32,
+                },
+            )),
+        };
+        core::stream_open_guarded(&request.encode_to_vec())
+    }
+
+    fn digest_handle(bytes: &[u8]) -> u64 {
+        match NativeResponse::decode(bytes).expect("open response").result {
+            Some(native_response::Result::Uint64Value(handle)) => handle,
+            _ => panic!("expected digest handle"),
+        }
+    }
+
+    fn update_status(handle: u64) -> NativeErrorCode {
+        NativeResponse::decode(core::stream_update(handle, b"data").as_slice())
+            .expect("update response")
+            .status
+            .expect("status")
+            .code()
+    }
+
     #[test]
-    fn panic_payload_is_replaced_by_typed_response() {
-        core::install_redacting_panic_hook();
-        let response = std::panic::catch_unwind(AssertUnwindSafe(|| -> Vec<u8> {
-            panic!("test-only secret-like panic payload")
-        }))
-        .unwrap_or_else(|_| core::panic_response("jni_test"));
-        let response = NativeResponse::decode(response.as_slice()).expect("response must decode");
+    fn failed_array_copies_recycle_slots_and_leave_delivered_sessions_open() {
+        let live = open_digest()
+            .deliver(|bytes| Ok::<_, ()>(digest_handle(bytes)))
+            .expect("delivered handle");
+        // More failures than there are registry slots.
+        for _ in 0..1_100 {
+            let failed = open_digest().deliver(|bytes| {
+                let _ = digest_handle(bytes);
+                Err::<(), _>(jni::errors::Error::JniCall(jni::errors::JniError::NoMemory))
+            });
+            assert!(matches!(
+                failed,
+                Err(jni::errors::Error::JniCall(jni::errors::JniError::NoMemory))
+            ));
+        }
+        assert_eq!(update_status(live), NativeErrorCode::Ok);
+        let _ = core::stream_close(live);
+    }
+
+    #[test]
+    fn panicking_array_copy_releases_the_undelivered_handle() {
+        let mut handle = None;
+        let result = std::panic::catch_unwind(AssertUnwindSafe(|| {
+            open_digest().deliver(|bytes| -> Result<(), ()> {
+                handle = Some(digest_handle(bytes));
+                panic!("array copy failed");
+            })
+        }));
+        assert!(result.is_err());
         assert_eq!(
-            response.status.map(|status| status.code),
-            Some(NativeErrorCode::Panic as i32)
+            update_status(handle.expect("handle")),
+            NativeErrorCode::InvalidSession
         );
+    }
+
+    #[test]
+    fn scalar_boundary_replaces_a_panic_with_a_typed_status() {
+        let packed =
+            scalar_boundary(|| panic!("test-only secret-like panic payload")).cast_unsigned();
+        assert_eq!((packed >> 32) as u32, NativeErrorCode::Panic as u32);
+        assert_eq!(packed as u32, 0);
     }
 
     #[test]

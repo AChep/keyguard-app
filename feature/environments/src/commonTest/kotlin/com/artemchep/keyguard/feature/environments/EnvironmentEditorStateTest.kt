@@ -60,8 +60,14 @@ class EnvironmentEditorStateTest {
 
     @Test
     fun unsupportedEditorIgnoresVariableUpdates() {
-        val editor = EnvironmentEditorState(editable = false, importText = "TOKEN=new")
+        val definition = EnvironmentDefinition(
+            listOf("TOKEN", "OTHER").map { EnvironmentVariable(it, EnvironmentValueSource.Literal("old")) },
+        )
+        val editor = EnvironmentEditorState(editable = false, definition = definition, importText = "TOKEN=new")
         assertEquals(editor, editor.previewImport().applyImport())
         assertEquals(editor, editor.updateVariable(0) { EnvironmentVariable("TOKEN", EnvironmentValueSource.Unset) })
+        assertEquals(editor, editor.addVariable(EnvironmentValueSource.Unset, "NEW"))
+        assertEquals(editor, editor.removeVariable(0))
+        assertEquals(editor, editor.moveVariable(0, 1))
     }
 }

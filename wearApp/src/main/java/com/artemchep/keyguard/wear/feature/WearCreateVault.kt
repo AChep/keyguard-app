@@ -153,7 +153,7 @@ private fun TransformingLazyColumnScope.WearCreateVaultContent(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             ProxyMaterial3Styles {
-                SetupScreenCreateVaultTitle()
+                WearCreateVaultTitle()
             }
             Spacer(
                 modifier = Modifier
@@ -198,7 +198,7 @@ private fun TransformingLazyColumnScope.WearCreateVaultContent(
 }
 
 @Composable
-private fun ColumnScope.SetupScreenCreateVaultTitle() {
+private fun ColumnScope.WearCreateVaultTitle() {
     Text(
         modifier = Modifier
             .fillMaxWidth(),

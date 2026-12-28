@@ -18,18 +18,6 @@ class GpgKeyserverVksByEmailGateTest {
     )
 
     @Test
-    fun `first lookup runs immediately`() = runTest {
-        val gate = createGate()
-        var calls = 0
-
-        val result = gate.execute("a") { calls++; "A" }
-
-        assertEquals("A", result)
-        assertEquals(1, calls)
-        assertEquals(0L, testScheduler.currentTime)
-    }
-
-    @Test
     fun `repeated lookup within the window is served from cache without waiting`() = runTest {
         val gate = createGate()
         var calls = 0

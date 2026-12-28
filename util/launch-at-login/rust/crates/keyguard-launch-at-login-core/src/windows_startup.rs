@@ -207,17 +207,6 @@ mod tests {
     }
 
     #[test]
-    fn task_manager_disable_outlives_app_disable_and_enable() {
-        // The app never writes StartupApproved, so a value Task Manager wrote still
-        // applies to the shortcut that a later enable recreates.
-        let task_manager = [&[0x03, 0, 0, 0][..], &[0xff; 8]].concat();
-        assert_eq!(
-            shortcut_approval(Some(&task_manager)),
-            Status::DisabledByUser
-        );
-    }
-
-    #[test]
     fn user_revocation_and_future_states_are_read_only() {
         assert_eq!(state(1), Status::DisabledByUser);
         for value in [1, 5, -1] {

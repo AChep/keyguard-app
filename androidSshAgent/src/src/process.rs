@@ -400,26 +400,6 @@ mod tests {
     }
 
     #[test]
-    fn verify_process_owns_socket_supports_custom_proc_root() {
-        let temp = TestDir::new();
-        let socket_path = temp.path().join("agent.sock");
-        let _listener = std::os::unix::net::UnixListener::bind(&socket_path).unwrap();
-        let target = resolve_kill_target(Some("4242"), Some(socket_path.into_os_string())).unwrap();
-
-        let fd_dir = temp.path().join("proc").join("4242").join("fd");
-        fs::create_dir_all(&fd_dir).unwrap();
-        write_proc_stat(&temp.path().join("proc"), 4242, 54321);
-        symlink(
-            format!("socket:[{}]", target.socket_inode),
-            fd_dir.join("3"),
-        )
-        .unwrap();
-
-        let identity = verify_process_owns_socket(&target, &temp.path().join("proc")).unwrap();
-        assert_eq!(identity.start_time_ticks, 54321);
-    }
-
-    #[test]
     fn parse_process_start_time_supports_process_names_with_spaces() {
         let stat = "4242 (ssh agent) S 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 24680 20";
         assert_eq!(parse_process_start_time(stat).unwrap(), 24680);

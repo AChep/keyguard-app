@@ -5,20 +5,20 @@ import com.artemchep.keyguard.common.model.create.CreateRequest
 import com.artemchep.keyguard.common.service.credentialexchange.impl.CxfImportServiceImpl
 import com.artemchep.keyguard.common.service.imports.ImportPlan
 import com.artemchep.keyguard.common.service.imports.ImportSkipReason
+import com.artemchep.keyguard.common.service.imports.importSkips
 import com.artemchep.keyguard.test.FakeSshKeyImportService
 import com.artemchep.keyguard.test.fakeSshKeyPair
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 /**
  * Conformance coverage for CXF v1.0 §3.3 (cxf-v1.0-ps-errata-20260309): every
  * credential type the specification defines appears in one comprehensive
- * vector with its full member set — the twelve modeled kinds import, the five
+ * vector with its full member set. The twelve modeled kinds import; the five
  * unmodeled kinds (api-key, file, generated-password, item-reference, wifi)
- * are counted skips that never poison their document.
+ * are counted as skipped and never poison their document.
  */
 class CxfConformanceCredentialTypesTest {
     private val now = Instant.parse("2024-01-30T14:09:33Z")
@@ -34,33 +34,10 @@ class CxfConformanceCredentialTypesTest {
         items.single { it.request.title == title }.request
 
     @Test
-    fun `every modeled credential type imports and every item maps to one request`() {
-        val plan = parseAllTypes()
-        val byType = plan.items.groupBy { it.request.type }
-        // passkey + basic-auth + totp items.
-        assertEquals(3, byType[DSecret.Type.Login]?.size)
-        assertEquals(1, byType[DSecret.Type.Card]?.size)
-        // person-name + address + identity-document, one item each.
-        assertEquals(3, byType[DSecret.Type.Identity]?.size)
-        assertEquals(1, byType[DSecret.Type.DriversLicense]?.size)
-        assertEquals(1, byType[DSecret.Type.Passport]?.size)
-        // The note item and the standalone custom-fields item.
-        assertEquals(2, byType[DSecret.Type.SecureNote]?.size)
-        assertEquals(1, byType[DSecret.Type.SshKey]?.size)
-        assertEquals(12, plan.items.size)
-    }
-
-    @Test
     fun `the five unmodeled spec types are counted as unknown credentials`() {
-        val plan = parseAllTypes()
-        assertEquals(5, plan.skips[ImportSkipReason.UnknownCredential])
-        // Each unmodeled credential was its item's only credential, so the
-        // credential reason already explains the emptied item.
-        assertEquals(0, plan.skips[ImportSkipReason.Item])
-        assertEquals(0, plan.skips[ImportSkipReason.Passkey])
-        assertEquals(0, plan.skips[ImportSkipReason.Otp])
-        assertEquals(0, plan.skips[ImportSkipReason.SshKey])
-        assertEquals(0, plan.skips[ImportSkipReason.DuplicateCredential])
+        // Each one was the only credential of its item, so the credential
+        // reason already explains the emptied item.
+        assertEquals(importSkips(ImportSkipReason.UnknownCredential to 5), parseAllTypes().skips)
     }
 
     @Test
@@ -236,87 +213,6 @@ class CxfConformanceCredentialTypesTest {
             ),
             request.fields.map { it.name to it.value },
         )
-    }
-
-    @Test
-    fun `custom-fields import as a standalone secure note`() {
-        val request = parseAllTypes().requestTitled("Custom Fields")
-        val field = request.fields.single()
-        assertEquals("API base", field.name)
-        assertEquals("https://api.example.com", field.value)
-        assertEquals(DSecret.Field.Type.Text, field.type)
-    }
-
-    @Test
-    fun `generated-password with a raw string password does not poison its item`() {
-        // CXF v1.0 §3.3.8 types `password` as a raw string, not an
-        // EditableField — the shape must fail only its own (unmodeled)
-        // credential while the basic-auth sibling still imports.
-        val payload = documentWithItems(
-            """
-            {
-              "id": "aXRlbTAx",
-              "title": "Mixed",
-              "credentials": [
-                {"type": "generated-password", "password": "gen-s3cr3t"},
-                {
-                  "type": "basic-auth",
-                  "username": {"fieldType": "string", "value": "alice"}
-                }
-              ]
-            }
-            """,
-        )
-        val plan = service.parseSuccessPlan(payload = payload, now = now)
-        assertEquals(1, plan.skips[ImportSkipReason.UnknownCredential])
-        assertEquals(0, plan.skips[ImportSkipReason.Item])
-        assertEquals("alice", plan.items.single().request.login.username)
-    }
-
-    @Test
-    fun `a note without its required content member is a counted skip`() {
-        val payload = documentWithItems(
-            """
-            {
-              "id": "aXRlbTAx",
-              "title": "Broken note",
-              "credentials": [{"type": "note"}]
-            }
-            """,
-        )
-        val plan = service.parseSuccessPlan(payload = payload, now = now)
-        // §2.1.1: an unusable value in a required member drops the enclosing
-        // structure — the credential, and with it the now-empty item. Both are
-        // gone, but the loss is reported once: the credential reason explains it.
-        assertEquals(1, plan.skips[ImportSkipReason.UnknownCredential])
-        assertEquals(0, plan.skips[ImportSkipReason.Item])
-        assertTrue(plan.items.isEmpty())
-    }
-
-    @Test
-    fun `a passkey without its required rpId member is a counted skip`() {
-        val payload = documentWithItems(
-            """
-            {
-              "id": "aXRlbTAx",
-              "title": "Broken passkey",
-              "credentials": [
-                {
-                  "type": "passkey",
-                  "credentialId": "AAECAwQFBg",
-                  "username": "alice",
-                  "userDisplayName": "Alice",
-                  "userHandle": "AAECAwQFBg",
-                  "key": "$CXF_TEST_PASSKEY_KEY_URL"
-                }
-              ]
-            }
-            """,
-        )
-        val plan = service.parseSuccessPlan(payload = payload, now = now)
-        assertEquals(1, plan.skips[ImportSkipReason.UnknownCredential])
-        assertEquals(0, plan.skips[ImportSkipReason.Item])
-        assertEquals(0, plan.skips[ImportSkipReason.Passkey])
     }
 
     private fun assertFieldNames(

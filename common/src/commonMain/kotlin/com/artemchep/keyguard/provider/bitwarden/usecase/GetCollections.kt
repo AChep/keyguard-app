@@ -5,7 +5,6 @@ import com.artemchep.keyguard.common.service.logging.LogRepository
 import com.artemchep.keyguard.common.usecase.GetCollections
 import com.artemchep.keyguard.common.usecase.WindowCoroutineScope
 import com.artemchep.keyguard.common.util.withLogTimeOfFirstEvent
-import com.artemchep.keyguard.core.store.bitwarden.BitwardenCollection
 import com.artemchep.keyguard.provider.bitwarden.mapper.toDomain
 import com.artemchep.keyguard.provider.bitwarden.repository.BitwardenCollectionRepository
 import kotlin.coroutines.CoroutineContext
@@ -30,11 +29,11 @@ class GetCollectionsImpl(
     }
 
     private val sharedFlow = collectionRepository
-        .get()
+        .getWithRevisions()
         .map { list ->
             list
-                .distinctBy { it.collectionId to it.accountId }
-                .map(BitwardenCollection::toDomain)
+                .distinctBy { (collection, _) -> collection.collectionId to collection.accountId }
+                .map { (collection, revision) -> collection.toDomain(revision) }
         }
         .withLogTimeOfFirstEvent(logRepository, TAG)
         .flowOn(dispatcher)

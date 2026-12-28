@@ -3,6 +3,7 @@ package com.artemchep.keyguard.feature.home.settings
 import com.artemchep.keyguard.common.service.flavor.FlavorConfig
 import com.artemchep.keyguard.platform.CurrentPlatform
 import com.artemchep.keyguard.platform.Platform
+import com.artemchep.keyguard.platform.isPortable
 import com.artemchep.keyguard.platform.util.hasAutofill
 import com.artemchep.keyguard.platform.util.hasSubscription
 import com.artemchep.keyguard.platform.util.hasWatch
@@ -21,6 +22,7 @@ import com.artemchep.keyguard.res.pref_item_automatic_backups_text
 import com.artemchep.keyguard.res.pref_item_automatic_backups_title
 import com.artemchep.keyguard.res.pref_item_behavior_desktop_text
 import com.artemchep.keyguard.res.pref_item_behavior_mobile_text
+import com.artemchep.keyguard.res.pref_item_behavior_portable_text
 import com.artemchep.keyguard.res.pref_item_behavior_title
 import com.artemchep.keyguard.res.pref_item_dev_text
 import com.artemchep.keyguard.res.pref_item_dev_title
@@ -93,6 +95,7 @@ fun settingsCatalog(
     includeAppLink: Boolean = !platform.hasWatch(),
     // A watch keeps its few behavior options under Appearance.
     includeBehavior: Boolean = !platform.hasWatch(),
+    portable: Boolean = isPortable,
 ): List<SettingsCatalogItem> = listOf(
     group(
         id = "section.premium",
@@ -107,16 +110,8 @@ fun settingsCatalog(
         SettingsCatalogItem.Action(
             destination = SettingsDestination.AUTOFILL,
             title = Res.string.pref_item_autofill_title,
-            text = when (platform) {
-                // The browser extension, plus the passkey provider on Windows.
-                Platform.Desktop.Windows -> Res.string.browser_extension_autofill_windows_text
-                is Platform.Desktop.Linux,
-                is Platform.Desktop.MacOS.Jvm,
-                -> Res.string.browser_extension_title
-
-                else -> Res.string.pref_item_autofill_text
-            },
-        ).takeIf { includeAutofill },
+            text = autofillDescription(platform),
+        ).takeIf { includeAutofill && !portable },
         SettingsCatalogItem.Action(
             destination = SettingsDestination.SECURITY,
             title = Res.string.pref_item_security_title,
@@ -151,9 +146,10 @@ fun settingsCatalog(
         SettingsCatalogItem.Action(
             destination = SettingsDestination.BEHAVIOR,
             title = Res.string.pref_item_behavior_title,
-            text = when (platform) {
-                is Platform.Desktop -> Res.string.pref_item_behavior_desktop_text
-                is Platform.Mobile -> Res.string.pref_item_behavior_mobile_text
+            text = when {
+                portable -> Res.string.pref_item_behavior_portable_text
+                platform is Platform.Desktop -> Res.string.pref_item_behavior_desktop_text
+                else -> Res.string.pref_item_behavior_mobile_text
             },
         ).takeIf { includeBehavior },
         SettingsCatalogItem.Action(
@@ -194,4 +190,14 @@ private fun group(
         return emptyList()
     }
     return listOf(SettingsCatalogItem.Section(id = id)) + visibleActions
+}
+
+private fun autofillDescription(platform: Platform): StringResource = when (platform) {
+    // The browser extension, plus the passkey provider on Windows.
+    Platform.Desktop.Windows -> Res.string.browser_extension_autofill_windows_text
+    is Platform.Desktop.Linux,
+    is Platform.Desktop.MacOS.Jvm,
+    -> Res.string.browser_extension_title
+
+    else -> Res.string.pref_item_autofill_text
 }

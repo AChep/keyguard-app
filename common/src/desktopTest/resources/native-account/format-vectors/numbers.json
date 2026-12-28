@@ -1,0 +1,24 @@
+{
+  "about": "Pairs of values at one path that differ only in one member, spelled as 'a' and 'b' spell it: whether the module's sameJson takes them for one value, and whether this build reads each, strictly. Equal JSON never makes a value readable: only the form the writer writes reads.",
+  "templates": {
+    "/attachments": {"name": "a.txt", "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f", "blob": "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b", "size": 3},
+    "/login/fido2Credentials": {
+      "keyType": "public-key", "keyAlgorithm": "ECDSA", "keyCurve": "P-256", "keyValue": "v", "rpId": "r",
+      "creationDate": "2026-11-18T00:00:00Z", "counter": 5, "discoverable": true
+    }
+  },
+  "pairs": [
+    {"at": "/attachments/a1", "member": "size", "a": "3", "b": "3.0", "sameJson": true, "readable": [true, false]},
+    {"at": "/attachments/a1", "member": "size", "a": "3", "b": "3e0", "sameJson": true, "readable": [true, false]},
+    {"at": "/attachments/a1", "member": "size", "a": "3", "b": "\"3\"", "sameJson": false, "readable": [true, false]},
+    {"at": "/attachments/a1", "member": "size", "a": "0", "b": "-0", "sameJson": true, "readable": [true, false]},
+    {"at": "/login/fido2Credentials/p1", "member": "counter", "a": "5", "b": "5.0", "sameJson": true, "readable": [true, false]},
+    {"at": "/login/fido2Credentials/p1", "member": "counter", "a": "5", "b": "\"5\"", "sameJson": false, "readable": [true, false]},
+    {
+      "at": "/login/fido2Credentials/p1", "member": "counter", "a": "4294967295", "b": "4294967296",
+      "sameJson": false, "readable": [true, false]
+    },
+    {"at": "/login/fido2Credentials/p1", "member": "discoverable", "a": "true", "b": "\"true\"", "sameJson": false, "readable": [true, false]},
+    {"at": "/login/fido2Credentials/p1", "member": "discoverable", "a": "false", "b": "null", "sameJson": false, "readable": [true, false]}
+  ]
+}

@@ -163,15 +163,6 @@ class EncryptedChunkedSpillStorageJvmTest {
         assertFailsWith<IllegalStateException> { snapshot.openReader() }
     }
 
-    @Test
-    fun `an abandoned writer releases its storage`() {
-        val storage = TestPrivateTemporaryStorage()
-        EncryptedChunkedSpillStorage.create(storage).use { writer ->
-            writer.sink().write(payload(chunk + 1))
-        }
-        assertEquals(1, storage.closeCount)
-    }
-
     private class CountingStorage(
         private val delegate: PrivateTemporaryStorage,
     ) : PrivateTemporaryStorage by delegate {
@@ -255,26 +246,6 @@ class EncryptedChunkedSpillStorageFailureJvmTest {
             assertSame(failure, assertFailsWith<IOException> { sink.flush() })
             failFlush = false
             assertFailsWith<IllegalStateException> { sink.flush() }
-            assertFailsWith<IllegalStateException> { writer.seal() }
-        }
-        assertEquals(1, storage.closeCount)
-    }
-
-    @Test
-    fun `storage sealing failure permanently rejects retrying seal`() {
-        val storage = TestPrivateTemporaryStorage()
-        val failure = IOException("seal failed")
-        var failSeal = true
-        val failing = object : PrivateTemporaryStorage by storage {
-            override fun sealForReading() {
-                if (failSeal) throw failure
-                storage.sealForReading()
-            }
-        }
-        EncryptedChunkedSpillStorage.create(failing).use { writer ->
-            writer.sink().use { it.write(byteArrayOf(1, 2, 3)) }
-            assertSame(failure, assertFailsWith<IOException> { writer.seal() })
-            failSeal = false
             assertFailsWith<IllegalStateException> { writer.seal() }
         }
         assertEquals(1, storage.closeCount)

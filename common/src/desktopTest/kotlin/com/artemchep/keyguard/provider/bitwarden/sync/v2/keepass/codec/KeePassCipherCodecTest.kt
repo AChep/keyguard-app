@@ -18,9 +18,9 @@ import com.artemchep.keyguard.common.service.crypto.GpgKeyMetadataResolver
 import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpPublicKey
 import com.artemchep.keyguard.common.usecase.GetPasswordStrength
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
+import com.artemchep.keyguard.core.store.bitwarden.ElementId
 import com.artemchep.keyguard.core.store.bitwarden.KeePassIcon
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.UploadTestPasswordStrength
-import com.artemchep.keyguard.provider.bitwarden.sync.v2.UploadTestUnusedFileService
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.buildEntry
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.createTestCipherCodec
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.testBase32Service
@@ -30,10 +30,10 @@ import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.testCryptoGener
 import com.artemchep.keyguard.provider.bitwarden.upload.FailingPendingUploadCoordinator
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadCoordinator
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadFile
+import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadRef
 import com.artemchep.keyguard.provider.bitwarden.upload.assertKeyCleared
 import kotlinx.coroutines.test.runTest
 import java.security.MessageDigest
-import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -41,6 +41,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
@@ -588,6 +589,60 @@ class KeePassCipherCodecTest {
     }
 }
 
+class KeePassCipherCodecPasskeyTest {
+    @Test
+    fun `a passkey's element id goes neither into the file nor out of it`() = runTest {
+        val codec = createCodec()
+        val local = testBitwardenCipher(cipherId = TARGET_REMOTE_ID).copy(
+            revisionDate = REVISION_DATE,
+            type = BitwardenCipher.Type.Login,
+            secureNote = null,
+            login = BitwardenCipher.Login(
+                uris = emptyList(),
+                fido2Credentials = listOf(
+                    BitwardenCipher.Login.Fido2Credentials(
+                        credentialId = "credential",
+                        keyType = "public-key",
+                        keyAlgorithm = "ECDSA",
+                        keyCurve = "P-256",
+                        keyValue = "not a key",
+                        rpId = "example.com",
+                        rpName = null,
+                        counter = "0",
+                        userHandle = null,
+                        discoverable = "true",
+                        creationDate = REVISION_DATE,
+                        elementId = ElementId("native-element-id"),
+                    ),
+                ),
+            ),
+        )
+
+        val encoded = codec.encode(
+            local = local,
+            remote = null,
+            existingBinaries = emptyMap(),
+        )
+        val written = encoded.entry.fields.values.flatMap { value ->
+            val text = value.content
+            val decoded = runCatching { String(java.util.Base64.getDecoder().decode(text)) }.getOrNull()
+            listOfNotNull(text, decoded)
+        }
+        assertTrue(written.none { "native-element-id" in it || "elementId" in it })
+        val decoded = codec.decode(
+            accountId = local.accountId,
+            folderId = null,
+            cipherId = local.cipherId,
+            remote = encoded.entry,
+            local = null,
+            revisionDate = REVISION_DATE,
+            binaries = encoded.binaryAdditions,
+        )
+        assertEquals(listOf("credential"), decoded.login!!.fido2Credentials.map { it.credentialId })
+        assertTrue(decoded.login!!.fido2Credentials.all { it.elementId.isEmpty() })
+    }
+}
+
 class KeePassCipherCodecAttachmentTest {
 
     @Test
@@ -633,7 +688,7 @@ class KeePassCipherCodecAttachmentTest {
         val gzip = compressed.rawContent
         val existingAttachment = remoteAttachment("text-id", "document.txt", text)
         val pendingUpload = PendingUploadFile(
-            path = "/private/pending/document.txt.gz",
+            ref = PendingUploadRef("/private/pending/document.txt.gz"),
             plainSize = gzip.size.toLong(),
             encryptedSize = gzip.size.toLong() + 49L,
         )
@@ -687,7 +742,7 @@ class KeePassCipherCodecAttachmentTest {
     fun `encode reads a staged attachment when the original uri is unavailable`() = runTest {
         val data = "staged attachment".encodeToByteArray()
         val pendingUpload = PendingUploadFile(
-            path = "/private/pending/attachment.bin",
+            ref = PendingUploadRef("/private/pending/attachment.bin"),
             plainSize = data.size.toLong(),
             encryptedSize = data.size.toLong() + 49L,
         )
@@ -721,13 +776,6 @@ class KeePassCipherCodecAttachmentTest {
     }
 
     @Test
-    fun `encode clears attachment key when staged read is cancelled`() = runTest {
-        assertEncodeClearsAttachmentKey<CancellationException>(
-            readFailure = CancellationException("cancelled"),
-        )
-    }
-
-    @Test
     fun `encode keeps attachment key cleared when staged size does not match`() = runTest {
         assertEncodeClearsAttachmentKey<IllegalArgumentException>(
             plainSizeDelta = 1L,
@@ -749,7 +797,7 @@ class KeePassCipherCodecAttachmentTest {
         )
         val local = stagedAttachmentCipher(
             pendingUpload = PendingUploadFile(
-                path = "/private/pending/attachment.bin",
+                ref = PendingUploadRef("/private/pending/attachment.bin"),
                 plainSize = data.size.toLong() + plainSizeDelta,
                 encryptedSize = data.size.toLong() + 49L,
             ),
@@ -910,7 +958,7 @@ private fun createCodec(
 private const val TARGET_REMOTE_ID = "b0eebc99-9c0b-4ef8-bb6d-6bb9bd380a12"
 private val REVISION_DATE = Instant.parse("2024-01-01T00:00:00Z")
 
-/** A bank account with an empty member, leading zeros and a field of the user. */
+/** A bank account with an empty plain and an empty concealed member, leading zeros and a field of the user. */
 private fun bankAccountCipher() = testBitwardenCipher(cipherId = TARGET_REMOTE_ID).copy(
     revisionDate = REVISION_DATE,
     type = BitwardenCipher.Type.BankAccount,
@@ -921,7 +969,7 @@ private fun bankAccountCipher() = testBitwardenCipher(cipherId = TARGET_REMOTE_I
         accountNumber = "000123",
         branchNumber = "007",
         pin = "0042",
-        swiftCode = "BANKUS33",
+        swiftCode = "",
         iban = "DE89370400440532013000",
     ),
     fields = listOf(

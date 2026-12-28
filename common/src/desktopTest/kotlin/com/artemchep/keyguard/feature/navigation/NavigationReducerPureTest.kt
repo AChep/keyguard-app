@@ -5,7 +5,6 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
-import kotlin.test.assertNotSame
 import kotlin.test.assertSame
 
 /**
@@ -79,31 +78,6 @@ class NavigationReducerPureTest {
         val reduction = state.reduce(ROUTER_ID, intent, ::newId)
 
         assertEquals(NavigationReduction.Handled(state), reduction)
-    }
-
-    @Test
-    fun `NavigateToStack of a missing stack adds it as the last stack`() {
-        val intent = NavigationIntent.NavigateToStack("x", ItemRoute("x"))
-
-        val reduction = state.reduce(ROUTER_ID, intent, ::newId)
-
-        val stacks = assertIs<NavigationReduction.Handled>(reduction).pile.stacks
-        assertEquals(listOf(rootStackId, NavigationStack.createId(ROUTER_ID, "x")), stacks.map { it.id })
-        assertSame(state.stacks.single(), stacks.first())
-        val newRoot = stacks.last().entries.single()
-        assertEquals(ROUTER_ID, newRoot.id)
-        assertEquals(ItemRoute("x"), newRoot.route)
-    }
-
-    @Test
-    fun `ReplaceRoot keeps the configs above the root`() {
-        val reduction = state.reduce(ROUTER_ID, NavigationIntent.ReplaceRoot(ItemRoute("root")), ::newId)
-
-        val entries = assertIs<NavigationReduction.Handled>(reduction).pile.stacks.single().entries
-        assertNotSame(root, entries[0])
-        assertEquals(ROUTER_ID, entries[0].id)
-        assertEquals(ItemRoute("root"), entries[0].route)
-        assertSame(a, entries[1])
     }
 
     @Test

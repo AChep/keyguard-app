@@ -45,6 +45,8 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlin.time.Instant
 
+private val sendScope = PendingUploadScope("account-1", PendingUploadTarget.SendFile.NAMESPACE)
+
 @Suppress("FunctionNaming")
 class EncryptedFilePendingUploadServiceJvmTest {
     @Test
@@ -55,8 +57,7 @@ class EncryptedFilePendingUploadServiceJvmTest {
         val rawSource = CloseTrackingRawSource(bytes)
         val source = rawSource.buffered()
         val pending = service.stage(
-            accountId = "target-account",
-            namespace = "cipher_attachment_uploads",
+            scope = PendingUploadScope("target-account", "cipher_attachment_uploads"),
             fileId = "copy-attachment",
             source = source,
             fileKey = "key".encodeToByteArray(),
@@ -80,8 +81,7 @@ class EncryptedFilePendingUploadServiceJvmTest {
         )
 
         service.stage(
-            accountId = "account-1",
-            namespace = "send_uploads",
+            scope = sendScope,
             fileId = "send-1",
             sourceUri = "file:///unused",
             fileKey = "key".encodeToByteArray(),
@@ -149,8 +149,7 @@ class EncryptedFilePendingUploadServiceJvmTest {
         )
 
         val pendingUpload = service.stage(
-            accountId = "account-1",
-            namespace = "send_uploads",
+            scope = sendScope,
             fileId = "send-1",
             sourceUri = source.toUri().toString(),
             fileKey = "key".encodeToByteArray(),
@@ -178,33 +177,20 @@ class EncryptedFilePendingUploadServiceJvmTest {
     fun `stage rejects embedded hierarchy before source access or directory creation`() = runTest {
         val root = createTempDirectory("pending-upload-service").toRealPath()
         val fileService = ManagedSourceFileService()
-        val dirProvider = object : PendingUploadDirProvider {
-            override suspend fun get(
-                accountId: String,
-                namespace: String,
-            ): PendingUploadDirectory = PendingUploadDirectory(
-                root = root.toLocalPath(),
-                relativePath = AtomicRelativePath.fromComponents(
-                    AtomicPathComponent.parse(namespace),
-                    AtomicPathComponent.parse(accountId),
-                ),
-            )
-        }
         val service = pendingUploadService(
-            dirProvider = dirProvider,
+            dirProvider = scopedDirProvider(root),
             fileService = fileService,
         )
         val invalidFields = listOf(
-            Triple("account/escape", "send_uploads", "send-1"),
-            Triple("account-1", "send/uploads", "send-1"),
-            Triple("account-1", "send_uploads", "send/1"),
+            sendScope.copy(accountId = "account/escape") to "send-1",
+            sendScope.copy(namespace = "send/uploads") to "send-1",
+            sendScope to "send/1",
         )
 
-        invalidFields.forEach { (accountId, namespace, fileId) ->
+        invalidFields.forEach { (scope, fileId) ->
             assertFailsWith<IllegalArgumentException> {
                 service.stage(
-                    accountId = accountId,
-                    namespace = namespace,
+                    scope = scope,
                     fileId = fileId,
                     sourceUri = root.resolve("missing.bin").toUri().toString(),
                     fileKey = "key".encodeToByteArray(),
@@ -231,8 +217,7 @@ class EncryptedFilePendingUploadServiceJvmTest {
         )
 
         service.stage(
-            accountId = "account-1",
-            namespace = "send_uploads",
+            scope = sendScope,
             fileId = "send-1",
             sourceUri = source.toUri().toString(),
             fileKey = "key".encodeToByteArray(),
@@ -261,8 +246,7 @@ class EncryptedFilePendingUploadServiceJvmTest {
 
         assertFailsWith<IOException> {
             service.stage(
-                accountId = "account-1",
-                namespace = "send_uploads",
+                scope = sendScope,
                 fileId = "send-1",
                 sourceUri = source.toUri().toString(),
                 fileKey = "key".encodeToByteArray(),
@@ -322,7 +306,7 @@ class EncryptedFilePendingUploadReadAndSweepTest {
                     plaintext,
                     service.readPlaintext(
                         pendingUpload = PendingUploadFile(
-                            path = stagedFile.toString(),
+                            ref = PendingUploadRef(stagedFile.toString()),
                             plainSize = plaintext.size.toLong(),
                             encryptedSize = plaintext.size.toLong(),
                         ),
@@ -349,7 +333,7 @@ class EncryptedFilePendingUploadReadAndSweepTest {
             assertFailsWith<IllegalArgumentException> {
                 service.readPlaintext(
                     pendingUpload = PendingUploadFile(
-                        path = root.resolve("missing.bin").toString(),
+                        ref = PendingUploadRef(root.resolve("missing.bin").toString()),
                         plainSize = invalidSize,
                         encryptedSize = 0L,
                     ),
@@ -388,7 +372,7 @@ class EncryptedFilePendingUploadReadAndSweepTest {
         stagedFile.toFile().parentFile.mkdirs()
         stagedFile.writeBytes("encrypted".encodeToByteArray())
         val pendingUpload = PendingUploadFile(
-            path = stagedFile.toString(),
+            ref = PendingUploadRef(stagedFile.toString()),
             plainSize = 123L,
             encryptedSize = 321L,
         )
@@ -435,9 +419,8 @@ class EncryptedFilePendingUploadReadAndSweepTest {
 
         repeat(2) {
             service.sweepOrphans(
-                accountId = "account-1",
-                namespace = PendingUploadTarget.SendFile.NAMESPACE,
-                referencedPaths = setOf(artifacts.referenced.toString()),
+                scope = sendScope,
+                references = setOf(PendingUploadRef(artifacts.referenced.toString())),
                 olderThan = cutoff,
             )
         }
@@ -496,9 +479,8 @@ class EncryptedFilePendingUploadReadAndSweepTest {
 
             val error = assertFailsWith<PendingUploadSweepIncompleteException> {
                 service.sweepOrphans(
-                    accountId = "account-1",
-                    namespace = "send_uploads",
-                    referencedPaths = emptySet(),
+                    scope = sendScope,
+                    references = emptySet(),
                     olderThan = Instant.DISTANT_FUTURE,
                 )
             }
@@ -529,9 +511,8 @@ class EncryptedFilePendingUploadReadAndSweepTest {
 
         val actual = assertFailsWith<IOException> {
             service.sweepOrphans(
-                accountId = "account-1",
-                namespace = "send_uploads",
-                referencedPaths = emptySet(),
+                scope = sendScope,
+                references = emptySet(),
                 olderThan = Instant.parse("2030-01-01T00:00:00Z"),
             )
         }
@@ -557,7 +538,7 @@ private suspend fun assertPlaintextSizeMismatch(
     assertFailsWith<IOException> {
         service.readPlaintext(
             pendingUpload = PendingUploadFile(
-                path = stagedFile.toString(),
+                ref = PendingUploadRef(stagedFile.toString()),
                 plainSize = declaredSize,
                 encryptedSize = payload.size.toLong(),
             ),
@@ -636,13 +617,12 @@ private fun scopedDirProvider(
     root: Path,
 ) = object : PendingUploadDirProvider {
     override suspend fun get(
-        accountId: String,
-        namespace: String,
+        scope: PendingUploadScope,
     ): PendingUploadDirectory = PendingUploadDirectory(
         root = root.toLocalPath(),
         relativePath = AtomicRelativePath.fromComponents(
-            AtomicPathComponent.parse(namespace),
-            AtomicPathComponent.parse(accountId),
+            AtomicPathComponent.parse(scope.namespace),
+            AtomicPathComponent.parse(scope.accountId),
         ),
     )
 }
@@ -777,8 +757,7 @@ private fun singleDirProvider(
     dir: Path,
 ) = object : PendingUploadDirProvider {
     override suspend fun get(
-        accountId: String,
-        namespace: String,
+        scope: PendingUploadScope,
     ): PendingUploadDirectory {
         val parent = requireNotNull(dir.parent)
         return PendingUploadDirectory(

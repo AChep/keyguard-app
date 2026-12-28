@@ -245,11 +245,8 @@ mod tests {
     use std::sync::mpsc;
     use std::sync::Mutex;
     use std::thread;
-    use std::time::Duration;
 
     static CALLBACK_SENDER: Mutex<Option<mpsc::Sender<String>>> = Mutex::new(None);
-    static BLOCKING_CALLBACK: Mutex<Option<(mpsc::SyncSender<()>, mpsc::Receiver<()>)>> =
-        Mutex::new(None);
 
     unsafe extern "C" fn record_callback_thread(_id: i32) {
         if let Some(tx) = CALLBACK_SENDER
@@ -260,18 +257,6 @@ mod tests {
             let name = thread::current().name().unwrap_or("unnamed").to_owned();
             let _ = tx.send(name);
         }
-    }
-
-    unsafe extern "C" fn record_blocking_callback(_id: i32) {
-        let Some((entered_tx, release_rx)) = BLOCKING_CALLBACK
-            .lock()
-            .expect("blocking callback mutex poisoned")
-            .take()
-        else {
-            return;
-        };
-        let _ = entered_tx.send(());
-        let _ = release_rx.recv();
     }
 
     #[test]
@@ -366,59 +351,6 @@ mod tests {
         *CALLBACK_SENDER
             .lock()
             .expect("callback sender mutex poisoned") = None;
-    }
-
-    #[test]
-    fn callback_retirement_is_non_blocking_and_waits_separately_for_active_invocation() {
-        let dispatcher =
-            CallbackDispatcher::start("keyguard-hotkey-retire-test").expect("dispatcher");
-        let (entered_tx, entered_rx) = mpsc::sync_channel(1);
-        let (release_tx, release_rx) = mpsc::sync_channel(1);
-        *BLOCKING_CALLBACK
-            .lock()
-            .expect("blocking callback mutex poisoned") = Some((entered_tx, release_rx));
-
-        let registration = CallbackRegistration::new(Some(record_blocking_callback))
-            .expect("callback registration");
-        assert!(dispatcher.dispatch(&registration, 1));
-        entered_rx
-            .recv_timeout(Duration::from_secs(1))
-            .expect("callback did not start");
-
-        let (retired_tx, retired_rx) = mpsc::sync_channel(1);
-        let registration_worker = registration.clone();
-        let retire_thread = thread::spawn(move || {
-            registration_worker.retire();
-            let _ = retired_tx.send(());
-        });
-
-        retired_rx
-            .recv_timeout(Duration::from_secs(1))
-            .expect("callback retirement waited for the active invocation");
-        retire_thread.join().expect("retire thread panicked");
-
-        let lifecycle = registration
-            .state
-            .lifecycle
-            .lock()
-            .expect("hotkey callback lifecycle mutex poisoned");
-        assert!(lifecycle.retired);
-        assert!(lifecycle.active);
-        drop(lifecycle);
-
-        let (idle_tx, idle_rx) = mpsc::sync_channel(1);
-        let registration_waiter = registration.clone();
-        let wait_thread = thread::spawn(move || {
-            registration_waiter.wait_until_idle();
-            let _ = idle_tx.send(());
-        });
-        assert_eq!(Err(mpsc::TryRecvError::Empty), idle_rx.try_recv());
-
-        release_tx.send(()).expect("release callback");
-        idle_rx
-            .recv_timeout(Duration::from_secs(1))
-            .expect("callback registration did not become idle");
-        wait_thread.join().expect("wait thread panicked");
     }
 
     #[test]

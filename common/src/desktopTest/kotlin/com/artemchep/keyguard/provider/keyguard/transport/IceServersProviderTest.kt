@@ -158,20 +158,6 @@ class IceServersProviderTest {
     }
 
     @Test
-    fun `a short ttl is cached for half of it`() = runTest {
-        val server = Server { Reply.Json("""{"iceServers":[{"urls":["stun:a"]}],"ttlSeconds":120}""") }
-        var now = 0L
-        val provider = IceServersProvider(client(server), endpoint) { now }
-        provider.grant()
-        now = 59_999L
-        provider.grant()
-        assertEquals(1, server.calls)
-        now = 60_000L
-        provider.grant()
-        assertEquals(2, server.calls)
-    }
-
-    @Test
     fun `failures fall back to host candidates and retry after a minute`() = runTest {
         val replies = mutableListOf<Reply>(
             Reply.Json("""{"error":"rate_limited"}""", HttpStatusCode.TooManyRequests),

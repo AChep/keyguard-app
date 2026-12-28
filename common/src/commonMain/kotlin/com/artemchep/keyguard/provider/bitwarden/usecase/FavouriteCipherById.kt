@@ -6,6 +6,8 @@ import com.artemchep.keyguard.common.usecase.FavouriteCipherById
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.core.store.bitwarden.favorite
 import com.artemchep.keyguard.provider.bitwarden.usecase.util.ModifyCipherById
+import com.artemchep.keyguard.provider.bitwarden.usecase.util.CipherPart
+import com.artemchep.keyguard.provider.bitwarden.usecase.util.CipherParts
 
 /**
  * @author Artem Chepurnyi
@@ -22,6 +24,7 @@ class FavouriteCipherByIdImpl(
         favourite: Boolean,
     ): IO<Unit> = modifyCipherById(
         cipherIds,
+        parts = CipherParts.Of(CipherPart.Favorite),
     ) { model ->
         var new = model
         new = new.copy(

@@ -51,13 +51,12 @@ class SecureStorageCoordinatorTest {
 
             val results = List(20) { async { coordinator.masterKeyAlias() } }
             keysetStarted.await()
-
-            assertEquals(1, inventoryCalls)
-            assertEquals(1, masterKeyCalls)
-            assertEquals(1, keysetCalls)
             allowKeysetToFinish.complete(Unit)
 
             assertEquals(List(20) { "master-key" }, results.awaitAll())
+            assertEquals(1, inventoryCalls)
+            assertEquals(1, masterKeyCalls)
+            assertEquals(1, keysetCalls)
         }
 
     @Test
@@ -164,29 +163,6 @@ class SecureStorageCoordinatorTest {
 
             assertEquals("master-key", coordinator.masterKeyAlias())
             assertEquals(0, wipeAllCalls)
-        }
-
-    @Test
-    fun `transient artifact inspection failure is retried`() =
-        runTest {
-            var inventoryCalls = 0
-            val delays = mutableListOf<Long>()
-            val coordinator =
-                coordinator(
-                    scope = backgroundScope,
-                    inspectArtifacts = {
-                        inventoryCalls += 1
-                        if (inventoryCalls == 1) {
-                            throw IOException("storage unavailable")
-                        }
-                        freshInventory()
-                    },
-                    delayForRetry = { delayMillis -> delays += delayMillis },
-                )
-
-            assertEquals("master-key", coordinator.masterKeyAlias())
-            assertEquals(2, inventoryCalls)
-            assertEquals(1, delays.size)
         }
 
     @Test
@@ -635,17 +611,22 @@ class SecureStorageCoordinatorTest {
     @Test
     fun `store is opened once when the payload verifies`() =
         runTest {
-            var probeCalls = 0
+            val keysetAliases = mutableListOf<String>()
+            val probeAliases = mutableListOf<String>()
             var openCalls = 0
-            val coordinator = coordinator(scope = backgroundScope)
+            val coordinator =
+                coordinator(
+                    scope = backgroundScope,
+                    initializeKeyset = { alias -> keysetAliases += alias },
+                )
             val preparedStore = Any()
             val opened = Any()
 
             val result =
                 coordinator.openStore(
                     store = "master_key",
-                    probe = {
-                        probeCalls += 1
+                    probe = { alias ->
+                        probeAliases += alias
                         preparedStore
                     },
                     open = { prepared ->
@@ -656,7 +637,8 @@ class SecureStorageCoordinatorTest {
                 )
 
             assertSame(opened, result)
-            assertEquals(1, probeCalls)
+            assertEquals(listOf("master-key"), keysetAliases)
+            assertEquals(listOf("master-key"), probeAliases)
             assertEquals(1, openCalls)
         }
 

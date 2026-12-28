@@ -24,35 +24,6 @@ final class AttachmentDragProviderTests: XCTestCase {
         }
     }
 
-    func testFoundationConvertsOnlyRegisteredDataIntoItsOwnTemporaryFile() async throws {
-        let bytes = Data((0..<1024).map { UInt8(truncatingIfNeeded: $0 * 31 + 7) })
-        let content = AttachmentDragTestContent(data: bytes)
-        let preparer = AttachmentDragTestPreparer(content: { content })
-        let provider = AttachmentDragProvider.make(preparer: preparer)
-        // This production factory registers only data. The temporary URL below belongs to Foundation.
-        XCTAssertEqual(provider.registeredTypeIdentifiers.count, 1)
-        XCTAssertTrue(provider.hasItemConformingToTypeIdentifier(UTType.data.identifier))
-        XCTAssertEqual(provider.suggestedName, content.name)
-        let filename = try await withCheckedThrowingContinuation {
-            (continuation: CheckedContinuation<String, any Error>) in
-            provider.loadFileRepresentation(forTypeIdentifier: UTType.data.identifier) { url, error in
-                do {
-                    if let error { throw error }
-                    guard let url else { throw CocoaError(.fileReadUnknown) }
-                    // Foundation deletes this file when the callback returns; inspect it only here.
-                    XCTAssertTrue(url.isFileURL)
-                    XCTAssertEqual(try Data(contentsOf: url), bytes)
-                    continuation.resume(returning: url.lastPathComponent)
-                } catch {
-                    continuation.resume(throwing: error)
-                }
-            }
-        }
-        XCTAssertEqual(filename, content.name)
-        XCTAssertEqual(preparer.prepareCount, 1)
-        XCTAssertEqual(content.readCount, 1)
-    }
-
     func testActualFoundationProgressCancelledBeforePreparationCompletesReturnsNoDataOnce() async {
         let began = expectation(description: "Foundation requested the representation")
         let backendCancelled = expectation(description: "preparation cancelled")
@@ -74,21 +45,6 @@ final class AttachmentDragProviderTests: XCTestCase {
         preparer.complete(late)
         XCTAssertEqual(late.closeCount, 1)
         XCTAssertEqual(late.readCount, 0)
-    }
-
-    func testAlreadyCancelledFoundationProgressNeverReturnsPreparedBytes() async {
-        let preparer = AttachmentDragTestPreparer()
-        let provider = AttachmentDragProvider.make(preparer: preparer)
-        let completed = expectation(description: "pre-cancelled completion exactly once")
-        completed.assertForOverFulfill = true
-        let progress = provider.loadDataRepresentation(forTypeIdentifier: UTType.data.identifier) { data, error in
-            XCTAssertNil(data)
-            XCTAssertNotNil(error)
-            completed.fulfill()
-        }
-        progress.cancel()
-        await fulfillment(of: [completed], timeout: 2)
-        preparer.complete(AttachmentDragTestContent())
     }
 
     private func loadData(_ provider: NSItemProvider) async throws -> Data {

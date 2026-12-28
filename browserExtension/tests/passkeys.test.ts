@@ -10,7 +10,7 @@ import type { AppAccess, PagePort } from "../src/lib/background/pages";
 import { PasskeyController, rpIdOf } from "../src/lib/background/passkeys";
 import type { NativeCryptoNoise } from "@keyguard/browser-shared/noise";
 import { loadNoise } from "@keyguard/browser-shared/wasm";
-import { OptionsStore, type ExtensionOptions, type OptionsArea } from "../src/lib/options/store";
+import { OptionsStore, transportOf, type ExtensionOptions, type OptionsArea } from "../src/lib/options/store";
 import type { JsonObject } from "../src/lib/protocol/framing";
 import { ProtocolError, SessionClosed } from "../src/lib/protocol/session";
 import { WEBAUTHN_PORT, type WebAuthnResult } from "../src/lib/webauthn/bridge";
@@ -357,16 +357,12 @@ describe("passkey requests", () => {
       ],
     ];
     for (const [answer, expected] of cases) {
-      const context = setup();
-      context.state.app = () => answer;
-      expect((await context.send(getRequest())).posted, JSON.stringify(expected)).toEqual([expected]);
+      for (const request of [getRequest(), createRequest()]) {
+        const context = setup();
+        context.state.app = () => answer;
+        expect((await context.send(request)).posted, `${request.kind} ${JSON.stringify(expected)}`).toEqual([expected]);
+      }
     }
-  });
-
-  it("hands creation to the browser when the app reports that the run has ended", async () => {
-    const context = setup();
-    context.state.app = () => new ProtocolError("unauthorized");
-    expect((await context.send(createRequest())).posted).toEqual([{ kind: "fallback" }]);
   });
 
   it("cancels the request when the page aborts, and drops a late answer", async () => {
@@ -755,7 +751,12 @@ describe("with the app session", () => {
     expect(passkeys.conditionalFor(FRAME)).not.toBeNull();
 
     // As entrypoints/background.ts on `storage.onChanged`.
-    passkeys.optionsChanged(await options.setOptions({ passkeys: false }));
+    const change = async (patch: Partial<ExtensionOptions>) => {
+      const changed = await options.setOptions(patch);
+      passkeys.optionsChanged(changed);
+      controller.setTransport(transportOf(changed));
+    };
+    await change({ passkeys: false });
     expect(conditional.posted).toEqual([{ kind: "fallback" }]);
     const off = new FakePort(contentSender());
     passkeys.connect(off);
@@ -763,7 +764,7 @@ describe("with the app session", () => {
     await settle();
     expect(off.posted).toEqual([{ kind: "fallback" }]);
 
-    passkeys.optionsChanged(await options.setOptions({ passkeys: true }));
+    await change({ passkeys: true });
     const on = new FakePort(contentSender());
     passkeys.connect(on);
     on.emit(getRequest({ mediation: "conditional" }));

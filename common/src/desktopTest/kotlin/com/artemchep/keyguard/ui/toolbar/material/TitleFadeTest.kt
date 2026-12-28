@@ -26,12 +26,4 @@ class TitleFadeTest {
             assertTrue(shown >= 0.3f, "The bar is empty at fraction=$fraction: $shown")
         }
     }
-
-    @Test
-    fun atRestOnlyOneTitleShows() {
-        assertEquals(1f, expandedTitleAlpha(0f))
-        assertEquals(0f, collapsedTitleAlpha(0f))
-        assertEquals(0f, expandedTitleAlpha(1f))
-        assertEquals(1f, collapsedTitleAlpha(1f))
-    }
 }

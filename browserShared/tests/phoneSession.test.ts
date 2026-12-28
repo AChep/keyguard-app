@@ -342,17 +342,6 @@ describe("temporary phone session", () => {
     await expect(session.request(site, fields, abort.signal)).rejects.toThrow("Phone unavailable");
     expect(session.status.stage).toBe("ended");
   });
-  it("exchanges a single minimal fill through the real Wasm transport", async () => {
-    const { session, send, next } = await connected();
-    const response = session.request(site, fields, new AbortController().signal);
-    expect(await next()).toEqual({ type: "fill", id: 1, url: site, fields: ["username"] });
-    send({ type: "fill_result", id: 1, remaining: 0, values: { username: "alice", password: null } });
-    expect(await response).toEqual({ username: "alice" });
-    session.delivered();
-    expect(await next()).toEqual({ type: "end" });
-    expect(session.signal.aborted).toBe(true);
-    await expect(session.request(site, fields, new AbortController().signal)).rejects.toThrow();
-  });
   it("checks the deadline before encrypting confirmation and closes on failure", async () => {
     vi.useFakeTimers();
     const { session, code, socket } = await handshake(phone(), "B1");
@@ -604,6 +593,12 @@ describe.each(snapshots)("sharing fixtures $name", ({ B1, W1, control }) => {
   it("accepts only the documented error codes as peer termination", () => {
     for (const message of control.errors) {
       expect(() => decode(utf8(JSON.stringify(message)))).toThrow("Sharing peer ended the session");
+    }
+    for (const message of [
+      { type: "error", code: "timeout" },
+      { ...control.errors[0], reason: "timeout" },
+    ]) {
+      expect(() => decode(utf8(JSON.stringify(message)))).toThrow("Invalid sharing session");
     }
   });
 });

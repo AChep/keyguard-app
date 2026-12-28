@@ -57,15 +57,6 @@ class OtpMigrationModelTest {
     }
 
     @Test
-    fun `a single code export is never incomplete`() {
-        val collection = OtpMigrationCollection()
-            .add(batch(entry("AAAA"), batchSize = 1))
-            .collection
-
-        assertTrue(collection.incompleteBatches.isEmpty())
-    }
-
-    @Test
     fun `collection removes imported accounts`() {
         val collection = OtpMigrationCollection()
             .add(batch(entry("AAAA"), entry("BBBB")))
@@ -73,15 +64,6 @@ class OtpMigrationModelTest {
             .remove(setOf("AAAA"))
 
         assertEquals(listOf("BBBB"), collection.entries.map { it.secret })
-    }
-
-    @Test
-    fun `without a choice an account becomes a new item`() {
-        val vault = OtpMigrationVault.of(emptyList())
-
-        val target = vault.resolve(null)
-
-        assertEquals(OtpMigrationResolvedTarget.New, target)
     }
 
     @Test

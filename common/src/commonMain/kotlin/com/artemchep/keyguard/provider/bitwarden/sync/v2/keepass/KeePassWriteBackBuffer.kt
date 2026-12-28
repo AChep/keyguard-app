@@ -5,6 +5,7 @@ import com.artemchep.keyguard.core.store.bitwarden.BitwardenFolder
 import com.artemchep.keyguard.core.store.bitwarden.pendingAttachmentUploads
 import com.artemchep.keyguard.data.Database
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadFile
+import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadRef
 
 /**
  * Accumulates the local SQLite writes that the KeePass sync run intends to
@@ -25,7 +26,7 @@ class KeePassWriteBackBuffer(
     private val ciphers = LinkedHashMap<String, Staged<BitwardenCipher>>()
     private val folders = LinkedHashMap<String, Staged<BitwardenFolder>>()
     private val obsoletePendingUploads =
-        LinkedHashMap<String, LinkedHashMap<String, PendingUploadFile>>()
+        LinkedHashMap<String, LinkedHashMap<PendingUploadRef, PendingUploadFile>>()
 
     internal var images: KeePassImageChanges? = null
 
@@ -121,16 +122,8 @@ class KeePassWriteBackBuffer(
     ) {
         val candidates = obsoletePendingUploads
             .getOrPut(cipherId, ::LinkedHashMap)
-        val nextUploadsByPath = next
-            ?.pendingAttachmentUploads()
-            .orEmpty()
-            .associateBy { it.path }
-        previous
-            ?.pendingAttachmentUploads()
-            .orEmpty()
-            .filterNot { it.path in nextUploadsByPath }
-            .forEach { candidates[it.path] = it }
-        nextUploadsByPath.keys.forEach(candidates::remove)
+        previous?.pendingAttachmentUploads()?.forEach { candidates[it.ref] = it }
+        next?.pendingAttachmentUploads()?.forEach { candidates.remove(it.ref) }
         if (candidates.isEmpty()) {
             obsoletePendingUploads.remove(cipherId)
         }
@@ -222,18 +215,16 @@ class KeePassWriteBackBuffer(
             }
         }
         return obsoletePendingUploads
-            .flatMap { (cipherId, candidatesByPath) ->
-                val referencedPaths = db.cipherQueries
+            .flatMap { (cipherId, candidatesByRef) ->
+                val referencedRefs = db.cipherQueries
                     .getByCipherId(cipherId = cipherId)
                     .executeAsOneOrNull()
                     ?.data_
                     ?.pendingAttachmentUploads()
                     .orEmpty()
-                    .mapTo(mutableSetOf()) { it.path }
-                candidatesByPath
-                    .filterKeys { it !in referencedPaths }
-                    .values
+                    .mapTo(mutableSetOf()) { it.ref }
+                candidatesByRef.values.filterNot { it.ref in referencedRefs }
             }
-            .distinctBy { it.path }
+            .distinctBy { it.ref }
     }
 }

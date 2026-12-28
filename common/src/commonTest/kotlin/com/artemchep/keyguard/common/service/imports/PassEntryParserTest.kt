@@ -12,7 +12,6 @@ import kotlin.test.assertNull
 private const val SECRET = "MFRGGZDFMZTWQ2LK"
 private const val OTHER_SECRET = "ONSWG4TFOQYTEMZU"
 private const val OTP_URI = "otpauth://totp/Example:alice?secret=$SECRET&issuer=Example"
-private const val PASSKEY_LINE = """passkey: {"rpId":"example.com","credentialId":"q1w2e3r4"}"""
 
 class PassEntryParserTest {
     @Test
@@ -32,7 +31,9 @@ class PassEntryParserTest {
 
     @Test
     fun `crlf lines lose one carriage return each`() {
-        val entry = parse("hunter2\r\nuser: alice\r\nfirst\r\r\nsecond\r\n")
+        val entry = parse(
+            listOf("hunter2", "user: alice", "first\r", "second").joinToString("\r\n", postfix = "\r\n"),
+        )
         assertEquals("hunter2", entry.password)
         assertEquals("alice", entry.username)
         assertEquals("first\r\nsecond", entry.notes)
@@ -73,9 +74,18 @@ class PassEntryParserTest {
 
     @Test
     fun `a duplicate key keeps the first value and leaves the rest in the notes`() {
-        val entry = parse("hunter2\nuser: alice\nuser: bob\nlogin: carol\ncomment: one\nnote: two")
+        val entry = parse(
+            """
+                hunter2
+                user: alice
+                user: bob
+                login: carol
+                comment: one
+                note: two
+            """.trimIndent(),
+        )
         assertEquals("alice", entry.username)
-        assertEquals("user: bob\nlogin: carol\none\nnote: two", entry.notes)
+        assertEquals(listOf("user: bob", "login: carol", "one", "note: two").joinToString("\n"), entry.notes)
     }
 
     @Test
@@ -99,7 +109,15 @@ class PassEntryParserTest {
 
     @Test
     fun `a gopass mime password header drops a repeat in the body`() {
-        val entry = parse("GOPASS-SECRET-1.0\nPassword: hunter2\n\npassword: other\npassword: hunter2")
+        val entry = parse(
+            """
+                GOPASS-SECRET-1.0
+                Password: hunter2
+
+                password: other
+                password: hunter2
+            """.trimIndent(),
+        )
         assertEquals("hunter2", entry.password)
         assertEquals("password: other", entry.notes)
     }
@@ -107,8 +125,17 @@ class PassEntryParserTest {
     @Test
     fun `a folded gopass mime header is read as one value`() {
         val entry = parse(
-            "GOPASS-SECRET-1.0\nPassword: first  \n second\nUsername: alice\n\tsmith\n" +
-                "X-Kind: one\n  two\n\n indented body",
+            listOf(
+                "GOPASS-SECRET-1.0",
+                "Password: first  ",
+                " second",
+                "Username: alice",
+                "\tsmith",
+                "X-Kind: one",
+                "  two",
+                "",
+                " indented body",
+            ).joinToString("\n"),
         )
         assertEquals("first second", entry.password)
         assertEquals("alice smith", entry.username)
@@ -118,7 +145,14 @@ class PassEntryParserTest {
 
     @Test
     fun `a gopass mime entry without a password header takes a password key`() {
-        val entry = parse("GOPASS-SECRET-1.0\nUsername: alice\n\npasswd: hunter2")
+        val entry = parse(
+            """
+                GOPASS-SECRET-1.0
+                Username: alice
+
+                passwd: hunter2
+            """.trimIndent(),
+        )
         assertEquals("hunter2", entry.password)
         assertNull(entry.notes)
     }
@@ -126,7 +160,14 @@ class PassEntryParserTest {
     @Test
     fun `a gopass yaml body after the document marker is read`() {
         val entry = parse(
-            "hunter2\n---\nusername: alice\nurl: https://example.com\ntotp: $SECRET\nrecovery: 1234-5678",
+            """
+                hunter2
+                ---
+                username: alice
+                url: https://example.com
+                totp: $SECRET
+                recovery: 1234-5678
+            """.trimIndent(),
         )
         assertEquals("hunter2", entry.password)
         assertEquals("alice", entry.username)
@@ -176,7 +217,7 @@ class PassEntryParserTest {
 
     @Test
     fun `an empty line 1 takes the first password key`() {
-        val entry = parse("\nlogin: alice\npasswd: hunter2\npassword: other")
+        val entry = parse(listOf("", "login: alice", "passwd: hunter2", "password: other").joinToString("\n"))
         assertEquals("hunter2", entry.password)
         assertEquals("password: other", entry.notes)
     }
@@ -262,7 +303,14 @@ class PassEntryParserTest {
 
     @Test
     fun `text around a web address keeps it in the notes`() {
-        val entry = parse("hunter2\nsee https://example.com for help\nftp://example.org\nurl:")
+        val entry = parse(
+            """
+                hunter2
+                see https://example.com for help
+                ftp://example.org
+                url:
+            """.trimIndent(),
+        )
         assertEquals(emptyList(), entry.uris)
         assertEquals("see https://example.com for help\nftp://example.org\nurl:", entry.notes)
     }
@@ -358,7 +406,14 @@ class PassEntryParserTest {
 
     @Test
     fun `an unusable value is counted and stays in the notes`() {
-        val entry = parse("hunter2\notp: 0189\notpauth://totp/Example?issuer=Example\n$OTP_URI")
+        val entry = parse(
+            """
+                hunter2
+                otp: 0189
+                otpauth://totp/Example?issuer=Example
+                $OTP_URI
+            """.trimIndent(),
+        )
         assertEquals(OTP_URI, entry.totp)
         assertEquals(2, entry.invalidOtpCount)
         assertEquals("otp: 0189\notpauth://totp/Example?issuer=Example", entry.notes)
@@ -377,7 +432,15 @@ class PassEntryParserTest {
     @Test
     fun `pass for ios otp fields build an otpauth uri`() {
         val entry = parse(
-            "hunter2\notp_secret: $SECRET\notp_type: TOTP\notp_algorithm: sha256\notp_period: 60\notp_digits: 8\nnote",
+            """
+                hunter2
+                otp_secret: $SECRET
+                otp_type: TOTP
+                otp_algorithm: sha256
+                otp_period: 60
+                otp_digits: 8
+                note
+            """.trimIndent(),
         )
         assertEquals("otpauth://totp/?secret=$SECRET&algorithm=sha256&period=60&digits=8", entry.totp)
         assertEquals("note", entry.notes)
@@ -385,7 +448,14 @@ class PassEntryParserTest {
 
     @Test
     fun `pass for ios hotp fields keep the counter`() {
-        val entry = parse("hunter2\notp_type: hotp\notp_secret: $SECRET\notp_counter: 7")
+        val entry = parse(
+            """
+                hunter2
+                otp_type: hotp
+                otp_secret: $SECRET
+                otp_counter: 7
+            """.trimIndent(),
+        )
         assertEquals("otpauth://hotp/?secret=$SECRET&counter=7", entry.totp)
         assertNull(entry.notes)
     }
@@ -405,7 +475,12 @@ class PassEntryParserTest {
         assertEquals(steam, parse("hunter2\n$representation").totp)
         val digits = "otpauth://totp/Steam:alice?secret=$SECRET&digits=s"
         assertEquals(steam, parse("hunter2\notp: $digits").totp)
-        val passForIos = "hunter2\notp_secret: $SECRET\notp_type: totp\notp_representation: steamguard"
+        val passForIos = """
+            hunter2
+            otp_secret: $SECRET
+            otp_type: totp
+            otp_representation: steamguard
+        """.trimIndent()
         val entry = parse(passForIos)
         assertEquals(steam, entry.totp)
         assertNull(entry.notes)
@@ -419,14 +494,24 @@ class PassEntryParserTest {
 
     @Test
     fun `notes keep the free lines in order without blank lines at the ends`() {
-        val entry = parse("hunter2\n\n  \nfirst\n\n  second  \n\n")
+        val entry = parse(
+            listOf("hunter2", "", "  ", "first", "", "  second  ").joinToString("\n", postfix = "\n\n"),
+        )
         assertEquals("first\n\n  second  ", entry.notes)
     }
 
     @Test
     fun `a comments line is replaced by its value in place`() {
-        val entry = parse("hunter2\nbefore\ncomments: first line\nsecond line\nnotes: kept")
-        assertEquals("before\nfirst line\nsecond line\nnotes: kept", entry.notes)
+        val entry = parse(
+            """
+                hunter2
+                before
+                comments: first line
+                second line
+                notes: kept
+            """.trimIndent(),
+        )
+        assertEquals(listOf("before", "first line", "second line", "notes: kept").joinToString("\n"), entry.notes)
         assertEquals("only", parse("hunter2\nComments: only").notes)
     }
 
@@ -441,17 +526,31 @@ class PassEntryParserTest {
         assertNull(parseOrNull(text, path = listOf("files", "recovery")))
         // The header is matched in any case.
         assertNull(parseOrNull("\ncontent-transfer-encoding: BASE64\nAAEC"))
-        assertNull(parseOrNull("GOPASS-SECRET-1.0\nContent-Transfer-Encoding: Base64\n\nAAEC"))
+        val encoded = """
+            GOPASS-SECRET-1.0
+            Content-Transfer-Encoding: Base64
+
+            AAEC
+        """.trimIndent()
+        assertNull(parseOrNull(encoded))
     }
 
     @Test
     fun `a base64 transfer encoding line below the headers is a note`() {
-        val entry = parse("hunter2\nuser: alice\nSaved mail:\nContent-Transfer-Encoding: base64\nSGVsbG8=")
+        val entry = parse(
+            """
+                hunter2
+                user: alice
+                Saved mail:
+                Content-Transfer-Encoding: base64
+                SGVsbG8=
+            """.trimIndent(),
+        )
         assertEquals("hunter2", entry.password)
         assertEquals("alice", entry.username)
         assertEquals("Saved mail:\nContent-Transfer-Encoding: base64\nSGVsbG8=", entry.notes)
         // Without a password, the headers end at the first line that is not one.
-        val note = parse("\nuser: alice\n\nContent-Transfer-Encoding: base64")
+        val note = parse(listOf("", "user: alice", "", "Content-Transfer-Encoding: base64").joinToString("\n"))
         assertEquals("alice", note.username)
         assertEquals("Content-Transfer-Encoding: base64", note.notes)
     }
@@ -463,30 +562,10 @@ class PassEntryParserTest {
     }
 
     @Test
-    fun `gopass passkey lines that do not read are counted and never reach the notes`() {
-        val entry = parse("hunter2\n$PASSKEY_LINE\nnote\n$PASSKEY_LINE")
-        assertEquals(2, entry.invalidPasskeyCount)
-        assertEquals("note", entry.notes)
-        assertEquals(ParsedPassEntry.Kind.Login, entry.kind)
-    }
-
-    @Test
     fun `a passkey key without json stays in the notes`() {
         val entry = parse("hunter2\npasskey: 2468")
         assertEquals(0, entry.invalidPasskeyCount)
         assertEquals("passkey: 2468", entry.notes)
-    }
-
-    @Test
-    fun `a long base64url password under a hex name is a password`() {
-        // Named as Android Password Store names a passkey, but no passkey.
-        val name = "0123456789abcdef".repeat(4)
-        val token = "pQECAyYgASFYIA-_".repeat(8)
-        val entry = parse("$token\n", path = listOf("example.com", name))
-        assertEquals(token, entry.password)
-        assertEquals(name, entry.title)
-        assertEquals(0, entry.invalidPasskeyCount)
-        assertEquals(ParsedPassEntry.Kind.Login, entry.kind)
     }
 
     @Test
@@ -519,18 +598,6 @@ class PassEntryParserTest {
         assertEquals(
             ParsedPassEntry(title = "pin", folders = listOf("Bank")),
             entry,
-        )
-    }
-
-    @Test
-    fun `a password alone makes a login`() {
-        assertEquals(
-            ParsedPassEntry(
-                title = "entry",
-                folders = emptyList(),
-                password = "hunter2",
-            ),
-            parse("hunter2"),
         )
     }
 

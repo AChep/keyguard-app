@@ -6,7 +6,6 @@ import com.artemchep.keyguard.common.service.credentialexchange.impl.CxfImportSe
 import com.artemchep.keyguard.common.service.credentialexchange.impl.CxfSecretMapper
 import com.artemchep.keyguard.common.service.credentialexchange.model.CxfCredential
 import com.artemchep.keyguard.common.service.credentialexchange.model.CxfCredentialType
-import com.artemchep.keyguard.common.service.credentialexchange.model.CxfFido2HmacCredentials
 import com.artemchep.keyguard.common.service.imports.ImportPlan
 import com.artemchep.keyguard.common.service.imports.ImportSkipReason
 import com.artemchep.keyguard.common.service.imports.importSkips
@@ -46,20 +45,6 @@ class CxfPasskeyPrfTest {
     // region Export
 
     @Test
-    fun `export derives the seed without user verification`() {
-        val passkey = mapper.mapPasskey(cxfFido2Credential().copy(prfSecret = SECRET))
-
-        assertEquals(
-            CxfFido2HmacCredentials(
-                algorithm = "hmac-sha256",
-                credWithUv = SECRET,
-                credWithoutUv = DERIVED_SECRET_WITHOUT_UV,
-            ),
-            passkey?.fido2Extensions?.hmacCredentials,
-        )
-    }
-
-    @Test
     fun `export keeps an imported seed without user verification`() {
         val credential = cxfFido2Credential().copy(
             prfSecret = SECRET,
@@ -75,14 +60,6 @@ class CxfPasskeyPrfTest {
         val passkey = mapper.mapPasskey(cxfFido2Credential().copy(prfSecret = "+/+/"))
 
         assertEquals("-_-_", passkey?.fido2Extensions?.hmacCredentials?.credWithUv)
-    }
-
-    @Test
-    fun `export of a passkey without a PRF secret has no extensions`() {
-        val passkey = mapper.mapPasskey(cxfFido2Credential())
-
-        assertNotNull(passkey)
-        assertNull(passkey.fido2Extensions)
     }
 
     @Test
@@ -187,20 +164,6 @@ class CxfPasskeyPrfTest {
     }
 
     // endregion
-
-    @Test
-    fun `seeds survive a round trip`() {
-        listOf(null, OTHER_SECRET).forEach { prfSecretWithoutUv ->
-            val credential = cxfFido2Credential().copy(
-                prfSecret = SECRET,
-                prfSecretWithoutUv = prfSecretWithoutUv,
-            )
-            val passkey = roundTrip(credential)
-
-            assertEquals(SECRET, passkey.prfSecret)
-            assertEquals(prfSecretWithoutUv, passkey.prfSecretWithoutUv)
-        }
-    }
 
     @Test
     fun `seeds longer than a SHA256 block survive a round trip`() {

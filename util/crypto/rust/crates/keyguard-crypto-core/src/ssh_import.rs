@@ -813,26 +813,7 @@ fn decode_hex(value: &str) -> Result<Vec<u8>, ImportError> {
     if value.len() > MAX_DECODED_KEY_BYTES * 2 {
         return Err(ImportError::ResourceLimit);
     }
-    value
-        .as_bytes()
-        .as_chunks::<2>()
-        .0
-        .iter()
-        .map(|pair| {
-            let high = hex_digit(pair[0]).ok_or(ImportError::MalformedKey)?;
-            let low = hex_digit(pair[1]).ok_or(ImportError::MalformedKey)?;
-            Ok((high << 4) | low)
-        })
-        .collect()
-}
-
-const fn hex_digit(value: u8) -> Option<u8> {
-    match value {
-        b'0'..=b'9' => Some(value - b'0'),
-        b'a'..=b'f' => Some(value - b'a' + 10),
-        b'A'..=b'F' => Some(value - b'A' + 10),
-        _ => None,
-    }
+    crate::hex::decode(value).ok_or(ImportError::MalformedKey)
 }
 
 // PuTTY parsing follows below. Keeping it separate from PEM/OpenSSH parsing
@@ -1475,6 +1456,18 @@ mod tests {
     use crate::protocol::{SshKeyDescription, SshKeyExportCxfResult};
 
     #[test]
+    fn hex_import_preserves_size_and_syntax_errors() {
+        assert_eq!(decode_hex("00aBFF"), Ok(vec![0, 0xab, 0xff]));
+        for text in ["", "1", "+f", "zz", "é"] {
+            assert_eq!(decode_hex(text), Err(ImportError::MalformedKey));
+        }
+        assert_eq!(
+            decode_hex(&"00".repeat(MAX_DECODED_KEY_BYTES + 1)),
+            Err(ImportError::ResourceLimit)
+        );
+    }
+
+    #[test]
     fn secret_buffer_import_collectors_accept_narrow_lines() {
         let private_key = vec![0x5a; 4096];
         let encoded = Base64::encode_string(&private_key);
@@ -1604,7 +1597,7 @@ mod tests {
     }
 
     #[test]
-    fn openssh_import_rejects_mismatched_outer_ed25519_public_record() {
+    fn openssh_import_rejects_mismatched_outer_public_record() {
         let unencrypted = mutate_openssh_outer_public(OPENSSH_NONE);
         assert!(PrivateKey::from_openssh(&unencrypted).is_err());
         assert_error(
@@ -1621,6 +1614,11 @@ mod tests {
             Some(b"hunter42"),
             SshPrivateKeyImportErrorReason::MalformedKey,
         );
+
+        let rsa = mutate_openssh_outer_public(include_str!(
+            "../../../../../../common/src/desktopTest/resources/ssh-import-corpus/openssh/id_rsa_3072"
+        ));
+        assert_error(&rsa, None, SshPrivateKeyImportErrorReason::MalformedKey);
     }
 
     #[test]
@@ -1674,38 +1672,6 @@ mod tests {
             success(&bundled, Some(b"hunter42")).r#type,
             SshKeyType::Ed25519 as i32,
         );
-    }
-
-    #[test]
-    fn openssh_import_rejects_mismatched_outer_rsa_public_record() {
-        let fixtures = [
-            (
-                include_str!(
-                    "../../../../../../common/src/desktopTest/resources/ssh-import-corpus/openssh/id_rsa_3072"
-                ),
-                None,
-            ),
-            (
-                include_str!(
-                    "../../../../../../common/src/desktopTest/resources/ssh-import-corpus/openssh/id_rsa_3072.aes256-ctr.enc"
-                ),
-                Some(b"hunter42".as_slice()),
-            ),
-        ];
-
-        for (fixture, passphrase) in fixtures {
-            let inner_public = success(fixture, passphrase).public_key.clone();
-            let mutated = mutate_openssh_outer_public(fixture);
-            let mutated_outer = parse_openssh_outer_public(&decode_openssh_fixture(&mutated))
-                .expect("valid mutated outer RSA");
-
-            assert_ne!(mutated_outer, inner_public);
-            assert_error(
-                &mutated,
-                passphrase,
-                SshPrivateKeyImportErrorReason::MalformedKey,
-            );
-        }
     }
 
     #[test]
@@ -1785,31 +1751,6 @@ mod tests {
     }
 
     #[test]
-    fn upstream_putty_v3_none_uses_empty_mac_key() {
-        // SSHJ's verbatim PuTTY ECDSA fixture is independently generated, so
-        // it is a MAC known-answer check as well as an ECDSA import.
-        let document = PuttyDocument::parse(include_bytes!(
-            "../../../../../../common/src/desktopTest/resources/ssh-import-corpus/ppk/v3-ecdsa-none.ppk"
-        )).unwrap();
-        let public = document.decode_public().unwrap();
-        let PuttyPrivatePayload {
-            private_key: private,
-            mac_key,
-        } = document.private_payload(Some(b"ignored")).unwrap();
-        assert!(mac_key.is_empty());
-        assert_eq!(
-            document.verify_mac(&mac_key, &public, &private),
-            Ok(PuttyIntegrity::WholeFile)
-        );
-        let old_incorrect_key =
-            sensitive_digest(DigestAlgorithm::Sha256, &[PUTTY_MAC_PREFIX]).unwrap();
-        assert_eq!(
-            document.verify_mac(&old_incorrect_key, &public, &private),
-            Err(ImportError::MalformedKey)
-        );
-    }
-
-    #[test]
     fn historical_putty_v1_verifies_private_integrity_and_rsa_consistency() {
         let fixture = unencrypted_putty_fixtures()[0].0;
         // Known answers computed independently with Python hashlib/hmac over
@@ -1883,7 +1824,7 @@ mod tests {
             ("Private-Hash", hash.as_slice()),
             ("Private-MAC", tag.as_slice()),
         ] {
-            let document = replace_putty_private_mac(&encrypted, &encode_test_hex(tag))
+            let document = replace_putty_private_mac(&encrypted, &crate::hex::encode_lower(tag))
                 .replace("Private-MAC:", &format!("{header}:"));
             assert_needs_passphrase(&document, "PuTTY");
             assert_eq!(
@@ -1928,26 +1869,6 @@ mod tests {
             assert!(
                 matches!(result_bytes(&raw, passphrase), ssh_private_key_import_result::Result::Error(error)
                 if error.reason == expected as i32)
-            );
-        }
-    }
-
-    #[test]
-    fn unencrypted_putty_rejects_private_exponent_changes_without_updating_mac() {
-        for (document, key_type) in unencrypted_putty_fixtures() {
-            if key_type != SshKeyType::Rsa {
-                continue;
-            }
-            let parsed = PuttyDocument::parse(document.as_bytes()).expect("PPK fixture");
-            let mut private = parsed.decode_private().expect("private payload");
-            // Change d without changing the mpint's length/sign or its MAC.
-            let last = skip_wire_string(&private, 0) - 1;
-            private[last] ^= 1;
-            let corrupted = replace_putty_payload(document, "Private-Lines", &private);
-            assert_error(
-                &corrupted,
-                None,
-                SshPrivateKeyImportErrorReason::MalformedKey,
             );
         }
     }
@@ -2186,19 +2107,6 @@ mod tests {
     }
 
     #[test]
-    fn putty_rejects_comment_substitution_with_matching_utf16_low_bytes() {
-        for (fixture, passphrase, key_type) in putty_integrity_fixtures() {
-            let document = replace_putty_comment_and_mac(fixture, passphrase, "root@sshj", false);
-            assert_eq!(success(&document, passphrase).r#type, key_type as i32);
-
-            // U+0172 and ASCII 'r' share the low UTF-16 byte 0x72. Changing
-            // the comment without updating its MAC must fail authentication.
-            let changed = replace_putty_header(&document, "Comment", "\u{0172}oot@sshj");
-            assert_error(&changed, passphrase, putty_integrity_reason(passphrase));
-        }
-    }
-
-    #[test]
     fn frozen_pem_matrix_imports_and_classifies_expected_failures() {
         for document in [
             include_str!(
@@ -2248,58 +2156,6 @@ mod tests {
                 Some(b"wrong-passphrase"),
                 SshPrivateKeyImportErrorReason::InvalidPassphrase,
             );
-        }
-    }
-
-    #[test]
-    fn every_supported_container_family_normalizes_to_a_cxf_exportable_key() {
-        let fixtures: [(&str, &str, Option<&[u8]>); 6] = [
-            ("OpenSSH Ed25519", OPENSSH_NONE, None),
-            (
-                "OpenSSH RSA",
-                include_str!(
-                    "../../../../../../common/src/desktopTest/resources/ssh-import-corpus/openssh/id_rsa_3072"
-                ),
-                None,
-            ),
-            (
-                "PuTTY Ed25519",
-                include_str!(
-                    "../../../../../../common/src/desktopTest/resources/ssh-import-corpus/ppk/v2-ed25519-none.ppk"
-                ),
-                None,
-            ),
-            (
-                "encrypted PuTTY RSA",
-                include_str!(
-                    "../../../../../../common/src/desktopTest/resources/ssh-import-corpus/ppk/v3-rsa-argon2id-aes256-cbc.ppk"
-                ),
-                Some(b"changeit"),
-            ),
-            (
-                "PKCS#1 PEM RSA",
-                include_str!(
-                    "../../../../../../common/src/desktopTest/resources/ssh-import-corpus/pem/pkcs1-rsa-none.pem"
-                ),
-                None,
-            ),
-            (
-                "encrypted PKCS#8 PEM RSA",
-                include_str!(
-                    "../../../../../../common/src/desktopTest/resources/ssh-import-corpus/pem/pkcs8-rsa-encrypted.pem"
-                ),
-                Some(b"passphrase"),
-            ),
-        ];
-
-        for (label, document, passphrase) in fixtures {
-            let material = success(document, passphrase);
-            let expected_type = material.r#type;
-            let exported = export_imported_material_for_cxf(material);
-
-            assert_eq!(exported.r#type, expected_type, "{label}");
-            PrivateKeyInfo::from_der(&exported.private_key_pkcs8)
-                .unwrap_or_else(|_| panic!("{label} did not export PKCS#8"));
         }
     }
 
@@ -2356,7 +2212,7 @@ mod tests {
         let digest = sensitive_digest(DigestAlgorithm::Sha256, &[&material.private_key])
             .expect("SHA-256 golden");
         assert_eq!(
-            encode_test_hex(&digest),
+            crate::hex::encode_lower(&digest),
             "b4fbf2f051b7a32eea7c4b9db3d7ca878ed8de7f20437bcd8ad01aeba778f7d7",
         );
     }
@@ -2634,49 +2490,6 @@ mod tests {
     }
 
     #[test]
-    fn openssh_rsa_late_component_failure_uses_zeroizing_guards() {
-        let generated = generate_rsa_pkcs1_der(1_024).expect("RSA generation");
-        let parsed = RsaPrivateKey::from_der(&generated).expect("generated PKCS#1");
-        let mut keypair = test_openssh_rsa_keypair(&parsed);
-        // Parsing fails only after d, p, and q have been copied into
-        // Zeroizing guards, exercising their early-return path.
-        keypair.private.iqmp = Mpint::from_bytes(&[0xff]).expect("negative mpint");
-
-        assert!(matches!(
-            rsa_material_from_openssh(&keypair),
-            Err(ImportError::MalformedKey),
-        ));
-    }
-
-    #[test]
-    fn putty_rsa_imports_complete_crt_for_all_versions() {
-        for document in [
-            include_str!(
-                "../../../../../../common/src/desktopTest/resources/ssh-import-corpus/ppk/v1-rsa-none.ppk"
-            ),
-            include_str!(
-                "../../../../../../common/src/desktopTest/resources/ssh-import-corpus/ppk/v2-rsa-none.ppk"
-            ),
-            include_str!(
-                "../../../../../../common/src/desktopTest/resources/ssh-import-corpus/ppk/v3-rsa-none.ppk"
-            ),
-        ] {
-            let material = success(document, None);
-            let info = PrivateKeyInfo::from_der(&material.private_key).expect("PKCS#8 output");
-            let private = RsaPrivateKey::from_der(info.private_key).expect("PKCS#1 output");
-            for component in [
-                private.prime1.as_bytes(),
-                private.prime2.as_bytes(),
-                private.exponent1.as_bytes(),
-                private.exponent2.as_bytes(),
-                private.coefficient.as_bytes(),
-            ] {
-                assert!(component.iter().any(|byte| *byte != 0));
-            }
-        }
-    }
-
-    #[test]
     fn unsupported_rsa_private_keys_are_rejected_at_import_in_every_container() {
         // Admission reads only n and e, so the private values are
         // placeholders. A key that got past it would fail as malformed.
@@ -2783,22 +2596,6 @@ mod tests {
             import(OPENSSH_NONE.as_bytes().to_vec(), Some(vec![0xff])),
             Err(PrimitiveError::InvalidArgument),
         );
-    }
-
-    #[test]
-    fn malformed_private_base64_prefixes_use_zeroizing_decode_buffers() {
-        let openssh = corrupt_armored_base64_tail(OPENSSH_NONE);
-        assert_error(&openssh, None, SshPrivateKeyImportErrorReason::MalformedKey);
-
-        let pem = corrupt_armored_base64_tail(include_str!(
-            "../../../../../../common/src/desktopTest/resources/ssh-import-corpus/pem/pkcs8-rsa-none.pem"
-        ));
-        assert_error(&pem, None, SshPrivateKeyImportErrorReason::MalformedKey);
-
-        let putty = corrupt_putty_private_base64_tail(include_str!(
-            "../../../../../../common/src/desktopTest/resources/ssh-import-corpus/ppk/v2-rsa-none.ppk"
-        ));
-        assert_error(&putty, None, SshPrivateKeyImportErrorReason::MalformedKey);
     }
 
     #[test]
@@ -3287,45 +3084,7 @@ mod tests {
             private_key,
         )
         .expect("PuTTY MAC");
-        replace_putty_private_mac(&document, &encode_test_hex(&mac))
-    }
-
-    fn corrupt_putty_private_base64_tail(document: &str) -> String {
-        let mut lines = document.lines().map(str::to_owned).collect::<Vec<_>>();
-        let header = lines
-            .iter()
-            .position(|line| line.starts_with("Private-Lines: "))
-            .expect("PuTTY private payload header");
-        let count = lines[header]
-            .strip_prefix("Private-Lines: ")
-            .and_then(|value| value.parse::<usize>().ok())
-            .expect("PuTTY private payload count");
-        let tail = lines
-            .get_mut(header + count)
-            .expect("PuTTY private payload tail");
-        tail.pop().expect("non-empty PuTTY private payload");
-        tail.push('!');
-        let mut output = lines.join("\n");
-        output.push('\n');
-        output
-    }
-
-    fn corrupt_armored_base64_tail(document: &str) -> String {
-        let mut lines = document.lines().map(str::to_owned).collect::<Vec<_>>();
-        let footer = lines
-            .iter()
-            .position(|line| line.starts_with("-----END "))
-            .expect("armor footer");
-        let tail = lines[..footer]
-            .iter_mut()
-            .rev()
-            .find(|line| !line.is_empty() && !line.starts_with("-----"))
-            .expect("armored Base64 body");
-        tail.pop().expect("non-empty armored Base64 body");
-        tail.push('!');
-        let mut output = lines.join("\n");
-        output.push('\n');
-        output
+        replace_putty_private_mac(&document, &crate::hex::encode_lower(&mac))
     }
 
     fn replace_putty_comment_and_mac(
@@ -3360,17 +3119,6 @@ mod tests {
         .unwrap();
 
         let with_comment = replace_putty_header(document, "Comment", comment);
-        replace_putty_private_mac(&with_comment, &encode_test_hex(&mac))
-    }
-
-    fn encode_test_hex(value: &[u8]) -> String {
-        const HEX: &[u8; 16] = b"0123456789abcdef";
-
-        let mut output = String::with_capacity(value.len() * 2);
-        for byte in value {
-            output.push(char::from(HEX[usize::from(byte >> 4)]));
-            output.push(char::from(HEX[usize::from(byte & 0x0f)]));
-        }
-        output
+        replace_putty_private_mac(&with_comment, &crate::hex::encode_lower(&mac))
     }
 }

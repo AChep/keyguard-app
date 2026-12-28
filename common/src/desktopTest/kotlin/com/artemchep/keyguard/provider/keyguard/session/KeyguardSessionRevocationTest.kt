@@ -84,12 +84,12 @@ class KeyguardSessionRevocationTest {
             b.startLive()
             awaitStatus(b) { it.revoked }
             eventually { b.state() == DAppLinkState.Removed }
-            // Nothing it sent was applied.
-            delay(QUIET_MS)
-            assertFalse("From the removed device" in a.forwarders())
             // Both left the room of their pair: A stays only in the room it shares with the
             // third device, which the removed one can not find.
             eventually { group.relay.clients.count { it.idOrNull != null } == 1 }
+            // Nothing the removed device sent is applied.
+            delay(QUIET_MS)
+            assertFalse("From the removed device" in a.forwarders())
         }
     }
 
@@ -277,6 +277,7 @@ class KeyguardSessionRevocationTest {
             timings = SLOW_DEATH,
             transportFactory = switchboard.factory,
             identities = identities + newTestDevice("Device 2"),
+            managerTimings = FAST_MANAGER_TIMINGS.copy(revokedGraceMs = GRACE_MS),
         ).use { group ->
             val (a, b) = group.devices
             a.startLive()
@@ -297,22 +298,25 @@ class KeyguardSessionRevocationTest {
     }
 
     private companion object {
-        const val QUIET_MS = 2_000L
+        const val QUIET_MS = 300L
+
+        /** The grace A gives its session with a removed device. */
+        const val GRACE_MS = 200L
 
         /** Longer than the grace A gives its session with a removed device: A waits for B. */
-        const val AWAY_MS = KeyguardRevokedPeers.SESSION_GRACE_MS + 1_000L
+        const val AWAY_MS = GRACE_MS + 500L
 
         /**
          * How long something stays in a room as B once A is there: longer than A waits after
-         * its second failed attempt, 2 s with jitter, so A dials each visit.
+         * its second failed attempt, 100 ms with jitter, so A dials each visit.
          */
-        const val VISIT_MS = 3_000L
+        const val VISIT_MS = 500L
 
         /** How long a new connection waits to be taken. */
-        const val ACCEPT_WAIT_MS = 3_000L
+        const val ACCEPT_WAIT_MS = 1_000L
 
         /** How long something stays in a room as B once A is there, before it leaves. */
-        const val LEAVE_MS = 1_000L
+        const val LEAVE_MS = 200L
 
         /** Well within the 30 s that a wait for a device that left takes to give up. */
         val NEXT_VISIT_TIMEOUT = 15.seconds

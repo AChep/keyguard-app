@@ -20,6 +20,7 @@ access.otp,Password monouso (OTP),OTP,,Short form OTP for compact labels. TOTP a
 access.passkey,Passkey,,,"Google, Bitwarden and KeePassXC keep passkey. Apple security pages also say chiave d'accesso, so system prompts may differ",R0188 R0190 R0193 R0194 V0606
 access.password,Password,,,,R0188
 access.pin,PIN,,,,
+access.recovery_code,Codice di recupero,Codice di ripristino,Codice di associazione|Password monouso (OTP),The user saves this code privately. A helper shows a separate pairing code.,V0722 V0723
 access.security_key,Chiave di sicurezza,token di sicurezza,,Apple and Bitwarden say chiave di sicurezza. Google says token di sicurezza. Physical device only,R0188 R0189 V0609
 access.sign_in,Accedi,,,,
 access.sign_out,Esci,Disconnetti,,Use Esci for the account action. Confirm the object when a screen also offers to quit the application.,R0188
@@ -460,6 +461,8 @@ vault.item,Elemento,,,,
 vault.linked_app,App collegata,,,,
 vault.local,Cassaforte locale,,,,
 vault.personal,La mia cassaforte,,,,
+vault.private,Cassaforte privata,,La mia cassaforte|Cassaforte locale,One person can use this vault on several devices.,
+vault.shared,Cassaforte condivisa,,,The owner chooses which collections to share with guests. AutoFill storage has a separate glossary entry.,
 vault.shared_storage,Cassaforte condivisa con l'estensione,,,Keyguard and its AutoFill extension on this device share access to this storage. Sharing with other people is a separate feature.,
 vault.suggested,Elementi suggeriti,,,,
 vault.view,Cassaforte,,,,

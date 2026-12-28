@@ -1,7 +1,12 @@
 package com.artemchep.keyguard.feature.filepicker
 
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
+import android.provider.DocumentsContract
+import androidx.core.net.toUri
+import com.artemchep.keyguard.common.io.runCatchingNonFatal
+import com.artemchep.keyguard.res.error_file_access_unavailable
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
@@ -18,6 +23,7 @@ import com.artemchep.keyguard.ui.CollectedEffect
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.jetbrains.compose.resources.getString
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
 @Composable
@@ -67,13 +73,43 @@ actual fun FilePickerEffect(
             }
     }
 
+    val pickerError by rememberUpdatedState(
+        stringResource(Res.string.error_file_access_unavailable),
+    )
+
+    fun selected(intent: FilePickerIntent<FilePickerResult?>, uri: android.net.Uri?, directory: Boolean) {
+        val info = uri?.let {
+            runCatchingNonFatal {
+                takePersistableUriPermission(intent, it)
+                if (directory) context.toDirectoryPickerResult(it) else context.toFilePickerResult(it)
+            }.getOrElse {
+                showMessage.copy(
+                    ToastMessage(
+                        type = ToastMessage.Type.ERROR,
+                        title = pickerError,
+                    ),
+                )
+                null
+            }
+        }
+        intent.onResult(info)
+    }
+
     //
     // Open document
     //
 
     val openDocumentLauncher = run {
         val contract = remember {
-            ActivityResultContracts.OpenDocument()
+            object : ActivityResultContracts.OpenDocument() {
+                override fun createIntent(context: Context, input: Array<String>): Intent =
+                    super.createIntent(context, input).apply {
+                        val initialUri = (state.value as? FilePickerIntent.OpenDocument)?.initialUri
+                        if (initialUri != null) {
+                            putExtra(DocumentsContract.EXTRA_INITIAL_URI, initialUri.toUri())
+                        }
+                    }
+            }
         }
         rememberLauncherForActivityResult(contract = contract) { uri ->
             val intent = state.value as? FilePickerIntent.OpenDocument
@@ -86,11 +122,7 @@ actual fun FilePickerEffect(
                     return@rememberLauncherForActivityResult
                 }
 
-            val info = uri?.let { uri ->
-                takePersistableUriPermission(intent, uri)
-                context.toFilePickerResult(uri)
-            }
-            intent.onResult(info)
+            selected(intent, uri, directory = false)
         }
     }
 
@@ -143,11 +175,7 @@ actual fun FilePickerEffect(
                     return@rememberLauncherForActivityResult
                 }
 
-            val info = uri?.let { uri ->
-                takePersistableUriPermission(intent, uri)
-                context.toDirectoryPickerResult(uri)
-            }
-            intent.onResult(info)
+            selected(intent, uri, directory = true)
         }
     }
 
@@ -176,7 +204,7 @@ actual fun FilePickerEffect(
                 }
 
                 is FilePickerIntent.OpenDirectory -> {
-                    openDirectoryLauncher.launch(null)
+                    openDirectoryLauncher.launch(intent.initialUri?.toUri())
                 }
             }
         } catch (e: ActivityNotFoundException) {

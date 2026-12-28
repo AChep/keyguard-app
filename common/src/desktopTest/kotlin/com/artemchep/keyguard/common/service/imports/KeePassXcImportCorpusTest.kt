@@ -77,6 +77,7 @@ class KeePassXcImportCorpusTest {
             "otpauth://totp/Bank:bank-user?secret=JBSWY3DPEHPK3PXP&period=30&digits=6&issuer=Bank",
             bank.request.login.totp,
         )
+        assertEquals(listOf("https://bank.example.com"), bank.request.uris.map { it.uri })
         val attachment = bank.attachments.single()
         assertEquals("receipt.txt", attachment.name)
         assertEquals(

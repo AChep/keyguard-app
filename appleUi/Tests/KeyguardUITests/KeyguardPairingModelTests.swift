@@ -74,24 +74,9 @@ final class KeyguardPairingModelTests: XCTestCase {
         XCTAssertEqual(source.closes, 1)
     }
 
-    @MainActor
-    func testPairingAsComesFromTheSnapshot() async throws {
-        let source = KeyguardPairingSourceProbe()
-        let model = KeyguardPairingModel { source }
-        model.start()
-        source.publish(snapshot(step: nil, pairingAsText: "Pairing as Mac via Keyguard relay"))
-        try await settle()
-        XCTAssertEqual(model.snapshot.pairingAsText, "Pairing as Mac via Keyguard relay")
-        XCTAssertEqual(model.snapshot.stage, .idle)
-        model.stop()
-    }
-
-    private func snapshot(
-        step: KeyguardPairingStepSnapshot?,
-        pairingAsText: String = ""
-    ) -> KeyguardPairingSnapshot {
+    private func snapshot(step: KeyguardPairingStepSnapshot?) -> KeyguardPairingSnapshot {
         KeyguardPairingSnapshot(
-            loaded: true, step: step, stage: .idle, pairingAsText: pairingAsText,
+            loaded: true, step: step, stage: .idle, pairingAsText: "",
             premiumRequired: false, canAddAnother: false)
     }
 

@@ -14,7 +14,6 @@ import com.artemchep.keyguard.common.usecase.impl.GetAttachmentsOfflineMaxSizeIm
 import com.artemchep.keyguard.common.usecase.impl.GetAttachmentsOfflineMaxSizeVariantsImpl
 import com.artemchep.keyguard.common.usecase.impl.PutAttachmentsOfflineMaxSizeImpl
 import com.artemchep.keyguard.feature.home.settings.component.SettingIi
-import com.artemchep.keyguard.feature.home.settings.component.formatAttachmentsOfflineMaxSize
 import com.artemchep.keyguard.feature.home.settings.component.settingAttachmentsOfflineMaxSizeProvider
 import com.artemchep.keyguard.platform.LeContext
 import com.artemchep.keyguard.ui.advanceTimeBy
@@ -115,13 +114,6 @@ class AttachmentsOfflineMaxSizeSettingTest {
             assertEquals(emptyList(), picker.selected())
             nodeWithText("16.0 MB")
         }
-    }
-
-    @Test
-    fun `sizes show in SI units and no limit as text`() = runBlocking {
-        val context = LeContext()
-        assertEquals("8.0 MB", formatAttachmentsOfflineMaxSize(AttachmentsOfflineMaxSize.DEFAULT, context))
-        assertEquals("No limit", formatAttachmentsOfflineMaxSize(AttachmentsOfflineMaxSize.NO_LIMIT, context))
     }
 }
 

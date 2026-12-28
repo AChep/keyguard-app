@@ -6,7 +6,7 @@ import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.GlobalShortcutKey
 import com.artemchep.keyguard.common.usecase.CopyText
 import com.artemchep.keyguard.feature.auth.common.TextFieldModel
-import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountType
+import com.artemchep.keyguard.feature.home.settings.accounts.model.AddAccountOption
 import com.artemchep.keyguard.feature.home.vault.model.VaultItem2
 import com.artemchep.keyguard.feature.home.vault.search.query.VaultSearchQualifierApplyResult
 import com.artemchep.keyguard.feature.home.vault.search.query.highlight.QueryHighlighting
@@ -51,7 +51,7 @@ internal sealed interface QuickSearchEmptyState {
 
     @Immutable
     data class AddAccount(
-        val onAddAccount: ((AccountType) -> Unit)? = null,
+        val onAddAccount: ((AddAccountOption) -> Unit)? = null,
     ) : QuickSearchEmptyState
 }
 
@@ -85,7 +85,7 @@ internal data class QuickSearchContent(
 internal fun quickSearchContent(
     results: List<VaultItem2.Item>?,
     hasAccounts: Boolean,
-    onAddAccount: ((AccountType) -> Unit)? = null,
+    onAddAccount: ((AddAccountOption) -> Unit)? = null,
 ): QuickSearchContent = when {
     !hasAccounts -> QuickSearchContent(
         emptyState = QuickSearchEmptyState.AddAccount(

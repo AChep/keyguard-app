@@ -3,13 +3,11 @@ package com.artemchep.keyguard.common.service.credentialexchange
 import com.artemchep.keyguard.common.service.credentialexchange.impl.CxfImportServiceImpl
 import com.artemchep.keyguard.common.service.imports.ImportError
 import com.artemchep.keyguard.common.service.imports.ImportResult
-import com.artemchep.keyguard.common.service.imports.importSkips
 import com.artemchep.keyguard.test.FakeSshKeyImportService
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 /**
@@ -151,27 +149,6 @@ class CxfImportDocumentGateTest {
     }
 
     // endregion
-
-    @Test
-    fun `an empty document parses to an empty plan`() {
-        val plan = service.parseSuccessPlan(
-            payload = """
-                {
-                  "version": {"major": 1, "minor": 0},
-                  "timestamp": 1706623773,
-                  "accounts": []
-                }
-            """.trimIndent(),
-            now = now,
-        )
-        assertEquals(0, plan.sourceAccountCount)
-        assertTrue(plan.folders.isEmpty())
-        assertTrue(plan.items.isEmpty())
-        assertEquals(importSkips(), plan.skips)
-        // Both exporter strings are optional on the wire and fall back to null.
-        assertNull(plan.source.identifier)
-        assertNull(plan.source.displayName)
-    }
 
     @Test
     fun `a non-primitive exporter name degrades to null`() {

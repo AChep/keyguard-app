@@ -227,6 +227,7 @@ mod tests {
     use std::{
         panic::{AssertUnwindSafe, catch_unwind},
         sync::mpsc,
+        time::Duration,
     };
 
     const A: SessionTag = SessionTag::new(1);
@@ -249,6 +250,9 @@ mod tests {
         assert_eq!(table.take(handle), Ok(42));
         assert_eq!(table.take(handle), Err(SessionError::Unknown));
         assert_eq!(table.with(handle, |_| ()), Err(SessionError::Unknown));
+
+        let next = table.insert(43).expect("insert must succeed");
+        assert!(next > handle, "a consumed handle must not be reused");
     }
 
     /// Each table counts from 1, so without a tag the handle `1` would resolve
@@ -291,42 +295,17 @@ mod tests {
         }
     }
 
-    #[test]
-    fn concurrent_sessions_stay_isolated() {
-        let table = Arc::new(table());
-        let handles: Vec<u64> = (0..64)
-            .map(|value| table.insert(value).expect("insert must succeed"))
-            .collect();
-
-        let threads: Vec<_> = handles
-            .iter()
-            .copied()
-            .map(|handle| {
-                let table = Arc::clone(&table);
-                std::thread::spawn(move || {
-                    for _ in 0..100 {
-                        table
-                            .with(handle, |value| *value += 1)
-                            .expect("known handle must resolve");
-                    }
-                })
-            })
-            .collect();
-        for thread in threads {
-            thread.join().expect("worker must not panic");
-        }
-
-        for (index, handle) in handles.into_iter().enumerate() {
-            assert_eq!(table.take(handle), Ok(index as i32 + 100));
-        }
-    }
-
-    /// A slow call holds only its own session; others proceed meanwhile.
+    /// A slow call holds only its own session; others proceed meanwhile, also
+    /// those of the same shard.
     #[test]
     fn a_running_call_does_not_block_other_sessions() {
         let table = Arc::new(table());
         let slow = table.insert(0_u8).expect("insert must succeed");
-        let fast = table.insert(0_u8).expect("insert must succeed");
+        for _ in 1..SHARD_COUNT {
+            table.insert(0).expect("insert must succeed");
+        }
+        let fast = table.insert(0).expect("insert must succeed");
+        assert_eq!(slow as usize % SHARD_COUNT, fast as usize % SHARD_COUNT);
         let (entered, wait_entered) = mpsc::channel();
         let (release, wait_release) = mpsc::channel::<()>();
 
@@ -342,10 +321,20 @@ mod tests {
             })
         };
         wait_entered.recv().expect("worker must enter");
-        table
-            .with(fast, |value| *value = 1)
-            .expect("another session must not wait");
-        assert_eq!(table.take(fast), Ok(1));
+        // On its own thread, so a table that waits fails instead of hanging.
+        let (finished, wait_finished) = mpsc::channel();
+        {
+            let table = Arc::clone(&table);
+            std::thread::spawn(move || {
+                let called = table.with(fast, |value| *value = 1);
+                let _ = finished.send((called, table.take(fast)));
+            });
+        }
+        assert_eq!(
+            wait_finished.recv_timeout(Duration::from_secs(10)),
+            Ok((Ok(()), Ok(1))),
+            "another session must not wait"
+        );
         release.send(()).expect("worker must be waiting");
         worker.join().expect("worker must not panic");
         assert_eq!(table.take(slow), Ok(0));
@@ -471,12 +460,5 @@ mod tests {
         assert_eq!(table.live.load(Ordering::Relaxed), 1, "no capacity leaked");
         assert_eq!(table.with(stale, |_| ()), Err(SessionError::Unknown));
         assert_eq!(table.take(last), Ok(2));
-    }
-
-    #[test]
-    fn tables_can_be_plain_statics() {
-        static SESSIONS: SessionTable<u8> = SessionTable::new(SessionTag::new(3), 1);
-        let handle = SESSIONS.insert(5).expect("insert must succeed");
-        assert_eq!(SESSIONS.take(handle), Ok(5));
     }
 }

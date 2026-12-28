@@ -1,6 +1,8 @@
 package com.artemchep.keyguard.feature.home.vault.add
 
 import com.artemchep.keyguard.common.model.DSecret
+import com.artemchep.keyguard.common.model.ToastMessage
+import com.artemchep.keyguard.common.model.create.CreateRequest
 import com.artemchep.keyguard.common.model.fileName
 import com.artemchep.keyguard.common.model.fileSize
 import com.artemchep.keyguard.feature.editor.RepeatableRows
@@ -9,6 +11,8 @@ import com.artemchep.keyguard.feature.editor.model.EditorItem
 import com.artemchep.keyguard.feature.filepicker.FilePickerIntent
 import com.artemchep.keyguard.feature.filepicker.FilePickerResult
 import com.artemchep.keyguard.feature.filepicker.humanReadableByteCountSI
+import com.artemchep.keyguard.feature.fileupload.isVaultAttachmentFileSizeAllowed
+import com.artemchep.keyguard.feature.fileupload.vaultAttachmentFileSizeLimit
 import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountType
 import com.artemchep.keyguard.feature.home.vault.add.attachment.AttachmentRowFactory
 import com.artemchep.keyguard.feature.home.vault.add.attachment.SkeletonAttachment
@@ -107,3 +111,18 @@ private suspend fun VaultPage.attachmentPicker(
         actions = persistentListOf(action),
     )
 }
+
+/** The destination may have changed since the picker accepted these files. */
+internal fun VaultPage.canStoreAttachments(request: CreateRequest): Boolean {
+    val type = accounts.value.firstOrNull { it.id.id == request.ownership2?.accountId }?.type
+    if (request.attachments.withinUploadLimit(type)) return true
+    val limit = vaultAttachmentFileSizeLimit(type)
+    fields.screenScope.launch {
+        val title = fields.translate(Res.string.error_file_must_be_n_or_smaller, humanReadableByteCountSI(limit))
+        dependencies.showMessage.copy(ToastMessage(type = ToastMessage.Type.ERROR, title = title))
+    }
+    return false
+}
+
+internal fun List<CreateRequest.Attachment>.withinUploadLimit(type: AccountType?): Boolean =
+    all { it !is CreateRequest.Attachment.Local || isVaultAttachmentFileSizeAllowed(it.size, type) }

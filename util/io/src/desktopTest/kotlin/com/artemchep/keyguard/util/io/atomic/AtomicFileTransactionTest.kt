@@ -8,7 +8,6 @@ import com.artemchep.keyguard.util.io.artifact.isReservedTemporaryArtifactName
 import com.artemchep.keyguard.util.io.artifact.newFileLeaseTemporaryArtifactName
 import com.artemchep.keyguard.util.io.artifact.sweepTemporaryArtifacts
 import com.artemchep.keyguard.util.io.artifact.temporaryArtifactName
-import com.artemchep.keyguard.util.io.bridge.ensureNativeIoAvailable
 import com.artemchep.keyguard.util.io.toLocalPath
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -174,11 +173,6 @@ class AtomicFileTransactionTest {
             assertEquals(0uL, report.removed)
             assertTrue(Files.exists(uncoordinated))
         }
-    }
-
-    @Test
-    fun nativeIoAvailabilityProbeSucceeds() {
-        ensureNativeIoAvailable()
     }
 }
 

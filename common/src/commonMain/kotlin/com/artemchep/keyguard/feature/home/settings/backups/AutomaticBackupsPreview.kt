@@ -94,6 +94,7 @@ internal object AutomaticBackupsPreviewData {
         confirmationPassword = confirmationPassword,
         isSaving = saving,
         error = error,
+        isGoogleDriveAvailable = true,
         hasEdits = confirmingDiscard,
         confirmingDiscard = confirmingDiscard,
     )
@@ -121,6 +122,7 @@ internal object AutomaticBackupsPreviewData {
 internal fun automaticBackupsSetupPreviewState(data: BackupSetupData): AutomaticBackupsSetupState {
     val editable = data.isEditable
     return AutomaticBackupsSetupState(
+        dateFormatter = AutomaticBackupsPreviewData.dateFormatter,
         data = data,
         password = TextFieldModel(
             text = data.config.password?.value.orEmpty(),
@@ -133,7 +135,6 @@ internal fun automaticBackupsSetupPreviewState(data: BackupSetupData): Automatic
             onChange = { _: String -> }.takeIf { editable },
         ),
         filePickerIntentFlow = emptyFlow(),
-        isGoogleDriveAvailable = true,
         onStoreKindChange = {},
         onLocationClick = {}.takeIf { editable },
         onIncludeAttachmentsChange = { _: Boolean -> }.takeIf { editable },

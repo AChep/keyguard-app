@@ -1,4 +1,6 @@
-//! Helpers shared by the tests of the native-account operations.
+//! Helpers shared by native crypto tests.
+
+use std::sync::{Mutex, MutexGuard};
 
 use aws_lc_rs::hkdf;
 use prost::Message;
@@ -8,13 +10,13 @@ use crate::{
     protocol::{self, NativeRequest, NativeResponse, native_request, native_response},
 };
 
-/// The bytes of an even-length hex string.
-pub(crate) fn hex(value: &str) -> Vec<u8> {
-    assert_eq!(value.len() % 2, 0, "test hex must have an even length");
-    (0..value.len())
-        .step_by(2)
-        .map(|index| u8::from_str_radix(&value[index..index + 2], 16).expect("test hex"))
-        .collect()
+pub(crate) use crate::hex::fixture as hex;
+
+/// Even a rejected verifier open can briefly hold a process-wide worker permit.
+pub(crate) fn verifier_worker_test_guard() -> MutexGuard<'static, ()> {
+    static LOCK: Mutex<()> = Mutex::new(());
+    LOCK.lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
 }
 
 /// The value of `name=hex` in a fixture of such lines.

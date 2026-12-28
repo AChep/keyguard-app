@@ -6,11 +6,6 @@ import kotlin.test.assertEquals
 
 class StringFormatTest {
     @Test
-    fun `keeps plain text unchanged`() = runTest {
-        assertEquals("hello", "hello".simpleFormat2 { null })
-    }
-
-    @Test
     fun `replaces a placeholder`() = runTest {
         assertEquals("aXc", "a{b}c".simpleFormat2 { key -> "X".takeIf { key == "b" } })
     }

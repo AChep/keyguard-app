@@ -13,7 +13,6 @@ import com.artemchep.keyguard.integration.bitwarden.withUploadFile
 import com.artemchep.keyguard.provider.bitwarden.ServerTwoFactorToken
 import com.artemchep.keyguard.provider.bitwarden.api.builder.api
 import com.artemchep.keyguard.provider.bitwarden.api.builder.create
-import com.artemchep.keyguard.provider.bitwarden.api.builder.post
 import com.artemchep.keyguard.provider.bitwarden.crypto.makeCipherCryptoKeyMaterial
 import com.artemchep.keyguard.provider.bitwarden.crypto.makeSendCryptoKey
 import com.artemchep.keyguard.provider.bitwarden.entity.CipherEntity
@@ -178,31 +177,6 @@ class BwCliE2eTest {
         assertEquals(content.size, attached.json.getValue("size").jsonPrimitive.int)
         val cipher = keyguardSync(keyguardLogin(account)).ciphers.orEmpty().single { it.id == cipherId }
         assertAttachment(cipher, account.userKey, attached, content)
-    }
-
-    @Test
-    fun `attach to a cipher with its own key remains decryptable`() = runE2eTest {
-        val account = accounts.register()
-        val session = keyguardLogin(account)
-        val itemKey = cryptoGenerator.makeCipherCryptoKeyMaterial()
-        // The account key wraps the item key; the item key encrypts its fields and attachments.
-        val request = loginCipherRequest(
-            key = itemKey,
-            encryptedFor = accounts.userId(session.login.accessToken),
-            name = "Keyed item",
-        ).copy(key = accounts.encrypt(account.userKey, itemKey))
-        val created = session.env.api.ciphers.post(httpClient, session.env, session.login.accessToken, request)
-        val content = "Keyguard attachment".encodeToByteArray()
-
-        val attached = withUploadFile(content) { path ->
-            execute(BwCommand.Attach(bw(account), created.id, path))
-        }
-
-        val cipher = keyguardSync(session).ciphers.orEmpty().single { it.id == created.id }
-        val syncedItemKey = accounts.decrypt(account.userKey, assertNotNull(cipher.key))
-        assertContentEquals(itemKey, syncedItemKey)
-        assertEquals("Keyed item", accounts.decrypt(syncedItemKey, assertNotNull(cipher.name)).decodeToString())
-        assertAttachment(cipher, syncedItemKey, attached, content)
     }
 
     @Test

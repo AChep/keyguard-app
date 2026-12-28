@@ -3,8 +3,11 @@ import copy
 import io
 import json
 import unittest
+from email.message import Message
 from unittest.mock import Mock, patch
 from urllib.error import HTTPError
+from urllib.request import BaseHandler
+from urllib.response import addinfourl
 
 import cla
 
@@ -49,6 +52,23 @@ def registry_response(records, sha="registry-sha"):
         "type": "file", "encoding": "base64", "sha": sha,
         "content": base64.b64encode(json.dumps({"signedContributors": records}).encode()).decode(),
     }
+
+
+class RedirectingHttps(BaseHandler):
+    """Answers every HTTPS request with a redirect to another host, without the network."""
+
+    handler_order = 0  # Before the real HTTPS handler.
+
+    def __init__(self):
+        self.urls = []
+
+    def https_open(self, request):
+        self.urls.append(request.full_url)
+        headers = Message()
+        headers["Location"] = "https://attacker.example/"
+        response = addinfourl(io.BytesIO(), headers, request.full_url, 302)
+        response.msg = "Found"
+        return response
 
 
 class EventTest(unittest.TestCase):
@@ -117,12 +137,6 @@ class ContributorsTest(unittest.TestCase):
             api.request.return_value = result
             with self.subTest(result=result), self.assertRaises(cla.ClaError):
                 cla.contributors(api, 123, HEAD)
-
-    def test_head_change_rejects_the_assessment(self):
-        api = Mock()
-        api.request.return_value = authors_page(head=OTHER_HEAD)
-        with self.assertRaises(cla.HeadChanged):
-            cla.contributors(api, 123, HEAD)
 
     def test_invalid_pagination_cursor_fails(self):
         api = Mock()
@@ -281,14 +295,6 @@ class ClaCheckTest(unittest.TestCase):
         self.run_check(api, store)
         self.assertEqual(api.statuses[-1], (HEAD, "failure"))
 
-    def test_registry_failure_clears_an_earlier_success_and_errors(self):
-        api = WorkflowApi()
-        store = Mock()
-        store.merge.side_effect = cla.ApiError(403, "GET", "/registry")
-        with self.assertRaises(cla.ApiError):
-            self.run_check(api, store)
-        self.assertEqual(api.statuses, [(HEAD, "pending"), (HEAD, "error")])
-
     def test_signature_is_not_accepted_until_the_registry_write_succeeds(self):
         api = WorkflowApi([signing_comment()])
         registry_api = Mock()
@@ -321,13 +327,6 @@ class ClaCheckTest(unittest.TestCase):
         store.merge.return_value = {10}
         self.run_check(api, store)
         self.assertEqual(api.statuses, [(HEAD, "pending"), (OTHER_HEAD, "pending"), (OTHER_HEAD, "failure")])
-
-    def test_stale_event_uses_live_pr_head(self):
-        api = WorkflowApi()
-        api.pr["head"]["sha"] = OTHER_HEAD
-        api.graphql = authors_page(head=OTHER_HEAD)
-        self.run_check(api)
-        self.assertEqual(api.statuses, [(OTHER_HEAD, "pending"), (OTHER_HEAD, "failure")])
 
     def test_only_our_bot_comment_is_updated(self):
         spoof = signing_comment(ALICE, 7, cla.COMMENT_MARKER + " forged")
@@ -362,8 +361,13 @@ class GitHubClientTest(unittest.TestCase):
         self.assertEqual(api.request.call_args.args[1], "/comments?per_page=100&page=2")
 
     def test_credentials_never_follow_redirects(self):
-        handler = cla.NoRedirects()
-        self.assertIsNone(handler.redirect_request(None, None, 302, "", {}, "https://attacker.example"))
+        api = cla.GitHub("test-token", "TEST_TOKEN")
+        server = RedirectingHttps()
+        api.opener.add_handler(server)
+        with self.assertRaises(cla.ApiError) as raised:
+            api.request("GET", "/test")
+        self.assertEqual(raised.exception.status, 302)
+        self.assertEqual(server.urls, ["https://api.github.com/test"])
 
     def test_missing_token_and_unexpected_paths_fail_before_network_access(self):
         for token, path in ((None, "/repos"), ("test-token", "//attacker.example"), ("test-token", "https://attacker.example")):

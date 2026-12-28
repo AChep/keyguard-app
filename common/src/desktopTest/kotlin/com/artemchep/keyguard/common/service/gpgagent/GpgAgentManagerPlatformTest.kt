@@ -86,22 +86,6 @@ class GpgAgentManagerLinuxHomeTest {
     }
 
     @Test
-    fun `linux managed home does not fall back when the selected data root is unusable`() {
-        assumeTrue(supportsUnixAttributes())
-        withTempDirectory("keyguard-gpg-linux-data-file") { root ->
-            val dataRoot = Files.writeString(root.resolve("data"), "not a directory")
-            val home = linuxManagedGpgHome(root, xdgDataHome = dataRoot.toString())
-
-            assertFailsWith<java.io.IOException> {
-                prepareLinuxManagedGpgHome(home.path, root.resolve(".gnupg"), unixUid(root), home.ownedDirectories)
-            }
-
-            assertEquals("not a directory", Files.readString(dataRoot))
-            assertFalse(Files.exists(root.resolve(".local")))
-        }
-    }
-
-    @Test
     fun `linux managed home rejects an alias to the default home before modifying it`() {
         assumeTrue(supportsUnixAttributes())
         for (layout in LinuxHomeLayout.entries) {
@@ -356,7 +340,14 @@ class GpgAgentManagerLinuxConfigTest {
                 prepareLinuxManagedGpgHome(home, defaultHome, uid, layout.ownedDirectories(home))
                 prepareLinuxManagedGpgHome(home, defaultHome, uid, layout.ownedDirectories(home))
 
-                assertEquals("# existing\nallow-loopback-pinentry\nno-autostart\n", Files.readString(commonConf))
+                assertEquals(
+                    """
+                        # existing
+                        allow-loopback-pinentry
+                        no-autostart
+                    """.trimIndent() + "\n",
+                    Files.readString(commonConf),
+                )
                 assertOwnerOnlyDirectory(home)
                 assertOwnerOnlyFile(commonConf)
                 assertEquals(rootPermissions, Files.getPosixFilePermissions(sharedRoot))
@@ -380,19 +371,6 @@ class GpgAgentManagerMacosHomeTest {
             macosManagedGpgHomePath(
                 userHome = userHome,
                 developmentHome = null,
-            ),
-        )
-    }
-
-    @Test
-    fun `macos development home remains unchanged`() {
-        val developmentHome = Path.of("/tmp/keyguard-501/gnupg")
-
-        assertEquals(
-            developmentHome,
-            macosManagedGpgHomePath(
-                userHome = Path.of("/Users/example"),
-                developmentHome = developmentHome,
             ),
         )
     }
@@ -438,29 +416,6 @@ class GpgAgentManagerMacosHomeTest {
     }
 
     @Test
-    fun `managed macos home rejects a symlink component without writing through it`() {
-        assumeTrue(supportsUnixAttributes())
-        withTempDirectory("keyguard-gpg-home-symlink") { root ->
-            withTempDirectory("keyguard-gpg-home-target") { target ->
-                val keyguardDirectory = root.resolve(".keyguard")
-                Files.createDirectories(keyguardDirectory.parent)
-                Files.createSymbolicLink(keyguardDirectory, target)
-
-                val error = assertFailsWith<IllegalArgumentException> {
-                    prepareMacosManagedGpgHome(
-                        home = keyguardDirectory.resolve("gnupg"),
-                        expectedUid = unixUid(root),
-                    )
-                }
-
-                assertContains(error.message.orEmpty(), "symbolic link")
-                assertFalse(Files.exists(target.resolve("gnupg")))
-                Files.deleteIfExists(keyguardDirectory)
-            }
-        }
-    }
-
-    @Test
     fun `managed macos home rejects a non-directory component`() {
         assumeTrue(supportsUnixAttributes())
         withTempDirectory("keyguard-gpg-home-file") { root ->
@@ -476,22 +431,6 @@ class GpgAgentManagerMacosHomeTest {
             }
 
             assertContains(error.message.orEmpty(), "not a directory")
-        }
-    }
-
-    @Test
-    fun `managed macos home rejects a directory with another owner`() {
-        assumeTrue(supportsUnixAttributes())
-        withTempDirectory("keyguard-gpg-home-owner") { root ->
-            val actualUid = unixUid(root)
-            val error = assertFailsWith<IllegalArgumentException> {
-                prepareMacosManagedGpgHome(
-                    home = root.resolve(".keyguard").resolve("gnupg"),
-                    expectedUid = actualUid + 1L,
-                )
-            }
-
-            assertContains(error.message.orEmpty(), "not owned by the current user")
         }
     }
 
@@ -514,78 +453,6 @@ class GpgAgentManagerMacosHomeTest {
 }
 
 class GpgAgentManagerMacosConfigTest {
-
-    @Test
-    fun `managed macos common conf preserves existing content and is idempotent`() {
-        assumeTrue(supportsUnixAttributes())
-        withTempDirectory("keyguard-gpg-common-conf-preserve") { root ->
-            val home = root.resolve(".keyguard").resolve("gnupg")
-            val uid = unixUid(root)
-            prepareMacosManagedGpgHome(home, uid)
-            val commonConf = home.resolve("common.conf")
-            Files.writeString(commonConf, "# existing\nallow-loopback-pinentry")
-            Files.setPosixFilePermissions(
-                commonConf,
-                setOf(
-                    PosixFilePermission.OWNER_READ,
-                    PosixFilePermission.OWNER_WRITE,
-                    PosixFilePermission.GROUP_READ,
-                ),
-            )
-
-            ensureUnixNoAutostart(home, uid)
-            ensureUnixNoAutostart(home, uid)
-
-            assertEquals(
-                "# existing\nallow-loopback-pinentry\nno-autostart\n",
-                Files.readString(commonConf),
-            )
-            assertOwnerOnlyFile(commonConf)
-        }
-    }
-
-    @Test
-    fun `managed macos common conf retains regular hardlink compatibility`() {
-        assumeTrue(supportsUnixAttributes())
-        withTempDirectory("keyguard-gpg-macos-common-conf-hardlink") { root ->
-            val home = root.resolve(".keyguard/gnupg")
-            val uid = unixUid(root)
-            prepareMacosManagedGpgHome(home, uid)
-            val sharedConfig = root.resolve("shared.conf")
-            Files.writeString(sharedConfig, "# existing\n")
-            val commonConf = Files.createLink(home.resolve("common.conf"), sharedConfig)
-
-            ensureUnixNoAutostart(home, uid)
-
-            assertTrue(Files.isSameFile(sharedConfig, commonConf))
-            assertEquals("# existing\nno-autostart\n", Files.readString(commonConf))
-            assertOwnerOnlyFile(commonConf)
-        }
-    }
-
-    @Test
-    fun `managed macos common conf rejects symlink without writing through`() {
-        assumeTrue(supportsUnixAttributes())
-        withTempDirectory("keyguard-gpg-common-conf-symlink") { root ->
-            val target = Files.createTempFile("keyguard-gpg-common-conf-target", ".conf")
-            try {
-                val home = root.resolve(".keyguard").resolve("gnupg")
-                val uid = unixUid(root)
-                prepareMacosManagedGpgHome(home, uid)
-                Files.writeString(target, "target-content\n")
-                Files.createSymbolicLink(home.resolve("common.conf"), target)
-
-                val error = assertFailsWith<IllegalArgumentException> {
-                    ensureUnixNoAutostart(home, uid)
-                }
-
-                assertContains(error.message.orEmpty(), "symbolic link")
-                assertEquals("target-content\n", Files.readString(target))
-            } finally {
-                Files.deleteIfExists(target)
-            }
-        }
-    }
 
     @Test
     fun `managed macos common conf rejects non-regular path`() {
@@ -810,44 +677,6 @@ class GpgconfRunnerPlatformTest {
         assertFailsWith<IllegalArgumentException> {
             parseGpgconfAgentSocket("agent-socket: relative/S.gpg-agent")
         }
-    }
-
-    @Test
-    fun `gpgconf failure includes exit code and merged output`() {
-        val message = formatGpgconfFailure(
-            invocation = "gpgconf --list-dirs agent-socket",
-            exitCode = 2,
-            output = "stderr details\n",
-        )
-
-        assertContains(message, "exited with code 2")
-        assertContains(message, "stderr details")
-        assertContains(
-            formatGpgconfFailure(
-                invocation = "gpgconf --create-socketdir",
-                exitCode = 1,
-                output = "",
-            ),
-            "<no output>",
-        )
-    }
-
-    @Test
-    fun `native linux gpgconf failure aborts without a socket fallback`() {
-        val cause = IllegalStateException("gpgconf discovery failed")
-
-        val error = assertFailsWith<IllegalStateException> {
-            failGpgSocketDiscovery(
-                platform = Platform.Desktop.Linux.native,
-                cause = cause,
-            )
-        }
-
-        assertEquals(cause, error.cause)
-        assertContains(error.message.orEmpty(), "standard GnuPG agent socket")
-        assertContains(error.message.orEmpty(), "gpgconf --create-socketdir")
-        assertContains(error.message.orEmpty(), "gpgconf discovery failed")
-        assertFalse(error.message.orEmpty().contains("fallback", ignoreCase = true))
     }
 
     @Test

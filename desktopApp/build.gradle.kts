@@ -624,6 +624,31 @@ if (hostPlatform.isWindows) {
     val appVersion = libs.versions.appVersionName.get()
     val msixArchitecture = hostPlatform.msixArchitecture
 
+    // Only the ZIP opts in. Leave the image used by MSI and MSIX untouched.
+    fun registerPortableZip(buildType: String, binariesDirName: String) {
+        val image = layout.buildDirectory.dir("compose/binaries/$binariesDirName/app/Keyguard")
+        tasks.register<Zip>("package${buildType}PortableZip") {
+            dependsOn("create${buildType}Distributable")
+            destinationDirectory.set(layout.buildDirectory.dir("compose/binaries/$binariesDirName/portable"))
+            archiveFileName.set("Keyguard-$appVersion-windows-$msixArchitecture-portable.zip")
+            filteringCharset = "UTF-8"
+            from(image) {
+                filesMatching("app/Keyguard.cfg") {
+                    filter { line ->
+                        if (line.trim() == "[JavaOptions]") {
+                            line + System.lineSeparator() + "java-options=-Dkeyguard.distribution=portable"
+                        } else {
+                            line
+                        }
+                    }
+                }
+                into("Keyguard")
+            }
+        }
+    }
+    registerPortableZip("", "main")
+    registerPortableZip("Release", "main-release")
+
     fun msixProperty(name: String): String? = (findProperty(name) as String?)
         ?.takeIf { it.isNotBlank() }
 

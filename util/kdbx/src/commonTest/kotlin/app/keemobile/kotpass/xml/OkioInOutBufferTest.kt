@@ -29,12 +29,12 @@ class OkioInOutBufferTest {
             val expected = "a${value}z"
             val bytes = expected.encodeToByteArray()
             val encodedValueSize = value.encodeToByteArray().size
-            assertEquals(expected, decode(bytes), "value=${value.encodeToByteArray().toHex()}")
+            assertEquals(expected, decode(bytes), "value=${value.encodeToByteArray().toHexString()}")
             for (split in 1 until encodedValueSize) {
                 assertEquals(
                     expected,
                     decode(bytes, firstReadSize = 1 + split),
-                    "value=${value.encodeToByteArray().toHex()} split=$split",
+                    "value=${value.encodeToByteArray().toHexString()} split=$split",
                 )
             }
         }
@@ -63,7 +63,7 @@ class OkioInOutBufferTest {
         cases.forEach { bytes ->
             for (firstReadSize in 1..bytes.size) {
                 assertFailsWith<FormatError.InvalidXml>(
-                    "bytes=${bytes.toHex()} firstReadSize=$firstReadSize",
+                    "bytes=${bytes.toHexString()} firstReadSize=$firstReadSize",
                 ) {
                     decode(bytes, firstReadSize)
                 }
@@ -149,7 +149,7 @@ class OkioInOutBufferTest {
                         append(read.toChar())
                     }
                 }
-                assertEquals(expected, actual, "xml11=$xml11 value=${bytes.toHex()}")
+                assertEquals(expected, actual, "xml11=$xml11 value=${bytes.toHexString()}")
                 assertEquals(expected, input.finalizeCopySequence())
                 assertEquals(1 + expected.count { it == '\n' }, input.line)
                 assertEquals(expected.substringAfterLast('\n').length + 1, input.column)
@@ -232,11 +232,6 @@ class OkioInOutBufferTest {
         val source = FirstReadLimitedSource(bytes, firstReadSize).buffer()
         return OkioInOutBuffer(source, bytes.size.toLong())
     }
-
-    private fun ByteArray.toHex(): String =
-        joinToString(separator = "") { byte ->
-            byte.toUByte().toString(radix = 16).padStart(2, '0')
-        }
 
     private class FirstReadLimitedSource(
         bytes: ByteArray,

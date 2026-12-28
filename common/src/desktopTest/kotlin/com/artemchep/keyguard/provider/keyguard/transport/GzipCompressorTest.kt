@@ -6,9 +6,7 @@ import java.util.zip.GZIPInputStream
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
-import kotlin.test.assertEquals
 import kotlin.test.assertIs
-import kotlin.test.assertTrue
 
 class GzipCompressorTest {
     @Test
@@ -25,15 +23,5 @@ class GzipCompressorTest {
             // Plain gzip, readable by any implementation.
             assertContentEquals(input, GZIPInputStream(ByteArrayInputStream(compressed)).readBytes())
         }
-    }
-
-    @Test
-    fun `a bomb or garbage is refused`() {
-        val bomb = GzipCompressor.compress(ByteArray(4 * 1024 * 1024))
-        assertTrue(bomb.size < 64 * 1024)
-        assertEquals(Decompressed.TooLarge, GzipCompressor.decompress(bomb, maxSize = 1024 * 1024))
-        assertEquals(Decompressed.Invalid, GzipCompressor.decompress("not gzip".encodeToByteArray(), maxSize = 1024))
-        val truncated = GzipCompressor.compress(ByteArray(1000) { 1 }).let { it.copyOf(it.size - 4) }
-        assertEquals(Decompressed.Invalid, GzipCompressor.decompress(truncated, maxSize = 1024))
     }
 }

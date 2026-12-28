@@ -207,7 +207,8 @@ describe("identity sections", () => {
       "licenseNumber",
       "cardholderName",
     ]) {
-      expect(sections(`<form>${address()}<input name="${name}" autocomplete="name"></form>`)).toEqual([street]);
+      // Before the address: a name after it would start a recipient of its own, which is dropped.
+      expect(sections(`<form><input name="${name}" autocomplete="name">${address()}</form>`), name).toEqual([street]);
     }
   });
   it("skips opted-out, contradictory and non-personal sections", () => {

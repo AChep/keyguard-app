@@ -13,6 +13,7 @@ import com.artemchep.keyguard.common.model.DOrganization
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.DWatchtowerAlert
 import com.artemchep.keyguard.common.model.Loadable
+import com.artemchep.keyguard.common.model.filterCiphers
 import com.artemchep.keyguard.common.model.firstOrNull
 import com.artemchep.keyguard.common.model.getShapeState
 import com.artemchep.keyguard.common.model.isWatchtowerEligible
@@ -80,10 +81,10 @@ private data class ConfigMapper(
 )
 
 @Composable
-fun produceGeneratorHistoryState(
+fun produceWatchtowerNewAlertsState(
     args: WatchtowerAlertsRoute.Args,
 ) = with(currentKoinScope()) {
-    produceGeneratorHistoryState(
+    produceWatchtowerNewAlertsState(
         filterContext = get(),
         args = args,
         markAllWatchtowerAlertAsRead = get(),
@@ -103,7 +104,7 @@ fun produceGeneratorHistoryState(
 }
 
 @Composable
-fun produceGeneratorHistoryState(
+fun produceWatchtowerNewAlertsState(
     filterContext: CipherFilterContext,
     args: WatchtowerAlertsRoute.Args,
     markAllWatchtowerAlertAsRead: MarkAllWatchtowerAlertAsRead,
@@ -224,15 +225,7 @@ suspend fun RememberStateFlowScope.watchtowerNewAlertsStateProducer(
         getCiphers = getCiphers,
         filter = args.filter,
     )
-        .map { ciphers ->
-            if (args.filter != null) {
-                val predicate = args.filter.prepare(filterContext, ciphers)
-                ciphers
-                    .filter { predicate(it) }
-            } else {
-                ciphers
-            }
-        }
+        .map { ciphers -> args.filter.filterCiphers(filterContext, ciphers) }
     val ciphersFlow = ciphersRawFlow
         .map { secrets ->
             secrets

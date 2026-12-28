@@ -26,14 +26,13 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.artemchep.keyguard.common.model.ShapeState
-import com.artemchep.keyguard.common.model.getShapeState
 import com.artemchep.keyguard.common.service.agent.MAX_AGENT_CALLER_APP_BUNDLE_PATH_LENGTH
 import com.artemchep.keyguard.common.service.agent.MAX_AGENT_CALLER_NAME_LENGTH
 import com.artemchep.keyguard.common.service.agent.sanitizedAgentDisplayValue
 import com.artemchep.keyguard.feature.agent.AgentApprovalButtons
 import com.artemchep.keyguard.feature.dialog.DialogContent
 import com.artemchep.keyguard.feature.home.vault.component.FlatItemLayoutExpressive
+import com.artemchep.keyguard.feature.home.vault.component.ItemGroup
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.ipc_approval_approve
 import com.artemchep.keyguard.res.ipc_approval_deny
@@ -194,16 +193,15 @@ private fun AndroidIpcApprovalCandidates(
     Column(
         modifier = modifier,
     ) {
-        state.candidates.forEachIndexed { index, candidate ->
-            val shapeState = getShapeState(
-                list = state.candidates,
-                index = index,
-            ) { _, _ -> true }
-            AndroidIpcApprovalCandidate(
-                state = state,
-                candidate = candidate,
-                shapeState = shapeState,
-            )
+        ItemGroup {
+            state.candidates.forEach { candidate ->
+                item(candidate.id) {
+                    AndroidIpcApprovalCandidate(
+                        state = state,
+                        candidate = candidate,
+                    )
+                }
+            }
         }
         if (state.candidates.isEmpty()) {
             Text(
@@ -230,14 +228,12 @@ private fun AndroidIpcApprovalCandidates(
 private fun AndroidIpcApprovalCandidate(
     state: AndroidIpcApprovalState.Ready,
     candidate: AndroidIpcApprovalCoordinator.Candidate,
-    shapeState: Int = ShapeState.ALL,
 ) {
     val selected = candidate.id in state.selectedKeyIds
     val onSelect = {
         state.onSelect(candidate.id)
     }
     FlatItemLayoutExpressive(
-        shapeState = shapeState,
         leading = {
             if (state.allowMultiple) {
                 Checkbox(

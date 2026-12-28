@@ -103,6 +103,7 @@ sealed interface VaultViewItem {
          * to the item.
          */
         val onClick: (() -> Unit)? = null,
+        val danger: Boolean = false,
     ) : VaultViewItem, Groupable<Action> {
         companion object;
 
@@ -431,7 +432,7 @@ sealed interface VaultViewItem {
     data class InactiveTotp(
         override val id: String,
         val shapeState: Int = ShapeState.ALL,
-        val chevron: Boolean,
+        val trailing: (@Composable RowScope.() -> Unit)? = null,
         val onClick: (() -> Unit)?,
     ) : VaultViewItem, Groupable<InactiveTotp> {
         companion object;

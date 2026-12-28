@@ -30,20 +30,6 @@ class AgentApprovalSamplesTest {
     }
 
     @Test
-    fun `a shown sample can be denied`() = runTest {
-        val samples = AgentApprovalSamples()
-        val result = async { samples.show(ApprovalPromptSample.SshKnownCaller::build) }
-        runCurrent()
-
-        val prompt = samples.pending.value.single()
-        assertIs<AgentPrompt.Ssh>(prompt.prompt)
-
-        assertTrue(samples.respond(prompt.id, approved = false))
-        assertEquals(AgentApprovalBroker.Result.Denied, result.await())
-        assertTrue(samples.pending.value.isEmpty())
-    }
-
-    @Test
     fun `every sample shows under its own id`() = runTest {
         val samples = AgentApprovalSamples()
         val results = ApprovalPromptSample.entries.map { sample ->

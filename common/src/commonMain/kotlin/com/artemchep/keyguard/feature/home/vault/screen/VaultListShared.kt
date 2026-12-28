@@ -29,6 +29,7 @@ import com.artemchep.keyguard.common.model.DFolder
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.EquivalentDomainsBuilderFactory
 import com.artemchep.keyguard.common.model.LockReason
+import com.artemchep.keyguard.common.model.filterCiphers
 import com.artemchep.keyguard.ui.icons.iconImageVector
 import com.artemchep.keyguard.common.model.titleH
 import com.artemchep.keyguard.common.usecase.ClearVaultSession
@@ -416,7 +417,8 @@ internal fun RememberStateFlowScope.vaultRenameFoldersAction(
         if (result is ConfirmationResult.Confirm) {
             val folderIdsToNames = result.data
                 .mapValues { it.value as String }
-            renameFolderById(folderIdsToNames)
+            renameFolderById
+                .withReads(folderIdsToNames, reads = folders.associate { it.id to it.revision })
                 .launchIn(appScope)
         }
     }
@@ -573,15 +575,11 @@ internal suspend fun filterVaultCiphersForMode(
     }
 }
 
-internal suspend fun filterVaultItems(
+suspend fun filterVaultItems(
     filterContext: CipherFilterContext,
     items: List<VaultItem2.Item>,
-    filter: DFilter,
-): List<VaultItem2.Item> {
-    val ciphers = items.map { it.source }
-    val predicate = filter.prepare(filterContext, ciphers)
-    return items.filter { predicate(it.source) }
-}
+    filter: DFilter?,
+): List<VaultItem2.Item> = filter.filterCiphers(filterContext, items) { it.source }
 
 internal suspend fun queryVaultItems(
     searchContext: VaultSearchContext,

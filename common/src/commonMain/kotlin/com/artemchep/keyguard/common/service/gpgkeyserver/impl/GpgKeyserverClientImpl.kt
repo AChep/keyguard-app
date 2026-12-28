@@ -75,7 +75,7 @@ class GpgKeyserverClientImpl(
         const val ROUTE_VKS_REQUEST_VERIFY = "gpg-keyserver-vks-request-verify"
         const val ROUTE_HKP_ADD = "gpg-keyserver-hkp-add"
 
-        private val emailRegex = Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")
+        private val emailRegex = Regex("""^[^\s@]+@[^\s@]+\.[^\s@]+$""")
 
         // keys.openpgp.org rate-limits its by-email VKS endpoint; keep at least
         // this interval between consecutive by-email lookups. Lives on the

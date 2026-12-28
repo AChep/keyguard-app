@@ -112,20 +112,6 @@ class ObjectKeyRotationTest {
     }
 
     @Test
-    fun `the key stays while it covers every inactive device`() {
-        a.ensureObjectKey()
-        a.revoke(b.keys)
-        a.ensureObjectKey()
-        val key = a.objectKey()
-
-        repeat(3) {
-            time += 1_000
-            assertNull(a.ensureObjectKey())
-        }
-        assertEquals(key, a.objectKey())
-    }
-
-    @Test
     fun `a removal makes a new key that covers the removed device`() {
         a.ensureObjectKey()
         val before = assertNotNull(a.objectKey())

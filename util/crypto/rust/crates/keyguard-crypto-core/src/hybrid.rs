@@ -196,6 +196,7 @@ pub(crate) fn traffic(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_support::hex;
 
     #[test]
     fn qr_handshake_authenticates_both_sides_and_splits_directional_keys() {
@@ -249,15 +250,6 @@ mod tests {
     // Static identity, browser ephemeral, phone ephemeral and PSK are [1], [2], [3], [4].
     #[test]
     fn matches_independent_noise_vector() {
-        fn hex(value: &str) -> Vec<u8> {
-            value
-                .as_bytes()
-                .as_chunks::<2>()
-                .0
-                .iter()
-                .map(|b| u8::from_str_radix(std::str::from_utf8(b).unwrap(), 16).unwrap())
-                .collect()
-        }
         let identity = hex("026ff03b949241ce1dadd43519e6960e0a85b41a69a05c328103aa2bce1594ca16");
         let message = hex(
             "04550f471003f3df97c3df506ac797f6721fb1a1fb7b8f6f83d224498a65c88e24136093d7012e509a73715cbd0b00a3cc0ff4b5c01b3ffa196ab1fb327036b8e6dabb175195350d7bac1c1a654d6b4871",

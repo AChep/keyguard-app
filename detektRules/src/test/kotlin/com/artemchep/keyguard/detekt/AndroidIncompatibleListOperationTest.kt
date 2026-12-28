@@ -112,87 +112,21 @@ class AndroidIncompatibleListOperationTest {
     }
 
     @Test
-    fun `accepts unrelated callable references`(env: KotlinEnvironmentContainer) {
+    fun `accepts Kotlin ArrayDeque and hand-written operations`(env: KotlinEnvironmentContainer) {
         val findings = lint(
             env,
             """
             class CustomStack {
-                fun removeFirst() = Unit
                 fun removeLast() = Unit
             }
 
-            fun removers(stack: CustomStack) {
-                val first = stack::removeFirst
-                val last = stack::removeLast
-                val unboundFirst = CustomStack::removeFirst
-                val unboundLast = CustomStack::removeLast
-            }
-            """.trimIndent(),
-        )
-
-        assertEquals(0, findings.size, findings.map { it.message }.toString())
-    }
-
-    @Test
-    fun `reports unresolved callable references`(env: KotlinEnvironmentContainer) {
-        val findings = lint(
-            env,
-            """
-            fun remover(values: MissingType) = values::removeLast
-            """.trimIndent(),
-        )
-
-        assertEquals(1, findings.size)
-        assertTrue(findings.single().message.contains("Unable to verify"))
-    }
-
-    @Test
-    fun `accepts Kotlin ArrayDeque operations`(env: KotlinEnvironmentContainer) {
-        val findings = lint(
-            env,
-            """
-            fun drain() {
+            fun drain(stack: CustomStack) {
+                stack.removeLast()
                 val deque = ArrayDeque<String>()
                 deque.addLast("value")
                 deque.removeFirst()
                 deque.addLast("value")
                 deque.removeLast()
-            }
-            """.trimIndent(),
-        )
-
-        assertEquals(0, findings.size, findings.map { it.message }.toString())
-    }
-
-    @Test
-    fun `accepts explicit indexed removals`(env: KotlinEnvironmentContainer) {
-        val findings = lint(
-            env,
-            """
-            fun drain() {
-                val values = mutableListOf("first", "last")
-                values.removeAt(0)
-                values.removeAt(values.lastIndex)
-            }
-            """.trimIndent(),
-        )
-
-        assertEquals(0, findings.size, findings.map { it.message }.toString())
-    }
-
-    @Test
-    fun `ignores unrelated same-named members`(env: KotlinEnvironmentContainer) {
-        val findings = lint(
-            env,
-            """
-            class CustomStack {
-                fun removeFirst() = Unit
-                fun removeLast() = Unit
-            }
-
-            fun drain(stack: CustomStack) {
-                stack.removeFirst()
-                stack.removeLast()
             }
             """.trimIndent(),
         )

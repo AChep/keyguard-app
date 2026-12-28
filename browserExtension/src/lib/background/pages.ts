@@ -37,6 +37,7 @@ import type { IdentityGroup } from "../page/messages";
 import { PopupCheckout } from "./checkout";
 import { FillOperations } from "./fillOperations";
 import { CardFills, type CardFrame, type CardList } from "./cards";
+import type { PopupTarget } from "../native/appex";
 import {
   copiesPassword,
   matchedFirst,
@@ -183,11 +184,11 @@ export interface PageDeps {
    */
   tabs: TabWatch;
   /**
-   * `action.openPopup()`, in window [windowId] or else the current one.
+   * `action.openPopup()`, in [target]'s window or else the current one.
    * Firefox before 149 opens it only while it handles the user's input: call
    * it before anything awaits, or else as a best effort.
    */
-  openPopup(windowId?: number): Promise<void>;
+  openPopup(target?: PopupTarget): Promise<void>;
   /** Writes [text] to the clipboard, for a copy of the card beside the menu or a login fill's one-time password, see ./clipboard.ts. */
   copyText(text: string, current: () => boolean): Promise<void>;
   /** Whether `tabs.sendMessage` takes a `documentId`: Chromium does, Firefox doesn't. */
@@ -1400,6 +1401,8 @@ export class PageController {
       return;
     }
     if (status.kind !== "unlocked") {
+      // A reconnect can report the same failure. Keep the pending click and any toolbar instructions.
+      if (menu.shown.kind === "status" && JSON.stringify(menu.shown.status) === JSON.stringify(status)) return;
       this.showMenu(menu, { kind: "status", status });
       return;
     }
@@ -1880,6 +1883,26 @@ export class PageController {
         return this.act(menu, async (signal) => {
           await this.deps.app.unlock(signal);
         });
+      case "open_popup": {
+        const shown = menu.shown;
+        if (shown.kind !== "status") return;
+        return this.act(menu, async (signal) => {
+          const current = () => !signal.aborted && menu.shown === shown;
+          try {
+            if (!(await this.guardMenu(menu))) throw new CallFailure("origin");
+            if (!current()) return;
+            const tab = await this.deps.tab(frame.tabId).catch(() => null);
+            if (!current() || !tab?.active) return;
+            await this.deps.openPopup({ tabId: frame.tabId, windowId: tab.windowId, current });
+          } catch (error) {
+            if (!current()) return;
+            // Keep actionable page errors. A fill refusal would be misleading here.
+            if (error instanceof CallFailure && ["popup_covered", "origin", "cancelled"].includes(error.code))
+              throw error;
+            throw new CallFailure("popup_unavailable", { cause: error });
+          }
+        });
+      }
       case "close":
         this.end(menu, { notify: true });
         return;
@@ -2351,7 +2374,7 @@ export class PageController {
     if (focused !== null && (await this.openFocusedMenu(focused))) return;
     const tab = await this.deps.tab(tabId).catch(() => null);
     if (signal.aborted || tab?.active !== true) return;
-    await this.deps.openPopup(tab.windowId).catch(() => undefined);
+    await this.deps.openPopup({ tabId, windowId: tab.windowId, current: () => !signal.aborted }).catch(() => undefined);
   }
 
   /** Has the content script of [frame] open the menu of its focused field, see `menu_open_focused`; whether it did. */

@@ -23,11 +23,22 @@ import com.artemchep.keyguard.feature.p2psync.model.revocationOrder
  *
  * Remembers the signatures that verified, of the records and revocations its last check
  * kept, so a roster that repeats them costs no verification. Not thread-safe.
+ *
+ * The limits are [Roster.MAX_DEVICES] and [Roster.MAX_BYTES]; only tests set others.
  */
-class RosterValidator(
+class RosterValidator internal constructor(
     private val crypto: P2pCrypto,
     private val groupId: String,
+    private val maxDevices: Int = Roster.MAX_DEVICES,
+    private val maxBytes: Int = Roster.MAX_BYTES,
 ) {
+    constructor(crypto: P2pCrypto, groupId: String) : this(
+        crypto = crypto,
+        groupId = groupId,
+        maxDevices = Roster.MAX_DEVICES,
+        maxBytes = Roster.MAX_BYTES,
+    )
+
     /** The signature checks that passed, see [verify]. */
     private val verified = mutableSetOf<VerifiedSignature>()
 
@@ -57,7 +68,7 @@ class RosterValidator(
     fun mergeOrNull(local: Roster, incoming: Roster): Roster? {
         if (incoming.founder == local.founder && local.holdsAll(incoming)) return local
         val merged = validRecords(RosterCrdt.union(validate(local), incoming))
-        val fits = merged.devices.size <= Roster.MAX_DEVICES && merged.fitsMessage()
+        val fits = merged.devices.size <= maxDevices && merged.fitsMessage(maxBytes)
         return merged.takeIf { fits }
     }
 
@@ -74,7 +85,7 @@ class RosterValidator(
      */
     fun validate(roster: Roster): Roster {
         val valid = validRecords(roster)
-        return if (valid.devices.size > Roster.MAX_DEVICES) Roster(founder = roster.founder) else valid
+        return if (valid.devices.size > maxDevices) Roster(founder = roster.founder) else valid
     }
 
     /** `true` if the label, the platform, the size and the depth of [device] are valid, see [DeviceRecordRules]. */

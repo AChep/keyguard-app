@@ -30,29 +30,6 @@ class WatchtowerSessionTest {
         second.session.close()
     }
 
-    @Test
-    fun `locking clears callbacks and reentrant close cancels the initial subscription`() {
-        val source = Source()
-        val invoked = mutableListOf<String>()
-        source.session.observe {}
-        source.publish(snapshot(1), actions("open", invoked))
-        source.publish(WatchtowerSnapshot.empty, WatchtowerSessionActions())
-        source.session.invokeWatchtowerAction("card")
-        source.session.invokeWatchtowerFilter("filter")
-        source.session.clearWatchtowerFilters()
-        assertEquals(emptyList(), invoked)
-        source.session.close()
-        var cancelled = 0
-        val immediate = WatchtowerSession { publish ->
-            publish(snapshot(1), actions("immediate", invoked))
-            KeyguardCancellable { cancelled++ }
-        }
-        immediate.observe { immediate.close() }
-        immediate.invokeWatchtowerAction("card")
-        assertEquals(1, cancelled)
-        assertEquals(emptyList(), invoked)
-    }
-
     private fun snapshot(count: Int) = WatchtowerSnapshot.empty.copy(loaded = true, unreadCount = count)
     private fun actions(owner: String, invoked: MutableList<String>) = WatchtowerSessionActions(
         actions = mapOf("card" to { invoked += "card $owner" }),

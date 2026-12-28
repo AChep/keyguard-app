@@ -463,28 +463,143 @@ fn temporary_marker_path(path: &Path) -> PathBuf {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use common_gpg_agent_rust::messages::{ipc_request, ipc_response};
+    use keyguard_agent_identity::windows::{current_user_sid_string, sid_string};
+    use keyguard_gpg_agent_assuan::ipc::{BoxFuture, IpcTransport};
     use tokio::io::AsyncWriteExt;
+    use tokio::net::TcpStream;
+
+    const SE_DACL_PROTECTED: u16 = 0x1000;
+    const ACCESS_ALLOWED_ACE_TYPE: u8 = 0;
+
+    /// `ACL` of winnt.h.
+    #[repr(C)]
+    struct Acl {
+        revision: u8,
+        reserved: u8,
+        size: u16,
+        ace_count: u16,
+        reserved_2: u16,
+    }
+
+    /// `ACCESS_ALLOWED_ACE` of winnt.h, whose SID starts at `sid_start`.
+    #[repr(C)]
+    struct AccessAllowedAce {
+        ace_type: u8,
+        flags: u8,
+        size: u16,
+        mask: u32,
+        sid_start: u32,
+    }
+
+    #[link(name = "advapi32")]
+    unsafe extern "system" {
+        fn GetAce(acl: *const c_void, index: u32, ace: *mut *mut c_void) -> i32;
+
+        fn GetSecurityDescriptorControl(
+            security_descriptor: *mut c_void,
+            control: *mut u16,
+            revision: *mut u32,
+        ) -> i32;
+
+        fn GetSecurityInfo(
+            handle: *mut c_void,
+            object_type: u32,
+            security_information: u32,
+            owner: *mut *mut c_void,
+            group: *mut *mut c_void,
+            dacl: *mut *mut c_void,
+            sacl: *mut *mut c_void,
+            security_descriptor: *mut *mut c_void,
+        ) -> u32;
+    }
+
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn LocalFree(memory: *mut c_void) -> *mut c_void;
+    }
+
+    fn assert_restricted_to_current_user(path: &Path) {
+        let file = fs::OpenOptions::new()
+            .access_mode(READ_CONTROL)
+            // Opens directories, too.
+            .custom_flags(FILE_FLAG_BACKUP_SEMANTICS)
+            .open(path)
+            .expect("open secured path");
+        let user = current_user_sid_string().expect("current user SID");
+        let mut owner = std::ptr::null_mut();
+        let mut dacl = std::ptr::null_mut();
+        let mut descriptor = std::ptr::null_mut();
+        // SAFETY: `file` owns a handle with READ_CONTROL access, the output
+        // pointers are writable, and the omitted outputs may be null.
+        let status = unsafe {
+            GetSecurityInfo(
+                file.as_raw_handle().cast(),
+                SE_FILE_OBJECT,
+                OWNER_SECURITY_INFORMATION | DACL_SECURITY_INFORMATION,
+                &mut owner,
+                std::ptr::null_mut(),
+                &mut dacl,
+                std::ptr::null_mut(),
+                &mut descriptor,
+            )
+        };
+        assert_eq!(status, 0, "GetSecurityInfo of {}", path.display());
+        assert!(!owner.is_null() && !dacl.is_null(), "{}", path.display());
+
+        // SAFETY: `owner` points into the live `descriptor`.
+        let owner = unsafe { sid_string(owner) }.expect("owner SID");
+        assert_eq!(owner, user, "owner of {}", path.display());
+
+        let mut control = 0;
+        let mut revision = 0;
+        // SAFETY: `descriptor` is live, and both output pointers are writable.
+        let read = unsafe { GetSecurityDescriptorControl(descriptor, &mut control, &mut revision) };
+        assert_ne!(read, 0, "GetSecurityDescriptorControl");
+        assert_ne!(
+            control & SE_DACL_PROTECTED,
+            0,
+            "{} inherits permissions",
+            path.display()
+        );
+
+        // SAFETY: `dacl` points to an ACL in the live `descriptor`.
+        let ace_count = unsafe { (*dacl.cast::<Acl>()).ace_count };
+        assert_eq!(ace_count, 1, "entries of {}", path.display());
+        let mut ace = std::ptr::null_mut();
+        // SAFETY: `dacl` is the same live ACL, and the output pointer is writable.
+        let read = unsafe { GetAce(dacl, 0, &mut ace) };
+        assert_ne!(read, 0, "GetAce");
+        let ace = ace.cast::<AccessAllowedAce>();
+        // SAFETY: `ace` points to an entry of the live ACL. Each entry starts
+        // with its type.
+        let ace_type = unsafe { (*ace).ace_type };
+        assert_eq!(ace_type, ACCESS_ALLOWED_ACE_TYPE);
+        // SAFETY: an allowed entry holds its SID at `sid_start`.
+        let trustee = unsafe { sid_string((&raw mut (*ace).sid_start).cast()) };
+        assert_eq!(
+            trustee.expect("trustee SID"),
+            user,
+            "user of {}",
+            path.display()
+        );
+
+        // SAFETY: GetSecurityInfo allocated `descriptor`, and nothing points
+        // into it anymore.
+        unsafe { LocalFree(descriptor) };
+    }
 
     #[test]
-    fn owner_only_descriptor_contains_the_exact_token_user_owner() -> Result<()> {
-        let expected = keyguard_agent_identity::windows::current_user_sid_string()?;
-        let descriptor = LocalSecurityDescriptor::owner_only()?;
-        let mut owner = std::ptr::null_mut();
-        let mut owner_defaulted = 0;
-        // SAFETY: descriptor is live and both output pointers are writable.
-        let succeeded = unsafe {
-            GetSecurityDescriptorOwner(descriptor.as_ptr(), &mut owner, &mut owner_defaulted)
-        };
+    fn published_marker_and_its_directory_are_restricted_to_the_current_user() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let directory = dir.path().join("gnupg");
+        let path = directory.join("S.gpg-agent");
 
-        if succeeded == 0 {
-            return Err(std::io::Error::last_os_error())
-                .context("GetSecurityDescriptorOwner test query failed");
-        }
-        assert!(!owner.is_null());
-        // SAFETY: `owner` points into the live `descriptor`.
-        let owner = unsafe { keyguard_agent_identity::windows::sid_string(owner) }?;
-        assert_eq!(owner, expected);
-        Ok(())
+        let _marker =
+            AssuanSocketMarker::publish(&path, 43123, [0x5a; ASSUAN_NONCE_LEN]).expect("publish");
+
+        assert_restricted_to_current_user(&path);
+        assert_restricted_to_current_user(&directory);
     }
 
     #[test]
@@ -533,37 +648,63 @@ mod tests {
             .await
             .expect("verify nonce"));
 
-        let (mut client, mut server) = tokio::io::duplex(ASSUAN_NONCE_LEN);
-        client
-            .write_all(&[0u8; ASSUAN_NONCE_LEN])
-            .await
-            .expect("write invalid nonce");
-        assert!(!verify_nonce(&mut server, &nonce)
-            .await
-            .expect("verify nonce"));
+        for changed in [0, ASSUAN_NONCE_LEN / 2, ASSUAN_NONCE_LEN - 1] {
+            let mut invalid = nonce;
+            invalid[changed] ^= 1;
+            let (mut client, mut server) = tokio::io::duplex(ASSUAN_NONCE_LEN);
+            client
+                .write_all(&invalid)
+                .await
+                .expect("write invalid nonce");
+            assert!(
+                !verify_nonce(&mut server, &nonce)
+                    .await
+                    .expect("verify nonce"),
+                "byte {changed}"
+            );
+        }
     }
 
-    #[tokio::test(start_paused = true)]
+    struct UnusedTransport;
+
+    impl IpcTransport for UnusedTransport {
+        fn round_trip(
+            &self,
+            _request: ipc_request::Request,
+        ) -> BoxFuture<'_, Result<ipc_response::Response>> {
+            Box::pin(async { anyhow::bail!("an unverified connection must not reach IPC") })
+        }
+    }
+
+    /// Asserts that the agent drops a client that sends only `sent`.
+    async fn assert_incomplete_nonce_times_out(sent: &[u8]) {
+        let listener = TcpListener::bind(("127.0.0.1", 0)).await.expect("bind");
+        let address = listener.local_addr().expect("listener address");
+        let server = tokio::spawn(accept_tcp_loop(
+            listener,
+            IpcClient::new(UnusedTransport),
+            Arc::new(assuan::AgentInfo::new("test".into(), "2.5.24".into())),
+            [0x3c; ASSUAN_NONCE_LEN],
+        ));
+
+        let mut client = TcpStream::connect(address).await.expect("connect");
+        client.write_all(sent).await.expect("write nonce");
+        let mut greeting = [0u8; 1];
+        let read = timeout(NONCE_HANDSHAKE_TIMEOUT * 10, client.read(&mut greeting))
+            .await
+            .expect("an incomplete nonce must time out");
+
+        assert_eq!(read.expect("read until the agent disconnects"), 0);
+        server.abort();
+    }
+
+    #[tokio::test]
     async fn silent_nonce_peer_times_out() {
-        let nonce = [0x3cu8; ASSUAN_NONCE_LEN];
-        let (_client, mut server) = tokio::io::duplex(ASSUAN_NONCE_LEN);
-
-        let result = timeout(NONCE_HANDSHAKE_TIMEOUT, verify_nonce(&mut server, &nonce)).await;
-
-        assert!(result.is_err(), "silent peer must time out");
+        assert_incomplete_nonce_times_out(&[]).await;
     }
 
-    #[tokio::test(start_paused = true)]
+    #[tokio::test]
     async fn partial_nonce_peer_times_out() {
-        let nonce = [0x3cu8; ASSUAN_NONCE_LEN];
-        let (mut client, mut server) = tokio::io::duplex(ASSUAN_NONCE_LEN);
-        client
-            .write_all(&nonce[..ASSUAN_NONCE_LEN - 1])
-            .await
-            .expect("write partial nonce");
-
-        let result = timeout(NONCE_HANDSHAKE_TIMEOUT, verify_nonce(&mut server, &nonce)).await;
-
-        assert!(result.is_err(), "partial nonce must time out");
+        assert_incomplete_nonce_times_out(&[0x3c; ASSUAN_NONCE_LEN - 1]).await;
     }
 }

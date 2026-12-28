@@ -129,7 +129,7 @@ async fn certificate_credential_requires_that_certificate() {
 }
 
 #[tokio::test]
-async fn bound_certificate_credential_requires_the_same_certificate_in_userauth() {
+async fn bound_certificate_credential_is_rememberable_only_with_the_same_certificate() {
     use super::super::session_binding::SessionBindError;
 
     let key = user_key("ssh-ed25519");
@@ -171,8 +171,7 @@ async fn bound_certificate_credential_requires_the_same_certificate_in_userauth(
             matches!(error, SessionBindError::SigningKeyMismatch),
             "{label}: {error:?}"
         );
-        assert!(agent.sign(request(data)).await.is_err(), "{label}");
-        assert!(provider.last_sign_request().is_none(), "{label}");
+        assert_signs_unrememberable(&mut agent, request(data), label).await;
     }
 
     let data = bound_userauth_data_with_key_blob(
@@ -181,10 +180,8 @@ async fn bound_certificate_credential_requires_the_same_certificate_in_userauth(
         &cert.to_bytes().unwrap(),
         None,
     );
-    assert!(agent.sign(request(data.clone())).await.is_ok());
-    let signed = provider.last_sign_request().unwrap();
-    assert_eq!(signed.public_key, line);
-    assert_eq!(signed.data, data);
+    assert_signs_rememberable(&mut agent, request(data), "same certificate").await;
+    assert_eq!(provider.last_sign_request().unwrap().public_key, line);
 }
 
 #[tokio::test]
@@ -214,33 +211,26 @@ async fn certificate_userauth_accepts_openssh_forever_certificates() {
                 signature: signature_bytes(signature_algorithm),
                 algorithm: signature_algorithm.to_owned(),
             });
-            let mut agent = bound_agent(provider.clone(), forwarded).await;
+            let mut agent = bound_agent(provider, forwarded).await;
             let data = bound_userauth_data_with_key_blob(
                 SESSION_ID,
                 algorithm,
                 &cert.to_bytes().unwrap(),
                 Some(&session_bind_host_key_blob(HOST_SEED)),
             );
-            let result = agent
-                .sign(SignRequest {
-                    credential: PublicCredential::Key(cert.public_key().clone()),
-                    data: data.clone(),
-                    flags,
-                })
-                .await;
-            assert!(
-                result.is_ok(),
-                "{algorithm}, forwarded={forwarded}: {result:?}"
-            );
-            let signed = provider.last_sign_request().unwrap();
-            assert_eq!(signed.data, data);
-            assert_eq!(signed.flags, flags);
+            let request = SignRequest {
+                credential: PublicCredential::Key(cert.public_key().clone()),
+                data,
+                flags,
+            };
+            let label = format!("{algorithm}, forwarded={forwarded}");
+            assert_signs_rememberable(&mut agent, request, &label).await;
         }
     }
 }
 
 #[tokio::test]
-async fn session_bind_accepts_forever_host_certificate_and_requires_exact_destination() {
+async fn session_bind_accepts_forever_host_certificate_and_remembers_only_exact_destination() {
     let host = Certificate::from_openssh(include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../../thirdParty/rust/ssh-key-0.6.7-keyguard/tests/examples/ed25519-host-forever-cert.pub"
@@ -264,18 +254,7 @@ async fn session_bind_accepts_forever_host_certificate_and_requires_exact_destin
     push_ssh_string(&mut details, &signature);
     details.push(0);
 
-    let user = user_key("ssh-ed25519");
-    let provider = FakeKeyProvider::new(vec![SshKey {
-        name: "test-key".to_owned(),
-        public_key: user.to_openssh().unwrap(),
-        key_type: "ssh-ed25519".to_owned(),
-        fingerprint: String::new(),
-    }])
-    .with_sign_result(SignDataResponse {
-        signature: vec![42; 64],
-        algorithm: "ssh-ed25519".to_owned(),
-    });
-    let mut agent = KeyguardAgent::with_caller(provider.clone(), Some(CallerIdentity::default()));
+    let mut agent = authorized_agent(test_key_provider());
     agent
         .extension(session_bind_extension(46, b"forwarding-hop", true))
         .await
@@ -289,35 +268,25 @@ async fn session_bind_accepts_forever_host_certificate_and_requires_exact_destin
         .unwrap();
 
     // A raw key or another certificate for the same host key must not match.
-    for destination in [
-        PublicKey::new(host.public_key().clone(), "")
-            .to_bytes()
-            .unwrap(),
-        certificate(host.public_key(), certificate::CertType::Host)
-            .to_bytes()
-            .unwrap(),
+    for (label, destination) in [
+        (
+            "raw host key",
+            PublicKey::new(host.public_key().clone(), "")
+                .to_bytes()
+                .unwrap(),
+        ),
+        (
+            "another host certificate",
+            certificate(host.public_key(), certificate::CertType::Host)
+                .to_bytes()
+                .unwrap(),
+        ),
     ] {
-        assert!(agent
-            .sign(SignRequest {
-                credential: PublicCredential::Key(user.key_data().clone()),
-                data: bound_userauth_data(SESSION_ID, user.key_data(), Some(&destination)),
-                flags: 0,
-            })
-            .await
-            .is_err());
-        assert!(provider.last_list_caller().is_none());
-        assert!(provider.last_sign_request().is_none());
+        let request = test_key_userauth_request(SESSION_ID, Some(&destination));
+        assert_signs_unrememberable(&mut agent, request, label).await;
     }
-    let data = bound_userauth_data(SESSION_ID, user.key_data(), Some(&host_blob));
-    assert!(agent
-        .sign(SignRequest {
-            credential: PublicCredential::Key(user.key_data().clone()),
-            data: data.clone(),
-            flags: 0
-        })
-        .await
-        .is_ok());
-    assert_eq!(provider.last_sign_request().unwrap().data, data);
+    let request = test_key_userauth_request(SESSION_ID, Some(&host_blob));
+    assert_signs_rememberable(&mut agent, request, "exact destination").await;
 }
 
 fn user_key(signature_algorithm: &str) -> PublicKey {
@@ -372,8 +341,7 @@ fn user_certificate(key: &KeyData, principal: &str) -> Certificate {
 }
 
 async fn bound_agent(provider: FakeKeyProvider, forwarded: bool) -> KeyguardAgent<FakeKeyProvider> {
-    // A present caller lets the tests distinguish no IPC from IPC with no caller.
-    let mut agent = KeyguardAgent::with_caller(provider, Some(CallerIdentity::default()));
+    let mut agent = authorized_agent(provider);
     if forwarded {
         agent
             .extension(session_bind_extension(46, b"forwarding-hop", true))
@@ -424,12 +392,8 @@ async fn certificate_userauth_preserves_payload_and_signing_flags() {
             let mut wire = Vec::new();
             request.encode(&mut wire).unwrap();
             let request = SignRequest::decode(&mut wire.as_slice()).unwrap();
-            let result = agent.sign(request).await;
-            assert!(
-                result.is_ok(),
-                "{algorithm}, forwarded={forwarded}, hostbound={hostbound}: {result:?}"
-            );
-            let result = result.unwrap();
+            let label = format!("{algorithm}, forwarded={forwarded}, hostbound={hostbound}");
+            let result = assert_signs_rememberable(&mut agent, request, &label).await;
             assert_eq!(result.algorithm().as_str(), signature_algorithm);
             assert_eq!(result.as_bytes(), signature);
             let signed = provider.last_sign_request().unwrap();
@@ -441,7 +405,7 @@ async fn certificate_userauth_preserves_payload_and_signing_flags() {
 }
 
 #[tokio::test]
-async fn certificate_userauth_rejects_invalid_identity_before_ipc() {
+async fn certificate_userauth_with_invalid_identity_is_unrememberable() {
     let ed = user_key("ssh-ed25519");
     let rsa = user_key("ssh-rsa");
     let other = KeyData::Ed25519(Ed25519Keypair::from_seed(&[47; 32]).public);
@@ -500,27 +464,9 @@ async fn certificate_userauth_rejects_invalid_identity_before_ipc() {
         ("trailing certificate data", ED25519_CERT, trailing),
     ];
     for (label, algorithm, key_blob) in cases {
-        let provider = FakeKeyProvider::new(vec![]);
-        let mut agent = bound_agent(provider.clone(), false).await;
-        let result = agent
-            .sign(SignRequest {
-                credential: PublicCredential::Key(ed.key_data().clone()),
-                data: bound_userauth_data_with_key_blob(SESSION_ID, algorithm, &key_blob, None),
-                flags: 0,
-            })
-            .await;
-        assert!(
-            matches!(result, Err(AgentError::Failure)),
-            "{label}: {result:?}"
-        );
-        assert!(
-            provider.last_list_caller().is_none(),
-            "{label}: listed keys over IPC"
-        );
-        assert!(
-            provider.last_sign_request().is_none(),
-            "{label}: requested signing over IPC"
-        );
+        let mut agent = bound_agent(test_key_provider(), false).await;
+        let data = bound_userauth_data_with_key_blob(SESSION_ID, algorithm, &key_blob, None);
+        assert_signs_unrememberable(&mut agent, test_key_request(data), label).await;
     }
 }
 
@@ -559,17 +505,12 @@ async fn certificate_userauth_preserves_session_and_destination_checks() {
         ("trailing request data", false, trailing),
     ];
     for (label, forwarded, data) in cases {
-        let provider = FakeKeyProvider::new(vec![]);
-        let mut agent = bound_agent(provider.clone(), forwarded).await;
+        let mut agent = bound_agent(test_key_provider(), forwarded).await;
         // Check the specific guard so a certificate-parser failure cannot
         // accidentally make these negative tests pass.
         let error = agent
             .session_bindings
-            .validate_sign_request(&SignRequest {
-                credential: PublicCredential::Key(key.key_data().clone()),
-                data: data.clone(),
-                flags: 0,
-            })
+            .validate_sign_request(&test_key_request(data.clone()))
             .unwrap_err();
         use super::super::session_binding::SessionBindError;
         match label {
@@ -585,15 +526,6 @@ async fn certificate_userauth_preserves_session_and_destination_checks() {
                 SessionBindError::InvalidBoundUserauth("trailing bytes")
             )),
         }
-        assert!(agent
-            .sign(SignRequest {
-                credential: PublicCredential::Key(key.key_data().clone()),
-                data,
-                flags: 0
-            })
-            .await
-            .is_err());
-        assert!(provider.last_list_caller().is_none(), "{label}");
-        assert!(provider.last_sign_request().is_none(), "{label}");
+        assert_signs_unrememberable(&mut agent, test_key_request(data), label).await;
     }
 }

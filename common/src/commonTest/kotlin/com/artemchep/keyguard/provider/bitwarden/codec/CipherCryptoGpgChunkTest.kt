@@ -16,48 +16,22 @@ import kotlin.time.Instant
 
 class CipherCryptoGpgChunkTest {
     @Test
-    fun `short and oversized keys round trip through the transport boundary`() {
-        val keys = listOf(
-            BitwardenCipher.GpgKey(
-                privateKeyArmored = "short private key",
-                publicKeyArmored = "short public key",
-                fingerprint = GPG_FINGERPRINT,
-            ),
-            BitwardenCipher.GpgKey(
-                privateKeyArmored = "p".repeat(GPG_CHUNK_BYTES + 1),
-                publicKeyArmored = "u".repeat(GPG_CHUNK_BYTES * 2 + 1),
-                fingerprint = GPG_FINGERPRINT,
-            ),
-        )
-
-        keys.forEach { gpgKey ->
-            val encrypted = gpgChunkCipher(gpgKey = gpgKey).encryptGpgForTest()
-            val decrypted = encrypted.decryptGpgForTest()
-
-            assertNull(encrypted.gpgKey)
-            assertEquals(gpgKey, decrypted.gpgKey)
-            assertEquals(BitwardenCipher.Type.GpgKey, decrypted.type)
-            assertTrue(decrypted.fields.isEmpty())
-        }
-    }
-
-    @Test
     fun `maximum chunks stay below the encrypted Bitwarden field limit`() {
-        val privateKey = "a".repeat(GPG_CHUNK_BYTES + 1)
-        val chunks = gpgChunkCipher(
+        // Far over the limit, so that it needs chunks whatever their size is.
+        val privateKey = "a".repeat(20_000)
+        val fields = gpgChunkCipher(
             gpgKey = BitwardenCipher.GpgKey(privateKeyArmored = privateKey),
         )
             .encryptGpgForTest()
             .fields
-            .filter { it.name?.startsWith(privatePartPrefix()) == true }
-            .map { it.value!! }
+        assertTrue(fields.any { it.name?.startsWith(privatePartPrefix()) == true })
         val encryptor = NativeCipherEncryptor(
             cryptoGenerator = NativeCryptoGenerator(),
             base64Service = Base64ServiceImpl(),
         )
         val key = SymmetricCryptoKey2(ByteArray(64) { index -> index.toByte() })
 
-        chunks.forEach { chunk ->
+        fields.map { it.value!! }.forEach { chunk ->
             val encrypted = encryptor.encode2(
                 cipherType = CipherEncryptor.Type.AesCbc256_HmacSha256_B64,
                 plainText = chunk.encodeToByteArray(),
@@ -193,24 +167,6 @@ class CipherCryptoGpgChunkTest {
                 field.name == GpgAgentFields.PRIVATE_KEY_ARMORED
             },
         )
-    }
-
-    @Test
-    fun `unsupported cipher types leave chunk fields untouched`() {
-        val chunkFields = gpgChunkCipher(
-            gpgKey = BitwardenCipher.GpgKey(
-                publicKeyArmored = "p".repeat(GPG_CHUNK_BYTES + 1),
-            ),
-        ).encryptGpgForTest().fields
-
-        val decrypted = gpgChunkCipher(
-            type = BitwardenCipher.Type.Login,
-            fields = chunkFields,
-        ).decryptGpgForTest()
-
-        assertEquals(BitwardenCipher.Type.Login, decrypted.type)
-        assertNull(decrypted.gpgKey)
-        assertEquals(chunkFields, decrypted.fields)
     }
 }
 

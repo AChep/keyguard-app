@@ -122,10 +122,7 @@ private fun GpgAgentKeyMetadata.toGpgCertificationAuthorityEntries(
     cipherId: String,
     publicKeyArmored: String,
 ): List<GpgCertificationAuthorityEntry> = certificates.mapNotNull { certificate ->
-    val ownsPrimaryKey = certificate.components.any { component ->
-        component.role == GpgAgentKeyComponentRole.PRIMARY && component.storedSecretMaterial
-    }
-    if (!ownsPrimaryKey) return@mapNotNull null
+    if (!certificate.hasStoredPrimarySecret) return@mapNotNull null
     val primaryFingerprint = certificate.primaryFingerprint
         .normalizeGpgFingerprint()
         .takeIf(String::isNotBlank)

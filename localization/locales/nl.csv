@@ -20,6 +20,7 @@ access.otp,Eenmalig wachtwoord,Eenmalige code,,,V0622
 access.passkey,Passkey,Toegangssleutel,,Apple uses passkey. Quote toegangssleutel when referring to Google prompts. Keep S3 access keys distinct.,R0228 R0235 R0236 V0621 V0697
 access.password,Wachtwoord,,,,
 access.pin,Pincode,PIN,,Google writes pincode. Use PIN where the label is short or technical,R0228 R0229
+access.recovery_code,Herstelcode,,Koppelcode|Eenmalig wachtwoord,The user saves this code privately. A helper shows a separate pairing code.,V0726
 access.security_key,Beveiligingssleutel,,,Physical FIDO key and not a passkey,R0228 R0229 V0626
 access.sign_in,Inloggen,,,,
 access.sign_out,Uitloggen,,,,
@@ -460,6 +461,8 @@ vault.item,Item,,,,
 vault.linked_app,Gekoppelde app,,,,
 vault.local,Lokale kluis,,,,
 vault.personal,Mijn kluis,,,,
+vault.private,Privékluis,,Mijn kluis|Lokale kluis,One person can use this vault on several devices.,
+vault.shared,Gedeelde kluis,,,The owner chooses which collections to share with guests. AutoFill storage has a separate glossary entry.,
 vault.shared_storage,Gedeelde kluis,,,Keyguard and its AutoFill extension on this device share access to this storage. Sharing with other people is a separate feature.,
 vault.suggested,Voorgestelde items,,,,
 vault.view,Kluis,,,,

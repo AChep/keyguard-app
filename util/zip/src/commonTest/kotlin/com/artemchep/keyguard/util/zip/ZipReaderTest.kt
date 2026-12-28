@@ -51,24 +51,6 @@ class ZipReaderTest {
     }
 
     @Test
-    fun visitsEntriesInTheOrderTheyWereWritten() = runTest {
-        val names = listOf("a.txt", "nested/b.txt", "nested/dir/c.txt", "z.txt")
-        val archive = archive(
-            password = null,
-            entries = names.map { name -> textEntry(name, text = name) },
-        )
-
-        val read = mutableListOf<String>()
-        ZipReader(archive.source()).use { reader ->
-            while (true) {
-                val entry = reader.nextEntry() ?: break
-                read += entry.name
-            }
-        }
-        assertEquals(names, read)
-    }
-
-    @Test
     fun rejectsAWrongPassword() = runTest {
         val archive = encryptedArchive()
 

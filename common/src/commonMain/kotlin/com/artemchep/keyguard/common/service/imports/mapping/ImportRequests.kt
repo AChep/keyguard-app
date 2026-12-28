@@ -64,12 +64,7 @@ internal fun importedFieldOrNull(
     },
 )
 
-/**
- * [importedFieldOrNull] of the given [type]. The vault rejects a boolean field
- * that holds anything but `true` or `false`, so a value that reads as neither,
- * such as `1` or `yes`, stays as text: carrying it as text loses less than
- * dropping the field.
- */
+/** [importedFieldOrNull] of the given [type]. */
 internal fun importedFieldOrNull(
     name: String?,
     value: String?,
@@ -78,17 +73,28 @@ internal fun importedFieldOrNull(
     val text = value
         ?.takeIf { if (type == DSecret.Field.Type.Hidden) it.isNotEmpty() else it.isNotBlank() }
         ?: return null
-    val boolean = text.trim().lowercase()
-        .takeIf { type == DSecret.Field.Type.Boolean && (it == BOOLEAN_TRUE || it == BOOLEAN_FALSE) }
     return DSecret.Field(
         name = name.orNullIfBlank() ?: IMPORT_DEFAULT_FIELD_LABEL,
-        value = boolean ?: text,
-        type = when {
-            boolean != null -> DSecret.Field.Type.Boolean
-            type == DSecret.Field.Type.Boolean -> DSecret.Field.Type.Text
-            else -> type
-        },
-    )
+        value = text,
+        type = type,
+    ).withStorableValue()
+}
+
+/**
+ * Only linked fields can be saved without a value. Keep explicitly exported
+ * empty fields and their metadata. The vault only accepts `true` and `false`
+ * for booleans, so keep other spellings such as `1` or `yes` as text.
+ */
+internal fun DSecret.Field.withStorableValue(): DSecret.Field = when (type) {
+    DSecret.Field.Type.Linked -> this
+    DSecret.Field.Type.Text,
+    DSecret.Field.Type.Hidden,
+    -> if (value == null) copy(value = "") else this
+
+    DSecret.Field.Type.Boolean -> when (val boolean = value?.trim()?.lowercase()) {
+        BOOLEAN_TRUE, BOOLEAN_FALSE -> copy(value = boolean)
+        else -> copy(type = DSecret.Field.Type.Text, value = value.orEmpty())
+    }
 }
 
 internal fun String?.orNullIfBlank(): String? = this?.takeIf { it.isNotBlank() }

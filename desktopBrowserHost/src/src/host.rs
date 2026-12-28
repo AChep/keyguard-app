@@ -349,88 +349,12 @@ mod tests {
         pin::Pin,
         task::{Context, Poll},
     };
-    use tokio::{
-        io::{AsyncReadExt, AsyncWriteExt, DuplexStream, ReadBuf, duplex},
-        task::JoinHandle,
-    };
-
-    const ORIGIN: &str = "chrome-extension://abcdefghijklmnopabcdefghijklmnop/";
+    use tokio::io::{AsyncReadExt, AsyncWriteExt, DuplexStream, ReadBuf, duplex};
 
     async fn timeout<T>(future: impl Future<Output = T>) -> T {
         tokio::time::timeout(Duration::from_secs(10), future)
             .await
             .expect("timed out")
-    }
-
-    /// The browser's ends of a running host.
-    struct Browser {
-        stdin: DuplexStream,
-        stdout: DuplexStream,
-        host: JoinHandle<Result<()>>,
-    }
-
-    impl Browser {
-        /// Starts a host that retries at once.
-        fn start(socket: PathBuf) -> Self {
-            Self::spawn(Host {
-                origin: ORIGIN.into(),
-                copy_socket: None,
-                socket: Some(socket),
-                retry: Duration::from_millis(10),
-            })
-        }
-
-        /// Starts a host whose copy of `channel` has the socket `copy`,
-        /// and the CLI agent's socket `cli`.
-        #[cfg(unix)]
-        fn with_copy(copy: PathBuf, channel: Channel, cli: PathBuf) -> Self {
-            Self::spawn(Host {
-                origin: ORIGIN.into(),
-                copy_socket: Some(CopySocket {
-                    path: copy,
-                    channel,
-                }),
-                socket: Some(cli),
-                retry: Duration::from_secs(60),
-            })
-        }
-
-        fn spawn(host: Host) -> Self {
-            let (stdin, host_stdin) = duplex(4 * MAX_INCOMING);
-            let (host_stdout, stdout) = duplex(4 * MAX_INCOMING);
-            let host = tokio::spawn(async move { run(&host, host_stdin, host_stdout).await });
-            Self {
-                stdin,
-                stdout,
-                host,
-            }
-        }
-
-        #[cfg(unix)]
-        async fn send(&mut self, value: Value) {
-            write_native(&mut self.stdin, &value).await;
-        }
-
-        #[cfg(unix)]
-        async fn send_noise(&mut self, frame: &[u8]) {
-            write_noise(&mut self.stdin, frame).await;
-        }
-
-        async fn receive(&mut self) -> Value {
-            timeout(read_native(&mut self.stdout)).await
-        }
-
-        async fn receive_status(&mut self) -> Value {
-            let message = self.receive().await;
-            assert_eq!(message["type"], "status", "{message}");
-            message["status"].clone()
-        }
-
-        /// Closes stdin, as the browser does, and returns how the host ended.
-        async fn close(self) -> Result<()> {
-            drop(self.stdin);
-            timeout(self.host).await.unwrap()
-        }
     }
 
     /// Writes a message as the browser frames it.
@@ -537,30 +461,6 @@ mod tests {
         }
     }
 
-    /// A session reads `stale` frames and ends before they are taken, then
-    /// the next one starts. Only the next session's frame reaches it.
-    async fn assert_only_session_frames_are_relayed(stale: u8) {
-        let (mut stdin, host_stdin) = duplex(4 * MAX_INCOMING);
-        let mut extension = Extension::spawn(host_stdin);
-        extension.start_session();
-        for frame in 1..=stale {
-            write_noise(&mut stdin, &[frame]).await;
-        }
-        // The reader queues the frames that fit, then holds the next one
-        // until there is room.
-        let queued = usize::from(stale).min(extension.frames.max_capacity());
-        wait_until_queued(&extension, queued).await;
-        extension.end_session();
-        // The next connection opens while the frames are still there.
-        let opened = extension.drop_while(std::future::ready(())).await;
-        assert!(matches!(opened, Ok(Some(()))));
-        extension.start_session();
-        write_noise(&mut stdin, &[0]).await;
-        assert_eq!(timeout(extension.next()).await.unwrap(), Some(vec![0]));
-        drop(stdin);
-        assert_eq!(timeout(extension.next()).await.unwrap(), None);
-    }
-
     async fn wait_until_queued(extension: &Extension, queued: usize) {
         timeout(async {
             while extension.frames.len() < queued {
@@ -579,14 +479,24 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn frames_queued_before_a_session_are_dropped() {
-        assert_only_session_frames_are_relayed(1).await;
-    }
-
-    #[tokio::test]
     async fn a_frame_waiting_for_room_before_a_session_is_dropped() {
+        let (mut stdin, host_stdin) = duplex(4 * MAX_INCOMING);
+        let mut extension = Extension::spawn(host_stdin);
+        extension.start_session();
         // Four frames fill the queue, and the fifth waits in the reader.
-        assert_only_session_frames_are_relayed(5).await;
+        for frame in 1..=5 {
+            write_noise(&mut stdin, &[frame]).await;
+        }
+        wait_until_queued(&extension, extension.frames.max_capacity()).await;
+        extension.end_session();
+        // The next connection opens while the frames are still there.
+        let opened = extension.drop_while(std::future::ready(())).await;
+        assert!(matches!(opened, Ok(Some(()))));
+        extension.start_session();
+        write_noise(&mut stdin, &[0]).await;
+        assert_eq!(timeout(extension.next()).await.unwrap(), Some(vec![0]));
+        drop(stdin);
+        assert_eq!(timeout(extension.next()).await.unwrap(), None);
     }
 
     #[tokio::test]
@@ -633,36 +543,6 @@ mod tests {
         assert_eq!(timeout(extension.next()).await.unwrap(), None);
     }
 
-    #[test]
-    fn the_log_names_the_sockets_of_an_absent_app() {
-        let sockets = [
-            PathBuf::from("/home/me/copy.sock"),
-            PathBuf::from("/run/user/1000/keyguard/cli.sock"),
-        ];
-        assert_eq!(
-            log_line(Status::AppUnavailable, &sockets),
-            "app_unavailable (socket: /home/me/copy.sock, then /run/user/1000/keyguard/cli.sock)"
-        );
-        assert_eq!(
-            log_line(Status::AppUnavailable, &sockets[..1]),
-            "app_unavailable (socket: /home/me/copy.sock)"
-        );
-        assert_eq!(log_line(Status::AppUnavailable, &[]), "app_unavailable");
-        assert_eq!(log_line(Status::Ready, &sockets), "ready");
-        assert_eq!(
-            log_line(Status::IntegrationDisabled, &sockets),
-            "integration_disabled"
-        );
-    }
-
-    #[tokio::test]
-    async fn a_missing_socket_is_an_absent_app() {
-        let directory = tempfile::tempdir().unwrap();
-        let mut browser = Browser::start(directory.path().join("absent"));
-        assert_eq!(browser.receive_status().await, "app_unavailable");
-        browser.close().await.unwrap();
-    }
-
     /// Sessions on the CLI agent's socket, which the tests serve as a Unix
     /// socket.
     #[cfg(unix)]
@@ -670,8 +550,79 @@ mod tests {
         use super::*;
         use tokio::{
             net::{UnixListener, UnixStream},
+            task::JoinHandle,
             time::Instant,
         };
+
+        const ORIGIN: &str = "chrome-extension://abcdefghijklmnopabcdefghijklmnop/";
+
+        /// The browser's ends of a running host.
+        struct Browser {
+            stdin: DuplexStream,
+            stdout: DuplexStream,
+            host: JoinHandle<Result<()>>,
+        }
+
+        impl Browser {
+            /// Starts a host that retries at once.
+            fn start(socket: PathBuf) -> Self {
+                Self::spawn(Host {
+                    origin: ORIGIN.into(),
+                    copy_socket: None,
+                    socket: Some(socket),
+                    retry: Duration::from_millis(10),
+                })
+            }
+
+            /// Starts a host whose copy of `channel` has the socket `copy`,
+            /// and the CLI agent's socket `cli`.
+            fn with_copy(copy: PathBuf, channel: Channel, cli: PathBuf) -> Self {
+                Self::spawn(Host {
+                    origin: ORIGIN.into(),
+                    copy_socket: Some(CopySocket {
+                        path: copy,
+                        channel,
+                    }),
+                    socket: Some(cli),
+                    retry: Duration::from_secs(60),
+                })
+            }
+
+            fn spawn(host: Host) -> Self {
+                let (stdin, host_stdin) = duplex(4 * MAX_INCOMING);
+                let (host_stdout, stdout) = duplex(4 * MAX_INCOMING);
+                let host = tokio::spawn(async move { run(&host, host_stdin, host_stdout).await });
+                Self {
+                    stdin,
+                    stdout,
+                    host,
+                }
+            }
+
+            async fn send(&mut self, value: Value) {
+                write_native(&mut self.stdin, &value).await;
+            }
+
+            async fn send_noise(&mut self, frame: &[u8]) {
+                write_noise(&mut self.stdin, frame).await;
+            }
+
+            async fn receive(&mut self) -> Value {
+                timeout(read_native(&mut self.stdout)).await
+            }
+
+            async fn receive_status(&mut self) -> Value {
+                let message = self.receive().await;
+                assert_eq!(message["type"], "status", "{message}");
+                message["status"].clone()
+            }
+
+            /// Closes stdin, as the browser does, and returns how the host ended.
+            async fn close(self) -> Result<()> {
+                drop(self.stdin);
+                timeout(self.host).await.unwrap()
+            }
+        }
 
         /// The CLI agent's socket, served by the test.
         struct Agent {
@@ -716,7 +667,7 @@ mod tests {
                 .unwrap();
         }
 
-        #[tokio::test]
+        #[tokio::test(start_paused = true)]
         async fn a_host_that_waits_for_its_socket_connects_once_it_appears() {
             let directory = tempfile::tempdir().unwrap();
             let socket = directory.path().join("s");
@@ -737,7 +688,7 @@ mod tests {
             browser.close().await.unwrap();
         }
 
-        #[tokio::test]
+        #[tokio::test(start_paused = true)]
         async fn a_host_whose_copy_socket_stays_absent_tries_the_cli_socket() {
             let agent = Agent::new();
             let absent = agent.socket.with_file_name("absent");
@@ -750,7 +701,7 @@ mod tests {
             browser.close().await.unwrap();
         }
 
-        #[tokio::test]
+        #[tokio::test(start_paused = true)]
         async fn a_development_copy_never_tries_the_cli_socket() {
             let release = Agent::new();
             let absent = release.socket.with_file_name("absent");

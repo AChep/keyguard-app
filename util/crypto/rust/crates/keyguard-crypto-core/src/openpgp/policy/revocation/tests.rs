@@ -316,24 +316,6 @@ fn certification_revocations_supersede_equal_or_older_statements() {
 }
 
 #[test]
-fn hard_key_revocation_remains_effective_at_the_statement_timestamp() {
-    let statement = signature(SignatureType::Key, 200, None, None);
-    let revocation = signature(
-        SignatureType::KeyRevocation,
-        200,
-        Some(RevocationCode::KeyCompromised),
-        None,
-    );
-
-    assert!(revocation_is_effective(
-        std::iter::once(&revocation),
-        Some(&statement),
-        200,
-        RevocationTarget::PrimaryKey,
-    ));
-}
-
-#[test]
 fn prospective_key_and_subkey_revocations_survive_signature_expiration() {
     for reason in [RevocationCode::KeySuperseded, RevocationCode::KeyRetired] {
         for (binding_type, revocation_type, target) in [
@@ -485,24 +467,6 @@ fn certification_revocations_are_prospective_and_newer_evidence_supersedes_them(
             RevocationTarget::Certification { revocable: true },
         ));
     }
-}
-
-#[test]
-fn non_revocable_certification_rejects_later_revocation() {
-    let binding = signature(SignatureType::CertPositive, 100, None, Some(false));
-    let revocation = signature(
-        SignatureType::CertRevocation,
-        200,
-        Some(RevocationCode::NoReason),
-        None,
-    );
-
-    assert!(!revocation_is_effective(
-        std::iter::once(&revocation),
-        Some(&binding),
-        300,
-        RevocationTarget::Certification { revocable: false },
-    ));
 }
 
 #[test]

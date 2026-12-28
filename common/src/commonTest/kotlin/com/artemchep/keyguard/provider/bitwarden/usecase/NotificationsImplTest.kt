@@ -36,6 +36,7 @@ import com.artemchep.keyguard.provider.bitwarden.usecase.notifications.withAcces
 import com.artemchep.keyguard.test.LogEntry
 import com.artemchep.keyguard.test.RecordingLogRepository
 import com.artemchep.keyguard.test.createBitwardenToken
+import com.artemchep.keyguard.test.createNativeAccountToken
 import com.artemchep.keyguard.util.signalr.HubConnectionHttpException
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -298,6 +299,23 @@ class NotificationsImplTest {
             runCurrent()
             assertEquals(2, hubConnector.sessions.size)
             assertEquals(List(2) { AccountId("account-1") }, queueSyncById.accounts)
+        }
+    }
+
+    @Test
+    fun `a native account starts no job`() = runTest {
+        withWorker {
+            tokenRepository.set(listOf(createNativeAccountToken(id = "native"), keepassToken()))
+            runCurrent()
+            val subscription = fileWatcherService.subscriptions.single()
+            assertEquals("file:///tmp/account-1.kdbx", subscription.uri)
+
+            tokenRepository.set(listOf(keepassToken()))
+            runCurrent()
+            advanceTimeBy(5_000L)
+            runCurrent()
+            assertFalse(subscription.cancelled)
+            assertTrue(queueSyncById.accounts.isEmpty())
         }
     }
 

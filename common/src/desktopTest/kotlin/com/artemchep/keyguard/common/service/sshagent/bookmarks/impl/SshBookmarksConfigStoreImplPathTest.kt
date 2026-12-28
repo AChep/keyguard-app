@@ -60,7 +60,7 @@ class SshBookmarksConfigStoreImplPathTest {
         config.writeText("Host *\n  IdentityAgent /tmp/agent.sock\n")
         assertEquals(false, store.isIncluded())
 
-        config.writeText("Include \"${store.configDirectory}/$SSH_BOOKMARKS_CONFIG_FILE_NAME\"\n")
+        config.writeText("""Include "${store.configDirectory}/$SSH_BOOKMARKS_CONFIG_FILE_NAME"""" + "\n")
         assertEquals(true, store.isIncluded())
     }
 

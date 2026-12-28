@@ -8,6 +8,7 @@ use pgp::{
     types::PublicParams,
 };
 
+use crate::hex::decode as decode_hex;
 use crate::openpgp::{
     format::hex_upper,
     packet::{serialize_params, take_mpi},
@@ -225,42 +226,4 @@ fn curve_constants(curve: &ECCCurve) -> Option<CurveConstants> {
         decode_hex(values.3)?,
         decode_hex(values.4)?,
     ))
-}
-
-fn decode_hex(value: &str) -> Option<Vec<u8>> {
-    if !value.len().is_multiple_of(2) {
-        return None;
-    }
-    value
-        .as_bytes()
-        .as_chunks::<2>()
-        .0
-        .iter()
-        .map(|pair| {
-            let high = hex_nibble(pair[0])?;
-            let low = hex_nibble(pair[1])?;
-            Some((high << 4) | low)
-        })
-        .collect()
-}
-
-fn hex_nibble(value: u8) -> Option<u8> {
-    match value {
-        b'0'..=b'9' => Some(value - b'0'),
-        b'a'..=b'f' => Some(value - b'a' + 10),
-        b'A'..=b'F' => Some(value - b'A' + 10),
-        _ => None,
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::decode_hex;
-
-    #[test]
-    fn keygrip_hex_decoder_rejects_malformed_input() {
-        assert_eq!(decode_hex("0A10"), Some(vec![0x0a, 0x10]));
-        assert_eq!(decode_hex("0"), None);
-        assert_eq!(decode_hex("GG"), None);
-    }
 }

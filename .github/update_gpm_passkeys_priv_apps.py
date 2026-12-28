@@ -222,6 +222,23 @@ EXTRA_APPS = [
             ]
         }
     },
+    # Aerium
+    # https://github.com/aerium-browser/aerium-browser-core
+    # Certificate verified from https://github.com/aerium-browser/aerium-browser-core/releases/tag/v160.0.8195.15
+    # The app rotated its key: this is the original certificate, the one Android matches on every
+    # version. The README lists it as the one for Android 12 and older.
+    {
+        "type": "android",
+        "info": {
+            "package_name": "com.aeriumbrowser.android",
+            "signatures": [
+                {
+                    "build": "release",
+                    "cert_fingerprint_sha256": "BD:ED:28:12:DF:1D:31:54:C0:1A:E7:13:89:D4:52:D9:21:00:02:00:D4:66:C1:90:4D:9A:DF:A8:45:68:5D:D4"
+                }
+            ]
+        }
+    },
 ]
 
 response = requests.get(

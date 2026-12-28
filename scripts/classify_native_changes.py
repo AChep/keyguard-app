@@ -12,8 +12,8 @@ import sys
 
 DESKTOP_HOSTS = [
     dict(name="Linux x64", os="ubuntu-24.04", platform="linux", arch="x86_64", target="x86_64-unknown-linux-gnu", gradle="./gradlew"),
-    # Kotlin/Native platform libraries need the Xcode 26.4+ SDK; macos-15 tops out at Xcode 26.3.
-    dict(name="macOS arm64", os="macos-26", platform="macos", arch="aarch64", target="aarch64-apple-darwin", gradle="./gradlew"),
+    # Kotlin/Native platform libraries need the Xcode 27 SDK; macos-26 tops out at Xcode 26.6.
+    dict(name="macOS arm64", os="xcode-27", platform="macos", arch="aarch64", target="aarch64-apple-darwin", gradle="./gradlew"),
     dict(name="Windows x64", os="windows-2025", platform="windows", arch="x86_64", target="x86_64-pc-windows-msvc", gradle="./gradlew.bat"),
 ]
 EXTRA_DESKTOP_HOSTS = [
@@ -332,6 +332,29 @@ def classify(paths, *, full=False, all_checks=False):
             enable("agent_ipc", "desktop_regressions")
             if agent_service.group(1) in {"commonMain", "commonTest"}:
                 enable("apple_regressions")
+        if (
+            re.match(r"common/src/(commonMain|jvmMain|desktopMain|desktopTest)/kotlin/.+/provider/bitwarden/upload/", path)
+            or path.endswith((
+                "/provider/bitwarden/api/builder/ServerEnvApiUpload.kt",
+                "/provider/bitwarden/sync/v2/bitwarden/ops/SendSyncOps.kt",
+                "/provider/bitwarden/sync/v2/bitwarden/ops/CipherSyncOps.kt",
+                "/provider/bitwarden/sync/v2/SyncV2SendUploadIntegrationTest.kt",
+                "/provider/bitwarden/sync/v2/SyncV2CipherUploadIntegrationTest.kt",
+                "/provider/bitwarden/sync/v2/SyncV2UploadTestFixtures.kt",
+            ))
+            or re.match(r"common/src/desktop(Main|Test)/kotlin/.+/copy/(PortableData|DataDirectory)", path)
+            or re.match(r"common/src/(common|desktop)(Main|Test)/kotlin/.+/(service/backup|settings/backups)/", path)
+            or re.match(r"common/src/common(Main|Test)/kotlin/.+/feature/(s3/S3|webdav/WebDav)Settings", path)
+            or path.endswith((
+                "/service/webdav/WebDavClientFactory.kt",
+                "/service/imports/BackupImportService.kt",
+                "/BackupImportServiceImpl.kt",
+                "/BackupImportServiceTest.kt",
+                "/feature/imports/ImportSourcePicks.kt",
+                "/feature/imports/ImportSourceFlow.kt",
+            ))
+        ):
+            enable("desktop_regressions")
         if "/presentation/startup/" in path or "/service/startup/" in path:
             enable("desktop_regressions", "apple_regressions")
         if path.startswith("desktopApp/src/") and "/desktop/startup/" in path:

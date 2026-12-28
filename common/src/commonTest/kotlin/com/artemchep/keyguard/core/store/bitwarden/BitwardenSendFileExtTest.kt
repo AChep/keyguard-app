@@ -1,6 +1,7 @@
 package com.artemchep.keyguard.core.store.bitwarden
 
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadFile
+import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadRef
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -38,35 +39,6 @@ class BitwardenSendFileExtTest {
 
     @Test
     fun `reconcile clears pending upload when remote file matches with local upload completion`() {
-        val pendingUpload = pendingUploadFile()
-        val local = fileSend(
-            service = remoteService(),
-            file = sendFile(
-                id = "file-1",
-                size = pendingUpload.encryptedSize,
-                pendingUpload = pendingUpload,
-            ),
-        )
-        val remote = fileSend(
-            service = remoteService(),
-            file = sendFile(
-                id = "file-1",
-                size = pendingUpload.encryptedSize,
-                pendingUpload = null,
-            ),
-        )
-
-        val reconciliation = remote.reconcilePendingSendFileUpload(
-            local = local,
-            uploadCompletedLocally = true,
-        )
-
-        assertNull(reconciliation.send.file?.pendingUpload)
-        assertEquals(pendingUpload, reconciliation.obsoletePendingUpload)
-    }
-
-    @Test
-    fun `reconcile clears pending upload when remote file matches local upload completion`() {
         val pendingUpload = pendingUploadFile()
         val local = fileSend(
             service = remoteService(),
@@ -249,7 +221,7 @@ private fun remoteService() = BitwardenService(
 )
 
 private fun pendingUploadFile() = PendingUploadFile(
-    path = "/tmp/send-1.bin",
+    ref = PendingUploadRef("/tmp/send-1.bin"),
     plainSize = 123L,
     encryptedSize = 321L,
 )

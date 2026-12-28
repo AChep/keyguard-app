@@ -187,6 +187,7 @@ private fun ownershipAccountFlow(
                         title = account.displayName,
                         text = account.accountHost,
                         accentColors = account.accentColor,
+                        accountIcons = account.accountIcons,
                     )
                 },
         )
@@ -279,9 +280,18 @@ fun <R> ownershipPickerFlow(
         val selectedCollections = collections
             .sortedWith(StringComparatorIgnoreCase { it.name })
             .filter { it.id in collectionIds }
+        // A private vault keeps its item in its hidden
+        // collection: the item shows as in no collection.
+        val shownCollections = selectedCollections.filterNot { it.hidden }
+        if (shownCollections.isEmpty() && selectedCollections.isNotEmpty()) {
+            return@combine OwnershipElementHolder(
+                value = collectionIds,
+                element = null,
+            )
+        }
         val el = EditorOwnership.Element(
             readOnly = readOnly,
-            items = selectedCollections
+            items = shownCollections
                 .map { collection ->
                     val key = "collection.${collection.id}"
                     EditorOwnership.Element.Item(

@@ -1,6 +1,5 @@
 package com.artemchep.keyguard.copy
 
-import android.app.Application
 import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
@@ -8,11 +7,14 @@ import android.provider.OpenableColumns
 import androidx.core.net.toUri
 import com.artemchep.keyguard.common.io.runCatchingNonFatal
 import com.artemchep.keyguard.common.service.file.AtomicFileWriteOutcome
+import com.artemchep.keyguard.common.service.file.DocumentAccess
+import com.artemchep.keyguard.common.service.file.DocumentAccessException
 import com.artemchep.keyguard.common.service.file.FileAccessToken
 import com.artemchep.keyguard.common.service.file.FileMetadata
 import com.artemchep.keyguard.common.service.file.FileService
 import com.artemchep.keyguard.common.service.file.FileServiceImpl
 import com.artemchep.keyguard.feature.filepicker.AndroidFileDropStorage
+import java.io.FileNotFoundException
 import kotlin.time.Instant
 import kotlinx.io.IOException
 import kotlinx.io.Sink
@@ -30,6 +32,8 @@ class FileServiceAndroid(
         // providers may or may not truncate for that mode.
         private const val WRITE_MODE_TRUNCATE = "wt"
     }
+
+    override val documentAccess: DocumentAccess = AndroidDocumentAccess(context.contentResolver)
 
     override fun exists(uri: String): Boolean {
         val parsedUri = uri.toUri()
@@ -146,13 +150,27 @@ class FileServiceAndroid(
     private fun openOutputStreamOrThrow(
         uri: Uri,
         mode: String,
-    ) = context.contentResolver.openOutputStream(uri, mode)
-        ?: throw IOException("Content provider returned null output stream for '$uri'.")
+    ) = openDocument(uri) { context.contentResolver.openOutputStream(uri, mode) }
 
     private fun openInputStreamOrThrow(
         uri: Uri,
-    ) = context.contentResolver.openInputStream(uri)
-        ?: throw IOException("Content provider returned null input stream for '$uri'.")
+    ) = openDocument(uri) { context.contentResolver.openInputStream(uri) }
+
+    private inline fun <T : Any> openDocument(uri: Uri, open: () -> T?): T = try {
+        open() ?: throw IOException("Content provider returned no stream.")
+    } catch (e: SecurityException) {
+        throw uri.openFailure(e)
+    } catch (e: FileNotFoundException) {
+        throw uri.openFailure(e)
+    } catch (e: IllegalArgumentException) {
+        throw uri.openFailure(e)
+    }
+
+    private fun Uri.openFailure(error: Exception): Exception = if (scheme == "content") {
+        documentOpenFailure(toString(), authority, DocumentsContract.isTreeUri(this), error)
+    } else {
+        error
+    }
 
     override fun atomicWriteToFile(
         uri: String,
@@ -193,4 +211,14 @@ class FileServiceAndroid(
             context = context,
             uri = uri,
         )
+}
+
+// A cloud provider may report an offline document as not found. Only the local provider
+// has a known path convention and reports missing tree children as invalid arguments.
+internal fun documentOpenFailure(uri: String, authority: String?, tree: Boolean, error: Exception): Exception = when {
+    error is SecurityException -> DocumentAccessException(uri, missing = false, cause = error)
+    authority == "com.android.externalstorage.documents" &&
+        (error is FileNotFoundException || (tree && error is IllegalArgumentException)) ->
+        DocumentAccessException(uri, missing = true, cause = error)
+    else -> error
 }

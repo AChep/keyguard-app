@@ -33,6 +33,14 @@ class BitwardenExportKdfTest {
     fun `argon2id accepts the bounds`() {
         assertEquals(
             PreLogin.Hash.Argon2id(
+                iterationsCount = argon2.ITERATIONS_MIN,
+                memoryMb = argon2.MEMORY_MB_MIN,
+                parallelism = argon2.PARALLELISM_MIN,
+            ),
+            argon2OrNull(argon2.ITERATIONS_MIN, argon2.MEMORY_MB_MIN, argon2.PARALLELISM_MIN),
+        )
+        assertEquals(
+            PreLogin.Hash.Argon2id(
                 iterationsCount = argon2.ITERATIONS_MAX,
                 memoryMb = argon2.MEMORY_MB_MAX,
                 parallelism = argon2.PARALLELISM_MAX,

@@ -25,6 +25,7 @@ import com.artemchep.keyguard.platform.lifecycle.LeLifecycleState
 import com.artemchep.keyguard.platform.lifecycle.onState
 import com.artemchep.keyguard.platform.util.hasWatch
 import com.artemchep.keyguard.provider.keyguard.applink.AppLinkWorker
+import com.artemchep.keyguard.provider.nativeaccount.link.NativeLinkWorker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
@@ -71,6 +72,7 @@ class AppWorkerIm(
                 launchWhenAvailable(this, { it.licenseSyncer }, LicenseSyncer::launch)
                 launchWhenAvailable(this, { it.appLinkWorker }, AppLinkWorker::launch)
                 launchWhenAvailable(this, { it.offlineAttachmentReconciler }, OfflineAttachmentReconciler::launch)
+                launchWhenAvailable(this, { it.nativeLinkWorker }, NativeLinkWorker::launch)
 
                 launchPendingUsageHistoryFlushWhenAvailable(
                     scope = this,

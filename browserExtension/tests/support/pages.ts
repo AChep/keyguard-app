@@ -202,6 +202,7 @@ export function setup(
     popups: 0,
     /** The window of the last popup the background opened; `undefined` for the current one. */
     popupWindow: undefined as number | undefined,
+    openPopup: vi.fn<PageDeps["openPopup"]>().mockResolvedValue(undefined),
     /** Whether the tab is in a private window, as `tabs.get` tells the popup's calls and the shortcut. */
     incognito: false,
     /** Whether the tab is the selected one of its window, as `tabs.get` tells. */
@@ -358,9 +359,10 @@ export function setup(
     },
     siteIcon: async (tabId, url, inPage) => state.siteIcon(tabId, url, inPage),
     tabs: new TabWatch(),
-    openPopup: async (windowId) => {
+    openPopup: async (target) => {
       state.popups++;
-      state.popupWindow = windowId;
+      state.popupWindow = target?.windowId;
+      await state.openPopup(target);
     },
     copyText: async (text) => {
       if (state.copyGate !== null) await state.copyGate;

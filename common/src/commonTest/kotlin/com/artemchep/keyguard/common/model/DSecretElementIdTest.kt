@@ -36,13 +36,6 @@ class DSecretElementIdTest {
         )
     }
 
-    @Test
-    fun `copy keeps the element id`() {
-        val field = DSecret.Field(name = "a", type = DSecret.Field.Type.Text, elementId = ElementId("x"))
-        assertEquals("x", field.copy(value = "b").elementId.value)
-        assertEquals("x", DSecret.Uri(uri = "a", elementId = ElementId("x")).copy(uri = "b").elementId.value)
-    }
-
     private fun <T> assertIgnoresElementId(
         withId: T,
         withoutId: T,

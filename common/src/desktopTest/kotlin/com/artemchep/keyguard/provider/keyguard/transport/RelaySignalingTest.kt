@@ -9,7 +9,6 @@ import com.artemchep.keyguard.crypto.NativeCipherEncryptor
 import com.artemchep.keyguard.crypto.NativeCryptoGenerator
 import com.artemchep.keyguard.feature.p2psync.transport.SignalingMessage
 import com.artemchep.keyguard.feature.p2psync.transport.TransportKind
-import com.artemchep.keyguard.provider.keyguard.session.realTime
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.cancelAndJoin
@@ -18,6 +17,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.test.Test
@@ -43,7 +43,7 @@ class RelaySignalingTest {
     )
 
     @Test
-    fun `a room restarted on the same relay connection is greeted again without a hello loop`() = realTime {
+    fun `a room restarted on the same relay connection is greeted again without a hello loop`() = runTest {
         val hub = TestRelay().room()
         val aClient = hub.join()
         val bClient = hub.join()
@@ -80,7 +80,7 @@ class RelaySignalingTest {
     }
 
     @Test
-    fun `a relay connection is one device, the one it named last`() = realTime {
+    fun `a relay connection is one device, the one it named last`() = runTest {
         val hub = TestRelay().room()
         val aClient = hub.join()
         val bClient = hub.join()
@@ -110,7 +110,7 @@ class RelaySignalingTest {
     }
 
     @Test
-    fun `devices find each other and exchange sealed messages`() = realTime {
+    fun `devices find each other and exchange sealed messages`() = runTest {
         val hub = TestRelay().room()
         withDevices(hub, "device-a", "device-b") { (a, b) ->
             awaitPresence(a, setOf("device-b"))
@@ -130,7 +130,7 @@ class RelaySignalingTest {
     }
 
     @Test
-    fun `a replayed message is ignored`() = realTime {
+    fun `a replayed message is ignored`() = runTest {
         val hub = TestRelay().room()
         withDevices(hub, "device-a", "device-b") { (a, b) ->
             awaitPresence(a, setOf("device-b"))
@@ -143,7 +143,7 @@ class RelaySignalingTest {
     }
 
     @Test
-    fun `a message with a nonce of other than 16 bytes is ignored`() = realTime {
+    fun `a message with a nonce of other than 16 bytes is ignored`() = runTest {
         val hub = TestRelay().room()
         withDevices(hub, "device-a", "device-b") { (a, b) ->
             awaitPresence(a, setOf("device-b"))
@@ -176,7 +176,7 @@ class RelaySignalingTest {
     }
 
     @Test
-    fun `tampered or misaddressed or foreign messages are ignored`() = realTime {
+    fun `tampered or misaddressed or foreign messages are ignored`() = runTest {
         // The first device of each hub gets the same relay id: only the key differs.
         val foreign = run {
             val otherHub = TestRelay().room()
@@ -217,7 +217,7 @@ class RelaySignalingTest {
     }
 
     @Test
-    fun `a message for an old connection of this device is ignored`() = realTime {
+    fun `a message for an old connection of this device is ignored`() = runTest {
         val hub = TestRelay().room()
         withDevices(hub, "device-a", "device-b") { (a, b) ->
             awaitPresence(a, setOf("device-b"))
@@ -241,7 +241,7 @@ class RelaySignalingTest {
     }
 
     @Test
-    fun `a message from a relay id that is not in the room is ignored`() = realTime {
+    fun `a message from a relay id that is not in the room is ignored`() = runTest {
         val hub = TestRelay().room()
         withDevices(hub, "device-a", "device-b", "device-c") { (a, b, c) ->
             awaitPresence(c, setOf("device-b"))
@@ -262,7 +262,7 @@ class RelaySignalingTest {
     }
 
     @Test
-    fun `a hello lists the transports of its device`() = realTime {
+    fun `a hello lists the transports of its device`() = runTest {
         val hub = TestRelay().room()
         val transports = mapOf(
             "device-a" to setOf(TransportKind.WEBRTC, TransportKind.RELAY),
@@ -331,6 +331,8 @@ class RelaySignalingTest {
 
     private companion object {
         const val TIMEOUT = 10_000L
+
+        /** Virtual time: whatever the relay and the devices still do runs before it passes. */
         const val QUIET = 500L
     }
 }

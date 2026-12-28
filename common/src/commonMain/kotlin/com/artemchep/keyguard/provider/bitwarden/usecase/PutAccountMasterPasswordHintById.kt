@@ -1,7 +1,6 @@
 package com.artemchep.keyguard.provider.bitwarden.usecase
 
 import com.artemchep.keyguard.common.io.IO
-import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.io.ioEffect
 import com.artemchep.keyguard.common.model.AccountId
 import com.artemchep.keyguard.common.service.database.vault.VaultDatabaseManager
@@ -55,6 +54,15 @@ class PutAccountMasterPasswordHintByIdImpl internal constructor(
                 profile = profile,
             )
         },
+        putNative = { _, _, _ ->
+            ioEffect {
+                // A native account has no master password of its own,
+                // so it has no hint either, as a KeePass account.
+                val msg = "Setting master password hint is not supported on the " +
+                        "native account!"
+                throw UnsupportedOperationException(msg)
+            }
+        },
     )
 
     override fun invoke(
@@ -63,7 +71,6 @@ class PutAccountMasterPasswordHintByIdImpl internal constructor(
 }
 
 internal class PutBitwardenAccountMasterPasswordHintByIdImpl(
-    private val profileRepository: BitwardenProfileRepository,
     private val base64Service: Base64Service,
     private val json: Json,
     private val httpClientProvider: BitwardenHttpClientProvider,
@@ -98,9 +105,7 @@ internal class PutBitwardenAccountMasterPasswordHintByIdImpl(
 
         // TODO: Instead of using cached profile model, use the one returned
         //  from the avatar update call.
-        val newProfile = BitwardenProfile.masterPasswordHint.set(profile, passwordHint)
-        profileRepository.put(newProfile)
-            .bind()
+        db.updateProfileField(profile) { BitwardenProfile.masterPasswordHint.set(it, passwordHint) }
     }
 }
 

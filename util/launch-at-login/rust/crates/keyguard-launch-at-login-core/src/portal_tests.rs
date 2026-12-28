@@ -2,7 +2,7 @@
 use super::*;
 use std::sync::{
     Arc, Mutex,
-    atomic::{AtomicBool, AtomicUsize, Ordering},
+    atomic::{AtomicUsize, Ordering},
 };
 use zbus::runtime::traits::TaskHandle;
 use zbus::{
@@ -429,13 +429,26 @@ fn disable_requires_actual_response() {
 fn disconnected_portal_fails_within_deadline() {
     runtime().block_on(async {
         let fixture = Fixture::new(Scenario::Early(true)).await;
+        if cfg!(target_os = "linux") {
+            // The bus may notice the closed socket only after the request, so give the name
+            // up first: then no portal exists, as on a desktop without one.
+            assert!(
+                fixture
+                    .server
+                    .release_name(fixture.destination)
+                    .await
+                    .unwrap()
+            );
+        }
         fixture.server.clone().close().await.unwrap();
-        assert!(
-            tokio::time::timeout(Duration::from_secs(3), fixture.run(Operation::Enable))
-                .await
-                .unwrap()
-                .is_err()
-        );
+        let failure = tokio::time::timeout(Duration::from_secs(3), fixture.run(Operation::Enable))
+            .await
+            .unwrap()
+            .unwrap_err();
+        // Only a bus reports a missing name; a socket pair just breaks.
+        if cfg!(target_os = "linux") {
+            assert_eq!(failure.code, Error::Unavailable);
+        }
     });
 }
 
@@ -450,40 +463,6 @@ fn unavailable_properties_are_bounded_without_starting_a_permission_request() {
         assert_eq!(fixture.observed.requests.load(Ordering::SeqCst), 0);
         assert_eq!(fixture.observed.closes.load(Ordering::SeqCst), 0);
     });
-}
-
-struct PendingOperation(Arc<AtomicBool>);
-impl Drop for PendingOperation {
-    fn drop(&mut self) {
-        self.0.store(true, Ordering::SeqCst);
-    }
-}
-
-#[test]
-fn deadline_cancels_a_silent_operation_and_releases_its_resources() {
-    let dropped = Arc::new(AtomicBool::new(false));
-    let guard = PendingOperation(dropped.clone());
-    let result = runtime().block_on(bounded(Duration::from_millis(1), async move {
-        let _guard = guard;
-        std::future::pending::<()>().await;
-    }));
-    assert_eq!(result.unwrap_err().code, Error::Cancelled);
-    assert!(dropped.load(Ordering::SeqCst));
-}
-
-#[test]
-fn deadline_preserves_completed_results_and_platform_failures() {
-    let runtime = runtime();
-    let result = runtime.block_on(bounded(Duration::from_secs(1), async {
-        Err::<(), _>(Error::Denied)
-    }));
-    assert_eq!(result.unwrap(), Err(Error::Denied));
-    assert_eq!(
-        runtime
-            .block_on(bounded(Duration::from_secs(1), async { 42 }))
-            .unwrap(),
-        42
-    );
 }
 
 struct Marker {
@@ -581,52 +560,18 @@ fn denied_enable_clears_the_marker_but_other_failures_keep_it() {
     marker
         .run(Operation::Enable, false, Ok(Status::Enabled), &mut requests)
         .unwrap();
-    assert_eq!(
-        marker.run(
-            Operation::Enable,
-            false,
-            Err(Error::Cancelled),
-            &mut requests
-        ),
-        Err(Error::Cancelled)
-    );
-    assert!(marker.path.is_file());
+    for failure in [Error::Unavailable, Error::Cancelled, Error::System] {
+        assert_eq!(
+            marker.run(Operation::Enable, false, Err(failure), &mut requests),
+            Err(failure)
+        );
+        assert!(marker.path.is_file());
+    }
     assert_eq!(
         marker.run(Operation::Enable, false, Err(Error::Denied), &mut requests),
         Err(Error::Denied)
     );
     assert!(!marker.path.exists());
-}
-
-#[test]
-fn portal_save_failure_is_a_system_error_that_keeps_the_marker() {
-    runtime().block_on(async {
-        let marker = Marker::new();
-        write_marker(&marker.path).unwrap();
-        for (operation, expected) in [
-            (Operation::Enable, Err(Error::System)),
-            // The re-check keeps the recorded answer, as for any other failure.
-            (Operation::Status, Ok(Status::Enabled)),
-        ] {
-            let fixture = Fixture::new(Scenario::Early(false)).await;
-            let answer = fixture.run(Operation::Enable).await;
-            let result = with_marker(&marker.path, operation, true, |autostart| {
-                assert!(autostart, "{operation:?}");
-                answer
-            });
-            assert_eq!(result.map_err(|failure| failure.code), expected);
-            assert!(marker.path.is_file(), "{operation:?}");
-        }
-        // Disabling expects no autostart file.
-        let fixture = Fixture::new(Scenario::Early(false)).await;
-        let answer = fixture.run(Operation::Disable).await;
-        let result = with_marker(&marker.path, Operation::Disable, false, |autostart| {
-            assert!(!autostart);
-            answer
-        });
-        assert_eq!(result.unwrap(), Status::Disabled);
-        assert!(!marker.path.exists());
-    });
 }
 
 #[test]

@@ -1,0 +1,153 @@
+-- A device of a native account, as this device recorded it: its person, kept
+-- also after its deviceAdd was dropped; when it was last met, in a session or by
+-- an item it left that was taken, NULL before. told, toldAt: the digest of the
+-- ends this device last told it in a mailbox item, and when, in milliseconds;
+-- NULL before it told it anything. letter, letterAt: of a device that is not
+-- active, the statements of the last letter this device left it
+-- (sync.NativeMailboxLeave), each id after a byte of its length, and when, in
+-- milliseconds; NULL before the first. pageAfter, pageFrom, pageEnds, pageDone:
+-- of an active device, where the mailbox's repair of what it showed it lacks
+-- stands (give.RepairPlace): the last statement a page held of the rest, and the
+-- one the cycle started after (NULL: the start of the order); the digest of the
+-- statement rows of its ends the cycle started at; and when the cycle held every
+-- place of the rest, in milliseconds, NULL while it has not. NULL before the
+-- first page.
+CREATE TABLE nativePeer (
+  accountId TEXT NOT NULL,
+  deviceId BLOB NOT NULL,
+  person BLOB,
+  lastMet INTEGER,
+  told BLOB,
+  toldAt INTEGER,
+  letter BLOB,
+  letterAt INTEGER,
+  pageAfter BLOB,
+  pageFrom BLOB,
+  pageEnds BLOB,
+  pageDone INTEGER,
+  helloLocal BLOB,
+  helloFormats TEXT,
+  helloProfiles BLOB,
+  helloAt INTEGER,
+  profileFloor INTEGER,
+  PRIMARY KEY (accountId, deviceId),
+  FOREIGN KEY (accountId) REFERENCES account(accountId) ON DELETE CASCADE
+);
+
+recordPerson {
+  UPDATE nativePeer
+  SET
+    person = :person
+  WHERE
+    accountId = :accountId AND
+    deviceId = :deviceId;
+
+  INSERT OR IGNORE INTO nativePeer(accountId, deviceId, person)
+  VALUES (:accountId, :deviceId, :person);
+}
+
+recordMet {
+  UPDATE nativePeer
+  SET
+    lastMet = :lastMet
+  WHERE
+    accountId = :accountId AND
+    deviceId = :deviceId;
+
+  INSERT OR IGNORE INTO nativePeer(accountId, deviceId, lastMet)
+  VALUES (:accountId, :deviceId, :lastMet);
+}
+
+recordTold {
+  UPDATE nativePeer
+  SET
+    told = :told,
+    toldAt = :toldAt
+  WHERE
+    accountId = :accountId AND
+    deviceId = :deviceId;
+
+  INSERT OR IGNORE INTO nativePeer(accountId, deviceId, told, toldAt)
+  VALUES (:accountId, :deviceId, :told, :toldAt);
+}
+
+recordLetter {
+  UPDATE nativePeer
+  SET
+    letter = :letter,
+    letterAt = :letterAt
+  WHERE
+    accountId = :accountId AND
+    deviceId = :deviceId;
+
+  INSERT OR IGNORE INTO nativePeer(accountId, deviceId, letter, letterAt)
+  VALUES (:accountId, :deviceId, :letter, :letterAt);
+}
+
+recordPage {
+  UPDATE nativePeer
+  SET
+    pageAfter = :pageAfter,
+    pageFrom = :pageFrom,
+    pageEnds = :pageEnds,
+    pageDone = :pageDone
+  WHERE
+    accountId = :accountId AND
+    deviceId = :deviceId;
+
+  INSERT OR IGNORE INTO nativePeer(accountId, deviceId, pageAfter, pageFrom, pageEnds, pageDone)
+  VALUES (:accountId, :deviceId, :pageAfter, :pageFrom, :pageEnds, :pageDone);
+}
+
+getByDeviceId:
+SELECT *
+FROM nativePeer
+WHERE
+    accountId = :accountId AND
+    deviceId = :deviceId;
+
+getByAccountId:
+SELECT deviceId, lastMet
+FROM nativePeer
+WHERE
+    accountId = :accountId;
+
+-- The person of each of :deviceIds, of those recorded.
+getPersonsOf:
+SELECT deviceId, person
+FROM nativePeer
+WHERE
+    accountId = :accountId AND
+    deviceId IN :deviceIds;
+
+-- When each of :deviceIds was last met, of those recorded.
+getLastMetOf:
+SELECT deviceId, lastMet
+FROM nativePeer
+WHERE
+    accountId = :accountId AND
+    deviceId IN :deviceIds;
+
+-- The local account id and device ids scope these observations. Only a proved session
+-- advances the floor. A later Hello may refresh the offer but cannot erase the floor.
+recordHello:
+UPDATE nativePeer
+SET helloLocal = :localDevice,
+    helloFormats = :formats,
+    helloProfiles = :profiles,
+    helloAt = :observedAt,
+    profileFloor = CASE WHEN helloLocal = :localDevice THEN profileFloor ELSE NULL END
+WHERE accountId = :accountId AND deviceId = :deviceId;
+
+recordFloor {
+  UPDATE nativePeer
+  SET helloFormats = CASE WHEN helloLocal = :localDevice THEN helloFormats ELSE NULL END,
+      helloProfiles = CASE WHEN helloLocal = :localDevice THEN helloProfiles ELSE NULL END,
+      helloAt = CASE WHEN helloLocal = :localDevice THEN helloAt ELSE NULL END,
+      helloLocal = :localDevice,
+      profileFloor = :floor
+  WHERE accountId = :accountId AND deviceId = :deviceId;
+
+  INSERT OR IGNORE INTO nativePeer(accountId, deviceId, helloLocal, profileFloor)
+  VALUES (:accountId, :deviceId, :localDevice, :floor);
+}

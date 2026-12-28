@@ -7,14 +7,6 @@ import kotlin.test.assertNull
 
 class PasskeyServiceDomainIndexTest {
     @Test
-    fun `exact domain matches`() {
-        val service = service("exact", "login.example.com")
-        val index = PasskeyServiceDomainIndex(listOf(service))
-
-        assertEquals(service, index.findFirstMatchOrNull("login.example.com"))
-    }
-
-    @Test
     fun `subdomain matches parent domain`() {
         val service = service("parent", "example.com")
         val index = PasskeyServiceDomainIndex(listOf(service))

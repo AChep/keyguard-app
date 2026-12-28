@@ -29,10 +29,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.artemchep.keyguard.feature.home.vault.component.FlatItemLayoutExpressive
+import com.artemchep.keyguard.feature.home.vault.component.FlatItemSimpleExpressive
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
-import com.artemchep.keyguard.ui.FlatItemTextContent
 import com.artemchep.keyguard.ui.icons.KeyguardGpgKey
 import com.artemchep.keyguard.ui.icons.KeyguardNote
 import com.artemchep.keyguard.ui.icons.KeyguardPasskey
@@ -54,22 +53,18 @@ fun TransferItemRow(
     onSelectedChange: ((Boolean) -> Unit)? = null,
 ) {
     val updatedOnSelectedChange by rememberUpdatedState(onSelectedChange)
-    FlatItemLayoutExpressive(
+    FlatItemSimpleExpressive(
         shapeState = item.shapeState,
-        content = {
-            FlatItemTextContent(
-                title = {
-                    Text(
-                        text = item.title,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
-                text = {
-                    CredentialKindBadges(
-                        credentials = item.credentials,
-                    )
-                },
+        title = {
+            Text(
+                text = item.title,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        text = {
+            CredentialKindBadges(
+                credentials = item.credentials,
             )
         },
         trailing = selected?.let { checked ->

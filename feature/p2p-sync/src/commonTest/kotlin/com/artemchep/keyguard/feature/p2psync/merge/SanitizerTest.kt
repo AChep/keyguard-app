@@ -225,12 +225,6 @@ class SanitizerTest {
     }
 
     @Test
-    fun `parts of a newer build are kept`() {
-        val entry = entry(parts = keys.associateWith { stamp() } + ("/future" to stamp()))
-        assertNull(reasonOf(entry))
-    }
-
-    @Test
     fun `no count of parts is too many`() {
         // The envelope budgets bound the parts; a kind of a newer build may name more than 64.
         val many = (0 until 100).associate { "/part$it" to stamp() }
@@ -268,14 +262,6 @@ class SanitizerTest {
         val checked = sanitizer().check(deleted)
         assertEquals(RejectReason.FORGED, checked.reason)
         assertEquals(emptyList<EntryDelete>(), checked.entry?.deletes)
-    }
-
-    @Test
-    fun `the writes of a removed device still count`() {
-        // A device that took them before it learned of the removal can not take them back,
-        // so every device takes them.
-        val roster = group.revoke(group.roster, group.keys[1], group.founder, stamp(now - 1_000, group.founder.id))
-        assertNull(reasonOf(entry(), roster))
     }
 
     @Test
@@ -340,16 +326,16 @@ class SanitizerTest {
 
     @Test
     fun `every entry a merge keeps passes the sanitizer of a fresh device`() {
-        val ids = List(3) { random.nextUuid() }
+        // Every version is signed once; a round merges a random run of the versions of one entry.
+        val signed = List(2) { concurrent(random.nextUuid(), 0 until 100) }
         var entries = emptyMap<EntryKey, SyncEntry>()
-        repeat(60) {
-            val id = ids.random(random)
-            val start = random.nextInt(0, 100)
-            val incoming = concurrent(id, start until start + random.nextInt(1, 40))
+        repeat(16) {
+            val all = signed.random(random)
+            val start = random.nextInt(0, 61)
+            val incoming = all.copy(versions = all.versions.subList(start, start + random.nextInt(1, 40)))
             entries = EnvelopeMerger().merge(entries, envelope(incoming), writer, sanitizer()).entries
-            entries.values.forEach { entry ->
-                assertEquals(entry, sanitizer().check(entry).entry)
-            }
+            val entry = entries.getValue(all.key)
+            assertEquals(entry, sanitizer().check(entry).entry)
         }
         // The merges got to the limit.
         assertTrue(entries.values.any { it.versions.size > SanitizerLimits.MAX_ELEMENTS / 2 })

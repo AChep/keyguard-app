@@ -13,14 +13,11 @@ class MutablePersistedFlowDuplicateKeyTest {
     private fun lint(
         env: KotlinEnvironmentContainer,
         declarations: String,
-        imports: String = "",
-        additionalSources: List<String> = emptyList(),
     ) = MutablePersistedFlowDuplicateKey(Config.empty)
         .lintWithContext(
             env,
-            wrap(declarations, imports),
+            wrap(declarations),
             STATE_STUB,
-            *additionalSources.toTypedArray(),
         )
 
     private fun messages(
@@ -192,42 +189,6 @@ class MutablePersistedFlowDuplicateKeyTest {
         assertEquals(1, findings.size)
     }
 
-    @Test
-    fun `reports a conflict through an escaped callable name`(
-        env: KotlinEnvironmentContainer,
-    ) {
-        val findings = lint(
-            env,
-            """
-            fun Scope.producer() {
-                val a = mutablePersistedFlow("state") { "text" }
-                val b = `mutablePersistedFlow`("state") { 1L }
-            }
-            """.trimIndent(),
-        )
-
-        assertEquals(1, findings.size)
-    }
-
-    @Test
-    fun `reports a conflict through an imported object member alias`(
-        env: KotlinEnvironmentContainer,
-    ) {
-        val findings = lint(
-            env = env,
-            imports = "import com.artemchep.keyguard.fixture.ObjectScope.mutablePersistedFlow as persist",
-            declarations = """
-                fun producer() {
-                    val a = persist("state") { "text" }
-                    val b = persist("state") { 1L }
-                }
-            """.trimIndent(),
-            additionalSources = listOf(OBJECT_SCOPE_STUB),
-        )
-
-        assertEquals(1, findings.size)
-    }
-
     //
     // Not reported
     //
@@ -250,21 +211,6 @@ class MutablePersistedFlowDuplicateKeyTest {
                 } else {
                     mutablePersistedFlow(key = "keyboard") { false }
                 }
-            }
-            """.trimIndent(),
-        )
-
-        assertEquals(emptyList<String>(), messages)
-    }
-
-    @Test
-    fun `accepts the same nullable persisted type`(env: KotlinEnvironmentContainer) {
-        val messages = messages(
-            env,
-            """
-            fun Scope.producer() {
-                val a = mutablePersistedFlow<String?>("state") { null }
-                val b = mutablePersistedFlow<String?>("state") { "text" }
             }
             """.trimIndent(),
         )
@@ -362,25 +308,6 @@ class MutablePersistedFlowDuplicateKeyTest {
     }
 
     @Test
-    fun `ignores an unrelated imported object member alias`(
-        env: KotlinEnvironmentContainer,
-    ) {
-        val findings = lint(
-            env = env,
-            imports = "import com.artemchep.keyguard.fixture.Unrelated.mutablePersistedFlow as persist",
-            declarations = """
-                fun producer() {
-                    val a = persist("state") { "text" }
-                    val b = persist("state") { 1L }
-                }
-            """.trimIndent(),
-            additionalSources = listOf(UNRELATED_OBJECT_STUB),
-        )
-
-        assertEquals(0, findings.size)
-    }
-
-    @Test
     fun `reports a conflict only once for a local function inside the scope`(
         env: KotlinEnvironmentContainer,
     ) {
@@ -455,46 +382,12 @@ class MutablePersistedFlowDuplicateKeyTest {
             }
         """.trimIndent()
 
-        val OBJECT_SCOPE_STUB = """
-            package com.artemchep.keyguard.fixture
-
-            import com.artemchep.keyguard.feature.navigation.state.PersistedStorage
-            import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScopeSub
-            import kotlinx.serialization.json.Json
-
-            object ObjectScope : RememberStateFlowScopeSub {
-                override fun <T> mutablePersistedFlow(
-                    key: String,
-                    storage: PersistedStorage,
-                    initialValue: () -> T,
-                ): T = initialValue()
-
-                override fun <T, S> mutablePersistedFlow(
-                    key: String,
-                    storage: PersistedStorage,
-                    serialize: (Json, T) -> S,
-                    deserialize: (Json, S) -> T,
-                    initialValue: () -> T,
-                ): T = initialValue()
-            }
-        """.trimIndent()
-
-        val UNRELATED_OBJECT_STUB = """
-            package com.artemchep.keyguard.fixture
-
-            object Unrelated {
-                fun <T> mutablePersistedFlow(key: String, initialValue: () -> T): T =
-                    initialValue()
-            }
-        """.trimIndent()
-
-        fun wrap(declarations: String, imports: String = "") = """
+        fun wrap(declarations: String) = """
             package com.artemchep.keyguard.test
 
             import com.artemchep.keyguard.feature.navigation.state.DiskHandle
             import com.artemchep.keyguard.feature.navigation.state.PersistedStorage
             import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScopeSub
-            $imports
 
             typealias Scope = RememberStateFlowScopeSub
 

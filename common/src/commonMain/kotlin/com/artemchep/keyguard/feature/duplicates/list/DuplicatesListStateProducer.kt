@@ -741,6 +741,7 @@ private fun RememberStateFlowScope.createCipherSelectionFlow(
         actions += cipherDeleteAction(
             confirmationRouteFactory = confirmationRouteFactory,
             removeCipherById = toolbox.removeCipherById,
+            confirmAccessByPassword = toolbox.confirmAccessByPassword,
             ciphers = selectedCiphers,
         )
     }

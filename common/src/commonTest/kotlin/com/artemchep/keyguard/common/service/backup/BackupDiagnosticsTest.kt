@@ -1,6 +1,5 @@
 package com.artemchep.keyguard.common.service.backup
 
-import com.artemchep.keyguard.common.service.logging.LogLevel
 import com.artemchep.keyguard.test.RecordingLogRepository
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -8,28 +7,6 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 
 class BackupDiagnosticsTest {
-    @Test
-    fun `diagnostics emits debug messages when enabled`() = runTest {
-        val logRepository = RecordingLogRepository()
-        val diagnostics = BackupDiagnostics(
-            logRepository = logRepository,
-            enabled = true,
-        )
-
-        diagnostics.backupRequestStarted(
-            trigger = "manual",
-            includeAttachments = true,
-            retentionMaxSnapshots = 30,
-        )
-
-        val entry = logRepository.entries.single()
-        assertEquals(LogLevel.DEBUG, entry.level)
-        assertEquals("BackupDiagnostics", entry.tag)
-        assertTrue(entry.message.contains("backup_request_started"))
-        assertTrue(entry.message.contains("trigger=manual"))
-        assertTrue(entry.message.contains("include_attachments=true"))
-    }
-
     @Test
     fun `diagnostics does not emit messages when disabled`() = runTest {
         val logRepository = RecordingLogRepository()

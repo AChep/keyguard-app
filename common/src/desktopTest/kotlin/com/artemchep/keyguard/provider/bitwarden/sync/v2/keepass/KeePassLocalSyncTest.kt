@@ -6,10 +6,11 @@ import app.keemobile.kotpass.models.TimeData
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.icon.EntryImage
 import com.artemchep.keyguard.common.model.icon.encodeIcon
+import com.artemchep.keyguard.common.service.file.FileService
 import com.artemchep.keyguard.common.service.file.FileServiceImpl
-import com.artemchep.keyguard.common.service.keepass.createKeePassDatabase
+import com.artemchep.keyguard.common.service.keepass.createCheapKeePassDatabase
+import com.artemchep.keyguard.common.service.keepass.encodeCheapKeePassDatabase
 import com.artemchep.keyguard.common.service.keepass.openKeePassDatabase
-import com.artemchep.keyguard.common.service.keepass.prepareKeePassDatabase
 import com.artemchep.keyguard.common.service.keepass.saveKeePassDatabase
 import com.artemchep.keyguard.common.service.logging.LogRepositoryBridge
 import com.artemchep.keyguard.common.usecase.GetCiphers
@@ -24,7 +25,6 @@ import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountType
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.UploadTestPasswordStrength
 import com.artemchep.keyguard.provider.bitwarden.upload.FailingPendingUploadCoordinator
 import com.artemchep.keyguard.provider.bitwarden.usecase.accountStorageUsage
-import com.artemchep.keyguard.provider.bitwarden.usecase.internal.AddKeePassAccountParams
 import com.artemchep.keyguard.test.withTempDirectory
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
@@ -46,7 +46,7 @@ class KeePassLocalSyncTest {
     @Test
     fun `KDBX 3 and 4 preserve file expiry when editing an item with a stale cached date`() = runTest {
         val v3 = createTestKeePassDatabase()
-        for (database in listOf(v3, createKeePassDatabase(v3.credentials))) {
+        for (database in listOf(v3, createCheapKeePassDatabase(v3.credentials))) {
             for (enabled in listOf(false, true)) {
                 withTempDirectory("keepass-expiry") { dir ->
                     checkExpirySync(database, dir.toFile().resolve("vault.kdbx"), enabled)
@@ -104,16 +104,7 @@ class KeePassLocalSyncTest {
             val uri = file.toURI().toString()
             val fileService = FileServiceImpl()
             val db = createTestDatabase()
-            prepareKeePassDatabase(
-                fileService = fileService,
-                params = AddKeePassAccountParams(
-                    mode = AddKeePassAccountParams.Mode.New(allowOverwrite = false),
-                    dbUri = uri,
-                    dbFileName = file.name,
-                    keyUri = null,
-                    password = "password",
-                ),
-            )
+            file.writeBytes(encodeCheapKeePassDatabase("password"))
             // This is the persisted state after a queued account add, including
             // accounts left without a profile by older Android versions.
             val token = insertAccount(db, accountId = "local-account", fileName = file.name, uri = uri)
@@ -227,7 +218,7 @@ class KeePassLocalSyncTest {
 /** No network transport is available to this coordinator. */
 internal fun createOfflineCoordinator(
     db: Database,
-    fileService: FileServiceImpl,
+    fileService: FileService,
 ) = KeePassSyncCoordinator(
     logRepository = LogRepositoryBridge(emptyList()),
     cryptoGenerator = testCryptoGenerator,

@@ -20,7 +20,6 @@ androidApp/src/main/java/com/artemchep/keyguard/Main.kt
 androidApp/src/mtlsTest/kotlin/com/artemchep/keyguard/test/transport/MutualTlsNetworkTest.kt
 androidApp/src/none/java/com/artemchep/keyguard/GoogleTokenSourceFactory.kt
 androidApp/src/playStore/java/com/artemchep/keyguard/GoogleTokenSourceFactory.kt
-androidApp/src/test/java/com/artemchep/keyguard/ExampleUnitTest.kt
 androidApp/src/test/java/com/artemchep/keyguard/di/PhoneKoinGraphTest.kt
 androidBenchmark/build.gradle.kts
 androidBenchmark/src/main/java/com/artemchep/macrobenchmark/Utils.kt
@@ -272,7 +271,6 @@ appleApp/src/appleMain/kotlin/com/artemchep/keyguard/apple/watchtower/Watchtower
 appleApp/src/appleMain/kotlin/com/artemchep/keyguard/copy/CopyEventsSource.kt
 appleApp/src/appleTest/kotlin/com/artemchep/keyguard/KeychainRepositoryAppleTest.kt
 appleApp/src/appleTest/kotlin/com/artemchep/keyguard/NativeBundleSmokeTest.kt
-appleApp/src/appleTest/kotlin/com/artemchep/keyguard/apple/account/AccountDetailSessionTest.kt
 appleApp/src/appleTest/kotlin/com/artemchep/keyguard/apple/add/AddFormNavigationTest.kt
 appleApp/src/appleTest/kotlin/com/artemchep/keyguard/apple/add/AddFormSaveStateTest.kt
 appleApp/src/appleTest/kotlin/com/artemchep/keyguard/apple/add/AddKeyGenerationTest.kt
@@ -306,7 +304,6 @@ appleApp/src/appleTest/kotlin/com/artemchep/keyguard/apple/lists/AgentHistoryDet
 appleApp/src/appleTest/kotlin/com/artemchep/keyguard/apple/lists/AutofillMetadataTest.kt
 appleApp/src/appleTest/kotlin/com/artemchep/keyguard/apple/lists/CliAgentHistorySnapshotTest.kt
 appleApp/src/appleTest/kotlin/com/artemchep/keyguard/apple/lists/ListSessionTest.kt
-appleApp/src/appleTest/kotlin/com/artemchep/keyguard/apple/lists/SshAgentHistorySessionTest.kt
 appleApp/src/appleTest/kotlin/com/artemchep/keyguard/apple/model/AttachmentOfflineSnapshotTest.kt
 appleApp/src/appleTest/kotlin/com/artemchep/keyguard/apple/model/SelectionSelectAllTest.kt
 appleApp/src/appleTest/kotlin/com/artemchep/keyguard/apple/model/TextFieldSnapshotTest.kt
@@ -460,7 +457,6 @@ buildPlugins/src/test/kotlin/com/artemchep/keyguard/buildplugins/cargo/StageWasm
 buildPlugins/src/test/kotlin/com/artemchep/keyguard/buildplugins/detekt/DetektApiMarkerTest.kt
 buildPlugins/src/test/kotlin/com/artemchep/keyguard/buildplugins/di/KoinConventionPluginTest.kt
 buildPlugins/src/test/kotlin/com/artemchep/keyguard/buildplugins/kotlin/KotlinMultiplatformConventionPluginTest.kt
-buildPlugins/src/test/kotlin/com/artemchep/keyguard/buildplugins/kotlin/KotlinMultiplatformLibraryConventionPluginTest.kt
 buildPlugins/src/test/kotlin/com/artemchep/keyguard/buildplugins/nativecrypto/CryptoDependencyPolicyPluginTest.kt
 buildPlugins/src/test/kotlin/com/artemchep/keyguard/buildplugins/optionalfeatures/WearDependencyCheckPluginTest.kt
 buildPlugins/src/test/kotlin/com/artemchep/keyguard/buildplugins/optionalfeatures/WearManifestComponentCheckTest.kt
@@ -4232,7 +4228,6 @@ common/src/commonMain/kotlin/com/artemchep/keyguard/feature/send/view/SendViewRo
 common/src/commonMain/kotlin/com/artemchep/keyguard/feature/send/view/SendViewScreen.kt
 common/src/commonMain/kotlin/com/artemchep/keyguard/feature/send/view/SendViewState.kt
 common/src/commonMain/kotlin/com/artemchep/keyguard/feature/send/view/SendViewStateProducer.kt
-common/src/commonMain/kotlin/com/artemchep/keyguard/feature/send/view/VaultViewRoute.kt
 common/src/commonMain/kotlin/com/artemchep/keyguard/feature/servicedirectory/ServiceDirectoryListScreen.kt
 common/src/commonMain/kotlin/com/artemchep/keyguard/feature/servicedirectory/ServiceDirectoryListStateProducer.kt
 common/src/commonMain/kotlin/com/artemchep/keyguard/feature/sshagent/bookmarks/SshBookmarksIncludeRoute.kt
@@ -4879,7 +4874,6 @@ common/src/commonMain/kotlin/com/artemchep/keyguard/ui/Countdown.kt
 common/src/commonMain/kotlin/com/artemchep/keyguard/ui/Dropdown.kt
 common/src/commonMain/kotlin/com/artemchep/keyguard/ui/Duration.kt
 common/src/commonMain/kotlin/com/artemchep/keyguard/ui/ExpandedIfNotEmpty.kt
-common/src/commonMain/kotlin/com/artemchep/keyguard/ui/GridLayout.kt
 common/src/commonMain/kotlin/com/artemchep/keyguard/ui/Html.kt
 common/src/commonMain/kotlin/com/artemchep/keyguard/ui/KeepScreenOn.kt
 common/src/commonMain/kotlin/com/artemchep/keyguard/ui/LazyListScroll.kt
@@ -4889,7 +4883,6 @@ common/src/commonMain/kotlin/com/artemchep/keyguard/ui/OptionsWindow.kt
 common/src/commonMain/kotlin/com/artemchep/keyguard/ui/OtherScaffold.kt
 common/src/commonMain/kotlin/com/artemchep/keyguard/ui/Padding.kt
 common/src/commonMain/kotlin/com/artemchep/keyguard/ui/Password.kt
-common/src/commonMain/kotlin/com/artemchep/keyguard/ui/PasswordFilterItem.kt
 common/src/commonMain/kotlin/com/artemchep/keyguard/ui/PasswordKeyboardHint.kt
 common/src/commonMain/kotlin/com/artemchep/keyguard/ui/PasswordPwnedBadge.kt
 common/src/commonMain/kotlin/com/artemchep/keyguard/ui/PasswordStrengthBadge.kt
@@ -4903,7 +4896,6 @@ common/src/commonMain/kotlin/com/artemchep/keyguard/ui/SwitchExpressive.kt
 common/src/commonMain/kotlin/com/artemchep/keyguard/ui/SyncStatusMark.kt
 common/src/commonMain/kotlin/com/artemchep/keyguard/ui/SyncSupervisorImpl.kt
 common/src/commonMain/kotlin/com/artemchep/keyguard/ui/TableItem.kt
-common/src/commonMain/kotlin/com/artemchep/keyguard/ui/TextItem.kt
 common/src/commonMain/kotlin/com/artemchep/keyguard/ui/ToastComposable.kt
 common/src/commonMain/kotlin/com/artemchep/keyguard/ui/UsernameVariationIcon.kt
 common/src/commonMain/kotlin/com/artemchep/keyguard/ui/animation/ContentSizeAnimation.kt
@@ -4928,7 +4920,6 @@ common/src/commonMain/kotlin/com/artemchep/keyguard/ui/focus/NavigationBarFocus.
 common/src/commonMain/kotlin/com/artemchep/keyguard/ui/focus/ScaffoldContentFocus.kt
 common/src/commonMain/kotlin/com/artemchep/keyguard/ui/focus/TrailingFocusLink.kt
 common/src/commonMain/kotlin/com/artemchep/keyguard/ui/grid/GridCard.kt
-common/src/commonMain/kotlin/com/artemchep/keyguard/ui/grid/SimpleGridLayout.kt
 common/src/commonMain/kotlin/com/artemchep/keyguard/ui/icons/AsyncIcon.kt
 common/src/commonMain/kotlin/com/artemchep/keyguard/ui/icons/AttachmentIcon.kt
 common/src/commonMain/kotlin/com/artemchep/keyguard/ui/icons/ChevronIcon.kt
@@ -5090,7 +5081,6 @@ common/src/commonTest/kotlin/com/artemchep/keyguard/common/service/backup/Backup
 common/src/commonTest/kotlin/com/artemchep/keyguard/common/service/backup/BackupStoreDraftsTest.kt
 common/src/commonTest/kotlin/com/artemchep/keyguard/common/service/backup/GoogleDriveBackupObjectStoreTest.kt
 common/src/commonTest/kotlin/com/artemchep/keyguard/common/service/backup/S3BackupObjectStoreTest.kt
-common/src/commonTest/kotlin/com/artemchep/keyguard/common/service/backup/SelectableBackupObjectStoreFactoryTest.kt
 common/src/commonTest/kotlin/com/artemchep/keyguard/common/service/backup/WebDavBackupObjectStoreTest.kt
 common/src/commonTest/kotlin/com/artemchep/keyguard/common/service/browser/FakeBrowserExtensionStreams.kt
 common/src/commonTest/kotlin/com/artemchep/keyguard/common/service/cipherlink/CipherLinkFieldsTest.kt
@@ -5125,7 +5115,6 @@ common/src/commonTest/kotlin/com/artemchep/keyguard/common/service/credentialexc
 common/src/commonTest/kotlin/com/artemchep/keyguard/common/service/credentialexchange/CxfImportSilentDropTest.kt
 common/src/commonTest/kotlin/com/artemchep/keyguard/common/service/credentialexchange/CxfImportSkipCounterMatrixTest.kt
 common/src/commonTest/kotlin/com/artemchep/keyguard/common/service/credentialexchange/CxfImportTotpUriMatrixTest.kt
-common/src/commonTest/kotlin/com/artemchep/keyguard/common/service/credentialexchange/CxfImportVaultInvariantTest.kt
 common/src/commonTest/kotlin/com/artemchep/keyguard/common/service/credentialexchange/CxfPasskeyPrfTest.kt
 common/src/commonTest/kotlin/com/artemchep/keyguard/common/service/credentialexchange/CxfPassportTest.kt
 common/src/commonTest/kotlin/com/artemchep/keyguard/common/service/credentialexchange/CxfRoundTripCardinalityTest.kt
@@ -5150,7 +5139,6 @@ common/src/commonTest/kotlin/com/artemchep/keyguard/common/service/crypto/GpgKey
 common/src/commonTest/kotlin/com/artemchep/keyguard/common/service/crypto/GpgOpenPgpLiteralMetadataTest.kt
 common/src/commonTest/kotlin/com/artemchep/keyguard/common/service/crypto/GpgOpenPgpNamesTest.kt
 common/src/commonTest/kotlin/com/artemchep/keyguard/common/service/crypto/GpgRevocationKeyCandidatesTest.kt
-common/src/commonTest/kotlin/com/artemchep/keyguard/common/service/crypto/GpgUserIdMutationServiceCapabilityTest.kt
 common/src/commonTest/kotlin/com/artemchep/keyguard/common/service/crypto/SshCertificateTest.kt
 common/src/commonTest/kotlin/com/artemchep/keyguard/common/service/directorywatcher/FileWatcherServiceTest.kt
 common/src/commonTest/kotlin/com/artemchep/keyguard/common/service/download/DownloadAttachmentSourceLoaderTest.kt
@@ -5218,7 +5206,6 @@ common/src/commonTest/kotlin/com/artemchep/keyguard/common/service/imports/Impor
 common/src/commonTest/kotlin/com/artemchep/keyguard/common/service/imports/ImportPasswordPreservationTest.kt
 common/src/commonTest/kotlin/com/artemchep/keyguard/common/service/imports/ImportPlanBuilderTest.kt
 common/src/commonTest/kotlin/com/artemchep/keyguard/common/service/imports/ImportServiceGuardsTest.kt
-common/src/commonTest/kotlin/com/artemchep/keyguard/common/service/imports/ImportSkipReasonRegistryTest.kt
 common/src/commonTest/kotlin/com/artemchep/keyguard/common/service/imports/ImportSshKeysTest.kt
 common/src/commonTest/kotlin/com/artemchep/keyguard/common/service/imports/ImportTestSupport.kt
 common/src/commonTest/kotlin/com/artemchep/keyguard/common/service/imports/KeyguardTypesImportTest.kt
@@ -5276,7 +5263,6 @@ common/src/commonTest/kotlin/com/artemchep/keyguard/common/service/vault/TestVau
 common/src/commonTest/kotlin/com/artemchep/keyguard/common/service/vault/impl/FingerprintRepositoryImplTest.kt
 common/src/commonTest/kotlin/com/artemchep/keyguard/common/service/webdav/WebDavAuthorizationMappingTest.kt
 common/src/commonTest/kotlin/com/artemchep/keyguard/common/service/webdav/WebDavKeePassUrlTest.kt
-common/src/commonTest/kotlin/com/artemchep/keyguard/common/service/webdav/WebDavResourceMappingTest.kt
 common/src/commonTest/kotlin/com/artemchep/keyguard/common/usecase/DeviceIdUseCaseTest.kt
 common/src/commonTest/kotlin/com/artemchep/keyguard/common/usecase/GetLocalNetworkAccessHintTest.kt
 common/src/commonTest/kotlin/com/artemchep/keyguard/common/usecase/SyncNetworkRequirementTest.kt
@@ -5366,7 +5352,6 @@ common/src/commonTest/kotlin/com/artemchep/keyguard/crypto/NativeGpgMutationFail
 common/src/commonTest/kotlin/com/artemchep/keyguard/crypto/NativeGpgReadTest.kt
 common/src/commonTest/kotlin/com/artemchep/keyguard/crypto/NativeGpgTestFixtures.kt
 common/src/commonTest/kotlin/com/artemchep/keyguard/crypto/NativeGpgWriteErrorMappingTest.kt
-common/src/commonTest/kotlin/com/artemchep/keyguard/crypto/NativeGpgWriteWarningTest.kt
 common/src/commonTest/kotlin/com/artemchep/keyguard/crypto/NativeKeyPairGeneratorTest.kt
 common/src/commonTest/kotlin/com/artemchep/keyguard/crypto/NativeRsaKeySizeConsistencyTest.kt
 common/src/commonTest/kotlin/com/artemchep/keyguard/crypto/NativeSshImportEncryptedFixtures.kt
@@ -5432,7 +5417,6 @@ common/src/commonTest/kotlin/com/artemchep/keyguard/feature/gpgkey/RecordingGpgT
 common/src/commonTest/kotlin/com/artemchep/keyguard/feature/gpgkey/expiration/GpgKeyExpirationMessagesTest.kt
 common/src/commonTest/kotlin/com/artemchep/keyguard/feature/gpgkey/expiration/GpgKeyExpirationStateProducerTest.kt
 common/src/commonTest/kotlin/com/artemchep/keyguard/feature/gpgkey/replacement/GpgUserIdReplacementMessagesTest.kt
-common/src/commonTest/kotlin/com/artemchep/keyguard/feature/gpgkey/revocation/GpgUserIdRevocationMessagesTest.kt
 common/src/commonTest/kotlin/com/artemchep/keyguard/feature/gpgkey/userids/GpgUserIdsStateProducerTest.kt
 common/src/commonTest/kotlin/com/artemchep/keyguard/feature/home/navigation/HomeNavigationConfigTest.kt
 common/src/commonTest/kotlin/com/artemchep/keyguard/feature/home/navigation/HomeNavigationItemTest.kt
@@ -5459,7 +5443,6 @@ common/src/commonTest/kotlin/com/artemchep/keyguard/feature/home/vault/add/Lates
 common/src/commonTest/kotlin/com/artemchep/keyguard/feature/home/vault/add/attachment/SkeletonAttachmentItemFactoryTest.kt
 common/src/commonTest/kotlin/com/artemchep/keyguard/feature/home/vault/add/attachment/VaultAttachmentSelectionTest.kt
 common/src/commonTest/kotlin/com/artemchep/keyguard/feature/home/vault/apple/VaultRowCacheTest.kt
-common/src/commonTest/kotlin/com/artemchep/keyguard/feature/home/vault/apple/VaultStructureDiffTest.kt
 common/src/commonTest/kotlin/com/artemchep/keyguard/feature/home/vault/apple/VaultUniverseStoreTest.kt
 common/src/commonTest/kotlin/com/artemchep/keyguard/feature/home/vault/component/SearchQueryHighlightVisualTransformationTest.kt
 common/src/commonTest/kotlin/com/artemchep/keyguard/feature/home/vault/component/SearchTextFieldSuggestionTest.kt
@@ -5564,7 +5547,6 @@ common/src/commonTest/kotlin/com/artemchep/keyguard/provider/bitwarden/entity/Bi
 common/src/commonTest/kotlin/com/artemchep/keyguard/provider/bitwarden/entity/LoginFido2CredentialsEntityTest.kt
 common/src/commonTest/kotlin/com/artemchep/keyguard/provider/bitwarden/entity/SendFileUploadEntityTest.kt
 common/src/commonTest/kotlin/com/artemchep/keyguard/provider/bitwarden/entity/SyncEntityCipherContainmentTest.kt
-common/src/commonTest/kotlin/com/artemchep/keyguard/provider/bitwarden/entity/request/CipherAttachmentCreateRequestTest.kt
 common/src/commonTest/kotlin/com/artemchep/keyguard/provider/bitwarden/entity/request/CipherBulkRequestSerializationTest.kt
 common/src/commonTest/kotlin/com/artemchep/keyguard/provider/bitwarden/entity/request/SendRequestFileTest.kt
 common/src/commonTest/kotlin/com/artemchep/keyguard/provider/bitwarden/mapper/CipherMappingTest.kt
@@ -5580,7 +5562,6 @@ common/src/commonTest/kotlin/com/artemchep/keyguard/provider/bitwarden/sync/v2/E
 common/src/commonTest/kotlin/com/artemchep/keyguard/provider/bitwarden/sync/v2/SyncCoordinatorAndRevisionV2Test.kt
 common/src/commonTest/kotlin/com/artemchep/keyguard/provider/bitwarden/sync/v2/SyncDifferV2Test.kt
 common/src/commonTest/kotlin/com/artemchep/keyguard/provider/bitwarden/sync/v2/SyncV2PipelineFixtures.kt
-common/src/commonTest/kotlin/com/artemchep/keyguard/provider/bitwarden/sync/v2/SyncV2TestPlanCoverageTest.kt
 common/src/commonTest/kotlin/com/artemchep/keyguard/provider/bitwarden/sync/v2/SyncV2UploadReconciliationPolicyTest.kt
 common/src/commonTest/kotlin/com/artemchep/keyguard/provider/bitwarden/sync/v2/bitwarden/ops/SyncOpsUtilFailureHandlingTest.kt
 common/src/commonTest/kotlin/com/artemchep/keyguard/provider/bitwarden/sync/v2/bitwarden/ops/UploadFailureClassificationTest.kt
@@ -5656,7 +5637,6 @@ common/src/commonTest/kotlin/com/artemchep/keyguard/ui/CountdownTest.kt
 common/src/commonTest/kotlin/com/artemchep/keyguard/ui/diff/TextDiffBuilderTest.kt
 common/src/commonTest/kotlin/com/artemchep/keyguard/ui/scrollbar/LazyListWindowTest.kt
 common/src/commonTest/kotlin/com/artemchep/keyguard/ui/scrollbar/ScrollbarSectionsTest.kt
-common/src/commonTest/kotlin/com/artemchep/keyguard/ui/shortcut/ShortcutTextTest.kt
 common/src/commonTest/kotlin/com/artemchep/keyguard/ui/totp/TotpRemainderTest.kt
 common/src/desktopMain/kotlin/com/artemchep/keyguard/AutofillActArgs.kt
 common/src/desktopMain/kotlin/com/artemchep/keyguard/common/service/agent/AgentBinaryFinder.kt
@@ -5857,7 +5837,6 @@ common/src/desktopTest/kotlin/com/artemchep/keyguard/common/service/cli/agent/Cl
 common/src/desktopTest/kotlin/com/artemchep/keyguard/common/service/cli/agent/CliAgentProtocolTest.kt
 common/src/desktopTest/kotlin/com/artemchep/keyguard/common/service/credentialexchange/CxfSshKeyNativeRoundTripTest.kt
 common/src/desktopTest/kotlin/com/artemchep/keyguard/common/service/crypto/GpgClearSignedText.kt
-common/src/desktopTest/kotlin/com/artemchep/keyguard/common/service/crypto/GpgClearSignedTextTest.kt
 common/src/desktopTest/kotlin/com/artemchep/keyguard/common/service/crypto/GpgCliTestSupport.kt
 common/src/desktopTest/kotlin/com/artemchep/keyguard/common/service/crypto/GpgKeyEditorImportReconcilerJvmTest.kt
 common/src/desktopTest/kotlin/com/artemchep/keyguard/common/service/crypto/GpgKeyExpirationServiceJvmTest.kt
@@ -5869,7 +5848,6 @@ common/src/desktopTest/kotlin/com/artemchep/keyguard/common/service/crypto/GpgKe
 common/src/desktopTest/kotlin/com/artemchep/keyguard/common/service/crypto/GpgLegacyKeyFixtures.kt
 common/src/desktopTest/kotlin/com/artemchep/keyguard/common/service/crypto/GpgOpenPgpServiceJvmTest.kt
 common/src/desktopTest/kotlin/com/artemchep/keyguard/common/service/crypto/GpgPublicKeyParserJvmTest.kt
-common/src/desktopTest/kotlin/com/artemchep/keyguard/common/service/crypto/GpgRenewalPolicyJvmTest.kt
 common/src/desktopTest/kotlin/com/artemchep/keyguard/common/service/crypto/GpgTestKeyFixtures.kt
 common/src/desktopTest/kotlin/com/artemchep/keyguard/common/service/crypto/SshImportCompatibilityCorpusTest.kt
 common/src/desktopTest/kotlin/com/artemchep/keyguard/common/service/crypto/SshKeyImportServiceJvmTest.kt
@@ -5893,14 +5871,12 @@ common/src/desktopTest/kotlin/com/artemchep/keyguard/common/service/gpgagent/And
 common/src/desktopTest/kotlin/com/artemchep/keyguard/common/service/gpgagent/GpgAgentDecryptTest.kt
 common/src/desktopTest/kotlin/com/artemchep/keyguard/common/service/gpgagent/GpgAgentIpcAuthenticationTest.kt
 common/src/desktopTest/kotlin/com/artemchep/keyguard/common/service/gpgagent/GpgAgentManagerPlatformTest.kt
-common/src/desktopTest/kotlin/com/artemchep/keyguard/common/service/gpgagent/GpgAgentMessagesTest.kt
 common/src/desktopTest/kotlin/com/artemchep/keyguard/common/service/gpgagent/GpgAgentProtocolTest.kt
 common/src/desktopTest/kotlin/com/artemchep/keyguard/common/service/gpgagent/GpgAgentSigningTest.kt
 common/src/desktopTest/kotlin/com/artemchep/keyguard/common/service/gpgagent/GpgCertificationAuthorityEntriesJvmTest.kt
 common/src/desktopTest/kotlin/com/artemchep/keyguard/common/service/gpgagent/GpgPublicKeyModelsTest.kt
 common/src/desktopTest/kotlin/com/artemchep/keyguard/common/service/gpgagent/GpgconfRunnerTest.kt
 common/src/desktopTest/kotlin/com/artemchep/keyguard/common/service/gpgagent/ManagedGpgHomeUidTest.kt
-common/src/desktopTest/kotlin/com/artemchep/keyguard/common/service/gpgagent/impl/GpgAgentApprovalCacheKeyTest.kt
 common/src/desktopTest/kotlin/com/artemchep/keyguard/common/service/gpgagent/impl/GpgAgentApprovalReuseTest.kt
 common/src/desktopTest/kotlin/com/artemchep/keyguard/common/service/gpgagent/impl/GpgAgentDuplicateKeysTest.kt
 common/src/desktopTest/kotlin/com/artemchep/keyguard/common/service/gpgagent/impl/GpgAgentListKeysContractTest.kt
@@ -5993,7 +5969,6 @@ common/src/desktopTest/kotlin/com/artemchep/keyguard/common/service/sshagent/Ssh
 common/src/desktopTest/kotlin/com/artemchep/keyguard/common/service/sshagent/SshAgentProtocolTest.kt
 common/src/desktopTest/kotlin/com/artemchep/keyguard/common/service/sshagent/SshAgentRequestProcessingTest.kt
 common/src/desktopTest/kotlin/com/artemchep/keyguard/common/service/sshagent/SshAgentSigningTest.kt
-common/src/desktopTest/kotlin/com/artemchep/keyguard/common/service/sshagent/SshAgentStartupRetryTest.kt
 common/src/desktopTest/kotlin/com/artemchep/keyguard/common/service/sshagent/SshAgentTcpProtocolTest.kt
 common/src/desktopTest/kotlin/com/artemchep/keyguard/common/service/sshagent/SshAgentTcpProtocolVectorsTest.kt
 common/src/desktopTest/kotlin/com/artemchep/keyguard/common/service/sshagent/SshAgentTransportBouncyCastleDifferentialTest.kt
@@ -6076,8 +6051,6 @@ common/src/desktopTest/kotlin/com/artemchep/keyguard/crypto/OpeningSourceTest.kt
 common/src/desktopTest/kotlin/com/artemchep/keyguard/crypto/PrivateTemporaryStorageDirectoryDesktopTest.kt
 common/src/desktopTest/kotlin/com/artemchep/keyguard/crypto/PrivateTemporaryStorageTestFixtures.kt
 common/src/desktopTest/kotlin/com/artemchep/keyguard/crypto/SealingSinkTest.kt
-common/src/desktopTest/kotlin/com/artemchep/keyguard/crypto/benchmark/BitwardenCryptoBenchmarkHarness.kt
-common/src/desktopTest/kotlin/com/artemchep/keyguard/crypto/benchmark/BitwardenCryptoBenchmarkTest.kt
 common/src/desktopTest/kotlin/com/artemchep/keyguard/crypto/staging/DefaultStagingSpoolFactoryTest.kt
 common/src/desktopTest/kotlin/com/artemchep/keyguard/datadownload/DownloadDatabaseTest.kt
 common/src/desktopTest/kotlin/com/artemchep/keyguard/di/AuthenticatedVaultSessionTest.kt
@@ -6268,7 +6241,6 @@ common/src/desktopTest/kotlin/com/artemchep/keyguard/provider/bitwarden/sync/v2/
 common/src/desktopTest/kotlin/com/artemchep/keyguard/provider/bitwarden/sync/v2/SyncV2PipelineIntegrationTest.kt
 common/src/desktopTest/kotlin/com/artemchep/keyguard/provider/bitwarden/sync/v2/SyncV2SendUploadIntegrationTest.kt
 common/src/desktopTest/kotlin/com/artemchep/keyguard/provider/bitwarden/sync/v2/SyncV2UploadTestFixtures.kt
-common/src/desktopTest/kotlin/com/artemchep/keyguard/provider/bitwarden/sync/v2/UploadTestDatabaseTest.kt
 common/src/desktopTest/kotlin/com/artemchep/keyguard/provider/bitwarden/sync/v2/keepass/KeePassGoogleDriveSyncTest.kt
 common/src/desktopTest/kotlin/com/artemchep/keyguard/provider/bitwarden/sync/v2/keepass/KeePassLocalSyncTest.kt
 common/src/desktopTest/kotlin/com/artemchep/keyguard/provider/bitwarden/sync/v2/keepass/KeePassTestFixtures.kt
@@ -6538,7 +6510,6 @@ common/src/jvmTest/kotlin/com/artemchep/keyguard/provider/bitwarden/usecase/noti
 common/src/jvmTest/kotlin/com/artemchep/keyguard/test/TempDirectory.kt
 common/src/macosArm64Test/kotlin/com/artemchep/keyguard/copy/DirsServiceMacosTest.kt
 common/src/macosArm64Test/kotlin/com/artemchep/keyguard/crypto/OpenPgpPlaintextStagingAppleTest.kt
-common/src/macosArm64Test/kotlin/com/artemchep/keyguard/crypto/SshRsaSignerAppleTest.kt
 common/src/macosArm64Test/kotlin/com/artemchep/keyguard/feature/auth/oauth/LoopbackServerMacosTest.kt
 common/src/macosMain/kotlin/com/artemchep/keyguard/copy/AppleFileWatcherLifecycle.kt
 common/src/macosMain/kotlin/com/artemchep/keyguard/copy/DirsServiceMacos.kt
@@ -6613,7 +6584,6 @@ desktopApp/src/jvmMain/kotlin/com/artemchep/keyguard/desktop/util/WindowEventHan
 desktopApp/src/jvmMain/kotlin/com/artemchep/keyguard/desktop/util/WindowFocus.kt
 desktopApp/src/jvmTest/kotlin/com/artemchep/keyguard/desktop/di/DesktopKeyValueStoreFactoryTest.kt
 desktopApp/src/jvmTest/kotlin/com/artemchep/keyguard/desktop/di/DesktopKoinGraphTest.kt
-desktopApp/src/jvmTest/kotlin/com/artemchep/keyguard/desktop/di/ImageLoaderFactoryTest.kt
 desktopApp/src/jvmTest/kotlin/com/artemchep/keyguard/desktop/instance/InstanceDirectoriesTest.kt
 desktopApp/src/jvmTest/kotlin/com/artemchep/keyguard/desktop/instance/InstanceFailureTest.kt
 desktopApp/src/jvmTest/kotlin/com/artemchep/keyguard/desktop/navigation/DesktopNavigationBackHandlerTest.kt
@@ -6943,7 +6913,6 @@ feature/p2p-sync/src/commonTest/kotlin/com/artemchep/keyguard/feature/p2psync/te
 feature/p2p-sync/src/commonTest/kotlin/com/artemchep/keyguard/feature/p2psync/testing/RandomEdits.kt
 feature/p2p-sync/src/commonTest/kotlin/com/artemchep/keyguard/feature/p2psync/testing/SimDevice.kt
 feature/p2p-sync/src/commonTest/kotlin/com/artemchep/keyguard/feature/p2psync/testing/TestCrypto.kt
-feature/p2p-sync/src/commonTest/kotlin/com/artemchep/keyguard/feature/p2psync/testing/TestCryptoTest.kt
 feature/p2p-sync/src/commonTest/kotlin/com/artemchep/keyguard/feature/p2psync/testing/TestGroup.kt
 feature/p2p-webrtc/build.gradle.kts
 feature/p2p-webrtc/src/commonMain/kotlin/com/artemchep/keyguard/feature/p2pwebrtc/WebRtcPeerConnection.kt
@@ -6988,7 +6957,6 @@ integration/androidIpcTestClient/src/androidTest/java/com/artemchep/keyguard/ipc
 integration/androidIpcTestClient/src/androidTest/java/com/artemchep/keyguard/ipctestclient/OpenPgpRecipientErrorTest.kt
 integration/androidIpcTestClient/src/androidTest/java/com/artemchep/keyguard/ipctestclient/OpenPgpSigningTest.kt
 integration/androidIpcTestClient/src/androidTest/java/com/artemchep/keyguard/ipctestclient/ProviderApprovalLifecycleTest.kt
-integration/androidIpcTestClient/src/androidTest/java/com/artemchep/keyguard/ipctestclient/ResultParcelableTest.kt
 integration/androidIpcTestClient/src/androidTest/java/com/artemchep/keyguard/ipctestclient/SshKeyTest.kt
 integration/androidIpcTestClient/src/androidTest/java/com/artemchep/keyguard/ipctestclient/SshNegativeTest.kt
 integration/androidIpcTestClient/src/androidTest/java/com/artemchep/keyguard/ipctestclient/SshSigningTest.kt
@@ -6996,7 +6964,6 @@ integration/androidIpcTestClient/src/androidTest/java/com/artemchep/keyguard/ipc
 integration/androidIpcTestClient/src/androidTest/java/com/artemchep/keyguard/ipctestclient/support/IpcAssertions.kt
 integration/androidIpcTestClient/src/androidTest/java/com/artemchep/keyguard/ipctestclient/support/KeyguardProviderRule.kt
 integration/androidIpcTestClient/src/androidTest/java/com/artemchep/keyguard/ipctestclient/support/LocalCrypto.kt
-integration/androidIpcTestClient/src/androidTest/java/com/artemchep/keyguard/ipctestclient/support/SlowIpcTest.kt
 integration/androidIpcTestClient/src/androidTest/java/com/artemchep/keyguard/ipctestclient/support/SuiteState.kt
 integration/androidIpcTestClient/src/main/java/com/artemchep/keyguard/ipctestclient/IpcTestClientActivity.kt
 integration/androidIpcTestClient/src/main/java/com/artemchep/keyguard/ipctestclient/ipc/ApprovalExchange.kt
@@ -7054,16 +7021,13 @@ integration/bitwardenE2eTest/src/bitwardenE2eTest/kotlin/com/artemchep/keyguard/
 integration/bitwardenE2eTest/src/bitwardenE2eTest/kotlin/com/artemchep/keyguard/integration/bitwarden/VaultwardenApi.kt
 integration/bitwardenE2eTest/src/bitwardenE2eTest/kotlin/com/artemchep/keyguard/integration/bitwarden/VaultwardenContainer.kt
 integration/bitwardenE2eTest/src/bitwardenE2eTest/kotlin/com/artemchep/keyguard/integration/bitwarden/VaultwardenFixture.kt
-integration/bitwardenE2eTest/src/bitwardenE2eTest/kotlin/com/artemchep/keyguard/integration/bitwarden/VaultwardenHarnessE2eTest.kt
 integration/bitwardenE2eTest/src/bitwardenE2eTest/kotlin/com/artemchep/keyguard/integration/bitwarden/VaultwardenHttp.kt
 integration/bitwardenE2eTest/src/bitwardenE2eTest/kotlin/com/artemchep/keyguard/integration/bitwarden/VaultwardenOrganizations.kt
 integration/bitwardenE2eTest/src/bitwardenE2eTest/kotlin/com/artemchep/keyguard/integration/bitwarden/VaultwardenSends.kt
-integration/bitwardenE2eTest/src/bitwardenE2eTest/kotlin/com/artemchep/keyguard/integration/bitwarden/VaultwardenServerE2eTest.kt
 integration/bitwardenE2eTest/src/bitwardenE2eTest/kotlin/com/artemchep/keyguard/integration/bitwarden/VaultwardenTwoFactor.kt
 integration/bitwardenE2eTest/src/bitwardenE2eTest/kotlin/com/artemchep/keyguard/integration/bitwarden/cli/AccountUnlock.kt
 integration/bitwardenE2eTest/src/bitwardenE2eTest/kotlin/com/artemchep/keyguard/integration/bitwarden/cli/BwAccountCommands.kt
 integration/bitwardenE2eTest/src/bitwardenE2eTest/kotlin/com/artemchep/keyguard/integration/bitwarden/cli/BwArgs.kt
-integration/bitwardenE2eTest/src/bitwardenE2eTest/kotlin/com/artemchep/keyguard/integration/bitwarden/cli/BwArgsE2eTest.kt
 integration/bitwardenE2eTest/src/bitwardenE2eTest/kotlin/com/artemchep/keyguard/integration/bitwarden/cli/BwCli.kt
 integration/bitwardenE2eTest/src/bitwardenE2eTest/kotlin/com/artemchep/keyguard/integration/bitwarden/cli/BwCliE2eTest.kt
 integration/bitwardenE2eTest/src/bitwardenE2eTest/kotlin/com/artemchep/keyguard/integration/bitwarden/cli/BwFileCommands.kt
@@ -7110,7 +7074,6 @@ integration/s3E2eTest/src/s3E2eTest/kotlin/com/artemchep/keyguard/integration/s3
 integration/s3E2eTest/src/s3E2eTest/kotlin/com/artemchep/keyguard/integration/s3/KtorS3ClientVersityGwE2eTest.kt
 integration/s3E2eTest/src/s3E2eTest/kotlin/com/artemchep/keyguard/integration/s3/S3GatewayTestFixture.kt
 integration/s3E2eTest/src/s3E2eTest/kotlin/com/artemchep/keyguard/integration/s3/S3HttpFixture.kt
-integration/s3E2eTest/src/s3E2eTest/kotlin/com/artemchep/keyguard/integration/s3/S3HttpFixtureTest.kt
 integration/s3E2eTest/src/s3E2eTest/kotlin/com/artemchep/keyguard/integration/s3/S3WireSignature.kt
 integration/s3E2eTest/src/s3E2eTest/kotlin/com/artemchep/keyguard/integration/s3/VersityGwServer.kt
 integration/sshE2eTest/build.gradle.kts
@@ -7123,9 +7086,6 @@ integration/sshE2eTest/src/sshE2eTest/kotlin/com/artemchep/keyguard/sshe2e/TestS
 integration/testProcess/build.gradle.kts
 integration/testProcess/src/main/kotlin/com/artemchep/keyguard/integration/process/CapturedProcess.kt
 integration/testProcess/src/main/kotlin/com/artemchep/keyguard/integration/process/ProcessResult.kt
-integration/testProcess/src/test/kotlin/com/artemchep/keyguard/integration/process/CapturedProcessTest.kt
-integration/testProcess/src/test/kotlin/com/artemchep/keyguard/integration/process/RunProcessTest.kt
-integration/testProcess/src/test/kotlin/com/artemchep/keyguard/integration/process/TestChild.kt
 integration/wearCredentialProviderApp/build.gradle.kts
 integration/wearCredentialProviderApp/src/main/java/com/artemchep/keyguard/integration/wearcredentialproviderapp/MainActivity.kt
 integration/wearCredentialProviderApp/src/main/java/com/artemchep/keyguard/integration/wearcredentialproviderapp/WearCredentialClient.kt
@@ -7314,7 +7274,6 @@ util/foundation/src/commonTest/kotlin/com/artemchep/keyguard/util/foundation/Byt
 util/foundation/src/commonTest/kotlin/com/artemchep/keyguard/util/foundation/crypto/AesKatTest.kt
 util/foundation/src/commonTest/kotlin/com/artemchep/keyguard/util/foundation/crypto/Argon2KatTest.kt
 util/foundation/src/commonTest/kotlin/com/artemchep/keyguard/util/foundation/crypto/CryptoContractTest.kt
-util/foundation/src/commonTest/kotlin/com/artemchep/keyguard/util/foundation/crypto/CryptoPrimitivesTest.kt
 util/foundation/src/commonTest/kotlin/com/artemchep/keyguard/util/foundation/crypto/HashKatTest.kt
 util/foundation/src/commonTest/kotlin/com/artemchep/keyguard/util/foundation/crypto/HkdfKatTest.kt
 util/foundation/src/commonTest/kotlin/com/artemchep/keyguard/util/foundation/crypto/HmacKatTest.kt
@@ -7404,7 +7363,6 @@ util/io/src/commonTest/kotlin/com/artemchep/keyguard/util/io/bridge/NativeIoWire
 util/io/src/commonTest/kotlin/com/artemchep/keyguard/util/io/scratch/NativePrivateTemporaryStorageReadAtTest.kt
 util/io/src/commonTest/kotlin/com/artemchep/keyguard/util/io/scratch/NativePrivateTemporaryStorageTest.kt
 util/io/src/commonTest/kotlin/com/artemchep/keyguard/util/io/scratch/PrivateTemporaryStorageReadAtIntegrationTest.kt
-util/io/src/commonTest/kotlin/com/artemchep/keyguard/util/io/scratch/PrivateTemporaryStorageReadAtTest.kt
 util/io/src/commonTest/kotlin/com/artemchep/keyguard/util/io/scratch/PrivateTemporaryStorageTestFixtures.kt
 util/io/src/commonTest/kotlin/com/artemchep/keyguard/util/io/spool/AdaptiveSpoolTest.kt
 util/io/src/commonTest/kotlin/com/artemchep/keyguard/util/io/spool/ByteStoreTest.kt
@@ -7587,7 +7545,6 @@ util/kdbx/src/jvmCommonTest/kotlin/app/keemobile/kotpass/cryptography/Salsa20Spe
 util/kdbx/src/jvmCommonTest/kotlin/app/keemobile/kotpass/cryptography/TwofishSpec.kt
 util/kdbx/src/jvmCommonTest/kotlin/app/keemobile/kotpass/cryptography/format/BaseKdfProviderSpec.kt
 util/kdbx/src/jvmCommonTest/kotlin/app/keemobile/kotpass/database/ContentBlocksCompatibilityTest.kt
-util/kdbx/src/jvmCommonTest/kotlin/app/keemobile/kotpass/database/ContentBlocksSpec.kt
 util/kdbx/src/jvmCommonTest/kotlin/app/keemobile/kotpass/database/CredentialsSpec.kt
 util/kdbx/src/jvmCommonTest/kotlin/app/keemobile/kotpass/database/DecoderHeaderRetentionTest.kt
 util/kdbx/src/jvmCommonTest/kotlin/app/keemobile/kotpass/database/DecoderSecuritySpec.kt
@@ -7596,7 +7553,6 @@ util/kdbx/src/jvmCommonTest/kotlin/app/keemobile/kotpass/database/StreamCompatib
 util/kdbx/src/jvmCommonTest/kotlin/app/keemobile/kotpass/database/header/DatabaseHeaderSpec.kt
 util/kdbx/src/jvmCommonTest/kotlin/app/keemobile/kotpass/database/header/DatabaseInnerHeaderSpec.kt
 util/kdbx/src/jvmCommonTest/kotlin/app/keemobile/kotpass/database/header/VariantDictionarySpec.kt
-util/kdbx/src/jvmCommonTest/kotlin/app/keemobile/kotpass/database/modifiers/CredentialsSpec.kt
 util/kdbx/src/jvmCommonTest/kotlin/app/keemobile/kotpass/extensions/String.kt
 util/kdbx/src/jvmCommonTest/kotlin/app/keemobile/kotpass/io/TeeBufferedStreamSpec.kt
 util/kdbx/src/jvmCommonTest/kotlin/app/keemobile/kotpass/models/BinariesSpec.kt
@@ -7610,11 +7566,9 @@ util/kdbx/src/jvmCommonTest/kotlin/app/keemobile/kotpass/models/MetaSpec.kt
 util/kdbx/src/jvmCommonTest/kotlin/app/keemobile/kotpass/models/TimeDataSpec.kt
 util/kdbx/src/jvmCommonTest/kotlin/app/keemobile/kotpass/resources/Argon2Res.kt
 util/kdbx/src/jvmCommonTest/kotlin/app/keemobile/kotpass/resources/ChaChaRes.kt
-util/kdbx/src/jvmCommonTest/kotlin/app/keemobile/kotpass/resources/ContentBlocksRes.kt
 util/kdbx/src/jvmCommonTest/kotlin/app/keemobile/kotpass/resources/CredentialsRes.kt
 util/kdbx/src/jvmCommonTest/kotlin/app/keemobile/kotpass/resources/CustomDataRes.kt
 util/kdbx/src/jvmCommonTest/kotlin/app/keemobile/kotpass/resources/DatabaseRes.kt
-util/kdbx/src/jvmCommonTest/kotlin/app/keemobile/kotpass/resources/DefaultXmlContentParserRes.kt
 util/kdbx/src/jvmCommonTest/kotlin/app/keemobile/kotpass/resources/DeletedObjectRes.kt
 util/kdbx/src/jvmCommonTest/kotlin/app/keemobile/kotpass/resources/EntryRes.kt
 util/kdbx/src/jvmCommonTest/kotlin/app/keemobile/kotpass/resources/GroupRes.kt
@@ -7626,7 +7580,6 @@ util/kdbx/src/jvmCommonTest/kotlin/app/keemobile/kotpass/resources/TwofishCbcPad
 util/kdbx/src/jvmCommonTest/kotlin/app/keemobile/kotpass/resources/VariantDictionaryRes.kt
 util/kdbx/src/jvmCommonTest/kotlin/app/keemobile/kotpass/xml/AutoTypeDataSpec.kt
 util/kdbx/src/jvmCommonTest/kotlin/app/keemobile/kotpass/xml/CustomIconsSpec.kt
-util/kdbx/src/jvmCommonTest/kotlin/app/keemobile/kotpass/xml/DefaultXmlContentParserSpec.kt
 util/kdbx/src/jvmCommonTest/kotlin/app/keemobile/kotpass/xml/EntrySpec.kt
 util/kdbx/src/jvmCommonTest/kotlin/app/keemobile/kotpass/xml/GroupSpec.kt
 util/kdbx/src/jvmCommonTest/kotlin/app/keemobile/kotpass/xml/MetaSpec.kt
@@ -7812,7 +7765,6 @@ util/webdav/src/commonMain/kotlin/com/artemchep/keyguard/util/webdav/internal/We
 util/webdav/src/commonTest/kotlin/com/artemchep/keyguard/util/webdav/KtorWebDavClientTest.kt
 util/webdav/src/commonTest/kotlin/com/artemchep/keyguard/util/webdav/WebDavUrlTest.kt
 util/webdav/src/commonTest/kotlin/com/artemchep/keyguard/util/webdav/internal/WebDavUnicodeDecodingTest.kt
-util/webdav/src/commonTest/kotlin/com/artemchep/keyguard/util/webdav/internal/WebDavXmlDepthTest.kt
 util/webdav/src/commonTest/kotlin/com/artemchep/keyguard/util/webdav/internal/WebDavXmlValidationTest.kt
 util/webrtc/build.gradle.kts
 util/webrtc/src/appleInteropMain/kotlin/com/artemchep/keyguard/util/webrtc/NativeWebrtc.kt
@@ -7895,9 +7847,7 @@ util/zxcvbn/src/commonMain/kotlin/com/artemchep/keyguard/util/zxcvbn/bridge/Nati
 util/zxcvbn/src/commonTest/kotlin/com/artemchep/keyguard/util/zxcvbn/ZxcvbnTest.kt
 util/zxcvbn/src/commonTest/kotlin/com/artemchep/keyguard/util/zxcvbn/bridge/NativeZxcvbnLimitTest.kt
 util/zxcvbn/src/commonTest/kotlin/com/artemchep/keyguard/util/zxcvbn/bridge/NativeZxcvbnWireTest.kt
-util/zxcvbn/src/desktopTest/kotlin/com/artemchep/keyguard/util/zxcvbn/NativeZxcvbnJniTest.kt
 util/zxcvbn/src/desktopTest/kotlin/com/artemchep/keyguard/util/zxcvbn/ZxcvbnDesktopTest.kt
-util/zxcvbn/src/iosTest/kotlin/com/artemchep/keyguard/util/zxcvbn/bridge/NativeZxcvbnStrictStringTest.kt
 util/zxcvbn/src/jvmMain/kotlin/com/artemchep/keyguard/util/zxcvbn/NativeZxcvbnJni.kt
 util/zxcvbn/src/jvmMain/kotlin/com/artemchep/keyguard/util/zxcvbn/bridge/NativeZxcvbn.jvm.kt
 wearApp/build.gradle.kts
@@ -8066,11 +8016,9 @@ wearApp/src/main/java/com/artemchep/keyguard/wear/ui/WearTransformation.kt
 wearApp/src/main/java/com/artemchep/keyguard/wear/ui/WearViewHeader.kt
 wearApp/src/main/java/com/artemchep/keyguard/wear/ui/WearViewSkeleton.kt
 wearApp/src/main/java/com/artemchep/keyguard/wear/util/joinToBulletStringOrNull.kt
-wearApp/src/test/java/com/artemchep/keyguard/wear/WearCredentialProviderPlatformConfigTest.kt
 wearApp/src/test/java/com/artemchep/keyguard/wear/di/WearKoinGraphTest.kt
 wearApp/src/test/java/com/artemchep/keyguard/wear/feature/auth/WearLoginMethodStateTest.kt
 wearApp/src/test/java/com/artemchep/keyguard/wear/feature/auth/WearPhoneLoginStateTest.kt
 wearApp/src/test/java/com/artemchep/keyguard/wear/feature/generator/WearGeneratorStateTest.kt
 wearApp/src/test/java/com/artemchep/keyguard/wear/feature/home/WearHomeStateProducerTest.kt
-wearApp/src/test/java/com/artemchep/keyguard/wear/feature/navigation/AttachmentPreviewRouteFactoryWearTest.kt
 wearApp/src/test/java/com/artemchep/keyguard/wear/locale/WearLocaleControllerTest.kt

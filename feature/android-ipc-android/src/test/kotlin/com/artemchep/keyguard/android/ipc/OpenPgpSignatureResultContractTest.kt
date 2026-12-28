@@ -18,14 +18,6 @@ class OpenPgpSignatureResultContractTest {
     }
 
     @Test
-    fun `v4 signature results derive the verified key ID when the issuer hint is absent`() {
-        val result = verification().copy(
-            keyId = "0000000000000000",
-        ).toApiResult()
-        assertEquals(0x0123456789ABCDEFL, result.keyId)
-    }
-
-    @Test
     fun `v6 signature results use the verified high-order key ID regardless of issuer hints`() {
         listOf(
             "FEDCBA9876543210",

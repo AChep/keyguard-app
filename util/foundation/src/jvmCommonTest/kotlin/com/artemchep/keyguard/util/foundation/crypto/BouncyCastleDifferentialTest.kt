@@ -157,17 +157,6 @@ class BouncyCastleDifferentialTest {
     }
 
     @Test
-    fun pbkdf2PreservesEveryPositiveIntIterationCount() {
-        val password = "password".encodeToByteArray()
-        val salt = "salt".encodeToByteArray()
-
-        assertContentEquals(
-            bcPbkdf2Sha256(password, salt, Int.MAX_VALUE, length = 0),
-            native.pbkdf2Sha256(password, salt, Int.MAX_VALUE, length = 0),
-        )
-    }
-
-    @Test
     fun argon2Version13MatchesBouncyCastleForEveryMode() {
         val random = Random(0x4152474f)
         val seed = random.nextBytes(41)

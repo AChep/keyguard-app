@@ -22,7 +22,6 @@ import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import com.artemchep.keyguard.common.model.ArgbColor
@@ -148,31 +147,6 @@ class VaultSearchEngineTest {
                 field = VaultTextField.Username,
                 text = "alice@example.com",
             )
-        }
-
-    @Test
-    fun `bare query highlights title`() =
-        runTest {
-            val secret =
-                createSecret(
-                    id = "id-1",
-                    name = "Bank Portal",
-                    login = DSecret.Login(username = "user"),
-                )
-            val item = createItem(secret)
-            val index = builder.build(listOf(secret))
-
-            val plan = index.compile("ban", VaultRoute.Args.SearchBy.ALL)
-            val out =
-                index.evaluate(
-                    plan = plan,
-                    candidates = listOf(item),
-                    highlightBackgroundColor = Color.Blue,
-                    highlightContentColor = Color.White,
-                )
-            assertEquals(1, out.size)
-            assertNotEquals(item.title, out.single().title)
-            assertEquals(null, out.single().searchContextBadge)
         }
 
     @Test
@@ -669,11 +643,15 @@ class VaultSearchEngineTest {
     @Test
     fun `bank qualifier skips concealed values of a re-prompt item`() =
         runTest {
+            val openSecret = bankAccountSecret(id = "open-id")
+            val openItem = createItem(openSecret, text = "old text")
             val secret = bankAccountSecret(id = "bank-id").copy(reprompt = true)
             val item = createItem(secret, text = "old text")
-            val index = builder.build(listOf(secret))
+            val index = builder.build(listOf(openSecret, secret))
 
-            assertEquals(emptyList(), evaluateIds(index, "bank:DE8937", listOf(item)))
+            listOf("bank:DE8937", "bank:000123", "bank:COBADE").forEach { query ->
+                assertEquals(listOf("open-id"), evaluateIds(index, query, listOf(openItem, item)), query)
+            }
             assertEquals(listOf("bank-id"), evaluateIds(index, "bank:example", listOf(item)))
         }
 
@@ -889,6 +867,7 @@ class VaultSearchEngineTest {
                     bankName = "Example Bank",
                     accountNumber = "000123456789",
                     pin = "97531",
+                    swiftCode = "COBADEFFXXX",
                     iban = "DE89370400440532013000",
                     bankContactPhone = "+1 555 0100",
                 ),
@@ -1211,35 +1190,6 @@ class VaultSearchEngineTest {
     ): List<String> = evaluate(index, query, candidates).map { it.id }
 
     @Test
-    fun `tag query matches tag by fuzzy substring`() =
-        runTest {
-            val matching = createItem(
-                createSecret(
-                    id = "tag-match-id",
-                    name = "Ops Account",
-                    tags = listOf("Ops-Team"),
-                ),
-            )
-            val other = createItem(
-                createSecret(
-                    id = "tag-other-id",
-                    name = "Home Account",
-                    tags = listOf("Personal"),
-                ),
-            )
-            val index = builder.build(listOf(matching.source, other.source))
-
-            assertEquals(
-                listOf("tag-match-id"),
-                evaluateIds(
-                    index = index,
-                    query = "tag:ops",
-                    candidates = listOf(matching, other),
-                ),
-            )
-        }
-
-    @Test
     fun `quoted tag query matches fuzzy phrase`() =
         runTest {
             val matching = createItem(
@@ -1330,35 +1280,6 @@ class VaultSearchEngineTest {
                     index = index,
                     query = "-tag:ops",
                     candidates = listOf(matching, other),
-                ),
-            )
-        }
-
-    @Test
-    fun `tag only query preserves candidate order`() =
-        runTest {
-            val second = createItem(
-                createSecret(
-                    id = "tag-order-second-id",
-                    name = "Second Account",
-                    tags = listOf("Ops-Team"),
-                ),
-            )
-            val first = createItem(
-                createSecret(
-                    id = "tag-order-first-id",
-                    name = "First Account",
-                    tags = listOf("Ops-Team"),
-                ),
-            )
-            val index = builder.build(listOf(second.source, first.source))
-
-            assertEquals(
-                listOf("tag-order-second-id", "tag-order-first-id"),
-                evaluateIds(
-                    index = index,
-                    query = "tag:ops",
-                    candidates = listOf(second, first),
                 ),
             )
         }

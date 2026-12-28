@@ -121,6 +121,30 @@ internal object KeyguardVectors {
         }
     }
 
+    val Conflicts: ImageVector by lazy {
+        icon(name = "KeyguardConflicts", autoMirror = false) {
+            addPath(
+                pathData = addPathNodes("M12 16v-1c0-4-7-2-7-7M12 15c0-4 7-2 7-7"),
+                fill = null,
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = 2f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            )
+            addPath(
+                pathData = addPathNodes(
+                    "M8 5a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM22 5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" +
+                        "M15 19a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z",
+                ),
+                fill = null,
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = 2f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            )
+        }
+    }
+
     val ConnectionTest: ImageVector by lazy {
         icon(name = "KeyguardConnectionTest", autoMirror = false) {
             addPath(

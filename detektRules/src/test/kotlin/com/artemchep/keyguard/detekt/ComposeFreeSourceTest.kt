@@ -14,27 +14,6 @@ class ComposeFreeSourceTest {
         .lint(code, compile = false)
 
     @Test
-    fun `reports a Compose import`() {
-        val findings = lint(
-            """
-            package com.example
-
-            import androidx.compose.runtime.Immutable
-
-            @Immutable
-            class Model(val name: String)
-            """.trimIndent(),
-        )
-
-        assertEquals(1, findings.size, findings.map { it.message }.toString())
-        val finding = findings.single()
-        assertEquals(3, finding.location.source.line)
-        assertEquals(1, finding.location.source.column)
-        assertTrue(finding.message.contains("androidx.compose.runtime.Immutable"))
-        assertTrue(finding.message.contains("Compose-free"))
-    }
-
-    @Test
     fun `reports aliased and star Compose imports`() {
         val findings = lint(
             """

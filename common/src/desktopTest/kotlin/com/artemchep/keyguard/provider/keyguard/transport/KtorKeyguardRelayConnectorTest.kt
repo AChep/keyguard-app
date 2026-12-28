@@ -11,6 +11,7 @@ import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import java.util.Collections
 import kotlin.test.Test
@@ -54,6 +55,33 @@ class KtorKeyguardRelayConnectorTest {
             requests.sorted(),
         )
         jobs.forEach { it.cancel() }
+    }
+
+    @Test
+    fun `a wake reaches the relay it names, and no other`() = runTest {
+        val dials = mutableListOf<RelayEndpoint>()
+        val connector = KtorKeyguardRelayConnector(
+            dialerOf = { endpoint ->
+                RelayDialer {
+                    dials += endpoint
+                    RelayError.Network
+                }
+            },
+            scope = backgroundScope,
+        )
+        val relay = RelayEndpoint("https://relay.example.com")
+        val other = RelayEndpoint("https://other.example.com")
+        val withToken = RelayEndpoint("https://relay.example.com", token = "token")
+        listOf(relay, other).forEach { endpoint -> backgroundScope.launch { connector.hold(endpoint).run() } }
+        runCurrent()
+        assertEquals(listOf(relay, other), dials)
+
+        connector.wake(withToken)
+        runCurrent()
+        assertEquals(2, dials.size)
+        connector.wake(RelayEndpoint("wss://relay.example.com/v1/ws"))
+        runCurrent()
+        assertEquals(listOf(relay, other, relay), dials)
     }
 
     @Test

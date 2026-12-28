@@ -36,9 +36,13 @@ class Base32ServiceImplTest {
     }
 
     @Test
-    fun `human entered secrets retain Apple decoding rules`() {
-        assertEquals("foobar", service.decodeToString(" mzxw-6ytb\noi======\t"))
-        assertFailsWith<IllegalArgumentException> { service.decode("MZXW6!") }
-        assertFailsWith<IllegalArgumentException> { service.decode("MZXW60") }
+    fun `decoding ignores embedded separators and incomplete trailing bits`() {
+        assertEquals("f", service.decodeToString("m= -\t\r\nY"))
+        assertEquals("f", service.decodeToString("MZ"))
+        assertEquals("", service.decodeToString("A"))
+        assertContentEquals(byteArrayOf(0), service.decode("AAA"))
+        assertContentEquals(service.decode("SS"), service.decode("ß"))
+        val error = assertFailsWith<IllegalArgumentException> { service.decode("m!y") }
+        assertEquals("Invalid Base32 character: !", error.message)
     }
 }

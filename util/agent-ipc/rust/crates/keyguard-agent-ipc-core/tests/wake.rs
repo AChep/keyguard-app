@@ -1,8 +1,9 @@
 //! Closing wakes every blocked call promptly: accept, read, write and observe,
 //! including with a half-closed peer on Unix (plan D5).
 //!
-//! Run serially (`-- --test-threads=1`). Each bound is 100 ms, times
-//! `KEYGUARD_AGENT_IPC_TIMING_SCALE`.
+//! Run serially (`-- --test-threads=1`). Each bound is 1 s, times
+//! `KEYGUARD_AGENT_IPC_TIMING_SCALE`: enough for a stalled machine, and too short
+//! for a call that only polls whether it was closed.
 
 mod support;
 
@@ -19,7 +20,7 @@ use keyguard_agent_ipc_core::{Error, Failure};
 use support::{MIB, Parent, pair};
 
 fn bound() -> Duration {
-    Duration::from_millis(100) * support::timing_scale()
+    Duration::from_secs(1) * support::timing_scale()
 }
 
 /// Starts `call`, lets it block, then runs `close`. Returns how long the call took

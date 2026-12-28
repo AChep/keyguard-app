@@ -57,10 +57,15 @@ internal class AndroidAssetLinksRpBinding(
                 }
             if (details.isNotEmpty()) {
                 val list = details.joinToString("\n")
-                return@requireNotNull "App package name is associated with the " +
-                        "relying party, however none of the specified relations allow sharing " +
-                        "credentials:\n$list\n\nThe $PERMISSION_GET_LOGIN_CREDS is " +
-                        "missing."
+                return@requireNotNull buildString {
+                    appendLine(
+                        "App package name is associated with the relying party, " +
+                            "however none of the specified relations allow sharing credentials:",
+                    )
+                    appendLine(list)
+                    appendLine()
+                    append("The $PERMISSION_GET_LOGIN_CREDS is missing.")
+                }
             }
 
             "App package name is not associated with the " +

@@ -56,7 +56,7 @@ private const val SSH_AGENT_SETUP_LINUX_SOCKET_FALLBACK =
 private const val SSH_AGENT_SETUP_LINUX_FLATPAK_SOCKET =
     $$"${XDG_RUNTIME_DIR}/app/com.artemchep.keyguard/ssh-agent.sock"
 private const val SSH_AGENT_SETUP_WINDOWS_PIPE =
-    "\\\\.\\pipe\\keyguard-ssh-agent"
+    """\\.\pipe\keyguard-ssh-agent"""
 private const val SSH_AGENT_SETUP_OPTION_IDENTITYAGENT_FILE =
     "~/.ssh/config"
 private const val SSH_AGENT_SETUP_VERIFY_CMD_CONNECT =
@@ -330,7 +330,7 @@ private fun identityAgentConfig(
 ): String {
     // OpenSSH reads backslashes as escapes; Windows accepts forward slashes in pipe paths.
     val path = if (isWindows) socketPath.replace('\\', '/') else socketPath
-    return "Host *\n  IdentityAgent \"${path.escapeDoubleQuoted()}\""
+    return "Host *\n" + """  IdentityAgent "${path.escapeDoubleQuoted()}""""
 }
 
 private fun String.escapeDoubleQuoted(): String =

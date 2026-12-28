@@ -2,7 +2,10 @@ package com.artemchep.keyguard.common.service.environment
 
 import com.artemchep.keyguard.common.service.cli.agent.CliAgentMessages
 import com.artemchep.keyguard.common.service.cli.agent.error
+import com.artemchep.keyguard.common.service.cli.agent.manageResult
+import com.artemchep.keyguard.feature.environments.EnvironmentDefinition
 import com.artemchep.keyguard.test.createSecret
+import com.artemchep.keyguard.test.environmentPayload
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -18,14 +21,24 @@ class EnvironmentMountStatusTest {
         val mount = EnvironmentMount("mount", "environment", "/tmp/environment-test.env")
         val fixture = EnvironmentFixture(backgroundScope, configuredMounts = listOf(mount))
         fixture.ready()
+        fixture.autoApprove(backgroundScope)
         val handler = fixture.broker()
         assertEquals(EnvironmentMountStatus.Pending, fixture.mountStatus(mount.id))
-        for (status in EnvironmentMountStatus.entries) {
-            val reported = CliAgentMessages.MountStatus.valueOf(status.key.uppercase())
+        val reports = listOf(
+            CliAgentMessages.MountStatus.PENDING to EnvironmentMountStatus.Pending,
+            CliAgentMessages.MountStatus.READY to EnvironmentMountStatus.Ready,
+            CliAgentMessages.MountStatus.ERROR to EnvironmentMountStatus.Error,
+        )
+        assertEquals(EnvironmentMountStatus.entries, reports.map { it.second })
+        for ((reported, status) in reports) {
             val response = handler.handle(statusReport(mount.id, reported))
             assertIs<CliAgentMessages.Response.Kind.MountStatus>(response)
             assertEquals(status, fixture.mounts.state.value.statuses[mount.id])
             assertEquals(status, fixture.mountStatus(mount.id))
+            val listed = assertIs<CliAgentMessages.ManageResponse.Result.LocalEnvFiles>(
+                handler.handle(manage("list_local_env_files")).manageResult(),
+            )
+            assertEquals(reported, listed.value.localEnvFiles.single().status)
         }
         // A report without a status is malformed.
         val response = handler.handle(statusReport(mount.id, CliAgentMessages.MountStatus.UNSPECIFIED))
@@ -75,9 +88,19 @@ class EnvironmentMountStatusTest {
         runCurrent()
         assertEquals(revision, fixture.mounts.revision)
 
+        // An edit of the environment revokes no grant, so only the mounts can wake the watch.
+        val generation = fixture.access.generation.value
+        fixture.ciphers.value = fixture.ciphers.value.map {
+            if (it.id == "environment") it.copy(environment = environmentPayload(EnvironmentDefinition())) else it
+        }
+        runCurrent()
+        assertEquals(generation, fixture.access.generation.value)
+        val edited = fixture.mounts.revision
+        assertNotEquals(revision, edited)
+
         fixture.ciphers.value = fixture.ciphers.value.filter { it.id != "environment" }
         runCurrent()
-        assertNotEquals(revision, fixture.mounts.revision)
+        assertNotEquals(edited, fixture.mounts.revision)
         assertTrue(fixture.mounts.served(fixture.repository.state.value).isEmpty())
     }
 

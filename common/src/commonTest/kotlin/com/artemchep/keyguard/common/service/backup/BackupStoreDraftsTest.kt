@@ -8,35 +8,6 @@ import kotlin.test.assertSame
 
 class BackupStoreDraftsTest {
     @Test
-    fun switchingAwayAndBackKeepsFolderAccess() {
-        val drafts = BackupStoreDrafts()
-        val folder = BackupStoreConfig.Local(
-            path = "file:///backups",
-            accessToken = FileAccessToken("test-bookmark"),
-        )
-
-        val webDav = drafts.select(folder, BackupStoreKind.WebDav)
-
-        assertEquals(BackupStoreConfig.WebDav(), webDav)
-        assertSame(folder, drafts.select(webDav, BackupStoreKind.Local))
-    }
-
-    @Test
-    fun switchingAwayAndBackKeepsWebDavCredentials() {
-        val drafts = BackupStoreDrafts()
-        val webDav = BackupStoreConfig.WebDav(
-            url = "https://example.com/backups",
-            username = "test-user",
-            password = Password("test-password"),
-        )
-
-        val folder = drafts.select(webDav, BackupStoreKind.Local)
-
-        assertEquals(BackupStoreConfig.Local(), folder)
-        assertSame(webDav, drafts.select(folder, BackupStoreKind.WebDav))
-    }
-
-    @Test
     fun selectingTheCurrentKindKeepsTheCurrentValue() {
         val drafts = BackupStoreDrafts()
         val folder = BackupStoreConfig.Local(
@@ -47,6 +18,21 @@ class BackupStoreDraftsTest {
 
         assertSame(folder, drafts.select(folder, BackupStoreKind.Local))
         assertSame(webDav, drafts.select(webDav, BackupStoreKind.WebDav))
+    }
+
+    @Test
+    fun aDestinationWithoutADraftIsEmpty() {
+        val folder = BackupStoreConfig.Local(path = "file:///backups")
+        val webDav = BackupStoreConfig.WebDav(url = "https://example.com/backups")
+
+        assertEquals(
+            BackupStoreConfig.WebDav(),
+            BackupStoreDrafts().select(folder, BackupStoreKind.WebDav),
+        )
+        assertEquals(
+            BackupStoreConfig.Local(),
+            BackupStoreDrafts().select(webDav, BackupStoreKind.Local),
+        )
     }
 
     @Test

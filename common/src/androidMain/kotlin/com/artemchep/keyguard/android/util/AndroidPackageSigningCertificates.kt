@@ -1,6 +1,7 @@
 package com.artemchep.keyguard.android.util
 
 import android.content.pm.PackageManager
+import android.content.pm.SigningInfo
 import android.os.Build
 import androidx.annotation.RequiresApi
 
@@ -45,15 +46,20 @@ private fun PackageManager.getAndroidPackageSigningCertificatesOrThrowFor28(
     } else {
         getPackageInfo(packageName, PackageManager.GET_SIGNING_CERTIFICATES)
     }
-    val signingInfo = requireNotNull(packageInfo.signingInfo)
-    val hasMultipleSigners = signingInfo.hasMultipleSigners()
-    val current = signingInfo.apkContentsSigners
+    return requireNotNull(packageInfo.signingInfo)
+        .toAndroidPackageSigningCertificates()
+}
+
+@RequiresApi(Build.VERSION_CODES.P)
+fun SigningInfo.toAndroidPackageSigningCertificates(): AndroidPackageSigningCertificates {
+    val hasMultipleSigners = hasMultipleSigners()
+    val current = apkContentsSigners
         .orEmpty()
         .map { signature -> signature.toByteArray() }
     val history = if (hasMultipleSigners) {
         emptyList()
     } else {
-        signingInfo.signingCertificateHistory
+        signingCertificateHistory
             .orEmpty()
             .map { signature -> signature.toByteArray() }
     }

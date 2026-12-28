@@ -60,7 +60,7 @@ fun produceWebDavSettingsState(
             onUrlChange = {},
             onBrowse = {},
             onSave = {},
-            onTestConnection = {},
+            onTestConnection = null,
         )
     },
     args = arrayOf(
@@ -194,7 +194,7 @@ suspend fun RememberStateFlowScope.webDavSettingsStateProducer(
             onUrlChange = ::onUrlChange,
             onBrowse = ::onBrowse,
             onSave = ::onSave,
-            onTestConnection = ::onTestConnection,
+            onTestConnection = ::onTestConnection.takeUnless { route.args.forBackupEnrollment },
         )
     }
 }

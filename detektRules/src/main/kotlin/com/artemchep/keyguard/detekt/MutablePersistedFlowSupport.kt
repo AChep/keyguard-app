@@ -2,11 +2,11 @@ package com.artemchep.keyguard.detekt
 
 import org.jetbrains.kotlin.analysis.api.KaExperimentalApi
 import org.jetbrains.kotlin.analysis.api.KaSession
-import org.jetbrains.kotlin.analysis.api.components.allOverriddenSymbols
-import org.jetbrains.kotlin.analysis.api.components.render
-import org.jetbrains.kotlin.analysis.api.resolution.KaFunctionCall
+import org.jetbrains.kotlin.analysis.api.renderer.render
 import org.jetbrains.kotlin.analysis.api.renderer.types.impl.KaTypeRendererForSource
+import org.jetbrains.kotlin.analysis.api.resolution.KaFunctionCall
 import org.jetbrains.kotlin.analysis.api.symbols.KaCallableSymbol
+import org.jetbrains.kotlin.analysis.api.symbols.allOverriddenSymbols
 import org.jetbrains.kotlin.analysis.api.types.KaType
 import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtExpression
@@ -45,7 +45,8 @@ internal class PersistedType(
  * Whether [symbol] is the guarded function, including the overrides of it. A call site that
  * statically resolves to `RememberStateFlowScopeImpl`'s override has to be checked too.
  */
-internal fun KaSession.isMutablePersistedFlowCall(symbol: KaCallableSymbol): Boolean {
+context(_: KaSession)
+internal fun isMutablePersistedFlowCall(symbol: KaCallableSymbol): Boolean {
     if (symbol.callableId?.asSingleFqName()?.asString() == MutablePersistedFlow.CALLABLE_ID) {
         return true
     }
@@ -96,7 +97,8 @@ internal fun KtCallExpression.isMutablePersistedFlowCandidate(): Boolean {
 
 /** A qualified, source-like spelling for diagnostics. Type identity is compared semantically. */
 @OptIn(KaExperimentalApi::class)
-internal fun KaSession.renderTypeForMessage(type: KaType): String =
+context(_: KaSession)
+internal fun renderTypeForMessage(type: KaType): String =
     type.render(
         renderer = KaTypeRendererForSource.WITH_QUALIFIED_NAMES,
         position = Variance.INVARIANT,

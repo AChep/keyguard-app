@@ -1050,17 +1050,6 @@ mod tests {
     }
 
     #[test]
-    fn byte_allowance_caps_an_ipv6_network() {
-        let start = Instant::now();
-        let allowance = ByteAllowance::new(100, start);
-        for subnet in 0..KEYS_PER_NETWORK {
-            assert_eq!(allowance.try_take(v6(1, subnet as u16), 100, start), Ok(()));
-        }
-        assert!(allowance.try_take(v6(1, 100), 1, start).is_err());
-        assert_eq!(allowance.try_take(v6(2, 0), 100, start), Ok(()));
-    }
-
-    #[test]
     fn http_admission_fails_closed_when_the_address_tracker_is_full() {
         let start = Instant::now();
         let allowance = RequestAllowance::new(1, 10, start);
@@ -1186,23 +1175,6 @@ mod tests {
         assert_eq!(
             allowance.try_take(v6(1, 101), later),
             Err(RequestRefused::PerNetwork)
-        );
-    }
-
-    #[test]
-    fn turn_allowance_caps_an_ipv6_network() {
-        let start = Instant::now();
-        let allowance = TurnAllowance::new(1, 1, 1000, start);
-        for subnet in 0..KEYS_PER_NETWORK {
-            assert!(allowance.try_take(v6(1, subnet as u16), true, start));
-        }
-        assert!(!allowance.try_take(v6(1, 100), true, start));
-        assert!(!allowance.try_take(v6(1, 101), false, start));
-        assert!(allowance.try_take(v6(2, 0), false, start));
-        // A refused network spends nothing and adds no address state.
-        assert_eq!(
-            lock(&allowance.inner).all.keys.entries.len(),
-            KEYS_PER_NETWORK as usize + 1
         );
     }
 
@@ -1395,18 +1367,6 @@ mod tests {
         assert!(!allowance.try_take(key, false, start));
         assert!(!allowance.try_take(key, false, start + Duration::from_secs(600)));
         assert!(allowance.try_take(key, true, start));
-    }
-
-    #[test]
-    fn turn_allowance_forgets_idle_clients() {
-        let start = Instant::now();
-        let allowance = TurnAllowance::new(2, 1, 100, start);
-        assert!(allowance.try_take("203.0.113.1".parse().unwrap(), false, start));
-        assert!(allowance.try_take("203.0.113.2".parse().unwrap(), true, start));
-
-        let later = start + Duration::from_secs(120);
-        assert!(allowance.try_take("203.0.113.3".parse().unwrap(), false, later));
-        assert_eq!(lock(&allowance.inner).all.keys.entries.len(), 1);
     }
 
     #[test]

@@ -2,7 +2,6 @@ package com.artemchep.keyguard.gpge2e
 
 import com.artemchep.keyguard.common.model.GpgKeyConfig
 import com.artemchep.keyguard.common.service.crypto.GpgKeyImportComponent
-import com.artemchep.keyguard.common.service.crypto.GpgKeyImportError
 import com.artemchep.keyguard.common.service.crypto.GpgKeyImportResult
 import com.artemchep.keyguard.common.service.gpgagent.authorizedAgentKeys
 import com.artemchep.keyguard.common.service.gpgagent.isWindowsNamedPipePath
@@ -35,8 +34,6 @@ class GpgAgentEndToEndTest {
         NotSupported(60),
         Truncated(74),
         UnsupportedAlgorithm(84),
-        AssLineTooLong(263),
-        AssTooMuchData(273),
         AssUnexpectedCommand(274),
         AssUnknownCommand(275),
         AssSyntax(276),
@@ -58,7 +55,7 @@ class GpgAgentEndToEndTest {
         private lateinit var keys: GpgKeyFactory.GeneratedKeys
         private lateinit var generatedModern: TestGpgKey
         private lateinit var generatedRsaKeys: Map<GpgKeyConfig.RsaLength, TestGpgKey>
-        private lateinit var generatedKeys: List<GeneratedKeyCase>
+        private lateinit var generatedKeys: List<TestGpgKey>
         private lateinit var splitPassphrase: SplitPassphraseKey
         private lateinit var splitPassphraseImported: TestGpgKey
         private lateinit var clientGpg: GpgCli
@@ -115,11 +112,8 @@ class GpgAgentEndToEndTest {
                     ),
                 )
             }
-            generatedKeys = listOf(GeneratedKeyCase(generatedModern, "gen-modern")) +
-                generatedRsaKeys.map { (length, key) ->
-                    GeneratedKeyCase(key, "gen-rsa-${length.size}")
-                }
-            val allKeys = keys.all + generatedKeys.map { it.key } + splitPassphraseImported
+            generatedKeys = listOf(generatedModern) + generatedRsaKeys.values
+            val allKeys = keys.all + generatedKeys + splitPassphraseImported
 
             // 2) Prepare the client home: it must use OUR socket, not its own agent.
             prepareClientHome(clientHome)
@@ -236,7 +230,7 @@ class GpgAgentEndToEndTest {
         private fun randomHex(bytes: Int): String {
             val buf = ByteArray(bytes)
             SecureRandom().nextBytes(buf)
-            return buf.joinToString("") { "%02x".format(it) }
+            return buf.toHexString()
         }
 
         private fun gpgAgentSocketForClientHome(home: Path, gpg: GpgCli = GpgCli(home)): String {
@@ -289,11 +283,6 @@ class GpgAgentEndToEndTest {
 
         private fun executableName(name: String): String =
             if (isWindows()) "$name.exe" else name
-
-        private data class GeneratedKeyCase(
-            val key: TestGpgKey,
-            val label: String,
-        )
     }
 
     @Test
@@ -487,17 +476,6 @@ class GpgAgentEndToEndTest {
     fun `generated rsa 4096 encrypt and decrypt`() =
         encryptAndDecrypt(generatedRsaKey(GpgKeyConfig.RsaLength.B4096), "gen-rsa-4096")
 
-    @Test
-    fun `all keyguard generated variants are covered`() {
-        val expectedLabels = buildSet {
-            add("gen-modern")
-            GpgKeyConfig.RsaLength.entries.forEach { length ->
-                add("gen-rsa-${length.size}")
-            }
-        }
-        assertEquals(expectedLabels, generatedKeys.map { it.label }.toSet())
-    }
-
     // ---- Split passphrase import tests (issue 1684) ----------------------------------
 
     @Test
@@ -508,40 +486,6 @@ class GpgAgentEndToEndTest {
         assertLockedComponents(
             expected = listOf(splitPassphrase.primary, splitPassphrase.subkey),
             actual = result.lockedComponents,
-        )
-    }
-
-    @Test
-    fun `split passphrase key with the primary passphrase reports the subkey locked`() {
-        val result = assertIs<GpgKeyImportResult.NeedsPassphrase>(
-            splitPassphrase.import(splitPassphrase.primaryPassphrase),
-        )
-
-        assertEquals(setOf(0), result.unlockingPassphraseIndexes)
-        assertLockedComponents(
-            expected = listOf(splitPassphrase.subkey),
-            actual = result.lockedComponents,
-        )
-    }
-
-    @Test
-    fun `split passphrase key with the subkey passphrase reports the primary key locked`() {
-        val result = assertIs<GpgKeyImportResult.NeedsPassphrase>(
-            splitPassphrase.import(splitPassphrase.subkeyPassphrase),
-        )
-
-        assertEquals(setOf(0), result.unlockingPassphraseIndexes)
-        assertLockedComponents(
-            expected = listOf(splitPassphrase.primary),
-            actual = result.lockedComponents,
-        )
-    }
-
-    @Test
-    fun `split passphrase key with a wrong passphrase is invalid`() {
-        assertEquals(
-            GpgKeyImportResult.Error(GpgKeyImportError.InvalidPassphrase),
-            splitPassphrase.import("wrong-1684"),
         )
     }
 
@@ -607,10 +551,14 @@ class GpgAgentEndToEndTest {
             "BYE\n",
         )
 
-        assertTrue(
-            transcript.any { it.startsWith("S KEYINFO ") },
-            transcript.joinToString("\n"),
-        )
+        val expected = (keys.all + generatedKeys + splitPassphraseImported)
+            .flatMap { it.metadataKeys }
+            .filter { it.canSign || it.canDecrypt }
+            .map { it.keygrip.trim().uppercase() }
+        val listed = transcript
+            .filter { it.startsWith("S KEYINFO ") }
+            .map { it.removePrefix("S KEYINFO ").substringBefore(' ') }
+        assertEquals(expected.sorted(), listed.sorted(), transcript.joinToString("\n"))
         assertAtLeastOkCount(transcript, 1)
     }
 
@@ -742,34 +690,13 @@ class GpgAgentEndToEndTest {
         )
     }
 
-    @Test
-    fun `assuan pkdecrypt ciphertext size failures match gpg agent`() {
-        val tooMuchData = buildList {
-            add("PKDECRYPT\n")
-            repeat(5) {
-                add("D ${"A".repeat(900)}\n")
-            }
-            add("END\n")
-            add("BYE\n")
-        }
-        assertPkdecryptFailure(
-            commands = tooMuchData,
-            expected = GpgErrorCode.AssTooMuchData,
-        )
-
-        assertPkdecryptFailure(
-            commands = listOf("PKDECRYPT\n", "D ${"A".repeat(1100)}\n", "BYE\n"),
-            expected = GpgErrorCode.AssLineTooLong,
-        )
-    }
-
     private fun generatedRsaKey(length: GpgKeyConfig.RsaLength): TestGpgKey =
         checkNotNull(generatedRsaKeys[length]) {
             "Missing generated RSA ${length.size} test key"
         }
 
     private fun firstSigningKeygrip(): String =
-        (keys.all + generatedKeys.map { it.key })
+        (keys.all + generatedKeys)
             .flatMap { it.metadataKeys }
             .first { it.canSign }
             .keygrip

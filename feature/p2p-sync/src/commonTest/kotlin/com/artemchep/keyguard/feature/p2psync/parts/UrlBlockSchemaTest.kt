@@ -37,7 +37,7 @@ class UrlBlockSchemaTest {
             setOf(
                 "/name",
                 "/description",
-                KeyguardPartSchemas.URL_BLOCK_RULE_PART,
+                "/uri",
                 "/enabled",
                 "/exposed",
                 EntryVersion.REMAINDER,

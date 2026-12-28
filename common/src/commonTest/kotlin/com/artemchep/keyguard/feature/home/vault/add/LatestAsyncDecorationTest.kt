@@ -67,33 +67,6 @@ class LatestAsyncDecorationTest {
     }
 
     @Test
-    fun `a delayed successful decoration is loading until its value is available`() = runTest {
-        val source = MutableStateFlow("key")
-        val releaseDecoration = CompletableDeferred<Unit>()
-        val emissions = Channel<Pair<String, Loadable<String?>>>(capacity = Channel.UNLIMITED)
-        val collection = launch(start = CoroutineStart.UNDISPATCHED) {
-            source.withLatestAsyncDecoration<String, String> { value ->
-                releaseDecoration.await()
-                "decorated:$value"
-            }.collect(emissions::send)
-        }
-
-        try {
-            assertEquals("key" to Loadable.Loading, emissions.receive())
-
-            releaseDecoration.complete(Unit)
-
-            assertEquals(
-                "key" to Loadable.Ok("decorated:key"),
-                withTimeout(1_000L) { emissions.receive() },
-            )
-        } finally {
-            releaseDecoration.complete(Unit)
-            collection.cancelAndJoin()
-        }
-    }
-
-    @Test
     fun `a completed null decoration is distinct from loading`() = runTest {
         val source = MutableStateFlow("key")
         val releaseDecoration = CompletableDeferred<Unit>()

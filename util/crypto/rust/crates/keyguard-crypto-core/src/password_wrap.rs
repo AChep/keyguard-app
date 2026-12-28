@@ -301,10 +301,6 @@ mod tests {
         }
     }
 
-    fn password(value: &[u8]) -> Zeroizing<Vec<u8>> {
-        Zeroizing::new(value.to_vec())
-    }
-
     /// `K` by hand: the RustCrypto `argon2` crate, independent of the
     /// library's own Argon2, then AWS-LC's HKDF.
     fn hand_key(password: &[u8], salt: &[u8], hw: &[u8], params: Argon2Params) -> [u8; 32] {
@@ -342,17 +338,6 @@ mod tests {
         let mut body = secret.to_vec();
         xchacha20_poly1305::seal_in_place(key, &nonce, &aad(), &mut body).expect("seal");
         [nonce.as_slice(), &body].concat()
-    }
-
-    #[test]
-    fn the_key_matches_a_hand_composition() {
-        for hw in [&[][..], &HW] {
-            let inputs = inputs(hw, FAST);
-            let key = inputs
-                .key(b"kg-test/v1/wrap", &SALT, password(b"correct horse"))
-                .expect("key");
-            assert_eq!(*key, hand_key(b"correct horse", &SALT, hw, FAST));
-        }
     }
 
     #[test]
@@ -572,6 +557,7 @@ mod tests {
     #[test]
     fn a_cost_above_the_ceiling_is_refused_in_both_directions() {
         assert_eq!(MAX_COST, 3_145_728);
+        assert_eq!((MIN_PARALLELISM, MAX_PARALLELISM), (4, 64));
         let above = [
             Argon2Params {
                 memory_kib: MAX_MEMORY_KIB + 1024,

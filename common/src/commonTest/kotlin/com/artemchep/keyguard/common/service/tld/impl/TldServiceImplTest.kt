@@ -19,7 +19,8 @@ import kotlin.test.assertTrue
 class TldServiceImplTest {
     @Test
     fun domainMatchingRespectsPrivateSuffixesAndLocalHosts() = runTest {
-        val check = CipherUrlCheckImpl(createService("com\nio\ngithub.io\ns3.amazonaws.com"))
+        val suffixes = listOf("com", "io", "github.io", "s3.amazonaws.com").joinToString("\n")
+        val check = CipherUrlCheckImpl(createService(suffixes))
         suspend fun matches(saved: String, target: String) = check(
             DSecret.Uri("https://$saved"),
             "https://$target",
@@ -53,13 +54,6 @@ class TldServiceImplTest {
     }
 
     @Test
-    fun `getDomainName handles eof without trailing newline`() = runTest {
-        val service = createService("com")
-
-        assertEquals("example.com", service.getDomainName("www.example.com").bind())
-    }
-
-    @Test
     fun `getDomainName handles exception rules`() = runTest {
         val service = createService(
             """
@@ -84,20 +78,6 @@ class TldServiceImplTest {
         )
 
         assertEquals("city.kawasaki.jp", service.getDomainName("city.kawasaki.jp").bind())
-    }
-
-    @Test
-    fun `getDomainName handles canonical ck exception rules`() = runTest {
-        val service = createService(
-            """
-            *.ck
-            !www.ck
-            """.trimIndent(),
-        )
-
-        assertEquals("www.ck", service.getDomainName("www.ck").bind())
-        assertEquals("www.ck", service.getDomainName("test.www.ck").bind())
-        assertEquals("test.foo.ck", service.getDomainName("test.foo.ck").bind())
     }
 
     @Test

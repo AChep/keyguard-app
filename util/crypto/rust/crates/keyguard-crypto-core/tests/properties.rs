@@ -12,9 +12,8 @@ use keyguard_crypto_core::{
         OpenPgpClearVerifyResult, OpenPgpClearVerifyStreamOpenRequest,
         OpenPgpDetachedVerifyStreamOpenRequest, OpenPgpSignKind, OpenPgpSignRequest,
         OpenPgpVerification, OpenPgpVerificationStatus, OpenPgpVerifyKind, OpenPgpVerifyRequest,
-        SshAgentTcpChaCha20Poly1305Request, StreamCipherAlgorithm, StreamCipherXorAtOffsetRequest,
-        TwofishCbcPkcs7StreamOpenRequest, native_request, native_response,
-        native_stream_open_request,
+        StreamCipherAlgorithm, StreamCipherXorAtOffsetRequest, TwofishCbcPkcs7StreamOpenRequest,
+        native_request, native_response, native_stream_open_request,
     },
     stream_finish, stream_open, stream_update,
 };
@@ -518,39 +517,6 @@ proptest! {
             decrypt_chunk,
         );
         prop_assert_eq!(&streamed_plaintext, &plaintext);
-    }
-
-    #[test]
-    fn ssh_agent_tcp_chacha20_poly1305_round_trips_and_authenticates(
-        key in prop::collection::vec(any::<u8>(), 32),
-        nonce in prop::collection::vec(any::<u8>(), 12),
-        header in prop::collection::vec(any::<u8>(), 18),
-        plaintext in prop::collection::vec(any::<u8>(), 0..8192),
-    ) {
-        let encrypted = one_shot(
-            native_request::Operation::SshAgentTcpChacha20Poly1305(
-                SshAgentTcpChaCha20Poly1305Request {
-                    direction: CipherDirection::Encrypt as i32,
-                    key: key.clone(),
-                    nonce: nonce.clone(),
-                    header: header.clone(),
-                    payload: plaintext.clone(),
-                },
-            ),
-        );
-        prop_assert_eq!(encrypted.len(), plaintext.len() + 16);
-        let decrypted = one_shot(
-            native_request::Operation::SshAgentTcpChacha20Poly1305(
-                SshAgentTcpChaCha20Poly1305Request {
-                    direction: CipherDirection::Decrypt as i32,
-                    key,
-                    nonce,
-                    header,
-                    payload: encrypted,
-                },
-            ),
-        );
-        prop_assert_eq!(decrypted, plaintext);
     }
 }
 

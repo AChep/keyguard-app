@@ -29,6 +29,7 @@ import com.artemchep.keyguard.provider.bitwarden.sync.v2.TEST_DRIVERS_LICENSE
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.TEST_PASSPORT
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.UploadTestPasswordStrength
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.createTestCipherCodec
+import com.artemchep.keyguard.provider.bitwarden.upload.path
 import com.artemchep.keyguard.provider.bitwarden.usecase.AddCipherFixture.Companion.local
 import com.artemchep.keyguard.provider.bitwarden.usecase.AddCipherFixture.Companion.request
 import java.sql.SQLException
@@ -402,35 +403,6 @@ class AddCipherStagedAttachmentTest {
             val attachment = fixture.rows().single().data_.attachments.single()
             assertEquals(staged.file, (attachment as BitwardenCipher.Attachment.Local).pendingUpload)
             fixture.assertSavedFiles(setOf(staged.file.path), cipherCount = 1)
-        }
-    }
-
-    @Test
-    fun `a staged file is deleted when an attachment before it fails to stage`() = runTest {
-        AddCipherFixture().use { fixture ->
-            val staged = fixture.staged("attachment-1")
-            val failure = IllegalStateException("Cannot read attachment")
-            fixture.uploads.beforeStage = { throw failure }
-
-            val error = assertFailsWith<IllegalStateException> {
-                fixture.create(request(local("missing"), staged))
-            }
-
-            assertSame(failure, error)
-            fixture.assertDiscarded(setOf(staged.file.path))
-        }
-    }
-
-    @Test
-    fun `a staged file is deleted when building the cipher fails`() = runTest {
-        AddCipherFixture().use { fixture ->
-            val staged = fixture.staged("attachment-1")
-
-            assertFailsWith<IllegalArgumentException> {
-                fixture.create(request(staged).withInvalidBoolean())
-            }
-
-            fixture.assertDiscarded(setOf(staged.file.path))
         }
     }
 

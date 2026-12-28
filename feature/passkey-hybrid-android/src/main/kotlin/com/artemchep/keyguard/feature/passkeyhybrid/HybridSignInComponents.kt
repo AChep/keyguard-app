@@ -17,7 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.feature.favicon.FaviconUrl
-import com.artemchep.keyguard.feature.home.vault.component.FlatItemLayoutExpressive
+import com.artemchep.keyguard.feature.home.vault.component.FlatItemSimpleExpressive
 import com.artemchep.keyguard.feature.home.vault.model.VaultItemIcon
 import com.artemchep.keyguard.feature.passkeyhybrid.presentation.HybridOperation
 import com.artemchep.keyguard.feature.passkeyhybrid.presentation.HybridSessionState
@@ -25,7 +25,6 @@ import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.passkey_create_header
 import com.artemchep.keyguard.res.passkey_hybrid_request_sign_in
 import com.artemchep.keyguard.ui.AvatarBuilder
-import com.artemchep.keyguard.ui.FlatItemTextContent
 import com.artemchep.keyguard.ui.MediumEmphasisAlpha
 import com.artemchep.keyguard.ui.StatusCard
 import com.artemchep.keyguard.ui.icons.KeyguardPasskey
@@ -67,7 +66,7 @@ internal fun HybridRequestHeader(state: HybridSessionState) {
                 fallback = VaultItemIcon.VectorIcon(Icons.Outlined.KeyguardPasskey),
             )
         }
-    FlatItemLayoutExpressive(
+    FlatItemSimpleExpressive(
         // Context for the page, not a card of its own.
         backgroundColor = Color.Transparent,
         leading = {
@@ -79,20 +78,16 @@ internal fun HybridRequestHeader(state: HybridSessionState) {
                 },
             )
         },
-        content = {
-            FlatItemTextContent(
-                title = {
-                    Text(rpId)
-                },
-                text = if (label != null) {
-                    // composable
-                    {
-                        Text(stringResource(label))
-                    }
-                } else {
-                    null
-                },
-            )
+        title = {
+            Text(rpId)
+        },
+        text = if (label != null) {
+            // composable
+            {
+                Text(stringResource(label))
+            }
+        } else {
+            null
         },
         // A static row, not a disabled one.
         enabled = true,

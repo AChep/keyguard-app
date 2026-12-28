@@ -13,10 +13,12 @@ import { localizePage } from "./pageLocale";
 import { followTheme } from "./storedTheme";
 import "./embedded.css";
 
+type EmbeddedEvent<Event> = Event | { kind: "disconnected" };
+
 export interface EmbeddedPort<Request, Event> {
   send(request: Request): void;
-  /** Calls the listener for each background event and returns its unsubscribe function. */
-  onEvent(listener: (event: Event) => void): () => void;
+  /** Reports background events and a final disconnect. Returns the unsubscribe function. */
+  onEvent(listener: (event: EmbeddedEvent<Event>) => void): () => void;
 }
 
 /** The parts of `runtime.Port` an embedded page uses. */
@@ -37,14 +39,15 @@ export function connectEmbedded<Request, Event extends { kind: string }>(
   connect: (name: string) => RuntimePort = (name) => browser.runtime.connect({ name }),
 ): EmbeddedPort<Request | { kind: "bind"; token: string }, Event> {
   const port = connect(name);
-  const listeners = new Set<(event: Event) => void>();
+  const listeners = new Set<(event: EmbeddedEvent<Event>) => void>();
   let bound = false;
+  let disconnected = false;
 
   const onToken = (message: MessageEvent) => {
     if (bound || message.source !== win.parent) return;
     const data = message.data as { type?: unknown; token?: unknown } | null;
     if (data?.type !== BIND_MESSAGE || !isToken(data.token)) return;
-    port.postMessage({ kind: "bind", token: data.token });
+    send({ kind: "bind", token: data.token });
   };
   win.addEventListener("message", onToken);
 
@@ -56,18 +59,30 @@ export function connectEmbedded<Request, Event extends { kind: string }>(
     }
     for (const listener of listeners) listener(event);
   });
-  port.onDisconnect.addListener(() => win.removeEventListener("message", onToken));
+  function disconnect() {
+    if (disconnected) return;
+    disconnected = true;
+    win.removeEventListener("message", onToken);
+    for (const listener of listeners) listener({ kind: "disconnected" });
+    listeners.clear();
+  }
+  port.onDisconnect.addListener(disconnect);
+
+  function send(request: Request | { kind: "bind"; token: string }) {
+    if (disconnected) return;
+    try {
+      port.postMessage(request);
+    } catch {
+      // Posting can fail before the browser delivers onDisconnect.
+      disconnect();
+    }
+  }
 
   return {
-    send: (request) => {
-      try {
-        port.postMessage(request);
-      } catch {
-        // The background dropped the port.
-      }
-    },
+    send,
     onEvent: (listener) => {
-      listeners.add(listener);
+      if (disconnected) listener({ kind: "disconnected" });
+      else listeners.add(listener);
       return () => void listeners.delete(listener);
     },
   };

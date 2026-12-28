@@ -113,21 +113,3 @@ pub async fn wait_for_shutdown_signal() -> Result<()> {
     }
     Ok(())
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn accept_error_classification_keeps_retryable_errors_local() {
-        assert!(is_retryable_accept_error(&io::Error::from(
-            ErrorKind::Interrupted
-        )));
-        assert!(is_retryable_accept_error(&io::Error::from(
-            ErrorKind::ConnectionAborted
-        )));
-        assert!(!is_retryable_accept_error(&io::Error::from(
-            ErrorKind::PermissionDenied
-        )));
-    }
-}

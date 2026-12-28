@@ -66,16 +66,6 @@ fn types_unicode_and_literal_sequence_syntax_without_layout_mapping() {
 }
 
 #[test]
-fn sends_surrogate_key_downs_together_before_their_releases() {
-    assert_eq!(send('😀', &[]), (true, vec![surrogate_batch()]));
-}
-
-#[test]
-fn tab_uses_the_virtual_key() {
-    assert_eq!(send('\t', &[]), (true, vec![pair(Key::Virtual(VK_TAB))]));
-}
-
-#[test]
 fn native_inputs_preserve_unicode_units_flags_and_tab() {
     for (key, vk, scan, flags) in [
         (

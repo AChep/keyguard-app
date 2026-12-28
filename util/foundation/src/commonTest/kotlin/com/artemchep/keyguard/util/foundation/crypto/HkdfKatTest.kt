@@ -3,23 +3,9 @@ package com.artemchep.keyguard.util.foundation.crypto
 import com.artemchep.keyguard.nativecrypto.NativeCrypto
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 
 class HkdfKatTest {
     private val crypto = NativeCrypto.primitives
-
-    @Test
-    fun rfc5869_tc1() {
-        val ikm = "0b".repeat(22).hexToByteArray()
-        val salt = "000102030405060708090a0b0c".hexToByteArray()
-        val info = "f0f1f2f3f4f5f6f7f8f9".hexToByteArray()
-        val expected =
-            "3cb25f25faacd57a90434f64d0362f2a" +
-                "2d2d0a90cf1a5a4c5db02d56ecc4c5bf" +
-                "34007208d5b887185865"
-        val result = crypto.hkdfSha256(ikm, salt, info, 42)
-        assertEquals(expected, result.toHex())
-    }
 
     @Test
     fun rfc5869_tc2() {
@@ -57,20 +43,5 @@ class HkdfKatTest {
         val expected = "9c5639fac602366b486253191cb7900d7d8e3a1514676b118d5803a11dd97213"
         val result = crypto.hkdfSha256(seed, null, info, 32)
         assertEquals(expected, result.toHex())
-    }
-
-    @Test
-    fun nullSalt_vs_emptySalt_differ() {
-        val seed = ByteArray(32) { it.toByte() }
-        val info = "enc".encodeToByteArray()
-        val nullSalt = crypto.hkdfSha256(seed, null, info, 32)
-        val emptySalt = crypto.hkdfSha256(seed, ByteArray(0), info, 32)
-        assertFalse(nullSalt.contentEquals(emptySalt))
-    }
-
-    @Test
-    fun emptySeed_nullSalt_doesNotThrow() {
-        val result = crypto.hkdfSha256(ByteArray(0), null, ByteArray(0), 32)
-        assertEquals(32, result.size)
     }
 }

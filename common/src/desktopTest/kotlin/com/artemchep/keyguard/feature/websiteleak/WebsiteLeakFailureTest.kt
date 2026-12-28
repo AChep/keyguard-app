@@ -23,23 +23,19 @@ import kotlin.test.assertNotNull
  */
 class WebsiteLeakFailureTest {
     @Test
-    fun `disabled breach checks yield a failure and not an empty result`() = runTest {
-        val state = screenScope().websiteLeakState(
-            getBreaches = constant(ioRaise<HibpBreachGroup>(ServicePwnedDisabledException())),
-        )
-        assertIs<ServicePwnedDisabledException>(state.content.swap().getOrNull())
+    fun `disabled and offline breach checks yield a failure and not an empty result`() = runTest {
+        suspend fun failureOf(error: Throwable): Throwable? {
+            val state = screenScope().websiteLeakState(
+                getBreaches = constant(ioRaise<HibpBreachGroup>(error)),
+            )
+            return state.content.swap().getOrNull()
+        }
+        assertIs<ServicePwnedDisabledException>(failureOf(ServicePwnedDisabledException()))
+        assertIs<IOException>(failureOf(IOException("offline")))
     }
 
     @Test
-    fun `network failure yields a failure and not an empty result`() = runTest {
-        val state = screenScope().websiteLeakState(
-            getBreaches = constant(ioRaise<HibpBreachGroup>(IOException("offline"))),
-        )
-        assertIs<IOException>(state.content.swap().getOrNull())
-    }
-
-    @Test
-    fun `successful check keeps the matching breaches`() = runTest {
+    fun `successful check keeps the matching breaches if there are any`() = runTest {
         val group = HibpBreachGroup(
             breaches = listOf(
                 HibpBreachResponse(title = "Example", domain = "example.com"),
@@ -51,15 +47,12 @@ class WebsiteLeakFailureTest {
         )
         val content = assertNotNull(state.content.getOrNull())
         assertEquals(listOf("example.com"), content.breaches.map { it.domain })
-    }
 
-    @Test
-    fun `successful empty check yields an empty result`() = runTest {
-        val state = screenScope().websiteLeakState(
+        val emptyState = screenScope().websiteLeakState(
             getBreaches = constant(io(HibpBreachGroup(breaches = emptyList()))),
         )
-        val content = assertNotNull(state.content.getOrNull())
-        assertEquals(emptyList(), content.breaches)
+        val emptyContent = assertNotNull(emptyState.content.getOrNull())
+        assertEquals(emptyList(), emptyContent.breaches)
     }
 }
 

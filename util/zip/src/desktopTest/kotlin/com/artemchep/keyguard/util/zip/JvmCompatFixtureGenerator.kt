@@ -1,11 +1,13 @@
 package com.artemchep.keyguard.util.zip
 
 import kotlinx.coroutines.test.runTest
+import org.junit.Assume.assumeTrue
 import java.nio.file.Path
 import java.nio.file.Paths
 import kotlin.io.path.createDirectories
 import kotlin.io.path.isDirectory
 import kotlin.io.path.writeBytes
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 
 /**
@@ -21,16 +23,14 @@ import kotlin.test.Test
  * update them in the same change.
  */
 class JvmCompatFixtureGenerator {
+    @BeforeTest
+    fun requireTheWriteFlag() = assumeTrue(
+        "Pass -P$WRITE_FIXTURES_PROPERTY=true to rewrite the archives in $FIXTURE_DIR.",
+        System.getProperty(WRITE_FIXTURES_PROPERTY) == "true",
+    )
+
     @Test
     fun writesTheRustCompatFixtures() = runTest {
-        if (System.getProperty(WRITE_FIXTURES_PROPERTY) != "true") {
-            println(
-                "Skipped: pass -P$WRITE_FIXTURES_PROPERTY=true to rewrite the " +
-                    "archives in $FIXTURE_DIR.",
-            )
-            return@runTest
-        }
-
         val directory = fixtureDirectory()
         directory.createDirectories()
         directory.resolve("plain.zip").writeBytes(archive(password = null))

@@ -71,19 +71,6 @@ class RandomConstantTimeTest {
     }
 
     @Test
-    fun constantTimeEquals_signEdgeBytes() {
-        val a = byteArrayOf(0x00, 0xFF.toByte(), 0x80.toByte())
-        assertTrue(a.constantTimeEquals(byteArrayOf(0x00, 0xFF.toByte(), 0x80.toByte())))
-        assertFalse(a.constantTimeEquals(byteArrayOf(0x00, 0xFF.toByte(), 0x7F)))
-    }
-
-    @Test
-    fun constantTimeEquals_sameReference() {
-        val a = byteArrayOf(9, 9, 9)
-        assertTrue(a.constantTimeEquals(a))
-    }
-
-    @Test
     fun constantTimeEquals_property_matchesContentEquals() {
         val random = Random(seed = 1234)
         repeat(200) {

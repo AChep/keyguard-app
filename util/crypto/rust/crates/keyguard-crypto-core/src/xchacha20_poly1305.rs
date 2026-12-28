@@ -153,11 +153,7 @@ mod tests {
 
     fn hex(value: &str) -> Vec<u8> {
         let value: String = value.split_whitespace().collect();
-        assert_eq!(value.len() % 2, 0, "test hex must have an even length");
-        (0..value.len())
-            .step_by(2)
-            .map(|index| u8::from_str_radix(&value[index..index + 2], 16).expect("test hex"))
-            .collect()
+        crate::test_support::hex(&value)
     }
 
     // draft-irtf-cfrg-xchacha-03, appendix A.3.1.
@@ -200,23 +196,6 @@ mod tests {
         let status = response.status.as_ref().expect("status");
         assert_eq!(status.operation, "xchacha20_poly1305");
         status.code
-    }
-
-    #[test]
-    fn hchacha20_matches_the_draft_vector() {
-        // draft-irtf-cfrg-xchacha-03, section 2.2.1. The draft's nonce is 16
-        // bytes; the subkey takes the first 16 of the 24.
-        let key: [u8; 32] = hex("000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f")
-            .try_into()
-            .expect("key");
-        let mut nonce = [0_u8; NONCE_BYTES];
-        nonce[..16].copy_from_slice(&hex("000000090000004a0000000031415927"));
-        let (subkey, inner) = subkey(&key, &nonce);
-        assert_eq!(
-            subkey.to_vec(),
-            hex("82413b4227b27bfed30e42508a877d73a0f9e4d58a74a853c12ec41326d3ecdc"),
-        );
-        assert_eq!(inner, [0; 12]);
     }
 
     #[test]

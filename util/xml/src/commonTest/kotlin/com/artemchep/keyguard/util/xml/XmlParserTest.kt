@@ -58,9 +58,13 @@ class XmlParserTest {
     fun `valid comments and tag whitespace preserve names and text in either mode`() {
         for (requireComplete in listOf(true, false)) {
             val root = XmlParser.parse(
-                "<!----><p:root \t\nxmlns:p \t= \n'urn:p'\tother='value' >" +
-                    "a<!---leading-hyphen-->b<!--single-hyphen -->c<p:child \t\n/>" +
-                    "</p:root \t\n><!--after-->",
+                listOf(
+                    "<!----><p:root \t",
+                    "xmlns:p \t= ",
+                    "'urn:p'\tother='value' >a<!---leading-hyphen-->b<!--single-hyphen -->c<p:child \t",
+                    "/></p:root \t",
+                    "><!--after-->",
+                ).joinToString("\n"),
                 requireComplete,
             )
 
@@ -83,10 +87,15 @@ class XmlParserTest {
     @Test
     fun `literal line endings normalize before entity expansion including CDATA and attributes`() {
         val root = XmlParser.parse(
-            "<root xmlns='a\r\nb\rc&#13;'>a\r\nb\rc<![CDATA[d\r\ne\rf]]>&#13;g</root>",
+            listOf(
+                "<root xmlns='a\r",
+                "b\rc&#13;'>a\r",
+                "b\rc<![CDATA[d\r",
+                "e\rf]]>&#13;g</root>",
+            ).joinToString("\n"),
         )
 
         assertEquals("a\nb\nc\r", root.name.namespace)
-        assertEquals("a\nb\ncd\ne\nf\rg", root.directTextContent)
+        assertEquals(listOf("a", "b", "cd", "e", "f\rg").joinToString("\n"), root.directTextContent)
     }
 }

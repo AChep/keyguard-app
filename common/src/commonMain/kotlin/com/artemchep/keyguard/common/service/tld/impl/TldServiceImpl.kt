@@ -5,7 +5,6 @@ import com.artemchep.keyguard.build.FileHashes
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.io.ioEffect
-import com.artemchep.keyguard.common.io.map
 import com.artemchep.keyguard.common.io.measure
 import com.artemchep.keyguard.common.io.sharedSoftRef
 import com.artemchep.keyguard.common.model.FileResource
@@ -14,7 +13,6 @@ import com.artemchep.keyguard.common.service.logging.postDebug
 import com.artemchep.keyguard.common.service.text.TextService
 import com.artemchep.keyguard.common.service.tld.TldService
 import com.artemchep.keyguard.util.io.useLines
-import kotlin.time.measureTimedValue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
@@ -44,38 +42,20 @@ class TldServiceImpl(
 
     override fun getDomainName(
         host: String,
-    ): IO<String> = getDomainNameOrNull(host)
-        .map { domain ->
-            // We could not find an appropriate domain
-            // for the host. This means that the host is
-            // most likely not valid. For the sake of ease
-            // of use - report back the original host as
-            // the domain.
-            domain ?: host
-        }
+    ): IO<String> = ioEffect {
+        dataIo.bind().domainOrNull(host) ?: host
+    }
 
     override fun getDomainNameOrNull(
         host: String,
     ): IO<String?> = ioEffect {
-        val timedValue = measureTimedValue {
-            val node = dataIo.bind()
-            val normalizedHost = host.trim().lowercase()
-            val start = node
-                .findDomainStart(normalizedHost)
-            if (start >= 0) {
-                normalizedHost
-                    .substring(start)
-                    .takeIf { it.isNotEmpty() }
-            } else {
-                null
-            }
-        }
+        dataIo.bind().domainOrNull(host)
+    }
 
-        logRepository.postDebug(TAG) {
-            "Found '${timedValue.value}' from the host '$host' " +
-                    "in ${timedValue.duration}"
-        }
-        timedValue.value
+    private fun Node.domainOrNull(host: String): String? {
+        val normalizedHost = host.trim().lowercase()
+        val start = findDomainStart(normalizedHost)
+        return if (start >= 0 && start < normalizedHost.length) normalizedHost.substring(start) else null
     }
 }
 
@@ -84,6 +64,8 @@ private class Node(
     var exception: Boolean = false,
 ) {
     private var children: HashMap<String, Node>? = null
+
+    val hasChildren: Boolean get() = children != null
 
     fun findChild(key: String): Node? = children?.get(key)
 
@@ -115,27 +97,12 @@ private suspend fun loadTld(
         .readFromResources(FileResource.publicSuffixList)
         .useLines { lines ->
             val root = Node()
-            lines
-                // Check
-                // https://publicsuffix.org/list/
-                // for formatting rules.
-                .map(String::trim)
-                .filter { it.isNotEmpty() && !it.startsWith("//") }
-                .forEach { line ->
-                    val exception = line
-                        .startsWith(PREFIX_EXCEPTION)
-                    val parts = if (exception) {
-                        line.substring(PREFIX_EXCEPTION.length)
-                    } else {
-                        line
-                    }
-                        .split(".")
-                        .asReversed()
-                    root.append(
-                        parts = parts,
-                        exception = exception,
-                    )
+            lines.forEach { line ->
+                val rule = line.trim()
+                if (rule.isNotEmpty() && !rule.startsWith("//")) {
+                    root.append(rule)
                 }
+            }
             root
         }
 }
@@ -155,6 +122,7 @@ private fun Node.findDomainStart(host: String): Int {
         if (node.leaf) {
             // This node remains the prevailing rule if a deeper path fails.
             // The current label is therefore the registrable label to retain.
+            if (!node.hasChildren) return labelStart
             fallbackStart = labelStart
         }
 
@@ -181,38 +149,23 @@ private fun Node.findDomainStart(host: String): Int {
     }
 }
 
-private tailrec fun Node.append(
-    parts: List<String>,
-    exception: Boolean,
-) {
-    if (parts.isEmpty()) {
-        return
+// Insert labels from the suffix inwards without creating a reversed
+// list and a sublist per label. A rule can also be a parent of other rules.
+private fun Node.append(rule: String) {
+    val isException = rule.startsWith(PREFIX_EXCEPTION)
+    val first = if (isException) PREFIX_EXCEPTION.length else 0
+    var end = rule.length
+    var node = this
+    do {
+        val separator = rule.lastIndexOf('.', end - 1)
+        val start = if (separator >= 0) separator + 1 else first
+        node = node.getOrCreateChild(rule.substring(start, end))
+        end = separator
+    } while (end >= first)
+
+    if (isException) {
+        node.exception = true
+    } else {
+        node.leaf = true
     }
-    val key = parts.first()
-    val next = getOrCreateChild(key)
-    // Side effect:
-    // Mark the node as the possible leaf of
-    // the tree. This means it is one of the
-    // possible valid paths.
-    //
-    // tree:
-    //   com
-    //    -> linode.members
-    // host:
-    //   artem.linode.com
-    // should output 'linode.com' as a domain because 'linode.com' is not a leaf!
-    if (parts.size == 1) {
-        if (exception) {
-            // Public Suffix List exception rules start with `!`. A matching
-            // exception means the public suffix is one label shorter than the
-            // listed rule. See https://publicsuffix.org/list/
-            next.exception = true
-        } else {
-            next.leaf = true
-        }
-    }
-    next.append(
-        parts = parts.subList(1, parts.size),
-        exception = exception,
-    )
 }

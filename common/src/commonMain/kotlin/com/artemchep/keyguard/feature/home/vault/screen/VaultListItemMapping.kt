@@ -141,7 +141,12 @@ suspend fun DSecret.toVaultListItem(
         favourite = favorite,
         attachments = attachments.isNotEmpty(),
         title = presentation.title,
-        text = presentation.text,
+        text = if (isKeptCopy) {
+            val label = translator.translate(Res.string.native_kept_copy_title)
+            listOfNotNull(label, presentation.text?.takeIf { it.isNotBlank() }).joinToString(" · ")
+        } else {
+            presentation.text
+        },
         action = actionFactory.create(this, actions)
             ?: onClick(actions),
         localStateSource = localStateSource,

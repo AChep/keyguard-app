@@ -34,6 +34,8 @@ class QuickSearchAutotypeControllerTest {
         runCurrent()
         assertEquals(1, fixture.calls)
         assertTrue(fixture.active!!())
+        // The repeated shortcut is ignored, not reported.
+        assertTrue(fixture.failures.isEmpty())
     }
 
     @Test

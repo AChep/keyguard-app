@@ -3,10 +3,7 @@ package com.artemchep.keyguard.feature.imports
 import androidx.compose.runtime.Composable
 import com.artemchep.keyguard.URL_DOCS_MIGRATING
 import com.artemchep.keyguard.feature.auth.keepass.KeePassLoginState
-import com.artemchep.keyguard.common.exception.PremiumException
 import com.artemchep.keyguard.common.io.bind
-import com.artemchep.keyguard.common.io.ioEffect
-import com.artemchep.keyguard.common.io.runCatchingNonFatal
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.common.model.displayName
@@ -23,12 +20,13 @@ import com.artemchep.keyguard.common.service.imports.ImportFormat
 import com.artemchep.keyguard.common.service.imports.ImportPlan
 import com.artemchep.keyguard.common.service.imports.ImportService
 import com.artemchep.keyguard.common.service.imports.ImportSkips
-import com.artemchep.keyguard.common.service.imports.impl.ImportTooLargeException
 import com.artemchep.keyguard.common.usecase.CommitImportPlan
 import com.artemchep.keyguard.common.usecase.CommitImportPlanRequest
+import com.artemchep.keyguard.common.usecase.CommitImportPlanResult
 import com.artemchep.keyguard.common.usecase.DateFormatter
 import com.artemchep.keyguard.common.usecase.GetGpgDecryptionKeys
 import com.artemchep.keyguard.common.usecase.GetProfiles
+import com.artemchep.keyguard.common.usecase.ImportCommitStage
 import com.artemchep.keyguard.feature.auth.common.TextFieldModel
 import com.artemchep.keyguard.feature.auth.common.textFieldHandle
 import com.artemchep.keyguard.feature.auth.common.toModel
@@ -44,7 +42,6 @@ import com.artemchep.keyguard.feature.navigation.state.produceScreenState
 import com.artemchep.keyguard.platform.LeContext
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.res.Res
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -205,11 +202,13 @@ internal sealed interface Step {
     data class Done(
         val itemCount: Int,
         val folderCount: Int,
+        val skipped: CommitImportPlanResult.Skipped? = null,
     ) : Step
 
     data class Error(
         val message: String,
         val retry: Retry?,
+        val failedItem: ImportState.FailedItem? = null,
     ) : Step {
         // A retry that returns to the snapshots keeps their source.
         override val held: Set<Held>
@@ -242,6 +241,12 @@ internal sealed interface Retry {
     data class Snapshots(
         val step: Step.Snapshots,
     ) : Retry
+}
+
+/** Kept for one commit only, even if the import screen closes during the write. */
+internal class ImportCommitProgress {
+    var stage: ImportCommitStage? = null
+    var failedItemIndex: Int? = null
 }
 
 // The sources live in their own flows; what stays here is the commit and the
@@ -307,59 +312,25 @@ suspend fun RememberStateFlowScope.importScreenStateProducer(
         transferFlow.start(context)
     }
 
-    fun launchCommit(review: Step.Review) {
+    fun launchCommit(review: Step.Review, collectionId: String?) {
         // The commit outlives the screen, so it takes the source over: a
         // screen closed mid-commit must not close the file or the backup
         // while the commit still reads its attachments.
-        val (importingReview, lease) = steps.claimCommit(review)
-            ?: return
+        val claim = steps.claimCommit(review) ?: return
         // The review is over, so the dump action is gone; drop the vault with it.
         transferFlow.dropPayload()
-        val io = ioEffect {
-            val step = try {
-                runCatchingNonFatal {
-                    val request = CommitImportPlanRequest(
-                        plan = review.selectedPlan,
-                        accountId = args.accountId,
-                        // The very string the review showed for a blank title, rather
-                        // than a second translation of a second resource.
-                        untitledTitle = review.untitledLabel,
-                        attachments = lease.source,
-                    )
-                    val result = commitImportPlan(request)
-                        .bind()
-                    Step.Done(
-                        itemCount = result.itemCount,
-                        folderCount = result.folderCount,
-                    )
-                }.getOrElse { e ->
-                    Step.Error(
-                        message = translate(e.commitErrorRes()),
-                        retry = null,
-                    )
-                }
-            } finally {
-                lease.release()
-            }
-            steps.move(importingReview, step)
-            // Nobody sees the step of a screen that closed mid-commit.
-            if (!screenScope.isActive) {
-                showClosedScreenCommitResult(step)
-            }
-        }
-        if (!commitExecutor.execute(io)) {
-            // This executor is dedicated to commits, so a refusal should only
-            // be possible if an earlier commit still owns it. The source is
-            // released, so the review can not be confirmed again: end it with
-            // an error rather than strand it on a spinner.
-            lease.release()
-            action {
-                val error = Step.Error(
-                    message = translate(Res.string.import_error_save),
-                    retry = null,
-                )
-                steps.move(importingReview, error)
-            }
+        executeImportCommit(steps, claim, commitExecutor) { progress ->
+            val request = CommitImportPlanRequest(
+                plan = review.selectedPlan,
+                accountId = args.accountId,
+                // Use exactly the title displayed in the review.
+                untitledTitle = review.untitledLabel,
+                attachments = claim.lease.source,
+                collectionId = collectionId,
+                onStage = { progress.stage = it },
+                onItemFailure = { progress.failedItemIndex = it },
+            )
+            commitImportPlan(request).bind()
         }
     }
 
@@ -408,7 +379,11 @@ suspend fun RememberStateFlowScope.importScreenStateProducer(
                 steps.move(error, step)
             }
         },
-        onConfirm = ::launchCommit,
+        onConfirm = { review ->
+            chooseImportDestination(commitImportPlan, args.accountId, review.selectedPlan.items.isNotEmpty()) {
+                launchCommit(review, it)
+            }
+        },
         onCancel = { review ->
             transferFlow.dropPayload()
             steps.cancelReview(review)
@@ -591,11 +566,13 @@ internal fun Step.toStage(
     is Step.Done -> ImportState.Stage.Done(
         itemCount = itemCount,
         folderCount = folderCount,
+        skipped = skipped,
         onClose = actions.onClose,
     )
 
     is Step.Error -> ImportState.Stage.Error(
         message = message,
+        failedItem = failedItem,
         onRetry = retry?.toRetryAction(
             actions = actions,
         ),
@@ -660,12 +637,6 @@ internal fun backupLocationTemplates(
     BackupStoreConfig.S3(),
     BackupStoreConfig.GoogleDrive().takeIf { isGoogleDriveAvailable },
 )
-
-internal fun Throwable.commitErrorRes(): StringResource = when (this) {
-    is PremiumException -> Res.string.import_error_premium
-    is ImportTooLargeException -> Res.string.import_error_attachment_too_large
-    else -> Res.string.import_error_save
-}
 
 private fun Step.Password.toPasswordStage(
     actions: ImportStageActions,

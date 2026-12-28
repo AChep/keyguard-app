@@ -25,6 +25,7 @@ class KtlintConventionPlugin : Plugin<Project> {
                     element.file.startsWith(buildDir) ||
                         element.file.relativeTo(repository).invariantSeparatorsPath in ignoredPaths
                 }
+                exclude(DESIGN_DRAFTS)
             }
         }
     }

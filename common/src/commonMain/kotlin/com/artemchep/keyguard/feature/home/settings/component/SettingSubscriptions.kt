@@ -57,9 +57,9 @@ import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.ui.DefaultEmphasisAlpha
 import com.artemchep.keyguard.ui.FlatSimpleNote
 import com.artemchep.keyguard.ui.FlatTextFieldBadge
-import com.artemchep.keyguard.ui.GridLayout
 import com.artemchep.keyguard.ui.MediumEmphasisAlpha
 import com.artemchep.keyguard.ui.SimpleNote
+import com.artemchep.keyguard.ui.grid.ItemGrid
 import com.artemchep.keyguard.ui.icons.KeyguardPremium
 import com.artemchep.keyguard.ui.skeleton.SkeletonText
 import com.artemchep.keyguard.ui.theme.Dimens
@@ -353,18 +353,15 @@ private fun SettingProductItem(
 
 @Composable
 private fun SettingGroupLayout(
-    modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    GridLayout(
-        modifier = modifier
-            .padding(horizontal = Dimens.contentPadding),
-        columns = 2,
-        mainAxisSpacing = Dimens.contentPadding,
-        crossAxisSpacing = Dimens.contentPadding,
-    ) {
-        content()
-    }
+    ItemGrid(
+        // Two prices next to each other even on a 320 dp phone.
+        minCellWidth = 136.dp,
+        maxColumns = 2,
+        spacing = Dimens.contentPadding,
+        content = content,
+    )
 }
 
 @Composable

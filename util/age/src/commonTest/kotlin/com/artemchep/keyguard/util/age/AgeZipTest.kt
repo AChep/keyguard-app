@@ -71,45 +71,43 @@ class AgeZipTest {
 
     @Test
     fun `authenticates unselected tail before returning entries`() = runTest {
-        val output = Buffer()
-        AgeZipWriter(output, AgePassword("password")).use { writer ->
-            writer.entry("vault.json") { it.writeString("secret") }
-            writer.finish()
-        }
-        val bytes = output.readByteArray()
-        val wrong = assertFailsWith<AgeException> {
-            AgeZipReader(Buffer().apply { write(bytes) }, AgePassword("wrong")).close()
-        }
-        assertEquals(AgeFailure.Password, wrong.reason)
+        // The tail is authenticated the same way for every secret, and an identity needs no scrypt.
+        val identity = AgeIdentity.generate()
+        val bytes = archive(identity, "secret")
         for (broken in listOf(bytes.copyOf(bytes.size - 1), bytes.copyOf().apply {
             this[lastIndex] = (this[lastIndex].toInt() xor 1).toByte()
         })) {
             assertEquals(AgeFailure.Corrupt, assertFailsWith<AgeException> {
-                AgeZipReader(Buffer().apply { write(broken) }, AgePassword("password")).close()
+                AgeZipReader(Buffer().apply { write(broken) }, identity).close()
             }.reason)
         }
     }
 
     @Test
-    fun `spool leaves no named file behind`() = runTest {
-        val output = Buffer()
-        AgeZipWriter(output, AgePassword("password")).use { writer ->
-            writer.entry("vault.json") { it.writeString("secret") }
-            writer.finish()
+    fun `a wrong password is reported as such`() = runTest {
+        val bytes = archive(AgePassword("password"), "secret")
+        val wrong = assertFailsWith<AgeException> {
+            AgeZipReader(Buffer().apply { write(bytes) }, AgePassword("wrong")).close()
         }
-        val bytes = output.readByteArray()
+        assertEquals(AgeFailure.Password, wrong.reason)
+    }
+
+    @Test
+    fun `spool leaves no named file behind`() = runTest {
+        val identity = AgeIdentity.generate()
+        val bytes = archive(identity, "secret")
         val directory = Path(SystemTemporaryDirectory, "keyguard-age-spool-${Uuid.random()}")
         SystemFileSystem.createDirectories(directory)
         try {
             val directoryName = directory.toString()
-            AgeZipReader(Buffer().apply { write(bytes) }, AgePassword("password"), directoryName).use { reader ->
+            AgeZipReader(Buffer().apply { write(bytes) }, identity, directoryName).use { reader ->
                 // POSIX unlinks the spool at creation; Windows keeps a reserved,
                 // share-nothing name until the session closes.
                 assertTrue(SystemFileSystem.list(directory).all { it.name.startsWith(".kg-tmp-v1u-s-") })
                 assertEquals("secret", reader.nextEntry()!!.source.readString())
             }
             assertFailsWith<AgeException> {
-                AgeZipReader(Buffer().apply { write(bytes) }, AgePassword("wrong"), directoryName).close()
+                AgeZipReader(Buffer().apply { write(bytes) }, AgeIdentity.generate(), directoryName).close()
             }
             assertTrue(SystemFileSystem.list(directory).isEmpty())
         } finally {
@@ -120,16 +118,12 @@ class AgeZipTest {
 
     @Test
     fun `entry and encrypted input limits are enforced`() = runTest {
-        val output = Buffer()
-        AgeZipWriter(output, AgePassword("password")).use { writer ->
-            writer.entry("vault.json") { it.writeString("more than four bytes") }
-            writer.finish()
-        }
-        val bytes = output.readByteArray()
+        val identity = AgeIdentity.generate()
+        val bytes = archive(identity, "more than four bytes")
         assertEquals(AgeFailure.Limit, assertFailsWith<AgeException> {
-            AgeZipReader(Buffer().apply { write(bytes) }, AgePassword("password"), maxEncryptedBytes = 4).close()
+            AgeZipReader(Buffer().apply { write(bytes) }, identity, maxEncryptedBytes = 4).close()
         }.reason)
-        AgeZipReader(Buffer().apply { write(bytes) }, AgePassword("password"), maxEntryBytes = 4).use { reader ->
+        AgeZipReader(Buffer().apply { write(bytes) }, identity, maxEntryBytes = 4).use { reader ->
             assertEquals(AgeFailure.Limit, assertFailsWith<AgeException> {
                 reader.nextEntry()!!.source.readString()
             }.reason)
@@ -146,10 +140,21 @@ class AgeZipTest {
 
     @Test
     fun `abandoned export never becomes a readable archive`() = runTest {
+        val identity = AgeIdentity.generate()
         val output = Buffer()
-        AgeZipWriter(output, AgePassword("password")).use { writer ->
+        AgeZipWriter(output, identity).use { writer ->
             writer.entry("vault.json") { it.writeString("secret") }
         }
-        assertFailsWith<AgeException> { AgeZipReader(output, AgePassword("password")).close() }
+        assertFailsWith<AgeException> { AgeZipReader(output, identity).close() }
+    }
+
+    /** A finished archive whose `vault.json` holds [text]. */
+    private suspend fun archive(secret: AgeSecret, text: String): ByteArray {
+        val output = Buffer()
+        AgeZipWriter(output, secret).use { writer ->
+            writer.entry("vault.json") { it.writeString(text) }
+            writer.finish()
+        }
+        return output.readByteArray()
     }
 }

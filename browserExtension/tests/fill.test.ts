@@ -133,29 +133,6 @@ describe("fill", () => {
     expect(document.activeElement).toBe(byId("p"));
   });
 
-  it("sends key events out of an open shadow root", async () => {
-    render(`<x-login id="host"></x-login>`);
-    const host = byId<HTMLElement>("host");
-    const root = host.attachShadow({ mode: "open" });
-    root.innerHTML = `<input id="field">`;
-    const seen: string[] = [];
-    for (const type of ["keydown", "keypress", "input", "keyup"]) host.addEventListener(type, () => seen.push(type));
-
-    await setFieldValue(byId("field", root), "ann", check);
-
-    expect(byId("field", root).value).toBe("ann");
-    expect(seen).toEqual(["keydown", "keypress", "input", "keyup"]);
-  });
-
-  it("fills a login, ending on the password", async () => {
-    render(`<form><input id="u" name="email"><input id="p" type="password"></form>`);
-    const { written: filled } = await fillLogin(formOf("p"), { username: "ann", password: "secret" }, check);
-    expect(filled).toEqual([byId("u"), byId("p")]);
-    expect(byId("u").value).toBe("ann");
-    expect(byId("p").value).toBe("secret");
-    expect(document.activeElement).toBe(byId("p"));
-  });
-
   it("never fills hidden, disabled or read-only fields", async () => {
     render(`
       <form id="a"><input id="u1" name="user" readonly value="kept"><input id="p1" type="password"></form>

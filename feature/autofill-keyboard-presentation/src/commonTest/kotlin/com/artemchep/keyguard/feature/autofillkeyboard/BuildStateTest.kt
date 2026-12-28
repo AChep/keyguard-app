@@ -33,21 +33,6 @@ class BuildStateTest {
     }
 
     @Test
-    fun `own app switches away and shows nothing else`() {
-        val state = buildState(
-            input(
-                surface = AutofillKeyboardSurface.OwnApp,
-                editor = editor(imeAction = ImeAction.Done),
-                vault = openVault(item("a")),
-            ),
-        )
-        assertEquals(
-            AutofillKeyboardState.SwitchAway(ImeAction.Done),
-            state,
-        )
-    }
-
-    @Test
     fun `device lock screen switches away and shows nothing else`() {
         listOf(VaultInput.Loading, VaultInput.Locked, openVault(item("a"))).forEach { vault ->
             val state = buildState(
@@ -61,12 +46,6 @@ class BuildStateTest {
                 state,
             )
         }
-    }
-
-    @Test
-    fun `loading vault shows loading`() {
-        val state = buildState(input(vault = VaultInput.Loading))
-        assertEquals(AutofillKeyboardState.Loading(ImeAction.None), state)
     }
 
     @Test

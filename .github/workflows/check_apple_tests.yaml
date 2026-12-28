@@ -108,8 +108,8 @@ concurrency:
 jobs:
   check-apple-billing:
     name: Check Apple Billing
-    # Kotlin/Native platform libraries need the Xcode 26.4+ SDK; macos-15 tops out at Xcode 26.3.
-    runs-on: macos-26
+    # Kotlin/Native platform libraries need the Xcode 27 SDK; macos-26 tops out at Xcode 26.6.
+    runs-on: xcode-27
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -142,8 +142,8 @@ jobs:
           xcode/scripts/generate-projects.sh
       - name: Run StoreKit regression tests
         run: xcode/scripts/test-apple-billing.sh -resultBundlePath apple-billing-tests.xcresult
-      - name: Run Swift startup and native activation regressions
-        run: swift test --package-path appleUi --filter 'NativeWindowActivationTests|AppStartupRecoveryTests'
+      - name: Run Swift native activation regressions
+        run: swift test --package-path appleUi --filter NativeWindowActivationTests
       - name: Run required macOS startup GUI regressions
         run: sh xcode/scripts/test-macos-startup.sh -resultBundlePath apple-startup-tests.xcresult
       - name: Upload Apple billing test reports

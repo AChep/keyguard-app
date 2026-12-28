@@ -199,25 +199,29 @@ class AgentAutomaticSetupEditorTest {
     }
 
     @Test
-    fun `failed apply requires a fresh review`() = runTest {
-        val fixture = Fixture(this)
-        fixture.client.applyBlock = { error("File changed since review") }
-        fixture.editor.next()
-        advanceUntilIdle()
-        fixture.editor.next()
-        advanceUntilIdle()
-        assertNull(fixture.editor.state.value.plan)
-        assertFalse(fixture.editor.state.value.applied)
-        assertFalse(fixture.editor.state.value.canContinue)
-        assertEquals(0, fixture.client.verifications)
-        fixture.editor.next()
-        assertEquals(1, fixture.client.applied.size)
-        assertEquals(AgentSetupReviewStatus.FAILED, fixture.editor.state.value.reviewStatus)
-        assertNotNull(fixture.presentation.onPrimaryAction).invoke()
-        advanceUntilIdle()
-        assertTrue(fixture.editor.state.value.canContinue)
-        assertEquals(1, fixture.client.applied.size)
-        assertNull(fixture.editor.state.value.error)
+    fun `failed apply requires a fresh review with and without edits`() = runTest {
+        // A plan without edits only checks the reviewed files again.
+        for (reviewed in listOf(plan, plan.copy(edits = persistentListOf()))) {
+            val fixture = Fixture(this)
+            fixture.client.previewBlock = { reviewed }
+            fixture.client.applyBlock = { error("File changed since review") }
+            fixture.editor.next()
+            advanceUntilIdle()
+            fixture.editor.next()
+            advanceUntilIdle()
+            assertNull(fixture.editor.state.value.plan)
+            assertFalse(fixture.editor.state.value.applied)
+            assertFalse(fixture.editor.state.value.canContinue)
+            assertEquals(0, fixture.client.verifications)
+            fixture.editor.next()
+            assertEquals(1, fixture.client.applied.size)
+            assertEquals(AgentSetupReviewStatus.FAILED, fixture.editor.state.value.reviewStatus)
+            assertNotNull(fixture.presentation.onPrimaryAction).invoke()
+            advanceUntilIdle()
+            assertTrue(fixture.editor.state.value.canContinue)
+            assertEquals(1, fixture.client.applied.size)
+            assertNull(fixture.editor.state.value.error)
+        }
     }
 
     @Test
@@ -336,28 +340,6 @@ class AgentAutomaticSetupEditorTest {
         assertEquals(0, undo.client.verifications)
         undo.editor.next()
         assertEquals(1, undo.closed)
-    }
-
-    @Test
-    fun `stale unchanged configuration requires refresh before checking connection`() = runTest {
-        val fixture = Fixture(this)
-        fixture.client.previewBlock = { plan.copy(edits = persistentListOf()) }
-        fixture.client.applyBlock = { error("File changed since review") }
-        fixture.editor.next()
-        advanceUntilIdle()
-        fixture.editor.next()
-        advanceUntilIdle()
-        assertNull(fixture.editor.state.value.plan)
-        assertEquals(AgentSetupReviewStatus.FAILED, fixture.editor.state.value.reviewStatus)
-        assertEquals(0, fixture.client.verifications)
-        assertFalse(fixture.editor.state.value.applied)
-        fixture.client.applyBlock = {}
-        fixture.editor.refresh()
-        advanceUntilIdle()
-        fixture.editor.next()
-        advanceUntilIdle()
-        assertEquals(1, fixture.client.verifications)
-        assertFalse(fixture.editor.state.value.applied)
     }
 
     private class Fixture(scope: TestScope, initial: AgentSetupData = defaults) {

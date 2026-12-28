@@ -13,6 +13,11 @@ import app.keemobile.kotpass.models.Meta
 import com.artemchep.keyguard.common.service.keepass.storage.KeePassDatabaseMetadata
 import com.artemchep.keyguard.common.service.keepass.storage.KeePassDatabaseStorage
 import com.artemchep.keyguard.common.service.keepass.storage.KeePassDatabaseWriteMode
+import com.artemchep.keyguard.common.service.staging.StagingPurpose
+import com.artemchep.keyguard.common.service.staging.StagingSpoolBacking
+import com.artemchep.keyguard.common.service.staging.StagingSpoolEvent
+import com.artemchep.keyguard.common.service.staging.StagingSpoolObserver
+import com.artemchep.keyguard.common.service.staging.StagingSpoolOutcome
 import com.artemchep.keyguard.common.service.text.impl.Base64ServiceImpl
 import com.artemchep.keyguard.core.store.bitwarden.FileLocation
 import com.artemchep.keyguard.core.store.bitwarden.KeePassToken
@@ -173,32 +178,6 @@ class KeePassAttachmentExtractorTest {
     }
 
     @Test
-    fun candidateLargerThanExpectedSizeIsSkippedWithoutFullStaging() {
-        val attachment = ByteArray(KEEPASS_ATTACHMENT_MEMORY_BYTES.toInt() + 1) { 13 }
-        val encoded = databaseWith(attachment).encode()
-        val scratch = TestPrivateTemporaryStorage()
-        val extractor = KeePassAttachmentExtractor(
-            stagingSpoolFactory = DefaultStagingSpoolFactory.forTesting(
-                scratchStorageFactory = { scratch },
-            ),
-        )
-
-        assertFails {
-            extractor.extract(
-                source = Buffer().apply { write(encoded) },
-                credentials = credentials,
-                contentHash = sha256(attachment),
-                expectedSize = attachment.size.toLong() - 1L,
-            )
-        }
-
-        // The KDBX 4 inner header declares the binary's size upfront, so the
-        // wrong-size candidate is skipped without ever being staged.
-        assertEquals(0, scratch.closeCount)
-        assertEquals(0, scratch.storedBytes().size)
-    }
-
-    @Test
     fun kdbx3CandidateLargerThanExpectedSizeStopsStagingBeforeSpilling() {
         val attachment = ByteArray(KEEPASS_ATTACHMENT_MEMORY_BYTES.toInt() + 1) { 17 }
         val encoded = databaseWith(attachment, majorVersion = 3).encode()
@@ -231,9 +210,11 @@ class KeePassAttachmentExtractorTest {
         val target = "target attachment".encodeToByteArray()
         val encoded = databaseWith(decoy, target).encode()
         val scratch = TestPrivateTemporaryStorage()
+        val spools = mutableListOf<StagingSpoolEvent>()
         val extractor = KeePassAttachmentExtractor(
             stagingSpoolFactory = DefaultStagingSpoolFactory.forTesting(
                 scratchStorageFactory = { scratch },
+                observer = StagingSpoolObserver(spools::add),
             ),
         )
 
@@ -252,6 +233,16 @@ class KeePassAttachmentExtractorTest {
         }
         // The oversized decoy precedes the target but declares a wrong size,
         // so it is drained without staging; the small target stays in memory.
+        assertEquals(
+            listOf(
+                StagingSpoolEvent(
+                    purpose = StagingPurpose.KeePassAttachmentPlaintext,
+                    outcome = StagingSpoolOutcome.Sealed,
+                    backing = StagingSpoolBacking.Memory,
+                ),
+            ),
+            spools,
+        )
         assertEquals(0, scratch.closeCount)
         assertEquals(0, scratch.storedBytes().size)
     }

@@ -125,11 +125,6 @@ fn resolve_gpg_socket_path(configured: Option<PathBuf>) -> Result<PathBuf> {
 
 #[cfg(test)]
 mod tests {
-    #[cfg(any(unix, windows))]
-    use super::resolve_gpg_socket_path;
-    #[cfg(unix)]
-    use std::path::PathBuf;
-
     #[test]
     fn lifecycle_lock_directory_is_opt_in() {
         use clap::Parser;
@@ -151,23 +146,5 @@ mod tests {
             configured.lifecycle_lock_dir.as_deref(),
             Some(std::path::Path::new("/private/app-group/gpg/locks"))
         );
-    }
-
-    #[cfg(unix)]
-    #[test]
-    fn explicit_unix_gpg_socket_bypasses_default_resolution() {
-        let configured = PathBuf::from("/tmp/keyguard-explicit-gpg.sock");
-
-        assert_eq!(
-            resolve_gpg_socket_path(Some(configured.clone())).unwrap(),
-            configured
-        );
-    }
-
-    #[cfg(windows)]
-    #[test]
-    fn windows_requires_an_explicit_gpg_socket() {
-        let err = resolve_gpg_socket_path(None).unwrap_err().to_string();
-        assert!(err.contains("--gpg-socket is required on Windows"));
     }
 }

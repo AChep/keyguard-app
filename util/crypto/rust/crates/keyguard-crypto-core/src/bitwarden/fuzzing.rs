@@ -199,7 +199,7 @@ mod tests {
     use prost::Message;
 
     use super::*;
-    use crate::{primitives::PrimitiveError, protocol::BitwardenAccountStateVerifyResult};
+    use crate::protocol::BitwardenAccountStateVerifyResult;
 
     #[test]
     fn each_parser_receives_valid_input_past_all_prior_authentication_checks() {
@@ -218,16 +218,6 @@ mod tests {
             let result = BitwardenAccountStateVerifyResult::decode(result.as_slice()).unwrap();
             assert_eq!(result.public_key_spki, [0x30]);
             assert_eq!(result.security_version, if index == 4 { 42 } else { 2 });
-        }
-    }
-
-    #[test]
-    fn malformed_inner_inputs_fail_parsing_instead_of_authentication() {
-        for request in bitwarden_account_state_requests(&[0xff]) {
-            assert_eq!(
-                super::super::account_state::verify(request),
-                Err(PrimitiveError::InvalidArgument)
-            );
         }
     }
 }

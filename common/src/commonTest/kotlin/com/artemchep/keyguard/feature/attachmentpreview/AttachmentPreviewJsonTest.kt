@@ -83,7 +83,7 @@ class AttachmentPreviewJsonTest {
     @Test
     fun `raw control characters in keys and values are rejected while escapes remain valid`() {
         for (char in '\u0000'..'\u001f') {
-            listOf("{\"key${char}\":1}", "{\"key\":\"value${char}\"}").forEach { source ->
+            listOf("{\"key${char}\":1}", """{"key":"value${char}"}""").forEach { source ->
                 assertEquals(AttachmentPreviewJsonError.Invalid, parse(source).error, "control ${char.code}")
             }
         }
@@ -92,7 +92,7 @@ class AttachmentPreviewJsonTest {
 
     @Test
     fun `malformed UTF8 remains source only without replacing the existing source text`() {
-        val prefix = "{\"value\":\"".encodeToByteArray()
+        val prefix = """{"value":"""".encodeToByteArray()
         val suffix = "\"}".encodeToByteArray()
         val malformed = listOf(
             byteArrayOf(0xc3.toByte()),
@@ -106,7 +106,7 @@ class AttachmentPreviewJsonTest {
             assertNull(content.preview.tree)
             assertEquals(AttachmentPreviewJsonError.Invalid, content.preview.error)
         }
-        val valid = "{\"value\":\"�🗝️\"}".encodeToByteArray()
+        val valid = """{"value":"�🗝️"}""".encodeToByteArray()
         val bom = byteArrayOf(0xef.toByte(), 0xbb.toByte(), 0xbf.toByte())
         for (bytes in listOf(valid, bom + valid)) {
             val content = assertIs<AttachmentPreviewContent.Json>(decodeTextPreview("data.json", bytes, testCopyText()))
@@ -181,7 +181,13 @@ class AttachmentPreviewJsonTest {
         val rows = tree.visibleRows(setOf(tree.rootId)).associateBy { it.key }
         fun copied(key: String) = tree.copyText(rows.getValue(key).id)
 
-        assertEquals("quoted\n\"value\"", copied("token"))
+        assertEquals(
+            """
+                quoted
+                "value"
+            """.trimIndent(),
+            copied("token"),
+        )
         assertEquals(long, copied("long"))
         assertTrue(rows.getValue("long").value!!.length < long.length)
         assertEquals("12.5", copied("quota"))
@@ -221,7 +227,11 @@ class AttachmentPreviewJsonTest {
 
     @Test
     fun `JSON and JSON LD copy exact source including whitespace when tree unavailable`() {
-        val source = "  {\n \"a\": 1, \"a\": 2\n}\n"
+        val source = """
+              {
+             "a": 1, "a": 2
+            }
+        """.trimIndent() + "\n"
         var copied: String? = null
         val clipboard = concealedClipboard { copied = it }
         for (name in listOf("data.json", "DATA.JSONLD")) {

@@ -8,6 +8,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
@@ -211,6 +212,8 @@ class CipherLinkTest {
             accountId = "account",
             excludedCipherId = excluded.id,
         )
+        assertEquals(listOf(selectable), targets.values.map(CipherLinkTarget::cipher))
+
         val result = filterCipherLinkPickerTargets(
             targets = targets.values,
             query = "gmail",
@@ -273,7 +276,10 @@ class CipherLinkTest {
         queryFlow.value = "gmail"
         testScheduler.runCurrent()
         collector.join()
+        // A later collector gets the index that is already built.
+        val targets = targetsFlow.first()
 
+        assertEquals(listOf(selectable), targets.map(CipherLinkTarget::cipher))
         assertEquals(1, subscriptions)
         assertEquals(3, results.size)
         assertEquals(

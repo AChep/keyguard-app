@@ -75,50 +75,34 @@ class CipherDriversLicenseItemsTest {
     }
 
     @Test
-    fun `only the license number is monospace`() = runTest {
-        val values = values(driversLicense, concealFields = false)
-
-        assertEquals(
-            listOf("driversLicense.licenseNumber"),
-            values.values.filter { it.monospace }.map { it.id },
-        )
-    }
-
-    @Test
-    fun `the license number copies with its own title and shortcut`() = runTest {
-        val values = values(driversLicense, concealFields = false)
-
-        val copyAction = values.getValue("driversLicense.licenseNumber").dropdown
-            .filterIsInstance<FlatItemAction>()
-            .single { it.title == Res.string.copy_license_number.wrap() }
-        assertEquals(KeyShortcut(GlobalShortcutKey.C, isCtrlPressed = true), copyAction.shortcut)
-    }
-
-    @Test
-    fun `the dates show formatted`() = runTest {
+    fun `the dates show formatted or as they are written`() = runTest {
         val values = values(driversLicense, concealFields = false)
 
         assertEquals("medium:1987-04-12", values.getValue("driversLicense.dateOfBirth").value)
         assertEquals("medium:2021-06-30", values.getValue("driversLicense.issueDate").value)
         assertEquals("medium:2031-06-30", values.getValue("driversLicense.expirationDate").value)
-    }
 
-    @Test
-    fun `a date in another format shows as it is written`() = runTest {
-        val values = values(
-            driversLicense.copy(
-                dateOfBirth = "12/04/1987",
-                expirationDate = " 2031-06-30 ",
-            ),
-            concealFields = false,
-        )
-
-        assertEquals("12/04/1987", values.getValue("driversLicense.dateOfBirth").value)
-        assertEquals("medium:2031-06-30", values.getValue("driversLicense.expirationDate").value)
+        // Not an ISO date.
+        val writtenValues = values(driversLicense.copy(dateOfBirth = "12/04/1987"), concealFields = false)
+        assertEquals("12/04/1987", writtenValues.getValue("driversLicense.dateOfBirth").value)
     }
 
     @Test
     fun `an empty driver's license shows nothing`() = runTest {
+        val blank = DSecret.DriversLicense(
+            firstName = "",
+            middleName = "",
+            lastName = "",
+            dateOfBirth = "",
+            licenseNumber = "",
+            issuingCountry = "",
+            issuingState = "",
+            issueDate = "",
+            expirationDate = "",
+            issuingAuthority = "",
+            licenseClass = "",
+        )
+        assertEquals(emptyList(), items(blank, concealFields = false))
         assertEquals(emptyList(), items(DSecret.DriversLicense(), concealFields = false))
         assertEquals(emptyList(), items(null, concealFields = false))
     }
@@ -137,6 +121,7 @@ class CipherDriversLicenseItemsTest {
         val copyAction = values.getValue("driversLicense.licenseNumber").dropdown
             .filterIsInstance<FlatItemAction>()
             .single { it.title == Res.string.copy_license_number.wrap() }
+        assertEquals(KeyShortcut(GlobalShortcutKey.C, isCtrlPressed = true), copyAction.shortcut)
         copyAction.onClick!!.invoke()
 
         assertEquals(1, verifications)

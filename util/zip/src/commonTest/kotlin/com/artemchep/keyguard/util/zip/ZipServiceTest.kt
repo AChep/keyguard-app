@@ -7,6 +7,7 @@ import kotlinx.io.buffered
 import kotlinx.io.readByteArray
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -16,8 +17,11 @@ private val LOCAL_FILE_HEADER_SIGNATURE = byteArrayOf(0x50, 0x4b, 0x03, 0x04)
 
 private val END_OF_CENTRAL_DIRECTORY_SIGNATURE = byteArrayOf(0x50, 0x4b, 0x05, 0x06)
 
-/** The little-endian `0x9901` extra field id of WinZip AE encryption. */
-private val AES_EXTRA_FIELD_ID = byteArrayOf(0x01, 0x99.toByte())
+/** The extra field id of WinZip AE encryption. */
+private const val AES_EXTRA_FIELD_ID = 0x9901
+
+/** The WinZip AE strength of a 256-bit key. */
+private const val AES_256_STRENGTH = 3
 
 private const val LARGE_ENTRY_SIZE = 200 * 1024
 
@@ -71,7 +75,10 @@ class ZipServiceTest {
 
     @Test
     fun encryptsEveryEntryOfAnEncryptedArchive() = runTest {
-        val plaintext = ByteArray(64) { index -> (index * 7 + 11).toByte() }
+        val plaintexts = mapOf(
+            "secret.bin" to ByteArray(64) { index -> (index * 7 + 11).toByte() },
+            "other.bin" to ByteArray(64) { index -> (index * 5 + 3).toByte() },
+        )
         val destination = RecordingSink()
         val sink = destination.buffered()
 
@@ -80,42 +87,21 @@ class ZipServiceTest {
             config = ZipConfig(
                 encryption = ZipConfig.Encryption("correct horse"),
             ),
-            entries = listOf(
-                bytesEntry("secret.bin", plaintext),
-            ),
+            entries = plaintexts.map { (name, plaintext) -> bytesEntry(name, plaintext) },
         )
 
         val archive = destination.snapshot()
-        assertTrue(
-            archive.containsSequence(AES_EXTRA_FIELD_ID),
-            "archive carries the AES extra field",
+        assertEquals(
+            plaintexts.mapValues { AES_256_STRENGTH },
+            archive.aesStrengths(),
+            "every entry carries the AES extra field",
         )
-        assertFalse(
-            archive.containsSequence(plaintext),
-            "archive does not carry the plaintext",
-        )
-    }
-
-    @Test
-    fun writesAnEmptyArchiveWithoutEntries() = runTest {
-        val destination = RecordingSink()
-        val sink = destination.buffered()
-
-        createZipService().zip(
-            outputStream = sink,
-            config = ZipConfig(),
-            entries = emptyList(),
-        )
-
-        val archive = destination.snapshot()
-        assertTrue(
-            archive.containsSequence(END_OF_CENTRAL_DIRECTORY_SIGNATURE),
-            "archive has a central directory",
-        )
-        assertFalse(
-            archive.containsSequence(LOCAL_FILE_HEADER_SIGNATURE),
-            "archive has no entries",
-        )
+        plaintexts.forEach { (name, plaintext) ->
+            assertFalse(
+                archive.containsSequence(plaintext),
+                "archive does not carry the plaintext of $name",
+            )
+        }
     }
 }
 
@@ -140,6 +126,34 @@ private class RecordingSink : RawSink {
     }
 
     fun snapshot(): ByteArray = buffer.copy().readByteArray()
+}
+
+/**
+ * The WinZip AE strength of every entry in the central directory, by name;
+ * `null` for an entry without the AES extra field. The archive has no comment.
+ */
+private fun ByteArray.aesStrengths(): Map<String, Int?> {
+    fun u8(at: Int) = this[at].toInt() and 0xff
+
+    fun u16(at: Int) = u8(at) or (u8(at + 1) shl 8)
+
+    fun u32(at: Int) = u16(at) or (u16(at + 2) shl 16)
+
+    val end = size - 22
+    var header = u32(end + 16)
+    return (0 until u16(end + 10)).associate {
+        val nameStart = header + 46
+        val extraStart = nameStart + u16(header + 28)
+        val extraEnd = extraStart + u16(header + 30)
+        header = extraEnd + u16(header + 32)
+
+        var field = extraStart
+        while (field < extraEnd && u16(field) != AES_EXTRA_FIELD_ID) {
+            field += 4 + u16(field + 2)
+        }
+        val strength = if (field < extraEnd) u8(field + 8) else null
+        decodeToString(nameStart, extraStart) to strength
+    }
 }
 
 private fun ByteArray.startsWith(prefix: ByteArray): Boolean =

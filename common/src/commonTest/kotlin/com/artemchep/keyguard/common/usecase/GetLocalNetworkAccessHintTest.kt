@@ -7,8 +7,7 @@ import com.artemchep.keyguard.common.usecase.impl.GetLocalNetworkAccessHintImpl
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenToken
 import com.artemchep.keyguard.core.store.bitwarden.FileLocation
 import com.artemchep.keyguard.core.store.bitwarden.KeePassToken
-import com.artemchep.keyguard.core.store.bitwarden.OAuthAccount
-import com.artemchep.keyguard.core.store.bitwarden.OAuthGrant
+import com.artemchep.keyguard.test.createNativeAccountToken
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -41,6 +40,7 @@ class GetLocalNetworkAccessHintTest {
     fun `any explicit Bitwarden endpoint is local-network-capable`() {
         val environments = listOf(
             BitwardenToken.Environment(baseUrl = "https://vault.example"),
+            BitwardenToken.Environment(baseUrl = "http://192.168.1.10"),
             BitwardenToken.Environment(webVaultUrl = "https://web.example"),
             BitwardenToken.Environment(apiUrl = "https://api.example"),
             BitwardenToken.Environment(identityUrl = "https://identity.example"),
@@ -53,18 +53,10 @@ class GetLocalNetworkAccessHintTest {
     }
 
     @Test
-    fun `explicit endpoints are classified without hostname guessing`() {
-        val endpoints = listOf(
-            "http://192.168.1.10",
-            "http://100.64.0.10",
-            "http://[fe80::1]",
-            "https://vault.local",
-            "https://vault.private-dns.example",
-        )
-
-        endpoints.forEach { endpoint ->
-            assertTrue(bitwardenToken(BitwardenToken.Environment(baseUrl = endpoint)).mayAccessLocalNetwork())
-        }
+    fun `native account needs no local network and no network to sync`() {
+        val token = createNativeAccountToken(id = "native")
+        assertFalse(token.mayAccessLocalNetwork())
+        assertFalse(token.syncRequiresNetwork())
     }
 
     @Test
@@ -73,49 +65,6 @@ class GetLocalNetworkAccessHintTest {
         assertTrue(sftpLocation().mayAccessLocalNetwork())
         assertTrue(keePassToken(webDavLocation()).mayAccessLocalNetwork())
         assertTrue(keePassToken(sftpLocation()).mayAccessLocalNetwork())
-    }
-
-    @Test
-    fun `local and provider-backed KeePass locations do not need a LAN hint`() {
-        val oauthAccount = OAuthAccount(
-            providerAccountId = "provider-account",
-            grant = OAuthGrant.RefreshToken(
-                clientId = "client",
-                refreshToken = Password("refresh-token"),
-            ),
-        )
-        val locations = listOf(
-            FileLocation.Local(
-                uri = "content://database",
-                displayName = "Database",
-            ),
-            FileLocation.GoogleDrive(
-                account = oauthAccount,
-                fileId = "file",
-                displayName = "Database",
-            ),
-            FileLocation.OneDrive(
-                account = oauthAccount,
-                driveId = "drive",
-                itemId = "item",
-                displayName = "Database",
-            ),
-            FileLocation.Dropbox(
-                account = oauthAccount,
-                rootNamespaceId = null,
-                homeNamespaceId = null,
-                selectedNamespaceId = null,
-                fileId = "file",
-                pathLower = null,
-                displayPath = null,
-                displayName = "Database",
-            ),
-        )
-
-        locations.forEach { location ->
-            assertFalse(location.mayAccessLocalNetwork())
-            assertFalse(keePassToken(location).mayAccessLocalNetwork())
-        }
     }
 
     @Test

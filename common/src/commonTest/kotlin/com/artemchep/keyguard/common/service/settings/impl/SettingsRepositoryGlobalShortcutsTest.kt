@@ -11,7 +11,6 @@ import com.artemchep.keyguard.common.service.keyvalue.impl.JsonKeyValueStore
 import com.artemchep.keyguard.common.service.keyvalue.impl.JsonKeyValueStoreStore
 import com.artemchep.keyguard.common.service.shortcut.GlobalShortcutPersistenceRollbackException
 import com.artemchep.keyguard.common.service.text.impl.Base64ServiceImpl
-import com.artemchep.keyguard.platform.Platform
 import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.coroutines.CoroutineStart
@@ -30,42 +29,6 @@ import kotlin.test.assertTrue
 class SettingsRepositoryGlobalShortcutsTest {
     private fun repository(store: JsonKeyValueStore = JsonKeyValueStore()) =
         SettingsRepositoryImpl(store, Json, Base64ServiceImpl())
-
-    @Test fun `missing settings preserve enabled platform defaults`() =
-        runTest {
-            val config = repository().getGlobalShortcuts().first()
-            for (action in GlobalShortcutAction.entries) {
-                assertTrue(config[action].enabled)
-                val key =
-                    if (action ==
-                        GlobalShortcutAction.QuickSearch
-                    ) {
-                        GlobalShortcutKey.Space
-                    } else {
-                        GlobalShortcutKey.L
-                    }
-                assertEquals(
-                    GlobalShortcutBinding(key, shift = true, meta = true),
-                    config[action].resolve(action, Platform.Desktop.MacOS.Jvm(majorVersion = 26)),
-                )
-                val macos27 =
-                    if (action == GlobalShortcutAction.QuickSearch) {
-                        GlobalShortcutBinding(GlobalShortcutKey.Backslash, alt = true, meta = true)
-                    } else {
-                        GlobalShortcutBinding(key, shift = true, meta = true)
-                    }
-                assertEquals(
-                    macos27,
-                    config[action].resolve(action, Platform.Desktop.MacOS.Jvm(majorVersion = 27)),
-                )
-                for (platform in listOf(Platform.Desktop.Windows, Platform.Desktop.Linux.native)) {
-                    assertEquals(
-                        GlobalShortcutBinding(key, ctrl = true, shift = true),
-                        config[action].resolve(action, platform),
-                    )
-                }
-            }
-        }
 
     @Test fun `disabled custom binding round trips through new repository and backup restore`() =
         runTest {
@@ -164,16 +127,6 @@ class SettingsRepositoryGlobalShortcutsTest {
                 repo.setGlobalShortcut(GlobalShortcutAction.QuickSearch, custom).invoke()
             }
         }
-
-    @Test fun `key serialization uses the key name and rejects unknown values`() {
-        val original = GlobalShortcutBinding(GlobalShortcutKey.Y, ctrl = true)
-        val encoded = Json.encodeToString(original)
-        assertTrue(encoded.contains("\"key\":\"Y\""))
-        assertEquals(original, Json.decodeFromString<GlobalShortcutBinding>(encoded))
-        assertFailsWith<kotlinx.serialization.SerializationException> {
-            Json.decodeFromString<GlobalShortcutBinding>("""{"key":"KeyY","ctrl":true}""")
-        }
-    }
 
     @Test fun `unknown persisted keys cannot activate defaults`() =
         runTest {

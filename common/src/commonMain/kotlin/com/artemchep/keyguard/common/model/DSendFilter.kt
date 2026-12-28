@@ -97,15 +97,10 @@ sealed interface DSendFilter {
         val filters: Collection<DSendFilter>,
     ) : DSendFilter {
         override suspend fun prepare(
-
             ciphers: List<DSend>,
-        ) = kotlin.run {
-            val list = filters
-                .map { it.prepare(ciphers) }
-            return@run { cipher: DSend ->
-                list.isEmpty() || list.any { predicate -> predicate(cipher) }
-            }
-        }
+        ) = filters
+            .map { it.prepare(ciphers) }
+            .orPredicate()
     }
 
     @Serializable
@@ -114,15 +109,10 @@ sealed interface DSendFilter {
         val filters: Collection<DSendFilter>,
     ) : DSendFilter {
         override suspend fun prepare(
-
             ciphers: List<DSend>,
-        ) = kotlin.run {
-            val list = filters
-                .map { it.prepare(ciphers) }
-            return@run { cipher: DSend ->
-                list.isEmpty() || list.all { predicate -> predicate(cipher) }
-            }
-        }
+        ) = filters
+            .map { it.prepare(ciphers) }
+            .andPredicate()
     }
 
     @Serializable
@@ -134,6 +124,12 @@ sealed interface DSendFilter {
         ) = ::predicateCipher
 
         private fun predicateCipher(cipher: DSend) = true
+    }
+
+    @Serializable
+    @SerialName("failed")
+    data object Failed : DSendFilter {
+        override suspend fun prepare(ciphers: List<DSend>): (DSend) -> Boolean = DSend::hasError
     }
 
     // Primitives

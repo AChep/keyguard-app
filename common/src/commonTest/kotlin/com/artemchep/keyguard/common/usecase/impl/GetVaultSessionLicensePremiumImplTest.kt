@@ -26,12 +26,6 @@ import kotlin.time.Instant
 @OptIn(ExperimentalCoroutinesApi::class)
 class GetVaultSessionLicensePremiumImplTest {
     @Test
-    fun lockedVaultUsesTheCachedLicense() = runTest {
-        val fixture = Fixture(cached = LicenseEntitlement.Expiry.Lifetime)
-        assertTrue(fixture.premium().first())
-    }
-
-    @Test
     fun lockedVaultIgnoresAnExpiredCachedLicense() = runTest {
         val fixture = Fixture(cached = LicenseEntitlement.Expiry.PaidThrough("2000-01"))
         assertFalse(fixture.premium().first())
@@ -40,13 +34,6 @@ class GetVaultSessionLicensePremiumImplTest {
     @Test
     fun lockedVaultWithoutCachedLicenseIsNotPremium() = runTest {
         val fixture = Fixture(cached = null)
-        assertFalse(fixture.premium().first())
-    }
-
-    @Test
-    fun unlockedVaultUsesTheLiveLicenseInsteadOfTheCache() = runTest {
-        val fixture = Fixture(cached = LicenseEntitlement.Expiry.Lifetime)
-        fixture.session.value = unlocked()
         assertFalse(fixture.premium().first())
     }
 

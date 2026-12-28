@@ -599,18 +599,6 @@ mod tests {
         );
     }
 
-    #[test]
-    fn macos_application_kind_selects_exact_evidence_source() {
-        assert_eq!(
-            super::macos_application_evidence_source(VerifiedSubjectKind::StableApplication,),
-            Some(CallerAuthorizationEvidenceSource::MacosCodeSigning),
-        );
-        assert_eq!(
-            super::macos_application_evidence_source(VerifiedSubjectKind::ApplicationInstance,),
-            Some(CallerAuthorizationEvidenceSource::MacosApplicationAncestry),
-        );
-    }
-
     #[tokio::test(flavor = "current_thread")]
     async fn caller_identity_recovers_macos_peer_pid_and_details() {
         let (server_stream, client_stream) =

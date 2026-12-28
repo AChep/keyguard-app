@@ -1,0 +1,28 @@
+-- The last entry this device wrote of each of its chains, by the chain's
+-- auth: its next change names it as `prev`. Recorded, never worked out.
+CREATE TABLE nativeChainTip (
+  accountId TEXT NOT NULL,
+  auth BLOB NOT NULL,
+  entryId BLOB NOT NULL,
+  PRIMARY KEY (accountId, auth),
+  FOREIGN KEY (accountId) REFERENCES account(accountId) ON DELETE CASCADE
+);
+
+upsert {
+  UPDATE nativeChainTip
+  SET
+    entryId = :entryId
+  WHERE
+    accountId = :accountId AND
+    auth = :auth;
+
+  INSERT OR IGNORE INTO nativeChainTip(accountId, auth, entryId)
+  VALUES (:accountId, :auth, :entryId);
+}
+
+getByAuth:
+SELECT entryId
+FROM nativeChainTip
+WHERE
+    accountId == :accountId AND
+    auth == :auth;

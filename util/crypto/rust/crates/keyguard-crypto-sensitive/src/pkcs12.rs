@@ -379,21 +379,38 @@ mod tests {
 
     #[test]
     fn exposes_public_certificate_metadata() {
+        // Expected values are what `openssl x509 -nameopt RFC2253` prints.
         let identity = import(PROTECTED, Some(b"changeit"), false).unwrap();
-        assert_eq!(identity.sha256_fingerprint.len(), 32);
-        assert!(!identity.serial_number.is_empty());
-        assert!(identity.not_before < identity.expires_at);
-        assert!(
-            identity.key_type.starts_with("RSA "),
-            "{}",
-            identity.key_type
+        assert_eq!(
+            identity.sha256_fingerprint,
+            [
+                0x1c, 0xce, 0xe7, 0x3c, 0xaa, 0x47, 0x47, 0x3b, 0x62, 0x29, 0x7e, 0x50, 0x2d, 0xe1,
+                0xf4, 0x49, 0xeb, 0x44, 0xd6, 0x11, 0x41, 0x7c, 0xbc, 0xd7, 0xff, 0xe2, 0x79, 0x8f,
+                0xa9, 0xa3, 0x8e, 0x0c,
+            ]
         );
-        // RFC 2253 lists the most specific attribute first, without the one-line slashes.
-        assert!(identity.subject.contains("CN="), "{}", identity.subject);
-        assert!(identity.issuer.contains("CN="), "{}", identity.issuer);
-        assert!(!identity.issuer.starts_with('/'), "{}", identity.issuer);
-        assert!(!identity.issuer_common_name.is_empty());
-        assert!(!identity.issuer_common_name.contains('='));
+        assert_eq!(
+            identity.serial_number,
+            [
+                0x7d, 0x52, 0x32, 0x61, 0xeb, 0xa1, 0xdf, 0x10, 0x82, 0x43, 0x47, 0x55, 0xc2, 0x99,
+                0xb8, 0x75, 0x72, 0x7f, 0x5f, 0xce,
+            ]
+        );
+        assert_eq!(identity.not_before, 1_774_865_181); // 2026-03-30 10:06:21 UTC
+        assert_eq!(identity.expires_at, 1_806_401_181); // 2027-03-30 10:06:21 UTC
+        assert_eq!(identity.key_type, "RSA 2048");
+        assert_eq!(identity.subject, "CN=Keyguard Test Client");
+
+        // The RSA certificate is self-signed; this one has an issuer of its own.
+        let issued = import(
+            include_bytes!("../tests/fixtures/mtls/client-ec-chain.pkcs12.der"),
+            None,
+            false,
+        )
+        .unwrap();
+        assert_eq!(issued.subject, "CN=Keyguard Test EC Client");
+        assert_eq!(issued.issuer, "CN=Keyguard Test CA");
+        assert_eq!(issued.issuer_common_name, "Keyguard Test CA");
     }
 
     #[test]

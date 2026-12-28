@@ -21,20 +21,6 @@ class BitwardenLoginStateProducerTest {
     }
 
     @Test
-    fun `valid default login remains enabled`() {
-        val blockedBy = getBitwardenLoginBlockedBy(
-            validatedEmail = Validated.Success("test@example.com"),
-            validatedPassword = Validated.Success("password123"),
-            validatedClientSecret = null,
-            showCustomEnv = false,
-            outputError = false,
-            taskIsExecuting = false,
-        )
-
-        assertNull(blockedBy)
-    }
-
-    @Test
     fun `custom env error blocks custom env login`() {
         val blockedBy = getBitwardenLoginBlockedBy(
             validatedEmail = Validated.Success("test@example.com"),

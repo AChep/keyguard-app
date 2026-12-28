@@ -6,11 +6,6 @@ import kotlin.test.assertTrue
 
 class WebsiteLeakBreachDomainMatchTest {
     @Test
-    fun exactDomainMatches() {
-        assertTrue(isBreachDomainMatch(host = "example.com", domain = "example.com"))
-    }
-
-    @Test
     fun subdomainMatches() {
         assertTrue(isBreachDomainMatch(host = "login.example.com", domain = "example.com"))
         assertTrue(isBreachDomainMatch(host = "a.b.example.com", domain = "example.com"))

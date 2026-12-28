@@ -87,18 +87,7 @@ internal suspend fun createPlannedFolders(
         .entries
         .sortedBy { (depth, _) -> depth }
         .forEach { (_, levelFolders) ->
-            val requests = levelFolders.map { folder ->
-                AddFolderRequest(
-                    accountId = accountId,
-                    name = folder.name,
-                    // A Path folder carries its parent edge inside the name, so
-                    // a second edge beside it would contradict it.
-                    parentId = folder.parentKey
-                        ?.takeIf { hierarchyMode == FolderHierarchyMode.ParentId }
-                        ?.let(folderIdByKey::get),
-                    hierarchyMode = hierarchyMode,
-                )
-            }
+            val requests = levelFolders.map { it.toRequest(accountId, hierarchyMode, folderIdByKey) }
             val ids = addFolder(requests)
                 .bind()
             // The `zip` below would silently truncate, filing the unpaired
@@ -112,3 +101,17 @@ internal suspend fun createPlannedFolders(
         }
     return folderIdByKey
 }
+
+internal fun ImportResolvedFolder.toRequest(
+    accountId: AccountId,
+    hierarchyMode: FolderHierarchyMode,
+    folderIdByKey: Map<String, String>,
+) = AddFolderRequest(
+    accountId = accountId,
+    name = name,
+    // A Path folder carries its parent edge inside the name.
+    parentId = parentKey
+        ?.takeIf { hierarchyMode == FolderHierarchyMode.ParentId }
+        ?.let(folderIdByKey::get),
+    hierarchyMode = hierarchyMode,
+)

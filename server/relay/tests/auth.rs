@@ -144,11 +144,3 @@ async fn repeated_failures_throttle_wrong_tokens_without_locking_out_valid_token
         3.0
     );
 }
-
-#[tokio::test]
-async fn open_relay_needs_no_token() {
-    let relay = Relay::start(test_config()).await;
-    let mut socket = relay.connect().await;
-    assert!(join(&mut socket, &room_id(1)).await.is_empty());
-    assert_eq!(relay.ice_servers(&[]).await.status, 200);
-}

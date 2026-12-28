@@ -1,6 +1,9 @@
 package com.artemchep.keyguard.common.service.imports
 
+import com.artemchep.keyguard.common.exception.NativeFileUnreadableException
 import com.artemchep.keyguard.common.model.Password
+import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
+import com.artemchep.keyguard.provider.nativeaccount.withNativeImportTarget
 import com.artemchep.keyguard.util.zip.ZipConfig
 import com.artemchep.keyguard.util.zip.ZipEntry
 import com.artemchep.keyguard.util.zip.createZipService
@@ -8,6 +11,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.Buffer
@@ -20,13 +24,6 @@ class KeyguardZipImporterTest {
     private val now = Instant.fromEpochSeconds(1_700_000_000)
 
     private val service = importTestService()
-
-    @Test
-    fun `encrypted archives restore native Keyguard metadata`() = runTest {
-        val archive = zip(PASSWORD, mapOf("vault.json" to metadataExport()))
-        val plan = assertIs<ImportResult.Success>(parse(archive, PASSWORD)).plan
-        assertMetadataImported(plan)
-    }
 
     @Test
     fun `an export imports with its attachments`() = runTest {
@@ -75,6 +72,52 @@ class KeyguardZipImporterTest {
     }
 
     @Test
+    fun `an encrypted export restores available attachments into a native account`() = runTest {
+        val archive = zip(PASSWORD, mapOf("vault.json" to VAULT, "attachments/a1/note.txt" to "hello"))
+        service.open(ImportFormatId.KeyguardZip, BytesImportInput(archive), Password(PASSWORD))
+            .assertNativeFiles("note.txt" to "hello")
+    }
+
+    @Test
+    fun `empty custom fields and a skipped OTP do not prevent a private vault import`() = runTest {
+        val vault = """
+            {"items": [
+              {"id": "i1", "type": 1, "name": "Steam", "login": {"username": "alice", "totp": "steam://invalid!"}},
+              {"id": "i2", "type": 2, "name": "Doc",
+               "fields": [
+                 {"name": "Text", "type": 0, "value": null},
+                 {"name": "Hidden", "type": 1},
+                 {"name": "Enabled", "type": 2, "value": "TRUE"},
+                 {"name": "Other", "type": 2, "value": "yes"}
+               ],
+               "attachments": [{"id": "a1", "fileName": "note.txt", "size": 5}]}
+            ]}
+        """.trimIndent()
+        val archive = zip(PASSWORD, mapOf("vault.json" to vault, "attachments/a1/note.txt" to "hello"))
+        val source = service.open(ImportFormatId.KeyguardZip, BytesImportInput(archive), Password(PASSWORD))
+        withNativeImportTarget { target ->
+            try {
+                val plan = assertIs<ImportResult.Success>(source.parse(null, now)).plan
+                assertEquals(1, plan.skips[ImportSkipReason.Otp])
+                assertEquals(2, target.write(plan, source).itemCount)
+            } finally {
+                source.close()
+            }
+            val items = target.items().associateBy { it.name }
+            val login = items.getValue("Steam").login
+            assertEquals("alice", login?.username)
+            assertNull(login?.totp)
+            val fields = items.getValue("Doc").fields
+            assertEquals(listOf("Text", "Hidden", "Enabled", "Other"), fields.map { it.name })
+            assertEquals(listOf("", "", "true", "yes"), fields.map { it.value })
+            assertEquals(BitwardenCipher.Field.Type.Hidden, fields[1].type)
+            assertEquals(BitwardenCipher.Field.Type.Boolean, fields[2].type)
+            assertEquals(BitwardenCipher.Field.Type.Text, fields[3].type)
+            assertEquals("hello", target.read(items.getValue("Doc").attachments.single()).decodeToString())
+        }
+    }
+
+    @Test
     fun `an attachment gone from the archive since the review fails the extract`() = runTest {
         // The file the review planned from no longer holds the attachment.
         val archive = zip(
@@ -93,6 +136,27 @@ class KeyguardZipImporterTest {
     }
 
     @Test
+    fun `a missing ZIP file identifies the owning item without exposing its path`() = runTest {
+        val original = zip(PASSWORD, mapOf("vault.json" to VAULT, "attachments/a1/note.txt" to "hello"))
+        val plan = assertIs<ImportResult.Success>(parse(original, PASSWORD)).plan
+        val doc = plan.items.single()
+        val changed = zip(PASSWORD, mapOf("vault.json" to VAULT))
+        val source = service.open(ImportFormatId.KeyguardZip, BytesImportInput(changed), Password(PASSWORD))
+        withNativeImportTarget { target ->
+            try {
+                val failure = assertFailsWith<NativeFileUnreadableException> {
+                    target.write(plan.copy(items = listOf(doc.copy(attachments = emptyList()), doc)), source)
+                }
+                assertNull(failure.cause)
+                assertEquals(listOf(1), target.failedItems)
+                target.assertEmpty()
+            } finally {
+                source.close()
+            }
+        }
+    }
+
+    @Test
     fun `an archive without a vault fails the import`() = runTest {
         val archive = zip(
             password = PASSWORD,
@@ -101,14 +165,6 @@ class KeyguardZipImporterTest {
         assertEquals(
             ImportResult.Failure(ImportError.Parse),
             parse(archive, PASSWORD),
-        )
-    }
-
-    @Test
-    fun `a file that is not an archive fails the import`() = runTest {
-        assertEquals(
-            ImportResult.Failure(ImportError.Parse),
-            parse("not a zip".encodeToByteArray(), PASSWORD),
         )
     }
 

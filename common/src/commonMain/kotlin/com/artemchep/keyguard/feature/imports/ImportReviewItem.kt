@@ -1,6 +1,7 @@
 package com.artemchep.keyguard.feature.imports
 
 import com.artemchep.keyguard.common.model.DSecret
+import com.artemchep.keyguard.common.model.ShapeState
 import com.artemchep.keyguard.common.model.create.CreateRequest
 import com.artemchep.keyguard.common.model.getShapeState
 import com.artemchep.keyguard.common.service.imports.ImportPlan
@@ -12,6 +13,20 @@ internal data class ImportReviewItem(
     val sourceIndex: Int,
     val item: TransferItem,
 )
+
+/** Commits use the selected items in source order. The review shows all items sorted by title. */
+internal fun Step.Review.failedItem(selectedIndex: Int): ImportState.FailedItem? {
+    val sourceIndex = plan.items.indices.asSequence()
+        .filter { it in selectedItemIndexes }
+        .elementAtOrNull(selectedIndex) ?: return null
+    val index = items.indexOfFirst { it.sourceIndex == sourceIndex }
+    return items.getOrNull(index)?.let { row ->
+        ImportState.FailedItem(
+            position = index + 1,
+            item = row.item.copy(shapeState = ShapeState.ALL),
+        )
+    }
+}
 
 /**
  * Projects the planned vault writes onto the shared review rows.

@@ -165,6 +165,7 @@ class AppleFolderBackupObjectStoreTest {
                     },
                     createZipService(),
                     PrivateTemporaryDirProvider.Default,
+                    ageSecretOf = testAgeSecrets(),
                 )
                 val now = Instant.fromEpochMilliseconds(1234)
                 val metadata = repository.getOrCreateMetadata(store, password, { now }, { "repo-1" })

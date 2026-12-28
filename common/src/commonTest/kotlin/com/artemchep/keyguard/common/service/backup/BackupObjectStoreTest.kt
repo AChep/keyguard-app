@@ -36,30 +36,46 @@ class BackupObjectStoreTest {
     }
 
     @Test
-    fun `object keys reject Windows filesystem path forms`() {
+    fun `object keys reject absolute and escaping path forms`() {
         listOf(
+            " ",
+            "/absolute/object.zip",
+            "../repo.zip",
+            "snapshots/../../repo.zip",
+            "snapshots/..",
+            "./repo.zip",
+            "snapshots//repo.zip",
+            "snapshots/",
             "\\absolute\\object.zip",
             "snapshots\\..\\repo.zip",
             "C:/backup/repo.zip",
             "C:\\backup\\repo.zip",
             "C:backup/repo.zip",
+            "snapshots/C:/repo.zip",
         ).forEach { value ->
-            assertFailsWith<IllegalArgumentException> {
+            assertFailsWith<IllegalArgumentException>(value) {
                 BackupObjectKey(value)
             }
         }
     }
 
     @Test
-    fun `object key prefixes reject Windows filesystem path forms`() {
+    fun `object key prefixes reject absolute and escaping path forms`() {
         listOf(
+            "/absolute/",
+            "../",
+            "snapshots/../../",
+            "snapshots/..",
+            "./",
+            "snapshots//",
             "\\absolute\\",
             "snapshots\\..\\",
             "C:/backup/",
             "C:\\backup\\",
             "C:backup/",
+            "snapshots/C:/",
         ).forEach { value ->
-            assertFailsWith<IllegalArgumentException> {
+            assertFailsWith<IllegalArgumentException>(value) {
                 BackupObjectKeyPrefix(value)
             }
         }
@@ -168,6 +184,7 @@ internal class ProbeFakeBackupObjectStore(
     private val failFirstDelete: Boolean = false,
 ) : BackupObjectStore {
     val objects = mutableMapOf<BackupObjectKey, ByteArray>()
+    val readKeys = mutableListOf<BackupObjectKey>()
     val writtenKeys = mutableListOf<BackupObjectKey>()
     val deletedKeys = mutableListOf<BackupObjectKey>()
     var closeCalls: Int = 0
@@ -195,6 +212,7 @@ internal class ProbeFakeBackupObjectStore(
         key: BackupObjectKey,
         range: BackupByteRange?,
     ): Source {
+        readKeys += key
         val data = objects[key]
             ?: throw BackupObjectStoreException.NotFound(
                 key = key,

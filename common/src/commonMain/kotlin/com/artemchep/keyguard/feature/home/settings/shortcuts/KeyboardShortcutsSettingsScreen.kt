@@ -5,9 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
@@ -15,7 +13,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
@@ -28,11 +25,10 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.common.model.GlobalShortcutAction
 import com.artemchep.keyguard.common.model.Loadable
-import com.artemchep.keyguard.common.model.getShapeState
 import com.artemchep.keyguard.common.service.shortcut.GlobalShortcutError
 import com.artemchep.keyguard.common.service.shortcut.GlobalShortcutStatus
-import com.artemchep.keyguard.feature.home.settings.LocalSettingItemShape
 import com.artemchep.keyguard.feature.home.settings.LocalSettingPaneComponents
+import com.artemchep.keyguard.feature.home.vault.component.itemGroup
 import com.artemchep.keyguard.feature.navigation.NavigationIcon
 import com.artemchep.keyguard.platform.CurrentPlatform
 import com.artemchep.keyguard.res.*
@@ -42,7 +38,6 @@ import com.artemchep.keyguard.ui.ScaffoldLazyColumn
 import com.artemchep.keyguard.ui.focus.ListFocus
 import com.artemchep.keyguard.ui.focus.enterAt
 import com.artemchep.keyguard.ui.focus.rememberListFocus
-import com.artemchep.keyguard.ui.screenMaxWidth
 import com.artemchep.keyguard.ui.theme.Dimens
 import com.artemchep.keyguard.ui.toolbar.LargeToolbar
 import com.artemchep.keyguard.ui.toolbar.util.ToolbarBehavior
@@ -108,22 +103,14 @@ private fun LazyListScope.keyboardShortcutItems(
     state: KeyboardShortcutsSettingsState,
     focus: ListFocus,
 ) {
-    itemsIndexed(
+    itemGroup(
         items = state.items,
-        key = { _, item -> item.action.name },
-    ) { index, item ->
-        // The same max width as a ScaffoldColumn screen.
+        key = { item -> item.action.name },
+    ) { item ->
         Column(
-            modifier =
-                Modifier
-                    .widthIn(max = screenMaxWidth)
-                    .then(focus.target(item.action.name)),
+            modifier = focus.target(item.action.name),
         ) {
-            CompositionLocalProvider(
-                LocalSettingItemShape provides getShapeState(state.items, index) { _, _ -> true },
-            ) {
-                KeyboardShortcutItem(item, state)
-            }
+            KeyboardShortcutItem(item, state)
         }
     }
 }

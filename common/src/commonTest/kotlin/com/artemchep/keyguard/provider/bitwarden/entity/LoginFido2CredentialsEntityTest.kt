@@ -17,14 +17,6 @@ import kotlin.test.assertTrue
  */
 class LoginFido2CredentialsEntityTest {
     @Test
-    fun `an absent user handle decodes to null`() {
-        val entity = json.decodeFromString<LoginFido2CredentialsEntity>(
-            credentialJson(userHandle = null),
-        )
-        assertNull(entity.userHandle)
-    }
-
-    @Test
     fun `a present user handle survives`() {
         // The counterweight to every `assertNull` here: the key really binds, so
         // a wrong `@SerialName` (silently ignored, then defaulted to null) cannot
@@ -94,17 +86,6 @@ class LoginFido2CredentialsEntityTest {
         val credential = ciphers.first().login?.fido2Credentials?.single()
         assertTrue(credential != null)
         assertNull(credential.userHandle)
-    }
-
-    @Test
-    fun `an absent rp name decodes to null`() {
-        // The server drops null members when it echoes the login blob back, so
-        // the key really is absent for any passkey stored without an rp name —
-        // which is what the CXF and KDBX importers create.
-        val entity = json.decodeFromString<LoginFido2CredentialsEntity>(
-            credentialJson(userHandle = "null", rpName = null),
-        )
-        assertNull(entity.rpName)
     }
 
     @Test

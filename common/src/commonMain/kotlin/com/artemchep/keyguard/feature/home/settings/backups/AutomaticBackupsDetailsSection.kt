@@ -35,19 +35,19 @@ import com.artemchep.keyguard.ui.theme.combineAlpha
 import com.artemchep.keyguard.ui.theme.monoFontFamily
 import org.jetbrains.compose.resources.stringResource
 
-private const val AUTOMATIC_BACKUPS_REPOSITORY_TREE_SAMPLE = "Keyguard Backups/\n" +
-        "├─ repo.zip.age\n" +
-        "├─ repo.zip\n" +
-        "├─ indexes/\n" +
-        "│  ├─ 00000000000000000001-<ID>.zip.age\n" +
-        "│  └─ 00000000000000000002-<ID>.zip.age\n" +
-        "├─ snapshots/\n" +
-        "│  ├─ 20260528104211-<ID>.zip\n" +
-        "│  └─ 20260528121804-<ID>.zip\n" +
-        "└─ blobs/\n" +
-        "   └─ 4f/\n" +
-        "      └─ 9a/\n" +
-        "         └─ 4f9a<...>.zip"
+private const val AUTOMATIC_BACKUPS_REPOSITORY_TREE_SAMPLE = """Keyguard Backups/
+├─ repo.zip.age
+├─ repo.zip
+├─ indexes/
+│  ├─ 00000000000000000001-<ID>.zip.age
+│  └─ 00000000000000000002-<ID>.zip.age
+├─ snapshots/
+│  ├─ 20260528104211-<ID>.zip
+│  └─ 20260528121804-<ID>.zip
+└─ blobs/
+   └─ 4f/
+      └─ 9a/
+         └─ 4f9a<...>.zip"""
 
 @Composable
 internal fun AutomaticBackupsDetailsSection(

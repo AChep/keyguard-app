@@ -1,18 +1,20 @@
 ---
 title: Linked devices
 description: Link Keyguard on your devices to sync app settings, such as email forwarders and wordlists, between them directly, without a server of your own.
-section: accounts
+section: sync
 type: feature
-order: 70
+toc: true
+order: 20
 platforms: [android, ios, linux, macos, windows]
 premium: true
 stage: beta
-related: [blocked-uris, email-relays, generator, premium, security, url-overrides]
+related: [blocked-uris, email-relays, generator, premium, security, url-overrides, watchtower]
 ---
 
 Linked devices syncs app settings, such as email forwarders and wordlists,
-between the Keyguard apps on your devices. Your devices connect to each other
-directly, or through a relay when they can't.
+between the Keyguard apps on your devices. Vault items sync through their
+own accounts. To sync a private or shared vault, see
+[Add a device](/docs/peer-to-peer/vaults/#add-a-device).
 
 ### Before you begin
 
@@ -24,13 +26,11 @@ directly, or through a relay when they can't.
 ## How syncing works
 
 Devices sync while Keyguard is open and unlocked on both at once.
+If they can't connect directly, a relay forwards the changes.
 
 **Relay storage** lets devices sync without being online together. It's on by
 default and works only while every linked device has it on. Turn it off in
 **Settings > Linked devices > Relay server**.
-
-Vault items don't sync through linked devices. They sync through their own
-accounts.
 
 ## Choose what a device syncs
 
@@ -45,11 +45,18 @@ device.
 | [URL overrides](/docs/url-overrides/) | All but the built-in **HTTPS-ify** |
 | [Blocked URIs](/docs/blocked-uris/) | Rules and their switches |
 | Privileged apps | **User apps** only |
+| Watchtower alert read status | Which [Watchtower](/docs/watchtower/) alerts you've read for the same vault items |
 
 A new wordlist shows up on the other devices once its words arrive.
 
 What is off stays on this device. When you turn it on again, the newest
-change wins.
+change wins for settings. For Watchtower, an alert read on any device counts
+as read on all of them. A changed alert appears as new. If the same alert
+returns, it stays read for at least 14 days after it cleared and while
+another linked device still shares its read status.
+
+Update every linked device to sync Watchtower read status. Keyguard shares
+identifiers for read alerts. The item must first sync through its own account.
 
 ## Link a device
 
@@ -117,7 +124,7 @@ Once the relay is running, configure each device.
 1. In **Settings > Linked devices**, under **This device**, select
    **Relay server**.
 2. Enter the **Relay URL**, such as `wss://relay.example.com`.
-3. For a private relay, enter the **Access token**.
+3. If your relay requires an **Access token**, enter it.
 4. Select **Save**.
 
 An empty **ICE servers URL** means the relay's own endpoint. An ICE

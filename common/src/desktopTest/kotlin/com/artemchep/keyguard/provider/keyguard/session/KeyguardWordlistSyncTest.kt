@@ -89,7 +89,7 @@ class KeyguardWordlistSyncTest {
             // The forwarder arrives after the wordlist would have.
             a.addForwarder("Mail")
             eventually { "Mail" in b.forwarders() }
-            delay(1_000)
+            delay(300L)
 
             assertEquals(setOf("Local"), b.wordlists().keys)
             assertEquals(setOf("Animals"), a.wordlists().keys)

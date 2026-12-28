@@ -146,7 +146,7 @@ class CliAgentUsageHistoryRepositoryImplTest {
         val database = createUploadTestDatabase()
         val repository = createRepository(database)
         val details = mapOf(
-            "malformed" to "{\"type\":\"browser\",",
+            "malformed" to """{"type":"browser",""",
             "unknown-client" to """{"type":"terminal","tty":"/dev/ttys001"}""",
             "no-type" to """{"extensionOrigin":"$CHROME_ORIGIN"}""",
             // A field of a newer build.

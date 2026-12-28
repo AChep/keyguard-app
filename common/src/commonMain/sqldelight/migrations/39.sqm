@@ -1,0 +1,6 @@
+CREATE TABLE nativeVaultIcon (
+  accountId TEXT NOT NULL PRIMARY KEY,
+  recordId BLOB NOT NULL,
+  bytes BLOB NOT NULL,
+  FOREIGN KEY (accountId) REFERENCES account(accountId) ON DELETE CASCADE
+);

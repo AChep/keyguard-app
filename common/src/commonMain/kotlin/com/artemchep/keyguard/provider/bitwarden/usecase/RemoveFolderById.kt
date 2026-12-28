@@ -8,6 +8,7 @@ import com.artemchep.keyguard.common.usecase.TrashCipherByFolderId
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenFolder
 import com.artemchep.keyguard.core.store.bitwarden.deleted
 import com.artemchep.keyguard.core.store.bitwarden.service
+import com.artemchep.keyguard.provider.bitwarden.usecase.util.FolderParts
 import com.artemchep.keyguard.provider.bitwarden.usecase.util.ModifyFolderById
 
 /**
@@ -24,12 +25,32 @@ class RemoveFolderByIdImpl(
     override fun invoke(
         folderIds: Set<String>,
         onCiphersConflict: RemoveFolderById.OnCiphersConflict,
+    ): IO<Unit> = withReads(
+        folderIds = folderIds,
+        onCiphersConflict = onCiphersConflict,
+        reads = emptyMap(),
+    )
+
+    // The screen showed the folders: it gives the revisions it read.
+    override fun withReads(
+        folderIds: Set<String>,
+        onCiphersConflict: RemoveFolderById.OnCiphersConflict,
+        reads: Map<String, Long>,
     ): IO<Unit> = performRemoveFolder(
         folderIds = folderIds,
         onCiphersConflict = onCiphersConflict,
-    ).flatMap {
+        reads = reads,
+    ).flatMap { result ->
+        // A folder of a native account was deleted with what is in it
+        // in one save: its items are not trashed again.
+        val otherFolderIds = folderIds - result.native
         when (onCiphersConflict) {
-            RemoveFolderById.OnCiphersConflict.TRASH -> performTrashCiphersByFolderId(folderIds)
+            RemoveFolderById.OnCiphersConflict.TRASH -> if (result.native.isEmpty() || otherFolderIds.isNotEmpty()) {
+                performTrashCiphersByFolderId(otherFolderIds)
+            } else {
+                ioUnit()
+            }
+
             RemoveFolderById.OnCiphersConflict.IGNORE -> ioUnit()
         }
     }
@@ -37,8 +58,13 @@ class RemoveFolderByIdImpl(
     private fun performRemoveFolder(
         folderIds: Set<String>,
         onCiphersConflict: RemoveFolderById.OnCiphersConflict,
+        reads: Map<String, Long>,
     ) = modifyFolderById(
         folderIds,
+        parts = FolderParts.Delete(
+            withItems = onCiphersConflict == RemoveFolderById.OnCiphersConflict.TRASH,
+        ),
+        reads = reads,
     ) { model ->
         var new = model
         new = new.copy(

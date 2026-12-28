@@ -30,7 +30,7 @@ struct AppLinkSettingsView: View {
                 AppLinkLinkedView(
                     snapshot: snapshot,
                     makeDevicesSession: { [sessions] in sessions.makeAppLinkDevicesSession() },
-                    thisDevice: { thisDeviceSection },
+                    thisDevice: { thisDeviceSection(fingerprint: $0) },
                     categories: { categoriesSection },
                     addDevice: { scan in destination = .pair(scan: scan) },
                     rename: model.rename,
@@ -52,7 +52,7 @@ struct AppLinkSettingsView: View {
             Section {
                 AppLinkUnlinkedHero()
             }
-            .listRowBackground(Color.clear)
+            .listRowBackground(Color.secondary.opacity(0.08))
 
             if snapshot.premiumRequired {
                 Section {
@@ -71,22 +71,36 @@ struct AppLinkSettingsView: View {
                 .disabled(!snapshot.canLink)
             }
 
-            thisDeviceSection
+            thisDeviceSection(fingerprint: nil)
             categoriesSection
             AppLinkInfoSection(notes: AppLinkInfoSection.howItWorks)
         }
     }
 
     /// This device: its name and the relay it reaches the other devices through.
-    private var thisDeviceSection: some View {
+    private func thisDeviceSection(fingerprint: String?) -> some View {
         Section(L10n.appLinkThisDevice) {
             Button(action: model.rename) {
-                LabeledContent {
-                    Text(snapshot.deviceLabel)
-                        .lineLimit(1)
-                } label: {
-                    Label(L10n.appLinkDeviceNameLabel, systemImage: PairingStageView.thisDeviceSymbol)
+                HStack {
+                    Label {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(snapshot.deviceLabel)
+                                .fixedSize(horizontal: false, vertical: true)
+                            if let fingerprint, !fingerprint.isEmpty {
+                                Text(fingerprint)
+                                    .font(.footnote.monospaced())
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                    } icon: {
+                        Image(systemName: PairingStageView.thisDeviceSymbol)
+                    }
+                    Spacer(minLength: 8)
+                    Image(systemName: "pencil")
+                        .foregroundStyle(.secondary)
+                        .accessibilityHidden(true)
                 }
+                .touchTarget()
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -94,23 +108,13 @@ struct AppLinkSettingsView: View {
             Button {
                 destination = .connection
             } label: {
-                HStack {
-                    LabeledContent {
-                        VStack(alignment: .trailing, spacing: 2) {
-                            Text(snapshot.relayText)
-                            if let lanText = snapshot.lanText {
-                                Text(lanText)
-                                    .font(.footnote)
-                            }
-                        }
-                    } label: {
-                        Label(L10n.appLinkConnectionTitle, systemImage: "server.rack")
-                    }
-                    Image(systemName: "chevron.forward")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.tertiary)
-                        .accessibilityHidden(true)
-                }
+                DetailRowLabel(
+                    systemImage: "cloud",
+                    title: L10n.appLinkConnectionTitle,
+                    subtitle: [snapshot.relayText, snapshot.lanText].compactMap { $0 }.joined(separator: "\n"),
+                    disclosure: "chevron.forward"
+                )
+                .touchTarget()
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -166,7 +170,7 @@ private enum AppLinkDestination: Hashable {
 /// The devices of the link as a mesh, this device, what it syncs, and unlinking.
 private struct AppLinkLinkedView<ThisDevice: View, Categories: View>: View {
     let snapshot: AppLinkSnapshot
-    @ViewBuilder let thisDevice: () -> ThisDevice
+    @ViewBuilder let thisDevice: (String?) -> ThisDevice
     @ViewBuilder let categories: () -> Categories
     /// Links another device, scanning its code if `true`, or showing one.
     let addDevice: @MainActor (_ scan: Bool) -> Void
@@ -179,7 +183,7 @@ private struct AppLinkLinkedView<ThisDevice: View, Categories: View>: View {
     init(
         snapshot: AppLinkSnapshot,
         makeDevicesSession: @escaping () -> KeyguardDevicesSession,
-        @ViewBuilder thisDevice: @escaping () -> ThisDevice,
+        @ViewBuilder thisDevice: @escaping (String?) -> ThisDevice,
         @ViewBuilder categories: @escaping () -> Categories,
         addDevice: @escaping @MainActor (_ scan: Bool) -> Void,
         rename: @escaping @MainActor () -> Void,
@@ -200,22 +204,31 @@ private struct AppLinkLinkedView<ThisDevice: View, Categories: View>: View {
         Group {
             if devices.loaded {
                 SettingsForm {
-                    Section {
-                        VStack(spacing: 8) {
-                            AppLinkMeshView(
-                                peers: devices.devices.filter { !$0.isThisDevice },
-                                model: devicesModel,
-                                thisDeviceLabel: snapshot.deviceLabel,
-                                rename: rename,
-                                openConnection: openConnection
-                            )
-                            KeyguardDevicesHeaderRow(header: devices.header)
+                    let peers = devices.devices.filter { !$0.isThisDevice }
+                    if devices.removed {
+                        Section {
+                            KeyguardDevicesRemovedRow(snapshot: devices)
                         }
-                        .frame(maxWidth: .infinity)
-                        KeyguardDevicesRemovedRow(snapshot: devices)
+                        .listRowBackground(Color.red.opacity(0.1))
                     }
-                    .listRowBackground(Color.clear)
-                    if snapshot.premiumRequired {
+                    if !devices.removed || !peers.isEmpty {
+                        Section {
+                            VStack(spacing: 8) {
+                                AppLinkMeshView(
+                                    peers: peers,
+                                    model: devicesModel,
+                                    thisDeviceLabel: snapshot.deviceLabel,
+                                    rename: rename,
+                                    openConnection: openConnection
+                                )
+                                KeyguardDevicesHeaderRow(header: devices.header)
+                            }
+                            .frame(maxWidth: .infinity)
+                            .padding(.bottom, 8)
+                        }
+                        .listRowBackground(devices.header.status.color.opacity(0.1))
+                    }
+                    if snapshot.premiumRequired && !devices.removed {
                         Section {
                             KeyguardPremiumNote(text: L10n.appLinkPremiumNote)
                         }
@@ -225,7 +238,7 @@ private struct AppLinkLinkedView<ThisDevice: View, Categories: View>: View {
                         model: devicesModel,
                         addDevice: devices.canAddDevice ? addDevice : nil
                     )
-                    thisDevice()
+                    thisDevice(devices.devices.first(where: \.isThisDevice)?.fingerprint)
                     categories()
                     KeyguardDevicesLeaveSection(model: devicesModel)
                     AppLinkInfoSection(notes: AppLinkInfoSection.howItWorks)

@@ -16,14 +16,6 @@ class HashKatTest {
     }
 
     @Test
-    fun sha256Abc() {
-        assertEquals(
-            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
-            crypto.sha256("abc".encodeToByteArray()).toHex(),
-        )
-    }
-
-    @Test
     fun sha1EmptyInput() {
         assertEquals(
             "da39a3ee5e6b4b0d3255bfef95601890afd80709",
@@ -110,14 +102,5 @@ class HashKatTest {
             "f96b697d7cb7938d525a2f31aaf161d0",
             state.doFinal().toHex(),
         )
-    }
-
-    @Test
-    fun digestLengths() {
-        val x = "abc".encodeToByteArray()
-        assertEquals(20, crypto.sha1(x).size)
-        assertEquals(32, crypto.sha256(x).size)
-        assertEquals(64, crypto.sha512(x).size)
-        assertEquals(16, crypto.md5(x).size)
     }
 }

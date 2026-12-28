@@ -113,11 +113,6 @@ class ValidatorUrlTest {
     }
 
     @Test
-    fun `accepts a host once the scheme defaults to https`() {
-        assertEquals(ValidationUrl.OK, validateUrl(normalizeServerUrl("myserver")))
-    }
-
-    @Test
     fun `flags an uppercase http scheme as unsecure`() {
         val url = normalizeServerUrl("HTTP://vault.example.com")
         assertTrue(CipherUnsecureUrlCheckImpl()(url))

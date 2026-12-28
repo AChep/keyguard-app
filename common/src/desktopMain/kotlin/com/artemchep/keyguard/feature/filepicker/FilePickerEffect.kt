@@ -99,6 +99,7 @@ internal fun mimeTypesToExtensions(mimeTypes: Iterable<String>): Set<String>? {
                     -> listOf("kdbx")
 
                 "image/png" -> listOf("png")
+                "image/webp" -> listOf("webp")
                 "image/jpeg",
                 "image/jpg",
                     -> listOf("jpg", "jpeg")

@@ -53,6 +53,7 @@ import com.artemchep.keyguard.ui.theme.combineAlpha
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
+@Suppress("CyclomaticComplexMethod") // One icon for each kind.
 private fun ImportCountLine.Kind.icon(): ImageVector = when (this) {
     ImportCountLine.Kind.Login -> Icons.Outlined.Password
     ImportCountLine.Kind.Passkey -> Icons.Outlined.KeyguardPasskey
@@ -67,6 +68,7 @@ private fun ImportCountLine.Kind.icon(): ImageVector = when (this) {
     ImportCountLine.Kind.GpgKey -> Icons.Outlined.KeyguardGpgKey
     ImportCountLine.Kind.Environment -> Icons.Outlined.Code
     ImportCountLine.Kind.Folder -> Icons.Outlined.Folder
+    ImportCountLine.Kind.Skipped -> Icons.Outlined.ErrorOutline
 }
 
 internal fun LazyListScope.importReviewContent(
@@ -84,7 +86,7 @@ internal fun LazyListScope.importReviewContent(
     if (stage.items.isNotEmpty()) {
         item {
             Section(
-                expressive = true,
+                divider = false,
             )
         }
         items(stage.items) { item ->
@@ -254,6 +256,10 @@ internal fun ColumnScope.ImportErrorContent(
             text = stage.message,
             style = MaterialTheme.typography.bodyLarge,
         )
+    }
+    stage.failedItem?.let { failed ->
+        Section(text = stringResource(Res.string.import_error_review_item, failed.position))
+        TransferItemRow(item = failed.item)
     }
 }
 

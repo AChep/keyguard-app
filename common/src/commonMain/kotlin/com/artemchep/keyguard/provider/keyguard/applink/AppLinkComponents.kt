@@ -8,6 +8,7 @@ import com.artemchep.keyguard.common.service.database.vault.VaultDatabaseManager
 import com.artemchep.keyguard.common.service.keyvalue.VaultSettingsKeyValueStore
 import com.artemchep.keyguard.common.service.logging.LogRepository
 import com.artemchep.keyguard.common.usecase.GetPurchased
+import com.artemchep.keyguard.common.util.CloseActions
 import com.artemchep.keyguard.feature.p2psync.crypto.P2pCrypto
 import com.artemchep.keyguard.feature.p2psync.enroll.EnrollmentTimings
 import com.artemchep.keyguard.feature.p2psync.session.BlobExchange
@@ -21,9 +22,11 @@ import com.artemchep.keyguard.provider.keyguard.P2pGroupHosts
 import com.artemchep.keyguard.provider.keyguard.enroll.KeyguardEnrollmentCoordinator
 import com.artemchep.keyguard.provider.keyguard.enroll.KeyguardEnrollmentVault
 import com.artemchep.keyguard.provider.keyguard.session.KeyguardMailboxTimings
+import com.artemchep.keyguard.provider.keyguard.session.KeyguardPeerSession
 import com.artemchep.keyguard.provider.keyguard.session.KeyguardRoomConnector
 import com.artemchep.keyguard.provider.keyguard.session.KeyguardSessionDependencies
 import com.artemchep.keyguard.provider.keyguard.session.KeyguardSessionLauncher
+import com.artemchep.keyguard.provider.keyguard.session.KeyguardSessionManagerTimings
 import com.artemchep.keyguard.provider.keyguard.session.KeyguardSessionRegistry
 import com.artemchep.keyguard.provider.keyguard.session.KeyguardSessionStore
 import com.artemchep.keyguard.provider.keyguard.session.VaultKeyguardRelayStorageUse
@@ -47,6 +50,9 @@ import kotlin.time.Instant
  * @param relayMailboxes the items each relay keeps for the devices that are offline.
  * @param blobRetryDelayMs how long a device that could not hand a blob over is passed over
  *   for it, see [AppLinkBlobs].
+ * @param managerTimings the waits of the session managers.
+ * @param enrollmentLingerMs how long a finished pairing stays connected.
+ * @param enrollmentTickMs how often a pairing gets a tick.
  */
 // A holder of what linked apps need.
 @Suppress("LongParameterList")
@@ -73,6 +79,9 @@ internal class AppLinkComponents(
     relayMailboxes: KeyguardRelayMailboxes = KeyguardRelayMailboxes.NONE,
     mailboxTimings: KeyguardMailboxTimings = KeyguardMailboxTimings(),
     blobRetryDelayMs: Long = AppLinkBlobs.PEER_RETRY_DELAY_MS,
+    managerTimings: KeyguardSessionManagerTimings = KeyguardSessionManagerTimings(),
+    enrollmentLingerMs: Long = KeyguardEnrollmentCoordinator.LINGER_MS,
+    enrollmentTickMs: Long = KeyguardPeerSession.TICK_MS,
 ) : AutoCloseable {
     /** The blobs that arrived and no record holds yet. */
     val receivedBlobs = AppLinkReceivedBlobs()
@@ -80,6 +89,8 @@ internal class AppLinkComponents(
     private val categories = AppSyncCategories.default(
         hashOf = { bytes -> BlobExchange.hashOf(crypto, bytes) },
         received = receivedBlobs,
+        sha256 = crypto::sha256,
+        now = now,
     )
 
     val switches = AppSyncSwitches(
@@ -122,6 +133,7 @@ internal class AppLinkComponents(
         categories = categories,
         switches = switches,
         deviceSettings = deviceSettings,
+        objectDownloads = blobs.objectDownloads,
         getPurchased = getPurchased,
         now = now,
     )
@@ -163,20 +175,23 @@ internal class AppLinkComponents(
         relayStorageUse = VaultKeyguardRelayStorageUse(
             store = settings,
         ),
+        objectDownloads = blobs.objectDownloads,
+        managerTimings = managerTimings,
     )
 
-    private val registryLazy = lazy {
+    private val closeActions = CloseActions()
+
+    /** The one owner of the connections of the sync groups. */
+    val registry: KeyguardSessionRegistry by lazy {
         KeyguardSessionRegistry(
             dependencies = sessionDependencies,
             connectivityService = connectivityService,
             exchangeDeadlineMs = exchangeDeadlineMs,
-        )
+        ).also { registry -> closeActions.add(registry::close) }
     }
 
-    /** The one owner of the connections of the sync groups. */
-    val registry: KeyguardSessionRegistry by registryLazy
-
-    private val syncLazy = lazy {
+    /** Runs the sync passes of the link. */
+    val sync: AppLinkSync by lazy {
         AppLinkSync(
             db = db,
             crypto = crypto,
@@ -191,11 +206,8 @@ internal class AppLinkComponents(
             rosterAlerts = rosterAlerts,
             now = now,
             maxWordsPerPass = maxWordsPerPass,
-        )
+        ).also { sync -> closeActions.add(sync::close) }
     }
-
-    /** Runs the sync passes of the link. */
-    val sync: AppLinkSync by syncLazy
 
     val enrollmentVault = KeyguardEnrollmentVault(
         db = db,
@@ -213,11 +225,10 @@ internal class AppLinkComponents(
         crypto = crypto,
         timings = enrollmentTimings,
         now = now,
+        lingerMs = enrollmentLingerMs,
+        tickMs = enrollmentTickMs,
     )
 
-    /** Stops the sync passes and the sessions that started. */
-    override fun close() {
-        if (syncLazy.isInitialized()) sync.close()
-        if (registryLazy.isInitialized()) registry.close()
-    }
+    /** Stops the sync passes and the sessions, also those that are first used later. */
+    override fun close() = closeActions.close()
 }

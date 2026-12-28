@@ -1,0 +1,39 @@
+-- A person's recovery box: the first one that checks.
+CREATE TABLE nativeBox (
+  accountId TEXT NOT NULL,
+  person BLOB NOT NULL,
+  bytes BLOB NOT NULL,
+  PRIMARY KEY (accountId, person),
+  FOREIGN KEY (accountId) REFERENCES account(accountId) ON DELETE CASCADE
+);
+
+insert:
+INSERT OR IGNORE INTO nativeBox(accountId, person, bytes)
+VALUES (:accountId, :person, :bytes);
+
+getByPerson:
+SELECT bytes
+FROM nativeBox
+WHERE
+    accountId == :accountId AND
+    person == :person;
+
+getByAccountId:
+SELECT bytes
+FROM nativeBox
+WHERE
+    accountId == :accountId
+ORDER BY person;
+
+-- Stream into private staging in the same order as getByAccountId.
+getPairingRows:
+SELECT person, bytes
+FROM nativeBox
+WHERE accountId == :accountId
+ORDER BY person;
+
+-- Recovery sends every held box, under a separate pairing allowance.
+getPairingSize:
+SELECT COUNT(*) AS boxes, TOTAL(length(bytes)) AS bytes
+FROM nativeBox
+WHERE accountId == :accountId;

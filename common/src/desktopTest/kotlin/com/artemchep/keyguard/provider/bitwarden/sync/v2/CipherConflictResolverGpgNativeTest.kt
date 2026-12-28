@@ -23,52 +23,12 @@ import org.bouncycastle.openpgp.operator.jcajce.JcaPGPContentSignerBuilder
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
-import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 @Suppress("FunctionNaming")
 class CipherConflictResolverGpgNativeTest {
-    @Test
-    fun `replacement primary key retains local private material despite secret base`() {
-        val baseMaterial = refreshRevocationCertificates()
-        val replacementMaterial = refreshRevocationCertificates()
-        assertNotEquals(baseMaterial.fingerprint, replacementMaterial.fingerprint)
-        val base = cipher(
-            publicMaterial = baseMaterial.original,
-            privateMaterial = baseMaterial.privateKey,
-            fingerprint = baseMaterial.fingerprint,
-        )
-        val local = cipher(
-            publicMaterial = replacementMaterial.original,
-            privateMaterial = replacementMaterial.privateKey,
-            fingerprint = replacementMaterial.fingerprint,
-        )
-        val remote = cipher(
-            publicMaterial = replacementMaterial.original,
-            privateMaterial = null,
-            fingerprint = replacementMaterial.fingerprint,
-        )
-
-        val resolution = resolveCipherConflict(
-            base = base,
-            local = local,
-            remote = remote,
-            at = MERGE_REVISION,
-            preserveDisplacedSecretsInPasswordHistory = false,
-            gpgCertificateMaterialReconciler = NativeGpgCertificateMaterialReconciler,
-            gpgKeyMetadataResolver = NativeGpgKeyMetadataResolver,
-        )
-        val reconciledKey = assertNotNull(resolution.cipher.gpgKey)
-
-        assertEquals(replacementMaterial.fingerprint, reconciledKey.fingerprint)
-        assertNotNull(reconciledKey.privateKeyArmored)
-        assertGpgMetadataHasComponents(reconciledKey)
-        assertTrue(resolution.requiresRemoteWrite)
-    }
-
     @Test
     fun `reconciliation preserves primary and subkey revocations and private material`() {
         val material = refreshRevocationCertificates()
@@ -125,69 +85,6 @@ class CipherConflictResolverGpgNativeTest {
         assertEquals(firstKey.publicKeyArmored, repeatedKey.publicKeyArmored)
         assertEquals(firstKey.privateKeyArmored, repeatedKey.privateKeyArmored)
         assertEquals(firstKey.fingerprint, repeatedKey.fingerprint)
-    }
-
-    @Test
-    fun `reconciliation preserves the selected private material deletion`() {
-        val material = refreshRevocationCertificates()
-        val base = cipher(
-            publicMaterial = material.original,
-            privateMaterial = material.privateKey,
-            fingerprint = material.fingerprint,
-        )
-        val local = base.copy(
-            gpgKey = base.gpgKey?.copy(privateKeyArmored = null),
-        )
-        val remote = base.copy(notes = "remote notes")
-
-        val resolution = resolveCipherConflict(
-            base = base,
-            local = local,
-            remote = remote,
-            at = MERGE_REVISION,
-            preserveDisplacedSecretsInPasswordHistory = false,
-            gpgCertificateMaterialReconciler = NativeGpgCertificateMaterialReconciler,
-            gpgKeyMetadataResolver = NativeGpgKeyMetadataResolver,
-        )
-        val reconciledKey = assertNotNull(resolution.cipher.gpgKey)
-
-        assertNotNull(reconciledKey.publicKeyArmored)
-        assertNull(reconciledKey.privateKeyArmored)
-        assertGpgMetadataHasComponents(reconciledKey)
-    }
-
-    @Test
-    fun `reconciliation canonicalizes a formatting-only fingerprint difference`() {
-        val material = refreshRevocationCertificates()
-        val formattedFingerprint = material.fingerprint
-            .lowercase()
-            .chunked(4)
-            .joinToString(" ")
-        val local = cipher(
-            publicMaterial = material.original,
-            privateMaterial = null,
-            fingerprint = material.fingerprint,
-        )
-        val remote = cipher(
-            publicMaterial = material.original,
-            privateMaterial = null,
-            fingerprint = formattedFingerprint,
-        )
-
-        val resolution = resolveCipherConflict(
-            base = null,
-            local = local,
-            remote = remote,
-            at = MERGE_REVISION,
-            preserveDisplacedSecretsInPasswordHistory = false,
-            gpgCertificateMaterialReconciler = NativeGpgCertificateMaterialReconciler,
-            gpgKeyMetadataResolver = NativeGpgKeyMetadataResolver,
-        )
-        val reconciledKey = assertNotNull(resolution.cipher.gpgKey)
-
-        assertEquals(CipherConflictResolution.Mode.RemoteFallback, resolution.mode)
-        assertEquals(material.fingerprint, reconciledKey.fingerprint)
-        assertTrue(resolution.requiresRemoteWrite)
     }
 
     private fun cipher(

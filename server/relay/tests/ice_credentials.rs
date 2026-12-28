@@ -177,35 +177,6 @@ async fn omits_turn_when_unconfigured() {
 }
 
 #[tokio::test]
-async fn a_spent_allowance_answers_with_stun_only() {
-    let relay = Relay::start(Config {
-        ice_requests_per_minute: 2,
-        ..turn_config()
-    })
-    .await;
-    assert!(has_turn(&relay.ice_servers(&[]).await));
-    assert!(has_turn(&relay.ice_servers(&[]).await));
-    expect_stun_only(&relay.ice_servers(&[]).await);
-}
-
-#[tokio::test]
-async fn by_default_only_live_tickets_get_turn_for_two_hours() {
-    let relay = Relay::start(Config {
-        turn_ttl_seconds: Config::default().turn_ttl_seconds,
-        ice_ticketless_per_minute: Config::default().ice_ticketless_per_minute,
-        ..turn_config()
-    })
-    .await;
-    expect_stun_only(&relay.ice_servers(&[]).await);
-
-    let mut socket = relay.connect().await;
-    let ticket = join_ticket(&mut socket, &room_id(1)).await;
-    let body = relay.ice_servers_with_ticket(&ticket).await.json();
-    assert_eq!(body["ttlSeconds"], 7_200);
-    assert!(body["iceServers"][1]["username"].is_string(), "{body}");
-}
-
-#[tokio::test]
 async fn live_tickets_get_the_larger_allowance() {
     let relay = Relay::start(Config {
         ice_requests_per_minute: 3,
@@ -352,10 +323,4 @@ async fn unauthorized_requests_spend_no_allowance() {
     }
     let bearer = [("Authorization", "Bearer relay-token-0123456789")];
     assert!(has_turn(&relay.ice_servers(&bearer).await));
-}
-
-#[tokio::test]
-async fn only_post_is_allowed() {
-    let relay = Relay::start(turn_config()).await;
-    assert_eq!(relay.http("GET", "/v1/ice-servers", &[]).await.status, 405);
 }

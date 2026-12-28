@@ -227,6 +227,7 @@ mod tests {
                         assert_eq!(caller.app_pid, 0);
                         assert_eq!(caller.app_name, "");
                         assert_eq!(caller.app_bundle_path, "");
+                        assert_eq!(caller.authorization, None);
                     }
                     other => panic!("unexpected request variant: {other:?}"),
                 }
@@ -253,15 +254,14 @@ mod tests {
 
     #[test]
     fn translate_request_sign_request_to_forwarded_sign_data() {
-        let blob = public_key_blob("ssh-ed25519", &[1, 2, 3, 4]);
-        let data = b"payload";
-        let mut packet = vec![SSH_AGENT_SIGN_REQUEST];
-        packet.extend_from_slice(&ssh_string(&blob));
-        packet.extend_from_slice(&ssh_string(data));
-        packet.extend_from_slice(&0x04u32.to_be_bytes());
+        // SSH_AGENTC_SIGN_REQUEST: the key blob, the data, and the flags.
+        let packet = b"\x0d\
+            \x00\x00\x00\x17\x00\x00\x00\x0bssh-ed25519\x00\x00\x00\x04\x01\x02\x03\x04\
+            \x00\x00\x00\x07payload\
+            \x00\x00\x00\x04";
 
         match translate_client_packet(
-            &packet,
+            packet,
             42,
             Some(&AndroidCallerIdentity {
                 pid: Some(55),
@@ -277,9 +277,9 @@ mod tests {
                     Some(ipc_request::Request::SignData(sign)) => {
                         assert_eq!(
                             sign.public_key,
-                            format!("ssh-ed25519 {}", STANDARD.encode(&blob))
+                            "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAABAECAwQ="
                         );
-                        assert_eq!(sign.data, data);
+                        assert_eq!(sign.data, b"payload");
                         assert_eq!(sign.flags, 0x04);
                         let caller = sign.caller.expect("expected caller");
                         assert_eq!(caller.pid, 55);
@@ -296,14 +296,6 @@ mod tests {
             }
             RequestTranslation::Failure => panic!("expected forwarded request"),
         }
-    }
-
-    #[test]
-    fn translate_request_unknown_opcode_returns_failure() {
-        assert!(matches!(
-            translate_client_packet(&[0xFF], 1, None),
-            RequestTranslation::Failure
-        ));
     }
 
     #[test]
@@ -324,14 +316,13 @@ mod tests {
 
     #[test]
     fn translate_response_list_keys_encodes_identity_answer() {
-        let blob = public_key_blob("ssh-ed25519", &[1, 2, 3, 4]);
         let response = IpcResponse {
             id: 7,
             response: Some(ipc_response::Response::ListKeys(ListKeysResponse {
                 keys: vec![
                     SshKey {
                         name: "valid".to_string(),
-                        public_key: format!("ssh-ed25519 {}", STANDARD.encode(&blob)),
+                        public_key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAABAECAwQ=".to_string(),
                         key_type: "ssh-ed25519".to_string(),
                         fingerprint: "SHA256:abc".to_string(),
                     },
@@ -346,16 +337,15 @@ mod tests {
         };
 
         let packet = translate_server_response(7, response).unwrap();
-        assert_eq!(packet[0], SSH_AGENT_IDENTITIES_ANSWER);
 
-        let mut cursor = &packet[1..];
-        let count = read_u32(&mut cursor).unwrap();
-        assert_eq!(count, 1);
-        let decoded_blob = read_ssh_string(&mut cursor).unwrap();
-        assert_eq!(decoded_blob, blob.as_slice());
-        let comment = read_ssh_string(&mut cursor).unwrap();
-        assert_eq!(comment, b"valid");
-        assert!(cursor.is_empty());
+        // SSH_AGENT_IDENTITIES_ANSWER: the count, then each key blob and comment.
+        assert_eq!(
+            packet,
+            b"\x0c\
+            \x00\x00\x00\x01\
+            \x00\x00\x00\x17\x00\x00\x00\x0bssh-ed25519\x00\x00\x00\x04\x01\x02\x03\x04\
+            \x00\x00\x00\x05valid"
+        );
     }
 
     #[test]
@@ -410,21 +400,13 @@ mod tests {
         };
 
         let packet = translate_server_response(9, response).unwrap();
-        assert_eq!(packet[0], SSH_AGENT_SIGN_RESPONSE);
 
-        let mut cursor = &packet[1..];
-        let signature_blob = read_ssh_string(&mut cursor).unwrap();
-        let mut signature_cursor = signature_blob;
+        // SSH_AGENT_SIGN_RESPONSE: a string of the algorithm and the signature.
         assert_eq!(
-            read_ssh_string(&mut signature_cursor).unwrap(),
-            b"ssh-ed25519"
+            packet,
+            b"\x0e\
+            \x00\x00\x00\x16\x00\x00\x00\x0bssh-ed25519\x00\x00\x00\x03\xaa\xbb\xcc"
         );
-        assert_eq!(
-            read_ssh_string(&mut signature_cursor).unwrap(),
-            &[0xAA, 0xBB, 0xCC]
-        );
-        assert!(signature_cursor.is_empty());
-        assert!(cursor.is_empty());
     }
 
     #[test]

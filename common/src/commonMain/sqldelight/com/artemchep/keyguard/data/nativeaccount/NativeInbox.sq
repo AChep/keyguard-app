@@ -1,0 +1,195 @@
+-- An object that a giver handed over and that the protocol module judged
+-- "waits": a statement, a header as an entry of its chain ('entry') or by id
+-- ('named'), or a payload. Once for each giver: the same object from two givers
+-- is two rows, each judged by what its own bundle named.
+--
+-- bytes: the statement's, the header's or the payload's, as received.
+-- payload: the payload that came with an entry; deviceAdd: the deviceAdd of
+-- its dev, where the giver sent one. removals: the removals its bundle named,
+-- as a JSON object of the signer to their ids, all in hex. asked: 1 where
+-- the device had asked this giver for the header. receivedAt: when it first
+-- came: an object handed again keeps its row and when it came, gains the
+-- payload and the deviceAdd it lacked, and the removals its bundle named that
+-- the row lacked, for each signer (fill).
+CREATE TABLE nativeInbox (
+  accountId TEXT NOT NULL,
+  giver BLOB NOT NULL,
+  kind TEXT NOT NULL,
+  objectId BLOB NOT NULL,
+  bytes BLOB NOT NULL,
+  payload BLOB,
+  deviceAdd BLOB,
+  removals TEXT NOT NULL,
+  asked INTEGER NOT NULL,
+  receivedAt INTEGER NOT NULL,
+  PRIMARY KEY (accountId, giver, kind, objectId),
+  FOREIGN KEY (accountId) REFERENCES account(accountId) ON DELETE CASCADE
+);
+
+-- What wakes an object of nativeInbox. For 'removal', one row per object
+-- and giver, keyed by the least missing id. Any statement wakes it. The
+-- full list stays on nativeInbox. Other kinds: 'statement', 'header' (waitsId the
+-- header's id), 'chain' (waitsId the chain's dev and auth, joined) or 'pass'
+-- (the next pass); waitsId is empty where the kind names nothing.
+CREATE TABLE nativeInboxWait (
+  accountId TEXT NOT NULL,
+  waitsKind TEXT NOT NULL,
+  waitsId BLOB NOT NULL,
+  giver BLOB NOT NULL,
+  kind TEXT NOT NULL,
+  objectId BLOB NOT NULL,
+  PRIMARY KEY (accountId, waitsKind, waitsId, giver, kind, objectId),
+  FOREIGN KEY (accountId) REFERENCES account(accountId) ON DELETE CASCADE
+);
+
+-- The waits of one object, by which they are cleared.
+CREATE INDEX idx_nativeInboxWait_object ON nativeInboxWait(accountId, giver, kind, objectId);
+
+-- The objects that wait by their kind and id, whoever handed them: what of an
+-- arrival the device stores already.
+CREATE INDEX idx_nativeInbox_object ON nativeInbox(accountId, kind, objectId);
+
+insert:
+INSERT OR IGNORE INTO nativeInbox(accountId, giver, kind, objectId, bytes, payload, deviceAdd, removals, asked, receivedAt)
+VALUES (:accountId, :giver, :kind, :objectId, :bytes, :payload, :deviceAdd, :removals, :asked, :receivedAt);
+
+-- An object offered again: it keeps what its row has, and gains what it lacked;
+-- :removals are those still missing of the row's and those the offer named.
+fill:
+UPDATE nativeInbox
+SET
+  payload = coalesce(payload, :payload),
+  deviceAdd = coalesce(deviceAdd, :deviceAdd),
+  removals = :removals,
+  asked = max(asked, :asked)
+WHERE
+  accountId = :accountId AND
+  giver = :giver AND
+  kind = :kind AND
+  objectId = :objectId;
+
+getOne:
+SELECT *
+FROM nativeInbox
+WHERE
+    accountId = :accountId AND
+    giver = :giver AND
+    kind = :kind AND
+    objectId = :objectId;
+
+-- The bytes of one object, without the payload and the deviceAdd that came with it.
+getBytes:
+SELECT bytes
+FROM nativeInbox
+WHERE
+    accountId = :accountId AND
+    giver = :giver AND
+    kind = :kind AND
+    objectId = :objectId;
+
+-- The keys of the objects that wait for one thing: read without their bytes.
+getWokenKeys:
+SELECT nativeInboxWait.giver, nativeInboxWait.kind, nativeInboxWait.objectId
+FROM nativeInboxWait
+WHERE
+    nativeInboxWait.accountId = :accountId AND
+    nativeInboxWait.waitsKind = :waitsKind AND
+    nativeInboxWait.waitsId = :waitsId;
+
+getWokenKeysByKind:
+SELECT nativeInboxWait.giver, nativeInboxWait.kind, nativeInboxWait.objectId
+FROM nativeInboxWait
+WHERE
+    nativeInboxWait.accountId = :accountId AND
+    nativeInboxWait.waitsKind = :waitsKind AND
+    nativeInboxWait.kind != :exceptKind;
+
+-- What one object waits for. Without the index named, SQLite prefers the key, which
+-- covers the query, and reads every wait of the account.
+getWaits:
+SELECT waitsKind, waitsId
+FROM nativeInboxWait INDEXED BY idx_nativeInboxWait_object
+WHERE
+    accountId = :accountId AND
+    giver = :giver AND
+    kind = :kind AND
+    objectId = :objectId;
+
+insertWait:
+INSERT OR IGNORE INTO nativeInboxWait(accountId, waitsKind, waitsId, giver, kind, objectId)
+VALUES (:accountId, :waitsKind, :waitsId, :giver, :kind, :objectId);
+
+delete {
+  DELETE FROM nativeInbox
+  WHERE
+    accountId = :accountId AND
+    giver = :giver AND
+    kind = :kind AND
+    objectId = :objectId;
+
+  DELETE FROM nativeInboxWait
+  WHERE
+    accountId = :accountId AND
+    giver = :giver AND
+    kind = :kind AND
+    objectId = :objectId;
+}
+
+deleteWaits:
+DELETE FROM nativeInboxWait
+WHERE
+    accountId = :accountId AND
+    giver = :giver AND
+    kind = :kind AND
+    objectId = :objectId;
+
+-- Waiting statements, once per giver and id, in the order used for judgment.
+getOfKind:
+SELECT nativeInbox.*
+FROM nativeInbox
+WHERE accountId = :accountId AND kind = :kind
+ORDER BY giver, objectId;
+
+-- Intake without offered statements needs only the ids and givers.
+getKeysOfKind:
+SELECT giver, objectId
+FROM nativeInbox
+WHERE accountId = :accountId AND kind = :kind;
+
+firstWaiting:
+SELECT 1 FROM nativeInbox WHERE accountId = :accountId LIMIT 1;
+
+countByAccountId:
+SELECT COUNT(*)
+FROM nativeInbox
+WHERE
+    accountId = :accountId;
+
+-- The bytes of what waits, for a screen: each object's, with the payload and the
+-- deviceAdd that came with it.
+getHeldSize:
+SELECT TOTAL(length(bytes) + coalesce(length(payload), 0) + coalesce(length(deviceAdd), 0))
+FROM nativeInbox
+WHERE
+    accountId = :accountId;
+
+-- What each object that waits waits for, for a screen: the kinds it waits as, and
+-- the kinds of what it waits for, each joined by commas. Once for each object id,
+-- whoever handed it, and whatever it waits as: a header as an entry and by id, or
+-- with the payload of the same id.
+getWaitKinds:
+SELECT group_concat(DISTINCT kind) AS kinds, group_concat(DISTINCT waitsKind) AS waitsKinds
+FROM nativeInboxWait
+WHERE
+    accountId = :accountId
+GROUP BY objectId;
+
+-- What waits of the object :objectId of :kind, from any giver: each row's giver,
+-- whether it holds a payload, and the deviceAdd it holds.
+getStoredParts:
+SELECT giver, payload IS NOT NULL AS hasPayload, deviceAdd
+FROM nativeInbox
+WHERE
+    accountId = :accountId AND
+    kind = :kind AND
+    objectId = :objectId;

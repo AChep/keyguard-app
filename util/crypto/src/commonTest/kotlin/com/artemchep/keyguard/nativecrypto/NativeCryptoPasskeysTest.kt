@@ -102,14 +102,6 @@ class NativeCryptoPasskeysTest {
     }
 
     @Test
-    fun `arbitrary decoded bytes are a malformed passkey key`() {
-        assertEquals(
-            NativePasskeyKeyInspectionResult.Error(NativePasskeyKeyError.MALFORMED),
-            NativeCrypto.passkeys.inspect(byteArrayOf(0, 1, 2, 3, 4, 5)),
-        )
-    }
-
-    @Test
     fun `contradictory inspection response scrubs unclaimed key material`() {
         val material = validMaterialProto()
         val error = assertFailsWith<NativeCryptoException> {

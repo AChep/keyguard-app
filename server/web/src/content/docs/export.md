@@ -41,9 +41,10 @@ use [Credential Exchange](/docs/credential-exchange/).
 10. Review the export, then select **Export**. Keyguard saves the file to your
     Downloads folder.
 
-**Export individual vault** exports the account's items outside
-organizations. **Export vault** appears when the account belongs to an
-organization, and also exports the organization's items.
+**Export individual vault** appears when you have items outside an
+organization. It exports only those items. **Export vault** appears when
+you have items in an organization or a shared vault. It includes all
+items you can access in that account.
 
 ## Verify
 

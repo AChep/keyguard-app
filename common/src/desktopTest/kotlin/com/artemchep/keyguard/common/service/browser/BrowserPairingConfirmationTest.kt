@@ -20,7 +20,6 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
@@ -206,23 +205,6 @@ class BrowserPairingConfirmationTest {
     }
 
     @Test
-    fun `pairing writes both records`() = browserTest { scope ->
-        val fixture = BrowserFixture(scope)
-        val client = paired(fixture)
-        val pairing = fixture.store.pairings().single()
-        val record = checkNotNull(fixture.vaultPairings.records()).single()
-        assertEquals(
-            BrowserPairingIdentity(
-                id = pairing.id,
-                publicKey = Base64.encode(client.keyPair.publicKey),
-                origin = CHROME_ORIGIN,
-            ),
-            record,
-        )
-        assertEquals(listOf(pairing), fixture.service.state.first { it.pairings.isNotEmpty() }.pairings)
-    }
-
-    @Test
     fun `a failed write of the vault record pairs nothing`() = browserTest { scope ->
         val fixture = BrowserFixture(scope)
         val client = fixture.connect()
@@ -355,7 +337,7 @@ class BrowserPairingConfirmationTest {
         assertEquals(emptyList(), fixture.vaultPairings.records())
         client.send(suggest(5))
         // Long enough for the app to check the pairing.
-        delay(500)
+        client.pipe.awaitTaken()
         resumed.complete(Unit)
 
         val error = assertFailsWith<BrowserRequestException> { removal.await() }

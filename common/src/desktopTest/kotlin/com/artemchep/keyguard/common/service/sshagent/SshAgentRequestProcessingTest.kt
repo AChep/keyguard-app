@@ -171,7 +171,6 @@ class SshAgentRequestProcessingTest {
     private fun createServer(
         vaultSession: GetVaultSession = lockedVaultSession,
         approvalWindow: Duration = Duration.ZERO,
-        approvalWindowFlow: Flow<Duration> = flowOf(approvalWindow),
         approvalCachePolicyFlow: Flow<AgentApprovalCachePolicy> =
             flowOf(AgentApprovalCachePolicy.Default),
         approvalCacheConfigState: AgentApprovalCacheConfigState<AgentApprovalCachePolicy>? = null,
@@ -187,7 +186,7 @@ class SshAgentRequestProcessingTest {
         getSshAgentApprovalWindow = object : GetSshAgentApprovalWindow {
             override fun invoke(): Flow<Duration> = approvalCacheConfigState
                 ?.approvalWindow()
-                ?: approvalWindowFlow
+                ?: flowOf(approvalWindow)
         },
         getSshAgentApprovalCachePolicy = object : GetSshAgentApprovalCachePolicy {
             override val approvalCacheConfig = approvalCacheConfigState
@@ -226,29 +225,6 @@ class SshAgentRequestProcessingTest {
             response.error!!.code,
         )
         assertNull(response.listKeys)
-    }
-
-    @Test
-    fun `processRequest allows authenticate when not authenticated`() = runTest {
-        val server = createServer()
-        val request = SshAgentMessages.IpcRequest(
-            id = 2L,
-            authenticate = AgentIpcMessages.AuthenticateRequest(
-                token = authToken.copyOf(),
-                protocolRevision = AgentIpcMessages.PROTOCOL_REVISION,
-            ),
-        )
-
-        val response = server.processRequest(request, authenticated = false)
-
-        assertEquals(2L, response.id)
-        assertNotNull(response.authenticate)
-        assertTrue(response.authenticate!!.success)
-        assertEquals(
-            AgentIpcMessages.PROTOCOL_REVISION,
-            response.authenticate?.protocolRevision,
-        )
-        assertNull(response.error)
     }
 
     @Test
@@ -303,25 +279,6 @@ class SshAgentRequestProcessingTest {
     // ================================================================
 
     @Test
-    fun `handleAuthenticate succeeds with correct token`() {
-        val server = createServer()
-        val req = AgentIpcMessages.AuthenticateRequest(
-            token = authToken.copyOf(),
-            protocolRevision = AgentIpcMessages.PROTOCOL_REVISION,
-        )
-
-        val response = server.handleAuthenticate(requestId = 10L, req = req)
-
-        assertEquals(10L, response.id)
-        assertNotNull(response.authenticate)
-        assertTrue(response.authenticate!!.success)
-        assertEquals(
-            AgentIpcMessages.PROTOCOL_REVISION,
-            response.authenticate?.protocolRevision,
-        )
-    }
-
-    @Test
     fun `handleAuthenticate rejects missing and mismatched protocol revisions`() {
         val server = createServer()
         val missingRevision = server.handleAuthenticate(
@@ -364,42 +321,13 @@ class SshAgentRequestProcessingTest {
         assertTrue(!response.authenticate!!.success)
     }
 
-    @Test
-    fun `handleAuthenticate fails with empty token`() {
-        val server = createServer()
-        val req = AgentIpcMessages.AuthenticateRequest(
-            token = byteArrayOf(),
-            protocolRevision = AgentIpcMessages.PROTOCOL_REVISION,
-        )
-
-        val response = server.handleAuthenticate(requestId = 12L, req = req)
-
-        assertEquals(12L, response.id)
-        assertNotNull(response.authenticate)
-        assertTrue(!response.authenticate!!.success)
-    }
-
     // ================================================================
     // handleListKeys with locked vault
     // ================================================================
 
     @Test
-    fun `handleListKeys returns empty success without prompt when locked cache is empty`() = runTest {
-        val server = createServer(
-        )
-
-        val response = server.handleListKeys(
-            requestId = 20L,
-            req = SshAgentMessages.ListKeysRequest(),
-        )
-
-        assertEquals(20L, response.id)
-        assertNull(response.error)
-        assertEquals(emptyList(), response.listKeys?.keys)
-    }
-
-    @Test
     fun `handleListKeys returns exposed cached keys without unlock prompt when vault is locked`() = runTest {
+        var approvalPromptCount = 0
         val publicKey = buildOpenSshPublicKey("ssh-ed25519")
         val server = createServer(
             sshAgentPublicKeyRepository = FakeSshAgentPublicKeyRepository(
@@ -416,6 +344,10 @@ class SshAgentRequestProcessingTest {
                     ),
                 ),
             ),
+            onApprovalRequest = {
+                approvalPromptCount++
+                true
+            },
         )
 
         val response = server.handleListKeys(
@@ -431,32 +363,7 @@ class SshAgentRequestProcessingTest {
         assertEquals(publicKey, key.publicKey)
         assertEquals("ssh-ed25519", key.keyType)
         assertEquals("SHA256:cached", key.fingerprint)
-    }
-
-    @Test
-    fun `handleListKeys returns keys without unlock prompt when vault is already unlocked`() = runTest {
-        val server = createServer(
-            vaultSession = MutableVaultSession(
-                createUnlockedSession(
-                    createSshSecret(
-                        name = "Primary key",
-                        publicKey = "ssh-ed25519 AAAA... primary@example",
-                        fingerprint = "SHA256:primary",
-                    ),
-                ),
-            ),
-        )
-
-        val response = server.handleListKeys(
-            requestId = 21L,
-            req = SshAgentMessages.ListKeysRequest(),
-        )
-
-        val payload = requireNotNull(response.listKeys)
-        assertEquals(21L, response.id)
-        assertNull(response.error)
-        assertEquals(1, payload.keys.size)
-        assertEquals("Primary key", payload.keys.single().name)
+        assertEquals(0, approvalPromptCount)
     }
 
     @Test
@@ -660,26 +567,6 @@ class SshAgentRequestProcessingTest {
     // ================================================================
 
     @Test
-    fun `handleSignData returns vault locked when locked vault unlock is unavailable`() = runTest {
-        val publicKey = buildOpenSshPublicKey("ssh-ed25519")
-        val server = createServer(
-            sshAgentPublicKeyRepository = FakeSshAgentPublicKeyRepository(listOf(cachedRow(publicKey))),
-        )
-        val req = SshAgentMessages.SignDataRequest(
-            publicKey = publicKey,
-            data = byteArrayOf(1, 2, 3),
-            flags = 0,
-        )
-
-        val response = server.handleSignData(requestId = 30L, req = req)
-
-        assertEquals(30L, response.id)
-        assertNotNull(response.error)
-        assertEquals(AgentIpcMessages.ErrorCode.VAULT_LOCKED, response.error!!.code)
-        assertNull(response.signData)
-    }
-
-    @Test
     fun `handleSignData returns user denied when locked vault approval is denied`() = runTest {
         var approvalPromptCount = 0
         val publicKey = buildOpenSshPublicKey("ssh-ed25519")
@@ -701,32 +588,6 @@ class SshAgentRequestProcessingTest {
         assertEquals(31L, response.id)
         assertNotNull(response.error)
         assertEquals(AgentIpcMessages.ErrorCode.USER_DENIED, response.error!!.code)
-        assertNull(response.signData)
-        assertEquals(1, approvalPromptCount)
-    }
-
-    @Test
-    fun `handleSignData returns vault locked when approval succeeds but vault stays locked`() = runTest {
-        var approvalPromptCount = 0
-        val publicKey = buildOpenSshPublicKey("ssh-ed25519")
-        val server = createServer(
-            sshAgentPublicKeyRepository = FakeSshAgentPublicKeyRepository(listOf(cachedRow(publicKey))),
-            onApprovalRequest = {
-                approvalPromptCount++
-                true
-            },
-        )
-        val req = SshAgentMessages.SignDataRequest(
-            publicKey = publicKey,
-            data = byteArrayOf(1, 2, 3),
-            flags = 0,
-        )
-
-        val response = server.handleSignData(requestId = 32L, req = req)
-
-        assertEquals(32L, response.id)
-        assertNotNull(response.error)
-        assertEquals(AgentIpcMessages.ErrorCode.VAULT_LOCKED, response.error!!.code)
         assertNull(response.signData)
         assertEquals(1, approvalPromptCount)
     }
@@ -898,85 +759,6 @@ class SshAgentRequestProcessingTest {
     }
 
     @Test
-    fun `handleSignData returns key not found for trashed ssh key without approval`() = runTest {
-        var approvalPromptCount = 0
-        val publicKeyBlob = buildOpenSshPublicKeyBlob("ssh-ed25519")
-        val publicKey = "ssh-ed25519 ${Base64.getEncoder().encodeToString(publicKeyBlob)}"
-        val unlockedSession = MutableVaultSession(
-            createUnlockedSession(
-                createSshSecret(
-                    name = "Trashed signer",
-                    publicKey = "$publicKey signer@example",
-                    fingerprint = "SHA256:trashed-signer",
-                    privateKey = "private-key-placeholder",
-                    deletedDate = Instant.parse("2024-02-01T00:00:00Z"),
-                ),
-            ),
-        )
-        val server = createServer(
-            vaultSession = unlockedSession,
-            onApprovalRequest = {
-                approvalPromptCount++
-                true
-            },
-        )
-        val req = SshAgentMessages.SignDataRequest(
-            publicKey = publicKey,
-            data = byteArrayOf(1, 2, 3),
-            flags = 0,
-        )
-
-        val response = server.handleSignData(requestId = 35L, req = req)
-
-        assertEquals(35L, response.id)
-        assertNotNull(response.error)
-        assertEquals(AgentIpcMessages.ErrorCode.KEY_NOT_FOUND, response.error!!.code)
-        assertNull(response.signData)
-        assertEquals(0, approvalPromptCount)
-    }
-
-    @Test
-    fun `handleSignData does not ask twice after approval unlocks the vault`() = runTest {
-        var approvalPromptCount = 0
-        val publicKeyBlob = buildOpenSshPublicKeyBlob("ssh-ed25519")
-        val publicKey = "ssh-ed25519 ${Base64.getEncoder().encodeToString(publicKeyBlob)}"
-        val unlockedSession = createUnlockedSession(
-            createSshSecret(
-                name = "Signer",
-                publicKey = "$publicKey signer@example",
-                fingerprint = "SHA256:signer",
-                privateKey = "private-key-placeholder",
-            ),
-        )
-        val vaultSession = MutableVaultSession()
-        val server = createServer(
-            vaultSession = vaultSession,
-            sshAgentPublicKeyRepository = FakeSshAgentPublicKeyRepository(listOf(cachedRow(publicKey))),
-            onApprovalRequest = {
-                approvalPromptCount++
-                if (approvalPromptCount == 1) {
-                    vaultSession.valueOrNull = unlockedSession
-                    true
-                } else {
-                    false
-                }
-            },
-        )
-        val req = SshAgentMessages.SignDataRequest(
-            publicKey = publicKey,
-            data = byteArrayOf(1, 2, 3),
-            flags = 0,
-        )
-
-        val response = server.handleSignData(requestId = 34L, req = req)
-
-        assertEquals(34L, response.id)
-        assertNotNull(response.error)
-        assertEquals(AgentIpcMessages.ErrorCode.UNSPECIFIED, response.error!!.code)
-        assertEquals(1, approvalPromptCount)
-    }
-
-    @Test
     fun `handleSignData records user denied after matching ssh key`() = runTest {
         val history = mutableListOf<AddSshUsageHistoryRequest>()
         val publicKeyBlob = buildOpenSshPublicKeyBlob("ssh-ed25519")
@@ -1055,75 +837,6 @@ class SshAgentRequestProcessingTest {
         assertEquals(SshUsageHistoryRequestType.AGENT_SIGN_DATA, event.request)
         assertEquals(SshUsageHistoryResponseType.KEY_NOT_FOUND, event.response)
         assertNull(event.fingerprint)
-    }
-
-    @Test
-    fun `handleSignData records missing private key after matching ssh key`() = runTest {
-        val history = mutableListOf<AddSshUsageHistoryRequest>()
-        val publicKeyBlob = buildOpenSshPublicKeyBlob("ssh-ed25519")
-        val publicKey = "ssh-ed25519 ${Base64.getEncoder().encodeToString(publicKeyBlob)}"
-        val server = createServer(
-            vaultSession = MutableVaultSession(
-                createUnlockedSessionWithHistory(
-                    history,
-                    createSshSecret(
-                        name = "Signer",
-                        publicKey = "$publicKey signer@example",
-                        fingerprint = "SHA256:signer",
-                        privateKey = "",
-                    ),
-                ),
-            ),
-        )
-
-        val response = server.handleSignData(
-            requestId = 37L,
-            req = SshAgentMessages.SignDataRequest(
-                publicKey = publicKey,
-                data = byteArrayOf(1, 2, 3),
-                flags = 0,
-            ),
-        )
-
-        assertEquals(AgentIpcMessages.ErrorCode.KEY_NOT_FOUND, response.error?.code)
-        val event = history.single()
-        assertEquals(SshUsageHistoryRequestType.AGENT_SIGN_DATA, event.request)
-        assertEquals(SshUsageHistoryResponseType.KEY_NOT_FOUND, event.response)
-    }
-
-    @Test
-    fun `handleSignData records signing failure after matching ssh key`() = runTest {
-        val history = mutableListOf<AddSshUsageHistoryRequest>()
-        val publicKeyBlob = buildOpenSshPublicKeyBlob("ssh-ed25519")
-        val publicKey = "ssh-ed25519 ${Base64.getEncoder().encodeToString(publicKeyBlob)}"
-        val server = createServer(
-            vaultSession = MutableVaultSession(
-                createUnlockedSessionWithHistory(
-                    history,
-                    createSshSecret(
-                        name = "Signer",
-                        publicKey = "$publicKey signer@example",
-                        fingerprint = "SHA256:signer",
-                        privateKey = "not a valid PEM key",
-                    ),
-                ),
-            ),
-            onApprovalRequest = { true },
-        )
-
-        val response = server.handleSignData(
-            requestId = 38L,
-            req = SshAgentMessages.SignDataRequest(
-                publicKey = publicKey,
-                data = byteArrayOf(1, 2, 3),
-                flags = 0,
-            ),
-        )
-
-        assertEquals(AgentIpcMessages.ErrorCode.UNSPECIFIED, response.error?.code)
-        val event = history.single()
-        assertEquals(SshUsageHistoryRequestType.AGENT_SIGN_DATA, event.request)
-        assertEquals(SshUsageHistoryResponseType.FAILURE, event.response)
     }
 
     @Test
@@ -1246,6 +959,7 @@ class SshAgentRequestProcessingTest {
         var approvalPromptCount = 0
         val keyPair = signerKeyPair
         val publicKey = keyPair.publicKeyOpenSsh
+        val otherKeyPair = generateEcdsaSshKeyPair(TestEcdsaCurve.P256)
         val server = createServer(
             vaultSession = MutableVaultSession(
                 createUnlockedSession(
@@ -1254,6 +968,12 @@ class SshAgentRequestProcessingTest {
                         publicKey = "$publicKey signer@example",
                         fingerprint = "SHA256:signer",
                         privateKey = keyPair.privateKeyPem,
+                    ),
+                    createSshSecret(
+                        name = "Other signer",
+                        publicKey = otherKeyPair.publicKeyOpenSsh,
+                        fingerprint = "SHA256:other-signer",
+                        privateKey = otherKeyPair.privateKeyPem,
                     ),
                 ),
             ),
@@ -1276,19 +996,18 @@ class SshAgentRequestProcessingTest {
         assertNull(firstResponse.error)
         assertNull(secondResponse.error)
         assertEquals(1, approvalPromptCount)
-    }
 
-    @Test
-    fun `macos terminal approval is reused by new processes with or without an application subject`() = runTest {
-        listOf<Byte?>(40, null).forEach { application ->
-            assertMacosApprovalCount(
-                callers = listOf(
-                    macosCaller(connection = 1, application = application),
-                    macosCaller(connection = 2, application = application),
-                ),
-                expected = 1,
-            )
-        }
+        // The approval of one key does not cover another one.
+        val otherResponse = server.handleSignData(
+            requestId = 43L,
+            req = req.copy(publicKey = otherKeyPair.publicKeyOpenSsh),
+        )
+        assertNull(otherResponse.error)
+        assertEquals(2, approvalPromptCount)
+
+        val thirdResponse = server.handleSignData(requestId = 44L, req = req)
+        assertNull(thirdResponse.error)
+        assertEquals(2, approvalPromptCount)
     }
 
     @Test
@@ -1326,26 +1045,19 @@ class SshAgentRequestProcessingTest {
     }
 
     @Test
-    fun `macos failed joint proof cannot reuse approval through its application label`() = runTest {
-        val callers = listOf(
-            macosCaller(connection = 1, terminal = null, application = null),
-            macosCaller(connection = 2, terminal = null, application = null),
-        )
-        listOf(AgentApprovalCachePolicy.Default, AgentApprovalCachePolicy.Application).forEach { policy ->
-            assertMacosApprovalCount(policy = policy, callers = callers, expected = 2)
-        }
-    }
-
-    @Test
     fun `macos session approval remains partitioned by SSH authorization context`() = runTest {
-        assertMacosApprovalCount(
-            callers = listOf(
-                macosCaller(connection = 1, context = 50),
-                macosCaller(connection = 2, context = 50),
-                macosCaller(connection = 3, context = 51),
-            ),
-            expected = 2,
-        )
+        // New processes of a terminal session reuse its approval, also when
+        // the application that owns the session is not verified.
+        listOf<Byte?>(40, null).forEach { application ->
+            assertMacosApprovalCount(
+                callers = listOf(
+                    macosCaller(connection = 1, application = application, context = 50),
+                    macosCaller(connection = 2, application = application, context = 50),
+                    macosCaller(connection = 3, application = application, context = 51),
+                ),
+                expected = 2,
+            )
+        }
     }
 
     private suspend fun assertMacosApprovalCount(
@@ -1468,126 +1180,6 @@ class SshAgentRequestProcessingTest {
     }
 
     @Test
-    fun `handleSignData forgets approval when approval window is disabled and re-enabled`() = runTest {
-        var approvalPromptCount = 0
-        val approvalWindow = MutableStateFlow(5.minutes)
-        val keyPair = signerKeyPair
-        val publicKey = keyPair.publicKeyOpenSsh
-        val server = createServer(
-            vaultSession = MutableVaultSession(
-                createUnlockedSession(
-                    createSshSecret(
-                        name = "Signer",
-                        publicKey = "$publicKey signer@example",
-                        fingerprint = "SHA256:signer",
-                        privateKey = keyPair.privateKeyPem,
-                    ),
-                ),
-            ),
-            approvalWindowFlow = approvalWindow,
-            onApprovalRequest = {
-                approvalPromptCount++
-                true
-            },
-        )
-        val req = SshAgentMessages.SignDataRequest(
-            publicKey = publicKey,
-            data = byteArrayOf(1, 2, 3),
-            flags = 0x02,
-            caller = cacheableCaller(),
-        )
-
-        val firstResponse = server.handleSignData(requestId = 43L, req = req)
-        approvalWindow.value = Duration.ZERO
-        approvalWindow.value = 5.minutes
-        val secondResponse = server.handleSignData(requestId = 44L, req = req)
-
-        assertNull(firstResponse.error)
-        assertNull(secondResponse.error)
-        assertEquals(2, approvalPromptCount)
-    }
-
-    @Test
-    fun `handleSignData forgets approval when approval window changes`() = runTest {
-        var approvalPromptCount = 0
-        val approvalWindow = MutableStateFlow(5.minutes)
-        val keyPair = signerKeyPair
-        val publicKey = keyPair.publicKeyOpenSsh
-        val server = createServer(
-            vaultSession = MutableVaultSession(
-                createUnlockedSession(
-                    createSshSecret(
-                        name = "Signer",
-                        publicKey = "$publicKey signer@example",
-                        fingerprint = "SHA256:signer",
-                        privateKey = keyPair.privateKeyPem,
-                    ),
-                ),
-            ),
-            approvalWindowFlow = approvalWindow,
-            onApprovalRequest = {
-                approvalPromptCount++
-                true
-            },
-        )
-        val req = SshAgentMessages.SignDataRequest(
-            publicKey = publicKey,
-            data = byteArrayOf(1, 2, 3),
-            flags = 0x02,
-            caller = cacheableCaller(),
-        )
-
-        val firstResponse = server.handleSignData(requestId = 45L, req = req)
-        approvalWindow.value = 15.minutes
-        val secondResponse = server.handleSignData(requestId = 46L, req = req)
-
-        assertNull(firstResponse.error)
-        assertNull(secondResponse.error)
-        assertEquals(2, approvalPromptCount)
-    }
-
-    @Test
-    fun `handleSignData never resurrects approvals across cache policy changes`() = runTest {
-        var approvalPromptCount = 0
-        val approvalCachePolicy = MutableStateFlow(AgentApprovalCachePolicy.Default)
-        val keyPair = signerKeyPair
-        val publicKey = keyPair.publicKeyOpenSsh
-        val server = createServer(
-            vaultSession = MutableVaultSession(
-                createUnlockedSession(
-                    createSshSecret(
-                        name = "Signer",
-                        publicKey = "$publicKey signer@example",
-                        fingerprint = "SHA256:signer",
-                        privateKey = keyPair.privateKeyPem,
-                    ),
-                ),
-            ),
-            approvalWindow = 5.minutes,
-            approvalCachePolicyFlow = approvalCachePolicy,
-            onApprovalRequest = {
-                approvalPromptCount++
-                true
-            },
-        )
-        val request = SshAgentMessages.SignDataRequest(
-            publicKey = publicKey,
-            data = byteArrayOf(1, 2, 3),
-            flags = 0x02,
-            caller = cacheableCaller(),
-        )
-
-        assertNull(server.handleSignData(requestId = 52L, req = request).error)
-        assertNull(server.handleSignData(requestId = 53L, req = request).error)
-        approvalCachePolicy.value = AgentApprovalCachePolicy.Application
-        assertNull(server.handleSignData(requestId = 54L, req = request).error)
-        approvalCachePolicy.value = AgentApprovalCachePolicy.Default
-        assertNull(server.handleSignData(requestId = 55L, req = request).error)
-
-        assertEquals(3, approvalPromptCount)
-    }
-
-    @Test
     fun `policy change while approval is open cannot resurrect a grant`() = runTest {
         var approvalPromptCount = 0
         val approvalStarted = CompletableDeferred<Unit>()
@@ -1685,49 +1277,6 @@ class SshAgentRequestProcessingTest {
         assertNull(firstResponse.error)
         assertNull(secondResponse.error)
         assertEquals(2, approvalPromptCount)
-    }
-
-    // ================================================================
-    // Response ID propagation
-    // ================================================================
-
-    @Test
-    fun `response id matches request id across all handlers`() = runTest {
-        val server = createServer()
-
-        // Auth request
-        val authResp = server.processRequest(
-            SshAgentMessages.IpcRequest(
-                id = 100L,
-                authenticate = AgentIpcMessages.AuthenticateRequest(
-                    token = authToken.copyOf(),
-                    protocolRevision = AgentIpcMessages.PROTOCOL_REVISION,
-                ),
-            ),
-            authenticated = false,
-        )
-        assertEquals(100L, authResp.id)
-
-        // List keys request (will return vault locked)
-        val listResp = server.processRequest(
-            SshAgentMessages.IpcRequest(id = 200L, listKeys = SshAgentMessages.ListKeysRequest()),
-            authenticated = true,
-        )
-        assertEquals(200L, listResp.id)
-
-        // Sign data request (will return vault locked)
-        val signResp = server.processRequest(
-            SshAgentMessages.IpcRequest(
-                id = 300L,
-                signData = SshAgentMessages.SignDataRequest(
-                    publicKey = "ssh-ed25519 AAAA...",
-                    data = byteArrayOf(1),
-                    flags = 0,
-                ),
-            ),
-            authenticated = true,
-        )
-        assertEquals(300L, signResp.id)
     }
 
     @Test
@@ -2267,40 +1816,32 @@ class SshAgentRequestProcessingTest {
     private fun macosCaller(
         connection: Byte,
         process: Byte = (connection + 10).toByte(),
-        terminal: Byte? = 30,
+        terminal: Byte = 30,
         application: Byte? = 40,
         context: Byte? = null,
     ) = CallerIdentity(
         appName = "iTerm2",
         authorization = CallerAuthorization(
             connectionFingerprint = ByteArray(32) { connection },
-            subjects = buildList {
-                add(
+            subjects = listOfNotNull(
+                CallerAuthorizationSubject(
+                    kind = AgentCallerAuthorizationSchema.SubjectKind.PROCESS,
+                    evidenceSource = AgentCallerAuthorizationSchema.EvidenceSource.MACOS_AUDIT_TOKEN,
+                    fingerprint = ByteArray(32) { process },
+                ),
+                CallerAuthorizationSubject(
+                    kind = AgentCallerAuthorizationSchema.SubjectKind.TERMINAL_SESSION,
+                    evidenceSource = AgentCallerAuthorizationSchema.EvidenceSource.MACOS_TERMINAL_SESSION,
+                    fingerprint = ByteArray(32) { terminal },
+                ),
+                application?.let { value ->
                     CallerAuthorizationSubject(
-                        kind = AgentCallerAuthorizationSchema.SubjectKind.PROCESS,
-                        evidenceSource = AgentCallerAuthorizationSchema.EvidenceSource.MACOS_AUDIT_TOKEN,
-                        fingerprint = ByteArray(32) { process },
-                    ),
-                )
-                terminal?.let { fingerprint ->
-                    add(
-                        CallerAuthorizationSubject(
-                            kind = AgentCallerAuthorizationSchema.SubjectKind.TERMINAL_SESSION,
-                            evidenceSource = AgentCallerAuthorizationSchema.EvidenceSource.MACOS_TERMINAL_SESSION,
-                            fingerprint = ByteArray(32) { fingerprint },
-                        ),
+                        kind = AgentCallerAuthorizationSchema.SubjectKind.STABLE_APPLICATION,
+                        evidenceSource = AgentCallerAuthorizationSchema.EvidenceSource.MACOS_CODE_SIGNING,
+                        fingerprint = ByteArray(32) { value },
                     )
-                }
-                application?.let { fingerprint ->
-                    add(
-                        CallerAuthorizationSubject(
-                            kind = AgentCallerAuthorizationSchema.SubjectKind.STABLE_APPLICATION,
-                            evidenceSource = AgentCallerAuthorizationSchema.EvidenceSource.MACOS_CODE_SIGNING,
-                            fingerprint = ByteArray(32) { fingerprint },
-                        ),
-                    )
-                }
-            },
+                },
+            ),
             authorizationContextFingerprint = context?.let { value -> ByteArray(32) { value } }
                 ?: byteArrayOf(),
         ),

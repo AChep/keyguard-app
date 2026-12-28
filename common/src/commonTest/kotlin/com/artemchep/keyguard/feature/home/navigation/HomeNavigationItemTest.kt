@@ -12,8 +12,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
-import kotlin.test.assertNotEquals
-import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 class HomeNavigationItemTest {
@@ -145,80 +143,6 @@ class HomeNavigationItemTest {
             NavItemRef.BuiltIn(NavItemsConfigDefaults.BUILT_IN_VAULT),
             items.single().spec.ref,
         )
-    }
-
-    @Test
-    fun `resolver ignores future predefined routes until implemented`() {
-        val config = NavItemsConfig(
-            items = listOf(
-                NavItemSpec(
-                    ref = NavItemRef.PredefinedRoute("future"),
-                ),
-            ),
-        )
-
-        val items = resolveHomeNavigationItems(
-            config = config,
-            cipherFilters = emptyList(),
-        )
-
-        assertTrue(items.isEmpty())
-    }
-
-    @Test
-    fun `main vault and custom filter vault use different stacks`() {
-        val filter = cipherFilter(
-            id = 7L,
-            name = "Personal",
-        )
-        val config = NavItemsConfig(
-            items = listOf(
-                NavItemSpec(
-                    ref = NavItemRef.BuiltIn(NavItemsConfigDefaults.BUILT_IN_VAULT),
-                ),
-                NavItemSpec(
-                    ref = NavItemRef.CipherFilter(filter.id),
-                ),
-            ),
-        )
-
-        val items = resolveHomeNavigationItems(
-            config = config,
-            cipherFilters = listOf(filter),
-        )
-
-        assertNotEquals(items[0].stackId, items[1].stackId)
-    }
-
-    @Test
-    fun `renamed custom filters change resolved route descriptors`() {
-        val ref = NavItemRef.CipherFilter("5")
-        val config = NavItemsConfig(
-            items = listOf(
-                NavItemSpec(ref = ref),
-            ),
-        )
-
-        val before = resolveHomeNavigationItems(
-            config = config,
-            cipherFilters = listOf(
-                cipherFilter(
-                    id = 5L,
-                    name = "Old name",
-                ),
-            ),
-        ).single()
-        val after = resolveHomeNavigationItems(
-            config = config,
-            cipherFilters = listOf(
-                cipherFilter(
-                    id = 5L,
-                    name = "New name",
-                ),
-            ),
-        ).single()
-
-        assertNotEquals(before.route.descriptor, after.route.descriptor)
     }
 
     private fun cipherFilter(

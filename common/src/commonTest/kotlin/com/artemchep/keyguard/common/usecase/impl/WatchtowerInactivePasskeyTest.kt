@@ -12,6 +12,21 @@ import kotlin.test.assertEquals
 
 class WatchtowerInactivePasskeyTest {
     @Test
+    fun `a catalog miss with no equivalents skips domain resolution`() = runTest {
+        val tld = RecordingTldService("example.com")
+        val result = with(tld) {
+            WatchtowerInactivePasskey.match(
+                cipher = domainLoginSecret("https://login.example.com"),
+                passkeyLibrary = listOf(service(id = "other", domain = "other.net")),
+                equivalentDomains = EquivalentDomains(emptyMap()),
+            ).toList()
+        }
+
+        assertEquals(emptyList(), result)
+        assertEquals(0, tld.callCount)
+    }
+
+    @Test
     fun `direct catalog match skips equivalent-domain lookup`() = runTest {
         val tldService = RecordingTldService("example.com")
         val service = service(

@@ -18,7 +18,6 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import org.koin.dsl.bind
 import org.koin.dsl.module
-import org.koin.dsl.onClose
 import org.koin.plugin.module.dsl.scoped
 
 internal class VaultBitwardenTransportModule {
@@ -28,6 +27,8 @@ internal class VaultBitwardenTransportModule {
             scoped<RequestEmailTfaImpl>() bind RequestEmailTfa::class
             scoped<BitwardenHttpClientProvider> {
                 val provider = BitwardenHttpClientProviderImpl(httpClient = get(), factory = get())
+                val source = requireNotNull(getSource<VaultScopeSource>())
+                source.onSessionClose(provider::close)
                 // A replaced or removed client certificate must not stay in
                 // memory until the vault locks. The accounts are read in the
                 // background, so creating the transport does not depend on the
@@ -38,9 +39,9 @@ internal class VaultBitwardenTransportModule {
                         provider.updateAccounts(envs)
                     }
                     .catch { }
-                    .launchIn(requireNotNull(getSource<VaultScopeSource>()).coroutineScope)
+                    .launchIn(source.coroutineScope)
                 provider
-            } onClose { it?.close() }
+            }
             // Only some platforms have a certificate store that apps can use.
             scoped<MutualTlsService> { MutualTlsServiceNative(systemStore = getOrNull()) }
             scoped<AccountIconServers> {

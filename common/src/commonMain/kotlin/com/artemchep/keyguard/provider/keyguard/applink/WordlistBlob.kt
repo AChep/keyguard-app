@@ -31,14 +31,14 @@ internal object WordlistBlob {
 
     /**
      * Returns the words of the blob [bytes], or `null` if the bytes are not the blob of
-     * any words: they are too many, not UTF-8, not in order, hold a word twice, or hold a
+     * any words: they are more than [maxWords], not UTF-8, not in order, hold a word twice, or hold a
      * word that is blank, too long, or holds a line break.
      */
-    fun decodeOrNull(bytes: ByteArray): List<String>? = when {
+    fun decodeOrNull(bytes: ByteArray, maxWords: Int = MAX_WORDS): List<String>? = when {
         bytes.size > AppLinkBlobs.MAX_BLOB_SIZE -> null
         bytes.isEmpty() -> emptyList()
         // Counted on the bytes, before a single word is made.
-        bytes.count { it == SEPARATOR.code.toByte() } >= MAX_WORDS -> null
+        bytes.count { it == SEPARATOR.code.toByte() } >= maxWords -> null
         else -> decodeWordsOrNull(bytes)
     }
 

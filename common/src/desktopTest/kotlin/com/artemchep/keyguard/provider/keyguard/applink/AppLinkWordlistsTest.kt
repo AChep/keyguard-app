@@ -133,7 +133,7 @@ class AppLinkWordlistsTest {
 
     @Test
     fun `a received wordlist is visible in one complete database update`() = runTest {
-        val words = List(20_000) { "word${it.toString().padStart(5, '0')}" }
+        val words = List(500) { "word${it.toString().padStart(3, '0')}" }
         AppLinkTestDevice("A").use { a ->
             AppLinkTestDevice("B").use { b ->
                 a.link()

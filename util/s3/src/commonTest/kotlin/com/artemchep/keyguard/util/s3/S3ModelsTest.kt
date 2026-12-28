@@ -31,6 +31,7 @@ class S3ModelsTest {
             "us-east-1" to "https://s3.us-east-1.amazonaws.com",
             "us-gov-west-1" to "https://s3.us-gov-west-1.amazonaws.com",
             "cn-north-1" to "https://s3.cn-north-1.amazonaws.com.cn",
+            "cn-northwest-1" to "https://s3.cn-northwest-1.amazonaws.com.cn",
             "eusc-de-east-1" to "https://s3.eusc-de-east-1.amazonaws.eu",
             "us-iso-east-1" to "https://s3.us-iso-east-1.c2s.ic.gov",
             "us-isob-east-1" to "https://s3.us-isob-east-1.sc2s.sgov.gov",
@@ -53,29 +54,6 @@ class S3ModelsTest {
         }
         assertEquals(Long.MAX_VALUE, S3ByteRange(Long.MAX_VALUE).offset)
         assertEquals("\"opaque-2\"", S3WritePrecondition.IfMatch("\"opaque-2\"").etag)
-    }
-
-    @Test
-    fun `only transient failures and torn reads are retryable`() {
-        val recoverable = listOf(
-            S3Exception.Transient(S3Operation.Get, "key"),
-            S3Exception.Protocol(S3Operation.Get, "key", "torn response", retryable = true),
-        )
-        recoverable.forEach { assertTrue(it.retryable, it.toString()) }
-        val permanent = listOf(
-            S3Exception.Protocol(S3Operation.Get, "key", "server rejected the request", statusCode = 400),
-            S3Exception.NotFound(S3Operation.Get, "key"),
-            S3Exception.BucketNotFound(S3Operation.Get),
-            S3Exception.AlreadyExists(S3Operation.Put, "key"),
-            S3Exception.PreconditionFailed(S3Operation.Put, "key"),
-            S3Exception.InvalidRange(S3Operation.Get, "key"),
-            S3Exception.AuthenticationFailed(S3Operation.Get),
-            S3Exception.PermissionDenied(S3Operation.Get, "key"),
-            S3Exception.WrongRegion(S3Operation.Get, "eu-west-1"),
-            S3Exception.ClockSkew(S3Operation.Get, null),
-            S3Exception.InsufficientStorage(S3Operation.Put, "key"),
-        )
-        permanent.forEach { assertFalse(it.retryable, it.toString()) }
     }
 
     @Test

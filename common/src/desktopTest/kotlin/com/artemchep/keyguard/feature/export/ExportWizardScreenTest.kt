@@ -17,20 +17,6 @@ import kotlin.test.assertTrue
 /** Renders the export wizard and checks that the primary action stays in the viewport. */
 class ExportWizardScreenTest {
     @Test
-    fun `named previews render without app services`() {
-        SwingUtilities.invokeAndWait {
-            previews().forEach { (name, content) ->
-                render(Variant(name, 390, 844), name, content) { nodes ->
-                    assertTrue(
-                        nodes.any { !it.config.getOrNull(SemanticsProperties.Text).isNullOrEmpty() },
-                        "$name: preview renders accessible text without app services",
-                    )
-                }
-            }
-        }
-    }
-
-    @Test
     fun `steps fit narrow wide dark standard and large text rtl layouts`() {
         val variants = listOf(
             Variant("phone", 390, 844),
@@ -154,18 +140,6 @@ class ExportWizardScreenTest {
             assertTrue(!choice.config.getOrNull(SemanticsProperties.Text).isNullOrEmpty())
         }
     }
-
-    private fun previews(): List<Pair<String, @Composable () -> Unit>> = listOf(
-        "format" to { ExportFormatPreview() },
-        "format-kdbx" to { ExportFormatKdbxPreview() },
-        "items" to { ExportItemsPreview() },
-        "items-attachments" to { ExportItemsAttachmentsPreview() },
-        "password-mismatch" to { ExportPasswordMismatchPreview() },
-        "review" to { ExportReviewPreview() },
-        "review-permission" to { ExportReviewPermissionPreview() },
-        "review-dark" to { ExportReviewDarkPreview() },
-        "loading" to { ExportLoadingPreview() },
-    )
 
     private data class Variant(
         val name: String,

@@ -20,6 +20,9 @@ import com.artemchep.keyguard.common.usecase.GetPasskeys
 import com.artemchep.keyguard.common.usecase.GetTwoFa
 import com.artemchep.keyguard.common.usecase.GetWatchtowerAlerts
 import com.artemchep.keyguard.common.usecase.findBreachedCipherIds
+import com.artemchep.keyguard.common.usecase.matchesOrFalse
+import com.artemchep.keyguard.common.usecase.impl.PasskeyServiceDomainIndex
+import com.artemchep.keyguard.common.usecase.impl.TwoFaServiceDomainIndex
 import com.artemchep.keyguard.common.usecase.impl.WatchtowerInactivePasskey
 import com.artemchep.keyguard.common.usecase.impl.WatchtowerInactiveTfa
 import com.artemchep.keyguard.core.store.bitwarden.exists
@@ -240,24 +243,16 @@ sealed interface DFilter {
         override suspend fun prepare(
             context: CipherFilterContext,
             ciphers: List<DSecret>,
-        ) = kotlin.run {
-            val list = filters
-                .map { it.prepare(context, ciphers) }
-            return@run { cipher: DSecret ->
-                list.isEmpty() || list.any { predicate -> predicate(cipher) }
-            }
-        }
+        ) = filters
+            .map { it.prepare(context, ciphers) }
+            .orPredicate()
 
         override suspend fun prepareFolders(
             context: CipherFilterContext,
             folders: List<DFolder>,
-        ) = kotlin.run {
-            val list = filters
-                .map { it.prepareFolders(context, folders) }
-            return@run { folder: DFolder ->
-                list.isEmpty() || list.any { predicate -> predicate(folder) }
-            }
-        }
+        ) = filters
+            .map { it.prepareFolders(context, folders) }
+            .orPredicate()
     }
 
     @Serializable
@@ -268,24 +263,16 @@ sealed interface DFilter {
         override suspend fun prepare(
             context: CipherFilterContext,
             ciphers: List<DSecret>,
-        ) = kotlin.run {
-            val list = filters
-                .map { it.prepare(context, ciphers) }
-            return@run { cipher: DSecret ->
-                list.isEmpty() || list.all { predicate -> predicate(cipher) }
-            }
-        }
+        ) = filters
+            .map { it.prepare(context, ciphers) }
+            .andPredicate()
 
         override suspend fun prepareFolders(
             context: CipherFilterContext,
             folders: List<DFolder>,
-        ) = kotlin.run {
-            val list = filters
-                .map { it.prepareFolders(context, folders) }
-            return@run { folder: DFolder ->
-                list.isEmpty() || list.all { predicate -> predicate(folder) }
-            }
-        }
+        ) = filters
+            .map { it.prepareFolders(context, folders) }
+            .andPredicate()
     }
 
     @Serializable
@@ -386,9 +373,10 @@ sealed interface DFilter {
             when (what) {
                 What.COLLECTION -> {
                     // Special case: check in the set of
-                    // collections.
+                    // collections. A private vault's item is in
+                    // no collection that shows.
                     if (id == null) {
-                        return@run cipher.collectionIds.isEmpty()
+                        return@run cipher.shownCollectionIds.isEmpty()
                     }
                     return@run id in cipher.collectionIds
                 }
@@ -1229,13 +1217,14 @@ sealed interface DFilter {
 
             val equivalentDomainsBuilder = equivalentDomainsBuilderFactory
                 .build()
+            val tfaIndex = TwoFaServiceDomainIndex(tfaLibrary)
             ciphers
                 .asFlow()
                 .filter { cipher ->
                     val value = with(tldService) {
                         WatchtowerInactiveTfa.hasAlert(
                             cipher = cipher,
-                            tfaLibrary = tfaLibrary,
+                            tfaIndex = tfaIndex,
                             equivalentDomainsBuilder = equivalentDomainsBuilder,
                         )
                     }
@@ -1329,13 +1318,14 @@ sealed interface DFilter {
                 .bind()
                 .getOrNull()
                 .orEmpty()
+            val passkeyIndex = PasskeyServiceDomainIndex(passkeyLibrary)
             ciphers
                 .asFlow()
                 .filter { cipher ->
                     val value = with(tldService) {
                         WatchtowerInactivePasskey.hasAlert(
                             cipher = cipher,
-                            passkeyLibrary = passkeyLibrary,
+                            passkeyIndex = passkeyIndex,
                             equivalentDomainsBuilder = equivalentDomainsBuilder,
                         )
                     }
@@ -1400,36 +1390,13 @@ sealed interface DFilter {
                         return@filter false
                     }
                     val uris = cipher.uris
-                    if (uris.isEmpty()) {
-                        return@filter false
+                    if (uris.size < 2) return@filter false
+
+                    val equivalentDomains = equivalentDomainsBuilder.getAndCache(cipher.accountId)
+                    val check = cipherUrlDuplicateCheck.prepare(uris, defaultMatchDetection, equivalentDomains)
+                    uris.indices.any { i ->
+                        uris.indices.any { j -> i != j && check.matchesOrFalse(i, j) }
                     }
-
-                    val equivalentDomains = equivalentDomainsBuilder
-                        .getAndCache(cipher.accountId)
-                    for (i in uris.indices) {
-                        for (j in uris.indices) {
-                            if (i == j) {
-                                continue
-                            }
-
-                            val a = uris[i]
-                            val b = uris[j]
-                            val duplicate = cipherUrlDuplicateCheck(
-                                a,
-                                b,
-                                defaultMatchDetection,
-                                equivalentDomains,
-                            )
-                                .attempt()
-                                .bind()
-                                .isRight { it != null }
-                            if (duplicate) {
-                                return@filter true
-                            }
-                        }
-                    }
-
-                    false
                 }
         }
 

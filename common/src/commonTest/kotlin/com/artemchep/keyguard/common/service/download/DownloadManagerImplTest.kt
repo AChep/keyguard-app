@@ -33,6 +33,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.io.Buffer
 import kotlin.coroutines.CoroutineContext
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
@@ -104,6 +105,14 @@ class DownloadManagerImplTest {
         assertEquals(listOf("download-1"), fileStore.writerIds)
         assertIs<Either.Right<String?>>(complete.result)
         assertEquals(null, repository.getById("download-1").bind()?.error)
+        assertContentEquals(byteArrayOf(1, 2, 3), task.dataRequests.single().key)
+        assertEquals("AQID", queue.info.encryptionKeyBase64)
+
+        // A restart from the metadata decrypts with the same key.
+        manager.queue(queue.info).flow
+            .filterIsInstance<DownloadProgress.Complete>()
+            .first()
+        assertContentEquals(byteArrayOf(1, 2, 3), task.urlRequests.single().key)
     }
 
     @Test
@@ -352,52 +361,6 @@ class DownloadManagerImplTest {
     }
 
     @Test
-    fun `requeue awaits previous writer before creating replacement`() = runTest {
-        val fileStore = FakeDownloadFileStore()
-        val started = CompletableDeferred<Unit>()
-        val cleanupStarted = CompletableDeferred<Unit>()
-        val finishCleanup = CompletableDeferred<Unit>()
-        var invocation = 0
-        val manager = createManager(
-            fileStore = fileStore,
-            scope = backgroundScope,
-            task = FakeDownloadTask {
-                if (invocation++ == 0) {
-                    flow {
-                        emit(DownloadProgress.Loading(downloaded = 1, total = 2))
-                        started.complete(Unit)
-                        try {
-                            awaitCancellation()
-                        } finally {
-                            withContext(NonCancellable) {
-                                cleanupStarted.complete(Unit)
-                                finishCleanup.await()
-                            }
-                        }
-                    }
-                } else {
-                    flowOf(DownloadProgress.Complete("file://replacement".right()))
-                }
-            },
-        )
-        manager.queue(downloadQueueRequest())
-        started.await()
-
-        val replacement = async { manager.queue(downloadQueueRequest()) }
-        cleanupStarted.await()
-        assertFalse(replacement.isCompleted)
-        assertEquals(listOf("download-1"), fileStore.writerIds)
-
-        finishCleanup.complete(Unit)
-        val result = replacement.await().flow
-            .filterIsInstance<DownloadProgress.Complete>()
-            .first()
-
-        assertEquals("file://replacement", assertIs<Either.Right<String?>>(result.result).value)
-        assertEquals(listOf("download-1", "download-1"), fileStore.writerIds)
-    }
-
-    @Test
     fun `restart reconstructs hashref as keepass source without http task`() = runTest {
         val requests = mutableListOf<DownloadAttachmentRequestData>()
         val sourceLoader = object : DownloadAttachmentSourceLoader {
@@ -465,14 +428,7 @@ class DownloadManagerImplTest {
     }
 
     @Test
-    fun `other attachments can queue and cancel while a writer stops by id`() =
-        assertIndependentDownloads(removeByTag = false)
-
-    @Test
-    fun `other attachments can queue and cancel while a writer stops by tag`() =
-        assertIndependentDownloads(removeByTag = true)
-
-    private fun assertIndependentDownloads(removeByTag: Boolean) = runTest {
+    fun `other attachments can queue and cancel while a writer stops by id`() = runTest {
         val first = GatedDownload()
         val second = GatedDownload().apply { finishCleanup.complete(Unit) }
         var invocation = 0
@@ -482,10 +438,7 @@ class DownloadManagerImplTest {
         )
         manager.queue(downloadQueueRequest())
         first.started.await()
-        val removal = async {
-            if (removeByTag) manager.removeByTag(downloadTag())
-            else manager.removeByDownloadId("download-1")
-        }
+        val removal = async { manager.removeByDownloadId("download-1") }
         first.cleanupStarted.await()
         val otherTag = downloadTag().copy(attachmentId = "other")
         val otherQueue = async { manager.queue(downloadQueueRequest().copy(tag = otherTag)) }

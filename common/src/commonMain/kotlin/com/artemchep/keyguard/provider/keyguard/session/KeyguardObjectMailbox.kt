@@ -177,6 +177,13 @@ internal class KeyguardObjectMailbox(
     ): Nothing {
         keys.collectLatest { current ->
             forgetObjects()
+            // A delayed join must not reclaim a visit retired while loading the settled blobs.
+            val visit = if (current != null && mailbox.enabled && blobs != null) {
+                mailbox.objectDownloads.visit(mailbox.groupId, current.keyId)
+            } else {
+                mailbox.objectDownloads.discard(mailbox.groupId)
+                null
+            }
             if (current == null) {
                 mailbox.markObjectsRound()
                 return@collectLatest
@@ -188,7 +195,7 @@ internal class KeyguardObjectMailbox(
                 .collectLatest { join ->
                     join ?: return@collectLatest
                     try {
-                        Serving(current, relay, blobs, join).serve()
+                        Serving(current, relay, blobs, join, visit).serve()
                     } finally {
                         // The claims of the relay go to the other sources.
                         blobs?.onSessionEnded(relaySourceOf(current))
@@ -250,6 +257,7 @@ internal class KeyguardObjectMailbox(
         private val relay: RelayMailbox,
         private val blobs: P2pGroupBlobs?,
         private val join: KeyguardMailboxJoin,
+        private val visit: KeyguardObjectDownloads.Visit?,
     ) {
         private val source = relaySourceOf(keys)
 
@@ -370,8 +378,7 @@ internal class KeyguardObjectMailbox(
          */
         private suspend fun fetch(blobs: P2pGroupBlobs, hash: String): ObjectPull {
             val ref = refOf(hash)
-            val download = mailbox.objectDownloads.take(mailbox.groupId, ref.item)
-            try {
+            return checkNotNull(visit).withDownload(hash, ref.item) { download ->
                 val result = relay.get(ref, ifNoneMatch = null, maxBytes = join.limits.blobBytes, download = download)
                 // The object is gone: a new upload of it starts over.
                 if (result == RelayMailboxResult.NotFound) download.reset()
@@ -380,14 +387,11 @@ internal class KeyguardObjectMailbox(
                 val opening = sealed?.let { open(blobs, hash, it) }
                 val bytes = (opening as? MailboxOpening.Valid)?.item
                 if (opening != null && isBroken(opening)) discard(ref)
-                return when {
+                when {
                     found == null && result != RelayMailboxResult.NotFound -> ObjectPull.Failed(result)
                     found != null && bytes != null -> ObjectPull.Received(bytes, found.expiresAt)
                     else -> ObjectPull.Missing
                 }
-            } finally {
-                // Only a download that is not whole yet is kept.
-                mailbox.objectDownloads.keep(mailbox.groupId, download)
             }
         }
 

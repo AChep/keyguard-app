@@ -1,10 +1,8 @@
 <script lang="ts">
   import { tick } from "svelte";
   import PhonePanel from "../../src/lib/ui/components/PhonePanel.svelte";
-  import { browser } from "wxt/browser";
   import { sectionLabel } from "../../src/lib/ui/identityLabels";
   import { t, tp } from "../../src/lib/i18n";
-  import { openActionPopup } from "../../src/lib/native/appex";
   import {
     itemIcon,
     type DetailsSide,
@@ -41,8 +39,10 @@
 
   let { port, gate }: Props = $props();
 
-  let view = $state.raw<MenuView>({ kind: "loading" });
+  let view = $state.raw<MenuView | { kind: "disconnected" }>({ kind: "loading" });
   let busy = $state(false);
+  let disconnected = false;
+  let openingPopup = false;
   let pickingAlias = $state(false);
   let error = $state<string | null>(null);
   let root = $state<HTMLElement | undefined>();
@@ -63,7 +63,15 @@
   $effect(() =>
     port.onEvent((event) => {
       switch (event.kind) {
+        case "disconnected":
+          // Normal dismissal also disconnects the port, sometimes before the frame disappears.
+          disconnected = true;
+          // A replacement status may still be waiting for the previous action's final busy event.
+          if (view.kind === "status") busy = false;
+          if (openingPopup) showToolbarInstructions();
+          return;
         case "view":
+          openingPopup = false;
           clampedScroll = null;
           if (panel && (event.refiltered || !event.phone)) clearPanel();
           if (event.refiltered) {
@@ -106,6 +114,7 @@
           return;
         case "busy":
           busy = event.busy;
+          if (!busy) openingPopup = false;
           return;
         case "focus":
           if (root !== undefined) menuFocus.request(root);
@@ -386,22 +395,21 @@
     if (root !== undefined && view.kind !== "loading" && !busy) menuFocus.settle(root);
   });
 
+  /** The frame outlived the background. Replace actions that no longer work. */
+  function showToolbarInstructions() {
+    clearPanel();
+    phone = undefined;
+    view = { kind: "disconnected" };
+    error = errorText("popup_unavailable");
+  }
+
   /** Acts on trusted clicks only, once the menu was visible for a while. Enter clicks too, and Space but on a login's row. */
   function act(event: MouseEvent, request: MenuRequest) {
     if (busy || !gate.allows(event)) return;
+    if (disconnected && view.kind === "status") return showToolbarInstructions();
+    openingPopup = request.kind === "open_popup";
     error = null;
     port.send(request);
-  }
-
-  /**
-   * Opens the popup from the click itself: Firefox before 149 opens it only
-   * while it handles the user's input, which a message to the background
-   * isn't any more. Safari may open its popover instead.
-   */
-  function openPopup(event: MouseEvent) {
-    if (busy || !gate.allows(event)) return;
-    error = null;
-    openActionPopup(browser, import.meta.env.SAFARI).catch(() => undefined);
   }
 
   function pick(event: MouseEvent, item: MenuItem) {
@@ -430,16 +438,26 @@
     });
   }
 
+  // Space and a click on the phone row share the same selection. Hiding a card always works.
+  function select(handle: string | null) {
+    if (handle !== null) {
+      if (busy) return;
+      if (disconnected && view.kind === "status") return showToolbarInstructions();
+    }
+    selected = handle;
+  }
+
   function onKeydown(event: KeyboardEvent) {
     if (root === undefined) return;
-    if (panel) return onDetailsKeydown(event, root, { back, close: () => port.send({ kind: "close" }), rtl });
+    const close = () => {
+      openingPopup = false;
+      port.send({ kind: "close" });
+    };
+    if (panel) return onDetailsKeydown(event, root, { back, close, rtl });
     onMenuKeydown(event, root, {
-      close: () => port.send({ kind: "close" }),
+      close,
       details: selected,
-      // Not while an action runs, which hides the card; hiding it always works.
-      select: (handle) => {
-        if (handle === null || !busy) selected = handle;
-      },
+      select,
       focusDetails: (handle) => port.send({ kind: "details_focus", handle: handle || null }),
       rtl,
       side: detailsSide,
@@ -559,7 +577,7 @@
         }}
       />
     </div>
-  {:else if view.kind === "loading"}
+  {:else if view.kind === "loading" || view.kind === "disconnected"}
     {#if placeholder}
       <div class="skeleton placeholder" role="progressbar" aria-label={t("loading")}></div>
     {/if}
@@ -569,7 +587,9 @@
       <p class="state-text title-small">{statusTitle(view.status)}</p>
     </div>
     <div class="actions">
-      <button class="btn btn-text btn-xs" onclick={openPopup}>{t("autofill_open_keyguard")}</button>
+      <button class="btn btn-text btn-xs" disabled={busy} onclick={(event) => act(event, { kind: "open_popup" })}>
+        {t("autofill_open_keyguard")}
+      </button>
     </div>
   {:else if view.kind === "locked"}
     <div class="state">
@@ -843,7 +863,7 @@
               aria-expanded={selected === phoneRow}
               disabled={busy}
               onclick={(event) => {
-                if (!busy && gate.allows(event)) selected = selected === phoneRow ? null : phoneRow;
+                if (gate.allows(event)) select(selected === phoneRow ? null : phoneRow);
               }}
             >
               {#if phone === "pending"}

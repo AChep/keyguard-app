@@ -7,7 +7,6 @@ import com.artemchep.keyguard.util.webrtc.WebRtcRuntime
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -42,12 +41,25 @@ class WebRtcTransportTest {
             coroutineScope {
                 val hub = InMemorySignalingHub()
                 val paths = MutableStateFlow(emptyList<TransportPath>())
-                val alice = transport(runtime, hub, "device-a", this) { _, path -> paths.update { it + path } }
+                val offers = MutableStateFlow(0)
+                val alice = transport(
+                    runtime = runtime,
+                    hub = hub,
+                    id = "device-a",
+                    scope = this,
+                    config = loopback.copy(offerResendMs = 200L),
+                    deliver = { _, payload ->
+                        val kind = WebRtcSignalCodec.decode(payload)?.kind
+                        if (kind == WebRtcSignal.Kind.OFFER) offers.update { it + 1 }
+                        true
+                    },
+                    onSelectedPath = { _, path -> paths.update { it + path } },
+                )
                 val bob = transport(runtime, hub, "device-b", this)
 
-                // Bob listens late: the offer repeats until he answers.
+                // Bob listens late, with the first offer lost: the offer repeats until he answers.
                 val aliceStream = async { alice.connect("device-b", ConnectRole.INITIATOR) }
-                delay(LATE_START_MS)
+                withTimeout(TIMEOUT) { offers.first { it >= 2 } }
                 val bobStream = withTimeout(TIMEOUT) { bob.connect("device-a", ConnectRole.RESPONDER) }
                 val a = withTimeout(TIMEOUT) { aliceStream.await() } as WebRtcByteStream
                 val b = bobStream as WebRtcByteStream
@@ -94,7 +106,7 @@ class WebRtcTransportTest {
                     hub = hub,
                     id = "device-a",
                     scope = this,
-                    config = loopback.copy(connectTimeoutMs = SHORT_TIMEOUT_MS, offerResendMs = 200L),
+                    config = loopback.copy(connectTimeoutMs = SHORT_TIMEOUT_MS, offerResendMs = 50L),
                 )
                 val timeout = assertFailsWith<WebRtcTransportException> {
                     alice.connect("device-b", ConnectRole.INITIATOR)
@@ -150,10 +162,11 @@ class WebRtcTransportTest {
         scope: CoroutineScope,
         config: WebRtcTransportConfig = loopback,
         iceServers: suspend () -> List<WebRtcConfig.IceServer> = { emptyList() },
+        deliver: (to: String, payload: ByteArray) -> Boolean = { _, _ -> true },
         onSelectedPath: (String, TransportPath) -> Unit = { _, _ -> },
     ) = WebRtcTransport(
         runtime = runtime,
-        signaling = hub.join(id),
+        signaling = hub.join(id, deliver),
         localDeviceId = id,
         iceServers = iceServers,
         scope = scope,
@@ -166,8 +179,7 @@ class WebRtcTransportTest {
 
     private companion object {
         const val MESSAGES = 50
-        const val LATE_START_MS = 2_500L
-        const val SHORT_TIMEOUT_MS = 2_000L
+        const val SHORT_TIMEOUT_MS = 300L
         val TIMEOUT = 20.seconds
     }
 }

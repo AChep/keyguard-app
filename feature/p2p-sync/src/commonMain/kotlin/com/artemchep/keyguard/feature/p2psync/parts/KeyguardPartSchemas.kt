@@ -95,6 +95,15 @@ object KeyguardPartSchemas {
         ),
     )
 
+    /**
+     * The parts of the read Watchtower alerts of one device: none, the body changes whole.
+     * Only its device writes an entry, see
+     * [com.artemchep.keyguard.feature.p2psync.model.EntryKind.WATCHTOWER_READ].
+     */
+    val watchtowerRead: PartSchema = PartSchema(
+        parts = emptyList(),
+    )
+
     /** The part of an object key: the key, and the devices it covers. */
     const val OBJECT_KEY_PART: String = "/key"
 

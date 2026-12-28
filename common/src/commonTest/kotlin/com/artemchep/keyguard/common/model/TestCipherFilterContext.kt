@@ -57,6 +57,14 @@ internal fun testCipherFilterContext(
         override fun invoke(forceRefresh: Boolean): Nothing = unusedFilterService()
     },
     getCheckPinPasswords: GetCheckPinPasswords = TestGetCheckPinPasswords(true),
+    cipherUrlDuplicateCheck: CipherUrlDuplicateCheck = object : CipherUrlDuplicateCheck {
+        override fun invoke(
+            first: DSecret.Uri,
+            second: DSecret.Uri,
+            matchType: DSecret.Uri.MatchType,
+            equivalentDomains: EquivalentDomains,
+        ): Nothing = unusedFilterService()
+    },
 ) = CipherFilterContext(
     checkPasswordSetLeak = checkPasswordSetLeak,
     cipherSshKeyWeakCheck = cipherSshKeyWeakCheck,
@@ -83,14 +91,7 @@ internal fun testCipherFilterContext(
     getPasskeys = object : GetPasskeys {
         override fun invoke(): Nothing = unusedFilterService()
     },
-    cipherUrlDuplicateCheck = object : CipherUrlDuplicateCheck {
-        override fun invoke(
-            first: DSecret.Uri,
-            second: DSecret.Uri,
-            matchType: DSecret.Uri.MatchType,
-            equivalentDomains: EquivalentDomains,
-        ): Nothing = unusedFilterService()
-    },
+    cipherUrlDuplicateCheck = cipherUrlDuplicateCheck,
     cipherUrlBroadCheck = cipherUrlBroadCheck,
     getWatchtowerAlerts = object : GetWatchtowerAlerts {
         override fun invoke(): Nothing = unusedFilterService()

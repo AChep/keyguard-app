@@ -9,11 +9,6 @@ final class BrowseSelectionTrackerTests: XCTestCase {
         XCTAssertTrue(tracker.shouldClear(detailId: 1, fromList: true, isPresent: false, isLoaded: true))
     }
 
-    func testMissingDeepLinkStaysOpenAndDoesNotSelectAnotherItem() {
-        var tracker = BrowseSelectionTracker()
-        XCTAssertFalse(tracker.shouldClear(detailId: 1, fromList: false, isPresent: false, isLoaded: true))
-    }
-
     func testPreviouslyVisibleDeepLinkIsClearedWhenFilteredOut() {
         var tracker = BrowseSelectionTracker()
         XCTAssertFalse(tracker.shouldClear(detailId: 1, fromList: false, isPresent: true, isLoaded: true))

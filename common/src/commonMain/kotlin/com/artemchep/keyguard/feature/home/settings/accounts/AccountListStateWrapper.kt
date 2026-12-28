@@ -1,9 +1,9 @@
 package com.artemchep.keyguard.feature.home.settings.accounts
 
-import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountType
+import com.artemchep.keyguard.feature.home.settings.accounts.model.AddAccountOption
 
 fun interface AccountListStateWrapper {
     fun unwrap(
-        onAddAccount: (AccountType) -> Unit,
+        onAddAccount: (AddAccountOption) -> Unit,
     ): AccountListState
 }

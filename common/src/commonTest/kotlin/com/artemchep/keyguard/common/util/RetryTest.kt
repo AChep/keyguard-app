@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.common.util
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
@@ -84,13 +85,34 @@ class RetryTest {
         runCurrent()
         assertEquals(1, attempts)
         result.cancel()
-        assertFailsWith<kotlinx.coroutines.CancellationException> {
+        assertFailsWith<CancellationException> {
             result.await()
         }
         advanceTimeBy(4_000L)
         runCurrent()
 
         assertEquals(1, attempts)
+    }
+
+    @Test
+    fun `cancellation of an attempt is not retried by a policy that retries every error`() = runTest {
+        val expected = CancellationException("cancelled")
+        var attempts = 0
+        var retries = 0
+
+        val error = assertFailsWith<CancellationException> {
+            retryWithPolicy(
+                policy = testPolicy().copy(shouldRetry = { true }),
+                onRetry = { retries += 1 },
+            ) {
+                attempts += 1
+                throw expected
+            }
+        }
+
+        assertSame(expected, error)
+        assertEquals(1, attempts)
+        assertEquals(0, retries)
     }
 
     private fun testPolicy() = RetryPolicy(

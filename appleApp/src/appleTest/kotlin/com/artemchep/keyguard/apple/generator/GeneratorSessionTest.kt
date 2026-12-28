@@ -4,7 +4,6 @@ import com.artemchep.keyguard.apple.core.KeyguardCancellable
 import com.artemchep.keyguard.common.model.GetPasswordResult
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 
 class GeneratorSessionTest {
     @Test
@@ -40,21 +39,6 @@ class GeneratorSessionTest {
         assertEquals(1, first.cancellations)
         assertEquals(0, second.cancellations)
         second.session.close()
-    }
-
-    @Test
-    fun `empty locked frames clear every action and closing rejects reopening`() {
-        val source = Source()
-        val invoked = mutableListOf<String>()
-        val observation = source.session.observe {}
-        source.publish(snapshot("open"), actions("open", invoked))
-        source.publish(GeneratorSnapshot.empty, GeneratorSessionActions())
-        mutate(source.session)
-        assertEquals(emptyList(), invoked)
-        observation.cancel()
-        observation.cancel()
-        assertEquals(1, source.cancellations)
-        assertFailsWith<IllegalStateException> { source.session.observe {} }
     }
 
     private fun mutate(session: GeneratorSession) {

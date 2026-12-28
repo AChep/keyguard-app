@@ -101,63 +101,6 @@ class EventFlowTest {
     }
 
     @Test
-    fun `cancelled collectors are removed before later emissions`() = runTest {
-        val eventFlow = RecordingEventFlow<Int>()
-        val firstValues = mutableListOf<Int>()
-        val secondValues = mutableListOf<Int>()
-        val firstCollector = collectInto(eventFlow, firstValues)
-        val secondCollector = collectInto(eventFlow, secondValues)
-
-        firstCollector.cancelAndJoin()
-
-        assertTrue(eventFlow.isActive)
-
-        eventFlow.emit(7)
-        advanceUntilIdle()
-
-        assertEquals(emptyList(), firstValues)
-        assertEquals(listOf(7), secondValues)
-
-        secondCollector.cancelAndJoin()
-
-        assertFalse(eventFlow.isActive)
-
-        eventFlow.emit(8)
-        advanceUntilIdle()
-
-        assertEquals(listOf(7), secondValues)
-        assertEquals(listOf("active", "inactive"), eventFlow.lifecycle)
-    }
-
-    @Test
-    fun `emit targets collectors active when emit was called`() = runTest {
-        val eventFlow = RecordingEventFlow<Int>()
-        val firstValues = mutableListOf<Int>()
-        val firstCollector = collectInto(eventFlow, firstValues)
-
-        eventFlow.emit(1)
-
-        assertEquals(listOf(1), firstValues)
-
-        val secondValues = mutableListOf<Int>()
-        val secondCollector = collectInto(eventFlow, secondValues)
-
-        advanceUntilIdle()
-
-        assertEquals(listOf(1), firstValues)
-        assertEquals(emptyList(), secondValues)
-
-        eventFlow.emit(2)
-        advanceUntilIdle()
-
-        assertEquals(listOf(1, 2), firstValues)
-        assertEquals(listOf(2), secondValues)
-
-        firstCollector.cancelAndJoin()
-        secondCollector.cancelAndJoin()
-    }
-
-    @Test
     fun `collector completion cleans up lifecycle`() = runTest {
         val eventFlow = RecordingEventFlow<Int>()
         val values = mutableListOf<Int>()

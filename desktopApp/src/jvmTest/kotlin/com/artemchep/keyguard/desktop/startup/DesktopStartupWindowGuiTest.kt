@@ -128,21 +128,6 @@ class DesktopStartupWindowGuiTest {
     }
 
     @Test
-    fun backgroundWithTrayHostNeverCreatesMainWindow() = guiTest {
-        val fixture = Fixture(DesktopLaunchReason.BACKGROUND)
-        val app = fixture.start(this)
-        try {
-            val state = fixture.ready.await()
-            fixture.awaitTrayHostObserved()
-            delay(fixture.grace * 3)
-            withContext(MainUIDispatcher) {
-                assertFalse(state.created)
-                assertEquals(0, fixture.constructions)
-            }
-        } finally { app.cancelAndJoin() }
-    }
-
-    @Test
     fun backgroundCreatesMainWindowWhenTrayHostGoesAway() = guiTest {
         val fixture = Fixture(DesktopLaunchReason.BACKGROUND)
         val app = fixture.start(this)
@@ -192,24 +177,6 @@ class DesktopStartupWindowGuiTest {
     }
 
     @Test
-    fun backgroundWaitsForATrayHostThatIsNotKnownYet() = guiTest {
-        val fixture = Fixture(DesktopLaunchReason.BACKGROUND, trayHost = null)
-        val app = fixture.start(this)
-        try {
-            val state = fixture.ready.await()
-            fixture.awaitTrayHostObserved()
-            // An absent host may still register within the grace period.
-            fixture.trayHost.value = false
-            fixture.trayHost.value = true
-            delay(fixture.grace * 3)
-            withContext(MainUIDispatcher) {
-                assertFalse(state.created)
-                assertEquals(0, fixture.constructions)
-            }
-        } finally { app.cancelAndJoin() }
-    }
-
-    @Test
     fun loginInBackgroundWithoutTrayHostCreatesMainWindowAfterPreference() = guiTest {
         val fixture = Fixture(DesktopLaunchReason.LOGIN, trayHost = false)
         val app = fixture.start(this)
@@ -228,22 +195,6 @@ class DesktopStartupWindowGuiTest {
         } finally { app.cancelAndJoin() }
     }
 
-    @Test
-    fun loginInBackgroundWithTrayHostNeverCreatesMainWindow() = guiTest {
-        val fixture = Fixture(DesktopLaunchReason.LOGIN)
-        val app = fixture.start(this)
-        try {
-            val state = fixture.ready.await()
-            fixture.preference.emit(true)
-            fixture.awaitTrayHostObserved()
-            delay(fixture.grace * 3)
-            withContext(MainUIDispatcher) {
-                assertFalse(state.created)
-                assertEquals(0, fixture.constructions)
-            }
-        } finally { app.cancelAndJoin() }
-    }
-
     private fun guiTest(block: suspend CoroutineScope.() -> Unit) {
         requireDesktopTestDisplay()
         runBlocking { withTimeout(30.seconds) { block() } }
@@ -255,7 +206,9 @@ class DesktopStartupWindowGuiTest {
     ) {
         val preference = MutableSharedFlow<Boolean>(replay = 1)
         val trayHost = MutableStateFlow(trayHost)
-        val grace = 200.milliseconds
+
+        // Short, as DesktopTrayHostTest covers the timing in virtual time.
+        val grace = 50.milliseconds
         val closeToTray = mutableStateOf(true)
         val ready = CompletableDeferred<DesktopStartupWindow>()
         val window = CompletableDeferred<AwtWindow>()

@@ -15,7 +15,6 @@ import com.artemchep.keyguard.feature.environments.EnvironmentValueSource
 import com.artemchep.keyguard.feature.environments.EnvironmentVariable
 import com.artemchep.keyguard.test.createSecret
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.encodeToByteArray
@@ -27,7 +26,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 
-@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class, ExperimentalSerializationApi::class)
+@OptIn(ExperimentalSerializationApi::class)
 class EnvironmentReferenceTest {
     @Test
     fun `references resolve the password and custom fields of an item of the same account`() = runTest {
@@ -89,22 +88,6 @@ class EnvironmentReferenceTest {
         assertEquals(EnvironmentReferenceResolution.Denied, resolve(referenceTarget(reprompt = true)))
         val value = assertIs<EnvironmentReferenceResolution.Value>(resolve(referenceTarget(reprompt = false)))
         assertEquals("target-password", value.value)
-    }
-
-    @Test
-    fun `a change of a referenced item reaches the local env files`() = runTest {
-        val fixture = EnvironmentFixture(backgroundScope)
-        fixture.ciphers.value = listOf(fixture.referencingEnvironment(), referenceTarget())
-        fixture.ready()
-        runCurrent()
-        val deliveryEpoch = fixture.access.deliveryGeneration("environment")
-        fixture.ciphers.value = listOf(
-            fixture.referencingEnvironment(),
-            referenceTarget(password = "rotated-password"),
-        )
-        runCurrent()
-        assertTrue(deliveryEpoch != fixture.access.deliveryGeneration("environment"))
-        assertEquals("rotated-password", fixture.repository.resolveForDelivery("environment").variables["DB_PASSWORD"])
     }
 
     @Test

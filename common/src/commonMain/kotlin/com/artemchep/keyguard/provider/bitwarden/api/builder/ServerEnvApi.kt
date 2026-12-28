@@ -1,5 +1,8 @@
 package com.artemchep.keyguard.provider.bitwarden.api.builder
 
+import com.artemchep.keyguard.provider.bitwarden.entity.ProfileEntity
+import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadContent
+import com.artemchep.keyguard.util.io.LocalPath
 import kotlin.jvm.JvmInline
 
 import com.artemchep.keyguard.common.exception.HttpException
@@ -58,6 +61,9 @@ import io.ktor.http.contentType
 import io.ktor.util.AttributeKey
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+
+internal const val SYNC_ROUTE = "sync"
+internal const val REFRESH_TOKEN_ROUTE = "refresh-token"
 
 val routeAttribute = AttributeKey<String>("route")
 
@@ -288,6 +294,19 @@ suspend fun ServerEnvApi.Accounts.avatar(
     }
     .bodyOrApiException<ProfileResponseModel>()
 
+internal suspend fun ServerEnvApi.Accounts.getProfile(
+    httpClient: HttpClient,
+    env: ServerEnv,
+    token: String,
+) = httpClient
+    .get(profile) {
+        headers(env)
+        headersNoCache()
+        header("Authorization", "Bearer $token")
+        attributes.put(routeAttribute, "get-profile")
+    }
+    .bodyOrApiException<ProfileEntity>()
+
 suspend fun ServerEnvApi.Accounts.profile(
     httpClient: HttpClient,
     env: ServerEnv,
@@ -420,7 +439,7 @@ suspend fun ServerEnvApi.sync(
         headersNoCache()
         header("Authorization", "Bearer $token")
         parameter("excludeDomains", false)
-        attributes.put(routeAttribute, "sync")
+        attributes.put(routeAttribute, SYNC_ROUTE)
     }
     .bodyOrApiException<SyncEntity>()
 
@@ -806,14 +825,25 @@ suspend fun uploadSendFile(
     fileName: String,
     filePath: String,
     fileLength: Long,
+) = uploadSendFile(
+    httpClient, env, token, target, fileName,
+    PendingUploadContent(fileLength, LocalPath(filePath)),
+)
+
+internal suspend fun uploadSendFile(
+    httpClient: HttpClient,
+    env: ServerEnv,
+    token: String,
+    target: SendFileUploadTarget,
+    fileName: String,
+    content: PendingUploadContent,
 ) = uploadFileToTarget(
     httpClient = httpClient,
     env = env,
     token = token,
     target = target,
     fileName = fileName,
-    filePath = filePath,
-    fileLength = fileLength,
+    content = content,
     directRoute = "post-send-file-data",
     azureRoute = "put-send-file-data-azure",
 )
@@ -826,14 +856,25 @@ suspend fun uploadCipherAttachment(
     fileName: String,
     filePath: String,
     fileLength: Long,
+) = uploadCipherAttachment(
+    httpClient, env, token, target, fileName,
+    PendingUploadContent(fileLength, LocalPath(filePath)),
+)
+
+internal suspend fun uploadCipherAttachment(
+    httpClient: HttpClient,
+    env: ServerEnv,
+    token: String,
+    target: SendFileUploadTarget,
+    fileName: String,
+    content: PendingUploadContent,
 ) = uploadFileToTarget(
     httpClient = httpClient,
     env = env,
     token = token,
     target = target,
     fileName = fileName,
-    filePath = filePath,
-    fileLength = fileLength,
+    content = content,
     directRoute = "post-cipher-attachment-data",
     azureRoute = "put-cipher-attachment-data-azure",
 )
@@ -844,8 +885,7 @@ private suspend fun uploadFileToTarget(
     token: String,
     target: SendFileUploadTarget,
     fileName: String,
-    filePath: String,
-    fileLength: Long,
+    content: PendingUploadContent,
     directRoute: String,
     azureRoute: String,
 ) = when (target.type) {
@@ -855,8 +895,7 @@ private suspend fun uploadFileToTarget(
         token = token,
         target = target,
         fileName = fileName,
-        filePath = filePath,
-        fileLength = fileLength,
+        content = content,
         route = directRoute,
     )
 
@@ -865,8 +904,7 @@ private suspend fun uploadFileToTarget(
             httpClient = httpClient,
             env = env,
             target = target,
-            filePath = filePath,
-            fileLength = fileLength,
+            content = content,
             route = azureRoute,
         )
     }
@@ -920,7 +958,7 @@ private fun String.getXmlTagValue(
     tagName: String,
 ): String? {
     val regex = Regex(
-        pattern = "<\\s*$tagName\\s*>([\\s\\S]*?)<\\s*/\\s*$tagName\\s*>",
+        pattern = """<\s*$tagName\s*>([\s\S]*?)<\s*/\s*$tagName\s*>""",
         options = setOf(RegexOption.IGNORE_CASE),
     )
     return regex

@@ -41,7 +41,12 @@ class CsvReaderTest {
             listOf(
                 listOf("a,b", "line 1\nline 2", "say \"hi\"", ""),
             ),
-            fields("\"a,b\",\"line 1\nline 2\",\"say \"\"hi\"\"\",\"\""),
+            fields(
+                """
+                    "a,b","line 1
+                    line 2","say ""hi""${'"'},""
+                """.trimIndent(),
+            ),
         )
     }
 
@@ -73,13 +78,13 @@ class CsvReaderTest {
     fun `blank lines are skipped`() {
         assertEquals(
             listOf(listOf("a"), listOf("b")),
-            fields("a\n\n\r\n\nb\n"),
+            fields(listOf("a", "", "\r", "", "b").joinToString("\n", postfix = "\n")),
         )
     }
 
     @Test
     fun `an unterminated quote swallows the rest and marks the record malformed`() {
-        val records = CsvReader.read("a,b\n\"open,c\nd").toList()
+        val records = CsvReader.read(listOf("a,b", """"open,c""", "d").joinToString("\n")).toList()
 
         assertEquals(2, records.size)
         assertEquals(listOf("a", "b"), records[0].fields)
@@ -89,7 +94,7 @@ class CsvReaderTest {
 
     @Test
     fun `records report the line they start on`() {
-        val records = CsvReader.read("h1,h2\n\"multi\r\nline\",x\nlast,y").toList()
+        val records = CsvReader.read(listOf("h1,h2", "\"multi\r", """line",x""", "last,y").joinToString("\n")).toList()
 
         assertEquals(listOf(1, 2, 4), records.map { it.line })
     }
@@ -119,9 +124,10 @@ class CsvReaderTest {
     fun `delimiter detection picks the separator of the header`() {
         assertEquals(CsvReader.DELIMITER_COMMA, CsvReader.detectDelimiter("name,url,username\n"))
         assertEquals(CsvReader.DELIMITER_SEMICOLON, CsvReader.detectDelimiter("name;url;username\n"))
-        assertEquals(CsvReader.DELIMITER_TAB, CsvReader.detectDelimiter("name\turl\tusername\n"))
+        val header = listOf("name", "url", "username").joinToString("\t", postfix = "\n")
+        assertEquals(CsvReader.DELIMITER_TAB, CsvReader.detectDelimiter(header))
         // A semicolon inside a quoted header field does not count.
-        assertEquals(CsvReader.DELIMITER_COMMA, CsvReader.detectDelimiter("\"a;b\",c\n"))
+        assertEquals(CsvReader.DELIMITER_COMMA, CsvReader.detectDelimiter(""""a;b",c""" + "\n"))
         // Tie prefers a comma.
         assertEquals(CsvReader.DELIMITER_COMMA, CsvReader.detectDelimiter("single\n"))
     }

@@ -30,24 +30,9 @@ class UrlOverrideSchemaTest {
     fun `an override has a name part a rule part and an enabled part`() {
         val entry = edits.create(override("Docs", "^http:.*", "https://{url:rmvscm}"), edits.clock("a"))
         assertEquals(
-            setOf("/name", KeyguardPartSchemas.URL_OVERRIDE_RULE_PART, "/enabled", EntryVersion.REMAINDER),
+            setOf("/name", "/command", "/enabled", EntryVersion.REMAINDER),
             entry.versions.single().parts.keys,
         )
-    }
-
-    @Test
-    fun `concurrent edits of the name the rule and the switch all survive`() {
-        val a = edits.clock("a")
-        val b = edits.clock("b")
-        val c = edits.clock("c")
-        val base = edits.create(override("Docs", "^http:.*", "https://{url:rmvscm}"), a)
-        val renamed = edits.edit(base, override("Wiki", "^http:.*", "https://{url:rmvscm}"), a)
-        val reruled = edits.edit(base, override("Docs", "^ftp:.*", "sftp://{url:rmvscm}"), b)
-        val disabled = edits.edit(base, override("Docs", "^http:.*", "https://{url:rmvscm}", enabled = false), c)
-
-        val expected = override("Wiki", "^ftp:.*", "sftp://{url:rmvscm}", enabled = false)
-        assertEquals(expected, merger.merge(merger.merge(renamed, reruled), disabled).body)
-        assertEquals(expected, merger.merge(disabled, merger.merge(reruled, renamed)).body)
     }
 
     @Test

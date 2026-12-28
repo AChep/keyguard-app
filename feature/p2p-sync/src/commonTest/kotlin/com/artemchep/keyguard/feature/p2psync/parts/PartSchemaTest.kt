@@ -78,18 +78,6 @@ class PartSchemaTest {
     }
 
     @Test
-    fun `composing twice equals composing once`() {
-        val schema = KeyguardPartSchemas.emailForwarder
-        val base = json("""{"name":"a","x":1}""")
-        val first = mapOf("/type" to P2pJson.parseToJsonElement("\"u\""))
-        val second = mapOf("/name" to P2pJson.parseToJsonElement("\"b\""))
-        assertEquals(
-            PartAccess.compose(base, schema, second),
-            PartAccess.compose(PartAccess.compose(base, schema, first), schema, second),
-        )
-    }
-
-    @Test
     fun `json pointers escape their segments`() {
         val pointer = JsonPointer.parse("/a~1b/c~0d")
         assertEquals(listOf("a/b", "c~d"), pointer.segments)

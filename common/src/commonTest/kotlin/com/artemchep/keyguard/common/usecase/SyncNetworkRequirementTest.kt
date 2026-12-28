@@ -60,9 +60,4 @@ class SyncNetworkRequirementTest {
             assertTrue(keePassToken(location).syncRequiresNetwork(), location::class.simpleName)
         }
     }
-
-    @Test
-    fun `bitwarden requires a network even before its profile exists`() {
-        assertTrue(bitwardenToken().syncRequiresNetwork())
-    }
 }

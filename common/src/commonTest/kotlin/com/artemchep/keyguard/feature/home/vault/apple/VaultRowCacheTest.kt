@@ -3,6 +3,9 @@ package com.artemchep.keyguard.feature.home.vault.apple
 import com.artemchep.keyguard.test.environmentPayload
 import androidx.compose.ui.text.AnnotatedString
 import com.artemchep.keyguard.common.model.DSecret
+import com.artemchep.keyguard.common.model.PasswordStrength
+import com.artemchep.keyguard.common.model.icon.EntryImage
+import com.artemchep.keyguard.core.store.bitwarden.BitwardenService
 import com.artemchep.keyguard.core.store.bitwarden.KeePassIcon
 import com.artemchep.keyguard.feature.attachments.SelectableItemState
 import com.artemchep.keyguard.feature.environments.EnvironmentDefinition
@@ -19,6 +22,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.time.Instant
@@ -98,6 +102,17 @@ class VaultRowCacheTest {
             },
             log = { message -> logs += message },
         )
+    }
+
+    @Test
+    fun `a kept copy label change rebuilds only its row`() {
+        val fixture = Fixture()
+        val first = secret("one")
+        val other = secret("two")
+        val epochs = FingerprintEpochs()
+        fixture.cache.reconcile(listOf(first, other), epochs)
+        val next = fixture.cache.reconcile(listOf(first.copy(isKeptCopy = !first.isKeptCopy), other), epochs)
+        assertEquals(1, next.rebuiltCount)
     }
 
     @Test
@@ -182,6 +197,16 @@ class VaultRowCacheTest {
             fingerprintOf(a.copy(), epochs),
             "a structurally equal copy must fingerprint identically",
         )
+        // Every input has a value, and no value is shared between the two items.
+        for ((name, extractor) in vaultRowFingerprintInputs) {
+            assertNotNull(extractor(filledSecret()), "the filled item must have a value for '$name'")
+            assertEquals(
+                extractor(filledSecret()).toString(),
+                extractor(filledSecret()).toString(),
+                "'$name' must have a stable text",
+            )
+        }
+        assertEquals(fingerprintOf(filledSecret(), epochs), fingerprintOf(filledSecret(), epochs))
         assertNotEquals(
             fingerprintOf(a, epochs),
             fingerprintOf(secret("id1"), epochs),
@@ -193,18 +218,20 @@ class VaultRowCacheTest {
     }
 
     @Test
-    fun `fingerprint input names are unique`() {
-        val names = vaultRowFingerprintInputs.map { it.first }
-        assertEquals(names.size, names.toSet().size)
-    }
-
-    @Test
     fun `every documented input field changes the fingerprint`() {
         val epochs = FingerprintEpochs()
         val base = secret("id0")
         val baseFingerprint = fingerprintOf(base, epochs)
         val mutations: List<Pair<String, DSecret>> = listOf(
+            "id" to base.copy(id = "id1"),
+            "accountId" to base.copy(accountId = "other"),
             "name" to base.copy(name = "Changed"),
+            "isKeptCopy" to base.copy(isKeptCopy = true),
+            "hasError" to base.copy(
+                service = BitwardenService(
+                    error = BitwardenService.Error(code = 1, revisionDate = base.revisionDate),
+                ),
+            ),
             "favorite" to base.copy(favorite = true),
             "reprompt" to base.copy(reprompt = true),
             "synced" to base.copy(synced = false),
@@ -219,6 +246,7 @@ class VaultRowCacheTest {
             "tags" to base.copy(tags = listOf("tag")),
             "uris" to base.copy(uris = listOf(DSecret.Uri(uri = "https://example.com"))),
             "customIcon" to base.copy(customIcon = KeePassIcon.World),
+            "iconImage" to base.copy(iconImage = EntryImage(png = "png")),
             "type" to base.copy(type = DSecret.Type.SecureNote),
             "attachments" to base.copy(
                 attachments = listOf(
@@ -230,14 +258,12 @@ class VaultRowCacheTest {
                     ),
                 ),
             ),
-            "login.username" to base.copy(login = base.login?.copy(username = "other@example.com")),
-            "login.password" to base.copy(login = base.login?.copy(password = "hunter2")),
-            "login.passwordRevisionDate" to base.copy(
-                login = base.login?.copy(
-                    passwordRevisionDate = Instant.fromEpochMilliseconds(4_000_000L),
-                ),
-            ),
-        ) + typeFieldMutations(base)
+        ) + loginFieldMutations(base) + typeFieldMutations(base)
+        assertEquals(
+            vaultRowFingerprintInputs.map { it.first }.toSet(),
+            mutations.map { it.first }.toSet(),
+            "every input must have a mutation",
+        )
         for ((label, mutated) in mutations) {
             assertNotEquals(
                 baseFingerprint,
@@ -246,6 +272,28 @@ class VaultRowCacheTest {
             )
         }
     }
+
+    /** A change of each fingerprinted field of the login, by its input name. */
+    private fun loginFieldMutations(
+        base: DSecret,
+    ): List<Pair<String, DSecret>> = listOf(
+        "login.username" to base.copy(login = base.login?.copy(username = "other@example.com")),
+        "login.password" to base.copy(login = base.login?.copy(password = "hunter2")),
+        "login.passwordStrength" to base.copy(
+            login = base.login?.copy(
+                passwordStrength = PasswordStrength(crackTimeSeconds = 1L, version = 1L),
+            ),
+        ),
+        "login.passwordRevisionDate" to base.copy(
+            login = base.login?.copy(
+                passwordRevisionDate = Instant.fromEpochMilliseconds(4_000_000L),
+            ),
+        ),
+        "login.totp" to base.copy(login = base.login?.copy(totpUnsupported = "totp")),
+        "login.fido2Credentials" to base.copy(
+            login = base.login?.copy(fido2Credentials = listOf(fido2Credentials())),
+        ),
+    )
 
     /** A change of each fingerprinted field of the item types, by its input name. */
     private fun typeFieldMutations(
@@ -266,6 +314,55 @@ class VaultRowCacheTest {
         "environment" to base.copy(
             environment = environment(EnvironmentValueSource.Literal("value")),
         ),
+    )
+
+    /** An item with a value for every fingerprint input, built from scratch on each call. */
+    private fun filledSecret(): DSecret = secret("id0").copy(
+        folderId = "folder",
+        organizationId = "org",
+        collectionIds = setOf("collection"),
+        createdDate = Instant.fromEpochMilliseconds(500_000L),
+        archivedDate = Instant.fromEpochMilliseconds(3_000_000L),
+        deletedDate = Instant.fromEpochMilliseconds(3_000_000L),
+        customIcon = KeePassIcon.World,
+        iconImage = EntryImage(png = "png"),
+        tags = listOf("tag"),
+        uris = listOf(DSecret.Uri(uri = "https://example.com")),
+        attachments = listOf(
+            DSecret.Attachment.Local(id = "attachment", url = "file://attachment", fileName = "file.txt"),
+        ),
+        login = DSecret.Login(
+            username = "user@example.com",
+            password = "hunter2",
+            passwordStrength = PasswordStrength(crackTimeSeconds = 1L, version = 1L),
+            passwordRevisionDate = Instant.fromEpochMilliseconds(4_000_000L),
+            fido2Credentials = listOf(fido2Credentials()),
+            totpUnsupported = "totp",
+        ),
+        card = DSecret.Card(brand = "Visa", number = "4111111111111111"),
+        identity = DSecret.Identity(firstName = "John"),
+        sshKey = DSecret.SshKey(fingerprint = "SHA256:abc"),
+        bankAccount = DSecret.BankAccount(bankName = "Fixture Savings Bank"),
+        driversLicense = DSecret.DriversLicense(firstName = "Jane", lastName = "Doe", issuingState = "CA"),
+        passport = DSecret.Passport(givenName = "Fixture", surname = "Holder", issuingCountry = "NL"),
+        gpgKey = DSecret.GpgKey(fingerprint = "ABCD1234"),
+        environment = environment(EnvironmentValueSource.Literal("value")),
+    )
+
+    private fun fido2Credentials() = DSecret.Login.Fido2Credentials(
+        credentialId = "credential",
+        keyType = "public-key",
+        keyAlgorithm = "ECDSA",
+        keyCurve = "P-256",
+        keyValue = "key",
+        rpId = "example.com",
+        rpName = null,
+        counter = null,
+        userHandle = null,
+        userName = "user",
+        userDisplayName = "User",
+        discoverable = true,
+        creationDate = Instant.fromEpochMilliseconds(500_000L),
     )
 
     private fun environment(

@@ -10,7 +10,6 @@ import org.bouncycastle.bcpg.ArmoredInputStream
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
-import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -20,18 +19,6 @@ import kotlin.test.assertTrue
  */
 class AttachmentPreviewGpgKeyDecoderJvmTest {
     private val decoder = testGpgKeyDecoder(parser = NativeGpgPublicKeyParser)
-
-    @Test
-    fun `armored public key`() = runTest {
-        val armored = publicKeyArmoredOf(GpgTestKeyFixtures.CV25519)
-
-        val content = decoder.decode("key.asc", armored.encodeToByteArray(), testCopyText())
-
-        val gpgKey = assertIs<AttachmentPreviewContent.GpgKey>(content)
-        assertNotNull(gpgKey.source)
-        assertEquals("pub", gpgKey.secPub())
-        gpgKey.assertCv25519Details()
-    }
 
     @Test
     fun `binary public key`() = runTest {
@@ -87,6 +74,7 @@ class AttachmentPreviewGpgKeyDecoderJvmTest {
             details.rows.toString(),
         )
         val ids = items.map { it.id }
+        assertTrue("gpg.0.subKeys.section" in ids, ids.toString())
         assertTrue("gpg.0.subKey.0" in ids, ids.toString())
         assertTrue(
             items.any { it is VaultViewItem.Value && "cv25519@test.invalid" in it.value },

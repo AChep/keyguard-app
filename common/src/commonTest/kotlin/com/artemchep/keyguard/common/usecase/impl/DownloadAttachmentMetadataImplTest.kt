@@ -1,6 +1,8 @@
 package com.artemchep.keyguard.common.usecase.impl
 
+import com.artemchep.keyguard.common.exception.DecodeException
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
+import com.artemchep.keyguard.provider.bitwarden.codec.decryptMetadata
 import com.artemchep.keyguard.test.testFieldCrypto
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -13,16 +15,26 @@ class DownloadAttachmentMetadataImplTest {
     fun `cancelled decryption does not try the next key`() {
         val cancelled = CancellationException("Stopped decrypting")
         val thrown = assertFailsWith<CancellationException> {
-            BitwardenCipher.Attachment.decryptMetadata(
-                attachment = attachment("global:file.pdf", "global:file-key"),
-                cryptoCandidates = listOf(
-                    testFieldCrypto { throw cancelled },
-                    prefixDecryptor("global"),
-                ),
+            attachment("global:file.pdf", "global:file-key").decryptMetadata(
+                item = testFieldCrypto { throw cancelled },
+                owner = prefixDecryptor("global"),
             )
         }
 
         assertSame(cancelled, thrown)
+    }
+
+    @Test
+    fun `unrelated failures do not try the owner key`() {
+        val failure = IllegalStateException("Unexpected failure")
+        val thrown = assertFailsWith<IllegalStateException> {
+            attachment("global:file.pdf", "global:file-key").decryptMetadata(
+                item = testFieldCrypto { throw failure },
+                owner = prefixDecryptor("global"),
+            )
+        }
+
+        assertSame(failure, thrown)
     }
 
     @Test
@@ -32,12 +44,9 @@ class DownloadAttachmentMetadataImplTest {
             keyBase64 = "item:file-key",
         )
 
-        val decrypted = BitwardenCipher.Attachment.decryptMetadata(
-            attachment = attachment,
-            cryptoCandidates = listOf(
-                prefixDecryptor("item"),
-                prefixDecryptor("global"),
-            ),
+        val decrypted = attachment.decryptMetadata(
+            item = prefixDecryptor("item"),
+            owner = prefixDecryptor("global"),
         )
 
         assertEquals("file.pdf", decrypted.fileName)
@@ -51,16 +60,23 @@ class DownloadAttachmentMetadataImplTest {
             keyBase64 = "global:file-key",
         )
 
-        val decrypted = BitwardenCipher.Attachment.decryptMetadata(
-            attachment = attachment,
-            cryptoCandidates = listOf(
-                prefixDecryptor("item"),
-                prefixDecryptor("global"),
-            ),
+        val decrypted = attachment.decryptMetadata(
+            item = prefixDecryptor("item"),
+            owner = prefixDecryptor("global"),
         )
 
         assertEquals("file.pdf", decrypted.fileName)
         assertEquals("file-key", decrypted.keyBase64)
+    }
+
+    @Test
+    fun `name and file key must decrypt with the same key`() {
+        assertFailsWith<DecodeException> {
+            attachment("item:file.pdf", "global:file-key").decryptMetadata(
+                item = prefixDecryptor("item"),
+                owner = prefixDecryptor("global"),
+            )
+        }
     }
 }
 
@@ -79,8 +95,8 @@ private fun prefixDecryptor(
     prefix: String,
 ) = testFieldCrypto { cipher ->
     val cipherPrefix = "$prefix:"
-    check(cipher.startsWith(cipherPrefix)) {
-        "Expected cipher text to start with '$cipherPrefix'."
+    if (!cipher.startsWith(cipherPrefix)) {
+        throw DecodeException("Unexpected key", IllegalArgumentException("Expected $cipherPrefix"))
     }
     cipher.removePrefix(cipherPrefix)
 }

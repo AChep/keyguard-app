@@ -8,6 +8,7 @@ import com.artemchep.keyguard.common.service.database.vault.VaultDatabaseManager
 import com.artemchep.keyguard.common.service.keyvalue.VaultSettingsKeyValueStore
 import com.artemchep.keyguard.common.service.logging.LogRepository
 import com.artemchep.keyguard.common.usecase.GetPurchased
+import com.artemchep.keyguard.common.util.CloseActions
 import com.artemchep.keyguard.feature.p2psync.crypto.P2pCrypto
 import com.artemchep.keyguard.feature.p2psync.enroll.EnrollmentTimings
 import com.artemchep.keyguard.feature.p2psync.session.BlobExchange
@@ -178,18 +179,19 @@ internal class AppLinkComponents(
         managerTimings = managerTimings,
     )
 
-    private val registryLazy = lazy {
+    private val closeActions = CloseActions()
+
+    /** The one owner of the connections of the sync groups. */
+    val registry: KeyguardSessionRegistry by lazy {
         KeyguardSessionRegistry(
             dependencies = sessionDependencies,
             connectivityService = connectivityService,
             exchangeDeadlineMs = exchangeDeadlineMs,
-        )
+        ).also { registry -> closeActions.add(registry::close) }
     }
 
-    /** The one owner of the connections of the sync groups. */
-    val registry: KeyguardSessionRegistry by registryLazy
-
-    private val syncLazy = lazy {
+    /** Runs the sync passes of the link. */
+    val sync: AppLinkSync by lazy {
         AppLinkSync(
             db = db,
             crypto = crypto,
@@ -204,11 +206,8 @@ internal class AppLinkComponents(
             rosterAlerts = rosterAlerts,
             now = now,
             maxWordsPerPass = maxWordsPerPass,
-        )
+        ).also { sync -> closeActions.add(sync::close) }
     }
-
-    /** Runs the sync passes of the link. */
-    val sync: AppLinkSync by syncLazy
 
     val enrollmentVault = KeyguardEnrollmentVault(
         db = db,
@@ -230,9 +229,6 @@ internal class AppLinkComponents(
         tickMs = enrollmentTickMs,
     )
 
-    /** Stops the sync passes and the sessions that started. */
-    override fun close() {
-        if (syncLazy.isInitialized()) sync.close()
-        if (registryLazy.isInitialized()) registry.close()
-    }
+    /** Stops the sync passes and the sessions, also those that are first used later. */
+    override fun close() = closeActions.close()
 }

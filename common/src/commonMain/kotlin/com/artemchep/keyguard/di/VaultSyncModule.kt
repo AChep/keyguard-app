@@ -82,7 +82,6 @@ import kotlinx.coroutines.job
 import org.koin.dsl.bind
 import org.koin.dsl.binds
 import org.koin.dsl.module
-import org.koin.dsl.onClose
 import org.koin.plugin.module.dsl.scoped
 import kotlin.time.Clock
 
@@ -225,8 +224,10 @@ internal class VaultSyncModule {
             scoped<NativeApprovalStore> { nativeApprovalStore(get()) }
             scoped<NativeAccountCleanup> { NativeAccountCleanup(get(), get(), get(), get(), get()) }
             scoped<NativeApprovalStoreManager> {
-                NativeApprovalStoreManager(get(), get(), get(), get(), get(), get())
-            } onClose { it?.close() }
+                NativeApprovalStoreManager(get(), get(), get(), get(), get(), get()).also { manager ->
+                    requireNotNull(getSource<VaultScopeSource>()).onSessionClose(manager::close)
+                }
+            }
             scoped<SyncByNativeAccountToken> {
                 SyncByNativeAccountTokenImpl(
                     db = get(),
@@ -247,9 +248,11 @@ internal class VaultSyncModule {
             // entry nobody takes goes after a while, and every one with the vault.
             scoped<NativeStatementSnapshots> {
                 NativeStatementSnapshots().also { snapshots ->
-                    snapshots.expireIn(requireNotNull(getSource<VaultScopeSource>()).coroutineScope)
+                    val source = requireNotNull(getSource<VaultScopeSource>())
+                    snapshots.expireIn(source.coroutineScope)
+                    source.onSessionClose(snapshots::close)
                 }
-            } onClose { it?.close() }
+            }
             // The save, the one way in for what a user changes, and
             // what a host signs with the app password.
             // The sessions of every native account: what a save, a host's
@@ -379,8 +382,10 @@ internal class VaultSyncModule {
                     clock = Clock.System,
                     relayBudgets = get(),
                     failures = get(),
-                )
-            } onClose { it?.close() }
+                ).also { links ->
+                    requireNotNull(getSource<VaultScopeSource>()).onSessionClose(links::close)
+                }
+            }
             scoped<NativeLinkWorker> {
                 NativeLinkWorker(
                     db = get(),
@@ -440,8 +445,10 @@ internal class VaultSyncModule {
                         showNotification = get(),
                     ),
                     relayMailboxes = get(),
-                )
-            } onClose { it?.close() }
+                ).also { components ->
+                    requireNotNull(getSource<VaultScopeSource>()).onSessionClose(components::close)
+                }
+            }
 
             scoped<AppSyncSwitches> {
                 get<AppLinkComponents>().switches

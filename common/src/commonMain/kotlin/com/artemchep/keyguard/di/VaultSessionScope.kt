@@ -6,18 +6,24 @@ import com.artemchep.keyguard.common.service.database.vault.VaultDatabaseManager
 import com.artemchep.keyguard.common.service.vault.VaultDatabaseSessionAccess
 import com.artemchep.keyguard.common.service.vault.VaultSession
 import com.artemchep.keyguard.common.service.vault.VaultSessionFactory
+import com.artemchep.keyguard.common.util.CloseActions
+import kotlin.time.Duration.Companion.seconds
 import kotlin.uuid.Uuid
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import org.koin.core.Koin
 import org.koin.core.qualifier.named
 import org.koin.core.scope.Scope
@@ -29,16 +35,32 @@ class VaultSessionScope private constructor()
 
 class VaultScopeSource(val masterKey: MasterKey) {
     val coroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val closeActions = CloseActions().apply { add { coroutineScope.cancel() } }
+
+    /**
+     * Runs the [action] when the session closes, or at once if it already did. Use it for anything
+     * that must not outlive the session: `onClose` of a definition waits for the UI to leave.
+     */
+    fun onSessionClose(action: () -> Unit) = closeActions.add(action)
+
+    internal fun close() = closeActions.close()
 }
 
 interface KeyguardKoinOwner {
     val koin: Koin
 }
 
+/**
+ * How long UI that stopped drawing can keep the container of a closed session.
+ * The time runs on the main thread, so a busy one extends it.
+ */
+internal val VAULT_SESSION_HOLD_LIMIT = 2.seconds
+
 private class KoinVaultSession(private val delegate: Scope) : VaultSession {
     private val lock = SynchronizedObject()
     private val mutableActive = MutableStateFlow(true)
     private var closed = false
+    private var holds = 0
     override val id: String = delegate.id
     override val active = mutableActive.asStateFlow()
 
@@ -48,7 +70,8 @@ private class KoinVaultSession(private val delegate: Scope) : VaultSession {
                 // Application shutdown can close a scope without going through
                 // the session owner. Publish retirement in that case as well.
                 mutableActive.value = false
-                scope.getSource<VaultScopeSource>()?.coroutineScope?.cancel()
+                // Koin only closes the scope if its callbacks return.
+                runCatching { scope.getSource<VaultScopeSource>()?.close() }
             }
         })
     }
@@ -65,9 +88,47 @@ private class KoinVaultSession(private val delegate: Scope) : VaultSession {
         if (!closed) {
             closed = true
             mutableActive.value = false
-            delegate.getSource<VaultScopeSource>()?.coroutineScope?.cancel()
-            delegate.close()
+            try {
+                delegate.getSource<VaultScopeSource>()?.close()
+            } finally {
+                closeDelegateOnceReleased()
+            }
         }
+    }
+
+    /**
+     * The limit has to outlive the work of the session, and to run on the main thread: another
+     * one could close the container in the middle of a layout pass, which still looks things up.
+     */
+    @OptIn(DelicateCoroutinesApi::class)
+    private fun closeDelegateOnceReleased() {
+        if (holds == 0) {
+            closeDelegate()
+        } else {
+            GlobalScope.launch(Dispatchers.Main) {
+                delay(VAULT_SESSION_HOLD_LIMIT)
+                synchronized(lock) { closeDelegate() }
+            }
+        }
+    }
+
+    fun hold(): VaultSessionHold? = synchronized(lock) {
+        if (mutableActive.value) {
+            holds++
+            VaultSessionHold(delegate, ::release)
+        } else {
+            null
+        }
+    }
+
+    private fun release() = synchronized(lock) {
+        holds--
+        if (holds == 0 && closed) closeDelegate()
+    }
+
+    private fun closeDelegate() {
+        // The UI, the limit and the application shutdown can each be first.
+        if (!delegate.closed) delegate.close()
     }
 }
 
@@ -79,9 +140,12 @@ fun <T> VaultSession.resolve(block: Scope.() -> T): T? =
 fun <T> VaultSession.resolveOrCancel(block: Scope.() -> T): T =
     resolve(block) ?: throw CancellationException("Vault session retired")
 
-/** Framework/UI boundary. Call on the UI dispatcher after checking the active session. */
-internal val VaultSession.scope: Scope
-    get() = checkNotNull(resolve { this }) { "Vault session is retired: $id" }
+/**
+ * UI boundary. Keeps the container of a closed session open until the hold is released, at most
+ * for [VAULT_SESSION_HOLD_LIMIT]. Returns `null` if the session is retired.
+ */
+internal fun VaultSession.hold(): VaultSessionHold? =
+    (this as? KoinVaultSession)?.hold()
 
 /** Also allows isolated test graphs to exercise the real retirement behavior. */
 internal fun Scope.asVaultSession(): VaultSession = KoinVaultSession(this)
@@ -98,7 +162,7 @@ internal class KoinVaultSessionFactory(private val koin: Koin) : VaultSessionFac
                 source = source,
             ).asVaultSession()
         } catch (e: Throwable) {
-            source.coroutineScope.cancel()
+            source.close()
             throw e
         }
     }

@@ -41,6 +41,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.concurrent.Volatile
 import kotlin.time.Clock
@@ -144,6 +145,9 @@ class AppLinkSync internal constructor(
     override fun queueSync(): IO<Unit> = ioEffect {
         requests.trySend(Unit)
     }
+
+    /** `false` once the passes stopped, see [close]. */
+    internal val isActive: Boolean get() = scope.isActive
 
     /** Stops the passes. */
     fun close() {

@@ -13,13 +13,17 @@ import com.artemchep.keyguard.common.service.vault.impl.SessionRepositoryImpl
 import com.artemchep.keyguard.common.usecase.MessageHub
 import com.artemchep.keyguard.common.usecase.ShowMessage
 import com.artemchep.keyguard.common.usecase.impl.MessageHubImpl
+import com.artemchep.keyguard.provider.nativeaccount.link.NativeLinks
 import com.artemchep.keyguard.test.TestCryptoGenerator
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 import org.koin.core.Koin
+import org.koin.core.annotation.KoinInternalApi
+import org.koin.core.module.Module
 import org.koin.dsl.module
 
 /** Runtime contracts for selected services; application roots validate the complete platform graphs. */
@@ -74,6 +78,26 @@ class ApplicationModuleContractsTest {
             koin.close()
             httpClient.close()
         }
+    }
+
+    /**
+     * The container outlives the lock while the UI leaves it: only `onSessionClose` is in time.
+     * Covers the common modules; the vault modules of the platforms are not visible here.
+     */
+    @OptIn(KoinInternalApi::class)
+    @Test
+    fun `no common vault service waits for its container to stop`() {
+        fun Module.withIncluded(): List<Module> = listOf(this) + includedModules.flatMap { it.withIncluded() }
+        val definitions = VaultModuleCommon().module
+            .withIncluded()
+            .flatMap { it.mappings.values }
+            .map { it.beanDefinition }
+
+        assertTrue(definitions.any { it.primaryType == NativeLinks::class })
+        assertEquals(
+            emptyList(),
+            definitions.filter { it.callbacks.onClose != null }.map { it.primaryType.simpleName },
+        )
     }
 
     private companion object {

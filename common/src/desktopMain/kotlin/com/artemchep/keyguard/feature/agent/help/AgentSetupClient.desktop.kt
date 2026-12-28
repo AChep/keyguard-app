@@ -144,8 +144,8 @@ private class DesktopAgentSetupClient(
         agentSetupEndpoint(agent, directory, socketPathProvider)
     }
 
-    override suspend fun preview(shells: Set<SetupShell>, host: String): AgentSetupPlan =
-        plan(listOf("plan") + agentSetupOptions(agent, endpoint(), shells, host, include()))
+    override suspend fun preview(shells: Set<SetupShell>, host: String, systemdEnvironment: Boolean): AgentSetupPlan =
+        plan(listOf("plan") + agentSetupOptions(agent, endpoint(), shells, host, include(), systemdEnvironment))
 
     override suspend fun undo(): AgentSetupPlan = plan(listOf("undo", agent.argument))
 

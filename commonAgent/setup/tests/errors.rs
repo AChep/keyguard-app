@@ -17,6 +17,7 @@ fn fixture() -> (tempfile::TempDir, Environment, Request) {
             home: env.home.join("Keyguard/gnupg"),
         },
         shells: vec![Shell::Zsh],
+        systemd_environment: false,
         launcher: None,
     };
     (dir, env, request)

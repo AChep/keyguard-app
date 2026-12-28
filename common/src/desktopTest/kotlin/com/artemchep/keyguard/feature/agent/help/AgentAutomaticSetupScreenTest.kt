@@ -24,6 +24,22 @@ import kotlin.test.assertTrue
 /** Check real wizard layouts, accessible choices, and the fixed primary action without app services. */
 class AgentAutomaticSetupScreenTest {
     @Test
+    fun `desktop session checkbox appears for Linux SSH setup only`() {
+        SwingUtilities.invokeAndWait {
+            val ssh = agentSetupPreviewData().copy(systemdEnvironmentAvailable = true)
+            scene(Variant("systemd", 900, 900), ssh).use { scene ->
+                scene.render(0).close()
+                assertTrue(nodes(scene).any { text(it).contains("Desktop session (systemd)") })
+            }
+            val gpg = agentSetupPreviewData(agent = SetupAgent.GPG)
+            scene(Variant("gpg", 900, 900), gpg).use { scene ->
+                scene.render(0).close()
+                assertTrue(nodes(scene).none { text(it).contains("Desktop session (systemd)") })
+            }
+        }
+    }
+
+    @Test
     fun `SSH and GPG steps fit compact desktop dark and large text RTL layouts`() {
         SwingUtilities.invokeAndWait {
             val variants = listOf(

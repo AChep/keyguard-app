@@ -20,6 +20,23 @@ import kotlin.test.assertTrue
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class AgentAutomaticSetupEditorTest {
     @Test
+    fun `desktop session checkbox is independent of shell selection`() = runTest {
+        val fixture = Fixture(this, defaults.copy(systemdEnvironmentAvailable = true))
+        val editor = fixture.editor
+        editor.setSystemdEnvironment(true)
+        assertTrue(editor.state.value.systemdEnvironment)
+        assertTrue(editor.state.value.selectedShells.isEmpty())
+        editor.next()
+        advanceUntilIdle()
+        assertTrue(fixture.client.systemdEnvironment)
+        editor.back()
+        editor.setSystemdEnvironment(false)
+        editor.next()
+        advanceUntilIdle()
+        assertFalse(fixture.client.systemdEnvironment)
+    }
+
+    @Test
     fun `host and shell validation precedes review and back preserves choices`() = runTest {
         val fixture = Fixture(this)
         val editor = fixture.editor
@@ -357,13 +374,15 @@ class AgentAutomaticSetupEditorTest {
 
     private class Client : AgentSetupClient {
         var request: Pair<Set<SetupShell>, String>? = null
+        var systemdEnvironment = false
         var previewBlock: suspend () -> AgentSetupPlan = { plan }
         var applyBlock: suspend () -> Unit = {}
         var verifyBlock: suspend () -> String = { "Connected" }
         val applied = mutableListOf<AgentSetupPlan>()
         var verifications = 0
-        override suspend fun preview(shells: Set<SetupShell>, host: String): AgentSetupPlan {
+        override suspend fun preview(shells: Set<SetupShell>, host: String, systemdEnvironment: Boolean): AgentSetupPlan {
             request = shells to host
+            this.systemdEnvironment = systemdEnvironment
             return previewBlock()
         }
         override suspend fun undo() = previewBlock().copy(undo = true)

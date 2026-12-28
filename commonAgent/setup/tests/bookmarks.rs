@@ -16,6 +16,7 @@ const ORIGINAL: &str = "Host work\n  User me\n";
 
 fn request(include: Option<PathBuf>, shells: Vec<Shell>) -> Request {
     Request {
+        systemd_environment: false,
         launcher: None,
         agent: Agent::Ssh {
             socket: socket().into(),

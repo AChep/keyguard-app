@@ -53,6 +53,10 @@ internal class AgentAutomaticSetupEditor(
         current.copy(selectedShells = selected.toImmutableSet())
     }
 
+    fun setSystemdEnvironment(value: Boolean) = edit { current ->
+        if (current.systemdEnvironmentAvailable) current.copy(systemdEnvironment = value) else current
+    }
+
     fun setOneHost(value: Boolean) = edit { it.copy(oneHost = value) }
     fun setHost(value: String) = edit { it.copy(host = value) }
 
@@ -75,7 +79,7 @@ internal class AgentAutomaticSetupEditor(
         sink.value = sink.value.copy(plan = null)
         perform(AgentSetupOperation.REVIEWING) { current ->
             val plan = if (current.mode == AgentSetupMode.UNDO) client.undo() else {
-                client.preview(current.selectedShells, current.selectedHost)
+                client.preview(current.selectedShells, current.selectedHost, current.systemdEnvironment)
             }
             current.copy(plan = plan)
         }

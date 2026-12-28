@@ -78,6 +78,9 @@ struct Options {
     /// windows-powershell. Omit for SSH config only.
     #[arg(long, value_delimiter = ',')]
     shells: Vec<Shell>,
+    /// Configure SSH_AUTH_SOCK for systemd user services and desktop applications (Linux).
+    #[arg(long)]
+    systemd_environment: bool,
 }
 
 impl Options {
@@ -90,6 +93,10 @@ impl Options {
                     "--socket and --host are only used for SSH"
                 );
                 ensure!(self.include.is_none(), "--include is only used for SSH");
+                ensure!(
+                    !self.systemd_environment,
+                    "--systemd-environment is only used for SSH"
+                );
             }
         }
         let agent = match self.agent {
@@ -111,6 +118,7 @@ impl Options {
         Ok(Request {
             agent,
             shells: self.shells.clone(),
+            systemd_environment: self.systemd_environment,
             launcher: None,
         })
     }
@@ -199,6 +207,7 @@ mod tests {
             host: None,
             include: Some("/home/user/.ssh/keyguard/config".into()),
             shells: Vec::new(),
+            systemd_environment: false,
         }
     }
 

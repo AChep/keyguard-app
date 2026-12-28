@@ -47,6 +47,8 @@ import com.artemchep.keyguard.res.agent_auto_setup_no_changes
 import com.artemchep.keyguard.res.agent_auto_setup_refresh_action
 import com.artemchep.keyguard.res.agent_auto_setup_ssh_config_only
 import com.artemchep.keyguard.res.agent_auto_setup_ssh_note
+import com.artemchep.keyguard.res.agent_auto_setup_systemd_environment
+import com.artemchep.keyguard.res.agent_auto_setup_systemd_environment_note
 import com.artemchep.keyguard.res.agent_auto_setup_termux_run_note
 import com.artemchep.keyguard.res.agent_auto_setup_unavailable
 import com.artemchep.keyguard.res.agent_auto_setup_undone
@@ -128,6 +130,21 @@ private fun AgentWizardSettings(state: AgentAutomaticSetupState) {
                 )
             }
         }
+        if (data.systemdEnvironmentAvailable) {
+            item {
+                CheckboxItem(
+                    leading = { Icon(Icons.Outlined.Language, null) },
+                    title = {
+                        Text(
+                            stringResource(Res.string.agent_auto_setup_systemd_environment),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                    },
+                    checked = data.systemdEnvironment,
+                    onCheckedChange = state.onSystemdEnvironmentToggle.takeIf { data.editable },
+                )
+            }
+        }
     }
 }
 
@@ -188,6 +205,9 @@ private fun AgentWizardReview(state: AgentAutomaticSetupState) {
         }
         if (!plan.undo) {
             AgentWizardNotes(data.agent)
+            if (data.systemdEnvironmentAvailable) {
+                AgentSetupParagraph(stringResource(Res.string.agent_auto_setup_systemd_environment_note))
+            }
         }
     }
     if (data.reviewStatus == AgentSetupReviewStatus.READY) {
@@ -203,9 +223,11 @@ private fun AgentWizardReview(state: AgentAutomaticSetupState) {
 private fun AgentWizardSummary(data: AgentSetupData) {
     if (data.mode == AgentSetupMode.UNDO) return
     val hosts = if (data.oneHost) data.host.trim() else stringResource(Res.string.agent_auto_setup_hosts_all)
-    val shells = data.selectedShells.joinToString { it.title }.ifEmpty {
-        stringResource(Res.string.agent_auto_setup_ssh_config_only)
-    }
+    val systemd = stringResource(Res.string.agent_auto_setup_systemd_environment)
+    val shells = (data.selectedShells.map { it.title } + listOfNotNull(systemd.takeIf { data.systemdEnvironment }))
+        .joinToString().ifEmpty {
+            stringResource(Res.string.agent_auto_setup_ssh_config_only)
+        }
     FlatItemLayoutExpressive(
         leading = { Icon(Icons.Outlined.Terminal, null) },
         content = {
@@ -278,6 +300,9 @@ private fun AgentWizardExternalRun(data: AgentSetupData) {
 @Composable
 private fun AgentWizardResult(state: AgentAutomaticSetupState) {
     val data = state.data
+    if (data.systemdEnvironmentAvailable) {
+        AgentSetupParagraph(stringResource(Res.string.agent_auto_setup_systemd_environment_note))
+    }
     if (data.external) {
         FlatSimpleNote(
             type = SimpleNote.Type.INFO,

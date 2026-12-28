@@ -7,6 +7,22 @@ import kotlin.test.assertTrue
 
 class AgentSetupCommandsTest {
     @Test
+    fun `desktop setup is independent of shells and only used for SSH`() {
+        assertEquals(
+            listOf("--agent", "ssh", "--socket", "/run/ssh.sock", "--systemd-environment"),
+            agentSetupOptions(SetupAgent.SSH, "/run/ssh.sock", systemdEnvironment = true),
+        )
+        assertEquals(
+            "env /app/keyguard agents setup --agent ssh --socket /run/ssh.sock --systemd-environment",
+            hostCliSetupCommand(listOf("/app/keyguard"), SetupAgent.SSH, "/run/ssh.sock", emptySet(), "", systemdEnvironment = true),
+        )
+        assertEquals(
+            listOf("--agent", "gpg", "--gpg-home", "/home/gnupg"),
+            agentSetupOptions(SetupAgent.GPG, "/home/gnupg", systemdEnvironment = true),
+        )
+    }
+
+    @Test
     fun `setup lists shells in a fixed order and limits SSH to one host`() {
         val cli = listOf("/rt/ld.so", "--library-path", "/rt", "/app/keyguard")
         assertEquals(

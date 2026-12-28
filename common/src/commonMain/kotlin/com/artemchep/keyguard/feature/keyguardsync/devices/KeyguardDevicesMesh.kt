@@ -278,7 +278,7 @@ private fun KeyguardDevicesMeshNodes(
                     title = device.label,
                     text = keyguardDeviceStatusText(device),
                     fingerprint = device.fingerprint,
-                    actions = device.dropdown,
+                    actions = device.meshActions,
                 )
             }
         }

@@ -42,7 +42,7 @@ class NativePeers internal constructor(
 ) {
     private val queries = database.nativePeerQueries
 
-    internal class Capabilities(
+    internal data class Capabilities(
         val profiles: List<Int>? = null,
         val floor: Int? = null,
         val formats: List<ULong> = emptyList(),

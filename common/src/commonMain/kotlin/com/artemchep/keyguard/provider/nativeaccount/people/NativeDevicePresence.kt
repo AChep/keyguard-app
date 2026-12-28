@@ -5,6 +5,7 @@ import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.service.database.vault.VaultDatabaseManager
 import com.artemchep.keyguard.data.Database
 import com.artemchep.keyguard.feature.nativeaccount.model.Id
+import com.artemchep.keyguard.provider.nativeaccount.sync.NativePeers
 import com.artemchep.keyguard.provider.nativeaccount.sync.NativeSessions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -57,6 +58,24 @@ class NativeDevicePresence(
             )
         }
     }
+
+    /** Offers are only valid for the local registration that received them. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    internal fun capabilities(
+        accountId: String,
+        local: Id,
+        device: Id,
+    ): Flow<NativePeers.Capabilities> = flow { emit(db.get().bind()) }
+        .flatMapLatest { database ->
+            database.nativePeerQueries.getByDeviceId(accountId, device.toByteArray()).asFlow()
+                .map {
+                    db.mutate(TAG) { db ->
+                        db.transactionWithResult { NativePeers(db, accountId).capabilities(local, device) }
+                    }.bind()
+                }
+        }
+        .flowOn(Dispatchers.Default)
+        .distinctUntilChanged()
 
     /** When each device of the account [accountId] was last met, each time that changes. */
     @OptIn(ExperimentalCoroutinesApi::class)

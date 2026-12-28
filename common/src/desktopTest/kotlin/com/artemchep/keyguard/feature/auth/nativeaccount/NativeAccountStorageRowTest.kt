@@ -1,7 +1,7 @@
 package com.artemchep.keyguard.feature.auth.nativeaccount
 
-import com.artemchep.keyguard.feature.auth.nativeaccount.sync.NativeAccountSyncRoute
-import com.artemchep.keyguard.feature.filepicker.humanReadableByteCountSI
+import com.artemchep.keyguard.feature.auth.nativeaccount.storage.NativeStorageRoute
+import com.artemchep.keyguard.feature.auth.nativeaccount.storage.nativeStorageSize
 import com.artemchep.keyguard.feature.home.vault.model.VaultViewItem
 import com.artemchep.keyguard.feature.nativeaccount.model.AccountType
 import com.artemchep.keyguard.feature.nativeaccount.pair.PairingSize
@@ -25,8 +25,7 @@ import kotlin.test.assertNull
 
 /**
  * The storage row of a native account on the account's screen: what the account takes on this
- * device, its files and those only on other devices, each where there are any; it opens the sync
- * screen.
+ * device, its files and those only on other devices, each where there are any; it opens storage management.
  */
 class NativeAccountStorageRowTest {
     @Test
@@ -80,7 +79,7 @@ class NativeAccountStorageRowTest {
     }
 
     @Test
-    fun `an account of items alone shows its total, and leads to the sync screen`() = runBlocking {
+    fun `an account of items alone shows its total, and leads to storage management`() = runBlocking {
         val a = firstDevice("A")
         withScreen { screen ->
             val row = screen.items(a, awaitStorage = true).storageRow()
@@ -91,7 +90,7 @@ class NativeAccountStorageRowTest {
             assertNotNull(row.trailing)
 
             assertNotNull(row.onClick).invoke()
-            assertEquals(listOf<Any>(NativeAccountSyncRoute(a.accountId)), screen.routes.toList())
+            assertEquals(listOf<Any>(NativeStorageRoute(a.accountId)), screen.routes.toList())
         }
     }
 
@@ -150,7 +149,7 @@ class NativeAccountStorageRowTest {
     /** The account's total on this device, as the row says it. */
     private suspend fun SyncDevice.total(): String {
         val storage = assertNotNull(NativeStorageUsage(manager).usage(accountId).first())
-        return humanReadableByteCountSI(storage.total)
+        return nativeStorageSize(storage.total)
     }
 
     private suspend fun withScreen(block: suspend (NativeFakeScreen) -> Unit) {

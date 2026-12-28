@@ -47,7 +47,7 @@ If you still control the old device, see
 
 1. On your other device, open the account in **Settings**.
 2. Select the card with your device count.
-3. Select the missing device.
+3. Open the three-dot menu next to the missing device.
 4. Select **Report lost**.
 5. Check the device ID and recent changes.
 6. Select **Continue**, then approve the removal.
@@ -65,7 +65,7 @@ You can still do this after the guest reports the loss or replaces the device.
 
 1. In **Settings**, open the shared account.
 2. Select the card with the number of people.
-3. On the **People** screen, select the missing device under the guest's name.
+3. In **People**, open the three-dot menu next to the guest's missing device.
 4. Select **Cut off**. Keyguard syncs first.
 5. Review the device ID and the latest change shown.
 6. Select **Continue**, then approve the cut-off.

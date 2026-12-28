@@ -56,6 +56,13 @@ FROM nativeStatement
 WHERE
     accountId == :accountId;
 
+-- One pairing or sync can install many statements at the same instant.
+activityReceipts:
+SELECT statementId, receivedAt
+FROM nativeStatement
+WHERE accountId == :accountId AND state == 'held'
+ORDER BY receivedAt DESC, rowid DESC;
+
 getByStatementId:
 SELECT *
 FROM nativeStatement

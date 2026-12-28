@@ -11,17 +11,24 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.feature.auth.nativeaccount.sync.syncDevice
+import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDeviceItem
 import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDevicesState
+import com.artemchep.keyguard.feature.localization.TextHolder
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.account_private_vault
+import com.artemchep.keyguard.ui.FlatItemAction
+import com.artemchep.keyguard.ui.advanceTimeBy
 import com.artemchep.keyguard.ui.assertWhole
+import com.artemchep.keyguard.ui.clickMenuOption
 import com.artemchep.keyguard.ui.clickText
 import com.artemchep.keyguard.ui.draw
+import com.artemchep.keyguard.ui.nodeWithDescription
 import com.artemchep.keyguard.ui.nodeWithText
 import com.artemchep.keyguard.ui.nodeWithTextOrNull
 import com.artemchep.keyguard.ui.textNode
@@ -34,6 +41,29 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class NativeAccountDevicesSceneTest {
+    @Test
+    fun deviceAndMenuHaveSeparateActions() {
+        var opens = 0
+        var removals = 0
+        val device = syncDevice("Tablet").device.copy(
+            details = FlatItemAction(title = TextHolder.Value("Details"), onClick = { opens++ }),
+            dropdown = persistentListOf(
+                FlatItemAction(title = TextHolder.Value("Remove"), onClick = { removals++ }),
+            ),
+        )
+        withScene({ KeyguardDeviceItem(device) }) {
+            assertEquals("Device details", nodeWithText("Tablet").config[SemanticsActions.OnClick].label)
+            clickText("Tablet")
+            assertEquals(1, opens)
+            assertEquals(0, removals)
+            assertTrue(nodeWithDescription("Options").config[SemanticsActions.OnClick].action!!.invoke())
+            advanceTimeBy(300)
+            clickMenuOption("Remove")
+            assertEquals(1, removals)
+            assertEquals(1, opens)
+        }
+    }
+
     @Test
     fun `the add card and row stay in place and disabled while busy`() {
         val phone = syncDevice("Phone").device

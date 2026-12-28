@@ -1820,6 +1820,19 @@
     <string name="native_device_remove_self_title">Remove this device</string>
     <string name="native_device_remove_self_text">This vault will become read-only on this device. Your other devices won’t be notified.</string>
     <string name="native_device_remove_self_summary">Keep a read-only copy on this device.</string>
+    <string name="native_device_details">Device details</string>
+    <string name="native_device_details_failed">Couldn’t load device details</string>
+    <string name="native_device_unavailable">This device is no longer available in this vault.</string>
+    <string name="native_device_id">Device ID</string>
+    <string name="native_device_first_seen">First seen on this device</string>
+    <string name="native_device_last_contact">Last contact</string>
+    <string name="native_device_removal_received">Removal received</string>
+    <string name="native_device_compatibility">Compatibility</string>
+    <string name="native_device_formats">Vault format versions</string>
+    <string name="native_device_profiles">Session profile IDs</string>
+    <string name="native_device_profile_floor">Minimum session profile</string>
+    <string name="native_device_reported_at">Last reported</string>
+    <string name="native_device_not_reported">No compatibility information received yet</string>
     <string name="native_device_connected">Connected now</string>
     <!-- Status of a device that has been removed from a vault. -->
     <string name="native_device_removed">Removed from sync</string>
@@ -1918,12 +1931,32 @@
     <string name="native_sync_mailbox_not_yet">Not checked yet</string>
 
     <!-- Storage -->
+    <string name="native_storage_manage">Manage storage</string>
+    <string name="native_storage_unavailable">Storage details are unavailable for this vault.</string>
+    <string name="native_storage_failed">Couldn’t load storage details</string>
+    <string name="native_storage_file_options">Options for <xliff:g id="file" example="Trip.zip">%1$s</xliff:g></string>
+    <string name="native_storage_files_more">Show more files</string>
+    <string name="native_storage_files_title">Files on this device</string>
+    <string name="native_storage_files_empty">No attachment files stored on this device</string>
+    <string name="native_storage_file">Attachment <xliff:g id="id" example="1a2b3c4d">%1$s</xliff:g></string>
+    <string name="native_storage_original">Added on this device</string>
+    <string name="native_storage_automatic">Kept by sync</string>
+    <string name="native_storage_offline">Kept for offline use</string>
+    <string name="native_storage_history">Item history</string>
+    <string name="native_storage_cache">Temporary copy</string>
+    <string name="native_storage_cache_used">Last used <xliff:g id="date" example="Nov 15, 2026">%1$s</xliff:g></string>
+    <string name="native_storage_clear">Clear cache</string>
+    <string name="native_storage_clear_file">Clear temporary copy</string>
+    <string name="native_storage_cache_empty">No temporary files to clear</string>
+    <string name="native_storage_cache_help">Only temporary downloads are removed.</string>
+    <string name="native_storage_clear_text">Remove <xliff:g id="files_and_size" example="3 files · 15 MB">%1$s</xliff:g> from this device? The attachments stay listed in the vault. To open them again, you’ll need another device that still has the files.</string>
+    <string name="native_storage_skipped">Some files are in use or no longer eligible. Keyguard kept them.</string>
     <string name="native_storage_section_title">On this device</string>
-    <string name="native_attachment_download_title">Automatically download attachments</string>
+    <string name="native_attachment_download_title">Auto-download attachments</string>
     <string name="native_attachment_download_on_demand">On demand only</string>
-    <string name="native_attachment_download_limit">Up to <xliff:g id="size" example="4">%1$d</xliff:g> MiB</string>
+    <string name="native_attachment_download_up_to">Up to <xliff:g id="size" example="4 MiB">%1$s</xliff:g></string>
     <string name="native_attachment_download_all">All attachments</string>
-    <string name="native_attachment_download_note">Applies to this vault on this device. Lowering the limit keeps existing files. The offline attachment settings in Settings can still download more files.</string>
+    <string name="native_attachment_download_note">For this vault on this device. Existing files stay. Offline settings can download more.</string>
     <string name="native_storage_on_device"><xliff:g id="size" example="61 MB">%1$s</xliff:g> on this device</string>
     <!-- Storage used by items and their change history. -->
     <string name="native_storage_items">Items &amp; history</string>
@@ -1981,6 +2014,31 @@
     <string name="error_native_recovery_code_unavailable">There’s no recovery code to show on this device.</string>
     <string name="native_recovery_code_not_saved">Not saved yet</string>
     <string name="native_recovery_code_saved_on">Saved on <xliff:g id="date" example="24 Nov 2026">%1$s</xliff:g></string>
+
+    <!-- Native account activity -->
+    <string name="native_activity_title">Activity log</string>
+    <string name="native_activity_more">Show earlier activity</string>
+    <string name="native_activity_help">Times show when this device received each change. Names are current.</string>
+    <string name="native_activity_empty">No activity on this device</string>
+    <string name="native_activity_failed">Couldn’t load the activity log</string>
+    <string name="native_activity_created">Created the vault</string>
+    <string name="native_activity_invited">Invited <xliff:g id="person" example="Ann">%1$s</xliff:g></string>
+    <string name="native_activity_removed">Removed <xliff:g id="person" example="Ann">%1$s</xliff:g> from the vault</string>
+    <string name="native_activity_renamed">Changed the name of <xliff:g id="person" example="Ann">%1$s</xliff:g></string>
+    <string name="native_activity_added_device">Added <xliff:g id="device" example="Pixel 9">%1$s</xliff:g></string>
+    <string name="native_activity_removed_device">Removed <xliff:g id="device" example="Pixel 9">%1$s</xliff:g></string>
+    <string name="native_activity_lost_device">Reported <xliff:g id="device" example="Pixel 9">%1$s</xliff:g> as lost</string>
+    <string name="native_activity_cut_device">Cut off <xliff:g id="device" example="Pixel 9">%1$s</xliff:g></string>
+    <string name="native_activity_grant_edit">Gave <xliff:g id="person" example="Ann">%1$s</xliff:g> edit access to <xliff:g id="collection" example="Family">%2$s</xliff:g></string>
+    <string name="native_activity_grant_view">Gave <xliff:g id="person" example="Ann">%1$s</xliff:g> view access to <xliff:g id="collection" example="Family">%2$s</xliff:g></string>
+    <string name="native_activity_revoke_edit">Revoked edit access for <xliff:g id="person" example="Ann">%1$s</xliff:g> in <xliff:g id="collection" example="Family">%2$s</xliff:g></string>
+    <string name="native_activity_revoke_view">Revoked view access for <xliff:g id="person" example="Ann">%1$s</xliff:g> in <xliff:g id="collection" example="Family">%2$s</xliff:g></string>
+    <string name="native_activity_collection_created">Created collection “<xliff:g id="collection" example="Family">%1$s</xliff:g>”</string>
+    <string name="native_activity_collection_deleted">Deleted collection “<xliff:g id="collection" example="Family">%1$s</xliff:g>”</string>
+    <string name="native_activity_icon_changed">Changed the shared vault icon</string>
+    <string name="native_activity_icon_removed">Removed the shared vault icon</string>
+    <string name="native_activity_minimum">Set the minimum vault version to <xliff:g id="version" example="2">%1$s</xliff:g></string>
+    <string name="native_activity_keys">Updated collection keys</string>
 
     <!-- Vault fingerprint, separate from the temporary pairing digits. -->
     <!-- The first digit groups of a security code, shortened. -->

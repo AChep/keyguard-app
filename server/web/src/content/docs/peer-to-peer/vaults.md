@@ -129,7 +129,7 @@ the vault. Clear **Relay URL** to return to Keyguard's relay.
 To sync only while another device is online, turn off **Relay storage**
 and select **Save**. Other devices keep their settings.
 
-In **Sync > Automatically download attachments**, choose which files to
+In **Sync > Auto-download attachments**, choose which files to
 download on this device. The default is **Up to 4 MiB**. See
 [Attachments](/docs/attachments/).
 
@@ -162,13 +162,13 @@ Repeat these steps for each account on the old device.
 2. Check that your items and files are available on the new device.
 3. On the new device, open the account in **Settings**.
 4. Select the card with your device count.
-5. Select the old device.
+5. Open the three-dot menu next to the old device.
 6. Select **Remove as replaced**.
 7. Check the device name, select **Continue**, then approve the removal.
 
 The old device stops syncing this account. Its edits stay valid. If you own
-the vault and later lose that device, open **Your devices**, select it
-under **Removed devices** and choose **Cut off**. Review the latest edits
+the vault and later lose that device, find it under **Your devices > Removed devices**.
+Open its three-dot menu and select **Cut off**. Review the latest edits
 before you approve. Edits that haven't reached you may disappear.
 
 **Remove this device** keeps a read-only copy on the device where you

@@ -1416,14 +1416,15 @@ class NativeAccountStore(
 
     internal fun nameFormat(person: Id): ULong? = nameOwner(person)?.let { recordObjectOf(it)?.format }
 
+    internal fun renamedPerson(rename: Rename): Id? = (objectOf(rename.id)?.fields?.kind as? RenameFields)?.person
+
     private fun nameOwner(person: Id): Id? {
         val renames = statements().statements.values.filterIsInstance<Rename>()
         readObjects(renames.map { it.id })
         val renamed = renames
-            .mapNotNull { rename -> (objectOf(rename.id)?.fields?.kind as? RenameFields)?.let { rename to it } }
-            .filter { (_, fields) -> fields.person == person }
-            .maxWithOrNull(compareBy<Pair<Rename, RenameFields>> { it.first.base.n }.thenBy { it.first.id })
-        return renamed?.first?.id ?: person
+            .filter { renamedPerson(it) == person }
+            .maxWithOrNull(compareBy<Rename> { it.base.n }.thenBy { it.id })
+        return renamed?.id ?: person
     }
 
     /** The bytes of [person]'s name record now ([currentNameId]), where the device holds it. */

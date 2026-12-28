@@ -149,7 +149,7 @@ private fun NativeAccountDevicesTop(state: NativeAccountDevicesState) {
         KeyguardDevicesMesh(
             thisLabel = state.thisDevice.label,
             thisPlatform = state.thisDevice.platform,
-            thisDropdown = state.thisDevice.dropdown,
+            thisDropdown = state.thisDevice.meshActions,
             peers = state.peers,
         )
     }

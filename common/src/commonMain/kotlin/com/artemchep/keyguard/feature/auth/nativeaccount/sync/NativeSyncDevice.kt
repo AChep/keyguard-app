@@ -37,6 +37,7 @@ internal suspend fun RememberStateFlowScope.nativeSyncDevices(model: NativeSyncM
     return peers.map { peer ->
         val wait = waits[peer.row.device]
         val device = nativeDeviceState(
+            accountId = model.inputs.token.id,
             row = peer.row,
             presence = presence[peer.row.device],
             dropdown = persistentListOf(),

@@ -52,9 +52,11 @@ fun FlatDropdownSimpleExpressive(
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
     enabled: Boolean = dropdown.isNotEmpty() || onClick != null || onLongClick != null,
+    rowModifier: Modifier = Modifier,
 ) {
     FlatDropdownSimpleExpressive(
         modifier = modifier,
+        rowModifier = rowModifier,
         elevation = elevation,
         backgroundColor = backgroundColor,
         contentColor = contentColor,

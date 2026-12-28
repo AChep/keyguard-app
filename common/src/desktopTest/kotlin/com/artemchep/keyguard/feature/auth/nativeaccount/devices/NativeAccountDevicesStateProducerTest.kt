@@ -75,6 +75,27 @@ class NativeAccountDevicesStateProducerTest {
     // ---------------------------------------------------------------- what the screen shows
 
     @Test
+    fun detailsOpenForLocalActiveAndRemovedDevices() = runBlocking {
+        val host = firstDevice()
+        val peer = pairDevice(host, "B")
+        val screen = NativeFakeScreen()
+        try {
+            val before = screen.devices(host)
+            val active = before.peers.single()
+            assertTrue(active.details === active.meshActions.first())
+            before.thisDevice.details?.onClick?.invoke()
+            active.details.onClick?.invoke()
+            host.removeDevice(peer.device, lost = true)
+            screen.devices(host).removed.single().details?.onClick?.invoke()
+            val here = NativeDeviceDetailsRoute(host.accountId, host.device)
+            val there = NativeDeviceDetailsRoute(host.accountId, peer.device)
+            assertEquals(listOf(here, there, there), screen.routes.toList())
+        } finally {
+            screen.scope.cancel()
+        }
+    }
+
+    @Test
     fun `the devices are the kit's rows, this one with its platform, the others by name, the removed apart`() =
         runBlocking {
             val a = firstDevice("A")

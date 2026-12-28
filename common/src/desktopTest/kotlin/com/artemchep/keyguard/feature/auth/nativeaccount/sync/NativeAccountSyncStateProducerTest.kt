@@ -13,7 +13,8 @@ import com.artemchep.keyguard.feature.auth.nativeaccount.NativeFakeScreen
 import com.artemchep.keyguard.feature.auth.nativeaccount.peopleQuery
 import com.artemchep.keyguard.feature.auth.nativeaccount.shortId
 import com.artemchep.keyguard.feature.auth.nativeaccount.smallShare
-import com.artemchep.keyguard.feature.filepicker.humanReadableByteCountSI
+import com.artemchep.keyguard.feature.auth.nativeaccount.storage.NativeStorageRoute
+import com.artemchep.keyguard.feature.auth.nativeaccount.storage.nativeStorageSize
 import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDevicesState
 import com.artemchep.keyguard.feature.nativeaccount.codec.Bundle
 import com.artemchep.keyguard.feature.nativeaccount.model.Id
@@ -629,33 +630,36 @@ class NativeAccountSyncStateProducerTest {
                     elsewhere = 3,
                     elsewhereBytes = 120_000_000,
                 )
-                val storage = assertNotNull(screen.sync(a, live, stored).storage)
-                assertEquals(humanReadableByteCountSI(61_000_000), storage.total)
+                val state = screen.sync(a, live, stored)
+                val storage = assertNotNull(state.storage)
+                assertNotNull(state.onManageStorage).invoke()
+                assertEquals(NativeStorageRoute(a.accountId), screen.routes.single())
+                assertEquals(nativeStorageSize(61_000_000), storage.total)
                 assertEquals(
                     listOf(
                         NativeAccountSyncState.Segment(
                             kind = NativeAccountSyncState.StorageKind.Items,
                             bytes = 40_000_000,
                             label = "native_storage_items",
-                            size = humanReadableByteCountSI(40_000_000),
+                            size = nativeStorageSize(40_000_000),
                         ),
                         NativeAccountSyncState.Segment(
                             kind = NativeAccountSyncState.StorageKind.Files,
                             bytes = 20_000_000,
                             label = "native_storage_files",
-                            size = humanReadableByteCountSI(20_000_000),
+                            size = nativeStorageSize(20_000_000),
                         ),
                         NativeAccountSyncState.Segment(
                             kind = NativeAccountSyncState.StorageKind.Waiting,
                             bytes = 1_000_000,
                             label = "native_storage_waiting",
-                            size = humanReadableByteCountSI(1_000_000),
+                            size = nativeStorageSize(1_000_000),
                         ),
                     ),
                     storage.segments,
                 )
                 assertEquals(
-                    "generic_detail_pair:native_storage_elsewhere_plural:3,${humanReadableByteCountSI(120_000_000)}",
+                    "generic_detail_pair:native_storage_elsewhere_plural:3,${nativeStorageSize(120_000_000)}",
                     storage.elsewhere,
                 )
             }
@@ -678,7 +682,7 @@ class NativeAccountSyncStateProducerTest {
             // Items alone: one part, and no file only on other devices.
             val items = assertNotNull(screen.sync(a, live, none.copy(items = 5_000)).storage)
             assertEquals(listOf(NativeAccountSyncState.StorageKind.Items), items.segments.map { it.kind })
-            assertEquals(humanReadableByteCountSI(5_000), items.total)
+            assertEquals(nativeStorageSize(5_000), items.total)
             assertNull(items.elsewhere)
 
             // Files and what waits, without items.
@@ -692,7 +696,7 @@ class NativeAccountSyncStateProducerTest {
             val empty = assertNotNull(screen.sync(a, live, none).storage)
             assertEquals(listOf(NativeAccountSyncState.StorageKind.Items), empty.segments.map { it.kind })
             assertEquals(listOf(0L), empty.segments.map { it.bytes })
-            assertEquals(humanReadableByteCountSI(0), empty.total)
+            assertEquals(nativeStorageSize(0), empty.total)
         }
     }
 }

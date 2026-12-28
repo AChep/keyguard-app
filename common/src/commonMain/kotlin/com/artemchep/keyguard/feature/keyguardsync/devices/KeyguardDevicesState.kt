@@ -2,6 +2,7 @@ package com.artemchep.keyguard.feature.keyguardsync.devices
 
 import androidx.compose.runtime.Immutable
 import com.artemchep.keyguard.ui.ContextItem
+import com.artemchep.keyguard.ui.FlatItemAction
 import kotlinx.collections.immutable.ImmutableList
 import kotlin.time.Instant
 
@@ -71,7 +72,11 @@ data class KeyguardDevicesState(
         val onRemove: (() -> Unit)?,
         /** [onRemove] as a menu item. */
         val dropdown: ImmutableList<ContextItem>,
-    )
+        val details: FlatItemAction? = null,
+    ) {
+        /** The mesh has one menu per device. List rows open details directly. */
+        val meshActions: List<ContextItem> get() = details?.let { listOf(it) + dropdown } ?: dropdown
+    }
 
     /**
      * When the devices last had a session, and over what. The screens show the time

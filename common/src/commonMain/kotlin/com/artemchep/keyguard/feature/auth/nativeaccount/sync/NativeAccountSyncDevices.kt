@@ -11,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -24,10 +25,12 @@ import com.artemchep.keyguard.feature.keyguardsync.devices.color
 import com.artemchep.keyguard.feature.keyguardsync.devices.keyguardDeviceStatusText
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.app_link_other_devices_section_title
+import com.artemchep.keyguard.res.native_device_details
 import com.artemchep.keyguard.res.native_sync_oldest
 import com.artemchep.keyguard.res.native_sync_oldest_just_now
 import com.artemchep.keyguard.ui.EndOrBelowLayout
 import com.artemchep.keyguard.ui.FlatItemTextContent
+import com.artemchep.keyguard.ui.icons.ChevronIcon
 import com.artemchep.keyguard.ui.time.rememberLocalizedRelativeTime
 import kotlinx.collections.immutable.ImmutableList
 import org.jetbrains.compose.resources.stringResource
@@ -58,9 +61,12 @@ internal fun NativeAccountSyncDevices(devices: ImmutableList<NativeSyncDevice>) 
 /** The [device], and at the end how much waits for it, or whether it is connected. */
 @Composable
 private fun NativeAccountSyncDevice(device: NativeSyncDevice) {
+    val open = device.device.details?.onClick
+    val label = stringResource(Res.string.native_device_details)
     FlatItemLayoutExpressive(
-        modifier = Modifier
-            .semantics(mergeDescendants = true) {},
+        rowModifier = Modifier.semantics(mergeDescendants = true) {
+            if (open != null) onClick(label = label, action = null)
+        },
         elevation = 1.dp,
         leading = {
             Icon(
@@ -71,6 +77,12 @@ private fun NativeAccountSyncDevice(device: NativeSyncDevice) {
         content = {
             NativeSyncDeviceContent(device)
         },
+        trailing = if (open != null) {
+            { ChevronIcon() }
+        } else {
+            null
+        },
+        onClick = open,
         enabled = true,
     )
 }
@@ -106,7 +118,7 @@ internal fun NativeSyncDeviceContent(
                     Text(
                         text = device.device.label,
                         style = if (compact) MaterialTheme.typography.bodyMedium else LocalTextStyle.current,
-                        maxLines = 4,
+                        maxLines = if (compact) 4 else Int.MAX_VALUE,
                         overflow = TextOverflow.Ellipsis,
                     )
                 },

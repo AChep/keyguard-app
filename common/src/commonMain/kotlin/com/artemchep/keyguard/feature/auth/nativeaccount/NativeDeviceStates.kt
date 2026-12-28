@@ -6,12 +6,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.MobileOff
 import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.artemchep.keyguard.feature.auth.nativeaccount.devices.NativeDeviceDetailsRoute
 import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDevicesState
 import com.artemchep.keyguard.feature.localization.wrap
 import com.artemchep.keyguard.feature.nativeaccount.model.Id
+import com.artemchep.keyguard.feature.navigation.NavigationIntent
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
 import com.artemchep.keyguard.feature.navigation.state.onClick
 import com.artemchep.keyguard.provider.nativeaccount.people.NativeDeviceRemoval
@@ -21,6 +24,7 @@ import com.artemchep.keyguard.res.app_link_device_never_seen
 import com.artemchep.keyguard.res.native_device_connected
 import com.artemchep.keyguard.res.native_device_cut_pending
 import com.artemchep.keyguard.res.native_device_cut_status
+import com.artemchep.keyguard.res.native_device_details
 import com.artemchep.keyguard.res.native_device_remove_self_title
 import com.artemchep.keyguard.res.native_device_removed
 import com.artemchep.keyguard.res.native_device_reported_lost
@@ -77,8 +81,10 @@ internal suspend fun RememberStateFlowScope.nativeOwnDeviceStates(
             )
         }
     }
+    val accountId = changes.actions.accountId.takeUnless { change.busy }
     val others = own.others.map { row ->
         nativeDeviceState(
+            accountId = accountId,
             row = row,
             presence = presence[row.device],
             dropdown = if (change.busy) persistentListOf() else nativeDeviceDropdown(changes, row),
@@ -87,6 +93,7 @@ internal suspend fun RememberStateFlowScope.nativeOwnDeviceStates(
     }
     val removed = own.removed.map { row ->
         nativeDeviceState(
+            accountId = accountId,
             row = row,
             presence = null,
             dropdown = if (change.busy) persistentListOf() else nativeDeviceDropdown(changes, row),
@@ -95,6 +102,7 @@ internal suspend fun RememberStateFlowScope.nativeOwnDeviceStates(
     }
     return NativeDeviceStates(
         thisDevice = nativeDeviceState(
+            accountId = accountId,
             row = own.thisDevice,
             presence = null,
             dropdown = thisDropdown,
@@ -112,6 +120,7 @@ internal suspend fun RememberStateFlowScope.nativeOwnDeviceStates(
  * device shows that it is [syncing].
  */
 internal suspend fun RememberStateFlowScope.nativeDeviceState(
+    accountId: String?,
     row: NativeDeviceRow,
     presence: NativePeerPresence?,
     dropdown: ImmutableList<ContextItem>,
@@ -143,10 +152,25 @@ internal suspend fun RememberStateFlowScope.nativeDeviceState(
         // Device actions are in the menu on both screens.
         onRemove = null,
         dropdown = dropdown,
+        details = nativeDetailsAction(accountId, row.device),
     )
 }
 
-private val NativeDeviceRemoval?.status
+private fun RememberStateFlowScope.nativeDetailsAction(
+    accountId: String?,
+    device: Id,
+): FlatItemAction? {
+    if (accountId == null) return null
+    val route = NativeDeviceDetailsRoute(accountId, device)
+    return FlatItemAction(
+        id = "details",
+        icon = Icons.Outlined.Info,
+        title = Res.string.native_device_details.wrap(),
+        onClick = { navigate(NavigationIntent.NavigateToRoute(route)) },
+    )
+}
+
+internal val NativeDeviceRemoval?.status
     get() = when (this) {
         NativeDeviceRemoval.Lost -> Res.string.native_device_reported_lost
         NativeDeviceRemoval.PendingCut -> Res.string.native_device_cut_pending

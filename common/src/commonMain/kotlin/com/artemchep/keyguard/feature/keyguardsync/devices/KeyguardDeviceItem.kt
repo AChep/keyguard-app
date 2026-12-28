@@ -19,6 +19,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.feature.auth.keyguard.pairing.keyguardPlatformIcon
@@ -27,6 +29,11 @@ import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.app_link_device_last_seen
 import com.artemchep.keyguard.res.app_link_device_last_seen_at
 import com.artemchep.keyguard.res.app_link_this_device
+import com.artemchep.keyguard.res.native_device_details
+import com.artemchep.keyguard.res.options
+import com.artemchep.keyguard.ui.DropdownMenuItemFlat
+import com.artemchep.keyguard.ui.OptionsButton
+import com.artemchep.keyguard.ui.icons.ChevronIcon
 import com.artemchep.keyguard.ui.theme.monoFontFamily
 import com.artemchep.keyguard.ui.theme.ok
 import com.artemchep.keyguard.ui.theme.warning
@@ -60,7 +67,9 @@ internal fun KeyguardDeviceItem(
 ) {
     val health = device.health
     val hasMenu = device.dropdown.isNotEmpty()
-    val menuSlot = hasMenu || reserveMenuSpace
+    val open = device.details?.onClick
+    val label = stringResource(Res.string.native_device_details)
+    val menuSlot = hasMenu || reserveMenuSpace || open != null
     FlatDropdownSimpleExpressive(
         elevation = 1.dp,
         leading = {
@@ -79,22 +88,45 @@ internal fun KeyguardDeviceItem(
         },
         trailing = if (health != null || menuSlot) {
             {
-                if (health != null) KeyguardStatusDot(color = health.color())
-                if (health != null && menuSlot) Spacer(Modifier.width(8.dp))
-                if (hasMenu) {
-                    Icon(Icons.Filled.MoreVert, contentDescription = null)
-                } else if (reserveMenuSpace) {
-                    // Keep names and status dots in place while actions are unavailable.
-                    Spacer(Modifier.width(24.dp))
+                if (health != null) {
+                    KeyguardStatusDot(color = health.color())
+                    if (menuSlot) Spacer(Modifier.width(8.dp))
                 }
+                if (menuSlot) KeyguardDeviceMenu(device)
             }
         } else {
             null
         },
-        dropdown = device.dropdown,
+        rowModifier = if (open != null) {
+            Modifier.semantics { onClick(label = label, action = null) }
+        } else {
+            Modifier
+        },
+        onClick = open,
+        dropdown = if (open == null) device.dropdown else emptyList(),
         // The status is still relevant when there are no actions.
         enabled = true,
     )
+}
+
+/** A row that opens details needs its own menu button. Other rows open the menu themselves. */
+@Composable
+private fun KeyguardDeviceMenu(device: KeyguardDevicesState.Device) {
+    val hasMenu = device.dropdown.isNotEmpty()
+    val opensDetails = device.details?.onClick != null
+    when {
+        hasMenu && opensDetails -> {
+            OptionsButton(contentDescription = stringResource(Res.string.options)) {
+                device.dropdown.forEach { DropdownMenuItemFlat(action = it) }
+            }
+        }
+
+        hasMenu -> Icon(Icons.Filled.MoreVert, contentDescription = null)
+
+        opensDetails -> ChevronIcon()
+
+        else -> Spacer(Modifier.width(24.dp))
+    }
 }
 
 @Composable

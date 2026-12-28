@@ -28,6 +28,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.artemchep.keyguard.feature.auth.nativeaccount.withContentDirection
 import com.artemchep.keyguard.feature.home.vault.component.Section
 import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDeviceBadge
 import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDevicesState
@@ -83,13 +84,19 @@ internal fun NativeAccountSyncActivity(state: NativeAccountSyncState) {
         )
     }
     if (waiting.isNotEmpty()) {
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            // A trailing badge can leave just a few letters per line at large text sizes.
-            val inlineCount = maxWidth < queueMinWidth * LocalDensity.current.fontScale
-            Column {
-                WaitingQueue(waiting, inlineCount)
-            }
+        NativeAccountActivityRows { inlineCount ->
+            WaitingQueue(waiting, inlineCount)
         }
+    }
+}
+
+/** The sync screen and device details use the same layout for their read-only activity. */
+@Composable
+internal fun NativeAccountActivityRows(content: @Composable (inlineCount: Boolean) -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        // A trailing badge can leave just a few letters per line at large text sizes.
+        val inlineCount = maxWidth < queueMinWidth * LocalDensity.current.fontScale
+        Column { content(inlineCount) }
     }
 }
 
@@ -158,7 +165,7 @@ private fun NativeAccountSyncQueueLabel(
  * an icon, a title, a detail, and an optional [count].
  */
 @Composable
-private fun NativeAccountSyncStatus(
+internal fun NativeAccountSyncStatus(
     icon: ImageVector,
     tint: Color,
     title: String,
@@ -181,7 +188,12 @@ private fun NativeAccountSyncStatus(
                 vertical = 6.dp,
             ),
     ) {
+        val lineHeight = with(LocalDensity.current) { MaterialTheme.typography.bodyLarge.lineHeight.toDp() }
+        val iconSize = 24.dp
         Icon(
+            modifier = Modifier
+                .padding(top = ((lineHeight - iconSize) / 2).coerceAtLeast(0.dp))
+                .size(iconSize),
             imageVector = icon,
             contentDescription = null,
             tint = tint,
@@ -198,7 +210,7 @@ private fun NativeAccountSyncStatus(
             if (description != null) {
                 Text(
                     text = description,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodyMedium.withContentDirection(),
                     color = detailColor,
                 )
             }

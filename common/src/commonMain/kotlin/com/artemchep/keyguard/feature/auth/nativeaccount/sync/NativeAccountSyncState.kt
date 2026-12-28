@@ -36,6 +36,7 @@ data class NativeAccountSyncState(
     val mailbox: Mailbox?,
     /** "On this device": what the account takes on this device; `null` while it is not known. */
     val storage: Storage? = null,
+    val onManageStorage: (() -> Unit)? = null,
     val attachmentDownloads: NativeAttachmentDownloads = NativeAttachmentDownloads.Default,
     val onAttachmentDownloadsChange: ((NativeAttachmentDownloads) -> Unit)? = null,
     /** How sync works, a title and a text each. */

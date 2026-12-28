@@ -10,6 +10,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Backup
 import androidx.compose.material.icons.outlined.Devices
 import androidx.compose.material.icons.outlined.Fingerprint
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material.icons.outlined.RemoveCircleOutline
 import androidx.compose.material.icons.outlined.Shield
@@ -27,9 +28,10 @@ import com.artemchep.keyguard.common.model.DCollection
 import com.artemchep.keyguard.common.model.ToastMessage
 import com.artemchep.keyguard.core.store.bitwarden.NativeAccountToken
 import com.artemchep.keyguard.feature.auth.AccountItemIds
+import com.artemchep.keyguard.feature.auth.nativeaccount.activity.NativeActivityRoute
 import com.artemchep.keyguard.feature.auth.nativeaccount.devices.NativeAccountDevicesRoute
 import com.artemchep.keyguard.feature.auth.nativeaccount.review.NativeReviewRoute
-import com.artemchep.keyguard.feature.auth.nativeaccount.sync.NativeAccountSyncRoute
+import com.artemchep.keyguard.feature.auth.nativeaccount.storage.NativeStorageRoute
 import com.artemchep.keyguard.feature.auth.nativeaccount.sync.NativeStorageBar
 import com.artemchep.keyguard.feature.auth.nativeaccount.sync.nativeStorageState
 import com.artemchep.keyguard.feature.auth.nativeaccount.verify.NativeAccountVerifyRoute
@@ -182,7 +184,7 @@ internal fun RememberStateFlowScope.nativeAccountItemsFlow(
         ) { now, keptList, kitWaits, vaultFingerprint, stored ->
             val offers = nativeAccountOffers(token, now.people, now.thisDevice, keptList, kitWaits)
             val own = nativeOwnDevices(now.people, now.thisDevice, offers)
-            // Only where the sync screen it opens shows: under the check of `nativeSyncModel`.
+            // Storage management needs a local device.
             val storageItem = stored?.takeIf { own != null }
                 ?.let { nativeStorageItem(actions, it) }
             nativeAccountItems(actions, token, offers, own, now.presence, vaultFingerprint)
@@ -388,6 +390,7 @@ private suspend fun RememberStateFlowScope.nativeAccountItems(
         fingerprint?.let { nativeFingerprintItem(actions, it) },
         nativeKeyProtectionItem(token),
         nativeKitItem(actions, token, offers),
+        nativeActivityItem(actions.accountId),
     )
     // This version of the app is too old for the account: said once, and nothing that signs is offered.
     val notice = VaultViewItem.Label(
@@ -403,6 +406,14 @@ private suspend fun RememberStateFlowScope.nativeAccountItems(
         notice = notice,
     )
 }
+
+private suspend fun RememberStateFlowScope.nativeActivityItem(accountId: String) = VaultViewItem.Action(
+    id = "native_activity",
+    title = translate(Res.string.native_activity_title),
+    leading = { Icon(Icons.Outlined.History, null) },
+    trailing = { ChevronIcon() },
+    onClick = { navigate(NavigationIntent.NavigateToRoute(NativeActivityRoute(accountId))) },
+)
 
 private fun RememberStateFlowScope.nativeHelpRecover(actions: NativeAccountActions) = FlatItemAction(
     id = "native_help_recover",
@@ -502,7 +513,7 @@ private suspend fun RememberStateFlowScope.nativeKitItem(
 }
 
 /**
- * The row of what the account takes on this device, which opens the sync screen: the total, how
+ * The row of what the account takes on this device, which opens storage management: the total, how
  * many files it holds and how many are only on other devices, each where there are any, and its
  * parts in a small bar.
  */
@@ -541,7 +552,7 @@ private suspend fun RememberStateFlowScope.nativeStorageItem(
             ChevronIcon()
         },
         onClick = {
-            val route = NativeAccountSyncRoute(actions.accountId)
+            val route = NativeStorageRoute(actions.accountId)
             navigate(NavigationIntent.NavigateToRoute(route))
         },
     )

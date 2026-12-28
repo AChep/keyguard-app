@@ -23,6 +23,13 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -119,4 +126,25 @@ internal fun keyguardPlatformIcon(platform: String): ImageVector = when (platfor
     -> Icons.Outlined.Computer
 
     else -> Icons.Outlined.Devices
+}
+
+/** Draws the icon of [size] pixels around the [center]. */
+internal fun DrawScope.drawIcon(
+    painter: Painter,
+    center: Offset,
+    size: Float,
+    tint: Color,
+    alpha: Float = 1f,
+    scale: Float = 1f,
+) {
+    if (scale <= 0f) return
+    withTransform({
+        // The painter keeps the size, and with it the image it has drawn once.
+        scale(scale, scale, pivot = center)
+        translate(left = center.x - size / 2f, top = center.y - size / 2f)
+    }) {
+        with(painter) {
+            draw(Size(size, size), alpha = alpha, colorFilter = ColorFilter.tint(tint))
+        }
+    }
 }

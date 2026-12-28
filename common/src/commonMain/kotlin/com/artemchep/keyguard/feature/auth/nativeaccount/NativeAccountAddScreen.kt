@@ -22,12 +22,15 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.common.model.fold
 import com.artemchep.keyguard.common.model.getOrNull
 import com.artemchep.keyguard.core.store.bitwarden.NativeAccountToken
+import com.artemchep.keyguard.feature.auth.common.SwitchFieldModel
+import com.artemchep.keyguard.feature.auth.common.TextFieldModel
 import com.artemchep.keyguard.feature.navigation.NavigationIcon
 import com.artemchep.keyguard.platform.isPortable
 import com.artemchep.keyguard.res.Res
@@ -58,6 +61,7 @@ import com.artemchep.keyguard.ui.theme.Dimens
 import com.artemchep.keyguard.ui.theme.combineAlpha
 import com.artemchep.keyguard.ui.toolbar.LargeToolbar
 import com.artemchep.keyguard.ui.toolbar.util.ToolbarBehavior
+import com.artemchep.keyguard.ui.wizard.WizardPreview
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -108,6 +112,12 @@ private fun NativeAccountAddContent(
             )
         },
     ) {
+        NativeVaultStage(
+            modifier = Modifier
+                .padding(bottom = 16.dp),
+            type = type,
+            relayStorage = loadableState.getOrNull()?.relayStorage?.checked == true,
+        )
         val contentModifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = Dimens.fieldHorizontalPadding)
@@ -118,22 +128,31 @@ private fun NativeAccountAddContent(
                 )
             },
             ifOk = { state ->
-                FlatTextField(
-                    modifier = contentModifier,
-                    label = stringResource(Res.string.generic_name),
-                    value = state.name,
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Text,
-                    ),
-                )
-                NativeAccountTypeText(type = type, onGuideClick = state.onGuideClick)
-                Spacer(Modifier.height(16.dp))
-                NativeAccountRelayStorage(state.relayStorage, Res.string.addnative_relay_storage_text)
-                NativeAccountJoinButtons(type = type, state = state)
-                NativeAccountPortableNote()
+                NativeAccountAddFields(type = type, state = state, nameModifier = contentModifier)
             },
         )
     }
+}
+
+@Composable
+private fun NativeAccountAddFields(
+    type: NativeAccountToken.Type,
+    state: NativeAccountAddState,
+    nameModifier: Modifier,
+) {
+    FlatTextField(
+        modifier = nameModifier,
+        label = stringResource(Res.string.generic_name),
+        value = state.name,
+        keyboardOptions = KeyboardOptions(
+            keyboardType = KeyboardType.Text,
+        ),
+    )
+    NativeAccountTypeText(type = type, onGuideClick = state.onGuideClick)
+    Spacer(Modifier.height(16.dp))
+    NativeAccountRelayStorage(state.relayStorage, Res.string.addnative_relay_storage_text)
+    NativeAccountJoinButtons(type = type, state = state)
+    NativeAccountPortableNote()
 }
 
 /** What the new account's type means; it never changes once the account is made. */
@@ -276,3 +295,31 @@ private val NativeAccountToken.Type.textRes: StringResource
         NativeAccountToken.Type.Private -> Res.string.addnative_private_text
         NativeAccountToken.Type.Shareable -> Res.string.addnative_shared_text
     }
+
+@Preview
+@Composable
+private fun NativeAccountAddPrivatePreview() {
+    WizardPreview {
+        NativeAccountAddContent(NativeAccountToken.Type.Private, previewState(relayStorage = false))
+    }
+}
+
+@Preview
+@Composable
+private fun NativeAccountAddSharedRelayPreview() {
+    WizardPreview {
+        NativeAccountAddContent(NativeAccountToken.Type.Shareable, previewState(relayStorage = true))
+    }
+}
+
+private fun previewState(relayStorage: Boolean) = Loadable.Ok(
+    NativeAccountAddState(
+        name = TextFieldModel(text = "Alice", onChange = {}),
+        relayStorage = SwitchFieldModel(checked = relayStorage, onChange = {}),
+        onGuideClick = {},
+        onAddClick = {},
+        onJoinClick = {},
+        onJoinInvitedClick = {},
+        onRecoverClick = {},
+    ),
+)

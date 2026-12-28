@@ -36,11 +36,9 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalDensity
@@ -57,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.round
 import com.artemchep.keyguard.feature.auth.keyguard.pairing.LinkGeometry
 import com.artemchep.keyguard.feature.auth.keyguard.pairing.drawEchoes
+import com.artemchep.keyguard.feature.auth.keyguard.pairing.drawIcon
 import com.artemchep.keyguard.feature.auth.keyguard.pairing.drawLink
 import com.artemchep.keyguard.feature.auth.keyguard.pairing.drawLinkDots
 import com.artemchep.keyguard.feature.auth.keyguard.pairing.drawUnitPath
@@ -736,7 +735,7 @@ private fun DrawScope.drawRouteNodes(scene: RouteScene) {
         color = colors.thisContainer,
         rotation = spin,
     )
-    drawRouteIcon(scene.painters.thisIcon, scene.thisCenter, RouteThisIcon.toPx(), colors.thisContent)
+    drawIcon(scene.painters.thisIcon, scene.thisCenter, RouteThisIcon.toPx(), colors.thisContent)
     drawUnitPath(
         path = scene.shapes.relayNode,
         center = scene.relayCenter,
@@ -744,7 +743,7 @@ private fun DrawScope.drawRouteNodes(scene: RouteScene) {
         color = colors.relayContainer.value,
         rotation = -spin,
     )
-    drawRouteIcon(scene.painters.relayIcon, scene.relayCenter, RouteRelayIcon.toPx(), colors.relayContent.value)
+    drawIcon(scene.painters.relayIcon, scene.relayCenter, RouteRelayIcon.toPx(), colors.relayContent.value)
     if (scene.hasPeers) {
         // The stack of the devices sits on it.
         drawRoundRect(
@@ -764,20 +763,7 @@ private fun DrawScope.drawRouteNodes(scene: RouteScene) {
             style = Stroke(width = 1.5f.dp.toPx()),
             dash = 4.dp.toPx(),
         )
-        drawRouteIcon(scene.painters.emptyIcon, scene.peersCenter, RouteEmptyIcon.toPx(), colors.outline)
-    }
-}
-
-private fun DrawScope.drawRouteIcon(
-    painter: Painter,
-    center: Offset,
-    size: Float,
-    tint: Color,
-) {
-    translate(left = center.x - size / 2f, top = center.y - size / 2f) {
-        with(painter) {
-            draw(Size(size, size), colorFilter = ColorFilter.tint(tint))
-        }
+        drawIcon(scene.painters.emptyIcon, scene.peersCenter, RouteEmptyIcon.toPx(), colors.outline)
     }
 }
 

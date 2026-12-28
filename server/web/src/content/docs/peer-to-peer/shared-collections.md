@@ -178,7 +178,7 @@ devices from syncing. As with [Revoke access](#revoke-access), the guest
 keeps a read-only copy.
 
 1. On the **People** screen, select the person.
-2. Select **Remove from the account**.
+2. Select **Remove from the vault**.
    Keyguard syncs first to pick up their recent edits.
 3. Read the summary, select **Continue**, then approve the removal.
 

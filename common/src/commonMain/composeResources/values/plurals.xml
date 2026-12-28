@@ -721,6 +721,7 @@
         <item quantity="one"><xliff:g id="connected" example="1">%1$d</xliff:g> of <xliff:g id="total" example="1">%2$d</xliff:g> device connected</item>
         <item quantity="other"><xliff:g id="connected" example="1">%1$d</xliff:g> of <xliff:g id="total" example="2">%2$d</xliff:g> devices connected</item>
     </plurals>
+    <!-- Number of the user’s other devices that are connected now. Shown under the list of device names. -->
     <plurals name="native_devices_connected_now_plural">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> connected now</item>
         <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> connected now</item>
@@ -760,11 +761,12 @@
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> delivery received</item>
         <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> deliveries received</item>
     </plurals>
-    <!-- Objects rejected during the last relay mailbox check. -->
+    <!-- Number of objects from the relay mailbox that this device refused during the last check. -->
     <plurals name="native_sync_mailbox_refused_plural">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> refused</item>
         <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> refused</item>
     </plurals>
+    <!-- Number of mailbox items left on the relay, for example because this version of Keyguard can’t read them. -->
     <plurals name="native_sync_mailbox_left_plural">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> left for a newer version</item>
         <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> left for a newer version</item>
@@ -775,6 +777,7 @@
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> file is only on other devices</item>
         <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> files are only on other devices</item>
     </plurals>
+    <!-- Number of files that are only on other devices. Shown after the file count, for example “3 files · 1 only on other devices”. -->
     <plurals name="native_storage_elsewhere_short_plural">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> only on other devices</item>
         <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> only on other devices</item>

@@ -266,6 +266,7 @@
     <string name="account">Account</string>
     <!-- Peer-to-peer account types. Only the owner of a shared vault can invite guests. -->
     <string name="account_private_vault">Private vault</string>
+    <!-- Peer-to-peer account type. The owner shares collections with invited people. -->
     <string name="account_shared_vault">Shared vault</string>
     <string name="accounts">Accounts</string>
     <string name="accounts_empty_label">No accounts</string>
@@ -469,7 +470,8 @@
     <string name="keepass_access_wrong_folder">Choose the folder that directly contains the database.</string>
     <string name="keepass_access_read_only">Keyguard needs permanent read and write access to the database.</string>
     <string name="keepass_access_invalid">Keyguard couldn’t open this database. Check the file and try again.</string>
-    <string name="keepass_access_wrong_target">Use the same account, storage location and original database.</string>
+    <!-- Shown when the user picks another database while restoring access. The storage account is the Google Drive account, WebDAV server or S3 bucket that holds the database. -->
+    <string name="keepass_access_wrong_target">Use the original database, in the same storage account and location.</string>
     <string name="keepass_access_unavailable">Could not verify this database. No changes were saved.</string>
     <string name="keepass_confirm_original">Is this the original database?</string>
     <string name="keepass_confirm_original_message">Sync may write your pending changes to this database.</string>
@@ -1654,14 +1656,19 @@
     <!-- Pairing, invitations and recovery -->
     <string name="native_pair_add_title">Add this account to another device</string>
     <string name="native_pair_join_title">Add from another device</string>
+    <!-- Names the other side of a pairing, on its own line under the pairing titles. Here: the user’s other device. -->
     <string name="native_pair_peer_label">Your other device</string>
     <string name="native_pair_invite_title">Invite a person</string>
+    <!-- Names the other side of a pairing, on its own line under the pairing titles. Here: the person being invited. -->
     <string name="native_pair_invitee_label">The person you invite</string>
     <string name="native_pair_invited_title">Accept an invitation</string>
+    <!-- Names the other side of a pairing, on its own line under the pairing titles. Here: the vault owner’s device that sent the invitation. -->
     <string name="native_pair_host_label">The device that sent the invitation</string>
     <string name="native_pair_recover_help_title">Help someone recover</string>
     <string name="native_pair_recover_title">Use a recovery code</string>
+    <!-- Names the other side of a pairing, on its own line under the pairing titles. Here: the new device that recovers access. -->
     <string name="native_pair_recover_peer_label">The new device</string>
+    <!-- Names the other side of a pairing, on its own line under the pairing titles. Here: the device that helps the new device recover. -->
     <string name="native_pair_recover_helper_label">The device helping you recover</string>
     <string name="native_removal_pending">Access was removed. This device is missing part of the account history. Affected items are hidden.</string>
     <string name="native_pair_awaiting_confirmation_text">Waiting for another device to confirm this one. Bring both devices online and sync. If the other device reported a failure, check for unsynced changes here before removing this account and joining or recovering again.</string>
@@ -1686,7 +1693,7 @@
     <string name="error_native_pair_changed">The account changed during pairing. Show a new code.</string>
     <string name="error_native_pair_refused">This device couldn’t accept the pairing data from the other device.</string>
     <string name="error_native_pair_account_unavailable">This account is unavailable for pairing on this device.</string>
-    <string name="error_native_pair_removed">The new device was removed from the account during pairing.</string>
+    <string name="error_native_pair_removed">The new device was removed from the vault during pairing.</string>
     <string name="error_native_pair_not_host">Only the owner of a shared vault can invite people.</string>
     <string name="error_native_pair_person_removed">The invitation ended because the person or the inviting device was removed.</string>
     <string name="error_native_pair_recovery_code_invalid">Check your recovery code and try again.</string>
@@ -1700,7 +1707,9 @@
     <string name="native_collections_none">No collections yet.</string>
     <string name="native_collections_none_shared">No collections are shared with you yet.</string>
     <string name="native_collections_show_all">Show all</string>
+    <!-- Section title in the owner’s list of collections: collections shared with other people. The other section is “Only you”. -->
     <string name="native_collections_shared_section_title">Shared</string>
+    <!-- Who can access a collection: only the user. Used as a row text and as a section title. -->
     <string name="native_collection_only_you">Only you</string>
     <string name="native_collection_only_you_title">Only you have access</string>
     <string name="native_collection_not_on_device">Not on this device yet</string>
@@ -1714,11 +1723,13 @@
 
     <!-- Collection deletion -->
     <string name="native_collection_delete_title">Delete <xliff:g id="collection" example="Family">%1$s</xliff:g></string>
-    <string name="native_collection_delete_may_keep"><xliff:g id="people" example="Ann, Ben">%1$s</xliff:g> may keep a read-only copy of this collection.</string>
+    <!-- Shown before deleting a collection. Lists the people who had access to it. -->
+    <string name="native_collection_delete_may_keep">People who may keep a read-only copy: <xliff:g id="people" example="Ann, Ben">%1$s</xliff:g>.</string>
     <string name="native_collection_delete_irreversible_text">This cannot be undone.</string>
 
     <!-- People and person details -->
     <string name="native_people_title">People</string>
+    <!-- Shown instead of the user’s own name in lists of people. -->
     <string name="native_people_you">You</string>
     <string name="native_people_invite_text">Share collections with someone. Show a code here. On their device, they add an account, pick “<xliff:g id="type" example="Shared vault">%1$s</xliff:g>”, then “<xliff:g id="option" example="Accept an invitation">%2$s</xliff:g>”.</string>
     <string name="native_people_removed_section_title">Removed people</string>
@@ -1726,6 +1737,7 @@
     <string name="native_people_how_remove_text">Revoke access to stop sharing one collection. Remove a person to stop sharing all collections and stop their devices from syncing. They keep a copy of what they could read.</string>
     <string name="native_people_how_cut_text">You can block further edits even after a guest reports a device lost or removes it. To prevent the guest from adding another device, remove them from the vault.</string>
     <string name="native_person_unnamed">Unnamed person</string>
+    <!-- Role of the person who owns the shared vault. -->
     <string name="native_person_owner">Owner</string>
     <!-- Status of a person who has been removed from a shared vault. -->
     <string name="native_person_removed">Removed</string>
@@ -1740,13 +1752,15 @@
     <string name="native_person_rename_confirm">Change “<xliff:g id="current_name" example="Ann">%1$s</xliff:g>” to “<xliff:g id="new_name" example="Anna">%2$s</xliff:g>”?</string>
     <string name="native_person_name_changed">Another device changed this name to “<xliff:g id="current_name" example="Ann">%1$s</xliff:g>”. Check your edit before continuing.</string>
     <string name="error_native_person_name_too_long">Use a shorter name. The limit is 256 UTF-8 bytes.</string>
-    <string name="native_person_remove_title">Remove from the account</string>
-    <string name="native_person_remove_named_title">Remove <xliff:g id="name" example="Ann">%1$s</xliff:g> from the account</string>
+    <string name="native_person_remove_title">Remove from the vault</string>
+    <string name="native_person_remove_named_title">Remove <xliff:g id="name" example="Ann">%1$s</xliff:g> from the vault</string>
 
     <!-- Access and sharing -->
     <string name="native_grant_title">Give access</string>
     <string name="native_grant_named_title">Give access to <xliff:g id="collection" example="Family">%1$s</xliff:g></string>
+    <!-- Access level of a person to a collection. Also a section title in a guest’s list of collections. -->
     <string name="native_grant_level_view">Can view</string>
+    <!-- Access level of a person to a collection. Also a section title in a guest’s list of collections. -->
     <string name="native_grant_level_edit">Can edit</string>
     <string name="native_revoke_title">Revoke access</string>
     <string name="native_revoke_named_title">Revoke access to <xliff:g id="collection" example="Family">%1$s</xliff:g> for <xliff:g id="person" example="Ann">%2$s</xliff:g></string>
@@ -1764,7 +1778,7 @@
     <string name="error_native_host_owner_required">Only an active device of the vault owner can do this.</string>
     <string name="error_native_host_private">A private vault can’t be shared.</string>
     <string name="error_native_host_no_such_collection">The collection no longer exists.</string>
-    <string name="error_native_host_no_such_person">The person is not in the account.</string>
+    <string name="error_native_host_no_such_person">The person is not in the vault.</string>
     <string name="error_native_host_is_host">The owner has access to every collection.</string>
     <string name="error_native_host_access_target_removed">The person was removed, or the collection was deleted.</string>
     <string name="error_native_host_person_key_unknown">This device doesn’t have the person’s keys.</string>
@@ -1773,7 +1787,7 @@
     <string name="error_native_host_action_unavailable">This action is unavailable right now.</string>
     <string name="error_native_host_cuts_itself">This device cannot cut itself off. Remove it from your devices instead.</string>
     <string name="error_native_host_plan_changed">The account changed. Try again.</string>
-    <string name="error_native_host_no_such_device">The device is not active in the account.</string>
+    <string name="error_native_host_no_such_device">The device is not active in the vault.</string>
     <string name="error_native_host_lost_on_itself">This device cannot report itself lost.</string>
     <string name="error_native_host_access_revoked">Access has already been revoked.</string>
 
@@ -1789,21 +1803,26 @@
     <string name="native_device_label">Device <xliff:g id="device_id" example="1a2b3c4d">%1$s</xliff:g></string>
     <string name="native_device_named"><xliff:g id="device_name" example="Pixel 9">%1$s</xliff:g> (<xliff:g id="device_id" example="1a2b3c4d">%2$s</xliff:g>)</string>
     <string name="native_device_of_person"><xliff:g id="name" example="Ann">%1$s</xliff:g>, <xliff:g id="device" example="Pixel 9">%2$s</xliff:g></string>
+    <!-- Menu action on a device: remove it because a new device replaced it. -->
     <string name="native_device_remove_replaced">Remove as replaced</string>
+    <!-- Menu action on a device. -->
     <string name="native_device_report_lost">Report lost</string>
+    <!-- Menu action on a guest’s device: block further edits from it. -->
     <string name="native_device_cut_off">Cut off</string>
     <string name="native_device_remove_title">Remove the device</string>
     <string name="native_device_report_lost_text"><xliff:g id="device" example="Pixel 9 (1a2b3c4d)">%1$s</xliff:g> will stop syncing this vault. Ask the owner to cut off the device to block further edits.</string>
-    <string name="native_device_remove_text"><xliff:g id="device" example="Pixel 9 (1a2b3c4d)">%1$s</xliff:g> will stop syncing this account.</string>
+    <string name="native_device_remove_text"><xliff:g id="device" example="Pixel 9 (1a2b3c4d)">%1$s</xliff:g> will stop syncing this vault.</string>
     <string name="native_device_remove_self_title">Remove this device</string>
     <string name="native_device_remove_self_text">This vault will become read-only on this device. Your other devices won’t be notified.</string>
     <string name="native_device_remove_self_summary">Keep a read-only copy on this device.</string>
     <string name="native_device_connected">Connected now</string>
     <!-- Status of a device that has been removed from a vault. -->
     <string name="native_device_removed">Removed from sync</string>
+    <!-- Status of a device that was reported lost. -->
     <string name="native_device_reported_lost">Reported lost</string>
     <string name="native_device_already_cut">This device has already been cut off.</string>
     <string name="native_device_cut_pending">Cut off · Waiting for removal details</string>
+    <!-- Status of a device that was cut off. -->
     <string name="native_device_cut_status">Cut off</string>
     <string name="native_device_this_removed_text">This device was removed. The vault is read-only.</string>
     <string name="native_device_cut_text">This blocks further edits from this device. Edits that haven’t reached you may disappear.</string>
@@ -1813,19 +1832,28 @@
     <!-- Removal previews -->
     <string name="native_removal_newest">The latest change from <xliff:g id="device" example="Ann, Pixel 9">%1$s</xliff:g> arrived on <xliff:g id="date" example="24 Nov 2026">%2$s</xliff:g>.</string>
     <string name="native_removal_none_held">This device hasn’t received any changes from <xliff:g id="device" example="Ann, Pixel 9">%1$s</xliff:g>.</string>
+    <!-- Shown when reviewing a removal or an access change. “They” is the person or device losing access. The placeholder lists collection names. -->
     <string name="native_removal_may_keep">They may keep a copy of <xliff:g id="collections" example="Family, Work">%1$s</xliff:g>.</string>
+    <!-- Shown when revoking or changing a person’s access to one collection. “They” is that person. -->
     <string name="native_removal_may_keep_titled">They may keep a read-only copy.</string>
+    <!-- Shown when reviewing the removal of a device from a private vault. “They” is the device being removed, or whoever holds it. -->
     <string name="native_removal_may_keep_vault">They may keep a copy of this vault.</string>
-    <string name="native_removal_readers_after"><xliff:g id="people" example="Ann, Ben">%2$s</xliff:g> will still have access to <xliff:g id="collection" example="Family">%1$s</xliff:g>.</string>
+    <!-- Shown when reviewing a removal or an access change. Lists the people who keep access to the collection. -->
+    <string name="native_removal_readers_after">Who still has access to <xliff:g id="collection" example="Family">%1$s</xliff:g>: <xliff:g id="people" example="Ann, Ben">%2$s</xliff:g>.</string>
     <string name="native_removal_readers_after_titled">Who still has access: <xliff:g id="people" example="Ann, Ben">%1$s</xliff:g>.</string>
-    <string name="native_removal_rekeys">Additional changes will renew the keys.</string>
+    <!-- Shown when reviewing a removal or an access change. Later changes give everyone else new keys, so the removed side can’t read new data. -->
+    <string name="native_removal_rekeys">Follow-up changes will replace the encryption keys.</string>
+    <!-- Shown when reviewing a removal or an access change. A removal can carry only a limited number of the removed side’s changes. The rest are dropped. -->
     <string name="native_removal_left_out_changes">Some changes from this person or device exceed the limit for a single removal and will no longer apply.</string>
-    <string name="native_removal_left_out_keys">The remaining keys will arrive in later updates.</string>
+    <!-- Shown when reviewing a removal or an access change. New keys that don’t fit in the removal are sent in later changes. -->
+    <string name="native_removal_left_out_keys">Some new keys don’t fit in this change and will follow in later changes.</string>
     <string name="native_removal_enrols_another">This person keeps access on their other devices and can add a new one. To prevent that, remove them from the vault.</string>
 
     <!-- Sync status and relay -->
     <string name="native_sync_add_device">Add a device</string>
+    <!-- Shown instead of the list of other devices when the vault is only on this device. -->
     <string name="native_sync_no_other_device">No other device</string>
+    <!-- Status: the last sync with other devices finished. -->
     <string name="native_sync_last_done">Last sync completed</string>
     <string name="native_sync_no_exchange">The last sync didn’t finish exchanging data</string>
     <string name="native_sync_in_sync">In sync</string>
@@ -1860,15 +1888,19 @@
     <string name="native_sync_waiting_earlier_changes_text">Earlier changes need to arrive first.</string>
     <string name="native_sync_waiting_next_sync_title">Waiting for the next sync</string>
     <string name="native_sync_waiting_next_sync_text">Keyguard will check again at the next sync.</string>
-    <string name="native_sync_over_limit">Over today’s limit from <xliff:g id="sender" example="Ann">%1$s</xliff:g></string>
+    <!-- Title of a row in the list of changes waiting on this device. The placeholder is a person or device name. -->
+    <string name="native_sync_over_limit">Daily limit reached for changes from <xliff:g id="sender" example="Ann">%1$s</xliff:g></string>
     <string name="native_sync_over_limit_text">Keyguard will process the remaining changes tomorrow.</string>
     <string name="native_sync_how_sending_text">Changes waiting to reach another device. If both devices use relay storage, the relay can hold encrypted changes until the other device is online.</string>
     <string name="native_sync_how_waiting_text">These changes will appear once this device receives the missing data.</string>
 
     <!-- Mailbox -->
+    <!-- The mailbox is the relay storage that holds encrypted changes for this device while it is offline. -->
     <string name="native_sync_mailbox_section_title">Last mailbox check</string>
     <string name="native_sync_mailbox_nothing">Nothing new</string>
+    <!-- Result of the last mailbox check. -->
     <string name="native_sync_mailbox_retry">The relay asked Keyguard to wait</string>
+    <!-- Result of the last mailbox check. -->
     <string name="native_sync_mailbox_ticket">Keyguard will check again after reconnecting</string>
     <string name="native_sync_mailbox_unsupported">This relay doesn’t store changes for offline devices</string>
     <string name="native_sync_mailbox_limited">Some messages exceed this relay’s mailbox size limit</string>
@@ -1882,8 +1914,9 @@
     <string name="native_attachment_download_on_demand">On demand only</string>
     <string name="native_attachment_download_limit">Up to <xliff:g id="size" example="4">%1$d</xliff:g> MiB</string>
     <string name="native_attachment_download_all">All attachments</string>
-    <string name="native_attachment_download_note">Applies to this vault on this device. Lowering the limit keeps existing files. Offline settings can download additional files.</string>
+    <string name="native_attachment_download_note">Applies to this vault on this device. Lowering the limit keeps existing files. The offline attachment settings in Settings can still download more files.</string>
     <string name="native_storage_on_device"><xliff:g id="size" example="61 MB">%1$s</xliff:g> on this device</string>
+    <!-- Storage used by items and their change history. -->
     <string name="native_storage_items">Items &amp; history</string>
     <string name="native_storage_files">Files</string>
     <string name="native_storage_waiting">Pending changes</string>
@@ -1895,6 +1928,7 @@
     <string name="native_review_deleted_date">Date deleted</string>
     <string name="native_review_archived_date">Date archived</string>
     <string name="native_review_moved_from">Moved from</string>
+    <!-- Field label in the change review: the copies of this item in other collections. -->
     <string name="native_review_copies">Item copies</string>
     <string name="native_review_no_preview">No preview for this field.</string>
     <string name="native_review_failed">Could not review these changes. Try again.</string>
@@ -1906,12 +1940,14 @@
     <string name="native_conflicts_other">Other value</string>
     <string name="native_conflicts_unavailable">Value not received. Sync before choosing a version.</string>
     <string name="native_conflicts_deleted">Field deleted</string>
+    <!-- Button: keep this version of a conflicting field. -->
     <string name="native_conflicts_use">Keep this version</string>
     <string name="native_conflicts_confirm">Save this version as a new change? Other devices will receive it when they sync.</string>
     <string name="native_conflicts_show">Show versions</string>
     <string name="native_conflicts_author"><xliff:g id="author" example="Ann">%1$s</xliff:g> · <xliff:g id="device" example="Pixel 9">%2$s</xliff:g> · <xliff:g id="time" example="12:30">%3$s</xliff:g></string>
 
     <!-- Kept copies and excluded changes -->
+    <!-- Label of a read-only copy of a collection that this device kept after losing access. -->
     <string name="native_kept_copy_title">Kept copy</string>
     <string name="native_kept_copy_text">This read-only copy no longer syncs. Its contents may be out of date.</string>
     <string name="native_kept_title">Kept copies</string>
@@ -1938,6 +1974,7 @@
     <string name="native_recovery_code_saved_on">Saved on <xliff:g id="date" example="24 Nov 2026">%1$s</xliff:g></string>
 
     <!-- Vault fingerprint, separate from the temporary pairing digits. -->
+    <!-- The first digit groups of a security code, shortened. -->
     <string name="native_fingerprint_short"><xliff:g id="digits" example="48210 93755 62118">%1$s</xliff:g> …</string>
     <string name="native_fingerprint_text">Compare every group of digits with the other device in person or on a call. If they all match, both devices have the same vault.</string>
 
@@ -1946,6 +1983,7 @@
     <string name="native_key_protection_signing_key">Signing key</string>
     <string name="native_key_protection_derived">Encrypted with a key derived from your app password</string>
     <string name="native_key_protection_hardware">Encrypted with a key derived from your app password and a hardware secret</string>
+    <!-- Row label. Its value is “App password” or “App password or biometrics”. -->
     <string name="native_key_protection_approval">Approve changes with</string>
     <string name="native_password_finishing">Keyguard will finish updating key protection next time you open the vault.</string>
     <string name="native_password_repair">Update key protection</string>
@@ -1972,8 +2010,8 @@
 
     <!-- Reasons a change could not be saved. -->
     <string name="error_native_refused_no_account">The account is not on this device.</string>
-    <string name="error_native_refused_not_enrolled">This device hasn’t been added to the account.</string>
-    <string name="error_native_refused_stopped">This device can no longer make changes to the account.</string>
+    <string name="error_native_refused_not_enrolled">This device hasn’t been added to the vault.</string>
+    <string name="error_native_refused_stopped">This device can no longer make changes to the vault.</string>
     <string name="error_native_refused_too_old">This version of Keyguard is too old to change this account. Update Keyguard.</string>
     <string name="error_native_refused_no_edit">You can only view this collection.</string>
     <string name="error_native_refused_no_key">This device has no key to the collection.</string>
@@ -3989,6 +4027,7 @@
     <string name="app_link_link_device_text">Show a code here, or scan the code of the other device.</string>
     <string name="app_link_link_another_device">Link another device</string>
     <string name="app_link_sync_section_title">Sync on this device</string>
+    <!-- A kind of data that linked devices sync: which Watchtower alerts were marked as read. -->
     <string name="app_link_sync_watchtower_read_title">Watchtower alert read status</string>
     <string name="app_link_other_devices_section_title">Other devices</string>
     <string name="app_link_this_device">This device</string>
@@ -4005,6 +4044,7 @@
     <string name="app_link_device_last_seen">Last seen <xliff:g id="time" example="5m ago">%1$s</xliff:g> via <xliff:g id="transport" example="relay">%2$s</xliff:g></string>
     <string name="app_link_device_last_seen_at">Last seen <xliff:g id="time" example="5m ago">%1$s</xliff:g></string>
     <string name="app_link_device_connected_via">Connected via <xliff:g id="transport" example="relay">%1$s</xliff:g></string>
+    <!-- The placeholder is a lowercase connection type, such as “relay” or “local network”. -->
     <string name="app_link_device_behind_via">Not up to date. Connected via <xliff:g id="transport" example="relay">%1$s</xliff:g></string>
     <string name="app_link_device_never_seen">Never connected</string>
     <string name="app_link_transport_lan">local network</string>
@@ -4551,6 +4591,7 @@
     <string name="secret_scan_dotenv_intro">Find .env files on this computer and import them into your vault.</string>
     <!-- The list of folders is comma-separated, for example "~, /work" -->
     <string name="secret_scan_intro_where">Searches <xliff:g id="folders" example="~, /work">%1$s</xliff:g>.</string>
+    <!-- One folder in the list inserted into “Searches {folders}.” It starts lowercase because it sits mid-sentence. -->
     <string name="secret_scan_portable_home_folder">your home folder on this computer (~)</string>
     <string name="secret_scan_portable_intro_import">The scan runs locally and leaves your files in place. Items you import may sync with your account.</string>
     <string name="secret_scan_ssh_intro_import">Nothing leaves this device, and the files stay where they are. Once the SSH agent is set up, you can delete them.</string>
@@ -4569,6 +4610,7 @@
     <string name="secret_scan_passphrase_wrong_message">Wrong passphrase for <xliff:g id="path" example="~/.ssh/id_ed25519">%1$s</xliff:g>. Cancel to skip this key.</string>
     <string name="auth_request_title">Access requested</string>
     <string name="auth_requests_title">Pending access requests</string>
+    <!-- Button: reload the list of login requests. -->
     <string name="auth_requests_refresh">Refresh requests</string>
     <string name="auth_requests_empty_label">No pending requests</string>
     <string name="auth_request_device">Device</string>

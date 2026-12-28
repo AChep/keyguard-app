@@ -73,13 +73,13 @@ on both devices.
 | What you see | What to do |
 | --- | --- |
 | **Sync failed** | Select **Sync now** to try again. |
-| **Sync paused** or **Last sync didn’t complete an exchange** | Keep Keyguard open and unlocked on both devices until they connect. |
+| **Sync paused** or **The last sync didn’t finish exchanging data** | Keep Keyguard open and unlocked on both devices until they connect. |
 | **Only on this device** | [Add a device](/docs/peer-to-peer/vaults/#add-a-device) to this account. |
 | A number of changes next to a device, such as **12 changes** | Open and unlock Keyguard on that device. |
 | **Last mailbox check** reports a size limit or no storage | Keep both devices online together. Large changes and changes that expired on the relay need a live connection. |
 | **Waiting for a key**, **Waiting for a removal** or **Waiting for earlier changes** | Sync with a device that has the missing key, removal or earlier edit. If no device has it, the change can't sync. |
 | **Waiting for the next sync** | Select **Sync now** to check again. |
-| **Over today’s limit** followed by a name | Sync again tomorrow. |
+| **Daily limit reached for changes from** a name | Sync again tomorrow. |
 | **Review conflicts** on the item | [Resolve a conflict](/docs/peer-to-peer/vaults/#resolve-a-conflict) to choose the working password. |
 
 ## "Can't reach the relay"

@@ -1,7 +1,12 @@
 package com.artemchep.keyguard.feature.sync
 
+import com.artemchep.keyguard.feature.entryicon.EntryImageView
+import com.artemchep.keyguard.feature.entryicon.rememberEntryImageBitmap
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Folder
@@ -10,6 +15,7 @@ import androidx.compose.material.icons.outlined.Lan
 import androidx.compose.material.icons.outlined.NewReleases
 import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.outlined.Storage
+import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -18,14 +24,18 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.common.model.DSyncStatus
+import com.artemchep.keyguard.common.model.SyncRecovery
 import com.artemchep.keyguard.common.service.permission.Permission
+import com.artemchep.keyguard.feature.auth.nativeaccount.sync.nativeSyncPeersText
 import com.artemchep.keyguard.feature.home.vault.component.FlatItemLayoutExpressive
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
+import com.artemchep.keyguard.ui.EndOrBelowLayout
 import com.artemchep.keyguard.ui.FlatItemTextContent
 import com.artemchep.keyguard.ui.MediumEmphasisAlpha
 import com.artemchep.keyguard.ui.icons.KeyguardCipher
@@ -50,20 +60,22 @@ private fun syncStatusIssueText(
 ): SyncStatusIssueText {
     val accountTitle = issue.accountTitle.orEmpty()
     return when (issue.kind) {
-        SyncStatusState.Issue.Kind.SIGN_IN -> SyncStatusIssueText(
-            icon = Icons.Outlined.Key,
-            title = stringResource(Res.string.syncstatus_issue_sign_in_title, accountTitle),
-            text = stringResource(Res.string.syncstatus_issue_sign_in_text),
-            action = stringResource(Res.string.account_action_sign_in_title),
-        )
-
-        SyncStatusState.Issue.Kind.SYNC_FAILED -> SyncStatusIssueText(
-            icon = Icons.Outlined.ErrorOutline,
-            title = stringResource(Res.string.syncstatus_issue_sync_failed_title, accountTitle),
-            text = issue.reason
-                ?: stringResource(Res.string.syncstatus_issue_sync_failed_text),
-            action = stringResource(Res.string.retry),
-        )
+        SyncStatusState.Issue.Kind.SYNC_FAILED -> if (issue.recovery == SyncRecovery.SIGN_IN) {
+            SyncStatusIssueText(
+                icon = Icons.Outlined.Key,
+                title = stringResource(Res.string.syncstatus_issue_sign_in_title, accountTitle),
+                text = stringResource(Res.string.syncstatus_issue_sign_in_required_text),
+                action = stringResource(issue.recovery.statusActionTitle),
+            )
+        } else {
+            SyncStatusIssueText(
+                icon = Icons.Outlined.ErrorOutline,
+                title = stringResource(Res.string.syncstatus_issue_sync_failed_title, accountTitle),
+                text = issue.recovery.messageResource(issue.cause)?.let { stringResource(it) }
+                    ?: issue.reason ?: stringResource(Res.string.syncstatus_issue_retry_text),
+                action = stringResource(issue.recovery.statusActionTitle),
+            )
+        }
 
         SyncStatusState.Issue.Kind.FAILED_ITEMS -> SyncStatusIssueText(
             icon = Icons.Outlined.KeyguardCipher,
@@ -80,6 +92,17 @@ private fun syncStatusIssueText(
             icon = Icons.Outlined.Folder,
             title = pluralStringResource(
                 Res.plurals.syncstatus_issue_failed_folders_plural,
+                issue.count,
+                issue.count,
+            ),
+            text = accountTitle,
+            action = stringResource(Res.string.syncstatus_action_review),
+        )
+
+        SyncStatusState.Issue.Kind.FAILED_SENDS -> SyncStatusIssueText(
+            icon = Icons.AutoMirrored.Outlined.Send,
+            title = pluralStringResource(
+                Res.plurals.syncstatus_issue_failed_sends_plural,
                 issue.count,
                 issue.count,
             ),
@@ -130,19 +153,16 @@ private fun syncStatusPermissionText(
 @Composable
 internal fun SyncStatusIssueItem(
     issue: SyncStatusState.Issue,
-    shapeState: Int,
     modifier: Modifier = Modifier,
 ) {
     val text = syncStatusIssueText(issue)
-    val onClick = issue.onClick
     FlatItemLayoutExpressive(
         modifier = modifier,
-        shapeState = shapeState,
-        // The fix is the trailing button, so the row has no click of its
-        // own; without this it would be drawn as disabled.
+        // Only the action is clickable. Keep the message at full emphasis.
         enabled = true,
         leading = {
             Icon(
+                modifier = Modifier.align(Alignment.Top),
                 imageVector = text.icon,
                 contentDescription = null,
                 // Only the problems are colored, the suggestions
@@ -156,73 +176,63 @@ internal fun SyncStatusIssueItem(
             )
         },
         content = {
-            FlatItemTextContent(
-                title = {
-                    Text(
-                        text = text.title,
-                    )
-                },
-                text = text.text?.let {
-                    // composable
-                    {
-                        Text(
-                            text = it,
-                        )
-                    }
-                },
-            )
-        },
-        trailing = if (onClick != null) {
-            // composable
-            {
-                TextButton(
-                    onClick = onClick,
-                ) {
-                    Text(
-                        text = text.action,
-                    )
-                }
-            }
-        } else {
-            null
+            SyncStatusIssueContent(text, issue.onClick)
         },
     )
 }
 
 @Composable
+private fun SyncStatusIssueContent(
+    text: SyncStatusIssueText,
+    onClick: (() -> Unit)?,
+) {
+    EndOrBelowLayout(
+        end = {
+            if (onClick != null) {
+                TextButton(onClick = onClick) {
+                    Text(text.action)
+                }
+            }
+        },
+    ) {
+        FlatItemTextContent(
+            title = { Text(text.title) },
+            text = text.text?.let { message -> { Text(message) } },
+        )
+    }
+}
+
+/**
+ * @param expanded whether the list of the account's devices, if it has one, is open.
+ * @param onMove called as the list starts and ends to open or close, which moves what is under it.
+ */
+@Composable
 internal fun SyncStatusAccountItem(
     account: SyncStatusState.Account,
-    shapeState: Int,
     modifier: Modifier = Modifier,
+    expanded: Boolean = false,
+    onToggle: () -> Unit = {},
+    onMove: (moving: Boolean) -> Unit = {},
 ) {
+    val native = account.native
+    if (native != null && native.devices.isNotEmpty()) {
+        SyncStatusExpandableAccountItem(
+            modifier = modifier,
+            account = account,
+            native = native,
+            expanded = expanded,
+            onToggle = onToggle,
+            onMove = onMove,
+        )
+        return
+    }
     FlatItemLayoutExpressive(
         modifier = modifier,
-        shapeState = shapeState,
         leading = {
-            Icon(
-                imageVector = account.type.iconImageVector,
-                contentDescription = null,
-                tint = LocalContentColor.current
-                    .combineAlpha(MediumEmphasisAlpha),
-            )
+            SyncStatusAccountIcon(account)
         },
         content = {
-            FlatItemTextContent(
-                title = {
-                    Text(
-                        text = account.title,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
-                text = {
-                    Text(
-                        text = account.host,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
-            )
+            SyncStatusAccountText(account)
         },
         trailing = {
             SyncStatusAccountStatus(
@@ -234,12 +244,54 @@ internal fun SyncStatusAccountItem(
 }
 
 @Composable
-private fun SyncStatusAccountStatus(
+internal fun SyncStatusAccountIcon(
+    account: SyncStatusState.Account,
+) {
+    val bitmap = account.accountIcons.effective?.let { rememberEntryImageBitmap(it) }
+    if (bitmap != null) {
+        EntryImageView(bitmap, Modifier.size(24.dp).clip(CircleShape))
+        return
+    }
+    Icon(
+        imageVector = account.type.iconImageVector,
+        contentDescription = null,
+        tint = LocalContentColor.current
+            .combineAlpha(MediumEmphasisAlpha),
+    )
+}
+
+@Composable
+internal fun ColumnScope.SyncStatusAccountText(
+    account: SyncStatusState.Account,
+    extraLines: Int = 0,
+) {
+    FlatItemTextContent(
+        title = {
+            Text(
+                text = account.title,
+                maxLines = 1 + extraLines,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        text = {
+            val native = account.native
+            Text(
+                text = native?.let { nativeSyncPeersText(it.text, it.lastExchangeAt) } ?: account.host,
+                // A sentence, with the time or the device at its end.
+                maxLines = (if (native != null) 3 else 1) + extraLines,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+    )
+}
+
+@Composable
+internal fun SyncStatusAccountStatus(
     account: SyncStatusState.Account,
 ) {
     val text = when (account.status) {
-        DSyncStatus.Account.Status.UP_TO_DATE -> account.lastSyncTimestamp
-            ?.let { rememberLocalizedRelativeTime(it) }
+        DSyncStatus.Account.Status.UP_TO_DATE -> account.native?.title
+            ?: account.lastSyncTimestamp?.let { rememberLocalizedRelativeTime(it) }
 
         DSyncStatus.Account.Status.SYNCING -> stringResource(Res.string.syncstatus_status_syncing)
         DSyncStatus.Account.Status.SIGNED_OUT -> stringResource(Res.string.syncstatus_status_signed_out)

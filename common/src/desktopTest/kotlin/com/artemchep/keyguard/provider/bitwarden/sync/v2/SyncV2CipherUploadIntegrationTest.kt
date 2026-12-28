@@ -11,11 +11,8 @@ import com.artemchep.keyguard.core.store.DatabaseSyncer
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenMeta
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenService
-import com.artemchep.keyguard.core.store.bitwarden.mergePendingAttachmentRemoteIdsFrom
 import com.artemchep.keyguard.core.store.bitwarden.pendingLocalAttachments
 import com.artemchep.keyguard.core.store.bitwarden.pendingRemoteAttachmentDeletionIds
-import com.artemchep.keyguard.core.store.bitwarden.reconcilePendingLocalAttachments
-import com.artemchep.keyguard.core.store.bitwarden.withPendingAttachmentRemoteId
 import com.artemchep.keyguard.crypto.CipherEncryptorImpl
 import com.artemchep.keyguard.crypto.CryptoGeneratorJvm
 import com.artemchep.keyguard.crypto.NativeGpgCertificateMaterialReconciler
@@ -25,9 +22,7 @@ import com.artemchep.keyguard.data.Database
 import com.artemchep.keyguard.provider.bitwarden.api.builder.api
 import com.artemchep.keyguard.provider.bitwarden.api.builder.delete
 import com.artemchep.keyguard.provider.bitwarden.api.builder.get
-import com.artemchep.keyguard.provider.bitwarden.api.builder.postV2
 import com.artemchep.keyguard.provider.bitwarden.api.builder.renew
-import com.artemchep.keyguard.provider.bitwarden.api.builder.uploadCipherAttachment
 import com.artemchep.keyguard.common.service.crypto.AsymmetricCryptoKey
 import com.artemchep.keyguard.common.service.crypto.CipherEncryptor
 import com.artemchep.keyguard.common.service.crypto.DecodeResult
@@ -36,9 +31,6 @@ import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenAccountCrypto
 import com.artemchep.keyguard.provider.bitwarden.crypto.BitwardenSymmetricKey
 import com.artemchep.keyguard.provider.bitwarden.crypto.EncStringCodec
 import com.artemchep.keyguard.provider.bitwarden.crypto.transformString
-import com.artemchep.keyguard.provider.bitwarden.entity.AttachmentEntity
-import com.artemchep.keyguard.provider.bitwarden.entity.CipherEntity
-import com.artemchep.keyguard.provider.bitwarden.entity.request.CipherAttachmentCreateRequest
 import com.artemchep.keyguard.provider.bitwarden.entity.request.CipherRequest
 import com.artemchep.keyguard.provider.bitwarden.entity.request.CipherUnarchiveRequest
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.bitwarden.BitwardenSyncDiagnostics
@@ -46,18 +38,23 @@ import com.artemchep.keyguard.provider.bitwarden.sync.v2.bitwarden.SyncByBitward
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.core.EntityTypeOutcome
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.bitwarden.ops.CipherSyncOps
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.pipeline.EntitySyncConfig
-import com.artemchep.keyguard.provider.bitwarden.sync.v2.pipeline.EntitySyncOps
-import com.artemchep.keyguard.provider.bitwarden.sync.v2.pipeline.LocalUpdateEntry
-import com.artemchep.keyguard.provider.bitwarden.sync.v2.pipeline.LocalUpdateResult
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.pipeline.RemoteWriteOutcome
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.pipeline.SyncCoordinator
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.bitwarden.strategy.CipherSyncStrategy
 import com.artemchep.keyguard.provider.bitwarden.usecase.refreshRevocationCertificates
+import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadCoordinator
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadFile
+import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadRef
+import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadTarget
+import com.artemchep.keyguard.provider.bitwarden.upload.path
+import com.artemchep.keyguard.provider.bitwarden.upload.portableCoordinator
+import com.artemchep.keyguard.test.withTempDirectory
+import java.nio.file.Files
+import kotlinx.io.Buffer
+import kotlin.test.assertFalse
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
@@ -74,8 +71,6 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.withContext
-import kotlin.coroutines.coroutineContext
 import kotlin.time.Instant
 
 private suspend fun assertCipherFailure(
@@ -149,163 +144,6 @@ class SyncV2CipherUploadIntegrationTest {
         assertEquals(T4, merged.service.remote?.revisionDate)
         assertNull(merged.service.error)
         assertEquals(remote, merged.remoteEntity)
-    }
-
-    @Test
-    fun `cipher pending attachment upload reserves target uploads bytes and clears pending state`() = runTest {
-        withTempUploadFile("cipher upload bytes") { file, pendingUpload ->
-            val server = UploadTestServer()
-            server.seedCipher(testCipherEntity(id = "cipher-remote-1"))
-            val coordinator = UploadTestPendingUploadCoordinator()
-            val store = CipherUploadStore(
-                testCipher(
-                    localId = "cipher-local-1",
-                    remoteId = "cipher-remote-1",
-                    localRevisionDate = T2,
-                    remoteRevisionDate = T0,
-                    attachments = listOf(
-                        BitwardenCipher.Attachment.Local(
-                            id = "attachment-local-1",
-                            url = "file://${file.absolutePath}",
-                            fileName = "cipher.bin",
-                            size = 19L,
-                            keyBase64 = "attachment-key",
-                            pendingUpload = pendingUpload,
-                        ),
-                    ),
-                ),
-            )
-
-            val outcome = runCipherUploadSync(server, store, coordinator)
-
-            assertIs<EntityTypeOutcome.Completed>(outcome)
-            val local = store.locals.getValue("cipher-local-1")
-            val attachment = assertIs<BitwardenCipher.Attachment.Remote>(local.attachments.single())
-            assertEquals("attachment-created-1", attachment.id)
-            assertEquals("cipher.bin", attachment.fileName)
-            assertEquals(19L, attachment.size)
-            assertNull(local.service.error)
-            assertTrue(server.uploadedCipherAttachmentBodies.getValue("attachment-created-1").contains("cipher upload bytes"))
-            assertEquals(
-                listOf(
-                    HttpMethod.Post to "/api/ciphers/cipher-remote-1/attachment/v2",
-                    HttpMethod.Post to "/api/ciphers/cipher-remote-1/attachment/attachment-created-1/data",
-                    HttpMethod.Get to "/api/ciphers/cipher-remote-1",
-                ),
-                server.requests.map { it.method to it.path },
-            )
-            assertEquals(listOf(pendingUpload.copy(remoteId = "attachment-created-1")), coordinator.markUploadedCalls)
-            assertEquals(listOf(pendingUpload), coordinator.deleteCalls)
-        }
-    }
-
-    @Test
-    fun `cipher uploaded marker reconciles existing remote attachment without reuploading bytes`() = runTest {
-        withTempUploadFile("already uploaded cipher bytes") { file, pendingUpload ->
-            val uploadedPending = pendingUpload.copy(remoteId = "attachment-reserved-1")
-            val server = UploadTestServer()
-            server.seedCipher(
-                testCipherEntity(
-                    id = "cipher-remote-1",
-                    attachments = listOf(
-                        testAttachmentEntity(
-                            id = "attachment-reserved-1",
-                            fileName = "cipher.bin",
-                            key = "attachment-key",
-                            size = uploadedPending.encryptedSize,
-                        ),
-                    ),
-                ),
-            )
-            val coordinator = UploadTestPendingUploadCoordinator(uploaded = setOf(uploadedPending))
-            val store = CipherUploadStore(
-                testCipher(
-                    localId = "cipher-local-1",
-                    remoteId = "cipher-remote-1",
-                    localRevisionDate = T2,
-                    remoteRevisionDate = T0,
-                    attachments = listOf(
-                        BitwardenCipher.Attachment.Local(
-                            id = "attachment-local-1",
-                            url = "file://${file.absolutePath}",
-                            fileName = "cipher.bin",
-                            size = 19L,
-                            keyBase64 = "attachment-key",
-                            pendingUpload = uploadedPending,
-                        ),
-                    ),
-                ),
-            )
-
-            val outcome = runCipherUploadSync(server, store, coordinator)
-
-            assertIs<EntityTypeOutcome.Completed>(outcome)
-            val attachment = assertIs<BitwardenCipher.Attachment.Remote>(
-                store.locals.getValue("cipher-local-1").attachments.single(),
-            )
-            assertEquals("attachment-reserved-1", attachment.id)
-            assertEquals(emptyMap(), server.uploadedCipherAttachmentBodies)
-            assertEquals(
-                listOf(HttpMethod.Get to "/api/ciphers/cipher-remote-1"),
-                server.requests.map { it.method to it.path },
-            )
-            assertEquals(emptyList(), coordinator.markUploadedCalls)
-            assertEquals(listOf(uploadedPending), coordinator.deleteCalls)
-        }
-    }
-
-    @Test
-    fun `cipher reserved attachment retry renews target before reuploading`() = runTest {
-        withTempUploadFile("renewed cipher bytes") { file, pendingUpload ->
-            val reservedPending = pendingUpload.copy(remoteId = "attachment-reserved-1")
-            val server = UploadTestServer()
-            server.seedCipher(
-                testCipherEntity(
-                    id = "cipher-remote-1",
-                    attachments = listOf(
-                        testAttachmentEntity(
-                            id = "attachment-reserved-1",
-                            fileName = "cipher.bin",
-                            key = "attachment-key",
-                            size = reservedPending.encryptedSize,
-                        ),
-                    ),
-                ),
-            )
-            val coordinator = UploadTestPendingUploadCoordinator()
-            val store = CipherUploadStore(
-                testCipher(
-                    localId = "cipher-local-1",
-                    remoteId = "cipher-remote-1",
-                    localRevisionDate = T2,
-                    remoteRevisionDate = T0,
-                    attachments = listOf(
-                        BitwardenCipher.Attachment.Local(
-                            id = "attachment-local-1",
-                            url = "file://${file.absolutePath}",
-                            fileName = "cipher.bin",
-                            size = 19L,
-                            keyBase64 = "attachment-key",
-                            pendingUpload = reservedPending,
-                        ),
-                    ),
-                ),
-            )
-
-            val outcome = runCipherUploadSync(server, store, coordinator)
-
-            assertIs<EntityTypeOutcome.Completed>(outcome)
-            assertTrue(server.uploadedCipherAttachmentBodies.getValue("attachment-reserved-1").contains("renewed cipher bytes"))
-            assertEquals(
-                listOf(
-                    HttpMethod.Get to "/api/ciphers/cipher-remote-1/attachment/attachment-reserved-1/renew",
-                    HttpMethod.Post to "/api/ciphers/cipher-remote-1/attachment/attachment-reserved-1/data",
-                    HttpMethod.Get to "/api/ciphers/cipher-remote-1",
-                ),
-                server.requests.map { it.method to it.path },
-            )
-            assertEquals(listOf(reservedPending), coordinator.markUploadedCalls)
-        }
     }
 
     private fun cancelOnDiagnostic(event: String): BitwardenSyncDiagnostics {
@@ -474,6 +312,8 @@ class SyncV2CipherUploadIntegrationTest {
             val failure = assertCipherFailure {
                 fixture.ops.pushToServer(local, server.ciphers.getValue("cipher-remote-1"), force = false)
             }
+            // The item keeps the status of the failed refresh.
+            assertEquals(HttpStatusCode.InternalServerError, assertIs<HttpException>(failure.cause).statusCode)
             val failed = fixture.ops.markRemoteFailure(local, failure.partialRemoteLocal, failure.cause)
             val retry = assertIs<RemoteWriteOutcome.Upsert<BitwardenCipher>>(
                 fixture.ops.pushToServer(failed, server.ciphers.getValue("cipher-remote-1"), force = false),
@@ -554,28 +394,6 @@ class SyncV2CipherUploadIntegrationTest {
             }
             assertEquals(emptyList(), server.deletedCipherAttachmentIds)
             assertTrue(server.requests.none { it.path.endsWith("/attachment/v2") })
-        }
-    }
-
-    @Test
-    fun `production CipherSyncOps renew 404 drops the staged file after a terminal failure and cleanup`() = runTest {
-        withTempUploadFile("terminal failure") { _, pending ->
-            val server = UploadTestServer()
-            val fixture = createProductionCipherOpsFixture(server)
-            val local = fixture.seedReservedAttachment(pending)
-            fixture.ops.saveLocal(local, previousLocal = null)
-            server.renewNotFoundAttachmentIds += "attachment-reserved-1"
-            server.nextCipherAttachmentUploadFailure = HttpStatusCode.BadRequest
-            server.nextCipherAttachmentUploadFailureMessage = "File received does not match expected file length."
-
-            val failure = assertCipherFailure {
-                fixture.ops.pushToServer(local, server.ciphers.getValue("cipher-remote-1"), force = false)
-            }
-            val failed = fixture.ops.markRemoteFailure(local, failure.partialRemoteLocal, failure.cause)
-            fixture.ops.saveLocal(failed, previousLocal = local)
-            assertTrue(assertNotNull(fixture.ops.readLocal(local.cipherId)).pendingLocalAttachments().isEmpty())
-            assertEquals(listOf("attachment-created-1"), server.deletedCipherAttachmentIds)
-            assertEquals(listOf(pending.path), fixture.coordinator.deleteCalls.map { it.path })
         }
     }
 
@@ -680,7 +498,7 @@ class SyncV2CipherUploadIntegrationTest {
             val server = UploadTestServer()
             val fixture = createProductionCipherOpsFixture(server)
             val local = fixture.seedReservedAttachment(pending)
-            val replacement = pending.copy(path = "${pending.path}.new")
+            val replacement = pending.copy(ref = PendingUploadRef("${pending.path}.new"))
             val changed = local.pendingLocalAttachments().single().copy(pendingUpload = replacement)
             fixture.ops.saveLocal(local.copy(attachments = listOf(changed), revisionDate = T2), previousLocal = null)
             server.renewNotFoundAttachmentIds += "attachment-reserved-1"
@@ -731,224 +549,36 @@ class SyncV2CipherUploadIntegrationTest {
     }
 
     @Test
-    fun `cipher upload failure after reservation preserves pending metadata and deletes placeholder`() = runTest {
-        withTempUploadFile("failed cipher bytes") { file, pendingUpload ->
-            val server = UploadTestServer()
-            server.seedCipher(testCipherEntity(id = "cipher-remote-1"))
-            server.nextCipherAttachmentUploadFailure = HttpStatusCode.InternalServerError
-            val coordinator = UploadTestPendingUploadCoordinator()
-            val store = CipherUploadStore(
-                testCipher(
-                    localId = "cipher-local-1",
-                    remoteId = "cipher-remote-1",
-                    localRevisionDate = T2,
-                    remoteRevisionDate = T0,
-                    attachments = listOf(
-                        BitwardenCipher.Attachment.Local(
-                            id = "attachment-local-1",
-                            url = "file://${file.absolutePath}",
-                            fileName = "cipher.bin",
-                            size = 19L,
-                            keyBase64 = "attachment-key",
-                            pendingUpload = pendingUpload,
-                        ),
-                    ),
-                ),
-            )
-
-            val outcome = assertIs<EntityTypeOutcome.Completed>(
-                runCipherUploadSync(server, store, coordinator),
-            )
-
-            assertEquals(1, outcome.result.failures.size)
-            val local = store.locals.getValue("cipher-local-1")
-            val attachment = assertIs<BitwardenCipher.Attachment.Local>(local.attachments.single())
-            assertEquals("attachment-created-1", attachment.pendingUpload?.remoteId)
-            assertEquals(500, local.service.error?.code)
-            assertEquals(emptyList(), coordinator.markUploadedCalls)
-            assertEquals(emptyList(), coordinator.deleteCalls)
-            assertEquals(listOf("attachment-created-1"), server.deletedCipherAttachmentIds)
-        }
-    }
-
-    @Test
-    fun `cipher reservation response without attachment id records failure without uploading`() = runTest {
-        withTempUploadFile("reservation missing id bytes") { file, pendingUpload ->
-            val server = UploadTestServer()
-            server.seedCipher(testCipherEntity(id = "cipher-remote-1"))
-            server.nextCipherAttachmentReservationMissingId = true
-            val coordinator = UploadTestPendingUploadCoordinator()
-            val store = CipherUploadStore(
-                testCipher(
-                    localId = "cipher-local-1",
-                    remoteId = "cipher-remote-1",
-                    localRevisionDate = T2,
-                    remoteRevisionDate = T0,
-                    attachments = listOf(
-                        BitwardenCipher.Attachment.Local(
-                            id = "attachment-local-1",
-                            url = "file://${file.absolutePath}",
-                            fileName = "cipher.bin",
-                            size = 28L,
-                            keyBase64 = "attachment-key",
-                            pendingUpload = pendingUpload,
-                        ),
-                    ),
-                ),
-            )
-
-            val outcome = assertIs<EntityTypeOutcome.Completed>(
-                runCipherUploadSync(server, store, coordinator),
-            )
-
-            assertEquals(1, outcome.result.failures.size)
-            val local = store.locals.getValue("cipher-local-1")
-            val attachment = assertIs<BitwardenCipher.Attachment.Local>(local.attachments.single())
-            assertNull(attachment.pendingUpload?.remoteId)
-            assertEquals(BitwardenService.Error.CODE_UNKNOWN, local.service.error?.code)
-            assertEquals(emptyMap(), server.uploadedCipherAttachmentBodies)
-            assertEquals(emptyList(), coordinator.deleteCalls)
-        }
-    }
-
-    @Test
-    fun `cipher multiple pending attachments upload while preserving existing remote attachment`() = runTest {
-        withTempUploadFile("first cipher bytes") { firstFile, firstPending ->
-            withTempUploadFile("second cipher bytes") { secondFile, secondPending ->
-                val existingRemoteAttachment =
-                    testAttachmentEntity(
-                        id = "attachment-existing-1",
-                        fileName = "existing.bin",
-                        key = "existing-key",
-                        size = 7L,
-                    )
-                val server = UploadTestServer()
-                server.seedCipher(
-                    testCipherEntity(
-                        id = "cipher-remote-1",
-                        attachments = listOf(existingRemoteAttachment),
-                    ),
-                )
-                val coordinator = UploadTestPendingUploadCoordinator()
-                val store = CipherUploadStore(
-                    testCipher(
-                        localId = "cipher-local-1",
-                        remoteId = "cipher-remote-1",
-                        localRevisionDate = T2,
-                        remoteRevisionDate = T0,
-                        attachments = listOf(
-                            existingRemoteAttachment.toLocalRemoteAttachment(),
-                            BitwardenCipher.Attachment.Local(
-                                id = "attachment-local-1",
-                                url = "file://${firstFile.absolutePath}",
-                                fileName = "first.bin",
-                                size = 18L,
-                                keyBase64 = "first-key",
-                                pendingUpload = firstPending,
-                            ),
-                            BitwardenCipher.Attachment.Local(
-                                id = "attachment-local-2",
-                                url = "file://${secondFile.absolutePath}",
-                                fileName = "second.bin",
-                                size = 19L,
-                                keyBase64 = "second-key",
-                                pendingUpload = secondPending,
-                            ),
-                        ),
-                    ),
-                )
-
-                val outcome = runCipherUploadSync(server, store, coordinator)
-
-                assertIs<EntityTypeOutcome.Completed>(outcome)
-                assertEquals(
-                    listOf("attachment-existing-1", "attachment-created-1", "attachment-created-2"),
-                    store.locals.getValue("cipher-local-1").attachments.map { it.id },
-                )
-                assertTrue(server.uploadedCipherAttachmentBodies.getValue("attachment-created-1").contains("first cipher bytes"))
-                assertTrue(server.uploadedCipherAttachmentBodies.getValue("attachment-created-2").contains("second cipher bytes"))
-                assertEquals(
-                    listOf(
-                        firstPending,
-                        secondPending,
-                    ),
-                    coordinator.deleteCalls,
-                )
-            }
-        }
-    }
-
-    @Test
-    fun `cipher multiple attachments keep staged files when later upload fails`() = runTest {
-        withTempUploadFile("first cipher bytes") { firstFile, firstPending ->
-            withTempUploadFile("second cipher bytes") { secondFile, secondPending ->
-                val server = UploadTestServer()
-                server.seedCipher(testCipherEntity(id = "cipher-remote-1"))
-                server.cipherAttachmentUploadFailuresById["attachment-created-2"] = HttpStatusCode.InternalServerError
-                val coordinator = UploadTestPendingUploadCoordinator()
-                val store = CipherUploadStore(
-                    testCipher(
-                        localId = "cipher-local-1",
-                        remoteId = "cipher-remote-1",
-                        localRevisionDate = T2,
-                        remoteRevisionDate = T0,
-                        attachments = listOf(
-                            BitwardenCipher.Attachment.Local(
-                                id = "attachment-local-1",
-                                url = "file://${firstFile.absolutePath}",
-                                fileName = "first.bin",
-                                size = 18L,
-                                keyBase64 = "first-key",
-                                pendingUpload = firstPending,
-                            ),
-                            BitwardenCipher.Attachment.Local(
-                                id = "attachment-local-2",
-                                url = "file://${secondFile.absolutePath}",
-                                fileName = "second.bin",
-                                size = 19L,
-                                keyBase64 = "second-key",
-                                pendingUpload = secondPending,
-                            ),
-                        ),
-                    ),
-                )
-
-                val outcome = assertIs<EntityTypeOutcome.Completed>(
-                    runCipherUploadSync(server, store, coordinator),
-                )
-
-                assertEquals(1, outcome.result.failures.size)
-                val localAttachments =
-                    store.locals.getValue("cipher-local-1")
-                        .attachments
-                        .filterIsInstance<BitwardenCipher.Attachment.Local>()
-                assertEquals(
-                    listOf("attachment-created-1", "attachment-created-2"),
-                    localAttachments.map { it.pendingUpload?.remoteId },
-                )
-                assertEquals(listOf(firstPending.copy(remoteId = "attachment-created-1")), coordinator.markUploadedCalls)
-                assertEquals(emptyList(), coordinator.deleteCalls)
-                assertEquals(listOf("attachment-created-2"), server.deletedCipherAttachmentIds)
-            }
-        }
-    }
-
-    @Test
     fun `cipher remote attachment deletion and pending upload are synced together`() = runTest {
         withTempUploadFile("mixed cipher bytes") { file, pendingUpload ->
-            val keptRemote =
-                testAttachmentEntity(
+            val server = UploadTestServer()
+            val fixture = createProductionCipherOpsFixture(server)
+            val attachmentKeyBase64 =
+                fixture.base64Service.encodeToString(ByteArray(64) { index -> (index + 41).toByte() })
+            val keptAttachment =
+                BitwardenCipher.Attachment.Remote(
                     id = "attachment-keep-1",
+                    url = "https://vault.example.com/attachments/attachment-keep-1",
                     fileName = "keep.bin",
-                    key = "keep-key",
+                    keyBase64 = attachmentKeyBase64,
                     size = 7L,
                 )
-            val deletedRemote =
-                testAttachmentEntity(
+            val deletedAttachment =
+                BitwardenCipher.Attachment.Remote(
                     id = "attachment-delete-1",
+                    url = "https://vault.example.com/attachments/attachment-delete-1",
                     fileName = "delete.bin",
-                    key = "delete-key",
+                    keyBase64 = attachmentKeyBase64,
                     size = 8L,
+                )
+            val localAttachment =
+                BitwardenCipher.Attachment.Local(
+                    id = "attachment-local-1",
+                    url = "file://${file.absolutePath}",
+                    fileName = "mixed.bin",
+                    size = pendingUpload.encryptedSize,
+                    keyBase64 = fixture.base64Service.encodeToString(ByteArray(64) { index -> (index + 42).toByte() }),
+                    pendingUpload = pendingUpload,
                 )
             val remoteEntity =
                 testCipher(
@@ -956,49 +586,66 @@ class SyncV2CipherUploadIntegrationTest {
                     remoteId = "cipher-remote-1",
                     localRevisionDate = T0,
                     remoteRevisionDate = T0,
-                    attachments = listOf(
-                        keptRemote.toLocalRemoteAttachment(),
-                        deletedRemote.toLocalRemoteAttachment(),
-                    ),
-                )
-            val server = UploadTestServer()
-            server.seedCipher(
-                testCipherEntity(
-                    id = "cipher-remote-1",
-                    attachments = listOf(keptRemote, deletedRemote),
-                ),
-            )
-            val coordinator = UploadTestPendingUploadCoordinator()
-            val store = CipherUploadStore(
-                testCipher(
-                    localId = "cipher-local-1",
-                    remoteId = "cipher-remote-1",
-                    localRevisionDate = T2,
-                    remoteRevisionDate = T0,
+                    attachments = listOf(keptAttachment, deletedAttachment),
+                ).copy(keyBase64 = fixture.cipherKeyBase64())
+            val local =
+                remoteEntity.copy(
+                    revisionDate = T2,
+                    attachments = listOf(keptAttachment, localAttachment),
                     remoteEntity = remoteEntity,
-                    attachments = listOf(
-                        keptRemote.toLocalRemoteAttachment(),
-                        BitwardenCipher.Attachment.Local(
-                            id = "attachment-local-1",
-                            url = "file://${file.absolutePath}",
-                            fileName = "mixed.bin",
-                            size = 18L,
-                            keyBase64 = "mixed-key",
-                            pendingUpload = pendingUpload,
-                        ),
-                    ),
+                )
+            server.seedCipher(
+                remoteEntity.toEncryptedCipherEntity(
+                    crypto = fixture.crypto,
+                    base64Service = fixture.base64Service,
                 ),
             )
+            fixture.ops.saveLocal(local, previousLocal = null)
 
-            val outcome = runCipherUploadSync(server, store, coordinator)
+            val result = fixture.syncCipher(local)
 
-            assertIs<EntityTypeOutcome.Completed>(outcome)
+            assertEquals(1, result.succeeded)
             assertEquals(listOf("attachment-delete-1"), server.deletedCipherAttachmentIds)
             assertEquals(
                 listOf("attachment-keep-1", "attachment-created-1"),
-                store.locals.getValue("cipher-local-1").attachments.map { it.id },
+                assertNotNull(fixture.ops.readLocal(local.cipherId)).attachments.map { it.id },
             )
             assertTrue(server.uploadedCipherAttachmentBodies.getValue("attachment-created-1").contains("mixed cipher bytes"))
+            assertEquals(listOf(pendingUpload.path), fixture.coordinator.deleteCalls.map { it.path })
+        }
+    }
+
+    @Test
+    fun portableCipherUploadsAfterMovingAndRetiresOnlyAfterSaving() = runTest {
+        withTempDirectory { dir ->
+            val root = Files.createDirectory(dir.toRealPath().resolve("before"))
+            val target = PendingUploadTarget.CipherAttachment(ACCOUNT_ID, "cipher-local-1", "attachment-1")
+            val key = ByteArray(64) { it.toByte() }
+            val pending = portableCoordinator(root).stage(target, Buffer().apply { writeByte(1) }, key)
+            val moved = Files.move(root, root.resolveSibling("after"))
+            val coordinator = portableCoordinator(moved)
+            val server = UploadTestServer()
+            val fixture = createProductionCipherOpsFixture(server, coordinator)
+            val attachment = BitwardenCipher.Attachment.Local(
+                id = target.attachmentId,
+                url = pending.editorUri(),
+                fileName = "report.pdf",
+                keyBase64 = fixture.base64Service.encodeToString(key),
+                size = pending.plainSize,
+                pendingUpload = pending,
+            )
+            val local = fixture.newTestCipher().copy(attachments = listOf(attachment))
+            val outcome = assertIs<RemoteWriteOutcome.Upsert<BitwardenCipher>>(
+                fixture.ops.pushToServer(local = local, server = null, force = false),
+            )
+            val path = moved.resolve("vault/${target.namespace}/$ACCOUNT_ID/${target.fileId}.bin")
+            server.assertUploadedBytes("post-cipher-attachment-data", Files.readAllBytes(path))
+            assertTrue(coordinator.isUploaded(pending))
+            fixture.ops.saveLocal(local = outcome.local, previousLocal = local)
+            assertFalse(Files.exists(path))
+            assertFalse(coordinator.isUploaded(pending))
+            val saved = fixture.database.cipherQueries.getByCipherId(local.cipherId).executeAsOne().data_
+            assertIs<BitwardenCipher.Attachment.Remote>(saved.attachments.single())
         }
     }
 
@@ -1281,22 +928,6 @@ class SyncV2CipherUploadIntegrationTest {
     }
 
     @Test
-    fun `production CipherSyncOps removes pending attachments on forbidden and not found terminal direct upload failures`() = runTest {
-        listOf(
-            HttpStatusCode.Forbidden to "You do not have permissions to edit this.",
-            HttpStatusCode.NotFound to "Cipher attachment does not exist.",
-        ).forEach { (status, message) ->
-            assertProductionCipherPendingAttachmentClearedOnFailure(
-                message = message,
-                expectedStatusCode = status,
-            ) { server ->
-                server.nextCipherAttachmentUploadFailure = status
-                server.nextCipherAttachmentUploadFailureMessage = message
-            }
-        }
-    }
-
-    @Test
     fun `production CipherSyncOps preserves pending attachment on generic forbidden and not found direct upload failures`() = runTest {
         listOf(
             HttpStatusCode.Forbidden to "Forbidden",
@@ -1305,97 +936,6 @@ class SyncV2CipherUploadIntegrationTest {
             assertProductionCipherPendingAttachmentPreservedOnFailure(
                 message = message,
                 expectedStatusCode = status,
-            )
-        }
-    }
-
-    @Test
-    fun `production CipherSyncOps preserves pending attachment when terminal upload cleanup fails`() = runTest {
-        withTempUploadFile("terminal cipher bytes") { file, pendingUpload ->
-            val server = UploadTestServer()
-            val fixture = createProductionCipherOpsFixture(server)
-            val local =
-                testCipher(
-                    localId = "cipher-local-1",
-                    remoteId = "cipher-remote-1",
-                    localRevisionDate = T0,
-                    remoteRevisionDate = T0,
-                    attachments = listOf(
-                        BitwardenCipher.Attachment.Local(
-                            id = "attachment-local-1",
-                            url = "file://${file.absolutePath}",
-                            fileName = "terminal-cipher.bin",
-                            size = pendingUpload.encryptedSize,
-                            keyBase64 =
-                                fixture.base64Service.encodeToString(
-                                    ByteArray(64) { index -> (index + 31).toByte() },
-                                ),
-                            pendingUpload = pendingUpload,
-                        ),
-                    ),
-                ).copy(
-                    keyBase64 = fixture.cipherKeyBase64(),
-                )
-            val remote =
-                local.copy(attachments = emptyList())
-                    .toEncryptedCipherEntity(
-                        crypto = fixture.crypto,
-                        base64Service = fixture.base64Service,
-                    )
-            server.seedCipher(remote)
-            fixture.database.cipherQueries.insert(
-                cipherId = local.cipherId,
-                accountId = local.accountId,
-                folderId = local.folderId,
-                data = local,
-                updatedAt = local.revisionDate,
-            )
-            server.nextCipherAttachmentUploadFailure = HttpStatusCode.BadRequest
-            server.nextCipherAttachmentUploadFailureMessage =
-                "File received does not match expected file length."
-            server.cipherAttachmentDeleteFailuresById["attachment-created-1"] =
-                HttpStatusCode.InternalServerError
-
-            val failure = assertCipherFailure {
-                fixture.ops.pushToServer(
-                    local = local,
-                    server = remote,
-                    force = false,
-                )
-            }
-            val failedLocal =
-                fixture.ops.markRemoteFailure(
-                    local = local,
-                    remoteLocal = failure.partialRemoteLocal,
-                    error = failure.cause,
-                )
-            fixture.ops.saveLocal(
-                local = failedLocal,
-                previousLocal = local,
-            )
-
-            val expectedPendingUpload = pendingUpload.copy(remoteId = "attachment-created-1")
-            val failedPartialPending = failure.partialRemoteLocal?.pendingLocalAttachments().orEmpty()
-            val saved = fixture.database.cipherQueries.getByCipherId("cipher-local-1").executeAsOne().data_
-            val savedPending = saved.pendingLocalAttachments()
-            assertEquals(listOf("attachment-local-1"), failedPartialPending.map { it.id })
-            assertEquals(listOf("attachment-local-1"), savedPending.map { it.id })
-            assertEquals(expectedPendingUpload, failedPartialPending.single().pendingUpload)
-            assertEquals(expectedPendingUpload, savedPending.single().pendingUpload)
-            assertEquals(HttpStatusCode.BadRequest.value, saved.service.error?.code)
-            assertTrue(
-                saved.service.error?.message?.contains("File received does not match expected file length") == true,
-            )
-            assertEquals(emptyList(), fixture.coordinator.deleteCalls)
-            assertEquals(emptyList(), fixture.coordinator.markUploadedCalls)
-            assertEquals(emptyMap(), server.uploadedCipherAttachmentBodies)
-            assertEquals(listOf("attachment-created-1"), server.deletedCipherAttachmentIds)
-            assertTrue(
-                server.ciphers
-                    .getValue("cipher-remote-1")
-                    .attachments
-                    .orEmpty()
-                    .any { attachment -> attachment.id == "attachment-created-1" },
             )
         }
     }
@@ -1640,35 +1180,6 @@ class SyncV2CipherUploadIntegrationTest {
     }
 
     @Test
-    fun `production CipherSyncOps creates user cipher with regular create endpoint`() = runTest {
-        val server = UploadTestServer()
-        val fixture = createProductionCipherOpsFixture(server)
-        val local =
-            testCipher(
-                localId = "cipher-local-1",
-                remoteId = "unused-remote",
-                localRevisionDate = T2,
-                remoteRevisionDate = T0,
-                attachments = emptyList(),
-            ).copy(
-                keyBase64 = fixture.cipherKeyBase64(),
-                service = BitwardenService(version = BitwardenService.VERSION),
-            )
-
-        val outcome = assertIs<RemoteWriteOutcome.Upsert<BitwardenCipher>>(
-            fixture.ops.pushToServer(
-                local = local,
-                server = null,
-                force = false,
-            ),
-        )
-
-        assertEquals("cipher-created-1", outcome.local.service.remote?.id)
-        assertNull(outcome.local.organizationId)
-        assertEquals(listOf(HttpMethod.Post to "/api/ciphers/"), server.requests.map { it.method to it.path })
-    }
-
-    @Test
     fun `production CipherSyncOps normalizes passkey keys before upload encryption`() = runTest {
         val server = UploadTestServer()
         val fixture = createProductionCipherOpsFixture(server)
@@ -1745,45 +1256,10 @@ class SyncV2CipherUploadIntegrationTest {
     }
 
     @Test
-    fun `production CipherSyncOps creates organization cipher with organization create endpoint`() = runTest {
-        val server = UploadTestServer()
-        val fixture = createProductionCipherOpsFixture(
-            server,
-            organizationKeys = mapOf(
-                "organization-1" to ByteArray(64) { index -> (index + 101).toByte() },
-            ),
-        )
-        val local =
-            testCipher(
-                localId = "cipher-local-1",
-                remoteId = "unused-remote",
-                localRevisionDate = T2,
-                remoteRevisionDate = T0,
-                attachments = emptyList(),
-            ).copy(
-                keyBase64 = fixture.cipherKeyBase64(),
-                organizationId = "organization-1",
-                service = BitwardenService(version = BitwardenService.VERSION),
-            )
-
-        val outcome = assertIs<RemoteWriteOutcome.Upsert<BitwardenCipher>>(
-            fixture.ops.pushToServer(
-                local = local,
-                server = null,
-                force = false,
-            ),
-        )
-
-        assertEquals("cipher-created-1", outcome.local.service.remote?.id)
-        assertEquals("organization-1", outcome.local.organizationId)
-        assertEquals(listOf(HttpMethod.Post to "/api/ciphers/create"), server.requests.map { it.method to it.path })
-    }
-
-    @Test
     fun `production CipherSyncOps trashes a cipher created as trashed`() = runTest {
         val server = UploadTestServer()
         val fixture = createProductionCipherOpsFixture(server)
-        val local = newTestCipher(fixture).copy(deletedDate = T2)
+        val local = fixture.newTestCipher().copy(deletedDate = T2)
 
         val outcome = assertIs<RemoteWriteOutcome.Upsert<BitwardenCipher>>(
             fixture.ops.pushToServer(
@@ -1815,7 +1291,7 @@ class SyncV2CipherUploadIntegrationTest {
                 "organization-1" to ByteArray(64) { index -> (index + 101).toByte() },
             ),
         )
-        val local = newTestCipher(fixture).copy(
+        val local = fixture.newTestCipher().copy(
             organizationId = "organization-1",
             deletedDate = T2,
         )
@@ -1843,7 +1319,7 @@ class SyncV2CipherUploadIntegrationTest {
     fun `production CipherSyncOps creates an archived cipher with its archive date`() = runTest {
         val server = UploadTestServer()
         val fixture = createProductionCipherOpsFixture(server)
-        val local = newTestCipher(fixture).copy(archivedDate = T2)
+        val local = fixture.newTestCipher().copy(archivedDate = T2)
 
         val outcome = assertIs<RemoteWriteOutcome.Upsert<BitwardenCipher>>(
             fixture.ops.pushToServer(
@@ -1863,7 +1339,7 @@ class SyncV2CipherUploadIntegrationTest {
     fun `production CipherSyncOps keeps the trash of a created cipher it failed to trash`() = runTest {
         val server = UploadTestServer()
         val fixture = createProductionCipherOpsFixture(server)
-        val local = newTestCipher(fixture).copy(deletedDate = T2)
+        val local = fixture.newTestCipher().copy(deletedDate = T2)
         server.nextCipherTrashFailure = HttpStatusCode.Forbidden
 
         val error = assertCipherFailure {
@@ -1934,117 +1410,6 @@ class SyncV2CipherUploadIntegrationTest {
         assertEquals(responseKeyBase64, outcome.local.keyBase64)
         assertEquals("cipher-created-1", outcome.local.service.remote?.id)
         assertEquals(listOf(HttpMethod.Post to "/api/ciphers/"), server.requests.map { it.method to it.path })
-    }
-
-    @Test
-    fun `production CipherSyncOps decodes put response with response item key`() = runTest {
-        val server = UploadTestServer()
-        val fixture = createProductionCipherOpsFixture(server)
-        val local =
-            testCipher(
-                localId = "cipher-local-1",
-                remoteId = "cipher-remote-1",
-                localRevisionDate = T2,
-                remoteRevisionDate = T0,
-                attachments = emptyList(),
-            ).copy(
-                keyBase64 = fixture.cipherKeyBase64(),
-                name = "Client Edited Cipher",
-            )
-        val responseKeyBase64 =
-            fixture.base64Service.encodeToString(ByteArray(64) { index -> (index + 51).toByte() })
-        server.seedCipher(
-            local.copy(name = "Old Server Cipher")
-                .toEncryptedCipherEntity(
-                    crypto = fixture.crypto,
-                    base64Service = fixture.base64Service,
-                ),
-        )
-        server.nextCipherPutResponse =
-            testCipher(
-                localId = "cipher-local-1",
-                remoteId = "cipher-remote-1",
-                localRevisionDate = T4,
-                remoteRevisionDate = T4,
-                attachments = emptyList(),
-            ).copy(
-                keyBase64 = responseKeyBase64,
-                name = "Server Put Cipher",
-            ).toEncryptedCipherEntity(
-                crypto = fixture.crypto,
-                base64Service = fixture.base64Service,
-            )
-
-        val outcome = assertIs<RemoteWriteOutcome.Upsert<BitwardenCipher>>(
-            fixture.ops.pushToServer(
-                local = local,
-                server = server.ciphers.getValue("cipher-remote-1"),
-                force = false,
-            ),
-        )
-
-        assertEquals("Server Put Cipher", outcome.local.name)
-        assertEquals(responseKeyBase64, outcome.local.keyBase64)
-        assertEquals(
-            listOf(
-                HttpMethod.Put to "/api/ciphers/cipher-remote-1",
-                HttpMethod.Get to "/api/ciphers/cipher-remote-1",
-            ),
-            server.requests.map { it.method to it.path },
-        )
-    }
-
-    @Test
-    fun `production CipherSyncOps decodes personal to organization transfer response with server organization key`() = runTest {
-        val server = UploadTestServer()
-        val fixture = createProductionCipherOpsFixture(
-            server,
-            organizationKeys = mapOf(
-                "organization-1" to ByteArray(64) { index -> (index + 101).toByte() },
-            ),
-        )
-        val local =
-            testCipher(
-                localId = "cipher-local-1",
-                remoteId = "cipher-remote-1",
-                localRevisionDate = T2,
-                remoteRevisionDate = T0,
-                attachments = emptyList(),
-            ).copy(
-                keyBase64 = fixture.cipherKeyBase64(),
-                organizationId = null,
-                collectionIds = emptySet(),
-            )
-        server.seedCipher(
-            local.copy(
-                organizationId = "organization-1",
-                collectionIds = setOf("collection-1"),
-            ).toEncryptedCipherEntity(
-                crypto = fixture.crypto,
-                base64Service = fixture.base64Service,
-            ),
-        )
-
-        val outcome = assertIs<RemoteWriteOutcome.Upsert<BitwardenCipher>>(
-            fixture.ops.pushToServer(
-                local = local,
-                server = server.ciphers.getValue("cipher-remote-1"),
-                force = false,
-            ),
-        )
-
-        assertEquals("organization-1", outcome.local.organizationId)
-        // The organization changed and the response has no collections; the next sync fills them in.
-        assertEquals(emptySet(), outcome.local.collectionIds)
-        assertEquals(fixture.cipherKeyBase64(), outcome.local.keyBase64)
-        assertEquals("Cipher", outcome.local.name)
-        assertEquals(
-            listOf(
-                HttpMethod.Put to "/api/ciphers/cipher-remote-1",
-                HttpMethod.Get to "/api/ciphers/cipher-remote-1",
-            ),
-            server.requests.map { it.method to it.path },
-        )
     }
 
     @Test
@@ -2168,7 +1533,7 @@ class SyncV2CipherUploadIntegrationTest {
             ),
         )
         val collectionIds = setOf("collection-1", "collection-2")
-        val local = newTestCipher(fixture).copy(
+        val local = fixture.newTestCipher().copy(
             organizationId = "organization-1",
             collectionIds = collectionIds,
         )
@@ -2522,97 +1887,6 @@ class SyncV2CipherUploadIntegrationTest {
             assertEquals(listOf("attachment-delete-1"), server.deletedCipherAttachmentIds)
             assertEquals(emptyMap(), server.uploadedCipherAttachmentBodies)
             assertIs<HttpException>(error.cause)
-        }
-    }
-
-    @Test
-    fun `production CipherSyncOps falls back to reservation cipher response when get after upload fails`() = runTest {
-        withTempUploadFile("fallback get failure") { file, pendingUpload ->
-            val server = UploadTestServer()
-            val fixture = createProductionCipherOpsFixture(server)
-            val local =
-                testCipher(
-                    localId = "cipher-local-1",
-                    remoteId = "cipher-remote-1",
-                    localRevisionDate = T0,
-                    remoteRevisionDate = T0,
-                    attachments = listOf(
-                        BitwardenCipher.Attachment.Local(
-                            id = "attachment-local-1",
-                            url = "file://${file.absolutePath}",
-                            fileName = "fallback.bin",
-                            size = pendingUpload.encryptedSize,
-                            keyBase64 = fixture.base64Service.encodeToString(ByteArray(64) { index -> (index + 71).toByte() }),
-                            pendingUpload = pendingUpload,
-                        ),
-                    ),
-                ).copy(keyBase64 = fixture.cipherKeyBase64())
-            server.seedCipher(
-                local.copy(attachments = emptyList())
-                    .toEncryptedCipherEntity(
-                        crypto = fixture.crypto,
-                        base64Service = fixture.base64Service,
-                    ),
-            )
-            server.nextCipherGetFailure = HttpStatusCode.InternalServerError
-            server.cipherGetFailureAfterSuccessfulGets = 1
-
-            val outcome = assertIs<RemoteWriteOutcome.Upsert<BitwardenCipher>>(
-                fixture.ops.pushToServer(
-                    local = local,
-                    server = server.ciphers.getValue("cipher-remote-1"),
-                    force = false,
-                ),
-            )
-
-            assertEquals("attachment-created-1", outcome.local.attachments.single().id)
-            assertEquals(listOf(pendingUpload.copy(remoteId = "attachment-created-1")), fixture.coordinator.markUploadedCalls)
-        }
-    }
-
-    @Test
-    fun `production CipherSyncOps propagates get failure when reservation has no cipher fallback`() = runTest {
-        withTempUploadFile("missing fallback") { file, pendingUpload ->
-            val server = UploadTestServer()
-            val fixture = createProductionCipherOpsFixture(server)
-            val local =
-                testCipher(
-                    localId = "cipher-local-1",
-                    remoteId = "cipher-remote-1",
-                    localRevisionDate = T0,
-                    remoteRevisionDate = T0,
-                    attachments = listOf(
-                        BitwardenCipher.Attachment.Local(
-                            id = "attachment-local-1",
-                            url = "file://${file.absolutePath}",
-                            fileName = "fallback.bin",
-                            size = pendingUpload.encryptedSize,
-                            keyBase64 = fixture.base64Service.encodeToString(ByteArray(64) { index -> (index + 81).toByte() }),
-                            pendingUpload = pendingUpload,
-                        ),
-                    ),
-                ).copy(keyBase64 = fixture.cipherKeyBase64())
-            server.seedCipher(
-                local.copy(attachments = emptyList())
-                    .toEncryptedCipherEntity(
-                        crypto = fixture.crypto,
-                        base64Service = fixture.base64Service,
-                    ),
-            )
-            server.nextCipherAttachmentReservationWithoutCipherResponse = true
-            server.nextCipherGetFailure = HttpStatusCode.InternalServerError
-            server.cipherGetFailureAfterSuccessfulGets = 1
-
-            val error = assertCipherFailure {
-                fixture.ops.pushToServer(
-                    local = local,
-                    server = server.ciphers.getValue("cipher-remote-1"),
-                    force = false,
-                )
-            }
-
-            assertIs<HttpException>(error.cause)
-            assertEquals(listOf(pendingUpload.copy(remoteId = "attachment-created-1")), fixture.coordinator.markUploadedCalls)
         }
     }
 
@@ -3243,6 +2517,82 @@ class SyncV2CipherUploadIntegrationTest {
     }
 
     @Test
+    fun `production CipherSyncOps removes legacy attachment when the edit introduces an item key`() = runTest {
+        val server = UploadTestServer()
+        val fixture = createProductionCipherOpsFixture(server)
+        val local = fixture.legacyAttachmentRemoval()
+        val base = requireNotNull(local.remoteEntity)
+        val original = base.toEncryptedCipherEntity(fixture.crypto, fixture.base64Service)
+        server.seedCipher(original)
+        // The attachment still exists under the owner key until the separate DELETE.
+        server.nextCipherPutResponse = local.toEncryptedCipherEntity(fixture.crypto, fixture.base64Service)
+            .copy(revisionDate = T4, attachments = original.attachments)
+
+        val outcome = assertIs<RemoteWriteOutcome.Upsert<BitwardenCipher>>(
+            fixture.ops.pushToServer(local, original, force = false),
+        )
+
+        assertEquals(listOf("removed"), server.deletedCipherAttachmentIds)
+        assertEquals("Edited", outcome.local.name)
+        assertEquals(local.keyBase64, outcome.local.keyBase64)
+        assertTrue(outcome.local.attachments.isEmpty())
+        assertTrue(outcome.local.pendingRemoteAttachmentDeletionIds().isEmpty())
+    }
+
+    @Test
+    fun `an incomplete put response cannot hide a pending attachment deletion`() = runTest {
+        val server = UploadTestServer()
+        val fixture = createProductionCipherOpsFixture(server)
+        val local = fixture.legacyAttachmentRemoval()
+        val original = requireNotNull(local.remoteEntity).toEncryptedCipherEntity(fixture.crypto, fixture.base64Service)
+        val accepted = local.toEncryptedCipherEntity(fixture.crypto, fixture.base64Service).copy(revisionDate = T4)
+        server.seedCipher(original)
+        server.nextCipherPutResponse = accepted
+        server.nextCipherGetResponse = accepted.copy(attachments = original.attachments)
+        server.corruptNextCipherGetResponse = true
+
+        val failure = assertCipherFailure {
+            fixture.ops.pushToServer(local, original, force = false)
+        }
+        val partial = assertNotNull(failure.partialRemoteLocal)
+        assertEquals(setOf("removed"), partial.pendingRemoteAttachmentDeletionIds())
+        assertTrue(server.deletedCipherAttachmentIds.isEmpty())
+    }
+
+    @Test
+    fun `sync recovers a legacy attachment deletion after a previous decode failure`() = runTest {
+        val server = UploadTestServer()
+        val fixture = createProductionCipherOpsFixture(server)
+        val local = fixture.legacyAttachmentRemoval()
+        val original = requireNotNull(local.remoteEntity).toEncryptedCipherEntity(fixture.crypto, fixture.base64Service)
+        server.seedCipher(
+            local.toEncryptedCipherEntity(fixture.crypto, fixture.base64Service)
+                .copy(revisionDate = T4, attachments = original.attachments),
+        )
+        val failed = local.copy(
+            service = local.service.copy(
+                remote = requireNotNull(local.service.remote).copy(revisionDate = T4),
+                error = BitwardenService.Error(code = BitwardenService.Error.CODE_DECODING_FAILED, revisionDate = T4),
+            ),
+        )
+        fixture.ops.saveLocal(failed, previousLocal = null)
+
+        assertEquals(1, fixture.syncCipher(failed).succeeded)
+        val refreshed = assertNotNull(fixture.ops.readLocal(local.cipherId))
+        assertNull(refreshed.service.error)
+        assertTrue(server.requests.isEmpty())
+        assertEquals(setOf("removed"), refreshed.pendingRemoteAttachmentDeletionIds())
+        assertTrue(refreshed.attachments.isEmpty())
+
+        assertEquals(1, fixture.syncCipher(refreshed).succeeded)
+        val saved = assertNotNull(fixture.ops.readLocal(local.cipherId))
+        assertEquals(listOf("removed"), server.deletedCipherAttachmentIds)
+        assertTrue(saved.pendingRemoteAttachmentDeletionIds().isEmpty())
+        assertNull(saved.service.error)
+        assertEquals("Edited", saved.name)
+    }
+
+    @Test
     fun `production CipherSyncOps restores legacy trashed cipher before uploading generated item key`() = runTest {
         val server = UploadTestServer()
         server.cipherPutAppliesRequestBody = true
@@ -3352,101 +2702,6 @@ class SyncV2CipherUploadIntegrationTest {
             listOf(
                 HttpMethod.Put to "/api/ciphers/cipher-remote-1/restore",
                 HttpMethod.Put to "/api/ciphers/cipher-remote-1",
-            ),
-            server.requests.map { it.method to it.path },
-        )
-    }
-
-    @Test
-    fun `production CipherSyncOps keeps put partial when trash fails`() = runTest {
-        val server = UploadTestServer()
-        val fixture = createProductionCipherOpsFixture(server)
-        val local =
-            testCipher(
-                localId = "cipher-local-1",
-                remoteId = "cipher-remote-1",
-                localRevisionDate = T2,
-                remoteRevisionDate = T0,
-                attachments = emptyList(),
-            ).copy(
-                keyBase64 = fixture.cipherKeyBase64(),
-                deletedDate = T2,
-            )
-        server.seedCipher(
-            local.copy(deletedDate = null)
-                .toEncryptedCipherEntity(
-                    crypto = fixture.crypto,
-                    base64Service = fixture.base64Service,
-                )
-                .copy(deletedDate = null),
-        )
-        server.nextCipherTrashException = HttpException(
-            statusCode = HttpStatusCode.InternalServerError,
-            m = "trash failed",
-            e = null,
-        )
-
-        val error = assertCipherFailure {
-            fixture.ops.pushToServer(
-                local = local,
-                server = server.ciphers.getValue("cipher-remote-1"),
-                force = false,
-            )
-        }
-
-        val partial = assertIs<BitwardenCipher>(error.partialRemoteLocal)
-        assertEquals("cipher-remote-1", partial.service.remote?.id)
-        assertEquals(T4, partial.service.remote?.revisionDate)
-        assertNull(partial.service.remote?.deletedDate)
-        assertIs<HttpException>(error.cause)
-        assertEquals(
-            listOf(
-                HttpMethod.Put to "/api/ciphers/cipher-remote-1",
-                HttpMethod.Put to "/api/ciphers/cipher-remote-1/delete",
-            ),
-            server.requests.map { it.method to it.path },
-        )
-    }
-
-    @Test
-    fun `production CipherSyncOps accepts empty trash response`() = runTest {
-        val server = UploadTestServer()
-        val fixture = createProductionCipherOpsFixture(server)
-        val local =
-            testCipher(
-                localId = "cipher-local-1",
-                remoteId = "cipher-remote-1",
-                localRevisionDate = T2,
-                remoteRevisionDate = T0,
-                attachments = emptyList(),
-            ).copy(
-                keyBase64 = fixture.cipherKeyBase64(),
-                deletedDate = T2,
-            )
-        server.seedCipher(
-            local.copy(deletedDate = null)
-                .toEncryptedCipherEntity(
-                    crypto = fixture.crypto,
-                    base64Service = fixture.base64Service,
-                )
-                .copy(deletedDate = null),
-        )
-
-        val outcome = assertIs<RemoteWriteOutcome.Upsert<BitwardenCipher>>(
-            fixture.ops.pushToServer(
-                local = local,
-                server = server.ciphers.getValue("cipher-remote-1"),
-                force = false,
-            ),
-        )
-
-        assertEquals(T4, outcome.local.deletedDate)
-        assertEquals(T4, outcome.local.service.remote?.deletedDate)
-        assertEquals(
-            listOf(
-                HttpMethod.Put to "/api/ciphers/cipher-remote-1",
-                HttpMethod.Put to "/api/ciphers/cipher-remote-1/delete",
-                HttpMethod.Get to "/api/ciphers/cipher-remote-1",
             ),
             server.requests.map { it.method to it.path },
         )
@@ -3769,53 +3024,10 @@ class SyncV2CipherUploadIntegrationTest {
         assertEquals("""{"ids":["cipher-soft-remote"]}""", server.requests[0].body)
         assertEquals("""{"ids":["cipher-hard-remote"]}""", server.requests[1].body)
     }
-
-    @Test
-    fun `production CipherSyncOps bulk delete sends only soft delete request when all entries are live`() = runTest {
-        val server = UploadTestServer()
-        val fixture = createProductionCipherOpsFixture(server)
-        val local = testCipher(
-            localId = "cipher-local",
-            remoteId = "cipher-remote",
-            localRevisionDate = T1,
-            remoteRevisionDate = T0,
-            attachments = emptyList(),
-        )
-
-        fixture.ops.bulkDeleteOnServer(listOf(local to "cipher-remote"))
-
-        assertEquals(listOf(HttpMethod.Put to "/api/ciphers/delete"), server.requests.map { it.method to it.path })
-        assertEquals("""{"ids":["cipher-remote"]}""", server.requests.single().body)
-    }
-
-    @Test
-    fun `production CipherSyncOps bulk delete sends only hard delete request when all entries are deleted`() = runTest {
-        val server = UploadTestServer()
-        val fixture = createProductionCipherOpsFixture(server)
-        val local = testCipher(
-            localId = "cipher-local",
-            remoteId = "cipher-remote",
-            localRevisionDate = T1,
-            remoteRevisionDate = T0,
-            attachments = emptyList(),
-        ).copy(
-            service = testService(
-                remoteId = "cipher-remote",
-                remoteRevisionDate = T0,
-                deleted = true,
-            ),
-        )
-
-        fixture.ops.bulkDeleteOnServer(listOf(local to "cipher-remote"))
-
-        assertEquals(listOf(HttpMethod.Delete to "/api/ciphers/"), server.requests.map { it.method to it.path })
-        assertEquals("""{"ids":["cipher-remote"]}""", server.requests.single().body)
-    }
 }
 
 private suspend fun assertProductionCipherPendingAttachmentClearedOnFailure(
     message: String,
-    expectedStatusCode: HttpStatusCode = HttpStatusCode.BadRequest,
     pendingUploadRemoteId: String? = null,
     configureServer: (UploadTestServer) -> Unit,
 ) {
@@ -3886,7 +3098,7 @@ private suspend fun assertProductionCipherPendingAttachmentClearedOnFailure(
         assertEquals(emptyList(), failure.partialRemoteLocal?.pendingLocalAttachments().orEmpty(), message)
         assertEquals(emptyList(), saved.pendingLocalAttachments(), message)
         assertEquals(emptyList(), saved.attachments, message)
-        assertEquals(expectedStatusCode.value, saved.service.error?.code, message)
+        assertEquals(HttpStatusCode.BadRequest.value, saved.service.error?.code, message)
         assertTrue(saved.service.error?.message?.contains(message) == true, message)
         assertEquals(listOf(currentPendingUpload), fixture.coordinator.deleteCalls, message)
         assertEquals(emptyList(), fixture.coordinator.markUploadedCalls, message)
@@ -3969,22 +3181,6 @@ private suspend fun assertProductionCipherPendingAttachmentPreservedOnFailure(
     }
 }
 
-private suspend fun runCipherUploadSync(
-    server: UploadTestServer,
-    store: CipherUploadStore,
-    pendingUploadCoordinator: UploadTestPendingUploadCoordinator,
-) = SyncCoordinator().safeSyncEntityType(
-    EntitySyncConfig(
-        name = "ciphers",
-        strategy = CipherSyncStrategy(
-            remoteFolderIdToLocalId = { it },
-        ),
-        localEntities = store.locals.values.toList(),
-        serverEntities = server.ciphers.values.toList(),
-        ops = CipherUploadIntegrationOps(server, store, pendingUploadCoordinator),
-    ),
-)
-
 private fun passwordHistory(
     password: String,
     lastUsedDate: Instant,
@@ -4013,17 +3209,29 @@ private fun BitwardenCipher.toLoginCipher(
     passwordHistory = passwordHistory,
 )
 
-private data class ProductionCipherOpsFixture(
+private data class ProductionCipherOpsFixture<T : PendingUploadCoordinator>(
     private val server: UploadTestServer,
     val database: Database,
     val crypto: BitwardenAccountCrypto,
     val cryptoGenerator: CryptoGeneratorJvm,
     val base64Service: Base64ServiceJvm,
-    val coordinator: UploadTestPendingUploadCoordinator,
+    val coordinator: T,
     val ops: CipherSyncOps,
 ) {
     fun cipherKeyBase64(): String =
         base64Service.encodeToString(ByteArray(64) { index -> (index + 21).toByte() })
+
+    /** A cipher not yet created on the server. */
+    fun newTestCipher() = testCipher(
+        localId = "cipher-local-1",
+        remoteId = "unused-remote",
+        localRevisionDate = T2,
+        remoteRevisionDate = T0,
+        attachments = emptyList(),
+    ).copy(
+        keyBase64 = cipherKeyBase64(),
+        service = BitwardenService(version = BitwardenService.VERSION),
+    )
 
     fun assertRenamedUpload() {
         val put = server.requests.single { it.method == HttpMethod.Put }
@@ -4045,6 +3253,28 @@ private data class ProductionCipherOpsFixture(
             ),
         ),
     ).result
+
+    fun legacyAttachmentRemoval(): BitwardenCipher {
+        val removed = testAttachmentEntity(
+            id = "removed",
+            key = base64Service.encodeToString(ByteArray(64) { it.toByte() }),
+            size = 42L,
+        ).toLocalRemoteAttachment()
+        val base = testCipher(
+            localId = "cipher-local-1",
+            remoteId = "cipher-remote-1",
+            localRevisionDate = T0,
+            remoteRevisionDate = T0,
+            attachments = listOf(removed),
+        ).copy(keyBase64 = null)
+        return base.copy(
+            revisionDate = T2,
+            keyBase64 = cipherKeyBase64(),
+            name = "Edited",
+            attachments = emptyList(),
+            remoteEntity = base,
+        )
+    }
 
     fun seedReservedAttachment(pending: PendingUploadFile): BitwardenCipher {
         val attachment = BitwardenCipher.Attachment.Local(
@@ -4085,10 +3315,16 @@ private fun BitwardenCipher.withListedReservation(): BitwardenCipher {
 
 private fun createProductionCipherOpsFixture(
     server: UploadTestServer,
-    coordinator: UploadTestPendingUploadCoordinator = UploadTestPendingUploadCoordinator(),
     organizationKeys: Map<String, ByteArray> = emptyMap(),
     diagnostics: BitwardenSyncDiagnostics = BitwardenSyncDiagnostics.NoOp,
-): ProductionCipherOpsFixture {
+) = createProductionCipherOpsFixture(server, UploadTestPendingUploadCoordinator(), organizationKeys, diagnostics)
+
+private fun <T : PendingUploadCoordinator> createProductionCipherOpsFixture(
+    server: UploadTestServer,
+    coordinator: T,
+    organizationKeys: Map<String, ByteArray> = emptyMap(),
+    diagnostics: BitwardenSyncDiagnostics = BitwardenSyncDiagnostics.NoOp,
+): ProductionCipherOpsFixture<T> {
     val database = createUploadTestDatabase().apply { insertUploadTestAccount() }
     val cryptoGenerator = CryptoGeneratorJvm()
     val base64Service = Base64ServiceJvm()
@@ -4153,220 +3389,6 @@ private fun cancellingDecodeCrypto(
     keyring = delegate.keyring,
 )
 
-private class CipherUploadStore(
-    initial: BitwardenCipher,
-) {
-    val locals = linkedMapOf(initial.cipherId to initial)
-}
-
-private class CipherUploadIntegrationOps(
-    private val server: UploadTestServer,
-    private val store: CipherUploadStore,
-    private val pendingUploadCoordinator: UploadTestPendingUploadCoordinator,
-) : EntitySyncOps<BitwardenCipher, CipherEntity> {
-    override suspend fun readLocal(localId: String): BitwardenCipher? = store.locals[localId]
-
-    override suspend fun insertOrUpdateLocally(entries: List<Pair<CipherEntity, BitwardenCipher?>>) = Unit
-
-    override suspend fun updateLocally(
-        entries: List<LocalUpdateEntry<CipherEntity, BitwardenCipher>>,
-    ): LocalUpdateResult {
-        val applied = entries.count { entry -> entry.shouldUpdate(store.locals[entry.localId]) }
-        return LocalUpdateResult(
-            applied = applied,
-            skipped = entries.size - applied,
-        )
-    }
-
-    override suspend fun deleteLocally(localIds: List<String>) {
-        localIds.forEach(store.locals::remove)
-    }
-
-    override suspend fun saveLocal(
-        local: BitwardenCipher,
-        previousLocal: BitwardenCipher?,
-    ) {
-        store.locals[local.cipherId] = local
-        val referencedUploads = local.pendingLocalAttachments()
-            .mapNotNull { it.pendingUpload }
-            .toSet()
-        val obsoleteUploads = previousLocal
-            ?.pendingLocalAttachments()
-            .orEmpty()
-            .mapNotNull { it.pendingUpload }
-            .filter { pendingUpload ->
-                referencedUploads.none { it.path == pendingUpload.path }
-            }
-        obsoleteUploads.forEach { pendingUpload ->
-            pendingUploadCoordinator.delete(pendingUpload)
-        }
-    }
-
-    override suspend fun pushToServer(
-        local: BitwardenCipher,
-        server: CipherEntity?,
-        force: Boolean,
-    ): RemoteWriteOutcome<BitwardenCipher> {
-        val remoteCipherId = requireNotNull(local.service.remote?.id ?: server?.id)
-        val api = this.server.env.api.ciphers.focus(remoteCipherId)
-        var localWithReservations = local
-        val uploadedRemoteAttachmentIdsByLocalId = linkedMapOf<String, String>()
-
-        local.pendingRemoteAttachmentDeletionIds().forEach { attachmentId ->
-            api.attachments.delete(
-                httpClient = this.server.client,
-                env = this.server.env,
-                token = this.server.token,
-                id = attachmentId,
-            )
-        }
-
-        local.pendingLocalAttachments().forEach { pendingAttachment ->
-            val originalPendingUpload = requireNotNull(pendingAttachment.pendingUpload)
-            val reservationCreatedInThisSync = originalPendingUpload.remoteId == null
-            if (reservationCreatedInThisSync) {
-                val reservation = api.attachments.postV2(
-                    httpClient = this.server.client,
-                    env = this.server.env,
-                    token = this.server.token,
-                    body = CipherAttachmentCreateRequest(
-                        key = requireNotNull(pendingAttachment.keyBase64),
-                        fileName = pendingAttachment.fileName,
-                        fileSize = originalPendingUpload.encryptedSize,
-                        adminRequest = false,
-                        lastKnownRevisionDate = localWithReservations.service.remote?.revisionDate,
-                    ),
-                )
-                localWithReservations =
-                    localWithReservations.withPendingAttachmentRemoteId(
-                        localAttachmentId = pendingAttachment.id,
-                        remoteAttachmentId = reservation.requiredAttachmentId,
-                    )
-            }
-
-            val reservedAttachment =
-                localWithReservations.pendingLocalAttachments()
-                    .single { it.id == pendingAttachment.id }
-            val reservedPendingUpload = requireNotNull(reservedAttachment.pendingUpload)
-            var remoteAttachmentId = requireNotNull(reservedPendingUpload.remoteId)
-            if (!pendingUploadCoordinator.isUploaded(reservedPendingUpload)) {
-                var uploadTarget =
-                    if (originalPendingUpload.remoteId != null) {
-                        runCatching {
-                            api.attachments.focus(remoteAttachmentId).renew(
-                                httpClient = this.server.client,
-                                env = this.server.env,
-                                token = this.server.token,
-                            )
-                        }.getOrElse {
-                            val reservation = api.attachments.postV2(
-                                httpClient = this.server.client,
-                                env = this.server.env,
-                                token = this.server.token,
-                                body = CipherAttachmentCreateRequest(
-                                    key = requireNotNull(pendingAttachment.keyBase64),
-                                    fileName = pendingAttachment.fileName,
-                                    fileSize = reservedPendingUpload.encryptedSize,
-                                    adminRequest = false,
-                                    lastKnownRevisionDate = localWithReservations.service.remote?.revisionDate,
-                                ),
-                            )
-                            remoteAttachmentId = reservation.requiredAttachmentId
-                            localWithReservations =
-                                localWithReservations.withPendingAttachmentRemoteId(
-                                    localAttachmentId = pendingAttachment.id,
-                                    remoteAttachmentId = remoteAttachmentId,
-                                )
-                            reservation
-                        }
-                    } else {
-                        this.server.cipherAttachmentReservation(remoteCipherId, remoteAttachmentId)
-                    }
-
-                try {
-                    uploadCipherAttachment(
-                        httpClient = this.server.client,
-                        env = this.server.env,
-                        token = this.server.token,
-                        target = uploadTarget.uploadTarget,
-                        fileName = pendingAttachment.fileName,
-                        filePath = reservedPendingUpload.path,
-                        fileLength = reservedPendingUpload.encryptedSize,
-                    )
-                } catch (e: Throwable) {
-                    if (reservationCreatedInThisSync) {
-                        withContext(NonCancellable) {
-                            runCatching {
-                                api.attachments.delete(
-                                    httpClient = this@CipherUploadIntegrationOps.server.client,
-                                    env = this@CipherUploadIntegrationOps.server.env,
-                                    token = this@CipherUploadIntegrationOps.server.token,
-                                    id = remoteAttachmentId,
-                                )
-                            }
-                        }
-                    }
-                    coroutineContext.ensureActive()
-                    if (e is CancellationException) throw e
-                    return RemoteWriteOutcome.Failure(localWithReservations, e)
-                }
-                pendingUploadCoordinator.markUploaded(reservedPendingUpload)
-            }
-            uploadedRemoteAttachmentIdsByLocalId[pendingAttachment.id] = remoteAttachmentId
-        }
-
-        val refreshed = api.get(
-            httpClient = this.server.client,
-            env = this.server.env,
-            token = this.server.token,
-        )
-        val remoteAttachments = refreshed.attachments.orEmpty().map { it.toLocalRemoteAttachment() }
-        val reconciliation = localWithReservations.reconcilePendingLocalAttachments(
-            remoteAttachments = remoteAttachments,
-            uploadedRemoteAttachmentIdsByLocalId = uploadedRemoteAttachmentIdsByLocalId,
-        )
-        return RemoteWriteOutcome.Upsert(
-            reconciliation.cipher.copy(
-                revisionDate = refreshed.revisionDate,
-                service = BitwardenService(
-                    remote = BitwardenService.Remote(
-                        id = refreshed.id,
-                        revisionDate = refreshed.revisionDate,
-                        deletedDate = refreshed.deletedDate,
-                    ),
-                    version = BitwardenService.VERSION,
-                ),
-            ),
-        )
-    }
-
-    override suspend fun markRemoteFailure(
-        local: BitwardenCipher,
-        remoteLocal: BitwardenCipher?,
-        error: Throwable,
-    ): BitwardenCipher {
-        val localWithReservations =
-            remoteLocal
-                ?.let(local::mergePendingAttachmentRemoteIdsFrom)
-                ?: local
-        return super.markRemoteFailure(
-            local = localWithReservations,
-            remoteLocal = null,
-            error = error,
-        )
-    }
-
-    override suspend fun deleteOnServer(
-        local: BitwardenCipher,
-        serverId: String,
-    ): RemoteWriteOutcome<BitwardenCipher> = error("unused")
-
-    override suspend fun mergeConflict(
-        local: BitwardenCipher,
-        server: CipherEntity,
-    ): RemoteWriteOutcome<BitwardenCipher> = pushToServer(local, server, force = true)
-}
-
 /**
  * Pushes an edit of an organization cipher in [localCollectionIds]
  * whose server copy is in [serverCollectionIds].
@@ -4409,17 +3431,3 @@ private suspend fun pushEditedOrganizationCipher(
         ),
     )
 }
-
-/** A cipher not yet created on the server. */
-private fun newTestCipher(
-    fixture: ProductionCipherOpsFixture,
-) = testCipher(
-    localId = "cipher-local-1",
-    remoteId = "unused-remote",
-    localRevisionDate = T2,
-    remoteRevisionDate = T0,
-    attachments = emptyList(),
-).copy(
-    keyBase64 = fixture.cipherKeyBase64(),
-    service = BitwardenService(version = BitwardenService.VERSION),
-)

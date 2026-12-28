@@ -1,0 +1,155 @@
+{
+  "about": "Format 1's bodies as the app writes and reads them: each body reads as the test's object, and that object is written as 'written', or as 'body' where there is none. A body under 'unreadable' must not read.",
+  "items": [
+    {
+      "name": "defaults-absent",
+      "body": {"type": "SecureNote", "reprompt": "None", "secureNote": {}}
+    },
+    {
+      "name": "explicit-nulls",
+      "body": {
+        "type": "SecureNote", "reprompt": "None", "name": null, "notes": null, "login": null,
+        "customIcon": null, "secureNote": {"type": "Generic"}, "tags": [], "passwordHistory": []
+      },
+      "written": {"type": "SecureNote", "reprompt": "None", "secureNote": {}}
+    },
+    {
+      "name": "login",
+      "body": {
+        "type": "Login",
+        "reprompt": "Password",
+        "name": "Bank",
+        "notes": "Branch 12",
+        "createdDate": "2026-11-18T00:00:00Z",
+        "customIcon": "HomeBanking",
+        "login": {
+          "username": "me",
+          "password": "pw",
+          "passwordRevisionDate": "2026-11-18T00:00:00.123Z",
+          "totp": "otpauth://totp/a?secret=JBSWY3DP",
+          "uris": [
+            {
+              "uri": "https://bank.example", "match": "Host",
+              "signatures": [{"certFingerprintSha256": "ab12"}], "elementId": "u1"
+            }
+          ],
+          "fido2Credentials": [
+            {
+              "credentialId": "cred", "keyType": "public-key", "keyAlgorithm": "ECDSA", "keyCurve": "P-256",
+              "keyValue": "value", "rpId": "bank.example", "rpName": "Bank", "counter": 5, "discoverable": true,
+              "creationDate": "2026-11-18T00:00:00Z", "elementId": "p1"
+            },
+            {
+              "keyType": "public-key", "keyAlgorithm": "ECDSA", "keyCurve": "P-256", "keyValue": "value2",
+              "rpId": "bank.example", "discoverable": false, "creationDate": "2026-11-18T00:00:00Z", "elementId": "p2"
+            }
+          ]
+        },
+        "fields": [
+          {"name": "PIN", "value": "1234", "type": "Hidden", "elementId": "f1"},
+          {"type": "Linked", "linkedId": "Login_Username", "elementId": "f2"}
+        ],
+        "tags": [{"name": "work"}],
+        "links": [{"remoteCipherId": "00112233-4455-6677-8899-aabbccddeeff"}],
+        "passwordHistory": [{"password": "old", "lastUsedDate": "2026-11-17T00:00:00Z", "elementId": "h1"}],
+        "attachments": [
+          {
+            "name": "a.txt", "size": 3,
+            "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+            "blob": "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b",
+            "id": "a1"
+          }
+        ]
+      }
+    },
+    {
+      "name": "environment",
+      "body": {
+        "type": "Environment",
+        "reprompt": "None",
+        "name": "Env",
+        "environment": {
+          "document": "# Keyguard environment\nAPI_URL=\"https://api.example\"\nPATH=C:\\bin\tTAB \u00e9 \ud83d\udd11 \u0001"
+        }
+      }
+    },
+    {
+      "name": "bank-account",
+      "body": {
+        "type": "BankAccount",
+        "reprompt": "None",
+        "name": "Savings",
+        "bankAccount": {
+          "bankName": "Example Bank", "nameOnAccount": "A. Person", "accountType": "Savings",
+          "accountNumber": "000123", "routingNumber": "011000015", "branchNumber": "042", "pin": "0000",
+          "swiftCode": "EXAMPLE1XXX", "iban": "XX00 0000 0000 0000", "bankContactPhone": "+1 555 0100"
+        }
+      }
+    },
+    {
+      "name": "drivers-license",
+      "body": {
+        "type": "DriversLicense",
+        "reprompt": "None",
+        "name": "License",
+        "driversLicense": {
+          "firstName": "A", "middleName": "B", "lastName": "Person", "dateOfBirth": "1990-01-02",
+          "licenseNumber": "D-0001", "issuingCountry": "XX", "issuingState": "Somewhere", "issueDate": "2020-03-04",
+          "expirationDate": "2030-03-04", "issuingAuthority": "Office", "licenseClass": "B"
+        }
+      }
+    },
+    {
+      "name": "passport",
+      "body": {
+        "type": "Passport",
+        "reprompt": "None",
+        "name": "Passport",
+        "passport": {
+          "surname": "Person", "givenName": "A", "dateOfBirth": "1990-01-02", "sex": "X", "birthPlace": "Somewhere",
+          "nationality": "XX", "issuingCountry": "XX", "passportNumber": "P0001", "passportType": "P",
+          "nationalIdentificationNumber": "N-1", "issuingAuthority": "Office", "issueDate": "not a date",
+          "expirationDate": "2030-03-04"
+        }
+      }
+    }
+  ],
+  "folders": [
+    {"name": "defaults-absent", "body": {"name": "Work"}},
+    {
+      "name": "defaults-written",
+      "body": {"name": "Work", "parentId": null, "hierarchyMode": "Path"},
+      "written": {"name": "Work"}
+    },
+    {"name": "parent-id", "body": {"name": "Work", "parentId": "p", "hierarchyMode": "ParentId"}}
+  ],
+  "unreadable": [
+    {"why": "a kind format 1 does not list", "body": {"type": "Spaceship", "reprompt": "None"}},
+    {"why": "an unknown enum value", "body": {"type": "Login", "reprompt": "Sometimes"}},
+    {"why": "an unknown icon", "body": {"type": "Login", "reprompt": "None", "customIcon": "Rocket"}},
+    {
+      "why": "an unknown enum value inside a list's element",
+      "body": {"type": "Login", "reprompt": "None", "login": {"uris": [{"uri": "x", "match": "Fuzzy", "elementId": "u1"}]}}
+    },
+    {
+      "why": "an unknown enum value inside a part's object",
+      "body": {"type": "SecureNote", "reprompt": "None", "secureNote": {"type": "Markdown"}}
+    },
+    {"why": "null for a member that is never null", "body": {"type": "Login", "reprompt": null}},
+    {"why": "null for a list", "body": {"type": "Login", "reprompt": "None", "login": {"uris": null}}},
+    {"why": "null for a tag's name", "body": {"type": "Login", "reprompt": "None", "tags": [{"name": null}]}},
+    {"why": "a number for text", "body": {"type": "Login", "reprompt": "None", "name": 1}},
+    {"why": "a boolean for text", "body": {"type": "Login", "reprompt": "None", "login": {"username": true, "uris": []}}},
+    {"why": "text for a boolean", "body": {"type": "Login", "reprompt": "None", "login": {"uris": [], "fido2Credentials": [{"keyType": "public-key", "keyAlgorithm": "ECDSA", "keyCurve": "P-256", "keyValue": "v", "rpId": "r", "discoverable": "true", "creationDate": "2026-11-18T00:00:00Z", "elementId": "p1"}]}}},
+    {"why": "an object for a list", "body": {"type": "Login", "reprompt": "None", "tags": {"name": "x"}}},
+    {"why": "a number for a time", "body": {"type": "Login", "reprompt": "None", "createdDate": 1794960000000}},
+    {
+      "why": "an attachment whose size is quoted",
+      "body": {"type": "Login", "reprompt": "None", "attachments": [{"name": "a.txt", "size": "3", "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f", "blob": "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b", "id": "a1"}]}
+    },
+    {
+      "why": "an attachment in the model's form",
+      "body": {"type": "Login", "reprompt": "None", "attachments": [{"type": "remote", "id": "a1", "url": "kgblob:0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b", "fileName": "a.txt", "keyBase64": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=", "size": 3}]}
+    }
+  ]
+}

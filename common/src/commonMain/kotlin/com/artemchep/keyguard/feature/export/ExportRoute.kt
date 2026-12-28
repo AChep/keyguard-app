@@ -17,8 +17,6 @@ import com.artemchep.keyguard.feature.navigation.state.TranslatorScope
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.ui.FlatItemAction
-import com.artemchep.keyguard.ui.icons.ChevronIcon
-import com.artemchep.keyguard.ui.icons.Stub
 import com.artemchep.keyguard.ui.icons.icon
 
 data class ExportRoute(
@@ -55,14 +53,7 @@ data class ExportRoute(
                 id = if (individual) {
                     "export.individualVault.${accountId.id}"
                 } else "export.vault.${accountId.id}",
-                icon = if (individual) {
-                    Icons.Outlined.SaveAlt
-                } else {
-                    Icons.Stub
-                },
-                trailing = {
-                    ChevronIcon()
-                },
+                icon = Icons.Outlined.SaveAlt,
                 title = TextHolder.Value(title),
                 onClick = {
                     val accountFilter = DFilter.ById(

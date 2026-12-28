@@ -65,7 +65,7 @@ class AppLinkResendTest {
         b.time += DUE_IN_MS
         b.receive(a)
         assertEquals(listOf("Ahead"), b.forwarderList().map { it.name })
-        withContext(Dispatchers.Default) { delay(3 * DUE_IN_MS) }
+        withContext(Dispatchers.Default) { delay(DUE_IN_MS) }
         assertEquals(1, sessions.requests.value.size)
     }
 

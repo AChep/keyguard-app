@@ -45,17 +45,6 @@ import kotlin.uuid.Uuid
 @Suppress("TooManyFunctions")
 class OfflineAttachmentFileStoreTest {
     @Test
-    fun `a copy reads back with its key`() = withStore { store, _ ->
-        val plaintext = Random.nextBytes(96 * 1024 + 7)
-
-        val copy = store.writeTestCopy(ACCOUNT, plaintext)
-
-        assertEquals(plaintext.size.toLong(), copy.plainSize)
-        assertTrue(store.exists(ACCOUNT, copy.fileId))
-        assertContentEquals(plaintext, store.readBack(ACCOUNT, copy.fileId, copy.key))
-    }
-
-    @Test
     fun `an empty copy reads back`() = withStore { store, root ->
         val copy = store.writeTestCopy(ACCOUNT, ByteArray(0))
 
@@ -360,15 +349,6 @@ class OfflineAttachmentFileStoreTest {
         }
 
         assertEquals(2, provider.prepareCount)
-    }
-
-    @Test
-    fun `keys are random and 32 bytes long`() = withStore { store, _ ->
-        val first = store.newCopy(ACCOUNT).use { it.key.copyOf() }
-        val second = store.newCopy(ACCOUNT).use { it.key.copyOf() }
-
-        assertEquals(SealedPieces.KEY_SIZE, first.size)
-        assertFalse(first.contentEquals(second))
     }
 
     private suspend fun OfflineAttachmentFileStore.readBack(

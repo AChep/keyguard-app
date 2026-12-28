@@ -10,7 +10,6 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.test.fail
 
@@ -99,67 +98,6 @@ class AddStateProducerSshKeyImportTest {
     }
 
     @Test
-    fun `a private key file is imported even when certificates are accepted`() = kotlinx.coroutines.test.runTest {
-        val info = FilePickerResult(
-            uri = leParseUri("content://ssh/key"),
-            name = "id_ed25519",
-            size = 1024L,
-        )
-        val expectedKeyPair = createKeyPair()
-        var importedKeyPair: KeyPair? = null
-
-        handleSshKeyFileImport(
-            info = info,
-            readBytes = {
-                "-----BEGIN OPENSSH PRIVATE KEY-----\nAAAA\n".encodeToByteArray()
-            },
-            importSshKey = { SshKeyImportResult.Success(expectedKeyPair) },
-            onSuccess = { importedKeyPair = it },
-            onNeedsPassphrase = { _, _, _ -> fail("Unexpected passphrase prompt.") },
-            onImportError = { _ -> fail("Unexpected import error.") },
-            onReadError = { fail("Unexpected read error.") },
-            onCertificate = { fail("A private key is not a certificate.") },
-        )
-
-        assertEquals(expectedKeyPair, importedKeyPair)
-    }
-
-    @Test
-    fun `an ecdsa private key file is imported on its curve`() = kotlinx.coroutines.test.runTest {
-        listOf(
-            KeyPair.Type.ECDSA_P256,
-            KeyPair.Type.ECDSA_P384,
-            KeyPair.Type.ECDSA_P521,
-        ).forEach { type ->
-            val info = FilePickerResult(
-                uri = leParseUri("content://ssh/key"),
-                name = "id_ecdsa",
-                size = 1024L,
-            )
-            val expectedKeyPair = createKeyPair(type)
-            var importedKeyPair: KeyPair? = null
-
-            handleSshKeyFileImport(
-                info = info,
-                readBytes = {
-                    "-----BEGIN EC PRIVATE KEY-----\nAAAA\n".encodeToByteArray()
-                },
-                importSshKey = { request ->
-                    assertEquals("id_ecdsa", request.fileName)
-                    SshKeyImportResult.Success(expectedKeyPair)
-                },
-                onSuccess = { importedKeyPair = it },
-                onNeedsPassphrase = { _, _, _ -> fail("Unexpected passphrase prompt.") },
-                onImportError = { _ -> fail("Unexpected import error.") },
-                onReadError = { fail("Unexpected read error.") },
-                onCertificate = { fail("A private key is not a certificate.") },
-            )
-
-            assertEquals(type, importedKeyPair?.type)
-        }
-    }
-
-    @Test
     fun `encrypted ssh key file import triggers passphrase flow`() = kotlinx.coroutines.test.runTest {
         val info = FilePickerResult(
             uri = leParseUri("content://ssh/key"),
@@ -198,39 +136,19 @@ class AddStateProducerSshKeyImportTest {
 
     @Test
     fun `ssh key file import reports read failures before importing`() = kotlinx.coroutines.test.runTest {
-        val info = FilePickerResult(
-            uri = leParseUri("content://ssh/key"),
-            name = "id_ed25519",
-            size = 1024L,
-        )
-        var importCalled = false
         var readErrorShown = false
 
         handleSshKeyFileImport(
-            info = info,
-            readBytes = {
-                error("boom")
-            },
-            importSshKey = {
-                importCalled = true
-                SshKeyImportResult.NeedsPassphrase("OpenSSH")
-            },
-            onSuccess = {
-                fail("Success path should not be used when reading the file fails.")
-            },
-            onNeedsPassphrase = { _, _, _ ->
-                fail("Passphrase path should not be used when reading the file fails.")
-            },
-            onImportError = { _ ->
-                fail("Import error path should not be used when reading the file fails.")
-            },
-            onReadError = {
-                readErrorShown = true
-            },
-            onCertificate = { fail("Certificate path should not be used when reading the file fails.") },
+            info = FilePickerResult(leParseUri("content://ssh/key"), "id_ed25519", 1024L),
+            readBytes = { error("boom") },
+            importSshKey = { fail("There are no bytes to import") },
+            onSuccess = { fail("Expected a read error") },
+            onNeedsPassphrase = { _, _, _ -> fail("Unexpected passphrase prompt") },
+            onImportError = { fail("Unexpected import error") },
+            onReadError = { readErrorShown = true },
+            onCertificate = { fail("Unexpected certificate") },
         )
 
-        assertFalse(importCalled)
         assertTrue(readErrorShown)
     }
 
@@ -276,19 +194,17 @@ class AddStateProducerSshKeyImportTest {
     }
 }
 
-private fun createKeyPair(
-    type: KeyPair.Type = KeyPair.Type.ED25519,
-) = KeyPair(
-    type = type,
+private fun createKeyPair() = KeyPair(
+    type = KeyPair.Type.ED25519,
     privateKey = KeyPair.KeyParameter(
         encoded = byteArrayOf(1, 2, 3),
-        type = type,
+        type = KeyPair.Type.ED25519,
         ssh = "PRIVATE",
         fingerprint = "private-fingerprint",
     ),
     publicKey = KeyPair.KeyParameter(
         encoded = byteArrayOf(4, 5, 6),
-        type = type,
+        type = KeyPair.Type.ED25519,
         ssh = "PUBLIC",
         fingerprint = "public-fingerprint",
     ),

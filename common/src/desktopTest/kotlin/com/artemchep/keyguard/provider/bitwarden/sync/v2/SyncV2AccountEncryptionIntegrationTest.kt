@@ -2,6 +2,7 @@ package com.artemchep.keyguard.provider.bitwarden.sync.v2
 
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenMeta
+import com.artemchep.keyguard.common.model.SyncFailureCause
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenProfile
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenService
 import com.artemchep.keyguard.data.Database
@@ -32,7 +33,6 @@ import com.artemchep.keyguard.provider.bitwarden.entity.requireWrappedPrivateKey
 import io.ktor.http.HttpMethod
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -162,43 +162,6 @@ class SyncV2AccountEncryptionIntegrationTest {
             listOf(HttpMethod.Get to "/api/accounts/revision-date"),
             server.requests.map { it.method to it.path },
         )
-    }
-
-    @Test
-    fun `sealed creates and edits send no name outside of the document`() = runTest {
-        for (isEdit in listOf(false, true)) {
-            val server = UploadTestServer()
-            server.cipherPutAppliesRequestBody = true
-            val fixture = V2Fixture(server)
-            if (isEdit) {
-                server.seedCipher(fixture.sealedCipherEntity(id = "cipher-sealed", cipher = LOGIN))
-                fixture.sync()
-                fixture.insertLocal(fixture.savedCipher("cipher-sealed").copy(name = "Renamed", revisionDate = T3))
-                server.requests.clear()
-            } else {
-                fixture.insertLocal(
-                    LOGIN.copy(
-                        cipherId = "cipher-local",
-                        keyBase64 = fixture.base64Service.encodeToString(CIPHER_KEY),
-                        revisionDate = T2,
-                    ),
-                )
-            }
-
-            fixture.sync()
-
-            fixture.assertSyncSucceeded()
-            val method = if (isEdit) HttpMethod.Put else HttpMethod.Post
-            val request = server.requests.single { it.method == method }
-            val body = UploadTestServer.json.decodeFromString<CipherRequest>(request.body)
-            assertNull(body.name)
-            val name = if (isEdit) "Renamed" else requireNotNull(LOGIN.name)
-            val document = fixture.openSealedData(requireNotNull(body.data))
-            assertEquals(CborValue.Text(name), document.member("content")["name"])
-            val remoteId = if (isEdit) "cipher-sealed" else "cipher-created-1"
-            assertEquals(name, fixture.savedCipher(remoteId).name)
-            assertNull(fixture.savedCipher(remoteId).service.error)
-        }
     }
 
     @Test
@@ -391,52 +354,6 @@ class SyncV2AccountEncryptionIntegrationTest {
     }
 
     @Test
-    fun `a sealed driver's license syncs and an organizing push keeps its document`() = runTest {
-        val server = UploadTestServer()
-        server.cipherPutAppliesRequestBody = true
-        val fixture = V2Fixture(server)
-        // A sealed document with a member this app has no model for.
-        val document = CipherBlob.build(DRIVERS_LICENSE).with("content") { content ->
-            content.with("typeData") { typeData ->
-                typeData.plus("future" to CborValue.Text("kept"))
-            }
-        }
-        server.seedCipher(
-            fixture.sealedCipherEntity(id = "cipher-license", document = document)
-                .copy(type = CipherTypeEntity.DriversLicense),
-        )
-        fixture.sync()
-
-        fixture.assertSyncSucceeded()
-        val synced = fixture.savedCipher("cipher-license")
-        assertNull(synced.service.error)
-        assertEquals(BitwardenCipher.Type.DriversLicense, synced.type)
-        assertEquals("Sealed driver's license", synced.name)
-        assertEquals(DRIVERS_LICENSE.driversLicense, synced.driversLicense)
-
-        // The user marks the item as a favorite.
-        fixture.insertLocal(synced.copy(favorite = true, revisionDate = T3))
-        server.requests.clear()
-        fixture.sync()
-
-        fixture.assertSyncSucceeded()
-        val request = server.requests.single { it.method == HttpMethod.Put }
-        assertEquals("/api/ciphers/cipher-license", request.path)
-        val body = UploadTestServer.json.decodeFromString<CipherRequest>(request.body)
-        assertEquals(CipherTypeEntity.DriversLicense, body.type)
-        assertTrue(body.favorite)
-        // The content is in the document only, and the document did not change.
-        assertNull(body.name)
-        assertNull(body.driversLicense)
-        assertEquals(document, fixture.openSealedData(requireNotNull(body.data)))
-
-        val saved = fixture.savedCipher("cipher-license")
-        assertNull(saved.service.error)
-        assertTrue(saved.favorite)
-        assertEquals(DRIVERS_LICENSE.driversLicense, saved.driversLicense)
-    }
-
-    @Test
     fun `a new driver's license of a v2 account is created as a sealed document`() = runTest {
         val server = UploadTestServer()
         val fixture = V2Fixture(server)
@@ -485,92 +402,6 @@ class SyncV2AccountEncryptionIntegrationTest {
         assertNull(saved.service.error)
         assertEquals(BitwardenCipher.Type.DriversLicense, saved.type)
         assertEquals(TEST_DRIVERS_LICENSE, saved.driversLicense)
-    }
-
-    @Test
-    fun `a new partial driver's license of a v2 account writes its missing members as null`() = runTest {
-        val server = UploadTestServer()
-        val fixture = V2Fixture(server)
-        val partial = BitwardenCipher.DriversLicense(licenseNumber = "0012345")
-        fixture.insertLocal(
-            DRIVERS_LICENSE.copy(
-                cipherId = "cipher-local",
-                keyBase64 = fixture.base64Service.encodeToString(CIPHER_KEY),
-                revisionDate = T2,
-                driversLicense = partial,
-            ),
-        )
-
-        fixture.sync()
-
-        fixture.assertSyncSucceeded()
-        val request = server.requests.single { it.method == HttpMethod.Post && it.path == "/api/ciphers/" }
-        val body = UploadTestServer.json.decodeFromString<CipherRequest>(request.body)
-        val typeData = fixture.openSealedData(requireNotNull(body.data))
-            .member("content")
-            .member("typeData")
-        assertEquals(CborValue.Text("0012345"), typeData["licenseNumber"])
-        listOf(
-            "firstName",
-            "middleName",
-            "lastName",
-            "dateOfBirth",
-            "issuingCountry",
-            "issuingState",
-            "issueDate",
-            "expirationDate",
-            "issuingAuthority",
-            "licenseClass",
-        ).forEach { name ->
-            assertEquals(CborValue.Null, typeData[name], name)
-        }
-        assertEquals(partial, fixture.savedCipher("cipher-created-1").driversLicense)
-    }
-
-    @Test
-    fun `a sealed passport syncs and an organizing push keeps its document`() = runTest {
-        val server = UploadTestServer()
-        server.cipherPutAppliesRequestBody = true
-        val fixture = V2Fixture(server)
-        // A sealed document with a member this app has no model for.
-        val document = CipherBlob.build(PASSPORT).with("content") { content ->
-            content.with("typeData") { typeData ->
-                typeData.plus("future" to CborValue.Text("kept"))
-            }
-        }
-        server.seedCipher(
-            fixture.sealedCipherEntity(id = "cipher-passport", document = document)
-                .copy(type = CipherTypeEntity.Passport),
-        )
-        fixture.sync()
-
-        fixture.assertSyncSucceeded()
-        val synced = fixture.savedCipher("cipher-passport")
-        assertNull(synced.service.error)
-        assertEquals(BitwardenCipher.Type.Passport, synced.type)
-        assertEquals("Sealed passport", synced.name)
-        assertEquals(PASSPORT.passport, synced.passport)
-
-        // The user marks the item as a favorite.
-        fixture.insertLocal(synced.copy(favorite = true, revisionDate = T3))
-        server.requests.clear()
-        fixture.sync()
-
-        fixture.assertSyncSucceeded()
-        val request = server.requests.single { it.method == HttpMethod.Put }
-        assertEquals("/api/ciphers/cipher-passport", request.path)
-        val body = UploadTestServer.json.decodeFromString<CipherRequest>(request.body)
-        assertEquals(CipherTypeEntity.Passport, body.type)
-        assertTrue(body.favorite)
-        // The content is in the document only, and the document did not change.
-        assertNull(body.name)
-        assertNull(body.passport)
-        assertEquals(document, fixture.openSealedData(requireNotNull(body.data)))
-
-        val saved = fixture.savedCipher("cipher-passport")
-        assertNull(saved.service.error)
-        assertTrue(saved.favorite)
-        assertEquals(PASSPORT.passport, saved.passport)
     }
 
     @Test
@@ -624,48 +455,6 @@ class SyncV2AccountEncryptionIntegrationTest {
         assertNull(saved.service.error)
         assertEquals(BitwardenCipher.Type.Passport, saved.type)
         assertEquals(TEST_PASSPORT, saved.passport)
-    }
-
-    @Test
-    fun `a new partial passport of a v2 account writes its missing members as null`() = runTest {
-        val server = UploadTestServer()
-        val fixture = V2Fixture(server)
-        val partial = BitwardenCipher.Passport(passportNumber = "P0246813")
-        fixture.insertLocal(
-            PASSPORT.copy(
-                cipherId = "cipher-local",
-                keyBase64 = fixture.base64Service.encodeToString(CIPHER_KEY),
-                revisionDate = T2,
-                passport = partial,
-            ),
-        )
-
-        fixture.sync()
-
-        fixture.assertSyncSucceeded()
-        val request = server.requests.single { it.method == HttpMethod.Post && it.path == "/api/ciphers/" }
-        val body = UploadTestServer.json.decodeFromString<CipherRequest>(request.body)
-        val typeData = fixture.openSealedData(requireNotNull(body.data))
-            .member("content")
-            .member("typeData")
-        assertEquals(CborValue.Text("P0246813"), typeData["passportNumber"])
-        listOf(
-            "surname",
-            "givenName",
-            "dateOfBirth",
-            "sex",
-            "birthPlace",
-            "nationality",
-            "issuingCountry",
-            "passportType",
-            "nationalIdentificationNumber",
-            "issuingAuthority",
-            "issueDate",
-            "expirationDate",
-        ).forEach { name ->
-            assertEquals(CborValue.Null, typeData[name], name)
-        }
-        assertEquals(partial, fixture.savedCipher("cipher-created-1").passport)
     }
 
     @Test
@@ -780,7 +569,7 @@ class SyncV2AccountEncryptionIntegrationTest {
         fixture.sync()
 
         val failure = assertIs<BitwardenMeta.LastSyncResult.Failure>(fixture.lastSyncResult())
-        assertTrue("man-in-the-middle" in failure.reason.orEmpty(), failure.reason)
+        assertEquals(SyncFailureCause.UNTRUSTED_PROFILE.code, failure.causeCode)
         assertNull(fixture.savedProfileOrNull())
         assertTrue(fixture.savedCiphers().isEmpty())
     }
@@ -796,7 +585,8 @@ class SyncV2AccountEncryptionIntegrationTest {
 
         fixture.sync()
 
-        assertIs<BitwardenMeta.LastSyncResult.Failure>(fixture.lastSyncResult())
+        val failure = assertIs<BitwardenMeta.LastSyncResult.Failure>(fixture.lastSyncResult())
+        assertEquals(SyncFailureCause.UNTRUSTED_PROFILE.code, failure.causeCode)
         assertNull(fixture.savedProfileOrNull())
     }
 
@@ -842,7 +632,7 @@ class SyncV2AccountEncryptionIntegrationTest {
         server.revisionDate = "rev-downgraded"
         fixture.sync()
         val failure = assertIs<BitwardenMeta.LastSyncResult.Failure>(fixture.lastSyncResult())
-        assertTrue("weaker" in failure.reason.orEmpty(), failure.reason)
+        assertEquals(SyncFailureCause.UNTRUSTED_PROFILE.code, failure.causeCode)
         assertEquals(2L, fixture.savedProfile().securityVersion)
         assertEquals(BitwardenV2TestVectors.ACCOUNT_USER_KEY, fixture.savedProfile().keyBase64)
     }

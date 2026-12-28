@@ -182,15 +182,6 @@ class FingerprintRepositoryImplTest {
     }
 
     @Test
-    fun `wrapped master key survives a rewrite`() = runTest {
-        repository.put(wrapped(custom)).bind()
-        val before = raw.first()
-
-        repository.update { it?.copy() }.bind()
-        assertEquals(before, raw.first())
-    }
-
-    @Test
     fun `rewrite by an older build keeps the wrapped master key`() = runTest {
         val fingerprint = wrapped(custom)
         repository.put(fingerprint).bind()

@@ -557,7 +557,7 @@ mod tests {
     use std::os::unix::ffi::OsStrExt;
     use std::os::unix::fs::{symlink, PermissionsExt};
     use std::os::unix::net::UnixListener as StdUnixListener;
-    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+    use std::sync::atomic::{AtomicUsize, Ordering};
     use std::sync::{Condvar, Mutex};
     use std::time::Duration;
     use tempfile::tempdir;
@@ -616,22 +616,6 @@ mod tests {
     }
 
     #[test]
-    fn assuan_redirect_with_environment_reference_fails_closed() {
-        let tmp = tempdir().expect("tempdir");
-        let public_path = tmp.path().join("S.gpg-agent");
-        let contents = b"%Assuan%\nsocket=${RUNTIME}/agent.sock\n";
-        fs::write(&public_path, contents).expect("write redirect");
-
-        let error = resolve_assuan_socket_path_with(&public_path, test_current_dir(tmp.path()))
-            .expect_err("environment reference must fail");
-
-        let diagnostic = format!("{error:#}");
-        assert!(diagnostic.contains("malformed Assuan socket redirect"));
-        assert!(diagnostic.contains("environment reference"));
-        assert_eq!(fs::read(&public_path).expect("read redirect"), contents);
-    }
-
-    #[test]
     fn assuan_redirect_resolution_is_one_level_only() {
         let tmp = tempdir().expect("tempdir");
         let public_path = tmp.path().join("S.gpg-agent");
@@ -676,6 +660,7 @@ mod tests {
             b"%Assuan%\nsocket=/tmp/agent.sock\nextra\n",
             b"%Assuan%\r\nsocket=/tmp/agent.sock\r\n",
             b"%Assuan%\nsocket=${UNTERMINATED\n",
+            b"%Assuan%\nsocket=${RUNTIME}/agent.sock\n",
             b"%Assuan%\nsocket=/tmp/agent socket\n",
             b"%Assuan%\nsocket=/tmp/agent\tsocket\n",
             b"%Assuan%\nsocket=/tmp/agent\0.sock\n",
@@ -717,51 +702,48 @@ mod tests {
         assert_eq!(fs::read(&public_path).expect("read redirect"), contents);
     }
 
-    #[test]
-    fn redirected_socket_cleanup_removes_only_actual_socket() {
+    #[tokio::test]
+    async fn redirected_socket_cleanup_removes_only_actual_socket() {
         let tmp = tempdir().expect("tempdir");
+        fs::set_permissions(tmp.path(), fs::Permissions::from_mode(0o700)).expect("chmod 700");
         let public_path = tmp.path().join("S.gpg-agent");
         let bind_path = tmp.path().join("S.gpg-agent.real");
+        let lock_directory = tmp.path().join("locks");
         let redirect_contents = assuan_redirect_contents(&bind_path);
         fs::write(&public_path, &redirect_contents).expect("write redirect");
-        let listener = StdUnixListener::bind(&bind_path).expect("bind actual socket");
-        let identity = LIFECYCLE
-            .owned_socket_identity(&bind_path, current_uid())
-            .expect("socket identity");
-        let resolved = resolve_assuan_socket_path_with(&public_path, test_current_dir(tmp.path()))
-            .expect("resolve redirect");
+        let (stop, parent_stdin_closed) = oneshot::channel();
 
-        LIFECYCLE.cleanup_socket_file(&resolved.bind_path, identity, current_uid());
+        // Stops the agent as soon as it is ready.
+        let on_ready = || {
+            LIFECYCLE
+                .owned_socket_identity(&bind_path, current_uid())
+                .expect("bound actual socket");
+            stop.send(()).expect("stop the agent");
+            Ok(())
+        };
+        serve(
+            IpcClient::new(UnusedTransport),
+            "2.5.24".into(),
+            &public_path,
+            Some(&lock_directory),
+            parent_stdin_closed,
+            on_ready,
+        )
+        .await
+        .expect("serve on the redirected socket");
 
         assert!(!bind_path.exists());
         assert_eq!(
             fs::read(&public_path).expect("read preserved redirect"),
             redirect_contents
         );
-        drop(listener);
-    }
-
-    #[test]
-    fn redirected_socket_lifecycle_lock_is_derived_from_actual_socket() {
-        let tmp = tempdir().expect("tempdir");
-        let public_path = tmp.path().join("S.gpg-agent");
-        let bind_path = tmp.path().join("S.gpg-agent.real");
-        let redirect_contents = assuan_redirect_contents(&bind_path);
-        fs::write(&public_path, &redirect_contents).expect("write redirect");
-        let resolved = resolve_assuan_socket_path_with(&public_path, test_current_dir(tmp.path()))
-            .expect("resolve redirect");
-
-        let actual_lock_path = lifecycle_lock_path(&resolved.bind_path, current_uid())
-            .expect("derive actual socket lock path");
-        let public_lock_path = lifecycle_lock_path(&public_path, current_uid())
-            .expect("derive public redirect lock path");
-
-        assert_ne!(actual_lock_path, public_lock_path);
-        assert!(!actual_lock_path.starts_with(tmp.path()));
-        assert_eq!(
-            fs::read(&public_path).expect("read preserved redirect"),
-            redirect_contents
-        );
+        let locks: Vec<_> = fs::read_dir(&lock_directory)
+            .expect("read lock directory")
+            .map(|lock| lock.expect("lock").file_name())
+            .collect();
+        let bind_lock_path =
+            lifecycle_lock_path(&bind_path, current_uid()).expect("derive actual socket lock path");
+        assert_eq!(locks, [bind_lock_path.file_name().expect("lock filename")]);
     }
 
     fn assuan_redirect_contents(target: &Path) -> Vec<u8> {
@@ -969,32 +951,6 @@ mod tests {
             fs::symlink_metadata(&target).expect("metadata").mode() & 0o777,
             0o755
         );
-    }
-
-    struct DropSignal(Arc<AtomicBool>);
-
-    impl Drop for DropSignal {
-        fn drop(&mut self) {
-            self.0.store(true, Ordering::SeqCst);
-        }
-    }
-
-    #[tokio::test]
-    async fn shutdown_aborts_and_drains_connection_tasks() {
-        let dropped = Arc::new(AtomicBool::new(false));
-        let task_dropped = Arc::clone(&dropped);
-        let mut tasks = JoinSet::<Result<()>>::new();
-        tasks.spawn(async move {
-            let _drop_signal = DropSignal(task_dropped);
-            std::future::pending::<()>().await;
-            Ok(())
-        });
-        tokio::task::yield_now().await;
-
-        abort_and_drain(&mut tasks).await;
-
-        assert!(dropped.load(Ordering::SeqCst));
-        assert!(tasks.is_empty());
     }
 
     #[derive(Default)]

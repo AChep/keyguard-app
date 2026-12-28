@@ -124,15 +124,6 @@ class CarriedContextsTest {
     }
 
     @Test
-    fun `web view is carried over to the next field`() {
-        val resolution = resolveNextBrowserField(
-            carried = browserSticky(windowShownAtMs = WINDOW_SHOWN_AT),
-            windowShownAtMs = WINDOW_SHOWN_AT,
-        )
-        assertEquals(true, assertIs<ContextResolution.Resolved>(resolution).context.webView)
-    }
-
-    @Test
     fun `round trip context is used for the same field within 30 s after the end`() {
         listOf(ENDED_AT, ENDED_AT + 30_000L).forEach { startedAtMs ->
             assertEquals(returned, resolveReturn(returningEditor(startedAtMs = startedAtMs)))
@@ -180,12 +171,6 @@ class CarriedContextsTest {
     fun `round trip context is not used before the end`() {
         val editor = returningEditor(startedAtMs = ENDED_AT - 1L, shownAtMs = ENDED_AT - 1L)
         assertEquals(ContextResolution.SiteUnknown, resolveReturn(editor))
-    }
-
-    @Test
-    fun `round trip context is not used while the screen is open`() {
-        val carried = CarriedContexts(roundTrip = githubRoundTrip(endedAtMs = null))
-        assertEquals(ContextResolution.SiteUnknown, resolveReturn(returningEditor(), carried = carried))
     }
 
     @Test

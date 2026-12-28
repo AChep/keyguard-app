@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.common.model
 
+import com.artemchep.keyguard.common.model.icon.AccountIcons
 import kotlin.time.Instant
 
 data class DProfile(
@@ -27,6 +28,7 @@ data class DProfile(
     val serverVersion: String?,
     val creationDate: Instant? = null,
     val premiumFromOrganization: Boolean = false,
+    val accountIcons: AccountIcons = AccountIcons(),
 ) : HasAccountId, Comparable<DProfile> {
     private val comparator = compareBy<DProfile>(
         { name },

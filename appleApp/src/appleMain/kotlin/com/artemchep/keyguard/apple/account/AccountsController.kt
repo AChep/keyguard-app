@@ -1,19 +1,27 @@
 package com.artemchep.keyguard.apple.account
 
+import androidx.compose.ui.text.AnnotatedString
+import org.jetbrains.compose.resources.StringResource
 import com.artemchep.keyguard.apple.core.CoreControllers
+import com.artemchep.keyguard.apple.core.RemoteSettingsSheets
 import com.artemchep.keyguard.apple.core.sessionKoin
 import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.model.AccountId
 import com.artemchep.keyguard.common.model.DSyncStatus
+import com.artemchep.keyguard.common.model.SyncRecovery
+import com.artemchep.keyguard.feature.sync.messageResource
 import com.artemchep.keyguard.common.model.VaultState
 import com.artemchep.keyguard.common.usecase.GetSyncStatus
 import com.artemchep.keyguard.common.usecase.QueueSyncById
+import com.artemchep.keyguard.feature.auth.AccountSyncState
 import com.artemchep.keyguard.feature.auth.AccountViewState
 import com.artemchep.keyguard.feature.auth.accountStateProducer
 import com.artemchep.keyguard.feature.home.settings.accounts.AccountListState
 import com.artemchep.keyguard.feature.home.settings.accounts.accountListScreenStateProducer
 import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountItem
+import com.artemchep.keyguard.feature.home.vault.model.VaultViewItem
 import com.artemchep.keyguard.res.Res
+import com.artemchep.keyguard.res.ready_status_beta_text
 import com.artemchep.keyguard.res.account_action_show_title
 import com.artemchep.keyguard.feature.localization.textResource
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
@@ -29,6 +37,7 @@ import com.artemchep.keyguard.apple.model.buildVaultItemSnapshots
 import com.artemchep.keyguard.apple.model.invokeAction
 import com.artemchep.keyguard.platform.LeContext
 import com.artemchep.keyguard.ui.FlatItemAction
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -178,9 +187,10 @@ internal class AccountsController(
                 onChange(SyncStatusSnapshot.empty)
             },
         ) { state ->
+            val leContext = ctx.koin.get<LeContext>()
             val getSyncStatus: GetSyncStatus = state.sessionKoin.get()
             getSyncStatus()
-                .map { status -> status.toSnapshot() }
+                .map { status -> status.toSnapshot { textResource(it, leContext) } }
                 // The snapshot leaves out some issues, so a change
                 // of those alone must not reach the native UI.
                 .distinctUntilChanged()
@@ -201,55 +211,15 @@ internal class AccountsController(
     @OptIn(ExperimentalCoroutinesApi::class)
     fun makeDetailSession(
         accountId: String,
-    ): AccountDetailSession = AccountDetailSession { publish ->
+    ): AccountDetailSession = AccountDetailSession(RemoteSettingsSheets(ctx)) { publish, owner ->
         val leContext = ctx.koin.get<LeContext>()
         ctx.launchSessionObserver(
             onLocked = {
+                owner.settingsSheets?.cancel()
                 publish(AccountDetailSnapshot.empty, emptyMap())
             },
         ) { state ->
-            val producerScope = this
-            val producerFlow = with(state.sessionKoin) {
-                ctx.koin.newHeadlessStateFlowScope(
-                    "account_view",
-                    producerScope,
-                    navigationInterceptorProvider(state.sessionKoin),
-                )
-                    .accountStateProducer(
-                        queueSyncById = get(),
-                        syncSupervisor = get(),
-                        getGravatarUrl = get(),
-                        clipboardService = get(),
-                        dateFormatter = get(),
-                        removeAccountById = get(),
-                        getFingerprint = get(),
-                        putAccountNameById = get(),
-                        putAccountColorById = get(),
-                        putAccountMasterPasswordHintById = get(),
-                        putProfileHidden = get(),
-                        getAccounts = get(),
-                        getProfiles = get(),
-                        getCiphers = get(),
-                        getSends = get(),
-                        getEquivalentDomains = get(),
-                        getFolders = get(),
-                        getCollections = get(),
-                        getOrganizations = get(),
-                        getMetas = get(),
-                        bitwardenLoginRouteFactory = get(),
-                        confirmationRouteFactory = get(),
-                        vaultRouteFactory = get(),
-                        sendRouteFactory = get(),
-                        collectionsRouteFactory = get(),
-                        foldersRouteFactory = get(),
-                        organizationsRouteFactory = get(),
-                        mutualTlsService = get(),
-                        db = get(),
-                        getAuthRequests = get(),
-                        accountId = AccountId(accountId),
-                    )
-            }
-            producerFlow
+            state.sessionKoin.accountDetails(accountId, this, owner)
                 .map { accountState ->
                     val actionHandlers = LinkedHashMap<String, () -> Unit>()
                     val snapshot = buildAccountDetailSnapshot(accountState, leContext, actionHandlers)
@@ -261,6 +231,59 @@ internal class AccountsController(
         }
     }
 
+    private suspend fun Scope.accountDetails(
+        accountId: String,
+        producerScope: CoroutineScope,
+        owner: AccountDetailSession,
+    ) =
+        ctx.koin.newHeadlessStateFlowScope(
+            "account_view",
+            producerScope,
+            owner.interceptor(
+                producerScope, this, navigationInterceptorProvider(this),
+            ),
+        )
+            .accountStateProducer(
+                queueSyncById = get(),
+                syncSupervisor = get(),
+                getGravatarUrl = get(),
+                clipboardService = get(),
+                dateFormatter = get(),
+                removeAccountById = get(),
+                getFingerprint = get(),
+                putAccountNameById = get(),
+                putAccountColorById = get(),
+                putAccountMasterPasswordHintById = get(),
+                putProfileHidden = get(),
+                getAccounts = get(),
+                getProfiles = get(),
+                getCiphers = get(),
+                getSends = get(),
+                getEquivalentDomains = get(),
+                getFolders = get(),
+                getCollections = get(),
+                getOrganizations = get(),
+                getMetas = get(),
+                bitwardenLoginRouteFactory = get(),
+                confirmationRouteFactory = get(),
+                vaultRouteFactory = get(),
+                sendRouteFactory = get(),
+                collectionsRouteFactory = get(),
+                foldersRouteFactory = get(),
+                organizationsRouteFactory = get(),
+                mutualTlsService = get(),
+                db = get(),
+                getAuthRequests = get(),
+                repairKeePass = get(),
+                accountId = AccountId(accountId),
+            )
+
+    private suspend fun AccountViewState.Content.Data.detailItems(leContext: LeContext): List<VaultViewItem> {
+        if (!data.type.beta) return itemsWithName
+        val text = textResource(Res.string.ready_status_beta_text, leContext)
+        return itemsWithName + VaultViewItem.Label("account.beta", text = AnnotatedString(text))
+    }
+
     private suspend fun buildAccountDetailSnapshot(
         state: AccountViewState,
         leContext: LeContext,
@@ -270,15 +293,15 @@ internal class AccountsController(
             is AccountViewState.Content.Data -> {
                 val data = content.data
                 val items = buildVaultItemSnapshots(
-                    items = content.items,
+                    items = content.detailItems(leContext),
                     leContext = leContext,
                     actionHandlers = actionHandlers,
                 )
 
                 val actionKeys = ActionKeyAllocator("account")
                 val headerActions = ArrayList<VaultActionSnapshot>()
-                for (ci in content.actions) {
-                    if (ci !is FlatItemAction) continue
+                for (ci in content.actions.filterIsInstance<FlatItemAction>()) {
+                    val onClick = ci.onClick ?: continue
                     // Native menus need an explicit inverse action: their
                     // checkmark is not consistently exposed to accessibility.
                     val title = if (ci.id == "account.hideProfile" && ci.selected) {
@@ -287,7 +310,7 @@ internal class AccountsController(
                         textResource(ci.title, leContext)
                     }
                     val actionId = actionKeys.keyFor(ci, title)
-                    ci.onClick?.let { actionHandlers[actionId] = it }
+                    actionHandlers[actionId] = onClick
                     headerActions += VaultActionSnapshot(
                         id = actionId,
                         title = title,
@@ -312,7 +335,8 @@ internal class AccountsController(
                 AccountDetailSnapshot(
                     loaded = true,
                     notFound = false,
-                    title = data.username?.takeIf { it.isNotBlank() } ?: data.host,
+                    syncing = content.sync?.status == AccountSyncState.Status.Syncing,
+                    title = content.accountName?.value ?: data.username?.takeIf { it.isNotBlank() } ?: data.host,
                     host = data.host,
                     email = data.username,
                     accountType = data.type.name,
@@ -343,19 +367,12 @@ private fun buildAccountPrimaryActionSnapshot(
     return VaultActionSnapshot(id = actionId, title = primary.text, isCopy = false)
 }
 
-internal fun DSyncStatus.toSnapshot(): SyncStatusSnapshot {
+internal suspend fun DSyncStatus.toSnapshot(
+    text: suspend (StringResource) -> String,
+): SyncStatusSnapshot {
     val titles = accounts.associate { it.id to it.title }
     val issues = issues.mapNotNull { issue ->
-        val (kind, accountId) = when (issue) {
-            is DSyncStatus.Issue.SignIn -> SyncStatusIssueSnapshot.KIND_SIGN_IN to issue.accountId
-            is DSyncStatus.Issue.SyncFailed -> SyncStatusIssueSnapshot.KIND_SYNC_FAILED to issue.accountId
-            is DSyncStatus.Issue.FailedItems -> SyncStatusIssueSnapshot.KIND_FAILED_ITEMS to issue.accountId
-            is DSyncStatus.Issue.FailedFolders -> SyncStatusIssueSnapshot.KIND_FAILED_FOLDERS to issue.accountId
-            // See the note on the snapshot.
-            is DSyncStatus.Issue.Permission,
-            is DSyncStatus.Issue.AppUpdate,
-            -> return@mapNotNull null
-        }
+        val (kind, accountId) = issue.appleKind() ?: return@mapNotNull null
         SyncStatusIssueSnapshot(
             key = issue.key,
             kind = kind,
@@ -364,9 +381,13 @@ internal fun DSyncStatus.toSnapshot(): SyncStatusSnapshot {
             count = when (issue) {
                 is DSyncStatus.Issue.FailedItems -> issue.count
                 is DSyncStatus.Issue.FailedFolders -> issue.count
+                is DSyncStatus.Issue.FailedSends -> issue.count
                 else -> 0
             },
-            reason = (issue as? DSyncStatus.Issue.SyncFailed)?.reason,
+            reason = (issue as? DSyncStatus.Issue.SyncFailed)?.let { failure ->
+                failure.recovery.messageResource(failure.cause)?.let { text(it) } ?: failure.reason
+            },
+            action = issue.appleAction(),
         )
     }
     return SyncStatusSnapshot(
@@ -376,6 +397,8 @@ internal fun DSyncStatus.toSnapshot(): SyncStatusSnapshot {
         errorCount = problemCount,
         pendingCount = pendingCount,
         pendingTotal = if (uploadProgress != null) pendingTotal else 0,
+        canSyncAll = this.canSyncAll,
+        manualSyncAccountIds = manualSyncAccountIds.map { it.id },
         syncingAccountCount = accounts.count { it.syncing },
         lastSyncTimestampMs = lastSyncTimestamp?.toEpochMilliseconds(),
         issues = issues,
@@ -395,4 +418,28 @@ internal fun DSyncStatus.toSnapshot(): SyncStatusSnapshot {
             )
         },
     )
+}
+
+private fun DSyncStatus.Issue.appleAction(): String? = when (this) {
+    is DSyncStatus.Issue.FailedSends -> SyncStatusIssueSnapshot.ACTION_SENDS
+    is DSyncStatus.Issue.SyncFailed -> when (recovery) {
+        SyncRecovery.RETRY -> SyncStatusIssueSnapshot.ACTION_SYNC
+        SyncRecovery.RESTORE_DATABASE_ACCESS -> null
+        SyncRecovery.REPLACE_CERTIFICATE, SyncRecovery.RECONNECT_DRIVE, SyncRecovery.EDIT_S3,
+        SyncRecovery.EDIT_WEBDAV, SyncRecovery.UPDATE_DATABASE_CREDENTIALS,
+        SyncRecovery.REVIEW, SyncRecovery.SIGN_IN -> SyncStatusIssueSnapshot.ACTION_ACCOUNT
+    }
+    else -> SyncStatusIssueSnapshot.ACTION_ACCOUNT
+}
+
+private fun DSyncStatus.Issue.appleKind(): Pair<String, AccountId>? = when (this) {
+    is DSyncStatus.Issue.SignIn -> SyncStatusIssueSnapshot.KIND_SIGN_IN to accountId
+    is DSyncStatus.Issue.SyncFailed -> SyncStatusIssueSnapshot.KIND_SYNC_FAILED to accountId
+    is DSyncStatus.Issue.FailedItems -> SyncStatusIssueSnapshot.KIND_FAILED_ITEMS to accountId
+    is DSyncStatus.Issue.FailedSends -> SyncStatusIssueSnapshot.KIND_FAILED_SENDS to accountId
+    is DSyncStatus.Issue.FailedFolders -> SyncStatusIssueSnapshot.KIND_FAILED_FOLDERS to accountId
+    // See the note on the snapshot.
+    is DSyncStatus.Issue.Permission,
+    is DSyncStatus.Issue.AppUpdate,
+    -> null
 }

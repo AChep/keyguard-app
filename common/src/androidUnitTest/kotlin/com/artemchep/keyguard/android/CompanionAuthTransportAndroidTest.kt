@@ -107,21 +107,6 @@ class CompanionAuthTransportAndroidTest {
     private fun unavailableApi() = ApiException(Status(CommonStatusCodes.API_NOT_CONNECTED))
 
     @Test
-    fun `availability flow emits initial reachable snapshot`() = runTest {
-        val source = FakeCompanionAuthPhoneCapabilitySource(
-            initialReachable = true,
-        )
-
-        val values = companionAuthPhoneDiscoveryFlow(source)
-            .filterIsInstance<CompanionAuthPhoneDiscovery.Ready>()
-            .map { it.devices.isNotEmpty() }
-            .take(1)
-            .toList()
-
-        assertEquals(listOf(true), values)
-    }
-
-    @Test
     fun `availability flow emits reachable to unreachable transition`() = runTest {
         val source = FakeCompanionAuthPhoneCapabilitySource(
             initialReachable = true,

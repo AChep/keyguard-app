@@ -20,6 +20,7 @@ access.otp,One-time password,,,,
 access.passkey,Passkey,,,Passkey is the Google and Apple UK term. Plural passkeys. Keep distinct from Password.,R0107 R0112 R0115
 access.password,Password,,,,R0109 R0112 R0114
 access.pin,PIN,,,,R0115
+access.recovery_code,Recovery code,,Pairing code|One-time password,The user saves this code privately. A helper shows a separate pairing code.,V0716
 access.security_key,Security key,,,Security key is the physical device as in Google 2-Step Verification help. Not a passkey and not an authenticator key.,R0107 R0108 R0115
 access.sign_in,Sign in,,,,R0107
 access.sign_out,Sign out,,,,
@@ -460,6 +461,8 @@ vault.item,Item,,,,
 vault.linked_app,Linked app,,,,
 vault.local,Local vault,,,,
 vault.personal,My vault,,,,
+vault.private,Private vault,,My vault|Local vault,One person can use this vault on several devices.,
+vault.shared,Shared vault,,,The owner chooses which collections to share with guests. AutoFill storage has a separate glossary entry.,
 vault.shared_storage,Shared vault storage,,,Keyguard and its AutoFill extension on this device share access to this storage. Sharing with other people is a separate feature.,
 vault.suggested,Suggested items,,,,
 vault.view,Vault,,,,

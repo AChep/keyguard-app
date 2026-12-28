@@ -1,8 +1,9 @@
-@file:Suppress("MagicNumber") // PNG field sizes, color types and CRC polynomial.
+@file:Suppress("MagicNumber") // PNG field sizes and color types.
 
 package com.artemchep.keyguard.common.model.icon
 
 import com.artemchep.keyguard.common.io.runCatchingNonFatal
+import com.artemchep.keyguard.util.encoding.Crc32
 import kotlin.io.encoding.Base64
 import okio.Buffer
 import okio.Deflater
@@ -124,19 +125,8 @@ internal object IconPng {
         writeInt(data.size).writeUtf8(type).write(data).writeInt(crc(type, data))
     }
 
-    private val crcTable = IntArray(256) { n ->
-        var v = n
-        repeat(8) { v = (v ushr 1) xor if (v and 1 == 0) 0 else 0xedb88320.toInt() }
-        v
-    }
-
-    private fun crc(type: String, data: ByteArray): Int {
-        var value = -1
-        fun update(byte: Int) {
-            value = (value ushr 8) xor crcTable[(value xor byte) and 255]
-        }
-        type.forEach { update(it.code) }
-        data.forEach { update(it.toInt()) }
-        return value.inv()
-    }
+    private fun crc(type: String, data: ByteArray): Int = Crc32().apply {
+        update(type.encodeToByteArray())
+        update(data)
+    }.value.toInt()
 }

@@ -2,31 +2,37 @@ package com.artemchep.keyguard.common.service.relays.api.fastmail
 
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.ioEffect
-import com.artemchep.keyguard.common.io.runCatchingNonFatal
 import com.artemchep.keyguard.common.model.GeneratorContext
 import com.artemchep.keyguard.common.service.relays.api.EmailRelay
-import com.artemchep.keyguard.common.service.relays.api.EmailRelaySchema
-import com.artemchep.keyguard.feature.confirmation.ConfirmationRoute
-import com.artemchep.keyguard.feature.localization.TextHolder
+import com.artemchep.keyguard.common.service.relays.api.JMAP_CORE
+import com.artemchep.keyguard.common.service.relays.api.KEY_API_KEY
+import com.artemchep.keyguard.common.service.relays.api.MISSING_RELAY_ALIAS
+import com.artemchep.keyguard.common.service.relays.api.apiKeySchema
+import com.artemchep.keyguard.common.service.relays.api.firstPrimitiveContent
+import com.artemchep.keyguard.common.service.relays.api.jmapCreateRequest
+import com.artemchep.keyguard.common.service.relays.api.jmapEntryOrNull
+import com.artemchep.keyguard.common.service.relays.api.primitiveContentOrNull
+import com.artemchep.keyguard.common.service.relays.api.relayBodyOrNull
+import com.artemchep.keyguard.common.service.relays.api.requireRelaySuccess
+import com.artemchep.keyguard.common.service.relays.api.requireTrimmedRelayValue
+import com.artemchep.keyguard.common.service.relays.api.setRelayJsonBody
+import com.artemchep.keyguard.common.service.relays.api.trimmedOrNull
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.res.Res
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
+import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.get
-import io.ktor.client.request.header
 import io.ktor.client.request.post
-import io.ktor.client.request.setBody
-import io.ktor.http.ContentType
+import io.ktor.client.statement.HttpResponse
 import io.ktor.http.HttpStatusCode
-import io.ktor.http.contentType
-import io.ktor.http.isSuccess
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import org.jetbrains.compose.resources.DrawableResource
 
 class FastmailEmailRelay(
@@ -35,11 +41,10 @@ class FastmailEmailRelay(
     companion object {
         private const val ENDPOINT_SESSION = "https://api.fastmail.com/jmap/session"
 
-        private const val CAPABILITY_JMAP_CORE = "urn:ietf:params:jmap:core"
         private const val CAPABILITY_MASKED_EMAIL = "https://www.fastmail.com/dev/maskedemail"
+        private const val METHOD = "MaskedEmail/set"
         private const val CREATE_ID = "new-masked-email"
 
-        private const val KEY_API_KEY = "apiKey"
         private const val HINT_API_KEY =
             "xxxx-xxxxxxxx-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx-x-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
     }
@@ -55,45 +60,33 @@ class FastmailEmailRelay(
         "https://bitwarden.com/help/generator/#tab-fastmail-3Uj911RtQsJD9OAhUuoKrz"
 
     override val schema = persistentMapOf(
-        KEY_API_KEY to EmailRelaySchema(
-            title = TextHolder.Res(Res.string.api_key),
-            hint = TextHolder.Value(HINT_API_KEY),
-            type = ConfirmationRoute.Args.Item.StringItem.Type.Token,
-            canBeEmpty = false,
-        ),
+        KEY_API_KEY to apiKeySchema(HINT_API_KEY),
     )
 
     override fun generate(
         context: GeneratorContext,
         config: ImmutableMap<String, String>,
     ): IO<String> = ioEffect {
-        val apiKey = requireNotNull(
-            config[KEY_API_KEY]
-                ?.trim()
-                ?.takeIf { it.isNotEmpty() },
-        ) {
-            "API key is required for creating an email alias."
-        }
+        val apiKey = config[KEY_API_KEY].requireTrimmedRelayValue("API key")
 
         val sessionResponse = httpClient
             .get(ENDPOINT_SESSION) {
-                header("Authorization", "Bearer $apiKey")
+                bearerAuth(apiKey)
             }
         sessionResponse.requireFastmailSuccess()
 
         val session = sessionResponse
             .body<JsonObject>()
         val apiUrl = session["apiUrl"]
-            .stringOrNull()
+            .primitiveContentOrNull()
             ?.takeIf { it.isNotEmpty() }
         requireNotNull(apiUrl) {
             "Fastmail JMAP API URL is missing from the session response. " +
                     "Please report this to the developer."
         }
-        val accountId = session["primaryAccounts"]
-            .jsonObjectOrNull()
+        val accountId = (session["primaryAccounts"] as? JsonObject)
             ?.get(CAPABILITY_MASKED_EMAIL)
-            .stringOrNull()
+            .primitiveContentOrNull()
             ?.takeIf { it.isNotEmpty() }
         requireNotNull(accountId) {
             "Fastmail Masked Email account ID is missing. " +
@@ -102,139 +95,59 @@ class FastmailEmailRelay(
 
         val response = httpClient
             .post(apiUrl) {
-                header("Authorization", "Bearer $apiKey")
-                contentType(ContentType.Application.Json)
-                setBody(
-                    createMaskedEmailRequest(
+                bearerAuth(apiKey)
+                setRelayJsonBody(
+                    jmapCreateRequest(
+                        capabilities = listOf(CAPABILITY_MASKED_EMAIL, JMAP_CORE),
+                        method = METHOD,
+                        createId = CREATE_ID,
+                        address = addressFields(context.host),
                         accountId = accountId,
-                        forDomain = context.host.toForDomain(),
                     ),
                 )
             }
         response.requireFastmailSuccess()
 
-        val result = response
-            .body<JsonObject>()
-        val methodResponse = result["methodResponses"]
-            .jsonArrayOrNull()
-            ?.firstOrNull()
-            .jsonArrayOrNull()
-        val methodResponseName = methodResponse
-            ?.getOrNull(0)
-            .stringOrNull()
-        val methodResponsePayload = methodResponse
-            ?.getOrNull(1)
-            .jsonObjectOrNull()
-        when (methodResponseName) {
-            "MaskedEmail/set" -> {
-                val alias = methodResponsePayload
-                    ?.get("created")
-                    .jsonObjectOrNull()
-                    ?.get(CREATE_ID)
-                    .jsonObjectOrNull()
-                    ?.get("email")
-                    .stringOrNull()
-                if (alias != null) {
-                    return@ioEffect alias
-                }
-
-                val errorDescription = methodResponsePayload
-                    ?.get("notCreated")
-                    .jsonObjectOrNull()
-                    ?.get(CREATE_ID)
-                    .jsonObjectOrNull()
-                    ?.get("description")
-                    .stringOrNull()
-                if (errorDescription != null) {
-                    throw IllegalArgumentException(errorDescription)
-                }
-                throw IllegalStateException(
-                    "Email alias is missing from the response. " +
-                            "Please report this to the developer.",
-                )
-            }
-
-            "error" -> {
-                val errorDescription = methodResponsePayload
-                    ?.get("description")
-                    .stringOrNull()
-                    ?: "Fastmail failed to create an email alias."
-                throw IllegalArgumentException(errorDescription)
-            }
-
-            else -> throw IllegalStateException(
-                "Email alias is missing from the response. " +
-                        "Please report this to the developer.",
-            )
-        }
+        readAlias(response.body<JsonObject>())
     }
 
-    private fun createMaskedEmailRequest(
-        accountId: String,
-        forDomain: String,
-    ) = JsonObject(
-        mapOf(
-            "using" to JsonArray(
-                listOf(
-                    JsonPrimitive(CAPABILITY_MASKED_EMAIL),
-                    JsonPrimitive(CAPABILITY_JMAP_CORE),
-                ),
-            ),
-            "methodCalls" to JsonArray(
-                listOf(
-                    JsonArray(
-                        listOf(
-                            JsonPrimitive("MaskedEmail/set"),
-                            JsonObject(
-                                mapOf(
-                                    "accountId" to JsonPrimitive(accountId),
-                                    "create" to JsonObject(
-                                        mapOf(
-                                            CREATE_ID to JsonObject(
-                                                mapOf(
-                                                    "state" to JsonPrimitive("enabled"),
-                                                    "description" to JsonPrimitive(""),
-                                                    "forDomain" to JsonPrimitive(forDomain),
-                                                    "url" to JsonNull,
-                                                    "emailPrefix" to JsonNull,
-                                                ),
-                                            ),
-                                        ),
-                                    ),
-                                ),
-                            ),
-                            JsonPrimitive("0"),
-                        ),
-                    ),
-                ),
-            ),
-        ),
-    )
+    private fun readAlias(result: JsonObject): String {
+        val call = (result["methodResponses"] as? JsonArray)?.firstOrNull() as? JsonArray
+        val payload = call?.getOrNull(1) as? JsonObject
+        val error = when (call?.getOrNull(0).primitiveContentOrNull()) {
+            METHOD -> {
+                val alias = payload.jmapEntryOrNull("created", CREATE_ID)?.get("email").primitiveContentOrNull()
+                if (alias != null) return alias
+                payload.jmapEntryOrNull("notCreated", CREATE_ID)?.get("description").primitiveContentOrNull()
+            }
 
-    private suspend fun io.ktor.client.statement.HttpResponse.requireFastmailSuccess() {
+            "error" -> payload?.get("description").primitiveContentOrNull()
+                ?: "Fastmail failed to create an email alias."
+
+            else -> null
+        }
+        throw if (error != null) IllegalArgumentException(error) else IllegalStateException(MISSING_RELAY_ALIAS)
+    }
+
+    private fun addressFields(host: String?) = buildJsonObject {
+        put("state", "enabled")
+        put("description", "")
+        put("forDomain", host.toForDomain())
+        put("url", JsonNull)
+        put("emailPrefix", JsonNull)
+    }
+
+    private suspend fun HttpResponse.requireFastmailSuccess() {
         if (status == HttpStatusCode.Unauthorized) {
             throw IllegalArgumentException("Invalid Fastmail API token.")
         }
-        if (!status.isSuccess()) {
-            val message = errorMessageOrNull()
-                ?: HttpStatusCode.fromValue(status.value).description
-            throw IllegalArgumentException(message)
+        requireRelaySuccess {
+            relayBodyOrNull<JsonObject>()?.firstPrimitiveContent("description", "detail", "message", "error")
         }
     }
 
-    private suspend fun io.ktor.client.statement.HttpResponse.errorMessageOrNull() = runCatchingNonFatal {
-        val result = body<JsonObject>()
-        result["description"].stringOrNull()
-            ?: result["detail"].stringOrNull()
-            ?: result["message"].stringOrNull()
-            ?: result["error"].stringOrNull()
-    }.getOrNull()
-
     private fun String?.toForDomain(): String {
-        val host = this
-            ?.trim()
-            ?.takeIf { it.isNotEmpty() }
-            ?: return ""
+        val host = trimmedOrNull() ?: return ""
         return when {
             host.startsWith("http://", ignoreCase = true) ||
                     host.startsWith("https://", ignoreCase = true) -> host
@@ -242,10 +155,4 @@ class FastmailEmailRelay(
             else -> "https://$host"
         }
     }
-
-    private fun JsonElement?.jsonObjectOrNull() = this as? JsonObject
-
-    private fun JsonElement?.jsonArrayOrNull() = this as? JsonArray
-
-    private fun JsonElement?.stringOrNull() = (this as? JsonPrimitive)?.content
 }

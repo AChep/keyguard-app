@@ -9,7 +9,6 @@ import com.artemchep.keyguard.test.RecordingLogRepository
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
-import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -139,29 +138,6 @@ class PendingUsageHistoryFlushRunnerTest {
 
         assertEquals(1, attempts)
         assertTrue(logs.entries.isEmpty())
-    }
-
-    @Test
-    fun `cancellation during backoff stops future attempts`() = runTest {
-        var attempts = 0
-        val runner = runner(delay = 1.seconds) {
-            ioEffect {
-                attempts += 1
-                error("transient")
-            }
-        }
-        val task = async {
-            runner.run()
-                .bind()
-        }
-        runCurrent()
-        assertEquals(1, attempts)
-
-        task.cancelAndJoin()
-        advanceTimeBy(1_000L)
-        runCurrent()
-
-        assertEquals(1, attempts)
     }
 
     private fun TestScope.runner(

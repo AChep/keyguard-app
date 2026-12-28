@@ -9,6 +9,7 @@ import com.artemchep.keyguard.common.model.CryptoHashAlgorithm
 import com.artemchep.keyguard.common.model.TotpCode
 import com.artemchep.keyguard.common.model.TotpToken
 import com.artemchep.keyguard.common.service.text.Base32Service
+import com.artemchep.keyguard.crypto.NativeCryptoGenerator
 import com.artemchep.keyguard.test.TestCryptoGenerator
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -20,24 +21,55 @@ import kotlin.time.Instant
 class TotpServiceImplTest {
     @Test
     fun `generate returns Right for valid totp token`() {
-        val service = TotpServiceImpl(
-            base32Service = FakeBase32Service(
-                decodedValues = mapOf(
-                    "valid" to byteArrayOf(0x01),
-                ),
-            ),
-            cryptoGenerator = FakeCryptoGenerator(
-                hmacResult = HOTP_HASH_123456,
-            ),
+        // RFC 6238, appendix B: the last second of a period.
+        val timestamp = Instant.fromEpochSeconds(1_111_111_109)
+        val counter = TotpCode.TimeBasedCounter(
+            timestamp = timestamp,
+            expiration = Instant.fromEpochSeconds(1_111_111_110),
+            duration = 30.seconds,
         )
-
-        val result = service.generate(
-            token = createTotpToken("valid"),
-            timestamp = TEST_INSTANT,
+        // The secret of a vector is as long as its hash.
+        val vectors = listOf(
+            Triple(CryptoHashAlgorithm.SHA_1, 20, "07081804"),
+            Triple(CryptoHashAlgorithm.SHA_256, 32, "68084774"),
+            Triple(CryptoHashAlgorithm.SHA_512, 64, "25091201"),
         )
+        for ((algorithm, secretLength, code) in vectors) {
+            val service = createRealService(RFC_SECRET.repeat(4).take(secretLength))
+            val result = service.generate(
+                token = createTotpToken("valid", digits = 8, algorithm = algorithm),
+                timestamp = timestamp,
+            )
 
-        val right = assertIs<Either.Right<TotpCode>>(result)
-        assertEquals("123456", right.value.code)
+            val right = assertIs<Either.Right<TotpCode>>(result)
+            assertEquals(TotpCode(code, counter), right.value, "$algorithm")
+        }
+    }
+
+    @Test
+    fun `generate counts hotp codes from the counter and the offset`() {
+        val service = createRealService(RFC_SECRET)
+        // RFC 4226, appendix D.
+        val codes = listOf("755224", "287082", "359152")
+        fun generate(
+            counter: Long,
+            offset: Int,
+        ): TotpCode {
+            val result = service.generate(
+                token = createHotpToken("valid", counter = counter),
+                timestamp = TEST_INSTANT,
+                offset = offset,
+            )
+            return assertIs<Either.Right<TotpCode>>(result).value
+        }
+
+        codes.forEachIndexed { index, code ->
+            val expected = TotpCode(code, TotpCode.IncrementBasedCounter(index.toLong()))
+            assertEquals(expected, generate(counter = index.toLong(), offset = 0))
+            if (index > 0) {
+                assertEquals(expected, generate(counter = index - 1L, offset = 1))
+            }
+        }
     }
 
     @Test
@@ -180,6 +212,16 @@ private fun createService() = TotpServiceImpl(
     ),
 )
 
+/** Runs the real HMAC with the [secret] behind the "valid" key. */
+private fun createRealService(secret: String) = TotpServiceImpl(
+    base32Service = FakeBase32Service(
+        decodedValues = mapOf(
+            "valid" to secret.encodeToByteArray(),
+        ),
+    ),
+    cryptoGenerator = NativeCryptoGenerator(),
+)
+
 private fun createTotpToken(
     keyBase32: String,
     digits: Int = 6,
@@ -195,12 +237,13 @@ private fun createTotpToken(
 private fun createHotpToken(
     keyBase32: String,
     digits: Int = 6,
+    counter: Long = 0L,
 ) = TotpToken.HotpAuth(
     algorithm = CryptoHashAlgorithm.SHA_1,
     keyBase32 = keyBase32,
     raw = keyBase32,
     digits = digits,
-    counter = 0L,
+    counter = counter,
 )
 
 private class FakeBase32Service(
@@ -262,6 +305,9 @@ private class FakeCryptoGenerator(
 
     override fun random(range: IntRange): Int = range.first
 }
+
+/** The secret of the test vectors in RFC 4226 and RFC 6238. */
+private const val RFC_SECRET = "12345678901234567890"
 
 private val HOTP_HASH_123456 = byteArrayOf(
     0x00,

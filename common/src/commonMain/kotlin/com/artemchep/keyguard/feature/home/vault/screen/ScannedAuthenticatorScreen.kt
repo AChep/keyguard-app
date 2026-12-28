@@ -1,7 +1,6 @@
 package com.artemchep.keyguard.feature.home.vault.screen
 
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
@@ -16,10 +15,10 @@ import androidx.compose.runtime.setValue
 import com.artemchep.keyguard.common.model.AccountId
 import com.artemchep.keyguard.common.model.DProfile
 import com.artemchep.keyguard.common.model.displayName
-import com.artemchep.keyguard.common.model.getShapeState
 import com.artemchep.keyguard.common.usecase.GetProfiles
 import com.artemchep.keyguard.feature.home.vault.component.SearchTextField
 import com.artemchep.keyguard.feature.home.vault.component.Section
+import com.artemchep.keyguard.feature.home.vault.component.itemGroup
 import com.artemchep.keyguard.feature.imports.otp.OtpMigrationImportRoute
 import com.artemchep.keyguard.feature.navigation.LocalNavigationController
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
@@ -56,8 +55,8 @@ internal fun ScannedMigrationScreen(scan: VaultQrScan) {
         1 -> LaunchedEffect(scan) { open(profiles.single()) }
 
         else -> ShareList(stringResource(Res.string.otp_migration_pick_account_title)) {
-            itemsIndexed(profiles) { index, profile ->
-                ShareRow(profile.displayName, profile.accountHost, getShapeState(profiles, index) { _, _ -> true }) {
+            itemGroup(profiles) { profile ->
+                ShareRow(profile.displayName, profile.accountHost) {
                     open(profile)
                 }
             }
@@ -133,11 +132,10 @@ private fun AuthenticatorPicker(view: AuthenticatorView) {
         if (groups.isEmpty()) item { ShareNoMatches() }
         groups.forEach { (section, rows) ->
             item { Section(text = stringResource(section)) }
-            itemsIndexed(rows, key = { _, indexed -> indexed.index }) { index, (original, row) ->
+            itemGroup(rows, key = { it.index }) { (original, row) ->
                 ShareRow(
                     row.title,
                     row.detail,
-                    getShapeState(rows, index) { _, _ -> true },
                     leading = icon<RowScope>(if (row.create) Icons.Outlined.Add else Icons.Outlined.Key),
                 ) { view.submit(original, "") }
             }
@@ -170,7 +168,7 @@ private fun ConfirmAuthenticator(view: AuthenticatorView) {
         item {
             val heading = if (row.create) Res.string.otp_migration_target_new else Res.string.cipher_type_login
             Section(text = stringResource(heading))
-            ShareRow(row.title, row.detail, getShapeState(view.rows, 0) { _, _ -> true })
+            ShareRow(row.title, row.detail)
         }
         if (row.replaces) item { ShareWarning(Res.string.scanqr_authenticator_replace_warning) }
         if (row.reprompt) item { SharePassword(password) }

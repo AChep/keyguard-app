@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.feature.auth.bitwarden.sso
 
+import com.artemchep.keyguard.feature.auth.oauth.LOOPBACK_READ_TIMEOUT_MS
 import com.artemchep.keyguard.feature.auth.oauth.OAuthLoopbackAddress
 import com.artemchep.keyguard.feature.auth.oauth.OAuthLoopbackCallbacks
 import com.artemchep.keyguard.feature.auth.oauth.OAuthLoopbackPortsException
@@ -17,6 +18,7 @@ private const val LAST_CALLBACK_PORT = 8070
 internal suspend fun receiveSsoLoopback(
     prompt: SsoBrowserPrompt,
     successText: String,
+    readTimeoutMs: Int = LOOPBACK_READ_TIMEOUT_MS,
     launch: suspend (String) -> Unit,
 ) {
     val address = OAuthLoopbackAddress(
@@ -39,6 +41,7 @@ internal suspend fun receiveSsoLoopback(
             address = address,
             successText = successText,
             callbacks = callbacks,
+            readTimeoutMs = readTimeoutMs,
             launch = { redirect -> launch(prompt.request.browserUrl(redirect)) },
         )
     } catch (_: OAuthLoopbackPortsException) {

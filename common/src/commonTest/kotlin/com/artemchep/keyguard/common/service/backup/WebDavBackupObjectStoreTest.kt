@@ -1,22 +1,25 @@
 package com.artemchep.keyguard.common.service.backup
 
+import com.artemchep.keyguard.common.model.Password
+import com.artemchep.keyguard.common.service.webdav.WebDavClientFactory
 import com.artemchep.keyguard.util.io.readByteArrayAndClose
 import com.artemchep.keyguard.util.io.toSource
-import com.artemchep.keyguard.common.model.Password
-import com.artemchep.keyguard.common.service.webdav.webDavAuthorizationOf
 import com.artemchep.keyguard.util.webdav.WebDavAuthorization
 import com.artemchep.keyguard.util.webdav.WebDavByteRange
 import com.artemchep.keyguard.util.webdav.WebDavClient
+import com.artemchep.keyguard.util.webdav.WebDavClientConfig
 import com.artemchep.keyguard.util.webdav.WebDavException
 import com.artemchep.keyguard.util.webdav.WebDavOpenResult
 import com.artemchep.keyguard.util.webdav.WebDavOperation
 import com.artemchep.keyguard.util.webdav.WebDavResource
 import com.artemchep.keyguard.util.webdav.WebDavWriteMode
 import com.artemchep.keyguard.util.webdav.WebDavWritePrecondition
+import com.artemchep.keyguard.util.webdav.WebDavWriteStrategy
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
 import kotlin.time.Instant
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.Buffer
@@ -28,6 +31,30 @@ import kotlinx.io.readByteArray
 import kotlinx.io.write
 
 class WebDavBackupObjectStoreTest {
+    @Test
+    fun openingAMissingWebDavFolderPreservesTheCauseForSetup() = runTest {
+        val client = object : WebDavClient by FakeWebDavClient() {
+            override suspend fun open(): WebDavOpenResult = throw WebDavException.NotFound(WebDavOperation.Open, null)
+        }
+        val factory = WebDavBackupObjectStoreFactory(WebDavClientFactory { client })
+        val missing = assertFailsWith<BackupObjectStoreException.PermissionDenied> {
+            factory.open(BackupStoreConfig.WebDav("https://example.com/missing/"))
+        }
+        assertIs<WebDavException.NotFound>(missing.cause)
+    }
+
+    @Test
+    fun enrollmentAllowsOnlyTheEmptyProbeCollection() = runTest {
+        val probe = resource("health-check", isCollection = true)
+        val foreign = resource("photos", isCollection = true)
+        val leftover = resource("health-check/leftover.probe")
+        suspend fun empty(vararg entries: WebDavResource) =
+            WebDavBackupObjectStore(FakeWebDavClient(listResources = entries.toList())).isEmptyDestination()
+        assertEquals(true, empty(probe))
+        assertEquals(false, empty(probe, leftover))
+        assertEquals(false, empty(foreign))
+    }
+
     @Test
     fun `write streams sink and delegates create mode`() = runTest {
         val client = FakeWebDavClient()
@@ -109,40 +136,55 @@ class WebDavBackupObjectStoreTest {
     }
 
     @Test
-    fun `web dav authorization maps basic credentials from store config`() {
-        val store = BackupStoreConfig.WebDav(
-            url = "https://example.com/dav/",
-            username = " alice ",
-            password = Password("secret"),
+    fun `web dav authorization maps basic credentials from store config`() = runTest {
+        val configs = mutableListOf<WebDavClientConfig>()
+        val factory = WebDavBackupObjectStoreFactory(
+            webDavClientFactory = WebDavClientFactory { config ->
+                configs += config
+                FakeWebDavClient()
+            },
+            userAgent = "Keyguard",
+        )
+
+        factory.open(
+            BackupStoreConfig.WebDav(
+                url = "https://example.com/dav/",
+                username = " alice ",
+                password = Password("secret"),
+            ),
         )
 
         assertEquals(
-            WebDavAuthorization.Basic(
-                username = "alice",
-                password = "secret",
+            WebDavClientConfig(
+                baseUrl = "https://example.com/dav/",
+                authorization = WebDavAuthorization.Basic(
+                    username = "alice",
+                    password = "secret",
+                ),
+                userAgent = "Keyguard",
+                writeStrategy = WebDavWriteStrategy.RequireAtomic,
             ),
-            webDavAuthorizationOf(
-                username = store.username,
-                password = store.password,
-            ),
+            configs.single(),
         )
     }
 
     @Test
-    fun `web dav authorization is absent without username`() {
-        val store = BackupStoreConfig.WebDav(
-            url = "https://example.com/dav/",
-            username = " ",
-            password = Password("secret"),
+    fun `failed open is mapped to backup store error`() = runTest {
+        val factory = WebDavBackupObjectStoreFactory(
+            webDavClientFactory = WebDavClientFactory {
+                FakeWebDavClient(
+                    openError = WebDavException.AuthenticationFailed(
+                        operation = WebDavOperation.Open,
+                    ),
+                )
+            },
         )
 
-        assertEquals(
-            null,
-            webDavAuthorizationOf(
-                username = store.username,
-                password = store.password,
-            ),
-        )
+        val error = assertFailsWith<BackupObjectStoreException.AuthenticationFailed> {
+            factory.open(BackupStoreConfig.WebDav(url = "https://example.com/dav/"))
+        }
+
+        assertEquals(BackupObjectStoreOperation.Open, error.operation)
     }
 
     @Test
@@ -286,6 +328,7 @@ class WebDavBackupObjectStoreTest {
 }
 
 private class FakeWebDavClient(
+    private val openError: WebDavException? = null,
     private val readBytes: ByteArray? = null,
     private val listResources: List<WebDavResource>? = null,
     private val readError: WebDavException? = null,
@@ -300,10 +343,13 @@ private class FakeWebDavClient(
     var readRange: WebDavByteRange? = null
     var closeCalls: Int = 0
 
-    override suspend fun open(): WebDavOpenResult = WebDavOpenResult(
-        dav = "1",
-        allow = null,
-    )
+    override suspend fun open(): WebDavOpenResult {
+        openError?.let { throw it }
+        return WebDavOpenResult(
+            dav = "1",
+            allow = null,
+        )
+    }
 
     override suspend fun stat(
         path: String,
@@ -395,7 +441,9 @@ private class FakeWebDavClient(
 
     override suspend fun listChildren(
         collectionPath: String,
-    ): List<WebDavResource> = error("Not used by this test.")
+    ): List<WebDavResource> = listResources.orEmpty().filter {
+        it.path.substringBeforeLast('/', "") == collectionPath
+    }
 
     override suspend fun delete(
         path: String,

@@ -48,14 +48,20 @@ internal class EncryptedFilePendingUploadServiceImpl(
     private val temporarySweeper: (LocalPath, Duration) -> SweepReport = ::sweepTemporaryArtifacts,
     private val deleteArtifact: (LocalPath) -> Unit = fileSystem::deleteIfExists,
 ) : EncryptedFilePendingUploadService {
+    private val locations = dirProvider.locations
+
+    override suspend fun content(
+        upload: PendingUploadFile,
+        scope: PendingUploadScope,
+    ): PendingUploadContent = locations.content(upload, scope)
+
     override suspend fun stage(
-        accountId: String,
-        namespace: String,
+        scope: PendingUploadScope,
         fileId: String,
         sourceUri: String,
         fileKey: ByteArray,
     ): PendingUploadFile = withContext(Dispatchers.IO) {
-        val destination = stagingDestination(accountId, namespace, fileId)
+        val destination = stagingDestination(scope, fileId)
         val staged = fileService
             .readFromFile(sourceUri)
             .use { source -> stageInto(destination, source, fileKey) }
@@ -66,13 +72,12 @@ internal class EncryptedFilePendingUploadServiceImpl(
     }
 
     override suspend fun stage(
-        accountId: String,
-        namespace: String,
+        scope: PendingUploadScope,
         fileId: String,
         source: Source,
         fileKey: ByteArray,
     ): PendingUploadFile = withContext(Dispatchers.IO) {
-        val destination = stagingDestination(accountId, namespace, fileId)
+        val destination = stagingDestination(scope, fileId)
         stageInto(destination, source, fileKey).file
     }
 
@@ -81,22 +86,19 @@ internal class EncryptedFilePendingUploadServiceImpl(
      * opened so invalid path components fail without touching the source.
      */
     private suspend fun stagingDestination(
-        accountId: String,
-        namespace: String,
+        scope: PendingUploadScope,
         fileId: String,
-    ): AtomicFileDestination {
-        val dir = dirProvider.get(
-            accountId = accountId,
-            namespace = namespace,
-        )
-        return dir.destination(
-            AtomicPathComponent.parse("$fileId$PENDING_UPLOAD_SUFFIX"),
-        )
+    ): StagingDestination {
+        val dir = dirProvider.get(scope)
+        val name = AtomicPathComponent.parse("$fileId$PENDING_UPLOAD_SUFFIX")
+        val destination = dir.destination(name)
+        val ref = locations.reference(scope, name.value, destination.path)
+        return StagingDestination(destination, ref)
     }
 
     /** Encrypts the borrowed [source] into [destination]; the caller closes the source. */
     private fun stageInto(
-        destination: AtomicFileDestination,
+        destination: StagingDestination,
         source: Source,
         fileKey: ByteArray,
     ): StagedUpload {
@@ -105,20 +107,20 @@ internal class EncryptedFilePendingUploadServiceImpl(
         // file at this path untouched rather than truncated.
         val atomicResult = fileEncryptionCodec.encryptToPath(
             input = source,
-            output = destination,
+            output = destination.file,
             key = fileKey,
             synchronization = SynchronizationPolicy.Prefer(
                 preferred = SyncLevel.FileAndNamespaceSynchronized,
                 minimum = SyncLevel.FileSynchronized,
             ),
         )
-        val finalPath = destination.path
+        val finalPath = destination.file.path
         enforcePendingUploadPostPublication(atomicResult.receipt) {
             fileSystem.deleteIfExists(uploadedMarkerPath(finalPath))
         }
         return StagedUpload(
             file = PendingUploadFile(
-                path = finalPath.value,
+                ref = destination.ref,
                 plainSize = atomicResult.value.plainSize,
                 encryptedSize = atomicResult.value.encryptedSize,
             ),
@@ -129,7 +131,7 @@ internal class EncryptedFilePendingUploadServiceImpl(
     override suspend fun delete(
         pendingUpload: PendingUploadFile,
     ): Unit = withContext(Dispatchers.IO) {
-        artifactPaths(LocalPath(pendingUpload.path)).forEach { artifact ->
+        artifactPaths(locations.resolve(pendingUpload.ref)).forEach { artifact ->
             fileService.delete(artifact.toFileUriString())
         }
     }
@@ -142,7 +144,7 @@ internal class EncryptedFilePendingUploadServiceImpl(
         require(expectedPlainSize in 0L..KEEPASS_FILE_UPLOAD_MAX_BYTES) {
             KEEPASS_FILE_UPLOAD_TOO_LARGE_MESSAGE
         }
-        LocalPath(pendingUpload.path)
+        locations.resolve(pendingUpload.ref)
             .source()
             .buffered()
             .use { encryptedInput ->
@@ -173,7 +175,7 @@ internal class EncryptedFilePendingUploadServiceImpl(
     override suspend fun markUploaded(
         pendingUpload: PendingUploadFile,
     ): Unit = withContext(Dispatchers.IO) {
-        val markerPath = uploadedMarkerPath(LocalPath(pendingUpload.path))
+        val markerPath = uploadedMarkerPath(locations.resolve(pendingUpload.ref))
             .toKotlinxIoPath()
         markerPath.parent?.let(SystemFileSystem::createDirectories)
         // The marker carries no content: its existence is the whole signal.
@@ -181,33 +183,30 @@ internal class EncryptedFilePendingUploadServiceImpl(
     }
 
     override suspend fun clearUploadMarker(pendingUpload: PendingUploadFile): Unit = withContext(Dispatchers.IO) {
-        fileSystem.deleteIfExists(uploadedMarkerPath(LocalPath(pendingUpload.path)))
+        fileSystem.deleteIfExists(uploadedMarkerPath(locations.resolve(pendingUpload.ref)))
     }
 
     override suspend fun isUploaded(
         pendingUpload: PendingUploadFile,
     ): Boolean = withContext(Dispatchers.IO) {
-        val markerPath = uploadedMarkerPath(LocalPath(pendingUpload.path))
+        val markerPath = uploadedMarkerPath(locations.resolve(pendingUpload.ref))
         SystemFileSystem.exists(markerPath.toKotlinxIoPath())
     }
 
     override suspend fun sweepOrphans(
-        accountId: String,
-        namespace: String,
-        referencedPaths: Set<String>,
+        scope: PendingUploadScope,
+        references: Set<PendingUploadRef>,
         olderThan: Instant,
     ): Unit = withContext(Dispatchers.IO) {
-        val dir = dirProvider.get(
-            accountId = accountId,
-            namespace = namespace,
-        )
+        val dir = dirProvider.get(scope)
+        val normalizedReferencedPaths = references.mapTo(mutableSetOf()) { ref ->
+            fileSystem.normalizePath(locations.sweepPath(ref, scope).value)
+        }
         temporarySweeper(
             dir.path,
             (Clock.System.now() - olderThan).coerceAtLeast(Duration.ZERO),
         ).requireCompletePendingUploadSweep()
 
-        val normalizedReferencedPaths = referencedPaths
-            .mapTo(mutableSetOf(), fileSystem::normalizePath)
         fileSystem.list(dir.path)
             .asSequence()
             // Match on the name before touching the filesystem, so unrelated
@@ -237,7 +236,7 @@ internal class EncryptedFilePendingUploadServiceImpl(
 
 private fun uploadedMarkerPath(
     path: LocalPath,
-) = LocalPath("${path.value}$MARKER_EXTENSION")
+) = LocalPath("${path.value}$UPLOADED_MARKER_SUFFIX")
 
 /**
  * Every file that makes up one staged upload. The orphan sweep recognizes
@@ -255,7 +254,7 @@ private fun pendingUploadBasePathOrNull(
 ): String? {
     val name = path.toKotlinxIoPath().name
     return when {
-        name.endsWith(PENDING_UPLOAD_MARKER_SUFFIX) -> path.value.removeSuffix(MARKER_EXTENSION)
+        name.endsWith(PENDING_UPLOAD_MARKER_SUFFIX) -> path.value.removeSuffix(UPLOADED_MARKER_SUFFIX)
         name.endsWith(PENDING_UPLOAD_SUFFIX) -> path.value
         else -> null
     }
@@ -318,10 +317,13 @@ private fun createPendingUploadPlaintextSpool(
     },
 )
 
-private const val MARKER_EXTENSION = ".uploaded"
-private const val PENDING_UPLOAD_SUFFIX = ".bin"
-private const val PENDING_UPLOAD_MARKER_SUFFIX = "$PENDING_UPLOAD_SUFFIX$MARKER_EXTENSION"
+private const val PENDING_UPLOAD_MARKER_SUFFIX = "$PENDING_UPLOAD_SUFFIX$UPLOADED_MARKER_SUFFIX"
 private const val PENDING_UPLOAD_PLAINTEXT_MEMORY_LIMIT_BYTES = 2L * 1024L * 1024L
+
+private class StagingDestination(
+    val file: AtomicFileDestination,
+    val ref: PendingUploadRef,
+)
 
 /** Result of staging one file, keeping the publish receipt for the caller's cleanup decisions. */
 private class StagedUpload(

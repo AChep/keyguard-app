@@ -37,7 +37,8 @@ others **Remember approvals**.
 | Browser extension | **Settings > Autofill > Browser extension** | Same as the command line | **Never ask** | Linux, macOS, Windows |
 
 **Never ask** skips the prompt while the vault is unlocked. **Auth re-prompt**
-items and most passkeys still verify your identity.
+items and most passkeys still verify your identity, except in the SSH and GPG
+agents and through environment references.
 
 Each approval covers one key for callers within scope. GPG signing and decryption
 need separate approvals. Locking clears all approvals. Changing a setting
@@ -63,9 +64,10 @@ A new command usually opens a new process and connection, so the first two
 scopes ask again, even in the same tab.
 
 The terminal columns apply to Linux and macOS. If Keyguard can't verify the
-caller, an approval covers only the current connection, for both agents. In
-rare cases, such as a caller that changes while Keyguard checks it, Keyguard
-asks every time.
+caller, an approval covers only the current connection, for both agents.
+
+Except with **Never ask**, some [SSH agent](/docs/ssh-agent/) requests, mostly
+forwarded, always ask.
 
 ## Command-line approvals
 

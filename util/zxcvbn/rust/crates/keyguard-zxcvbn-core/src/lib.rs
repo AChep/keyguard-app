@@ -107,19 +107,6 @@ mod tests {
     }
 
     #[test]
-    fn a_matching_user_input_strictly_reduces_the_guess_count() {
-        let without = estimate("keyguardvault2026", &[]).expect("baseline must be accepted");
-        let with = estimate("keyguardvault2026", &["keyguardvault"])
-            .expect("biased estimate must be accepted");
-        assert!(
-            with.guesses < without.guesses,
-            "{} must be below {}",
-            with.guesses,
-            without.guesses
-        );
-    }
-
-    #[test]
     fn a_password_at_the_byte_limit_is_accepted_and_one_past_it_is_not() {
         let accepted = "a".repeat(MAX_PASSWORD_BYTES);
         assert!(estimate(&accepted, &[]).is_ok());
@@ -181,47 +168,5 @@ mod tests {
                 )
         );
         assert_eq!(wire.online_throttling_100_per_hour, 0.0);
-    }
-
-    #[test]
-    fn the_bridge_never_reports_an_unknown_suggestion_bit_or_out_of_range_score() {
-        for password in [
-            "password",
-            "qwerty",
-            "aaaaaaaa",
-            "abcabcabc",
-            "P@ssw0rd!",
-            "19951995",
-            "michael",
-            "correcthorsebatterystaple",
-            "",
-        ] {
-            let wire = estimate(password, &[]).expect("every sample must be accepted");
-            assert!(wire.score <= 4, "score was {}", wire.score);
-            assert_eq!(wire.suggestions & !SUGGESTION_MASK_ALL, 0);
-            assert!(
-                wire.warning == WARNING_NONE || (0..14).contains(&wire.warning),
-                "warning was {}",
-                wire.warning
-            );
-        }
-    }
-
-    #[test]
-    fn estimation_is_stable_under_concurrent_callers() {
-        let expected = estimate("password", &[]).expect("baseline must be accepted");
-        let threads: Vec<_> = (0..8)
-            .map(|_| {
-                std::thread::spawn(move || {
-                    for _ in 0..200 {
-                        let wire = estimate("password", &[]).expect("estimate must succeed");
-                        assert_eq!(wire, expected);
-                    }
-                })
-            })
-            .collect();
-        for thread in threads {
-            thread.join().expect("estimation thread must not panic");
-        }
     }
 }

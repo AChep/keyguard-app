@@ -12,6 +12,9 @@ interface BackupConfigRepository {
         config: BackupConfig,
     ): IO<Unit>
 
+    /** Update the current enrollment without restoring a removed destination. */
+    fun setRetention(maxSnapshots: Int): IO<Unit>
+
     /** Refresh a device-local permission without changing backup contents or dirty state. */
     fun refreshLocalAccess(
         expected: BackupStoreConfig.Local,

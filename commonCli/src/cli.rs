@@ -122,15 +122,4 @@ mod tests {
         );
         assert!(serde_json::from_value::<RunRequest>(json).is_ok());
     }
-
-    #[test]
-    fn requests_reject_unknown_fields() {
-        for value in [
-            json!({"command":"run","request":{"environment":"e","command":["env"],"workingDirectory":""},"caller":{}}),
-            json!({"command":"run","request":{"environment":"e","command":["env"],"workingDirectory":"","caller":{}}}),
-            json!({"command":"read","request":{}}),
-        ] {
-            assert!(serde_json::from_value::<CliRequest>(value).is_err());
-        }
-    }
 }

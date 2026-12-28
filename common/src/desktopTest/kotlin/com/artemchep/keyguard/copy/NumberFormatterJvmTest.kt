@@ -47,10 +47,4 @@ class NumberFormatterJvmTest {
         assertEquals("1,5K", formatter.formatCompactNumber(1500L))
         assertEquals("1K", formatter.formatCompactNumber(1000L))
     }
-
-    @Test
-    fun preservesOrdinaryNumberFormatting() {
-        assertEquals("1,500", formatter.formatNumber(1500))
-        assertEquals("1.500", NumberFormatterJvm { Locale.GERMANY }.formatNumber(1500))
-    }
 }

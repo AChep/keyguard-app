@@ -15,6 +15,7 @@ import com.artemchep.keyguard.common.model.DFilter
 import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.common.model.ToastMessage
 import com.artemchep.keyguard.common.model.fileSize
+import com.artemchep.keyguard.common.model.filterCiphers
 import com.artemchep.keyguard.common.service.export.ExportManager
 import com.artemchep.keyguard.common.service.export.model.ExportFormat
 import com.artemchep.keyguard.common.service.export.model.ExportRequest
@@ -214,15 +215,7 @@ suspend fun RememberStateFlowScope.exportScreenStateProducer(
         getCiphers = getCiphers,
         filter = args.filter,
     )
-        .map { ciphers ->
-            if (args.filter != null) {
-                val predicate = args.filter.prepare(filterContext, ciphers)
-                ciphers
-                    .filter { predicate(it) }
-            } else {
-                ciphers
-            }
-        }
+        .map { ciphers -> args.filter.filterCiphers(filterContext, ciphers) }
     val ciphersFlow = ciphersRawFlow
         .map { secrets ->
             secrets
@@ -233,29 +226,9 @@ suspend fun RememberStateFlowScope.exportScreenStateProducer(
     val filterResult = createFilter(addCipherFilter, confirmationRouteFactory)
 
     val filteredCiphersFlow = ciphersFlow
-        .map {
+        .combine(filterResult.filterFlow) { ciphers, filterConfig ->
             FilteredList(
-                list = it,
-            )
-        }
-        .combine(
-            flow = filterResult.filterFlow,
-        ) { state, filterConfig ->
-            // Fast path: if the there are no filters, then
-            // just return original list of items.
-            if (filterConfig.state.isEmpty()) {
-                return@combine state.copy(
-                    filterConfig = filterConfig,
-                )
-            }
-
-            val filteredItems = kotlin.run {
-                val allItems = state.list
-                val predicate = filterConfig.filter.prepare(filterContext, allItems)
-                allItems.filter(predicate)
-            }
-            state.copy(
-                list = filteredItems,
+                list = filterConfig.activeFilter.filterCiphers(filterContext, ciphers),
                 filterConfig = filterConfig,
             )
         }

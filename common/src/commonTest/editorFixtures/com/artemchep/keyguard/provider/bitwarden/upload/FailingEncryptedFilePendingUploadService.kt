@@ -8,17 +8,20 @@ import kotlin.time.Instant
  * behavior it expects to exercise.
  */
 internal object FailingEncryptedFilePendingUploadService : EncryptedFilePendingUploadService {
+    override suspend fun content(
+        upload: PendingUploadFile,
+        scope: PendingUploadScope,
+    ): PendingUploadContent = unexpectedCall("content")
+
     override suspend fun stage(
-        accountId: String,
-        namespace: String,
+        scope: PendingUploadScope,
         fileId: String,
         sourceUri: String,
         fileKey: ByteArray,
     ): PendingUploadFile = unexpectedCall("stage")
 
     override suspend fun stage(
-        accountId: String,
-        namespace: String,
+        scope: PendingUploadScope,
         fileId: String,
         source: Source,
         fileKey: ByteArray,
@@ -38,9 +41,8 @@ internal object FailingEncryptedFilePendingUploadService : EncryptedFilePendingU
     override suspend fun delete(pendingUpload: PendingUploadFile): Unit = unexpectedCall("delete")
 
     override suspend fun sweepOrphans(
-        accountId: String,
-        namespace: String,
-        referencedPaths: Set<String>,
+        scope: PendingUploadScope,
+        references: Set<PendingUploadRef>,
         olderThan: Instant,
     ): Unit = unexpectedCall("sweepOrphans")
 

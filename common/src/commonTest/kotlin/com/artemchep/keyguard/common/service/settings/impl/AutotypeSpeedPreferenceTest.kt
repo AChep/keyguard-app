@@ -22,6 +22,11 @@ class AutotypeSpeedPreferenceTest {
 
     @Test
     fun `each speed persists across repository recreation and backup restore`() = runTest {
+        val storedValues = mapOf(
+            AutotypeSpeed.Fast to "fast",
+            AutotypeSpeed.Normal to "normal",
+            AutotypeSpeed.Slow to "slow",
+        )
         val store = JsonKeyValueStore()
         val repository = createRepository(store)
         for (speed in AutotypeSpeed.entries) {
@@ -29,7 +34,7 @@ class AutotypeSpeedPreferenceTest {
             assertEquals(speed, createRepository(store).getAutotypeSpeed().first())
 
             val backup = repository.backup().bind()
-            assertEquals(speed.storageKey, backup["autotype_speed"])
+            assertEquals(storedValues.getValue(speed), backup["autotype_speed"])
             val restored = createRepository()
             restored.restore(backup).bind()
             assertEquals(speed, restored.getAutotypeSpeed().first())

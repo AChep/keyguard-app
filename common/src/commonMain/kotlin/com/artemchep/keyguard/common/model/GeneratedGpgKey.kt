@@ -1,6 +1,7 @@
 package com.artemchep.keyguard.common.model
 
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentKeyMetadata
+import com.artemchep.keyguard.common.service.gpgagent.canEditGpgCertificate
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -19,3 +20,6 @@ data class GeneratedGpgKey(
     @SerialName("typeLabel")
     val typeLabel: String,
 )
+
+val GeneratedGpgKey.canEditCertificate: Boolean
+    get() = canEditGpgCertificate(privateKeyArmored, fingerprint, metadata)

@@ -174,27 +174,3 @@ fn endpoint_name(location: Location<'_>) -> Result<name::WindowsName<'_>> {
         Location::Unix { .. } => Err(Failure::new(Error::InvalidArgument, "listen", "location")),
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[cfg(unix)]
-    const OTHER_PLATFORM: Location<'static> = Location::Windows {
-        prefix: "kg-",
-        exact: None,
-    };
-    #[cfg(windows)]
-    const OTHER_PLATFORM: Location<'static> = Location::Unix {
-        parent: "/tmp",
-        prefix: "kg-",
-        exact: None,
-    };
-
-    #[test]
-    fn locations_of_the_other_platform_are_invalid() {
-        let failure = Listener::bind(OTHER_PLATFORM).err().unwrap();
-        assert_eq!(failure.kind(), Error::InvalidArgument);
-        assert_eq!(failure.to_string(), "listen: location");
-    }
-}

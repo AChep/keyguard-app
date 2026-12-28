@@ -29,9 +29,12 @@ suspend fun textResource(
 suspend fun textResource(
     text: TextHolder,
     context: LeContext,
-): String = when (text) {
-    is TextHolder.Value -> text.data
-    is TextHolder.Res -> textResource(text.data, context)
+): String = text.resolveText()
+
+internal suspend fun TextHolder.resolveText(): String = when (this) {
+    is TextHolder.Value -> data
+    is TextHolder.Res -> getString(data)
+    is TextHolder.Formatted -> getString(format, argument.resolveText())
 }
 
 @JvmName("textResourceNullable")

@@ -36,6 +36,7 @@ import com.artemchep.keyguard.feature.environments.approval.EnvironmentApprovalC
 import com.artemchep.keyguard.feature.gpgagent.GpgAgentApprovalContent
 import com.artemchep.keyguard.feature.passkeys.approval.PasskeyApprovalContent
 import com.artemchep.keyguard.feature.sshagent.SshAgentApprovalContent
+import com.artemchep.keyguard.ui.savesTestImages
 import com.artemchep.keyguard.ui.surface.LocalBackgroundManager
 import com.artemchep.keyguard.ui.surface.LocalSurfaceColor
 import com.artemchep.keyguard.ui.texts
@@ -64,18 +65,19 @@ private const val WINDOW_INSET = 16
 
 /**
  * Renders every sample approval prompt at the size of the approval window,
- * to build/reports/approval-prompts, and checks that its item and buttons
- * show. Nothing compares the images: they are for review by eye.
+ * and checks that its item and buttons show. For review by eye it can save
+ * the images to build/reports/approval-prompts, see [savesTestImages].
  */
 class ApprovalPromptSamplesScreenTest {
-    private val variants = listOf(
+    private val variants = listOfNotNull(
         Variant("light"),
-        Variant("dark", dark = true),
+        // The checks do not see colors.
+        Variant("dark", dark = true).takeIf { savesTestImages },
         Variant("large-text", fontScale = 1.5f),
     )
 
     @Test
-    fun `samples fit the approval window in light dark and large text`() {
+    fun `samples fit the approval window at normal and large text`() {
         val expiresAt = Clock.System.now() + 1.minutes
         val failures = mutableListOf<String>()
         SwingUtilities.invokeAndWait {

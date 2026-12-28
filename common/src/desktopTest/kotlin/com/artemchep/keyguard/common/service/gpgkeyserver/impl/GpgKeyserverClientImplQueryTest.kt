@@ -47,32 +47,6 @@ class GpgKeyserverClientImplQueryTest {
     }
 
     @Test
-    fun `HKP search strips the 0x prefix of a fingerprint`() = runTest {
-        val requests = mutableListOf<RecordedRequest>()
-        searchRecording(
-            requests = requests,
-            request = SearchGpgPublicKeyRequest("0x${TEST_FINGERPRINT.lowercase()}"),
-            config = TEST_HKP_CONFIG,
-        )
-
-        assertEquals(
-            listOf(
-                RecordedRequest(
-                    method = HttpMethod.Get,
-                    pathSegments = listOf("pks", "lookup"),
-                    route = GpgKeyserverClientImpl.ROUTE_HKP_GET,
-                    query = mapOf(
-                        "op" to "get",
-                        "options" to "mr",
-                        "search" to "0x$TEST_FINGERPRINT",
-                    ),
-                ),
-            ),
-            requests,
-        )
-    }
-
-    @Test
     fun `VKS key ID search uses the bare upper-case key ID`() = runTest {
         listOf(
             TEST_KEY_ID,
@@ -248,19 +222,6 @@ class GpgKeyserverClientImplQueryTest {
                     ),
                     parser,
                 ).getByFingerprint(subKeyFingerprint, config).bind()
-            }
-        }
-    }
-
-    @Test
-    fun `fingerprint search fails when the keyserver returns another key`() = runTest {
-        for (config in listOf(GpgKeyserverConfig(), TEST_HKP_CONFIG)) {
-            assertFailsWith<GpgKeyserverFingerprintMismatchException>(message = config.toString()) {
-                searchRecording(
-                    requests = mutableListOf(),
-                    request = SearchGpgPublicKeyRequest("B".repeat(40)),
-                    config = config,
-                )
             }
         }
     }

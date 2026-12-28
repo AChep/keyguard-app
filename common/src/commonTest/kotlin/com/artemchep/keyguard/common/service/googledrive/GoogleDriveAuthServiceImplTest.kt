@@ -16,8 +16,11 @@ import com.artemchep.keyguard.util.googledrive.GoogleDriveUser
 import com.artemchep.keyguard.util.googledrive.GoogleOAuthClient
 import com.artemchep.keyguard.util.googledrive.GoogleOAuthException
 import com.artemchep.keyguard.util.googledrive.GoogleOAuthTokens
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -47,6 +50,7 @@ class GoogleDriveAuthServiceImplTest {
         var scopes = setOf(GoogleDrive.SCOPE_FILE)
         var refreshToken: String? = "refresh-1"
         var refreshFailure: Exception? = null
+        var refreshGate: CompletableDeferred<Unit>? = null
         var exchangeFailure: Exception? = null
         val refreshClients = mutableListOf<Pair<String, String?>>()
 
@@ -75,6 +79,7 @@ class GoogleDriveAuthServiceImplTest {
             refreshFailure?.let { throw it }
             refreshes += 1
             refreshClients += clientId to clientSecret
+            refreshGate?.await()
             return GoogleOAuthTokens(
                 accessToken = "access-from-refresh-$refreshes",
                 expiresIn = 1.hours,
@@ -225,14 +230,20 @@ class GoogleDriveAuthServiceImplTest {
         assertEquals("access-from-refresh-2", service.accessToken(account, forceRefresh = true))
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     @Test
     fun `concurrent requests refresh once`() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        oauth.refreshGate = gate
         val service = service()
         val account = account()
 
-        val tokens = List(5) { async { service.accessToken(account) } }.awaitAll()
+        // Every request starts while the first refresh is still running.
+        val requests = List(5) { async { service.accessToken(account) } }
+        runCurrent()
+        gate.complete(Unit)
 
-        assertEquals(setOf("access-from-refresh-1"), tokens.toSet())
+        assertEquals(List(5) { "access-from-refresh-1" }, requests.awaitAll())
         assertEquals(1, oauth.refreshes)
     }
 

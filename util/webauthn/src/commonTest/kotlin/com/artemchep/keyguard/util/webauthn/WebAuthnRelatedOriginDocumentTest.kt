@@ -118,43 +118,23 @@ class WebAuthnRelatedOriginDocumentTest {
 
     @Test
     fun `https rp validation rejects related origin document with only invalid entries`() = runTest {
-        val validator = createWebAuthnRpIdTestValidator(
-            responseBody = """{"origins":["https://example.co.uk/login"]}""",
+        val invalidEntries = listOf(
+            "https://example.co.uk/login",
+            "https://example.co.uk#fragment",
+            "https://user@example.co.uk",
         )
 
-        assertFailsWith<RuntimeException> {
-            validator.requireRpMatchesOrigin(
-                rpId = "example.com",
-                origin = "https://example.co.uk",
+        invalidEntries.forEach { entry ->
+            val validator = createWebAuthnRpIdTestValidator(
+                responseBody = """{"origins":["$entry"]}""",
             )
-        }
-    }
 
-    @Test
-    fun `https rp validation rejects related origin with fragment`() = runTest {
-        val validator = createWebAuthnRpIdTestValidator(
-            responseBody = """{"origins":["https://example.co.uk#fragment"]}""",
-        )
-
-        assertFailsWith<RuntimeException> {
-            validator.requireRpMatchesOrigin(
-                rpId = "example.com",
-                origin = "https://example.co.uk",
-            )
-        }
-    }
-
-    @Test
-    fun `https rp validation rejects related origin with user info`() = runTest {
-        val validator = createWebAuthnRpIdTestValidator(
-            responseBody = """{"origins":["https://user@example.co.uk"]}""",
-        )
-
-        assertFailsWith<RuntimeException> {
-            validator.requireRpMatchesOrigin(
-                rpId = "example.com",
-                origin = "https://example.co.uk",
-            )
+            assertFailsWith<RuntimeException>(entry) {
+                validator.requireRpMatchesOrigin(
+                    rpId = "example.com",
+                    origin = "https://example.co.uk",
+                )
+            }
         }
     }
 
@@ -169,12 +149,20 @@ class WebAuthnRelatedOriginDocumentTest {
                     "https://three.example",
                     "https://four.example",
                     "https://five.example",
-                    "https://target.example"
+                    "https://target.example",
+                    "https://one.example:8443"
                   ]
                 }
             """.trimIndent(),
         )
 
+        // The fifth label is within the cap, and a known label does not count again.
+        for (origin in listOf("https://five.example", "https://one.example:8443")) {
+            validator.requireRpMatchesOrigin(
+                rpId = "example.com",
+                origin = origin,
+            )
+        }
         assertFailsWith<RuntimeException> {
             validator.requireRpMatchesOrigin(
                 rpId = "example.com",
@@ -187,20 +175,6 @@ class WebAuthnRelatedOriginDocumentTest {
     fun `https rp validation rejects related origin document without origins property`() = runTest {
         val validator = createWebAuthnRpIdTestValidator(
             responseBody = """{"notOrigins":["https://example.co.uk"]}""",
-        )
-
-        assertFailsWith<RuntimeException> {
-            validator.requireRpMatchesOrigin(
-                rpId = "example.com",
-                origin = "https://example.co.uk",
-            )
-        }
-    }
-
-    @Test
-    fun `https rp validation rejects related origin document with empty origins array`() = runTest {
-        val validator = createWebAuthnRpIdTestValidator(
-            responseBody = """{"origins":[]}""",
         )
 
         assertFailsWith<RuntimeException> {

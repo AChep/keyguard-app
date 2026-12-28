@@ -79,10 +79,10 @@ import org.jetbrains.compose.resources.stringResource
 fun WatchtowerNewAlerts(
     args: WatchtowerAlertsRoute.Args,
 ) {
-    val loadableState = produceGeneratorHistoryState(
+    val loadableState = produceWatchtowerNewAlertsState(
         args = args,
     )
-    GeneratorPaneMaster(
+    WatchtowerNewAlertsContent(
         modifier = Modifier,
         loadableState = loadableState,
     )
@@ -93,7 +93,7 @@ fun WatchtowerNewAlerts(
     ExperimentalMaterialApi::class,
 )
 @Composable
-private fun GeneratorPaneMaster(
+private fun WatchtowerNewAlertsContent(
     modifier: Modifier,
     loadableState: Loadable<WatchtowerNewAlertsState>,
 ) {
@@ -150,10 +150,10 @@ private fun GeneratorPaneMaster(
     ) {
         loadableState.fold(
             ifLoading = {
-                populateGeneratorPaneMasterSkeleton()
+                populateWatchtowerNewAlertsSkeleton()
             },
             ifOk = { state ->
-                populateGeneratorPaneMasterContent(
+                populateWatchtowerNewAlertsContent(
                     state = state,
                 )
             },
@@ -161,7 +161,7 @@ private fun GeneratorPaneMaster(
     }
 }
 
-private fun LazyListScope.populateGeneratorPaneMasterSkeleton() {
+private fun LazyListScope.populateWatchtowerNewAlertsSkeleton() {
     item("skeleton.section") {
         SkeletonSection()
     }
@@ -172,7 +172,7 @@ private fun LazyListScope.populateGeneratorPaneMasterSkeleton() {
 }
 
 @OptIn(ExperimentalFoundationApi::class)
-private fun LazyListScope.populateGeneratorPaneMasterContent(
+private fun LazyListScope.populateWatchtowerNewAlertsContent(
     state: WatchtowerNewAlertsState,
 ) {
     if (state.items.isEmpty()) {
@@ -181,7 +181,7 @@ private fun LazyListScope.populateGeneratorPaneMasterContent(
         }
     }
     items(state.items, key = { it.id }) { item ->
-        GeneratorHistoryItem(
+        WatchtowerNewAlertsItem(
             modifier = Modifier
                 .animateItem(),
             item = item,
@@ -190,16 +190,16 @@ private fun LazyListScope.populateGeneratorPaneMasterContent(
 }
 
 @Composable
-private fun GeneratorHistoryItem(
+private fun WatchtowerNewAlertsItem(
     modifier: Modifier,
     item: WatchtowerNewAlertsState.Item,
 ) = when (item) {
-    is WatchtowerNewAlertsState.Item.Alert -> GeneratorHistoryItem(modifier, item)
-    is WatchtowerNewAlertsState.Item.Section -> VaultListItemSection(modifier, item)
+    is WatchtowerNewAlertsState.Item.Alert -> WatchtowerNewAlertsItem(modifier, item)
+    is WatchtowerNewAlertsState.Item.Section -> WatchtowerNewAlertsSection(modifier, item)
 }
 
 @Composable
-private fun GeneratorHistoryItem(
+private fun WatchtowerNewAlertsItem(
     modifier: Modifier,
     item: WatchtowerNewAlertsState.Item.Alert,
 ) {
@@ -324,7 +324,7 @@ private fun Ahhhh(
 }
 
 @Composable
-fun VaultListItemSection(
+fun WatchtowerNewAlertsSection(
     modifier: Modifier = Modifier,
     item: WatchtowerNewAlertsState.Item.Section,
 ) {

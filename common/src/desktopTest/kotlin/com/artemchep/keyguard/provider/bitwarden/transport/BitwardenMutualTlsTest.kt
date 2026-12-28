@@ -7,6 +7,7 @@ import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respondOk
 import io.ktor.client.engine.okhttp.OkHttp
+import io.ktor.client.plugins.retry
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
 import kotlinx.coroutines.isActive
@@ -156,7 +157,10 @@ class BitwardenMutualTlsTest {
                     service.importPkcs12(TestIdentity("other").bundle(""), null),
                 ).imported
                 assertNotSame(client, provider.client(env.copy(mutualTls = otherIdentity)))
-                assertFails { provider.client(env.copy(mutualTls = otherIdentity)).get(server.url) }
+                assertFails {
+                    // A failed handshake would be retried five times, a second or two apart.
+                    provider.client(env.copy(mutualTls = otherIdentity)).get(server.url) { retry { maxRetries = 0 } }
+                }
                 assertFails {
                     provider.client(env.copy(mutualTls = ServerEnv.MutualTls.ImportedPkcs12("invalid")))
                 }

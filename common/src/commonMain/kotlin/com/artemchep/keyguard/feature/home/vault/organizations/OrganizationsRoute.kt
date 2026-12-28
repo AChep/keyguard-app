@@ -16,7 +16,7 @@ data class OrganizationsRoute(
 
     @Composable
     override fun Content() {
-        FoldersScreen(
+        OrganizationsScreen(
             args = args,
         )
     }

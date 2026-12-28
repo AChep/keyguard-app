@@ -34,6 +34,7 @@ use pgp::{
 use zeroize::Zeroizing;
 
 use super::secret::{SecretKeyAdapterError, SecretPacketRef};
+use crate::ml_dsa::{ML_DSA_65, ML_DSA_87};
 
 /// RFC 9980 sections 5.3.1 and 6.2.1: digests of at least 256 bits.
 const MIN_PQ_SIGNATURE_DIGEST_BYTES: usize = 32;
@@ -99,8 +100,8 @@ pub(crate) fn ml_dsa_signature_canonical(algorithm: PublicKeyAlgorithm, signatur
     // ECC signature, ML-DSA signature, hint indices (omega) and the number
     // of polynomials (k), per FIPS 204 table 1 and table 2.
     let (ecc_bytes, ml_dsa_bytes, omega, polynomials) = match algorithm {
-        PublicKeyAlgorithm::MlDsa65Ed25519 => (64, 3_309, 55, 6),
-        PublicKeyAlgorithm::MlDsa87Ed448 => (114, 4_627, 75, 8),
+        PublicKeyAlgorithm::MlDsa65Ed25519 => (64, ML_DSA_65.signature_bytes, 55, 6),
+        PublicKeyAlgorithm::MlDsa87Ed448 => (114, ML_DSA_87.signature_bytes, 75, 8),
         _ => return true,
     };
     if signature.len() != ecc_bytes + ml_dsa_bytes {
@@ -727,10 +728,34 @@ mod tests {
     #[test]
     fn wrapped_session_keys_need_whole_blocks() {
         let kek = [1_u8; KEY_SHARE_BYTES];
-        for len in [0, 8, 15, 23, 25] {
-            assert!(unwrap_session_key(&kek, &vec![0_u8; len]).is_err(), "{len}");
+        let session_key = [7_u8; 32];
+        let wrapped = pgp::crypto::aes_kw::wrap(&kek, &session_key).unwrap();
+        assert_eq!(
+            *unwrap_session_key(&kek, &wrapped).unwrap(),
+            session_key.to_vec()
+        );
+
+        let error = |wrapped: &[u8]| unwrap_session_key(&kek, wrapped).unwrap_err().to_string();
+        let mut longer = wrapped.clone();
+        longer.push(0);
+        for wrapped in [
+            &[],
+            &wrapped[..8],
+            &wrapped[..15],
+            &wrapped[..39],
+            longer.as_slice(),
+        ] {
+            assert!(
+                error(wrapped).contains("invalid wrapped session key"),
+                "{}",
+                wrapped.len()
+            );
         }
         // Well-formed length, wrong integrity check.
-        assert!(unwrap_session_key(&kek, &[0_u8; 40]).is_err());
+        let mut damaged = wrapped.clone();
+        damaged[0] ^= 1;
+        for wrapped in [damaged.as_slice(), &wrapped[..32]] {
+            assert!(error(wrapped).contains("session key unwrap failed"));
+        }
     }
 }

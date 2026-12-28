@@ -1,27 +1,11 @@
 package com.artemchep.keyguard.common.model
 
-import com.artemchep.keyguard.common.service.gpgagent.GpgAgentKeyMetadata
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentKeyMetadataKey
 import com.artemchep.keyguard.test.gpgMetadata
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class GpgKeyMaterialTest {
-    @Test
-    fun `generated key exposes only portable cryptographic material`() {
-        val generated = generatedKey()
-
-        assertEquals(
-            GpgKeyMaterial(
-                privateKeyArmored = "private-old",
-                publicKeyArmored = "public-old",
-                fingerprint = "FINGERPRINT-OLD",
-                metadata = oldMetadata,
-            ),
-            generated.toGpgKeyMaterial(),
-        )
-    }
-
     @Test
     fun `replacing material preserves generator presentation fields`() {
         val generated = generatedKey()

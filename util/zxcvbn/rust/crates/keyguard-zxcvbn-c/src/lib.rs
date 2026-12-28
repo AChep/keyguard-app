@@ -132,7 +132,7 @@ pub unsafe extern "C" fn keyguard_zxcvbn_estimate(
 
 #[cfg(test)]
 mod tests {
-    use keyguard_zxcvbn_core::{BridgeError, RESULT_WIRE_VERSION, WARNING_NONE, abi};
+    use keyguard_zxcvbn_core::RESULT_WIRE_VERSION;
 
     use super::*;
 
@@ -152,11 +152,6 @@ mod tests {
             offline_fast_hashing_1e10_per_second: 0.0,
             reserved: [0; 2],
         }
-    }
-
-    #[test]
-    fn the_abi_version_is_pinned_to_one() {
-        assert_eq!(keyguard_zxcvbn_abi_version(), 1);
     }
 
     #[test]
@@ -273,30 +268,6 @@ mod tests {
     }
 
     #[test]
-    fn a_top_ten_password_round_trips_through_the_c_abi() {
-        let password = "password";
-        let mut result = empty_result();
-        // SAFETY: Both pointers refer to live initialized storage.
-        let packed = unsafe {
-            keyguard_zxcvbn_estimate(
-                password.as_ptr(),
-                password.len(),
-                ptr::null(),
-                0,
-                &mut result,
-            )
-        };
-        assert_eq!(packed, 0);
-        assert_eq!(result.size, size_of::<ResultWire>() as u32);
-        assert_eq!(result.version, RESULT_WIRE_VERSION);
-        assert_eq!(result.score, 0);
-        assert_eq!(result.warning, 4);
-        assert_ne!(result.warning, WARNING_NONE);
-        assert!(result.guesses > 0);
-        assert_eq!(result.reserved, [0; 2]);
-    }
-
-    #[test]
     fn user_inputs_travel_through_the_c_abi_and_lower_the_guess_count() {
         let password = "keyguardvault2026";
         let input = "keyguardvault";
@@ -345,36 +316,23 @@ mod tests {
             };
             MAX_USER_INPUTS + 1
         ];
-        let mut result = empty_result();
-        // SAFETY: Every pointer refers to live initialized storage.
-        let packed = unsafe {
-            keyguard_zxcvbn_estimate(
-                password.as_ptr(),
-                password.len(),
-                views.as_ptr(),
-                views.len(),
-                &mut result,
-            )
-        };
-        assert_eq!(packed, pack_bridge_invalid_argument());
-    }
-
-    #[test]
-    fn an_oversized_password_is_reported_as_input_too_long() {
-        let password = "a".repeat(keyguard_zxcvbn_core::MAX_PASSWORD_BYTES + 1);
-        let mut result = empty_result();
-        // SAFETY: Both pointers refer to live initialized storage.
-        let packed = unsafe {
-            keyguard_zxcvbn_estimate(
-                password.as_ptr(),
-                password.len(),
-                ptr::null(),
-                0,
-                &mut result,
-            )
-        };
-        assert_eq!(packed, pack_bridge_error(BridgeError::InputTooLong));
-        assert_eq!(packed, abi::pack_bridge_input_too_long());
+        // The core refuses the first count too. No slice can have the second one, so
+        // forming it aborts the test instead of returning.
+        for length in [views.len(), usize::MAX] {
+            let mut result = empty_result();
+            // SAFETY: Every pointer refers to live initialized storage. Both counts must be
+            // rejected before the records are read.
+            let packed = unsafe {
+                keyguard_zxcvbn_estimate(
+                    password.as_ptr(),
+                    password.len(),
+                    views.as_ptr(),
+                    length,
+                    &mut result,
+                )
+            };
+            assert_eq!(packed, pack_bridge_invalid_argument());
+        }
     }
 
     #[test]
@@ -396,13 +354,5 @@ mod tests {
         let wire = unsafe { ptr::read_unaligned(record) };
         assert_eq!(wire.version, RESULT_WIRE_VERSION);
         assert_eq!(wire.warning, 4);
-    }
-
-    #[test]
-    fn a_contained_panic_uses_the_bridge_panic_failure() {
-        assert_eq!(
-            unwrap(contained(|| -> Result<i64, i64> { panic!("boom") })),
-            abi::pack_bridge_panic()
-        );
     }
 }

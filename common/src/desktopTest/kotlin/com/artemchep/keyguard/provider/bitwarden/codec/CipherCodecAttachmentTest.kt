@@ -8,6 +8,7 @@ import com.artemchep.keyguard.provider.bitwarden.crypto.transformKey
 import com.artemchep.keyguard.provider.bitwarden.crypto.transformString
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.createUploadTestCrypto
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadFile
+import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadRef
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -84,7 +85,7 @@ class CipherCodecAttachmentTest {
         size = 123L,
         keyBase64 = attachmentKeyBase64,
         pendingUpload = PendingUploadFile(
-            path = "/tmp/cipher-1.attachment-1.bin",
+            ref = PendingUploadRef("/tmp/cipher-1.attachment-1.bin"),
             plainSize = 123L,
             encryptedSize = 321L,
         ),

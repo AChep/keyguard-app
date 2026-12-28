@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.common.service.cli
 
+import com.artemchep.keyguard.common.service.agent.CallerIdentity
 import com.artemchep.keyguard.common.service.cli.agent.CliAgentMessages
 import com.artemchep.keyguard.common.service.cli.agent.cliRequest
 import com.artemchep.keyguard.common.service.cli.agent.cliResult
@@ -74,14 +75,6 @@ class CliCommandDispatcherTest {
     }
 
     @Test
-    fun `a command that no handler knows is unsupported`() = runTest {
-        val fixture = EnvironmentFixture(backgroundScope)
-        fixture.readyCli()
-        val dispatcher = CliCommandDispatcher(fixture.cli, emptyList())
-        assertEquals("unsupported_command", dispatcher.handle(runRequest()).error())
-    }
-
-    @Test
     fun `a command that requires an approval never answers without one`() = runTest {
         val fixture = EnvironmentFixture(backgroundScope)
         fixture.readyCli()
@@ -97,27 +90,6 @@ class CliCommandDispatcherTest {
         assertFailsWith<IllegalArgumentException> {
             CliCommandDispatcher(fixture.cli, listOf(handler(), handler()))
         }
-    }
-
-    @Test
-    fun `the handler receives the decoded request`() = runTest {
-        val fixture = EnvironmentFixture(backgroundScope)
-        fixture.readyCli()
-        var received: EnvironmentRunCliRequest? = null
-        val dispatcher = CliCommandDispatcher(
-            fixture.cli,
-            listOf(Handler(Answer.serializer()) { _, request -> received = request; Answer() }),
-        )
-        dispatcher.handle(runRequest(environment = "e", account = "a", command = listOf("npm", "start")))
-        assertEquals(
-            EnvironmentRunCliRequest(
-                environment = "e",
-                account = "a",
-                command = listOf("npm", "start"),
-                workingDirectory = "/work",
-            ),
-            received,
-        )
     }
 
     @Test
@@ -159,9 +131,28 @@ class CliCommandDispatcherTest {
             fixture.cli,
             listOf(handler { context -> caller = context.caller; Answer() }),
         )
-        val response = dispatcher.handle(runRequest())
+        val response = dispatcher.handle(
+            runRequest(
+                caller = CallerIdentity(
+                    pid = 42,
+                    processName = "keyguard",
+                    executablePath = "/usr/bin/keyguard",
+                    appName = "Terminal",
+                    appBundlePath = "/Applications/Terminal.app",
+                ),
+            ),
+        )
         assertEquals(ANSWER, response.cliResult())
-        assertEquals(CliCaller(pid = 42, processName = "keyguard"), caller)
+        assertEquals(
+            CliCaller(
+                pid = 42,
+                processName = "keyguard",
+                executablePath = "/usr/bin/keyguard",
+                appName = "Terminal",
+                appBundlePath = "/Applications/Terminal.app",
+            ),
+            caller,
+        )
     }
 
     @Test

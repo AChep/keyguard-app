@@ -19,23 +19,20 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalCoroutinesApi::class)
 class DesktopLibInteropTest {
     @Test
-    fun `login typing forwards the delay multiplier`() {
-        for (multiplier in listOf(1, 2, 4)) {
-            val lib = FakeDesktopLibJna()
-            val scope = DisposableScope()
-            try {
-                scope.autoTypeLogin(lib, 42L, "user", "password", multiplier) { true }
-                assertEquals(multiplier, lib.loginDelayMultiplier)
-            } finally {
-                scope.dispose()
-            }
-        }
-    }
-
-    @Test
     fun `login typing decodes native status codes`() {
-        val cases = AutoTypeLoginStatus.entries.map { it.code to it } +
-            (-1 to AutoTypeLoginStatus.INPUT_FAILED)
+        // The codes of `Failure` in desktopLibNative autotype.rs, where 0 means success.
+        val cases = listOf(
+            0 to AutoTypeLoginStatus.SUCCESS,
+            1 to AutoTypeLoginStatus.UNAVAILABLE,
+            2 to AutoTypeLoginStatus.INVALID_TEXT,
+            3 to AutoTypeLoginStatus.INTERRUPTED,
+            4 to AutoTypeLoginStatus.INPUT_FAILED,
+            5 to AutoTypeLoginStatus.BUSY,
+            6 to AutoTypeLoginStatus.KEYS_HELD,
+            // Not a known code.
+            -1 to AutoTypeLoginStatus.INPUT_FAILED,
+        )
+        assertEquals(AutoTypeLoginStatus.entries.toSet(), cases.map { it.second }.toSet())
         for ((code, status) in cases) {
             val lib = FakeDesktopLibJna().apply {
                 loginResult = code
@@ -57,8 +54,9 @@ class DesktopLibInteropTest {
             val lib = FakeDesktopLibJna()
             val scope = DisposableScope()
             try {
-                assertEquals(AutoTypeLoginStatus.SUCCESS, scope.autoTypeLogin(lib, 42L, username, password) { active })
-                assertEquals(1, lib.loginDelayMultiplier)
+                val status = scope.autoTypeLogin(lib, 42L, username, password, delayMultiplier = 2) { active }
+                assertEquals(AutoTypeLoginStatus.SUCCESS, status)
+                assertEquals(2, lib.loginDelayMultiplier)
                 assertEquals(42L, lib.loginTarget)
                 assertEquals(username, lib.loginUsername!!.getString(0L, "UTF-8"))
                 assertEquals(password, lib.loginPassword!!.getString(0L, "UTF-8"))
@@ -89,18 +87,6 @@ class DesktopLibInteropTest {
                 scope.dispose()
             }
         }
-    }
-
-    @Test
-    fun `system accent color returns native color`() {
-        val expected = 0xFF33_6699.toInt()
-        val lib = FakeDesktopLibJna().apply {
-            nativeSystemAccentColor = expected
-        }
-
-        val result = getSystemAccentColorOrDefault(lib)
-
-        assertEquals(expected, result)
     }
 
     @Test
@@ -168,16 +154,6 @@ class DesktopLibInteropTest {
     }
 
     @Test
-    fun `keyboard input language is unknown on null pointer without freeing`() {
-        val lib = FakeDesktopLibJna().apply {
-            keyboardInputLanguageResult = null
-        }
-
-        assertNull(getKeyboardInputLanguageOrNull(lib))
-        assertTrue(lib.freedPointers.isEmpty())
-    }
-
-    @Test
     fun `keyboard input language normalizes native string and frees pointer`() {
         val pointer = Memory(6L).apply {
             setString(0L, "ru-RU")
@@ -213,54 +189,41 @@ class DesktopLibInteropTest {
 
     @Test
     fun `biometrics verify preserves native failure status`() = runTest {
-        val lib = FakeDesktopLibJna()
+        // The codes of `ChallengeStatus` in desktopLibNative biometrics.rs.
+        val failures = listOf(
+            1 to BiometricsStatus.USER_CANCELED,
+            2 to BiometricsStatus.CREDENTIAL_NOT_FOUND,
+            3 to BiometricsStatus.SECURITY_DEVICE_LOCKED,
+            4 to BiometricsStatus.UNAVAILABLE,
+            5 to BiometricsStatus.USER_PREFERS_PASSWORD,
+            6 to BiometricsStatus.UNKNOWN,
+            7 to BiometricsStatus.POLICY_NOT_INSTALLED,
+        )
+        assertEquals(BiometricsStatus.entries - BiometricsStatus.SUCCESS, failures.map { it.second })
+        for ((code, status) in failures) {
+            val lib = FakeDesktopLibJna()
 
-        val result = async {
-            runCatching {
-                biometricsVerifyOrThrow(
-                    lib = lib,
-                    windowHandle = 0L,
-                    title = "Verify",
-                )
+            val result = async {
+                runCatching {
+                    biometricsVerifyOrThrow(
+                        lib = lib,
+                        windowHandle = 0L,
+                        title = "Verify",
+                    )
+                }
             }
-        }
-        runCurrent()
+            runCurrent()
 
-        Memory(9).use { error ->
-            error.setString(0L, "canceled")
-            lib.biometricsCallback!!.invoke(BiometricsStatus.USER_CANCELED.code, error)
-        }
-
-        val exception = result.await().exceptionOrNull()
-        assertIs<BiometricsException>(exception)
-        assertEquals(BiometricsStatus.USER_CANCELED, exception.status)
-        assertEquals("canceled", exception.message)
-    }
-
-    @Test
-    fun `biometrics verify preserves native lockout status`() = runTest {
-        val lib = FakeDesktopLibJna()
-
-        val result = async {
-            runCatching {
-                biometricsVerifyOrThrow(
-                    lib = lib,
-                    windowHandle = 0L,
-                    title = "Verify",
-                )
+            Memory(7).use { error ->
+                error.setString(0L, "failed")
+                lib.biometricsCallback!!.invoke(code, error)
             }
-        }
-        runCurrent()
 
-        Memory(7).use { error ->
-            error.setString(0L, "locked")
-            lib.biometricsCallback!!.invoke(BiometricsStatus.SECURITY_DEVICE_LOCKED.code, error)
+            val exception = result.await().exceptionOrNull()
+            assertIs<BiometricsException>(exception)
+            assertEquals(status, exception.status)
+            assertEquals("failed", exception.message)
         }
-
-        val exception = result.await().exceptionOrNull()
-        assertIs<BiometricsException>(exception)
-        assertEquals(BiometricsStatus.SECURITY_DEVICE_LOCKED, exception.status)
-        assertEquals("locked", exception.message)
     }
 
     @Test
@@ -424,7 +387,6 @@ class DesktopLibInteropTest {
         var biometricsWindowHandle: Long = 0L
         var biometricsTitle: String = ""
         var biometricsDecrypt: Int = 0
-        var nativeSystemAccentColor: Int = 0
         var keyboardInputLanguageResult: Pointer? = null
         val freedPointers = mutableListOf<Pointer>()
 
@@ -432,7 +394,7 @@ class DesktopLibInteropTest {
 
         override fun unregisterNativePowerEvents(id: Int): Boolean = false
 
-        override fun getSystemAccentColor(): Int = nativeSystemAccentColor
+        override fun getSystemAccentColor(): Int = 0
 
         override fun getKeyboardInputLanguage(): Pointer? = keyboardInputLanguageResult
 

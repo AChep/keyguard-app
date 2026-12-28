@@ -42,18 +42,17 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.use
 import com.artemchep.keyguard.ui.theme.plainLightColorScheme
-import java.io.File
+import com.artemchep.keyguard.ui.writeReportPng
 import kotlin.math.abs
-import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
-import org.jetbrains.skia.EncodedImageFormat
 
 /**
- * Compares the vendored toolbar with Material's `LargeFlexibleTopAppBar`
- * and saves the frames of the titles' fade to `build/toolbar-morph`.
+ * Compares the vendored toolbar with Material's `LargeFlexibleTopAppBar`.
+ * It can save the frames of the titles' fade to `build/toolbar-morph`,
+ * see [writeReportPng].
  */
 class LargeTwoRowsToolbarTest {
     companion object {
@@ -78,18 +77,36 @@ class LargeTwoRowsToolbarTest {
             TitleCase.IconAndSubcomposedText("GitHub"),
         )
 
+        private val CASES = listOf(false, true).flatMap { rtl ->
+            TITLES.map { title -> Case(rtl, title) }
+        }
+
         private const val ICON_SIZE_DP = 40
 
-        private val FRACTIONS = (0..10).map { it / 10f }
-
         private const val STEPS = 40
+
+        /** Shared by the tests: each of them runs in an instance of its own. */
+        private var cachedCollapses: List<Collapse>? = null
 
         /** How far the collapsed title may move from where it rests: it drifts while it fades in. */
         private val MAX_DRIFT_PX = TitleDrift.value * DENSITY + 1f
 
         private const val TOOLBAR_TAG = "toolbar"
         private const val ICON_TAG = "icon"
+
+        private fun fractionOf(step: Int) = step / STEPS.toFloat()
     }
+
+    private data class Case(
+        val rtl: Boolean,
+        val title: TitleCase,
+    )
+
+    private class Collapse(
+        val case: Case,
+        /** The frame of each step. */
+        val frames: List<Frame>,
+    )
 
     private sealed interface TitleCase {
         /** The text of the title, to find it. */
@@ -106,7 +123,8 @@ class LargeTwoRowsToolbarTest {
     }
 
     private class Frame(
-        val pixels: IntArray,
+        /** Null if the test did not ask for them. */
+        val pixels: IntArray?,
         /** Every semantics node. */
         val nodes: List<String>,
         /** The bar, its icons and its height offset limit. */
@@ -121,26 +139,38 @@ class LargeTwoRowsToolbarTest {
 
     /** At rest the bar looks the same as Material's. */
     @Test
-    fun matchesMaterialAtRest() = forEachCase { rtl, title ->
-        for (fraction in listOf(0f, 1f)) {
-            val name = "rtl=$rtl, title=$title, fraction=$fraction"
-            val expected = render(material = true, title, fraction, rtl)
-            val actual = render(material = false, title, fraction, rtl)
-            assertEquals(expected.nodes, actual.nodes, "Semantics differ: $name")
-            val diff = expected.pixels.indices
-                .count { expected.pixels[it] != actual.pixels[it] }
-            assertEquals(0, diff, "Pixels differ: $name")
+    fun matchesMaterialAtRest() {
+        val fractions = listOf(0f, 1f)
+        for (case in CASES) {
+            val expectedFrames = render(material = true, case, fractions, readPixels = true)
+            val actualFrames = render(material = false, case, fractions, readPixels = true)
+            fractions.forEachIndexed { index, fraction ->
+                val name = "$case, fraction=$fraction"
+                val expected = expectedFrames[index]
+                val actual = actualFrames[index]
+                assertEquals(expected.nodes, actual.nodes, "Semantics differ: $name")
+                val expectedPixels = assertNotNull(expected.pixels, name)
+                val actualPixels = assertNotNull(actual.pixels, name)
+                val diff = expectedPixels.indices
+                    .count { expectedPixels[it] != actualPixels[it] }
+                assertEquals(0, diff, "Pixels differ: $name")
+            }
         }
     }
 
     /** Only the titles move differently: the bar and its icons do not change. */
     @Test
-    fun matchesMaterialLayoutWhileCollapsing() = forEachCase { rtl, title ->
-        for (fraction in FRACTIONS) {
-            val name = "rtl=$rtl, title=$title, fraction=$fraction"
-            val expected = render(material = true, title, fraction, rtl)
-            val actual = render(material = false, title, fraction, rtl)
-            assertEquals(expected.layout, actual.layout, "Layout differs: $name")
+    fun matchesMaterialLayoutWhileCollapsing() {
+        val steps = 0..STEPS step 4
+        for (collapse in collapses) {
+            val material = render(material = true, collapse.case, steps.map(::fractionOf))
+            steps.forEachIndexed { index, step ->
+                assertEquals(
+                    material[index].layout,
+                    collapse.frames[step].layout,
+                    "Layout differs: ${collapse.case}, fraction=${fractionOf(step)}",
+                )
+            }
         }
     }
 
@@ -151,92 +181,103 @@ class LargeTwoRowsToolbarTest {
      * drifts into place. A title with an icon is tracked by its icon.
      */
     @Test
-    fun theTitleMovesALittle() = forEachCase { rtl, title ->
-        val save = "$rtl-${title::class.simpleName}-${title.hashCode().toUInt()}"
-        val restExpanded = render(material = false, title, 0f, rtl)
-        val restCollapsed = render(material = false, title, 1f, rtl)
-        var previous: Frame? = null
-        for (step in 0..STEPS) {
-            val fraction = step / STEPS.toFloat()
-            val name = "rtl=$rtl, title=$title, fraction=$fraction"
-            // The collapsed title's semantics take over half-way.
-            val isExpandedTitle = fraction < 0.5f
-            val rest = if (isExpandedTitle) restExpanded else restCollapsed
-            val frame = render(material = false, title, fraction, rtl, save = save)
-            val expected = assertNotNull(rest.icon ?: rest.title, name)
-            val actual = assertNotNull(frame.icon ?: frame.title, name)
-            val bar = assertNotNull(frame.bar, name)
-            assertEquals(expected.left, actual.left, 0.5f, "The title moves sideways: $name")
-            if (isExpandedTitle) {
-                // It stays in place until the bar's bottom pushes it.
-                val pushed = frame.title!!.bottom >= bar.bottom - 1f
-                assertTrue(
-                    pushed || abs(expected.top - actual.top) <= 1f,
-                    "The title moves on its own: $name, $expected -> $actual",
-                )
-            } else {
-                assertTrue(
-                    abs(expected.top - actual.top) <= MAX_DRIFT_PX,
-                    "The title moves too far: $name, $expected -> $actual",
-                )
-            }
-            val prev = previous
-            // The visible title changes half-way, skip that step.
-            if (prev != null && (fraction < 0.5f || fraction - 1f / STEPS >= 0.5f)) {
-                val moved = abs((prev.icon ?: prev.title)!!.top - actual.top)
-                val barMoved = abs(prev.bar!!.bottom - bar.bottom)
-                assertTrue(
-                    moved <= barMoved + 1f,
-                    "The title is faster than the bar: $name, $moved > $barMoved",
-                )
-            }
-            previous = frame
+    fun theTitleMovesALittle() = forEachStep { name, fraction, rest, frame, previous ->
+        val expected = assertNotNull(rest.icon ?: rest.title, name)
+        val actual = assertNotNull(frame.icon ?: frame.title, name)
+        val bar = assertNotNull(frame.bar, name)
+        assertEquals(expected.left, actual.left, 0.5f, "The title moves sideways: $name")
+        if (fraction < 0.5f) {
+            // It stays in place until the bar's bottom pushes it.
+            val pushed = frame.title!!.bottom >= bar.bottom - 1f
+            assertTrue(
+                pushed || abs(expected.top - actual.top) <= 1f,
+                "The title moves on its own: $name, $expected -> $actual",
+            )
+        } else {
+            assertTrue(
+                abs(expected.top - actual.top) <= MAX_DRIFT_PX,
+                "The title moves too far: $name, $expected -> $actual",
+            )
+        }
+        // The visible title changes half-way, skip that step.
+        if (previous != null && (fraction < 0.5f || fraction - 1f / STEPS >= 0.5f)) {
+            val moved = abs((previous.icon ?: previous.title)!!.top - actual.top)
+            val barMoved = abs(previous.bar!!.bottom - bar.bottom)
+            assertTrue(
+                moved <= barMoved + 1f,
+                "The title is faster than the bar: $name, $moved > $barMoved",
+            )
         }
     }
 
     /** The bar never cuts the visible title. */
     @Test
-    fun theTitleStaysInsideTheBar() = forEachCase { rtl, title ->
-        for (step in 0..STEPS) {
-            val fraction = step / STEPS.toFloat()
-            val name = "rtl=$rtl, title=$title, fraction=$fraction"
-            val frame = render(material = false, title, fraction, rtl)
-            val text = assertNotNull(frame.title, name)
-            val bar = assertNotNull(frame.bar, name)
-            assertTrue(text.bottom <= bar.bottom + 0.5f, "The bar cuts the title: $name")
-            assertTrue(text.top >= bar.top - 0.5f, "The bar cuts the title: $name")
-        }
+    fun theTitleStaysInsideTheBar() = forEachStep { name, _, rest, frame, _ ->
+        val text = assertNotNull(frame.title, name)
+        val bar = assertNotNull(frame.bar, name)
+        assertTrue(text.bottom <= bar.bottom + 0.5f, "The bar cuts the title: $name")
+        assertTrue(text.top >= bar.top - 0.5f, "The bar cuts the title: $name")
+        // The bounds leave out what a row of the bar clips.
+        val restText = assertNotNull(rest.title, name)
+        assertEquals(restText.height, text.height, 0.5f, "A row cuts the title: $name")
     }
 
     /** The titles do not scale, so an icon in them keeps its size. */
     @Test
-    fun theIconKeepsItsSize() = forEachCase { rtl, title ->
-        if (title is TitleCase.PlainText) return@forEachCase
+    fun theIconKeepsItsSize() = forEachStep { name, _, rest, frame, _ ->
+        if (rest.icon == null) return@forEachStep
         val size = (ICON_SIZE_DP * DENSITY).toFloat()
-        for (step in 0..STEPS) {
-            val fraction = step / STEPS.toFloat()
-            val name = "rtl=$rtl, title=$title, fraction=$fraction"
-            val icon = assertNotNull(render(material = false, title, fraction, rtl).icon, name)
-            assertEquals(size, icon.right - icon.left, 0.5f, "The icon changes size: $name, $icon")
-            assertEquals(size, icon.bottom - icon.top, 0.5f, "The icon changes size: $name, $icon")
-        }
+        val icon = assertNotNull(frame.icon, name)
+        assertEquals(size, icon.width, 0.5f, "The icon changes size: $name, $icon")
+        assertEquals(size, icon.height, 0.5f, "The icon changes size: $name, $icon")
     }
 
-    private fun forEachCase(block: (rtl: Boolean, title: TitleCase) -> Unit) {
-        for (rtl in listOf(false, true)) {
-            for (title in TITLES) {
-                block(rtl, title)
+    /**
+     * The frames of our bar as it collapses, one for each of [STEPS],
+     * for every case. A scene is slow to set up, so there is one per case.
+     */
+    private val collapses: List<Collapse>
+        get() = cachedCollapses ?: CASES
+            .map { case ->
+                val title = case.title
+                val frames = render(
+                    material = false,
+                    case = case,
+                    fractions = (0..STEPS).map(::fractionOf),
+                    save = "${case.rtl}-${title::class.simpleName}-${title.hashCode().toUInt()}",
+                )
+                Collapse(case, frames)
+            }
+            .also { cachedCollapses = it }
+
+    /** Runs [block] for every frame of [collapses]. */
+    private fun forEachStep(
+        block: (name: String, fraction: Float, rest: Frame, frame: Frame, previous: Frame?) -> Unit,
+    ) {
+        for (collapse in collapses) {
+            collapse.frames.forEachIndexed { step, frame ->
+                val fraction = fractionOf(step)
+                // The collapsed title's semantics take over half-way.
+                val rest = if (fraction < 0.5f) collapse.frames.first() else collapse.frames.last()
+                block(
+                    "${collapse.case}, fraction=$fraction",
+                    fraction,
+                    rest,
+                    frame,
+                    collapse.frames.getOrNull(step - 1),
+                )
             }
         }
     }
 
+    /** Renders the bar collapsed by each of the [fractions], in one scene. */
     private fun render(
         material: Boolean,
-        title: TitleCase,
-        fraction: Float,
-        rtl: Boolean,
+        case: Case,
+        fractions: List<Float>,
+        readPixels: Boolean = false,
         save: String? = null,
-    ): Frame {
+    ): List<Frame> {
         val state = TopAppBarState(
             initialHeightOffsetLimit = -Float.MAX_VALUE,
             initialHeightOffset = 0f,
@@ -246,7 +287,7 @@ class LargeTwoRowsToolbarTest {
             width = WIDTH_DP * DENSITY,
             height = HEIGHT_DP * DENSITY,
             density = Density(DENSITY.toFloat()),
-            layoutDirection = if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
+            layoutDirection = if (case.rtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
         ) {
             MaterialTheme(colorScheme = plainLightColorScheme()) {
                 Box(
@@ -254,35 +295,41 @@ class LargeTwoRowsToolbarTest {
                         .fillMaxSize()
                         .background(Color.Magenta),
                 ) {
-                    Toolbar(material, title, state)
+                    Toolbar(material, case.title, state)
                 }
             }
         }.use { scene ->
             // The first frame measures the bar and sets the height offset limit.
             scene.render(0).close()
-            state.heightOffset = state.heightOffsetLimit * fraction
-            scene.render(1_000_000_000).use { image ->
-                if (save != null) {
-                    val dir = File("build/toolbar-morph/$save").apply { mkdirs() }
-                    image.encodeToData(EncodedImageFormat.PNG)!!.use { data ->
-                        val name = "${(fraction * STEPS).roundToInt().toString().padStart(2, '0')}.png"
-                        File(dir, name).writeBytes(data.bytes)
+            val limit = state.heightOffsetLimit
+            fractions.mapIndexed { index, fraction ->
+                // A frame between two pixels leaves the limit rounded.
+                state.heightOffsetLimit = limit
+                state.heightOffset = limit * fraction
+                scene.render((index + 1) * 1_000_000_000L).use { image ->
+                    if (save != null) {
+                        val name = index.toString().padStart(2, '0')
+                        image.writeReportPng("build/toolbar-morph/$save/$name.png")
                     }
+                    toFrame(
+                        nodes = scene.semanticsOwners
+                            .flatMap { it.getAllSemanticsNodes(mergingEnabled = false) },
+                        pixels = if (readPixels) {
+                            image.toComposeImageBitmap().toPixelMap().buffer
+                        } else {
+                            null
+                        },
+                        title = case.title,
+                        heightOffsetLimit = state.heightOffsetLimit,
+                    )
                 }
-                toFrame(
-                    nodes = scene.semanticsOwners
-                        .flatMap { it.getAllSemanticsNodes(mergingEnabled = false) },
-                    pixels = image.toComposeImageBitmap().toPixelMap().buffer,
-                    title = title,
-                    heightOffsetLimit = state.heightOffsetLimit,
-                )
             }
         }
     }
 
     private fun toFrame(
         nodes: List<SemanticsNode>,
-        pixels: IntArray,
+        pixels: IntArray?,
         title: TitleCase,
         heightOffsetLimit: Float,
     ) = Frame(
@@ -417,7 +464,10 @@ class LargeTwoRowsToolbarTest {
         val top: Float,
         val right: Float,
         val bottom: Float,
-    )
+    ) {
+        val width get() = right - left
+        val height get() = bottom - top
+    }
 }
 
 /** The title that is not shown has its semantics cleared. */

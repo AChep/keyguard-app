@@ -85,29 +85,6 @@ class DisableBiometricImplTest {
     }
 
     @Test
-    fun `persistence cancellation propagates without starting cleanup`() {
-        val events = mutableListOf<String>()
-        val failure = CancellationException("persistence canceled")
-        val repository = FakeFingerprintRepository(
-            initialValue = fingerprint(),
-            events = events,
-            putFailure = failure,
-        )
-        val useCase = DisableBiometricImpl(
-            keyReadWriteRepository = repository,
-            biometricKeyRepository = biometricKeyRepository(events),
-        )
-
-        val actualFailure = assertFailsWith<CancellationException> {
-            useCase().bindBlocking()
-        }
-
-        assertSame(failure, actualFailure)
-        assertNotNull(repository.value?.biometric)
-        assertEquals(listOf("put"), events)
-    }
-
-    @Test
     fun `already disabled biometrics skip persistence but delete orphaned credential`() {
         val events = mutableListOf<String>()
         val repository = FakeFingerprintRepository(

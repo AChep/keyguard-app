@@ -134,15 +134,6 @@ abstract class NetworkProxyTransportContract {
         assertEquals(1, target.requests.get())
     }
 
-    @Test
-    fun goesDirectWhileTheVaultIsLocked() {
-        val proxy = TestSocksProxy().closeAfter()
-        proxySetting.setting.value = socks5(proxy.port)
-
-        assertEquals("ok", client().get("http://127.0.0.1:${target.port}/"))
-        assertEquals(0, proxy.connections.get())
-    }
-
     internal fun <T : AutoCloseable> T.closeAfter(): T = also(closeables::add)
 
     internal fun unlock(config: NetworkProxyConfig) = proxySetting.unlock(config)

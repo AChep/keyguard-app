@@ -6,9 +6,10 @@ import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.io.flatMap
 import com.artemchep.keyguard.common.io.ioEffect
 import com.artemchep.keyguard.common.io.launchIn
-import com.artemchep.keyguard.common.io.map
+import com.artemchep.keyguard.common.io.runCatchingNonFatal
 import com.artemchep.keyguard.common.io.measure
 import com.artemchep.keyguard.common.model.AccountId
+import com.artemchep.keyguard.common.model.AccountTask
 import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
 import com.artemchep.keyguard.common.service.database.vault.VaultDatabaseManager
 import com.artemchep.keyguard.common.service.file.FileService
@@ -25,19 +26,27 @@ import com.artemchep.keyguard.common.service.webdav.WebDavClientFactory
 import com.artemchep.keyguard.common.usecase.GetAccounts
 import com.artemchep.keyguard.common.usecase.GetPurchased
 import com.artemchep.keyguard.common.usecase.QueueSyncById
+import com.artemchep.keyguard.common.usecase.SupervisorRead
 import com.artemchep.keyguard.common.usecase.SyncById
 import com.artemchep.keyguard.common.usecase.WindowCoroutineScope
 import com.artemchep.keyguard.common.usecase.premium
 import com.artemchep.keyguard.core.store.bitwarden.FileLocation
 import com.artemchep.keyguard.core.store.bitwarden.KeePassToken
 import com.artemchep.keyguard.data.Database
+import com.artemchep.keyguard.provider.bitwarden.usecase.sameTarget
+import app.keemobile.kotpass.database.KeePassDatabase
+import com.artemchep.keyguard.common.service.keepass.rootGroupId
+import com.artemchep.keyguard.provider.bitwarden.usecase.recognizesDatabase
+import com.artemchep.keyguard.provider.bitwarden.usecase.hasOtherOwner
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 
 class AddKeePassAccountImpl internal constructor(
     private val getPurchased: GetPurchased,
     private val getAccounts: GetAccounts,
     private val queueSyncById: QueueSyncById,
     private val syncById: SyncById,
+    private val supervisor: SupervisorRead,
     private val windowCoroutineScope: WindowCoroutineScope,
     private val logRepository: LogRepository,
     private val cryptoGenerator: CryptoGenerator,
@@ -56,6 +65,12 @@ class AddKeePassAccountImpl internal constructor(
     override fun invoke(
         params: AddKeePassAccountParams,
     ): IO<AccountId> = ioEffect(Dispatchers.Default) {
+        val expected = params.googleDrive?.let { drive ->
+            db.get().bind().getGoogleDriveAccounts(drive.fileId)
+        }.orEmpty()
+        if (expected.isNotEmpty() && params.mode is AddKeePassAccountParams.Mode.New) {
+            throw AccountAlreadyExistsException()
+        }
         val preparedDatabase = prepareKeePassDatabase(
             fileService = fileService,
             params = params,
@@ -74,6 +89,7 @@ class AddKeePassAccountImpl internal constructor(
                     ?.let(base64Service::encodeToString),
             ),
             database = KeePassToken.Database(
+                rootGroupId = preparedDatabase.rootGroupId,
                 fileName = params.dbFileName,
                 location = params.webDav?.let { webDav ->
                     val credentials = webDav.credentials
@@ -98,9 +114,15 @@ class AddKeePassAccountImpl internal constructor(
         )
 
         db.mutate(TAG) { database ->
+            expected.singleOrNull()?.let { account ->
+                if (AccountId(account.id) in supervisor.get(AccountTask.SYNC).first()) {
+                    throw AccountAlreadyExistsException()
+                }
+            }
             database.addOrReconnect(
                 token = token,
-                rootGroupId = preparedDatabase.rootGroupId,
+                expected = expected,
+                opened = preparedDatabase.opened,
             )
         }.bind()
     }
@@ -126,8 +148,7 @@ class AddKeePassAccountImpl internal constructor(
                     finalAccountId
                 }
 
-                AddKeePassAccountParams.SyncMode.Direct -> syncById(finalAccountId)
-                    .map { finalAccountId }
+                AddKeePassAccountParams.SyncMode.Direct -> syncDirect(finalAccountId, params.managedByApp)
             }
         }
         // Log the time spent adding an account.
@@ -135,6 +156,18 @@ class AddKeePassAccountImpl internal constructor(
             val message = "Added an account in $duration."
             logRepository.post(TAG, message)
         }
+
+    private fun syncDirect(accountId: AccountId, managedByApp: Boolean): IO<AccountId> = ioEffect {
+        if (managedByApp) {
+            // Once imported, this file belongs to the saved account. Sync records failures
+            // on the account, so they must not trigger the companion transfer's file cleanup.
+            runCatchingNonFatal { syncById(accountId).bind() }
+                .onFailure { logRepository.post(TAG, "Initial sync of imported database failed.") }
+        } else {
+            syncById(accountId).bind()
+        }
+        accountId
+    }
 }
 
 /**
@@ -146,38 +179,41 @@ class AddKeePassAccountImpl internal constructor(
  */
 private fun Database.addOrReconnect(
     token: KeePassToken,
-    rootGroupId: String,
+    expected: List<KeePassToken>,
+    opened: KeePassDatabase,
 ): AccountId {
-    // The root group UUID becomes the profile ID on
-    // the first sync. Accounts added before that, or
-    // before this check, use the local ID instead.
-    val ownerId = profileQueries
-        .getByProfileId(profileId = rootGroupId)
-        .executeAsOneOrNull()
-        ?.accountId
+    val rootGroupId = opened.rootGroupId
     val reconnected = (token.database.location as? FileLocation.GoogleDrive)
         ?.let { location ->
-            getGoogleDriveAccounts(location.fileId)
-                // Never take over a database that another account owns.
-                .firstOrNull { ownerId == null || it.id == ownerId }
-                ?.let { account ->
-                    account.copy(
-                        // The credentials just opened the file. The
-                        // stored ones are stale if the password or key
-                        // file changed while the grant was expired.
-                        key = token.key,
-                        database = account.database.copy(location = location),
-                    )
-                }
+            val current = getGoogleDriveAccounts(location.fileId)
+            if (current != expected || current.size > 1) throw AccountAlreadyExistsException()
+            current.singleOrNull()?.let { account ->
+                requireDriveOwner(account, location, opened)
+                account.copy(
+                    key = token.key,
+                    database = account.database.copy(location = location, rootGroupId = rootGroupId),
+                )
+            }
         }
-    val result = reconnected
-        ?: token.takeIf { ownerId == null }
-        ?: throw AccountAlreadyExistsException()
+    // Only an existing Drive reconnection may reuse a root. A new account has no
+    // ownership exemption, even before the original account's first sync.
+    if (reconnected == null) requireNewDatabase(token, rootGroupId)
+    val result = reconnected ?: token
     accountQueries.insert(
         accountId = result.id,
         data = result,
     )
     return AccountId(result.id)
+}
+
+private fun Database.requireNewDatabase(token: KeePassToken, root: String) {
+    val local = token.database.location as? FileLocation.Local
+    val duplicate = accountQueries.get().executeAsList().any { row ->
+        val existing = row.data_ as? KeePassToken
+        val location = existing?.database?.location as? FileLocation.Local
+        row.accountId == token.id || (local != null && location?.uri == local.uri)
+    }
+    if (duplicate || hasOtherOwner(null, root)) throw AccountAlreadyExistsException()
 }
 
 /** The KeePass accounts that use the Google Drive file. */
@@ -191,3 +227,13 @@ private fun Database.getGoogleDriveAccounts(
         val location = token.database.location as? FileLocation.GoogleDrive
         location?.fileId == fileId
     }
+
+private fun Database.requireDriveOwner(
+    account: KeePassToken,
+    location: FileLocation.GoogleDrive,
+    opened: KeePassDatabase,
+) {
+    if (!account.database.location.sameTarget(location) || !recognizesDatabase(account, opened)) {
+        throw AccountAlreadyExistsException()
+    }
+}

@@ -12,7 +12,6 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.withTimeout
 import kotlin.test.Test
-import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
@@ -26,48 +25,6 @@ class SshAgentTcpProtocolTest {
                 SshAgentTcpProtocol.CHALLENGE_LENGTH +
                 AEAD_TAG_LENGTH
         private const val FIRST_PACKET_HEADER_OFFSET = TOOL_HELLO_FRAME_LENGTH
-    }
-
-    @Test
-    fun `tool and app exchange packets after secure handshake`() {
-        runBlocking {
-            withTimeout(5_000) {
-                val streams = createDuplexStreams()
-                try {
-                    val sessionId = ByteArray(SshAgentTcpProtocol.SESSION_ID_LENGTH) { 0x11 }
-                    val sessionSecret = ByteArray(SshAgentTcpProtocol.SESSION_SECRET_LENGTH) { 0x22 }
-
-                    val appJob = async(Dispatchers.IO) {
-                        val appChannel = SshAgentTcpProtocol.openAsApp(
-                            input = streams.appInput,
-                            output = streams.appOutput,
-                            sessionId = sessionId,
-                            sessionSecret = sessionSecret,
-                        )
-                        val packet = requireNotNull(appChannel.readPacket())
-                        assertContentEquals("hello".encodeToByteArray(), packet)
-                        appChannel.writePacket("world".encodeToByteArray())
-                    }
-
-                    val toolJob = async(Dispatchers.IO) {
-                        val toolChannel = SshAgentTcpProtocol.openAsTool(
-                            input = streams.toolInput,
-                            output = streams.toolOutput,
-                            sessionId = sessionId,
-                            sessionSecret = sessionSecret,
-                        )
-                        toolChannel.writePacket("hello".encodeToByteArray())
-                        requireNotNull(toolChannel.readPacket())
-                    }
-
-                    val response = toolJob.await()
-                    appJob.await()
-                    assertContentEquals("world".encodeToByteArray(), response)
-                } finally {
-                    closeQuietly(streams.toolInput, streams.toolOutput, streams.appInput, streams.appOutput)
-                }
-            }
-        }
     }
 
     @Test

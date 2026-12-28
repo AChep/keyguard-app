@@ -69,10 +69,12 @@ class FileUriJvmTest {
     fun `Windows UNC file uri round trips`() {
         if (!isWindowsHost()) return
         val path = Path.of("""\\server\share\folder\payload.bin""")
-        val uri = URI(path.toLocalPath().toFileUriString())
+        val uriString = path.toLocalPath().toFileUriString()
+        val uri = URI(uriString)
 
         assertEquals(path.toAbsolutePath(), File(uri).toPath())
         assertEquals(path.toAbsolutePath(), Path.of(uri))
+        assertEquals(path.toLocalPath(), uriString.toLocalPathFromFileUriOrNull())
     }
 
     private fun isWindowsHost(): Boolean =

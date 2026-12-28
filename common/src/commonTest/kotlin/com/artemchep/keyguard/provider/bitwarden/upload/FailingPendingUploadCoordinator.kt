@@ -8,6 +8,11 @@ import kotlinx.io.Source
  * it expects to exercise.
  */
 internal object FailingPendingUploadCoordinator : PendingUploadCoordinator {
+    override suspend fun content(
+        upload: PendingUploadFile,
+        scope: PendingUploadScope,
+    ): PendingUploadContent = error("Unexpected content request")
+
     override suspend fun stage(
         target: PendingUploadTarget,
         sourceUri: String,
@@ -40,9 +45,8 @@ internal object FailingPendingUploadCoordinator : PendingUploadCoordinator {
     ): Boolean = unexpectedCall("isUploaded")
 
     override suspend fun sweepOrphans(
-        accountId: String,
-        namespace: String,
-        referencedPaths: Set<String>,
+        scope: PendingUploadScope,
+        references: Set<PendingUploadRef>,
         olderThan: Instant,
     ): Unit = unexpectedCall("sweepOrphans")
 

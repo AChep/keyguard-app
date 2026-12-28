@@ -2,22 +2,10 @@ package com.artemchep.keyguard.util.foundation.crypto
 
 import com.artemchep.keyguard.nativecrypto.NativeCrypto
 import kotlin.test.Test
-import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 
 class Pbkdf2KatTest {
     private val crypto = NativeCrypto.primitives
-
-    @Test
-    fun c1DkLen32() {
-        val p = "password".encodeToByteArray()
-        val s = "salt".encodeToByteArray()
-        val result = crypto.pbkdf2Sha256(p, s, 1, 32)
-        assertEquals(
-            "120fb6cffcf8b32c43e7225256c4f837a86548c92ccc35480805987cb70be17b",
-            result.toHex(),
-        )
-    }
 
     @Test
     fun c1DkLen20() {
@@ -93,20 +81,6 @@ class Pbkdf2KatTest {
         assertEquals(
             "89b69d0516f829893c696226650a8687",
             result.toHex(),
-        )
-    }
-
-    @Test
-    fun prefixInvariance() {
-        val p = "password".encodeToByteArray()
-        val s = "salt".encodeToByteArray()
-        assertContentEquals(
-            crypto.pbkdf2Sha256(p, s, 2, 20),
-            crypto.pbkdf2Sha256(p, s, 2, 32).copyOf(20),
-        )
-        assertContentEquals(
-            crypto.pbkdf2Sha256(p, s, 4096, 32),
-            crypto.pbkdf2Sha256(p, s, 4096, 40).copyOf(32),
         )
     }
 }

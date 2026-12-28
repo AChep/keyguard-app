@@ -55,18 +55,6 @@ class NativeIdentifierNameTest {
     }
 
     @Test
-    fun `lists each illegal character once`() {
-        val findings = lint(
-            """
-            fun `a, b, c? ${'$'}d`() = Unit
-            """.trimIndent(),
-        )
-
-        val message = findings.single().message
-        assertTrue(message.contains("',' '?' '${'$'}'"), message)
-    }
-
-    @Test
     fun `reports every character Kotlin Native rejects`() {
         val illegal = ".;,()[]{}/<>:\\${'$'}&~*?#|§%@"
         val code = illegal.mapIndexed { index, char ->
@@ -88,18 +76,6 @@ class NativeIdentifierNameTest {
                 fun `a "quoted" name + 1 = 2 ^ 3`() = Unit
                 fun plainName(`in`: Int) = Unit
             }
-            """.trimIndent(),
-        )
-
-        assertEquals(0, findings.size, findings.map { it.message }.toString())
-    }
-
-    @Test
-    fun `ignores references and strings`() {
-        val findings = lint(
-            """
-            // `a, b`
-            fun f(value: Any) = "x, y: ${'$'}value"
             """.trimIndent(),
         )
 

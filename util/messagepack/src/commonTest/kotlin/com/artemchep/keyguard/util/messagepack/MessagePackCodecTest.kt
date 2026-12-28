@@ -1,35 +1,15 @@
 package com.artemchep.keyguard.util.messagepack
 
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class MessagePackCodecTest {
-    @Test
-    fun `serializable values round trip`() {
-        val value = SampleMessage(
-            name = "cipher",
-            count = 2,
-            active = true,
-        )
-
-        val bytes = MessagePackCodec.encodeToByteArray(
-            serializer = SampleMessage.serializer(),
-            value = value,
-        )
-        val decoded = MessagePackCodec.decodeFromByteArray(
-            deserializer = SampleMessage.serializer(),
-            bytes = bytes,
-        )
-
-        assertEquals(value, decoded)
-    }
-
     @Test
     fun `dynamic values round trip to json`() {
         val value = mapOf(
@@ -66,6 +46,26 @@ class MessagePackCodecTest {
         assertEquals(2, frames.size)
         assertContentEquals(first, frames[0])
         assertContentEquals(second, frames[1])
+        // The prefix is on the wire: 200 is 0b1_1001000, the low seven bits first.
+        assertContentEquals(
+            byteArrayOf(0xc8.toByte(), 0x01),
+            MessagePackFrameCodec.frame(second).copyOf(2),
+        )
+    }
+
+    @Test
+    fun `frames with a bad length header are refused`() {
+        val cases = listOf(
+            // more length bytes announced than sent
+            byteArrayOf(0x80.toByte()),
+            // 4 GiB, which an Int would turn into an empty frame
+            byteArrayOf(0x80.toByte(), 0x80.toByte(), 0x80.toByte(), 0x80.toByte(), 0x10),
+        )
+        cases.forEach { bytes ->
+            assertFailsWith<IllegalArgumentException>(bytes.contentToString()) {
+                MessagePackFrameCodec.readFrames(bytes)
+            }
+        }
     }
 
     @Test
@@ -115,11 +115,4 @@ class MessagePackCodecTest {
 
         assertFalse(MessagePackCodec.isWellFormed(bytes, maxDepth = 16))
     }
-
-    @Serializable
-    private data class SampleMessage(
-        val name: String,
-        val count: Int,
-        val active: Boolean,
-    )
 }

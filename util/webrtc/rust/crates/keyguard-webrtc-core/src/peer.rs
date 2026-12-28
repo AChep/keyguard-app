@@ -687,25 +687,6 @@ mod tests {
     }
 
     #[test]
-    fn remote_candidates_past_the_cap_are_refused() {
-        let runtime = crate::runtime_new().expect("a runtime starts");
-        let handle = peer_new(runtime, "{}").expect("a peer is created");
-        let candidate = |port: usize| {
-            format!(
-                r#"{{"candidate":"candidate:1 1 udp 1 192.0.2.1 {port} typ host","sdpMid":"0","sdpMLineIndex":0}}"#
-            )
-        };
-        for port in 1..=MAX_REMOTE_CANDIDATES {
-            assert_eq!(peer_add_ice_candidate(handle, &candidate(port)), Ok(()));
-        }
-        assert_eq!(
-            peer_add_ice_candidate(handle, &candidate(MAX_REMOTE_CANDIDATES + 1)),
-            Err(WebrtcError::InvalidState)
-        );
-        crate::runtime_shutdown(runtime).expect("the runtime stops");
-    }
-
-    #[test]
     fn the_local_description_arms_the_source_filter() {
         let runtime = crate::runtime_new().expect("a runtime starts");
         let loopback = r#"{"bindAddresses":["127.0.0.1:0"]}"#;

@@ -6,12 +6,18 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -34,6 +40,7 @@ import com.artemchep.keyguard.res.app_link_pairing_connecting_text
 import com.artemchep.keyguard.res.app_link_pairing_done_title
 import com.artemchep.keyguard.res.app_link_pairing_starting_text
 import com.artemchep.keyguard.res.app_link_pairing_transferring_text
+import com.artemchep.keyguard.res.done
 import com.artemchep.keyguard.res.retry
 import com.artemchep.keyguard.ui.MediumEmphasisAlpha
 import com.artemchep.keyguard.ui.OptionallyKeepScreenOnEffect
@@ -218,6 +225,15 @@ private fun PairingDone(
                 overflow = TextOverflow.Ellipsis,
             )
         }
+        val notice = step.notice
+        if (notice != null) {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = notice,
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center,
+            )
+        }
     }
     Spacer(Modifier.height(24.dp))
     actions()
@@ -233,4 +249,39 @@ private fun PairingFailed(
         actionText = stringResource(Res.string.retry),
         onAction = step.onRetry,
     )
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun PairingDoneActions(
+    secondaryTitle: String,
+    onSecondary: (() -> Unit)?,
+    onDone: () -> Unit,
+) {
+    FlowRow(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Dimens.buttonHorizontalPadding),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        if (onSecondary != null) {
+            FilledTonalButton(
+                shapes = ButtonDefaults.shapes(),
+                onClick = onSecondary,
+            ) {
+                Text(
+                    text = secondaryTitle,
+                )
+            }
+        }
+        Button(
+            shapes = ButtonDefaults.shapes(),
+            onClick = onDone,
+        ) {
+            Text(
+                text = stringResource(Res.string.done),
+            )
+        }
+    }
 }

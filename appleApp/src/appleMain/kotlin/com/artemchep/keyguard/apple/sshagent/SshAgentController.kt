@@ -29,8 +29,8 @@ import com.artemchep.keyguard.common.usecase.PutSshAgent
 import com.artemchep.keyguard.common.usecase.PutSshAgentApprovalTimeout
 import com.artemchep.keyguard.common.usecase.PutSshAgentApprovalWindow
 import com.artemchep.keyguard.common.usecase.PutSshAgentDisplayKeyNames
+import com.artemchep.keyguard.feature.agent.filter.KeyAgentFiltersState
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
-import com.artemchep.keyguard.feature.sshagent.filter.SshAgentFiltersState
 import com.artemchep.keyguard.feature.sshagent.filter.sshAgentFiltersStateProducer
 import com.artemchep.keyguard.apple.core.sessionKoin
 import com.artemchep.keyguard.apple.agent.AgentApprovalQueue
@@ -335,10 +335,7 @@ internal class SshAgentController(
             val interceptor = producerScope.completeOnPop(ctx.scope, complete)
             val producerFlow = sshAgentFiltersStateFlow(producerScope, state.sessionKoin, interceptor)
             producerFlow
-                .map { loadable ->
-                    val state = loadable.getOrNull()
-                    agentFiltersFrame(state?.filters, state?.count, state?.onSave, state?.onReset)
-                }
+                .map { loadable -> agentFiltersFrame(loadable.getOrNull()) }
                 .collectOnMain { (snapshot, actions) -> publish(snapshot, actions) }
         }
     }
@@ -347,7 +344,7 @@ internal class SshAgentController(
         scope: CoroutineScope,
         sessionKoin: Scope,
         interceptor: (NavigationIntent) -> Boolean,
-    ): Flow<Loadable<SshAgentFiltersState>> = with(sessionKoin) {
+    ): Flow<Loadable<KeyAgentFiltersState>> = with(sessionKoin) {
         ctx.koin.newHeadlessStateFlowScope("ssh_agent_filters", scope, interceptor)
             .sshAgentFiltersStateProducer(
                 filterContext = get(),

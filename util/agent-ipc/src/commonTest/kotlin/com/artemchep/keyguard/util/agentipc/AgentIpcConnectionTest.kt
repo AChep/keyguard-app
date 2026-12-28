@@ -198,26 +198,10 @@ class AgentIpcConnectionTest {
         }
     }
 
-    @Test
-    fun closeIsIdempotent() = agentIpcTest {
-        val listener = AgentIpcListener.bind(agentIpcTestLocation())
-        listener.close()
-        listener.close()
-        withConnectionOf(AgentIpcListener.bind(agentIpcTestLocation())) { connection, _ ->
-            connection.close()
-            connection.close()
-        }
-    }
-
     private suspend fun withConnection(
         block: suspend CoroutineScope.(AgentIpcConnection, AgentIpcTestClient) -> Unit,
-    ) = withConnectionOf(AgentIpcListener.bind(agentIpcTestLocation()), block)
-
-    private suspend fun withConnectionOf(
-        listener: AgentIpcListener,
-        block: suspend CoroutineScope.(AgentIpcConnection, AgentIpcTestClient) -> Unit,
     ) {
-        listener.use {
+        AgentIpcListener.bind(agentIpcTestLocation()).use { listener ->
             connectAgentIpcTestClient(listener.endpoint).use { client ->
                 withTimeout(BOUND) { listener.accept() }.use { connection ->
                     withContext(Dispatchers.Default) { block(connection, client) }

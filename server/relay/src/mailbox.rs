@@ -939,23 +939,44 @@ mod tests {
         }
     }
 
+    /// Error codes, each with whether the mailbox answers with it. A list without every
+    /// code doesn't compile.
+    macro_rules! all_error_codes {
+        ($($code:ident: $mailbox:literal,)*) => {{
+            _ = |code| match code {
+                $(ErrorCode::$code => (),)*
+            };
+            [$((ErrorCode::$code, $mailbox),)*]
+        }};
+    }
+
     #[test]
     fn every_mailbox_error_code_has_a_result_label() {
-        for code in [
-            ErrorCode::Unauthorized,
-            ErrorCode::RateLimited,
-            ErrorCode::TicketRequired,
-            ErrorCode::BadRequest,
-            ErrorCode::NotFound,
-            ErrorCode::ItemTooBig,
-            ErrorCode::TagMismatch,
-            ErrorCode::ItemExists,
-            ErrorCode::StorageFull,
-            ErrorCode::StorageUnavailable,
-            ErrorCode::Timeout,
-            ErrorCode::SlotFull,
-        ] {
-            assert_eq!(RESULTS[result_of(code)], code.as_str());
+        for (code, mailbox) in all_error_codes! {
+            RoomFull: false,
+            RateLimited: true,
+            FrameTooBig: false,
+            Unauthorized: true,
+            BadFrame: false,
+            NotJoined: false,
+            TooManyRooms: false,
+            UnknownType: false,
+            NotFound: true,
+            TicketRequired: true,
+            BadRequest: true,
+            ItemTooBig: true,
+            TagMismatch: true,
+            ItemExists: true,
+            StorageFull: true,
+            StorageUnavailable: true,
+            Timeout: true,
+            SlotFull: true,
+        } {
+            if mailbox {
+                assert_eq!(RESULTS[result_of(code)], code.as_str());
+            } else {
+                assert!(!RESULTS.contains(&code.as_str()), "{code:?}");
+            }
         }
         for (result, label) in [
             (OK, "ok"),

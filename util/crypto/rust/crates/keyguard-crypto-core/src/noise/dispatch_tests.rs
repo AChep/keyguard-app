@@ -380,17 +380,23 @@ fn a_wrong_psk_fails_and_ends_the_session() {
 }
 
 #[test]
-fn a_key_pair_is_derived_from_its_private_key() {
-    let generated = keys();
-    let encoded = bytes(invoke(native_request::Operation::NoiseKeyPair(
-        NoiseKeyPairRequest {
-            private_key: generated.private.clone(),
-        },
-    )))
-    .unwrap();
-    let derived = NoiseKeyPairResult::decode(encoded.as_slice()).unwrap();
-    assert_eq!(derived.private_key, generated.private);
-    assert_eq!(derived.public_key, generated.public);
+fn failed_handle_delivery_closes_only_the_new_transport() {
+    let (initiator, responder) = finished_xx();
+    let request = NativeRequest {
+        protocol_version: PROTOCOL_VERSION,
+        operation: Some(native_request::Operation::NoiseIntoTransport(
+            NoiseIntoTransportRequest { handle: initiator },
+        )),
+    };
+    let transport = crate::call_guarded(&request.encode_to_vec())
+        .deliver(|bytes| Err::<(), _>(handle(decode(bytes)).expect("new transport")))
+        .expect_err("delivery failed");
+
+    assert_ne!(transport, initiator);
+    assert_eq!(status(initiator).err(), Some(InvalidSession));
+    assert_eq!(seal(transport, b"").err(), Some(InvalidSession));
+    assert!(status(responder).unwrap().finished);
+    assert_eq!(close(responder), NativeErrorCode::Ok);
 }
 
 #[test]
@@ -592,11 +598,52 @@ fn handles_of_the_wrong_kind_or_never_issued_are_rejected() {
     }
 }
 
-/// The Noise-only package excludes the KKhfs pattern.
+/// The extension can derive its identity key and prove its role, but cannot
+/// use the general signing API or any ML-DSA-65 operation.
 #[cfg(not(feature = "full"))]
 #[test]
-fn a_noise_only_build_refuses_kk_hfs() {
-    assert_eq!(crate::CAPABILITIES, crate::CAPABILITY_NOISE);
+fn browser_build_exposes_only_noise_and_identity_proofs() {
+    use crate::protocol::{
+        MlDsaPublicKeyFromSeedRequest, MlDsaSignRequest, MlDsaVerifyRequest,
+        native_request::Operation,
+    };
+
+    assert_eq!(crate::CAPABILITIES, (1 << 40) | (1 << 57));
+    let key = MlDsaPublicKeyFromSeedRequest { seed: vec![0; 32] };
+    let sign = MlDsaSignRequest {
+        seed: vec![0; 32],
+        message: vec![1; 32],
+    };
+    let verify = MlDsaVerifyRequest::default();
+    for operation in [
+        Operation::MlDsaPublicKeyFromSeed(key.clone()),
+        Operation::BrowserIdentitySign(sign.clone()),
+        Operation::BrowserIdentityVerify(MlDsaVerifyRequest {
+            message: vec![1; 32],
+            public_key: vec![],
+            signature: vec![],
+        }),
+    ] {
+        assert_eq!(code(&invoke(operation)), NativeErrorCode::Ok);
+    }
+    for operation in [
+        Operation::MlDsaSign(sign.clone()),
+        Operation::MlDsaVerify(verify.clone()),
+        Operation::MlDsa65PublicKeyFromSeed(key),
+        Operation::MlDsa65Sign(sign),
+        Operation::MlDsa65Verify(verify),
+    ] {
+        assert_eq!(
+            code(&invoke(operation)),
+            NativeErrorCode::UnsupportedOperation
+        );
+    }
+}
+
+/// The browser package excludes the KKhfs pattern.
+#[cfg(not(feature = "full"))]
+#[test]
+fn a_browser_build_refuses_kk_hfs() {
     let (alice, bob) = (keys(), keys());
     for initiator in [true, false] {
         assert_eq!(

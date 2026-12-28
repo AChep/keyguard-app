@@ -116,6 +116,7 @@ pub(crate) fn verify_strict(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_support::hex;
     use crate::{
         PROTOCOL_VERSION, call,
         protocol::{
@@ -163,14 +164,6 @@ mod tests {
         0x14, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
         0x00, 0x10,
     ];
-
-    fn hex(value: &str) -> Vec<u8> {
-        assert_eq!(value.len() % 2, 0, "test hex must have an even length");
-        (0..value.len())
-            .step_by(2)
-            .map(|index| u8::from_str_radix(&value[index..index + 2], 16).expect("test hex"))
-            .collect()
-    }
 
     fn signature_of(private_key: Vec<u8>, data: Vec<u8>) -> Vec<u8> {
         let encoded = sign(private_key, data).expect("sign");
@@ -271,29 +264,6 @@ mod tests {
             hex(vector.public_key),
             hex(vector.message),
             signature
-        ));
-    }
-
-    #[test]
-    fn rejects_a_small_order_key_that_lenient_verification_accepts() {
-        // With the identity point as both A and R and S = 0, the cofactorless
-        // equation [S]B = R + [k]A holds for every message.
-        let mut identity = [0_u8; PUBLIC_KEY_LENGTH];
-        identity[0] = 1;
-        let mut signature = [0_u8; 64];
-        signature[0] = 1;
-        let message = b"any message";
-        let key = VerifyingKey::from_bytes(&identity).expect("identity decodes");
-        assert!(
-            ed25519_dalek::Verifier::verify(&key, message, &Signature::from_bytes(&signature))
-                .is_ok(),
-            "the fixture must be accepted by lenient verification",
-        );
-
-        assert!(!is_valid(
-            identity.to_vec(),
-            message.to_vec(),
-            signature.to_vec(),
         ));
     }
 

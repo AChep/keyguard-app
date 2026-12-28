@@ -131,7 +131,10 @@ internal class KeyguardRevokedPeers(
      */
     suspend fun notify(room: KeyguardRoom, peer: RosterDevice) {
         val initiator = self < peer.id
-        val backoff = ReconnectBackoff(maxDelayMs = MAX_RETRY_MS)
+        val backoff = ReconnectBackoff(
+            baseDelayMs = dependencies.managerTimings.revokedRetryMs,
+            maxDelayMs = MAX_RETRY_MS,
+        )
         val validated = RosterValidator(dependencies.crypto, membership.groupId).validate(roster())
         val windowEnd = RosterActivity(validated, dependencies.crypto::sha256)
             .revokedAt(peer.id)
@@ -233,7 +236,7 @@ internal class KeyguardRevokedPeers(
             }
             // The first frame of its session, its HELLO; it is not read further.
             val answered = withTimeoutOrNull(ANSWER_TIMEOUT_MS) { stream.read() } != null
-            if (answered) delay(KeyguardPeerSession.BYE_LINGER_MS)
+            if (answered) delay(dependencies.managerTimings.byeLingerMs)
             answered
         } finally {
             withContext(NonCancellable) { stream.close() }

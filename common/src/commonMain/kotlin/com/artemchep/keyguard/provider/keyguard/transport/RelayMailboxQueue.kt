@@ -21,6 +21,7 @@ import io.ktor.http.isSuccess
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlin.coroutines.coroutineContext
 
 /**
  * A queue slot the relay keeps: the [slot] name, 32 bytes in lowercase hex, asked for under
@@ -107,7 +108,7 @@ sealed interface RelayQueueResult<out T> {
     data object Unsupported : RelayQueueResult<Nothing>
 
     /** 413, or a body over [RelayMailboxQueueLimits.MAX_ITEM_BYTES]: the item is larger than the relay takes. */
-    data object TooLarge : RelayQueueResult<Nothing>
+    data class TooLarge(val retryAfterSeconds: Long? = null) : RelayQueueResult<Nothing>
 
     /**
      * To a fetch: the body the relay returned is not the one the entry names. The relay holds
@@ -128,7 +129,8 @@ sealed interface RelayQueueResult<out T> {
 /**
  * The queue slots a relay keeps, `{relay}/v1/mailbox/queue`: one device adds items to a
  * slot, the other lists, fetches and deletes them. An item's entry is the first 16 bytes of
- * the SHA-256 of its body, so the same body added twice is one item.
+ * the SHA-256 of its body, so the same body added twice is one item. Both [list] and
+ * [listMany] return each entry at most once per slot.
  */
 interface RelayMailboxQueue {
     /**
@@ -216,6 +218,7 @@ internal fun deleteBatchTicket(items: List<Pair<RelayQueueRef, String>>): String
 suspend fun RelayMailboxQueue.listEach(refs: List<RelayQueueRef>): RelayQueueResult<List<List<RelayQueueEntry>>> {
     val listed = ArrayList<List<RelayQueueEntry>>(refs.size)
     for (ref in refs) {
+        coroutineContext[RelayQueueGate]?.pass?.invoke()
         when (val answer = list(ref)) {
             is RelayQueueResult.Done -> listed += answer.value
             else -> return answer.notDone()
@@ -231,6 +234,7 @@ suspend fun RelayMailboxQueue.listEach(refs: List<RelayQueueRef>): RelayQueueRes
  */
 suspend fun RelayMailboxQueue.deleteEach(items: List<Pair<RelayQueueRef, String>>): RelayQueueResult<Set<Int>> {
     for ((ref, entry) in items) {
+        coroutineContext[RelayQueueGate]?.pass?.invoke()
         val answer = delete(ref, entry)
         if (answer !is RelayQueueResult.Done) return answer.notDone()
     }
@@ -246,7 +250,7 @@ private fun RelayQueueResult<*>.notDone(): RelayQueueResult<Nothing> = when (thi
     RelayQueueResult.NotFound -> RelayQueueResult.NotFound
     RelayQueueResult.TicketRequired -> RelayQueueResult.TicketRequired
     RelayQueueResult.Unsupported -> RelayQueueResult.Unsupported
-    RelayQueueResult.TooLarge -> RelayQueueResult.TooLarge
+    is RelayQueueResult.TooLarge -> this
     RelayQueueResult.Mismatch -> RelayQueueResult.Mismatch
 }
 
@@ -355,7 +359,7 @@ class RelayMailboxQueueClient(
         ttlSeconds: Long?,
     ): RelayQueueResult<RelayQueueAdded> {
         // The relay refuses it before its body: it need not go out.
-        if (body.size > RelayMailboxQueueLimits.MAX_ITEM_BYTES) return RelayQueueResult.TooLarge
+        if (body.size > RelayMailboxQueueLimits.MAX_ITEM_BYTES) return RelayQueueResult.TooLarge()
         val entry = entryOf(body)
         return exchange(
             method = HttpMethod.Put,
@@ -538,7 +542,7 @@ class RelayMailboxQueueClient(
             HttpStatusCode.NotFound -> if (fetch) RelayQueueResult.NotFound else RelayQueueResult.Unsupported
             HttpStatusCode.MethodNotAllowed -> RelayQueueResult.Unsupported
             HttpStatusCode.RequestTimeout -> RelayQueueResult.Failed(RelayMailboxError.TIMEOUT)
-            HttpStatusCode.PayloadTooLarge -> RelayQueueResult.TooLarge
+            HttpStatusCode.PayloadTooLarge -> RelayQueueResult.TooLarge(retryAfter)
             HttpStatusCode.TooManyRequests -> RelayQueueResult.RetryLater(RelayMailboxError.RATE_LIMITED, retryAfter)
             HttpStatusCode.ServiceUnavailable ->
                 RelayQueueResult.RetryLater(RelayMailboxError.STORAGE_UNAVAILABLE, retryAfter)
@@ -632,14 +636,18 @@ private fun decodeFailed(bytes: ByteArray, items: Int): Set<Int>? {
         ?.toSet()
 }
 
-/** The items of a slot's listing, or `null` if they break the protocol. */
+/**
+ * The items of a slot's listing, or `null` if they break the protocol: an entry names one item,
+ * so a listing that names one twice does too.
+ */
 private fun entriesOf(items: List<ItemJson>): List<RelayQueueEntry>? {
     val valid = items.size <= RelayMailboxQueueLimits.MAX_ITEMS &&
         items.all { item ->
             RelayQueueRef.isEntry(item.entry) &&
                 item.length in 0L..RelayMailboxQueueLimits.MAX_ITEM_BYTES.toLong() &&
                 item.expires >= 0L
-        }
+        } &&
+        items.distinctBy { it.entry }.size == items.size
     return items
         .takeIf { valid }
         ?.map { RelayQueueEntry(entry = it.entry, length = it.length, expiresAt = it.expires) }

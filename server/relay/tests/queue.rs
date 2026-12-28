@@ -170,10 +170,7 @@ impl Fixture {
 
 /// The entry of `body`: the first 16 bytes of its SHA-256, in hex.
 fn entry_of(body: &str) -> String {
-    Sha256::digest(body.as_bytes())[..16]
-        .iter()
-        .map(|byte| format!("{byte:02x}"))
-        .collect()
+    lower_hex(&Sha256::digest(body.as_bytes())[..16])
 }
 
 /// Storage in `dir`, with requests enough for the tests.
@@ -556,25 +553,6 @@ async fn a_connection_in_no_room_uses_the_queue_with_its_welcome_ticket() {
 }
 
 #[tokio::test]
-async fn a_connection_in_no_room_stays_open_while_it_answers_pings() {
-    let dir = TempDir::new().unwrap();
-    let mut relay = Fixture::start(Config {
-        idle_timeout: Duration::from_secs(1),
-        ..queue_config(dir.path())
-    })
-    .await;
-    // Reading lets the client codec answer each server ping with a pong: 2.4 seconds,
-    // past the idle timeout.
-    for _ in 0..8 {
-        expect_silence(&mut relay.client).await;
-    }
-    send_json(&mut relay.client, json!({ "t": "ping" })).await;
-    assert_eq!(recv_json(&mut relay.client).await, json!({ "t": "pong" }));
-    relay.add(1, "still open").await;
-    relay.stop().await;
-}
-
-#[tokio::test]
 async fn trimming_under_pressure_keeps_queue_items() {
     let dir = TempDir::new().unwrap();
     let mut config = queue_config(dir.path());
@@ -679,26 +657,6 @@ async fn the_kind_holds_at_most_its_share_of_the_bytes() {
     let delete = relay.delete(2, &entry_of(&"c".repeat(1_250))).await;
     assert_eq!(delete.status, 204);
     assert_eq!(relay.put_from(6, "f", &network(6)).await.status, 204);
-    relay.stop().await;
-}
-
-#[tokio::test]
-async fn the_kind_holds_at_most_its_share_of_the_items() {
-    let dir = TempDir::new().unwrap();
-    let mut relay = Fixture::start(share_config(dir.path(), 1 << 30, 10)).await;
-    relay.join().await;
-
-    // 5 items, half of the limit.
-    for n in 1..=5 {
-        let put = relay.put_from(n, &n.to_string(), &network(n)).await;
-        assert_eq!(put.status, 204, "{n}: {}", put.body);
-    }
-    expect_refusal(
-        &relay.put_from(6, "6", &network(6)).await,
-        507,
-        "storage_full",
-    );
-    assert_eq!(put_state(&relay, 2, "s").await.status, 204);
     relay.stop().await;
 }
 

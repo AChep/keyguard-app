@@ -8,6 +8,7 @@ import com.artemchep.keyguard.provider.keyguard.transport.KeyguardRelayConnector
 import com.artemchep.keyguard.provider.keyguard.transport.KeyguardRelayMailboxes
 import com.artemchep.keyguard.provider.keyguard.transport.KtorKeyguardRelayConnector
 import com.artemchep.keyguard.provider.keyguard.transport.KtorKeyguardRelayMailboxes
+import com.artemchep.keyguard.provider.keyguard.transport.RelayQueueBudgets
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
 import org.koin.plugin.module.dsl.single
@@ -42,5 +43,11 @@ internal class ApplicationKeyguardSyncModule {
         }
 
         single<KeyguardRoomConnector>()
+
+        // The budget of each relay's mailbox queue requests: of the process, so that locking
+        // the vault does not reset what was spent, nor a relay's Retry-After.
+        single<RelayQueueBudgets> {
+            RelayQueueBudgets()
+        }
     }
 }

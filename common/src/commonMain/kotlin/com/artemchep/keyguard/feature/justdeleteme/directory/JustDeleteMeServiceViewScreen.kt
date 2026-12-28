@@ -23,6 +23,8 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.common.model.getOrNull
 import com.artemchep.keyguard.feature.dialog.Dialog
+import com.artemchep.keyguard.feature.home.vault.component.FlatItemSimpleExpressive
+import com.artemchep.keyguard.feature.home.vault.component.ItemGroup
 import com.artemchep.keyguard.feature.justdeleteme.AhDifficulty
 import com.artemchep.keyguard.feature.navigation.LocalNavigationController
 import com.artemchep.keyguard.feature.navigation.NavigationIcon
@@ -30,8 +32,8 @@ import com.artemchep.keyguard.feature.navigation.NavigationIntent
 import com.artemchep.keyguard.feature.tfa.directory.FlatLaunchBrowserItem
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
-import com.artemchep.keyguard.ui.FlatItem
 import com.artemchep.keyguard.ui.MediumEmphasisAlpha
+import com.artemchep.keyguard.ui.ProvideScaffoldLocalValues
 import com.artemchep.keyguard.ui.ScaffoldColumn
 import com.artemchep.keyguard.ui.icons.ChevronIcon
 import com.artemchep.keyguard.ui.icons.IconBox
@@ -71,10 +73,13 @@ fun JustDeleteMeDialogScreen(
             )
         },
         content = {
-            Column {
-                Content(
-                    args = args,
-                )
+            // The rows of a dialog are not cards.
+            ProvideScaffoldLocalValues(expressive = false) {
+                Column {
+                    Content(
+                        args = args,
+                    )
+                }
             }
         },
         contentScrollable = true,
@@ -121,7 +126,7 @@ fun JustDeleteMeFullScreen(
     ) {
         AhDifficulty(
             modifier = Modifier
-                .padding(horizontal = 16.dp),
+                .padding(horizontal = Dimens.textHorizontalPadding),
             model = args.justDeleteMe,
         )
         Spacer(
@@ -142,7 +147,7 @@ fun ColumnScope.Content(
     if (notes != null) {
         MarkdownText(
             modifier = Modifier
-                .padding(horizontal = Dimens.horizontalPadding),
+                .padding(horizontal = Dimens.textHorizontalPadding),
             markdown = notes,
         )
         Spacer(
@@ -151,44 +156,26 @@ fun ColumnScope.Content(
         )
     }
 
-    val navigationController by rememberUpdatedState(LocalNavigationController.current)
-
-    val updatedEmail by rememberUpdatedState(args.justDeleteMe.email)
-    if (updatedEmail != null) {
-        FlatItem(
-            elevation = 1.dp,
-            leading = {
-                IconBox(Icons.Outlined.Email)
-            },
-            title = {
-                Text(
-                    text = stringResource(Res.string.justdeleteme_send_email_title),
-                )
-            },
-            trailing = {
-                ChevronIcon()
-            },
-            onClick = {
-                // Open the email, if it's available.
-                updatedEmail?.let {
-                    val intent = NavigationIntent.NavigateToEmail(
-                        it,
-                        subject = args.justDeleteMe.emailSubject,
-                        body = args.justDeleteMe.emailBody,
-                    )
-                    navigationController.queue(intent)
-                }
-            },
-            enabled = updatedEmail != null,
-        )
-    }
-
+    val email = args.justDeleteMe.email
     val websiteUrl = args.justDeleteMe.url
-    if (websiteUrl != null) {
-        FlatLaunchBrowserItem(
-            title = stringResource(Res.string.uri_action_launch_website_title),
-            url = websiteUrl,
-        )
+    ItemGroup {
+        if (email != null) {
+            item("email") {
+                FlatSendEmailItem(
+                    email = email,
+                    subject = args.justDeleteMe.emailSubject,
+                    body = args.justDeleteMe.emailBody,
+                )
+            }
+        }
+        if (websiteUrl != null) {
+            item("website") {
+                FlatLaunchBrowserItem(
+                    title = stringResource(Res.string.uri_action_launch_website_title),
+                    url = websiteUrl,
+                )
+            }
+        }
     }
 
     Spacer(
@@ -198,7 +185,37 @@ fun ColumnScope.Content(
 
     PoweredByJustDeleteMe(
         modifier = Modifier
-            .padding(horizontal = Dimens.horizontalPadding)
+            .padding(horizontal = Dimens.textHorizontalPadding)
             .fillMaxWidth(),
+    )
+}
+
+@Composable
+internal fun FlatSendEmailItem(
+    email: String,
+    subject: String?,
+    body: String?,
+) {
+    val navigationController by rememberUpdatedState(LocalNavigationController.current)
+    FlatItemSimpleExpressive(
+        leading = {
+            IconBox(Icons.Outlined.Email)
+        },
+        title = {
+            Text(
+                text = stringResource(Res.string.justdeleteme_send_email_title),
+            )
+        },
+        trailing = {
+            ChevronIcon()
+        },
+        onClick = {
+            val intent = NavigationIntent.NavigateToEmail(
+                email,
+                subject = subject,
+                body = body,
+            )
+            navigationController.queue(intent)
+        },
     )
 }

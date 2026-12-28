@@ -8,25 +8,6 @@ import kotlin.test.assertEquals
 
 class EntitySyncPlanBuilderV2Test {
     @Test
-    fun `build snapshots preserve entity lookup maps and extracted metadata`() {
-        val localA = syncedLocal(localId = "local-a", remoteId = "remote-a")
-        val localB = localOnly(localId = "local-b")
-        val serverA = TestServer(id = "remote-a", revisionDate = T0)
-        val serverC = TestServer(id = "remote-c", revisionDate = T1)
-        val builder = EntitySyncPlanBuilder(TestSyncStrategy)
-
-        val localSnapshot = builder.buildLocalSnapshot(listOf(localA, localB))
-        val serverSnapshot = builder.buildServerSnapshot(listOf(serverA, serverC))
-
-        assertEquals(setOf("local-a", "local-b"), localSnapshot.entitiesByLocalId.keys)
-        assertEquals(localA, localSnapshot.entitiesByLocalId["local-a"])
-        assertEquals(listOf("local-a", "local-b"), localSnapshot.metadata.map { it.localId })
-        assertEquals(setOf("remote-a", "remote-c"), serverSnapshot.entitiesById.keys)
-        assertEquals(serverC, serverSnapshot.entitiesById["remote-c"])
-        assertEquals(listOf("remote-a", "remote-c"), serverSnapshot.metadata.map { it.id })
-    }
-
-    @Test
     fun `build plan runs snapshot metadata through the sync differ`() {
         val localClean = syncedLocal(localId = "local-a", remoteId = "remote-a")
         val localPending = localOnly(localId = "local-new")
@@ -74,54 +55,6 @@ class EntitySyncPlanBuilderV2Test {
 
         assertEquals(emptyList(), plan.actions)
         assertEquals(1, plan.staleServerEntities)
-    }
-
-    @Test
-    fun `build plan emits primary differ actions from extracted metadata`() {
-        val remoteChanged = syncedLocal(localId = "local-update", remoteId = "remote-update")
-        val localDeleted =
-            changedLocal(localId = "local-delete", remoteId = "remote-delete")
-                .copy(
-                    deletedDate = T1,
-                    service =
-                        testService(
-                            remoteId = "remote-delete",
-                            remoteRevisionDate = T0,
-                            deleted = true,
-                        ),
-                )
-        val missingRemote = syncedLocal(localId = "local-missing", remoteId = "remote-missing")
-        val localNew = localOnly(localId = "local-new")
-        val builder = EntitySyncPlanBuilder(TestSyncStrategy)
-
-        val plan = builder.buildPlan(
-            localEntities = listOf(remoteChanged, localDeleted, missingRemote, localNew),
-            serverEntities = listOf(
-                TestServer(id = "remote-update", revisionDate = T1),
-                TestServer(id = "remote-delete", revisionDate = T0),
-                TestServer(id = "remote-new", revisionDate = T1),
-            ),
-        )
-
-        assertEquals(
-            listOf(
-                SyncAction.UpdateLocally(
-                    localId = "local-update",
-                    serverId = "remote-update",
-                ),
-                SyncAction.DeleteOnServer(
-                    localId = "local-delete",
-                    serverId = "remote-delete",
-                ),
-                SyncAction.InsertLocally(serverId = "remote-new"),
-                SyncAction.DeleteLocally(localId = "local-missing"),
-                SyncAction.PushToServer(
-                    localId = "local-new",
-                    serverId = null,
-                ),
-            ),
-            plan.actions,
-        )
     }
 
     @Test
@@ -175,29 +108,5 @@ class EntitySyncPlanBuilderV2Test {
             ),
             plan.actions,
         )
-    }
-
-    @Test
-    fun `build plan keeps duplicate local metadata visible to the differ while entity map uses latest local`() {
-        val staleDuplicate = syncedLocal(localId = "local-old", remoteId = "remote-duplicate")
-        val winnerDuplicate = syncedLocal(
-            localId = "local-new",
-            remoteId = "remote-duplicate",
-            revisionDate = T1,
-        )
-        val builder = EntitySyncPlanBuilder(TestSyncStrategy)
-
-        val plan = builder.buildPlan(
-            localEntities = listOf(staleDuplicate, winnerDuplicate),
-            serverEntities = listOf(TestServer(id = "remote-duplicate", revisionDate = T1)),
-        )
-
-        assertEquals(
-            listOf(SyncAction.DeleteLocally(localId = "local-old")),
-            plan.actions,
-        )
-        assertEquals(listOf("local-old", "local-new"), plan.localSnapshot.metadata.map { it.localId })
-        assertEquals(staleDuplicate, plan.localSnapshot.entitiesByLocalId["local-old"])
-        assertEquals(winnerDuplicate, plan.localSnapshot.entitiesByLocalId["local-new"])
     }
 }

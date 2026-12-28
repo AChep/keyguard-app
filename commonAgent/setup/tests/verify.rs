@@ -37,6 +37,10 @@ fn gpg_probe_disables_autostart_and_requires_keyinfo() {
             assert!(output.starts_with("S KEYINFO"));
         },
     );
+    with_client("printf 'OK\\n'", |executable| {
+        let error = verify::gpg(Path::new("/test home"), executable).unwrap_err();
+        assert!(error.to_string().contains("no keys"), "{error}");
+    });
 }
 
 #[test]

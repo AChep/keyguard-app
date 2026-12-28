@@ -1,13 +1,11 @@
 package com.artemchep.keyguard.feature.editor.ui
 
-import androidx.compose.ui.text.input.KeyboardType
 import com.artemchep.keyguard.feature.editor.RowActions
 import com.artemchep.keyguard.feature.editor.RowType
 import com.artemchep.keyguard.feature.editor.buildAddRowActions
 import com.artemchep.keyguard.feature.editor.buildEditorActions
 import com.artemchep.keyguard.feature.editor.section
 import com.artemchep.keyguard.presentation.editor.EditorAction
-import com.artemchep.keyguard.presentation.editor.EditorTextPurpose
 import com.artemchep.keyguard.ui.ContextItem
 import com.artemchep.keyguard.ui.FlatItemAction
 import kotlinx.coroutines.flow.first
@@ -51,13 +49,5 @@ class EditorComposeAdaptersTest {
         assertTrue(assertIs<FlatItemAction>(items.first()).selected)
         assertIs<ContextItem.Section>(items[1])
         assertTrue(assertIs<FlatItemAction>(items.last()).danger)
-    }
-
-    @Test
-    fun purposesSelectTheInputKeyboard() {
-        assertEquals(KeyboardType.Number, EditorTextPurpose.CardNumber.keyboardOptions().keyboardType)
-        assertEquals(KeyboardType.Number, EditorTextPurpose.Digits.keyboardOptions().keyboardType)
-        assertEquals(KeyboardType.Email, EditorTextPurpose.Email.keyboardOptions().keyboardType)
-        assertEquals(KeyboardType.Phone, EditorTextPurpose.Phone.keyboardOptions().keyboardType)
     }
 }

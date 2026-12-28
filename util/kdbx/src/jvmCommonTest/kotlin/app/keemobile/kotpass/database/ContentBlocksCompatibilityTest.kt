@@ -22,12 +22,7 @@ class ContentBlocksCompatibilityTest {
                     "070000007061796c6f6164" +
                     "aefcc91d8fb70ad4625a68e65c9844b8198b2c9631bcb0f43cbf8d2f36c2407d" +
                     "00000000"
-            ).decodeHex()
+            ).hexToByteArray()
         assertContentEquals(expected, buffer.readByteArray())
     }
-
-    private fun String.decodeHex(): ByteArray =
-        chunked(2)
-            .map { byte -> byte.toInt(16).toByte() }
-            .toByteArray()
 }

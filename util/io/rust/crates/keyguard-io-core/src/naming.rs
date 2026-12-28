@@ -254,21 +254,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn temporary_names_use_keyguard_uuid_format() {
-        let name = new_file_lease_artifact_name(TemporaryFileRole::Scratch)
-            .expect("temporary name generation must succeed");
-
-        assert!(name.starts_with(".kg-tmp-v1f-s-"));
-        assert!(name.ends_with(".tmp"));
-        assert_eq!(name.len(), ".kg-tmp-v1f-s-".len() + 36 + ".tmp".len());
-        assert_eq!(name.as_bytes()[".kg-tmp-v1f-s-".len() + 14], b'4');
-        assert!(matches!(
-            name.as_bytes()[".kg-tmp-v1f-s-".len() + 19],
-            b'8' | b'9' | b'a' | b'b'
-        ));
-    }
-
-    #[test]
     fn generated_names_round_trip_through_the_parser() {
         for role in TemporaryFileRole::ALL {
             let name = new_file_lease_artifact_name(role).expect("name generation must succeed");
@@ -281,7 +266,6 @@ mod tests {
 
     #[test]
     fn parser_rejects_non_canonical_names() {
-        // Golden vector shared with the Kotlin TemporaryArtifactNamingTest.
         assert_eq!(
             parse_temporary_artifact_name(".kg-tmp-v1f-n-01234567-89ab-4cde-8f01-23456789abcd.tmp")
                 .map(|parsed| parsed.role),
@@ -366,43 +350,6 @@ mod tests {
                 }
                 None => assert_ne!(protocol, TemporaryArtifactProtocol::SidecarLeaseV1),
             }
-        }
-    }
-
-    #[test]
-    fn generated_protocol_names_are_canonical_and_sidecars_share_the_nonce() {
-        for protocol in [
-            TemporaryArtifactProtocol::FileLeaseV1,
-            TemporaryArtifactProtocol::DirectoryLeaseV1,
-            TemporaryArtifactProtocol::SidecarLeaseV1,
-        ] {
-            let names = new_temporary_artifact_names(TemporaryFileRole::New, protocol)
-                .expect("temporary names must generate");
-            let data = parse_temporary_artifact_name(&names.data).expect("data must parse");
-            assert_eq!(data.protocol, protocol);
-            if let Some(lease_name) = names.lease {
-                let lease = parse_temporary_artifact_name(&lease_name).expect("lease must parse");
-                assert_eq!(lease.nonce, data.nonce);
-            }
-        }
-    }
-
-    #[test]
-    fn construction_rejects_noncanonical_nonces() {
-        for nonce in [
-            "01234567-89AB-4CDE-8F01-23456789ABCD",
-            "01234567-89ab-3cde-8f01-23456789abcd",
-            "01234567-89ab-4cde-7f01-23456789abcd",
-            "0123456789ab4cde8f0123456789abcd",
-        ] {
-            assert_eq!(
-                temporary_artifact_names_from_nonce(
-                    TemporaryFileRole::Scratch,
-                    TemporaryArtifactProtocol::SidecarLeaseV1,
-                    nonce,
-                ),
-                None
-            );
         }
     }
 

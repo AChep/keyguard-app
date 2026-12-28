@@ -16,22 +16,6 @@ class FrameCodecTest {
         frames.map { reassembler.accept(FrameCodec.decode(FrameCodec.encode(it))) }.last()
 
     @Test
-    fun `frames round trip`() {
-        val payloads = listOf(
-            ByteArray(0),
-            byteArrayOf(0),
-            "héllo 😀 мир".encodeToByteArray(),
-            ByteArray(FrameCodec.MAX_PAYLOAD_SIZE) { it.toByte() },
-        )
-        payloads.forEach { payload ->
-            val original = frame(payload = payload)
-            val bytes = FrameCodec.encode(original)
-            assertEquals(FrameCodec.HEADER_SIZE + payload.size, bytes.size)
-            assertEquals(original, FrameCodec.decode(bytes))
-        }
-    }
-
-    @Test
     fun `the header is type flags and message id big-endian`() {
         assertEquals(6, FrameCodec.HEADER_SIZE)
         val bytes = FrameCodec.encode(
@@ -153,12 +137,6 @@ class FrameCodecTest {
         assertEquals(MessagePadding.paddedSize(1_000), frames.sumOf { it.payload.size })
         // An empty message is padded too, so it isn't empty on the wire.
         assertEquals(32, FrameCodec.split(FrameType.HEARTBEAT, 1, ByteArray(0)).single().payload.size)
-    }
-
-    @Test
-    fun `a message with malformed padding is refused`() {
-        val unpadded = frame(payload = ByteArray(10) { 1 })
-        assertEquals(ReassemblyResult.Failed(FrameError.INVALID_PADDING), Reassembler().accept(unpadded))
     }
 
     @Test

@@ -1,17 +1,8 @@
 package com.artemchep.keyguard.feature.home.settings
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
@@ -42,16 +33,12 @@ import com.artemchep.keyguard.res.empty_value
 import com.artemchep.keyguard.ui.ContextItem
 import com.artemchep.keyguard.ui.DisabledEmphasisAlpha
 import com.artemchep.keyguard.ui.DropdownMenuItemFlat
-import com.artemchep.keyguard.ui.FlatItemTextContent
 import com.artemchep.keyguard.ui.KeyguardDropdownMenu
 import com.artemchep.keyguard.ui.KeyguardLoadingIndicator
 import com.artemchep.keyguard.ui.MediumEmphasisAlpha
 import com.artemchep.keyguard.ui.grid.GridCard
 import com.artemchep.keyguard.ui.grid.GridCardContent
-import com.artemchep.keyguard.ui.grid.GridCardMinCellWidth
-import com.artemchep.keyguard.ui.grid.GridCardSpacing
-import com.artemchep.keyguard.ui.grid.calculateSimpleGridLayoutColumnsCount
-import com.artemchep.keyguard.ui.theme.Dimens
+import com.artemchep.keyguard.ui.grid.ItemGrid
 import com.artemchep.keyguard.ui.theme.combineAlpha
 import org.jetbrains.compose.resources.stringResource
 
@@ -69,22 +56,14 @@ fun SettingListAccountsItem(
     val accounts = data.items.filterIsInstance<AccountItem.Item>()
     Column {
         if (accounts.isNotEmpty()) {
-            SettingListAccountGrid(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    // The same outer padding as a row of a group, so
-                    // the gap to the next section matches the others.
-                    .padding(
-                        start = Dimens.contentPadding,
-                        end = Dimens.contentPadding,
-                        top = 1.dp,
-                        bottom = 2.dp,
-                    ),
-                accounts = accounts,
-                cardModifier = { accountItem ->
-                    rowModifier("${item.id}:${accountItem.id}")
-                },
-            )
+            ItemGrid {
+                accounts.forEach { accountItem ->
+                    SettingListAccountCard(
+                        modifier = rowModifier("${item.id}:${accountItem.id}"),
+                        accountItem = accountItem,
+                    )
+                }
+            }
         }
         // With accounts added, the toolbar has the Add account button.
         if (accounts.isEmpty() && !data.isLoading) {
@@ -92,55 +71,6 @@ fun SettingListAccountsItem(
                 modifier = rowModifier("${item.id}:add"),
                 options = data.addNewAccountOptions,
             )
-        }
-    }
-}
-
-/**
- * The account cards in rows of equal height cells. Unlike the shared
- * grid layout, it has no spacing after the last row.
- */
-@Composable
-private fun SettingListAccountGrid(
-    modifier: Modifier,
-    accounts: List<AccountItem.Item>,
-    cardModifier: @Composable (AccountItem.Item) -> Modifier,
-) {
-    BoxWithConstraints(
-        modifier = modifier,
-    ) {
-        val columns = calculateSimpleGridLayoutColumnsCount(
-            maxWidth = maxWidth,
-            minCellWidth = GridCardMinCellWidth,
-        )
-        Column(
-            verticalArrangement = Arrangement.spacedBy(GridCardSpacing),
-        ) {
-            accounts.chunked(columns).forEach { row ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(IntrinsicSize.Min),
-                    horizontalArrangement = Arrangement.spacedBy(GridCardSpacing),
-                ) {
-                    row.forEach { accountItem ->
-                        SettingListAccountCard(
-                            modifier = cardModifier(accountItem)
-                                .weight(1f)
-                                .fillMaxHeight(),
-                            accountItem = accountItem,
-                        )
-                    }
-                    // Keep the cells of a short last row
-                    // the same width as the others.
-                    repeat(columns - row.size) {
-                        Spacer(
-                            modifier = Modifier
-                                .weight(1f),
-                        )
-                    }
-                }
-            }
         }
     }
 }
@@ -274,14 +204,10 @@ private fun SettingListAddAccountItem(
                 )
             }
         },
-        content = {
-            FlatItemTextContent(
-                title = {
-                    Text(
-                        text = stringResource(Res.string.account_main_add_account_title),
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                },
+        title = {
+            Text(
+                text = stringResource(Res.string.account_main_add_account_title),
+                style = MaterialTheme.typography.titleMedium,
             )
         },
         dropdown = options,

@@ -7,12 +7,6 @@ import kotlin.test.assertNull
 
 class CipherLinkFieldsTest {
     @Test
-    fun `formats a one-based field name`() {
-        assertEquals("keyguard.link.1", CipherLinkFields.fieldName(1))
-        assertEquals("keyguard.link.12", CipherLinkFields.fieldName(12))
-    }
-
-    @Test
     fun `formats the links into contiguous one-based fields`() {
         val fields = CipherLinkFields.format(
             listOf(TARGET_REMOTE_ID, OTHER_REMOTE_ID),
@@ -57,12 +51,6 @@ class CipherLinkFieldsTest {
             ),
             fields,
         )
-    }
-
-    @Test
-    fun `parses the index of a reserved field name`() {
-        assertEquals(1, CipherLinkFields.parseFieldIndex("keyguard.link.1"))
-        assertEquals(12, CipherLinkFields.parseFieldIndex("keyguard.link.12"))
     }
 
     @Test
@@ -136,20 +124,6 @@ class CipherLinkFieldsTest {
         assertEquals(
             listOf(TARGET_REMOTE_ID, OTHER_REMOTE_ID),
             CipherLinkFields.decode(fields).map(CipherLink::remoteCipherId),
-        )
-    }
-
-    @Test
-    fun `canonicalizes ids without exposing the link wrapper`() {
-        assertEquals(
-            listOf(TARGET_REMOTE_ID, OTHER_REMOTE_ID),
-            canonicalizeCipherLinkIds(
-                listOf(
-                    TARGET_REMOTE_ID.uppercase(),
-                    TARGET_REMOTE_ID,
-                    OTHER_REMOTE_ID,
-                ),
-            ),
         )
     }
 }

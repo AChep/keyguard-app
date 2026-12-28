@@ -8,17 +8,121 @@ import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.persistentMapOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Instant
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.yield
 import kotlinx.serialization.json.Json
 
 class BackupConfigRepositoryTest {
     private val json = Json {
         ignoreUnknownKeys = true
         encodeDefaults = true
+    }
+
+    @Test
+    fun queuedRetentionEditCannotRestoreDisabledBackups() = runTest {
+        val run = Mutex()
+        val repository = BackupConfigRepositoryImpl(JsonKeyValueStore(), json, run)
+        repository.setConfig(BackupConfig(enabled = true, expectedRepoId = "first")).bind()
+        repository.setRetention(10).bind()
+        assertEquals(10, repository.getConfig().first().retention.maxSnapshots)
+        run.lock()
+        val disable = launch { repository.setConfig(BackupConfig()).bind() }
+        val edit = launch { repository.setRetention(5).bind() }
+        yield()
+        assertFalse(disable.isCompleted)
+        assertFalse(edit.isCompleted)
+        run.unlock()
+        disable.join()
+        edit.join()
+        assertEquals(BackupConfig(), repository.getConfig().first())
+    }
+
+    @Test
+    fun enrollmentPublishesTheEnabledConfigLastEvenWithoutARunMutex() = runTest {
+        val storage = InMemoryJsonKeyValueStoreStore()
+        val repository = BackupConfigRepositoryImpl(JsonKeyValueStore(storage), json)
+        val enrolled = BackupConfig(
+            enabled = true,
+            store = BackupStoreConfig.WebDav("https://example.org"),
+            password = com.artemchep.keyguard.common.model.Password("password"),
+            expectedRepoId = "verified",
+        )
+        repository.markDirty().bind()
+        repository.setStatusAfterSuccessfulRun(
+            BackupStatus(lastSnapshotId = "old", lastFinishedAt = Instant.fromEpochMilliseconds(1)),
+            runStartedChangeGeneration = 1,
+        ).bind()
+        assertFalse(repository.getStatus().first().isDirty)
+        storage.failStatusWrite = true
+        assertFailsWith<IllegalStateException> { repository.setConfig(enrolled).bind() }
+        assertFalse(repository.getConfig().first().enabled)
+        storage.failStatusWrite = false
+        storage.failConfigWrite = true
+        assertFailsWith<IllegalStateException> { repository.setConfig(enrolled).bind() }
+        assertFalse(repository.getConfig().first().enabled)
+        storage.failConfigWrite = false
+        storage.cancelConfigWrite = true
+        assertFailsWith<CancellationException> { repository.setConfig(enrolled).bind() }
+        assertFalse(repository.getConfig().first().enabled)
+        storage.cancelConfigWrite = false
+        repository.setConfig(enrolled).bind()
+        assertEquals(enrolled, repository.getConfig().first())
+        val status = repository.getStatus().first()
+        assertTrue(status.isDirty)
+        assertEquals(null, status.lastSnapshotId)
+        assertEquals(null, status.lastSuccessfulBackupAt)
+        assertEquals(0L, status.lastSuccessfulBackupChangeGeneration)
+    }
+
+    @Test
+    fun failedDisablePreservesSuccessfulBackupStatus() = runTest {
+        val storage = InMemoryJsonKeyValueStoreStore()
+        val repository = BackupConfigRepositoryImpl(JsonKeyValueStore(storage), json, Mutex())
+        val original = BackupConfig(enabled = true, expectedRepoId = "first")
+        repository.setConfig(original).bind()
+        repository.setStatusAfterSuccessfulRun(BackupStatus(lastSnapshotId = "snapshot"), 1).bind()
+        val status = repository.getStatus().first()
+        storage.failConfigWrite = true
+        assertFailsWith<IllegalStateException> { repository.setConfig(BackupConfig()).bind() }
+        assertEquals(status, repository.getStatus().first())
+        assertEquals(original, repository.getConfig().first())
+    }
+
+    @Test
+    fun portableDestinationChangeWaitsForTheRunAndClearsItsSuccess() = runTest {
+        val run = Mutex()
+        val repository = BackupConfigRepositoryImpl(JsonKeyValueStore(), json, run)
+        val original = BackupConfig(
+            enabled = true,
+            store = BackupStoreConfig.WebDav("https://example.org"),
+            password = com.artemchep.keyguard.common.model.Password("password"),
+            expectedRepoId = "first",
+        )
+        repository.setConfig(original).bind()
+        run.lock()
+        val change = launch {
+            repository.setConfig(original.copy(expectedRepoId = "second")).bind()
+        }
+        yield()
+        assertFalse(change.isCompleted)
+        repository.setStatusAfterSuccessfulRun(
+            BackupStatus(lastSnapshotId = "snapshot", lastFinishedAt = Instant.fromEpochMilliseconds(1)),
+            runStartedChangeGeneration = 1,
+        ).bind()
+        run.unlock()
+        change.join()
+        val status = repository.getStatus().first()
+        assertEquals(null, status.lastSuccessfulBackupAt)
+        assertEquals(null, status.lastSnapshotId)
+        assertTrue(status.isDirty)
     }
 
     @Test
@@ -298,6 +402,9 @@ class BackupConfigRepositoryTest {
     }
 
     private class InMemoryJsonKeyValueStoreStore : JsonKeyValueStoreStore {
+        var failConfigWrite = false
+        var failStatusWrite = false
+        var cancelConfigWrite = false
         private var state: PersistentMap<String, Any?> = persistentMapOf()
 
         override fun read() = ioEffect {
@@ -305,6 +412,12 @@ class BackupConfigRepositoryTest {
         }
 
         override fun write(state: PersistentMap<String, Any?>) = ioEffect {
+            val previous = this@InMemoryJsonKeyValueStoreStore.state
+            check(!failStatusWrite || previous["backup.status"] == state["backup.status"])
+            if (previous["backup.config"] != state["backup.config"]) {
+                check(!failConfigWrite)
+                if (cancelConfigWrite) throw CancellationException("Cancelled commit")
+            }
             this@InMemoryJsonKeyValueStoreStore.state = state
         }
     }

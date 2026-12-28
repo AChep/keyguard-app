@@ -251,6 +251,10 @@ class FolderHierarchyIndexTest {
             ),
             children,
         )
+        assertEquals(
+            listOf(parent, first, second),
+            index.descendantsOf(pathKey(path = "a", folderId = "parent")),
+        )
     }
 
     @Test
@@ -336,42 +340,6 @@ class FolderHierarchyIndexTest {
 
         assertTrue(matches)
         assertEquals(1, visitedCount)
-    }
-
-    @Test
-    fun `descendantsOf includes distinct same-path children`() {
-        val first = pathFolder(path = "a/b", id = "first")
-        val second = pathFolder(path = "a/b", id = "second")
-        val parent = pathFolder(path = "a", id = "parent")
-        val index = index(listOf(parent, first, second))
-        assertEveryNodeIsReachable(index)
-
-        val descendantsOfParent = index.descendantsOf(
-            pathKey(path = "a", folderId = "parent"),
-        )
-        assertEquals(setOf(parent, first, second), descendantsOfParent.toSet())
-        assertEquals(descendantsOfParent.size, descendantsOfParent.distinct().size)
-    }
-
-    @Test
-    fun `a parent-id folder does not adopt a path folder as its parent`() {
-        // The parent id resolves to a Path-mode row, which is keyed by its path,
-        // so the edge would dangle. Folders are partitioned by hierarchy mode
-        // before their records are built, so neither mode can see the other's
-        // rows; the mirror case — a path folder declining a same-named ParentId
-        // row as its path parent — is pinned by the reachability case below.
-        val p = pathFolder(path = "P", id = "P")
-        val c = parentIdFolder(id = "C", parentId = "P")
-        val index = index(listOf(p, c))
-        assertEveryNodeIsReachable(index)
-
-        assertNull(index.node(idKey("C"))!!.parentKey)
-        assertEquals(1, index.node(idKey("C"))!!.depth)
-        // Both rows land in the root key space, each under its own kind of key.
-        assertEquals(
-            setOf(pathKey("P"), idKey("C")),
-            index.childrenOf(null).map { it.key }.toSet(),
-        )
     }
 
     @Test

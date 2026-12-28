@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.provider.bitwarden.transport
 
+import com.artemchep.keyguard.common.util.toColonHex
 import com.artemchep.keyguard.util.foundation.crypto.sha256
 import java.security.AlgorithmParameters
 import java.security.GeneralSecurityException

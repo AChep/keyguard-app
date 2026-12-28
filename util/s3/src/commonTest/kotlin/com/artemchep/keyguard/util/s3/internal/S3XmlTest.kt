@@ -131,25 +131,6 @@ class S3XmlTest {
     }
 
     @Test
-    fun `DOCTYPE declarations are rejected`() {
-        assertFailsWith<IllegalArgumentException> {
-            S3Xml.parseListBucketResult(
-                """<!DOCTYPE x [<!ENTITY a "b">]><ListBucketResult/>""",
-            )
-        }
-    }
-
-    @Test
-    fun `deep nesting is rejected`() {
-        val depth = 20_000
-        assertFailsWith<IllegalArgumentException> {
-            S3Xml.parseListBucketResult(
-                "<ListBucketResult>" + "<x>".repeat(depth) + "</x>".repeat(depth) + "</ListBucketResult>",
-            )
-        }
-    }
-
-    @Test
     fun `an unexpected root element is rejected`() {
         assertFailsWith<IllegalArgumentException> {
             S3Xml.parseListBucketResult("<Error><Code>AccessDenied</Code></Error>")

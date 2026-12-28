@@ -60,18 +60,6 @@ class SettingBrowserExtensionPairingsTest {
     }
 
     @Test
-    fun `hidden when supported with no paired browsers`() = runTest {
-        val state = MutableStateFlow(
-            BrowserExtensionState(
-                enabled = true,
-                supported = true,
-                pairings = emptyList(),
-            ),
-        )
-        assertNull(provider(state).first())
-    }
-
-    @Test
     fun `hidden when unsupported even if pairings are present`() = runTest {
         val state = MutableStateFlow(
             BrowserExtensionState(

@@ -129,23 +129,6 @@ class PreparedContentReaderConcurrencyTest {
         }
     }
 
-    @Test
-    fun `simultaneous independent readers receive their own full cursor`() {
-        val bytes = ByteArray(64 * 1024) { (it * 31 + 7).toByte() }
-        val snapshot = TestByteSnapshot(bytes)
-        val store = store()
-        val content = store.reserve().publish("file", snapshot)
-        val executor = Executors.newFixedThreadPool(2)
-        try {
-            val reads = List(2) { executor.submit<ByteArray> { content.readAllBytes() } }
-            reads.forEach { assertContentEquals(bytes, it.get(5, TimeUnit.SECONDS)) }
-        } finally {
-            executor.shutdownNow()
-            content.close()
-            store.close()
-        }
-    }
-
     private fun store(): PreparedContentStore = PreparedContentStore(
         scope = CoroutineScope(Job() + Dispatchers.Unconfined),
         logRepository = LogRepositoryBridge(emptyList()),

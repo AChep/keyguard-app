@@ -15,15 +15,11 @@ class TagsFieldLogicTest {
     )
 
     @Test
-    fun textWithoutSeparatorsStaysInTheDraft() {
+    fun onlySeparatorsFinishTags() {
         assertEquals(
             TagInput(tags = emptyList(), rest = "work"),
             splitTagInput("work"),
         )
-    }
-
-    @Test
-    fun separatorsFinishTags() {
         assertEquals(
             TagInput(tags = listOf("a", "b"), rest = "c"),
             splitTagInput("a, b; c"),

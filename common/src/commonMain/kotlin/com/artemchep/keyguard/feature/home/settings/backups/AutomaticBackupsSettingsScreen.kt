@@ -2,6 +2,7 @@ package com.artemchep.keyguard.feature.home.settings.backups
 
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -37,6 +38,7 @@ import com.artemchep.keyguard.ui.RequestLazyListScrollOnRevision
 import com.artemchep.keyguard.ui.ScaffoldLazyColumn
 import com.artemchep.keyguard.ui.focus.rememberListFocus
 import com.artemchep.keyguard.ui.skeleton.skeletonItems
+import com.artemchep.keyguard.ui.theme.Dimens
 import com.artemchep.keyguard.ui.toolbar.LargeToolbar
 import com.artemchep.keyguard.ui.toolbar.util.ToolbarBehavior
 import org.jetbrains.compose.resources.stringResource
@@ -105,7 +107,7 @@ internal fun AutomaticBackupsSettingsContent(
     val components = LocalSettingPaneComponents.current
 
     val isBackupRunning = state.status.currentRun != null
-    val fabState = if (state.config.enabled && isSupported) {
+    val fabState = if (state.config.enabled && isSupported && !state.needsSetup) {
         FabState(
             onClick = state.onRunNow.takeIf {
                 state.config.canRun() && !isBackupRunning
@@ -135,7 +137,18 @@ internal fun AutomaticBackupsSettingsContent(
         mutableStateOf(false)
     }
     val items = automaticBackupsListItems {
-        if (state.config.enabled) {
+        if (state.needsSetup) {
+            item("setup.verify") {
+                Text(
+                    modifier = Modifier.padding(Dimens.horizontalPadding),
+                    text = stringResource(Res.string.pref_item_automatic_backups_setup_again),
+                )
+            }
+            item("setup.disable") {
+                DisableAutomaticBackupsAction(state.onDisableClick)
+            }
+        }
+        if (state.config.enabled && !state.needsSetup) {
             AutomaticBackupsEnabledContent(
                 state = state,
                 dateFormatter = dateFormatter,

@@ -340,6 +340,26 @@ impl Drop for SecretMapping {
 mod tests {
     use super::*;
 
+    const KEYCTL_DESCRIBE: libc::c_long = 6;
+
+    /// The kernel's `type;uid;gid;permissions;name` line of a key.
+    fn describe(serial: libc::c_long) -> io::Result<String> {
+        let mut line = [0_u8; 256];
+        // SAFETY: line is writable for its full length, and DESCRIBE retains no
+        // pointer.
+        let len = syscall_result(unsafe {
+            libc::syscall(
+                libc::SYS_keyctl,
+                KEYCTL_DESCRIBE,
+                serial,
+                line.as_mut_ptr(),
+                line.len(),
+            )
+        })?;
+        // The length includes the terminating NUL.
+        Ok(String::from_utf8_lossy(&line[..len as usize - 1]).into_owned())
+    }
+
     #[test]
     #[ignore = "requires memfd_secret; run explicitly on a supporting Linux kernel"]
     fn separate_secret_mappings_remain_protected_after_drop() {
@@ -423,6 +443,12 @@ mod tests {
         drop(secret);
         let removed = std::mem::ManuallyDrop::new(KernelKey { serial, len: 6 });
         assert!(removed.read().is_err());
+
+        // An unrelated process can't read a key with the default permissions
+        // either. Only the owning thread may describe a key, so own one here.
+        let key = KernelKey::new(b"secret").unwrap();
+        let description = describe(key.serial).unwrap();
+        assert_eq!(description.split(';').nth(3), Some("2f000000"));
     }
 
     #[test]

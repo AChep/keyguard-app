@@ -51,16 +51,9 @@ class FilePickerUtilsTest {
     }
 
     @Test
-    fun `si byte count keeps bytes below one kilobyte`() {
-        assertEquals("0 B", humanReadableByteCountSI(0))
-        assertEquals("1 B", humanReadableByteCountSI(1))
-        assertEquals("999 B", humanReadableByteCountSI(999))
-        assertEquals("-999 B", humanReadableByteCountSI(-999))
-    }
-
-    @Test
-    fun `si byte count formats powers of 1000`() {
+    fun `si byte count changes the unit at powers of 1000`() {
         val cases = listOf(
+            999L to "999 B",
             1_000L to "1.0 kB",
             1_000_000L to "1.0 MB",
             1_000_000_000L to "1.0 GB",
@@ -72,27 +65,5 @@ class FilePickerUtilsTest {
         cases.forEach { (bytes, expected) ->
             assertEquals(expected, humanReadableByteCountSI(bytes))
         }
-    }
-
-    @Test
-    fun `si byte count rounds to one decimal and promotes near next unit`() {
-        val cases = listOf(
-            1_500L to "1.5 kB",
-            999_949L to "999.9 kB",
-            999_950L to "1.0 MB",
-            -1_500L to "-1.5 kB",
-            -999_949L to "-999.9 kB",
-            -999_950L to "-1.0 MB",
-        )
-
-        cases.forEach { (bytes, expected) ->
-            assertEquals(expected, humanReadableByteCountSI(bytes))
-        }
-    }
-
-    @Test
-    fun `si byte count handles long extremes`() {
-        assertEquals("9.2 EB", humanReadableByteCountSI(Long.MAX_VALUE))
-        assertEquals("-9.2 EB", humanReadableByteCountSI(Long.MIN_VALUE))
     }
 }

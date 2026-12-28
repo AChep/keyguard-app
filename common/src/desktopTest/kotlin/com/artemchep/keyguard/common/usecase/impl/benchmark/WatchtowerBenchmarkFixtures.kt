@@ -534,7 +534,8 @@ private class BenchmarkEquivalentDomains {
 }
 
 internal object BenchmarkTldTextService : TextService {
-    private val publicSuffixList = "com\nnet\norg\ntest\nuk\nco.uk\n"
+    private val publicSuffixList = listOf("com", "net", "org", "test", "uk", "co.uk")
+        .joinToString("\n", postfix = "\n")
         .encodeToByteArray()
 
     override suspend fun readFromResources(fileResource: FileResource): Source {

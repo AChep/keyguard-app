@@ -30,6 +30,19 @@ class BitwardenCollectionRepositoryImpl(
                 }
         }
 
+    override fun getWithRevisions(): Flow<List<Pair<BitwardenCollection, Long>>> = databaseManager
+        .get()
+        .asFlow()
+        .flatMapLatest { db ->
+            db.collectionQueries
+                .get()
+                .asFlow()
+                .mapToList(dispatcher)
+                .map { rows ->
+                    rows.map { it.data_ to it.revision }
+                }
+        }
+
     override fun put(model: BitwardenCollection): IO<Unit> = databaseManager
         .get()
         .map {

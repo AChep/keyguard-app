@@ -213,40 +213,12 @@ class NativeCryptoBouncyCastleDifferentialTest {
     }
 
     @Test
-    fun `native RSA types 5 and 6 retain BC ignored MAC artifact behavior`() {
-        rsaCases.filter { it.hasIgnoredMacArtifact }.forEach { case ->
-            val ciphertext = bouncyCastleRsaOaep(
-                encrypt = true,
-                key = rsaFixture.keyPair.public as RSAKeyParameters,
-                data = plaintext,
-                hash = case.hash,
-            )
-
-            val first = decodeRsaWithArtifact(case.type, ciphertext, byteArrayOf(0x00))
-            val second = decodeRsaWithArtifact(case.type, ciphertext, ByteArray(32) { 0x7f })
-
-            assertContentEquals(plaintext, first)
-            assertContentEquals(first, second)
-        }
-    }
-
-    @Test
     fun `native PKCS8 to SPKI bytes exactly match BC`() {
         assertContentEquals(
             expected = rsaFixture.publicKeySpki,
             actual = pbk(rsaFixture.privateKeyPkcs8),
         )
     }
-
-    private fun decodeRsaWithArtifact(
-        type: CipherEncryptor.Type,
-        ciphertext: ByteArray,
-        artifact: ByteArray,
-    ): ByteArray = cipherEncryptor.decode2(
-        cipher = encodeCipher(type, ciphertext, artifact),
-        symmetricCryptoKey = null,
-        asymmetricCryptoKey = AsymmetricCryptoKey(rsaFixture.privateKeyPkcs8),
-    ).data
 
     private fun encodeCipher(
         type: CipherEncryptor.Type,

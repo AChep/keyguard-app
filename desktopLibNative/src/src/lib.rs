@@ -307,14 +307,34 @@ pub extern "C" fn freePointer(ptr: *mut c_void) {
 mod tests {
     use super::{biometricsTransformSecret, registerNativeGlobalHotKey};
     use crate::hotkey::REGISTER_STATUS_INTERNAL_ERROR;
-    use std::ptr;
+    use std::ffi::c_char;
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    static TRANSFORMED: AtomicBool = AtomicBool::new(false);
+
+    extern "C" fn on_transformed(_: i32, _: *const u8, _: u64, _: *const c_char) {
+        TRANSFORMED.store(true, Ordering::SeqCst);
+    }
 
     #[test]
-    fn biometrics_transform_rejects_noncanonical_boolean() {
-        // SAFETY: All pointer arguments are null, so the function rejects the
-        // noncanonical boolean before attempting to read any foreign memory.
-        let result = unsafe { biometricsTransformSecret(0, ptr::null(), ptr::null(), 0, -1, None) };
-        assert_eq!(0, result);
+    fn biometrics_transform_rejects_noncanonical_boolean_and_input_length() {
+        let input = [0_u8; 4097];
+        for (decrypt, input_len) in [(-1, 1), (2, 1), (0, 0), (0, 4097)] {
+            // SAFETY: The title and the input outlive the call, the input backs
+            // `input_len` bytes, and the callback keeps no pointer.
+            let result = unsafe {
+                biometricsTransformSecret(
+                    0,
+                    c"title".as_ptr(),
+                    input.as_ptr(),
+                    input_len,
+                    decrypt,
+                    Some(on_transformed),
+                )
+            };
+            assert_eq!(0, result, "decrypt {decrypt}, {input_len} bytes");
+            assert!(!TRANSFORMED.load(Ordering::SeqCst));
+        }
     }
 
     #[test]

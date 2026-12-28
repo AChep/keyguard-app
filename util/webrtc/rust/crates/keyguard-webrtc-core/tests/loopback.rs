@@ -151,10 +151,13 @@ fn a_loopback_channel_delivers_ordered_messages_and_signals_buffered_low() {
                 matches!(event, Event::SelectedPair(_))
             })
         });
-    assert_eq!(
-        selected,
-        Event::SelectedPair(r#"{"localType":"host","remoteType":"host","protocol":"udp"}"#.into())
-    );
+    // A check can arrive before the candidate it comes from; the remote is then `prflx`.
+    let expected = ["host", "prflx"].map(|remote| {
+        Event::SelectedPair(format!(
+            r#"{{"localType":"host","remoteType":"{remote}","protocol":"udp"}}"#
+        ))
+    });
+    assert!(expected.contains(&selected), "{selected:?}");
 
     let receiver = receive_until_last(pair.answerer);
     let mut expected = Vec::new();

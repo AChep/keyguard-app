@@ -94,6 +94,14 @@ class CxfExportEmissionMatrixTest {
             expected = listOf("custom-fields"),
         ),
         EmissionCase(
+            name = "an identity with only a license number emits custom-fields",
+            secret = cxfSecret(
+                type = DSecret.Type.Identity,
+                identity = DSecret.Identity(licenseNumber = "DL123456"),
+            ),
+            expected = listOf("custom-fields"),
+        ),
+        EmissionCase(
             name = "a SecureNote-typed item carrying a card emits credit-card",
             secret = cxfSecret(
                 type = DSecret.Type.SecureNote,
@@ -125,7 +133,12 @@ class CxfExportEmissionMatrixTest {
      */
     private val everythingSecret = cxfSecret(
         type = DSecret.Type.Login,
-        login = DSecret.Login(username = "alice", password = "s3cr3t"),
+        login = DSecret.Login(
+            username = "alice",
+            password = "s3cr3t",
+            totp = cxfTotpAuth(),
+            fido2Credentials = listOf(cxfFido2Credential()),
+        ),
         card = DSecret.Card(number = "4111"),
         identity = DSecret.Identity(firstName = "Alice", city = "Springfield", company = "Acme"),
         sshKey = DSecret.SshKey(privateKey = "pem", publicKey = "ssh-ed25519 AAAA"),
@@ -146,7 +159,9 @@ class CxfExportEmissionMatrixTest {
         // the ssh key last of all.
         assertEquals(
             listOf(
+                "passkey",
                 "basic-auth",
+                "totp",
                 "credit-card",
                 "person-name",
                 "address",
@@ -239,7 +254,9 @@ class CxfExportEmissionMatrixTest {
     )
 
     private val gateCases = listOf(
+        GateCase("passkey alone", setOf(CxfCredentialType.Passkey), listOf("passkey")),
         GateCase("basic-auth alone", setOf(CxfCredentialType.BasicAuth), listOf("basic-auth")),
+        GateCase("totp alone", setOf(CxfCredentialType.Totp), listOf("totp")),
         GateCase("credit-card alone", setOf(CxfCredentialType.CreditCard), listOf("credit-card")),
         GateCase("person-name alone", setOf(CxfCredentialType.PersonName), listOf("person-name")),
         GateCase("address alone", setOf(CxfCredentialType.Address), listOf("address")),
@@ -291,7 +308,8 @@ class CxfExportEmissionMatrixTest {
         val viaAll = kinds(everythingSecret, allowedTypes = CxfCredentialType.ALL)
         assertEquals(viaAll, kinds(everythingSecret, allowedTypes = CxfCredentialType.EXPORTABLE))
         assertEquals(viaAll, kinds(everythingSecret, allowedTypes = CxfCredentialType.IMPORTABLE))
-        assertTrue(viaAll.isNotEmpty())
+        // The item holds every exportable kind, so none can leave the set unnoticed.
+        assertEquals(CxfCredentialType.EXPORTABLE.map { it.serialName }.toSet(), viaAll.toSet())
     }
 
     // endregion

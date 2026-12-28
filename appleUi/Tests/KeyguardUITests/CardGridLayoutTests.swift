@@ -21,22 +21,9 @@ final class CardGridLayoutTests: XCTestCase {
         for (index, expectedHeight) in [90.0, 90, 30, 30, 50].enumerated() {
             XCTAssertEqual(probes[index].frame.height, expectedHeight, accuracy: 0.5)
             XCTAssertEqual(probes[index].frame.width, 160, accuracy: 0.5)
+            let minX = probes[index].convert(probes[index].bounds, to: grid).minX
+            XCTAssertEqual(minX, index.isMultiple(of: 2) ? 0 : 172, accuracy: 0.5)
         }
-    }
-
-    @MainActor
-    func testRightToLeftPlacesTheFirstCardAtTheLeadingEdge() {
-        let first = NSView()
-        let second = NSView()
-        let grid = NSHostingView(
-            rootView: CardGridLayout {
-                card(height: 40).background(FrameProbe(view: first))
-                card(height: 90).background(FrameProbe(view: second))
-            }.frame(width: 332).environment(\.layoutDirection, .rightToLeft))
-        grid.frame.size = grid.fittingSize
-        grid.layoutSubtreeIfNeeded()
-
-        XCTAssertGreaterThan(first.convert(first.bounds, to: grid).minX, second.convert(second.bounds, to: grid).minX)
     }
 
     @MainActor

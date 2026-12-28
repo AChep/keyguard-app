@@ -34,4 +34,10 @@ internal object NativeCryptoJni {
         expectedMac: ByteArray,
         plaintextOutput: ByteArray,
     ): Long
+
+    external fun sha256Prefixed(
+        prefix: ByteArray,
+        data: ByteArray,
+        digestOutput: ByteArray,
+    ): Long
 }

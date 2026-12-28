@@ -45,7 +45,7 @@ class SshConfigIncludeTest {
     @Test
     fun `finds a quoted path with spaces`() {
         val home = Path.of("/home/my name").toAbsolutePath()
-        val text = "Include \"~/.ssh/keyguard/config\"\n"
+        val text = """Include "~/.ssh/keyguard/config"""" + "\n"
         assertTrue(
             sshConfigIncludes(
                 text = text,

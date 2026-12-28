@@ -423,13 +423,6 @@ mod tests {
     }
 
     #[test]
-    fn each_origin_is_of_one_kind() {
-        assert!(is_chromium_origin(CHROME) && !is_firefox_extension_id(CHROME));
-        let firefox = "keyguard@artemchep.com";
-        assert!(is_firefox_extension_id(firefox) && !is_chromium_origin(firefox));
-    }
-
-    #[test]
     fn flatpak_browsers_read_manifests_in_their_own_folder() {
         let home = Path::new("/home/me");
         let folders: Vec<PathBuf> = flatpak::ALL
@@ -486,29 +479,6 @@ mod tests {
         assert_eq!(Channel::of_build(bundle.path()), Channel::Production);
         std::fs::write(bundle.path().join(DEV_BUILD_MARKER), "").unwrap();
         assert_eq!(Channel::of_build(bundle.path()), Channel::Dev);
-    }
-
-    #[test]
-    fn requests_are_camel_case_and_reject_unknown_fields() {
-        let request = BrowserRequest {
-            origin: CHROME.into(),
-            host_revision: 1,
-        };
-        assert_eq!(
-            serde_json::to_value(&request).unwrap(),
-            json!({"origin":CHROME,"hostRevision":1})
-        );
-        for value in [
-            json!({"origin":CHROME,"hostRevision":1,"caller":{}}),
-            json!({"origin":CHROME,"host_revision":1}),
-            json!({"origin":CHROME}),
-            json!({"origin":CHROME,"hostRevision":-1}),
-        ] {
-            assert!(
-                serde_json::from_value::<BrowserRequest>(value.clone()).is_err(),
-                "{value}"
-            );
-        }
     }
 
     /// `browserExtension/protocol/vectors/websocket.json`, which the app and

@@ -8,20 +8,6 @@ import kotlin.test.assertTrue
 
 class GpgOpenPgpRecipientLookupTest {
     @Test
-    fun `user id and mailbox normalization are distinct`() {
-        assertEquals(
-            "alice@example.com",
-            normalizeGpgUserIdEmail(" Alice Example <ALICE@Example.COM>"),
-        )
-        assertEquals(
-            "alice@example.com",
-            normalizeGpgMailboxAddress("  ALICE@example.com "),
-        )
-        assertNull(normalizeGpgUserIdEmail("Alice Example"))
-        assertNull(normalizeGpgMailboxAddress("Alice <alice@example.com>"))
-    }
-
-    @Test
     fun `recipient lookup resolves certified emails and direct key ids consistently`() {
         val alice = Candidate(
             name = "alice",

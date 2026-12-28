@@ -438,7 +438,18 @@ describe("when it waits or does nothing", () => {
   });
 
   it("waits for a faded control, and gives up on one that stays so", async () => {
-    render(`<div><input id="p" type="password"><button id="go" style="opacity:0">Sign in</button></div>`);
+    const faded = `<div><input id="p" type="password"><button id="go" style="opacity:0">Sign in</button></div>`;
+    render(faded);
+    const shown = start(await fill("p", { password: "secret" }));
+    await vi.advanceTimersByTimeAsync(SUBMIT_DELAY_MS + SUBMIT_WAIT_MS / 2);
+    expect(events).toEqual([]);
+    byId<HTMLElement>("go").style.opacity = "1";
+    await vi.advanceTimersByTimeAsync(SUBMIT_WAIT_MS / 2);
+    expect(await shown).toBe(true);
+    expect(events).toEqual(["click:go"]);
+
+    events.length = 0;
+    render(faded);
     const done = start(await fill("p", { password: "secret" }));
     await vi.advanceTimersByTimeAsync(SUBMIT_DELAY_MS + SUBMIT_WAIT_MS);
     expect(await done).toBe(false);

@@ -74,25 +74,20 @@ class VaultPowerLockServiceTest {
     }
 
     @Test
-    fun `macOS registration failure shows one error and does not crash the service`() =
-        verifyRegistrationFailure(Platform.Desktop.MacOS.Jvm(majorVersion = 26))
-
-    @Test
-    fun `Windows registration failure shows one error and does not crash the service`() =
-        verifyRegistrationFailure(Platform.Desktop.Windows)
-
-    private fun verifyRegistrationFailure(platform: Platform) = runTest {
-        val fixture = Fixture().apply { failRegistration = true }
-        val job = backgroundScope.launch { fixture.service(platform).run() }
-        fixture.messageReady.await()
-        runCurrent()
-        assertTrue(job.isActive)
-        assertEquals(1, fixture.messages.size)
-        assertEquals(ToastMessage.Type.ERROR, fixture.messages.single().type)
-        fixture.enabled.value = false
-        runCurrent()
-        assertEquals(1, fixture.messages.size)
-        job.cancelAndJoin()
+    fun `a registration failure shows one error and does not crash the service`() = runTest {
+        for (platform in listOf(Platform.Desktop.MacOS.Jvm(majorVersion = 26), Platform.Desktop.Windows)) {
+            val fixture = Fixture().apply { failRegistration = true }
+            val job = backgroundScope.launch { fixture.service(platform).run() }
+            fixture.messageReady.await()
+            runCurrent()
+            assertTrue(job.isActive)
+            assertEquals(1, fixture.messages.size)
+            assertEquals(ToastMessage.Type.ERROR, fixture.messages.single().type)
+            fixture.enabled.value = false
+            runCurrent()
+            assertEquals(1, fixture.messages.size)
+            job.cancelAndJoin()
+        }
     }
 
     @Test

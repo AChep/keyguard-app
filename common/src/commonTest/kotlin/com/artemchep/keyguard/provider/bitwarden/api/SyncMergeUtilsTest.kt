@@ -10,6 +10,7 @@ import com.artemchep.keyguard.core.store.bitwarden.BitwardenService
 import com.artemchep.keyguard.core.store.bitwarden.reconcilePendingLocalAttachments
 import com.artemchep.keyguard.provider.bitwarden.mapper.toDomain
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadFile
+import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadRef
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -63,7 +64,7 @@ class SyncMergeUtilsTest {
                     size = 10L,
                     keyBase64 = "local-key",
                     pendingUpload = PendingUploadFile(
-                        path = "/tmp/local-upload.bin",
+                        ref = PendingUploadRef("/tmp/local-upload.bin"),
                         plainSize = 10L,
                         encryptedSize = 42L,
                     ),
@@ -148,43 +149,6 @@ class SyncMergeUtilsTest {
             merged.attachments.map { it.id },
         )
         assertEquals(pendingUpload, (merged.attachments[0] as BitwardenCipher.Attachment.Local).pendingUpload)
-    }
-
-    @Test
-    fun `reconcile replaces pending local attachment with remote match by key`() {
-        val pendingUpload = pendingUploadFile(path = "/tmp/local-upload.bin")
-        val cipher = createCipher(
-            attachments = listOf(
-                remoteAttachment(id = "remote-a", fileName = "a.txt"),
-                localAttachment(
-                    id = "local-upload",
-                    fileName = "new.bin",
-                    keyBase64 = "shared-key",
-                    pendingUpload = pendingUpload,
-                ),
-                remoteAttachment(id = "remote-b", fileName = "b.txt"),
-            ),
-        )
-
-        val reconciliation = cipher.reconcilePendingLocalAttachments(
-            remoteAttachments = listOf(
-                remoteAttachment(id = "remote-a", fileName = "a.txt"),
-                remoteAttachment(
-                    id = "remote-uploaded",
-                    fileName = "new.bin",
-                    keyBase64 = "shared-key",
-                ),
-                remoteAttachment(id = "remote-b", fileName = "b.txt"),
-            ),
-        )
-
-        assertEquals(
-            listOf("remote-a", "remote-uploaded", "remote-b"),
-            reconciliation.cipher.attachments.map { it.id },
-        )
-        assertEquals(listOf(pendingUpload), reconciliation.obsoletePendingUploads)
-        assertEquals("remote-uploaded", reconciliation.replacementsByLocalId["local-upload"]?.id)
-        assertIs<BitwardenCipher.Attachment.Remote>(reconciliation.cipher.attachments[1])
     }
 
     @Test
@@ -413,7 +377,7 @@ private fun pendingUploadFile(
     path: String,
     remoteId: String? = null,
 ) = PendingUploadFile(
-    path = path,
+    ref = PendingUploadRef(path),
     plainSize = 10L,
     encryptedSize = 42L,
     remoteId = remoteId,

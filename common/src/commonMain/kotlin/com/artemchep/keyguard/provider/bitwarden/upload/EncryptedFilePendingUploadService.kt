@@ -4,9 +4,13 @@ import kotlinx.io.Source
 import kotlin.time.Instant
 
 interface EncryptedFilePendingUploadService {
+    suspend fun content(
+        upload: PendingUploadFile,
+        scope: PendingUploadScope,
+    ): PendingUploadContent
+
     suspend fun stage(
-        accountId: String,
-        namespace: String,
+        scope: PendingUploadScope,
         fileId: String,
         sourceUri: String,
         fileKey: ByteArray,
@@ -19,8 +23,7 @@ interface EncryptedFilePendingUploadService {
      * caller.
      */
     suspend fun stage(
-        accountId: String,
-        namespace: String,
+        scope: PendingUploadScope,
         fileId: String,
         source: Source,
         fileKey: ByteArray,
@@ -56,9 +59,8 @@ interface EncryptedFilePendingUploadService {
      * than [olderThan].
      */
     suspend fun sweepOrphans(
-        accountId: String,
-        namespace: String,
-        referencedPaths: Set<String>,
+        scope: PendingUploadScope,
+        references: Set<PendingUploadRef>,
         olderThan: Instant,
     )
 }

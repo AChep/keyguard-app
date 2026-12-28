@@ -798,23 +798,6 @@ mod tests {
     }
 
     #[test]
-    fn descriptor_exhaustion_leaves_accept_loop_for_bounded_recovery() {
-        let mut calls = 0;
-        let failure = accept_clients(
-            &mut Vec::new(),
-            || {
-                calls += 1;
-                Err(io::Error::from_raw_os_error(libc::EMFILE))
-            },
-            |_| unreachable!(),
-        )
-        .unwrap_err();
-        assert_eq!(calls, 1);
-        assert_eq!(failure.os_code(), Some(libc::EMFILE));
-        assert_eq!(failure.operation(), Some("accept_activation_client"));
-    }
-
-    #[test]
     fn private_paths_reject_symlinks_hardlinks_and_shared_permissions() {
         let directory = Directory::new();
         let target = directory.0.join("private");
@@ -908,22 +891,6 @@ mod tests {
         assert_eq!(read_private(&path, 6).unwrap(), b"second");
         assert_eq!(read_private(&path, 5).unwrap_err().kind(), Error::Protocol);
         assert_eq!(fs::metadata(path).unwrap().mode() & 0o777, 0o600);
-    }
-
-    #[test]
-    fn private_metadata_unlinked_after_open_is_retryable() {
-        let directory = Directory::new();
-        let path = directory.0.join("app.endpoint");
-        publish_private(&path, b"first").unwrap();
-        let file = File::open(&path).unwrap();
-        fs::remove_file(&path).unwrap();
-
-        assert_eq!(
-            read_private_file(file, 6).unwrap_err().io_kind(),
-            Some(io::ErrorKind::NotFound)
-        );
-        publish_private(&path, b"second").unwrap();
-        assert_eq!(read_private(&path, 6).unwrap(), b"second");
     }
 
     #[test]

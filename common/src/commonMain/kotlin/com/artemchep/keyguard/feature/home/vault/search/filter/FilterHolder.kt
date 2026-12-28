@@ -1,22 +1,17 @@
 package com.artemchep.keyguard.feature.home.vault.search.filter
 
 import com.artemchep.keyguard.common.model.DFilter
+import com.artemchep.keyguard.common.model.filterRevision
+import com.artemchep.keyguard.common.model.toCipherFilter
 
 @kotlinx.serialization.Serializable
 data class FilterHolder(
     val state: Map<String, Set<DFilter.Primitive>>,
 ) {
-    val filter by lazy {
-        val f = state
-            .map {
-                val filters = DFilter.Or(it.value)
-                filters
-            }
-        DFilter.And(f)
-    }
+    val filter by lazy { state.toCipherFilter() }
 
-    val id: Int = state
-        .asSequence()
-        .flatMap { it.value }
-        .fold(0) { y, x -> y xor x.key.hashCode() }
+    val activeFilter: DFilter?
+        get() = if (state.isEmpty()) null else filter
+
+    val id: Int = state.filterRevision { it.key }
 }

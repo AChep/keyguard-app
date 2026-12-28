@@ -20,6 +20,7 @@ access.otp,Egyszeri jelszó,,,,
 access.passkey,Hozzáférési kulcs,Azonosítókulcs|Jelkulcs,,Keyguard and Microsoft use hozzáférési kulcs. Quote azonosítókulcs in Google prompts and jelkulcs in Apple prompts.,R0176 R0181 R0182 R0479 V0694
 access.password,Jelszó,,,,
 access.pin,PIN-kód,PIN,,A numeric PIN. Specify the device when the screen also refers to a security key PIN.,R0176
+access.recovery_code,Helyreállítási kód,,Párosítási kód|Egyszeri jelszó,The user saves this code privately. A helper shows a separate pairing code.,V0721
 access.security_key,Biztonsági kulcs,,,Physical key such as YubiKey. Also Google wording,R0177
 access.sign_in,Bejelentkezés,,,Verb label. Same form as the Login item noun,
 access.sign_out,Kijelentkezés,,,,
@@ -460,6 +461,8 @@ vault.item,Elem,,,,
 vault.linked_app,Csatolt alkalmazás,,,,
 vault.local,Helyi széf,,,,
 vault.personal,Saját széf,,,,
+vault.private,Privát széf,,Saját széf|Helyi széf,One person can use this vault on several devices.,
+vault.shared,Megosztott széf,,,The owner chooses which collections to share with guests. AutoFill storage has a separate glossary entry.,
 vault.shared_storage,Megosztott széf,,,Keyguard and its AutoFill extension on this device share access to this storage. Sharing with other people is a separate feature.,
 vault.suggested,Javasolt elemek,,,,
 vault.view,Széf,,,,

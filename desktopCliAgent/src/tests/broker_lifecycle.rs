@@ -608,6 +608,19 @@ async fn read_to_eof(reader: &mut std::fs::File) -> String {
     }
 }
 
+/// Several periods of the agent's 100 ms poll, for it to ask again if it would.
+const SEVERAL_POLLS: Duration = Duration::from_millis(400);
+
+/// Waits until the agent asked for the environment `count` times in all.
+async fn resolved(app: &App, count: usize) {
+    timeout(async {
+        while app.resolves.load(Ordering::SeqCst) < count {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    })
+    .await;
+}
+
 #[tokio::test]
 async fn a_reader_that_keeps_the_fifo_open_is_served_once() {
     let app = App::new().await;
@@ -615,7 +628,8 @@ async fn a_reader_that_keeps_the_fifo_open_is_served_once() {
     // A delivery that is not read yet stays in the FIFO, and is not followed
     // by another one.
     let mut reader = open_reader(&app.fifo);
-    tokio::time::sleep(Duration::from_secs(1)).await;
+    resolved(&app, 1).await;
+    tokio::time::sleep(SEVERAL_POLLS).await;
     assert_eq!(app.resolves.load(Ordering::SeqCst), 1);
     assert_eq!(timeout(read_to_eof(&mut reader)).await, CONTENT);
     drop(reader);
@@ -623,7 +637,8 @@ async fn a_reader_that_keeps_the_fifo_open_is_served_once() {
     // A refused reader that keeps the FIFO open is not asked for again.
     app.mode.store(7, Ordering::SeqCst);
     let reader = open_reader(&app.fifo);
-    tokio::time::sleep(Duration::from_secs(1)).await;
+    resolved(&app, 2).await;
+    tokio::time::sleep(SEVERAL_POLLS).await;
     assert_eq!(app.resolves.load(Ordering::SeqCst), 2);
     drop(reader);
 
@@ -647,12 +662,7 @@ async fn a_drained_reader_keeps_eof_while_later_readers_get_their_own_delivery()
     let app = App::new().await;
     let mut child = app.launch().await;
     let mut reader = open_reader(&app.fifo);
-    timeout(async {
-        while app.resolves.load(Ordering::SeqCst) == 0 {
-            tokio::time::sleep(Duration::from_millis(10)).await;
-        }
-    })
-    .await;
+    resolved(&app, 1).await;
     let mut content = vec![0; CONTENT.len()];
     timeout(async {
         let mut read = 0;
@@ -671,7 +681,7 @@ async fn a_drained_reader_keeps_eof_while_later_readers_get_their_own_delivery()
     assert_eq!(content, CONTENT.as_bytes());
     // Keep the drained descriptor open across several broker polling periods,
     // without reading its EOF. The old buffer is empty throughout this pause.
-    tokio::time::sleep(Duration::from_millis(400)).await;
+    tokio::time::sleep(SEVERAL_POLLS).await;
     assert_eq!(app.resolves.load(Ordering::SeqCst), 1);
     assert_eq!(timeout(read_to_eof(&mut reader)).await, "");
     for _ in 0..3 {

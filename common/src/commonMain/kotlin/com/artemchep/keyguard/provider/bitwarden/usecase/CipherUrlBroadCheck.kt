@@ -15,6 +15,7 @@ import com.artemchep.keyguard.common.util.PROTOCOL_IOS_APP
 import com.artemchep.keyguard.common.util.ensureUrlScheme
 import com.artemchep.keyguard.common.util.parseHttpUrlHostOrNull
 import io.ktor.http.Url
+import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 
@@ -24,100 +25,73 @@ import kotlinx.coroutines.ensureActive
 class CipherUrlBroadCheckImpl(
     private val tldService: TldService,
 ) : CipherUrlBroadCheck {
-    companion object {
-        private const val TAG = "CipherUrlBroadCheck"
-    }
-
     override fun invoke(
         ciphers: List<DSecret>,
         defaultMatchDetection: DSecret.Uri.MatchType,
         equivalentDomainsBuilder: EquivalentDomainsBuilder,
     ): IO<List<DSecretBroadUrlGroup>> = ioEffect {
-        // Collect all of the urls with the host
-        // detection. The idea is that if we have a URL
-        // that uses host detection, then the base domain URL
-        // is likely too broad.
-        val domainsWithHostDetection = mutableSetOf<String>()
-        val equivalentDomainsByAccount = mutableMapOf<String, EquivalentDomains>()
         val context = currentCoroutineContext()
-        ciphers.forEach { cipher ->
-            context.ensureActive()
-            cipher.uris.forEach uriForEach@{ uri ->
-                val matchDetection = uri.match
-                    ?: defaultMatchDetection
-                if (matchDetection != DSecret.Uri.MatchType.Host) {
-                    return@uriForEach
-                }
-                if (
-                    uri.uri.startsWith(PROTOCOL_ANDROID_APP) ||
-                    uri.uri.startsWith(PROTOCOL_IOS_APP)
-                ) {
-                    return@uriForEach
-                }
+        if (!hasDomainMatch(ciphers, defaultMatchDetection, context)) return@ioEffect emptyList()
 
-                // Extract top level domain from the
-                // given URI.
-                val domain = try {
-                    val host = parseHttpUrlHostOrNull(
-                        url = uri.uri,
-                        removeWww = true,
-                    )
-                        ?: Url(ensureUrlScheme(uri.uri)).host
-                    tldService.getDomainName(host).bind()
-                } catch (e: Throwable) {
-                    e.throwIfFatalOrCancellation()
-                    return@uriForEach
-                }
+        val domainsWithHostDetection = mutableSetOf<String>()
+        for (cipher in ciphers) {
+            context.ensureActive()
+            for (uri in cipher.uris) {
+                val domain = domainOrNull(uri, defaultMatchDetection, DSecret.Uri.MatchType.Host) ?: continue
                 domainsWithHostDetection += domain
             }
         }
-        return@ioEffect ciphers
-            .flatMap cipherFlatMap@{ cipher ->
-                context.ensureActive()
-                cipher
-                    .uris
-                    .mapNotNull uriMap@{ uri ->
-                        val matchDetection = uri.match
-                            ?: defaultMatchDetection
-                        if (matchDetection != DSecret.Uri.MatchType.Domain) {
-                            return@uriMap null
-                        }
-                        if (
-                            uri.uri.startsWith(PROTOCOL_ANDROID_APP) ||
-                            uri.uri.startsWith(PROTOCOL_IOS_APP)
-                        ) {
-                            return@uriMap null
-                        }
+        // A Domain URI can only be too broad if there is a Host URI for
+        // the same domain or one of its equivalents.
+        if (domainsWithHostDetection.isEmpty()) return@ioEffect emptyList()
 
-                        // Extract top level domain from the
-                        // given URI.
-                        val domain = try {
-                            val host = parseHttpUrlHostOrNull(
-                                url = uri.uri,
-                                removeWww = true,
-                            )
-                                ?: Url(ensureUrlScheme(uri.uri)).host
-                            tldService.getDomainName(host).bind()
-                        } catch (e: Throwable) {
-                            e.throwIfFatalOrCancellation()
-                            return@uriMap null
-                        }
-                        val equivalentDomains = equivalentDomainsByAccount[cipher.accountId]
-                            ?: equivalentDomainsBuilder
-                                .getAndCache(cipher.accountId)
-                                .also { equivalentDomainsByAccount[cipher.accountId] = it }
-                        val domainEq = equivalentDomains.findEqDomains(domain)
-                        val match = domainEq.any { d -> d in domainsWithHostDetection }
-                        if (!match) {
-                            return@uriMap null
-                        }
-
-                        val value = domain + "|" + uri.uri
-                        DSecretBroadUrlGroup(
-                            value = value,
-                            cipher = cipher,
-                        )
-                    }
+        val equivalentDomainsByAccount = mutableMapOf<String, EquivalentDomains>()
+        val results = mutableListOf<DSecretBroadUrlGroup>()
+        for (cipher in ciphers) {
+            context.ensureActive()
+            for (uri in cipher.uris) {
+                val domain = domainOrNull(uri, defaultMatchDetection, DSecret.Uri.MatchType.Domain) ?: continue
+                val equivalents = equivalentDomainsByAccount.getOrPut(cipher.accountId) {
+                    equivalentDomainsBuilder.getAndCache(cipher.accountId)
+                }
+                val aliases = equivalents.domains[domain.lowercase()]
+                val match = aliases?.any { it in domainsWithHostDetection } ?: (domain in domainsWithHostDetection)
+                if (match) {
+                    results += DSecretBroadUrlGroup(
+                        value = domain + "|" + uri.uri,
+                        cipher = cipher,
+                    )
+                }
             }
+        }
+        results
+    }
+
+    private fun hasDomainMatch(
+        ciphers: List<DSecret>,
+        defaultMatchDetection: DSecret.Uri.MatchType,
+        context: CoroutineContext,
+    ): Boolean = ciphers.any { cipher ->
+        context.ensureActive()
+        cipher.uris.any { (it.match ?: defaultMatchDetection) == DSecret.Uri.MatchType.Domain }
+    }
+
+    private suspend inline fun domainOrNull(
+        uri: DSecret.Uri,
+        defaultMatchDetection: DSecret.Uri.MatchType,
+        required: DSecret.Uri.MatchType,
+    ): String? {
+        val url = uri.uri
+        if ((uri.match ?: defaultMatchDetection) != required ||
+            url.startsWith(PROTOCOL_ANDROID_APP) || url.startsWith(PROTOCOL_IOS_APP)
+        ) return null
+        return try {
+            val host = parseHttpUrlHostOrNull(url, removeWww = true)
+                ?: Url(ensureUrlScheme(url)).host
+            tldService.getDomainName(host).bind()
+        } catch (e: Throwable) {
+            e.throwIfFatalOrCancellation()
+            null
+        }
     }
 }

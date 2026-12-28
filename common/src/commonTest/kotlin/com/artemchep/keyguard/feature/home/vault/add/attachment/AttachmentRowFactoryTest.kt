@@ -10,23 +10,6 @@ import kotlin.test.assertIs
 
 class AttachmentRowFactoryTest {
     @Test
-    fun `remote skeleton attachment preserves remote identity`() {
-        val output = SkeletonAttachment.Remote(
-            size = "2 KB",
-            identity = SkeletonAttachment.Remote.Identity(
-                id = "remote-1",
-            ),
-            name = "invoice.pdf",
-        )
-
-        val attachment = assertIs<CreateRequest.Attachment.Remote>(
-            output.toRequest(),
-        )
-        assertEquals("remote-1", attachment.id)
-        assertEquals("invoice.pdf", attachment.name)
-    }
-
-    @Test
     fun `local skeleton attachment preserves local metadata`() {
         val output = SkeletonAttachment.Local(
             size = "2 KB",

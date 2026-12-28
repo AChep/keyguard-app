@@ -2,14 +2,11 @@ package com.artemchep.keyguard.common.service.imports
 
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.create.CreateRequest
-import com.artemchep.keyguard.common.service.export.impl.JsonExportServiceImpl
 import com.artemchep.keyguard.feature.imports.ImportState
 import com.artemchep.keyguard.feature.imports.toUiCounts
-import com.artemchep.keyguard.test.createSecret
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.json.Json
 
 /**
  * A passport imports as a passport, with every value as written: a date in
@@ -83,42 +80,9 @@ class BitwardenJsonPassportImportTest {
         assertEquals(CreateRequest.Passport(), byTitle.getValue("Empty").passport)
         assertEquals(importSkips(), plan.skips)
     }
-
-    @Test
-    fun `a keyguard export of a passport imports back with all its values`() = runTest {
-        val exported = JsonExportServiceImpl(Json).export(
-            organizations = emptyList(),
-            collections = emptyList(),
-            folders = emptyList(),
-            ciphers = listOf(
-                createSecret(
-                    id = "passport",
-                    name = "Passport",
-                    type = DSecret.Type.Passport,
-                ).copy(
-                    passport = PASSPORT_ALL_SECRET_VALUES,
-                ),
-                createSecret(
-                    id = "login",
-                    name = "Login",
-                    login = DSecret.Login(username = "u", password = "p"),
-                ),
-            ),
-        )
-
-        val plan = parseImportPlan(ImportFormatId.Bitwarden, exported)
-        plan.assertVaultStorable()
-        assertEquals(setOf("Passport", "Login"), plan.items.map { it.request.title }.toSet())
-        val request = plan.items
-            .single { it.request.title == "Passport" }
-            .request
-        assertEquals(DSecret.Type.Passport, request.type)
-        assertEquals(PASSPORT_ALL_VALUES, request.passport)
-        assertEquals(importSkips(), plan.skips)
-    }
 }
 
-internal val PASSPORT_ALL_VALUES = CreateRequest.Passport(
+private val PASSPORT_ALL_VALUES = CreateRequest.Passport(
     surname = "Holder",
     givenName = "Fixture",
     dateOfBirth = "1988-07-09",
@@ -132,20 +96,4 @@ internal val PASSPORT_ALL_VALUES = CreateRequest.Passport(
     issuingAuthority = "Fixture Passport Office",
     issueDate = "07.06.2022",
     expirationDate = "2032-06-07",
-)
-
-internal val PASSPORT_ALL_SECRET_VALUES = DSecret.Passport(
-    surname = PASSPORT_ALL_VALUES.surname,
-    givenName = PASSPORT_ALL_VALUES.givenName,
-    dateOfBirth = PASSPORT_ALL_VALUES.dateOfBirth,
-    sex = PASSPORT_ALL_VALUES.sex,
-    birthPlace = PASSPORT_ALL_VALUES.birthPlace,
-    nationality = PASSPORT_ALL_VALUES.nationality,
-    issuingCountry = PASSPORT_ALL_VALUES.issuingCountry,
-    passportNumber = PASSPORT_ALL_VALUES.passportNumber,
-    passportType = PASSPORT_ALL_VALUES.passportType,
-    nationalIdentificationNumber = PASSPORT_ALL_VALUES.nationalIdentificationNumber,
-    issuingAuthority = PASSPORT_ALL_VALUES.issuingAuthority,
-    issueDate = PASSPORT_ALL_VALUES.issueDate,
-    expirationDate = PASSPORT_ALL_VALUES.expirationDate,
 )

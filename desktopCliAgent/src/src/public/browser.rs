@@ -528,9 +528,14 @@ impl<S: AsyncWrite + Unpin> AsyncWrite for HeadLimit<S> {
 mod tests {
     use super::*;
     use crate::protocol::{BrowserOpenResponse, CliResponse, ErrorResponse};
+    use keyguard_agent_ipc::launch::{AUTH_TOKEN_LEN, AuthToken};
     use keyguard_cli_protocol::frame::{read_browser_frame, write_browser_frame};
     use serde_json::Value;
-    use tokio::io::{DuplexStream, duplex};
+    use tokio::{
+        io::{DuplexStream, duplex},
+        net::TcpListener,
+        time::Instant,
+    };
 
     /// A relay between a connector and the app, and their ends of it.
     fn relayed() -> (DuplexStream, DuplexStream, tokio::task::JoinHandle<()>) {
@@ -542,33 +547,6 @@ mod tests {
 
     async fn assert_closed(stream: &mut DuplexStream) {
         assert!(stream.read_u8().await.is_err());
-    }
-
-    #[tokio::test]
-    async fn frames_are_relayed_both_ways_unchanged() {
-        let (mut connector, mut app, relay) = relayed();
-        // The app writes first: it pushes events as well as it answers.
-        write_browser_frame(&mut app, b"event").await.unwrap();
-        assert_eq!(
-            &read_browser_frame(&mut connector).await.unwrap()[..],
-            b"event"
-        );
-        let largest = vec![7; BROWSER_MAX_FRAME];
-        write_browser_frame(&mut connector, &largest).await.unwrap();
-        write_browser_frame(&mut connector, b"second")
-            .await
-            .unwrap();
-        assert_eq!(read_browser_frame(&mut app).await.unwrap()[..], largest);
-        assert_eq!(&read_browser_frame(&mut app).await.unwrap()[..], b"second");
-        write_browser_frame(&mut app, b"answer").await.unwrap();
-        assert_eq!(
-            &read_browser_frame(&mut connector).await.unwrap()[..],
-            b"answer"
-        );
-        // Either side closing closes the other.
-        drop(connector);
-        assert_closed(&mut app).await;
-        relay.await.unwrap();
     }
 
     #[tokio::test]
@@ -626,6 +604,35 @@ mod tests {
         drop(app);
         assert_closed(&mut connector).await;
         relay.await.unwrap();
+    }
+
+    /// The paused clock advances to the next timer once nothing else is left to do.
+    #[tokio::test(start_paused = true)]
+    async fn an_upgrade_that_does_not_finish_is_closed_without_an_answer() {
+        let listener = TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
+        let mut client = TcpStream::connect(listener.local_addr().unwrap())
+            .await
+            .unwrap();
+        client.write_all(b"GET /v1 HTTP/1.1\r\n").await.unwrap();
+        let (stream, _) = listener.accept().await.unwrap();
+        let directory = tempfile::tempdir().unwrap();
+        let app = AppClient {
+            socket: directory.path().join("missing.sock"),
+            pid: std::process::id(),
+            token: AuthToken::from_bytes([0; AUTH_TOKEN_LEN]),
+        };
+        let (_enabled, enabled) = watch::channel(true);
+        let started = Instant::now();
+        serve_websocket(stream, app, Channel::Production, enabled).await;
+        let elapsed = started.elapsed();
+        assert!(
+            elapsed >= Duration::from_secs(5) && elapsed < Duration::from_secs(6),
+            "{elapsed:?}"
+        );
+        let mut answer = Vec::new();
+        // The system may reset the connection rather than end it.
+        let _ = client.read_to_end(&mut answer).await;
+        assert!(answer.is_empty());
     }
 
     #[test]
@@ -724,15 +731,6 @@ mod tests {
             check(upgrade_request(Some(ORIGIN), "http://127.0.0.1:27584/v1")),
             Upgrade::Refused(StatusCode::NOT_FOUND)
         );
-    }
-
-    #[test]
-    fn refusals_are_plain() {
-        let response = refused(StatusCode::NOT_FOUND);
-        assert_eq!(response.status(), StatusCode::NOT_FOUND);
-        assert_eq!(response.body(), &None);
-        let headers: Vec<_> = response.headers().keys().map(HeaderName::as_str).collect();
-        assert_eq!(headers, ["connection", "content-length"]);
     }
 
     #[test]

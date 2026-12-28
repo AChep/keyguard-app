@@ -28,15 +28,21 @@ import com.artemchep.keyguard.platform.leParseUri
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.UploadTestCryptoGenerator
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.UploadTestMarkBackupAsDirty
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.UploadTestPasswordStrength
+import com.artemchep.keyguard.provider.bitwarden.sync.v2.UploadTestUnusedFileService
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.UploadTestVaultDatabaseManager
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.createUploadTestDatabase
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.insertUploadTestAccount
 import com.artemchep.keyguard.provider.bitwarden.upload.EncryptedFilePendingUploadService
 import com.artemchep.keyguard.provider.bitwarden.upload.FailingEncryptedFilePendingUploadService
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadFile
+import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadRef
+import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadScope
 import com.artemchep.keyguard.provider.bitwarden.upload.impl.PendingUploadCoordinatorImpl
+import com.artemchep.keyguard.provider.bitwarden.upload.path
 import com.artemchep.keyguard.provider.bitwarden.usecase.util.ModifyDatabase
 import com.artemchep.keyguard.provider.bitwarden.usecase.util.ModifySendById
+import com.artemchep.keyguard.provider.nativeaccount.testNativeAccountSave
+import com.artemchep.keyguard.provider.nativeaccount.testNativeBlobStore
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -110,10 +116,13 @@ internal class AddCipherFixture(canWrite: Boolean = true) : AutoCloseable {
         gpgKeyMetadataResolver = null,
         base64Service = Base64ServiceJvm(),
         pendingUploadCoordinator = PendingUploadCoordinatorImpl(uploads),
+        nativeSave = testNativeAccountSave(manager),
+        nativeBlobs = testNativeBlobStore(manager),
+        fileService = UploadTestUnusedFileService,
     )
 
     fun staged(id: String): CreateRequest.Attachment.Staged {
-        val file = PendingUploadFile("/tmp/$id.bin", plainSize = 6L, encryptedSize = 64L)
+        val file = PendingUploadFile(PendingUploadRef("/tmp/$id.bin"), plainSize = 6L, encryptedSize = 64L)
         uploads.existingPaths += file.path
         return CreateRequest.Attachment.Staged(
             id = id,
@@ -195,15 +204,14 @@ internal class AddCipherFixture(canWrite: Boolean = true) : AutoCloseable {
         var beforeStage: suspend (String) -> Unit = {}
 
         override suspend fun stage(
-            accountId: String,
-            namespace: String,
+            scope: PendingUploadScope,
             fileId: String,
             sourceUri: String,
             fileKey: ByteArray,
         ): PendingUploadFile {
             beforeStage(sourceUri)
             val file = PendingUploadFile(
-                path = "/tmp/$accountId/$namespace/$fileId.bin",
+                ref = PendingUploadRef("/tmp/${scope.accountId}/${scope.namespace}/$fileId.bin"),
                 plainSize = 6L,
                 encryptedSize = 64L,
             )

@@ -20,6 +20,7 @@ access.otp,Engangsadgangskode,Engangskode,,,
 access.passkey,Adgangsnøgle,Loginnøgle,,Google and Bitwarden da use adgangsnøgle while Apple da uses loginnøgle. Use Loginnøgle only if matching an Apple system prompt,R0060 R0065 R0066 V0554
 access.password,Adgangskode,,,,R0065
 access.pin,PIN,PIN-kode,,Use PIN-kode when a noun phrase needs a head such as the PIN code of the key,
+access.recovery_code,Gendannelseskode,Genoprettelseskode,Parringskode|Engangsadgangskode,The user saves this code privately. A helper shows a separate pairing code.,V0712
 access.security_key,Sikkerhedsnøgle,,,Google da and KeePassXC da both use sikkerhedsnøgle for the physical key. Do not use it for passkey or Godkendelsesnøgle,R0060 R0061 R0066 V0551
 access.sign_in,Log ind,,,,
 access.sign_out,Log ud,,,,
@@ -460,6 +461,8 @@ vault.item,Emne,,,Item. Bitwarden da mixes element and emne. Keep Emne as in the
 vault.linked_app,Linket app,,,,
 vault.local,Lokal boks,,,,
 vault.personal,Min boks,,,,
+vault.private,Privat boks,,Min boks|Lokal boks,One person can use this vault on several devices.,
+vault.shared,Delt boks,,,The owner chooses which collections to share with guests. AutoFill storage has a separate glossary entry.,
 vault.shared_storage,Delt boks,,,Keyguard and its AutoFill extension on this device share access to this storage. Sharing with other people is a separate feature.,
 vault.suggested,Foreslåede emner,,,,
 vault.view,Boks,,,,

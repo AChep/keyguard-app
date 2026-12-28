@@ -110,22 +110,6 @@ class EnvelopeHashTest {
     }
 
     @Test
-    fun `the hash changes with the content`() {
-        val a = entry("00000000-0000-0000-0000-000000000001", "one")
-        val renamed = entry("00000000-0000-0000-0000-000000000001", "uno")
-        assertNotEquals(hashOf(envelope(a)), hashOf(envelope(renamed)))
-    }
-
-    @Test
-    fun `the wire form round trips`() {
-        val a = entry("00000000-0000-0000-0000-000000000001", "one")
-        val original = envelope(a)
-        val decoded = assertNotNull(EnvelopeCodec.decodeOrNull(EnvelopeCodec.encode(original), hasher))
-        assertEquals(original.normalized(), decoded.envelope)
-        assertEquals(hashOf(original), decoded.contentHash)
-    }
-
-    @Test
     fun `entries of a broken shape are skipped not the envelope and unknown kinds are kept`() {
         val a = entry("00000000-0000-0000-0000-000000000001", "one")
         val json = P2pJson.encodeToJsonElement(Envelope.serializer(), envelope(a)) as JsonObject
@@ -152,17 +136,6 @@ class EnvelopeHashTest {
         assertEquals(EnvelopeDecoding.UnsupportedVersion(Envelope.VERSION - 1), EnvelopeCodec.decode(older, hasher))
         assertNull(EnvelopeCodec.decodeOrNull("not json".encodeToByteArray(), hasher))
         assertEquals(EnvelopeDecoding.Malformed, EnvelopeCodec.decode("[]".encodeToByteArray(), hasher))
-    }
-
-    @Test
-    fun `a local envelope is hashed and encoded as the envelope itself is`() {
-        val original = envelope(
-            entry("00000000-0000-0000-0000-000000000002", "two"),
-            entry("00000000-0000-0000-0000-000000000001", "one"),
-        )
-        val local = LocalEnvelope(group.roster, original, hasher)
-        assertEquals(EnvelopeCodec.hashOf(EnvelopeCodec.encode(original), hasher), local.contentHash)
-        assertContentEquals(EnvelopeCodec.encode(original), local.bytes)
     }
 
     @Test

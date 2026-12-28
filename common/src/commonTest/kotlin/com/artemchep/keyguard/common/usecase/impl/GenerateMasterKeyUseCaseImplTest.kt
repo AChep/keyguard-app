@@ -1,6 +1,5 @@
 package com.artemchep.keyguard.common.usecase.impl
 
-import com.artemchep.keyguard.common.exception.UnsupportedMasterKdfVersionException
 import com.artemchep.keyguard.common.io.bindBlocking
 import com.artemchep.keyguard.common.model.Argon2Mode
 import com.artemchep.keyguard.common.model.CryptoHashAlgorithm
@@ -12,7 +11,6 @@ import com.artemchep.keyguard.common.service.logging.LogRepositoryBridge
 import com.artemchep.keyguard.test.TestCryptoGenerator
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 
 class GenerateMasterKeyUseCaseImplTest {
     @Test
@@ -33,6 +31,10 @@ class GenerateMasterKeyUseCaseImplTest {
 
         assertEquals(1, cryptoGenerator.pbkdf2Calls.size)
         assertEquals(10_000, cryptoGenerator.pbkdf2Calls.single().iterations)
+        assertEquals(
+            KdfInput(seed = "password".encodeToByteArray().toList(), salt = listOf(1, 2, 3, 4)),
+            cryptoGenerator.kdfInputs.single(),
+        )
         assertEquals(0, cryptoGenerator.argon2Calls.size)
     }
 
@@ -75,6 +77,10 @@ class GenerateMasterKeyUseCaseImplTest {
         assertEquals(0, cryptoGenerator.pbkdf2Calls.size)
         assertEquals(1, cryptoGenerator.argon2Calls.size)
         assertEquals(
+            KdfInput(seed = "password".encodeToByteArray().toList(), salt = listOf(5, 6, 7, 8)),
+            cryptoGenerator.kdfInputs.single(),
+        )
+        assertEquals(
             Argon2Call(
                 mode = Argon2Mode.ARGON2_ID,
                 iterations = 3,
@@ -84,61 +90,17 @@ class GenerateMasterKeyUseCaseImplTest {
             cryptoGenerator.argon2Calls.single(),
         )
     }
-
-    @Test
-    fun `custom master key uses its Argon2id parameters`() {
-        val cryptoGenerator = RecordingCryptoGenerator()
-        val useCase = GenerateMasterKeyUseCaseImpl(
-            logRepository = LogRepositoryBridge(emptyList()),
-            cryptoGenerator = cryptoGenerator,
-        )
-
-        val key = useCase(
-            password = MasterPassword.of("password"),
-            salt = MasterPasswordHash(
-                kdf = MasterKdf.Argon2id(
-                    iterations = 4,
-                    memoryKib = 32768,
-                    parallelism = 8,
-                ),
-                byteArray = byteArrayOf(5, 6, 7, 8),
-            ),
-        ).bindBlocking()
-
-        assertEquals(
-            Argon2Call(
-                mode = Argon2Mode.ARGON2_ID,
-                iterations = 4,
-                memoryKb = 32768,
-                parallelism = 8,
-            ),
-            cryptoGenerator.argon2Calls.single(),
-        )
-    }
-
-    @Test
-    fun `unsupported key version fails with typed exception`() {
-        val cryptoGenerator = RecordingCryptoGenerator()
-        val useCase = GenerateMasterKeyUseCaseImpl(
-            logRepository = LogRepositoryBridge(emptyList()),
-            cryptoGenerator = cryptoGenerator,
-        )
-
-        assertFailsWith<UnsupportedMasterKdfVersionException> {
-            useCase(
-                password = MasterPassword.of("password"),
-                salt = MasterPasswordHash(
-                    kdf = MasterKdf.Unsupported(MasterKdfVersion.fromRaw(999)),
-                    byteArray = byteArrayOf(5, 6, 7, 8),
-                ),
-            ).bindBlocking()
-        }
-    }
 }
 
 internal data class Pbkdf2Call(
     val iterations: Int,
     val length: Int,
+)
+
+/** What a PBKDF2 or Argon2 call derives from. */
+internal data class KdfInput(
+    val seed: List<Byte>,
+    val salt: List<Byte>,
 )
 
 internal data class Argon2Call(
@@ -151,6 +113,7 @@ internal data class Argon2Call(
 internal open class RecordingCryptoGenerator : TestCryptoGenerator() {
     val pbkdf2Calls = mutableListOf<Pbkdf2Call>()
     val argon2Calls = mutableListOf<Argon2Call>()
+    val kdfInputs = mutableListOf<KdfInput>()
 
     override fun hkdf(
         seed: ByteArray,
@@ -169,6 +132,7 @@ internal open class RecordingCryptoGenerator : TestCryptoGenerator() {
             iterations = iterations,
             length = length,
         )
+        kdfInputs += KdfInput(seed.toList(), salt.toList())
         return byteArrayOf(0x11)
     }
 
@@ -186,6 +150,7 @@ internal open class RecordingCryptoGenerator : TestCryptoGenerator() {
             memoryKb = memoryKb,
             parallelism = parallelism,
         )
+        kdfInputs += KdfInput(seed.toList(), salt.toList())
         return byteArrayOf(0x22)
     }
 

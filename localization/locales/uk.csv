@@ -20,6 +20,7 @@ access.otp,Одноразовий пароль,OTP|Одноразовий код
 access.passkey,Ключ доступу,Ключ допуску,,Use ключ доступу in Keyguard and ключ допуску when quoting Apple. After за допомогою use ключа доступу.,R0356 R0357 R0364 R0438 R0440 R0441 R0444 V0670
 access.password,Пароль,,,Generic secret string.,R0358
 access.pin,PIN-код,PIN,,,
+access.recovery_code,Код відновлення,,Код спарювання|Одноразовий пароль|Код створення пари,The user saves this code privately. A helper shows a separate pairing code.,V0736
 access.security_key,Ключ безпеки,,,A physical authenticator. Use ключем безпеки in instrumental constructions.,R0356 R0357 R0441
 access.sign_in,Увійти,,,Use Увійти for the action and вхід for the event of signing in.,
 access.sign_out,Вийти,,,Disconnects this account. Locking keeps the account connected.,
@@ -460,6 +461,8 @@ vault.item,Запис,Елемент,,One vault entry of any type. Запис is
 vault.linked_app,Пов'язаний застосунок,,,,
 vault.local,Локальне сховище,,,,
 vault.personal,Моє сховище,,,,
+vault.private,Приватне сховище,,Моє сховище|Локальне сховище,One person can use this vault on several devices.,
+vault.shared,Спільне сховище,,,The owner chooses which collections to share with guests. AutoFill storage has a separate glossary entry.,
 vault.shared_storage,Спільне сховище,,,Keyguard and its AutoFill extension on this device share access to this storage. Sharing with other people is a separate feature.,
 vault.suggested,Рекомендовані записи,,,,
 vault.view,Сховище,,Склад,Main tab and list of all items. Matches Bitwarden and KeePass wording.,

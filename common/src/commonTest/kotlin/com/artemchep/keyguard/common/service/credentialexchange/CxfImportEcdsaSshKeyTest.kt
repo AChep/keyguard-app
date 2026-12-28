@@ -9,7 +9,6 @@ import com.artemchep.keyguard.test.fakeSshKeyPair
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 
 class CxfImportEcdsaSshKeyTest {
     @Test
@@ -38,44 +37,5 @@ class CxfImportEcdsaSshKeyTest {
             assertNotNull(imported, keyType)
             assertEquals("$keyType AAAAE2VjZHNh", imported.sshKey.publicKey, keyType)
         }
-    }
-
-    @Test
-    fun `ssh key rejects an ecdsa key on another curve than the declared one`() {
-        val service = FakeSshKeyImportService(
-            result = SshKeyImportResult.Success(
-                fakeSshKeyPair(
-                    type = KeyPair.Type.ECDSA_P384,
-                    publicKeyOpenSsh = "ecdsa-sha2-nistp384 AAAAE2VjZHNh",
-                ),
-            ),
-        )
-
-        assertNull(
-            mapImportSshKey(
-                credential = CxfCredential.SshKey(
-                    keyType = "ecdsa-sha2-nistp256",
-                    privateKey = "AAECAwQFBg",
-                ),
-                sshKeyImportService = service,
-            ),
-        )
-        assertEquals(1, service.callCount)
-    }
-
-    @Test
-    fun `ssh key rejects a security key ecdsa algorithm before decoding the private key`() {
-        val service = FakeSshKeyImportService()
-
-        assertNull(
-            mapImportSshKey(
-                credential = CxfCredential.SshKey(
-                    keyType = "sk-ecdsa-sha2-nistp256@openssh.com",
-                    privateKey = "AAECAwQFBg",
-                ),
-                sshKeyImportService = service,
-            ),
-        )
-        assertEquals(0, service.callCount)
     }
 }

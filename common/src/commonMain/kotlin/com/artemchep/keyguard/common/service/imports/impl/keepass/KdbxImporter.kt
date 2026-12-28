@@ -19,6 +19,7 @@ import com.artemchep.keyguard.common.service.imports.ImportError
 import com.artemchep.keyguard.common.service.imports.ImportFormat
 import com.artemchep.keyguard.common.service.imports.ImportInput
 import com.artemchep.keyguard.common.service.imports.ImportResult
+import com.artemchep.keyguard.common.service.imports.checkExtracted
 import com.artemchep.keyguard.common.service.imports.impl.ImportPlanBuilder
 import com.artemchep.keyguard.common.service.imports.impl.readBytes
 import com.artemchep.keyguard.common.service.imports.impl.startsWith
@@ -124,9 +125,7 @@ internal class KdbxImporter(
         }
         // The commit must fail before it writes anything rather than
         // halfway through.
-        check(files.size == refs.size) {
-            "${refs.size - files.size} attachments are missing from the database."
-        }
+        refs.checkExtracted(files)
         return files
     }
 

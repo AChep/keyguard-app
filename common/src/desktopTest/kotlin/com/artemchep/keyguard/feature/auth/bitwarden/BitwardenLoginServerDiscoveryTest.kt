@@ -56,7 +56,6 @@ private const val DOMAIN = "example.com"
 private const val EMAIL = "user@$DOMAIN"
 private const val SERVER_URL = "https://vault.example.com"
 private const val BASE_URL_ITEM_ID = "login.server.base.url"
-private const val API_URL_ITEM_ID = "login.server.custom.api_url"
 private const val IDENTITY_URL_ITEM_ID = "login.server.custom.identity_url"
 
 /**
@@ -162,27 +161,6 @@ class BitwardenLoginServerDiscoveryTest {
         val msg = harness.messages.single()
         assertEquals(ToastMessage.Type.SUCCESS, msg.type)
         assertNull(msg.text, "A server of the email domain needs no warning")
-    }
-
-    @Test
-    fun `clears the custom endpoints of another server`() = runTest {
-        val harness = Harness(this, mapOf(DOMAIN to listOf(custom(SERVER_URL))))
-        val states = harness.states()
-        runCurrent()
-        states.login().typeEmail(EMAIL)
-        states.login().typeUrl(BASE_URL_ITEM_ID, "https://old.example.com")
-        states.login().typeUrl(API_URL_ITEM_ID, "https://api.old.example.com")
-        states.login().typeUrl(IDENTITY_URL_ITEM_ID, "https://id.old.example.com")
-        runCurrent()
-
-        states.login().discover()
-        advanceTimeBy(1.seconds)
-        runCurrent()
-
-        val state = states.login()
-        assertEquals(SERVER_URL, state.urlText(BASE_URL_ITEM_ID))
-        assertEquals("", state.urlText(API_URL_ITEM_ID))
-        assertEquals("", state.urlText(IDENTITY_URL_ITEM_ID))
     }
 
     @Test

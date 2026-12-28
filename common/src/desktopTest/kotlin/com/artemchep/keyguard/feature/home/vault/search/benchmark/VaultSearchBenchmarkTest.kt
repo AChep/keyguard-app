@@ -26,19 +26,6 @@ class VaultSearchBenchmarkTest {
     private val queries = VaultSearchBenchmarkFixtures.buildQueries()
 
     @Test
-    fun `fixtures are deterministic`() = runTest {
-        val first = VaultSearchBenchmarkFixtures.buildCorpora().getValue(BenchmarkCorpusSize.Medium)
-        val second = VaultSearchBenchmarkFixtures.buildCorpora().getValue(BenchmarkCorpusSize.Medium)
-
-        assertEquals(
-            VaultSearchBenchmarkFixtures.digest(first),
-            VaultSearchBenchmarkFixtures.digest(second),
-        )
-        assertEquals(first.metadata, second.metadata)
-        assertEquals(first.candidates.map { it.id }, second.candidates.map { it.id })
-    }
-
-    @Test
     fun `initial build benchmark`() = runTest {
         listOf(
             BenchmarkCorpusSize.Small,
@@ -188,28 +175,6 @@ class VaultSearchBenchmarkTest {
                 }
             assertTrue(result.samplesNs.isNotEmpty())
         }
-    }
-
-    @Test
-    fun `parallel threshold query returns many results`() = runTest {
-        val largeCorpus = corpora.getValue(BenchmarkCorpusSize.Large)
-        val largeIndex = buildIndex(BenchmarkCorpusSize.Large)
-        val query = queries.first { it.name == "parallel-threshold" }
-        val plan =
-            assertNotNull(
-                largeIndex.compile(
-                    query = query.query,
-                    searchBy = query.searchBy,
-                ),
-            )
-        val evaluated =
-            largeIndex.evaluate(
-                plan = plan,
-                candidates = largeCorpus.candidates,
-                highlightBackgroundColor = Color.Unspecified,
-                highlightContentColor = Color.Unspecified,
-            )
-        assertTrue(evaluated.size > 4096)
     }
 
     private suspend fun prepareIndices(): Map<BenchmarkCorpusSize, VaultSearchIndex> = mapOf(

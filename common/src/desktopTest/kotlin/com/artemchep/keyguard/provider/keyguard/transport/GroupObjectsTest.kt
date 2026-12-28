@@ -1,7 +1,6 @@
 package com.artemchep.keyguard.provider.keyguard.transport
 
 import com.artemchep.keyguard.crypto.NativeCryptoGenerator
-import com.artemchep.keyguard.feature.p2psync.crypto.P2pEncoding
 import com.artemchep.keyguard.feature.p2psync.mailbox.MailboxCodec
 import com.artemchep.keyguard.feature.p2psync.mailbox.MailboxLimits
 import com.artemchep.keyguard.feature.p2psync.mailbox.MailboxOpening
@@ -56,27 +55,20 @@ class GroupObjectsTest {
 
     @Test
     fun `the derivation is the one documented`() {
-        val label = SyncScope.APP.roomLabel
-        val idKey = cryptoGenerator.hkdf(
-            seed = objectKey.key,
-            salt = groupKey,
-            info = (GroupObjects.ID_INFO + label).encodeToByteArray(),
-            length = 32,
-        )
-        val id = P2pEncoding.hex(cryptoGenerator.hmacSha256(idKey, hash.encodeToByteArray()))
-        val tag = P2pEncoding.hex(cryptoGenerator.hmacSha256(idKey, "tag\n$hash".encodeToByteArray()).copyOf(16))
-        assertEquals(id, objects().id(hash))
-        assertEquals(tag, objects().tag(hash))
-        assertEquals(objectKey.keyId(crypto::sha256), objects().keyId)
-        // The sealing key of the blob opens what the keys seal.
-        val sealingKey = cryptoGenerator.hkdf(
-            seed = objectKey.key,
-            salt = groupKey,
-            info = (GroupObjects.KEY_INFO + label + hash).encodeToByteArray(),
-            length = MailboxSeal.KEY_SIZE,
-        )
-        val sealed = objects().seal(hash, MailboxCodec.encodeBlob(words))
-        assertIs<SealOpening.Opened>(MailboxSeal.open(sealed, sealingKey, maxSize = 1024))
+        // Computed outside of the app. Another value cuts off the devices with other
+        // versions, and the objects that are on the relay already.
+        assertEquals("a98662ba0e3b3ee766fab85c5ad1307c6776fd6c624954793f077f8de2c900cc", objects().id(hash))
+        assertEquals("505473c1b7b7d79093f55c568c913f59", objects().tag(hash))
+        assertEquals("36da4ed7cefb6f3e", objects().keyId)
+        val stored = listOf(
+            "02000102030405060708090a0b0c0d0e0fb0e36602c6c4578905eb127cc729b7",
+            "f46b4a321b1d61a9d60d155c37a652206907cf3fbab0184c4b5c17447bf9c88d",
+            "8432714ed6257939a94a590e87fd70205b41b929d559b8d4112c4d97a9eb5bda",
+            "fa4856feab0666bf30d7f803a186babbb10d012bee8effe5c2a96c728476edd2",
+            "f8",
+        ).joinToString(separator = "").hexToByteArray()
+        val plaintext = assertIs<SealOpening.Opened>(objects().open(hash, stored, maxSize = 1024)).plaintext
+        assertContentEquals(MailboxCodec.encodeBlob(words), plaintext)
     }
 
     @Test

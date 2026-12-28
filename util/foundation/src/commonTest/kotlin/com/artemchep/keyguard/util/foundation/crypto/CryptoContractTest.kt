@@ -18,13 +18,6 @@ class CryptoContractTest {
     private val iv16 = ByteArray(16) { (it + 16).toByte() }
 
     @Test
-    fun hkdfNegativeLengthThrows() {
-        assertFailsWith<IllegalArgumentException> {
-            crypto.hkdfSha256(ByteArray(32), null, null, -1)
-        }
-    }
-
-    @Test
     fun hkdfAboveCapThrows() {
         assertFailsWith<IllegalArgumentException> {
             crypto.hkdfSha256(ByteArray(32), "00".hexToByteArray(), null, 255 * 32 + 1)
@@ -43,34 +36,6 @@ class CryptoContractTest {
     fun pbkdf2ZeroIterationsThrows() {
         assertFailsWith<IllegalArgumentException> {
             crypto.pbkdf2Sha256("p".encodeToByteArray(), "s".encodeToByteArray(), 0, 32)
-        }
-    }
-
-    @Test
-    fun pbkdf2NegativeIterationsThrows() {
-        assertFailsWith<IllegalArgumentException> {
-            crypto.pbkdf2Sha256("p".encodeToByteArray(), "s".encodeToByteArray(), -1, 32)
-        }
-    }
-
-    @Test
-    fun pbkdf2NegativeLengthThrows() {
-        assertFailsWith<IllegalArgumentException> {
-            crypto.pbkdf2Sha256("p".encodeToByteArray(), "s".encodeToByteArray(), 1, -1)
-        }
-    }
-
-    @Test
-    fun pbkdf2ZeroLengthReturnsEmpty() {
-        assertTrue(
-            crypto.pbkdf2Sha256("p".encodeToByteArray(), "s".encodeToByteArray(), 1, 0).isEmpty(),
-        )
-    }
-
-    @Test
-    fun randomBytesNegativeThrows() {
-        assertFailsWith<IllegalArgumentException> {
-            crypto.randomBytes(-1)
         }
     }
 

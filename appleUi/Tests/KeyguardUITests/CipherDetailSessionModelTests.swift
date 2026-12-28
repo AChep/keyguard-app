@@ -5,42 +5,6 @@ import XCTest
 
 final class CipherDetailSessionModelTests: XCTestCase {
     @MainActor
-    func testWindowsKeepTheirDataActionsAndLifetimeIndependent() async throws {
-        let firstSource = DetailSessionProbe()
-        let secondSource = DetailSessionProbe()
-        let first = CipherDetailModel.cipherDetail { _ in firstSource }
-        let second = CipherDetailModel.cipherDetail { _ in secondSource }
-        first.setTarget(target("A"))
-        second.setTarget(target("B"))
-        let firstActions = first.actions(owner: try XCTUnwrap(first.identity))
-        let secondActions = second.actions(owner: try XCTUnwrap(second.identity))
-        firstSource.onChange?(snapshot("A"))
-        secondSource.onChange?(snapshot("B"))
-        firstSource.onTotpChange?(totp("A"))
-        secondSource.onTotpChange?(totp("B"))
-        try await settle()
-
-        XCTAssertEqual(first.detail?.detail.cipherId, "A")
-        XCTAssertEqual(second.detail?.detail.cipherId, "B")
-        XCTAssertEqual(first.detail?.totp.value?.cipherId, "A")
-        XCTAssertEqual(second.detail?.totp.value?.cipherId, "B")
-        firstActions { $0.invokeAction(id: "copy") }
-        secondActions { $0.toggleFavorite() }
-        XCTAssertEqual(firstSource.actions, ["copy"])
-        XCTAssertEqual(secondSource.favorites, 1)
-
-        first.stop()
-        firstActions { $0.invokeAction(id: "late") }
-        secondActions { $0.invokeAction(id: "copy") }
-        XCTAssertNil(first.detail)
-        XCTAssertEqual(firstSource.cancellations, 1)
-        XCTAssertEqual(firstSource.actions, ["copy"])
-        XCTAssertEqual(secondSource.cancellations, 0)
-        XCTAssertEqual(secondSource.actions, ["copy"])
-        second.stop()
-    }
-
-    @MainActor
     func testReplacementRejectsQueuedFramesAndOldFormActions() async throws {
         var sources: [DetailSessionProbe] = []
         var targets: [ItemDetailTarget] = []
@@ -52,6 +16,8 @@ final class CipherDetailSessionModelTests: XCTestCase {
         }
         model.setTarget(target("same", account: "A"))
         let oldActions = model.actions(owner: try XCTUnwrap(model.identity))
+        oldActions { $0.invokeAction(id: "copy") }
+        XCTAssertEqual(sources[0].actions, ["copy"])
         sources[0].onChange?(snapshot("same"))
         sources[0].onTotpChange?(totp("same"))
         model.setTarget(target("same", account: "B"))
@@ -114,17 +80,6 @@ final class CipherDetailSessionModelTests: XCTestCase {
             XCTAssertNil(model.detail?.totp.value)
             model.stop()
         }
-    }
-
-    @MainActor
-    func testReleasingThePresentationClosesItsSession() {
-        let source = DetailSessionProbe()
-        var model: CipherDetailModel? = CipherDetailModel.cipherDetail { _ in source }
-        model?.setTarget(target("A"))
-        weak var released = model
-        model = nil
-        XCTAssertNil(released)
-        XCTAssertEqual(source.cancellations, 1)
     }
 
     private func target(_ itemId: String, account: String = "account") -> ItemDetailTarget {

@@ -151,7 +151,10 @@ removed later looks the same, and the app never names a device that is not activ
 
 A sync group has one `model.SyncScope`, `APP`: records of the app itself, shared by
 linked apps. It syncs the entry kinds `EMAIL_FORWARDER`, `WORDLIST`, `URL_OVERRIDE`,
-`URL_BLOCK`, `PRIVILEGED_APP` and the group-internal `OBJECT_KEY`.
+`URL_BLOCK`, `PRIVILEGED_APP`, `WATCHTOWER_READ` and the group-internal `OBJECT_KEY`. The
+rules above merge every kind alike. Only its own device writes a `WATCHTOWER_READ` entry:
+the app reads the union of the entries of all devices, because an alert read on any device
+is read.
 
 No check of an entry depends on the kinds a build knows. A device keeps and relays an entry
 of a kind of another scope like one of a kind it does not know, and never writes it to its
@@ -212,7 +215,10 @@ it, so it can't name, open or delete the items written under it. A device uses n
 leaves a device it knows to be removed uncovered. Items under an old key expire.
 
 A device resumes a blob fetch it could not finish from the bytes it got, with `Range` and
-the item's `ETag` in `If-Range`. It keeps those bytes in memory while its vault is unlocked.
+the item's `ETag` in `If-Range`. The bytes survive disconnects. The device drops them when
+the blob arrives or is no longer needed, the object key changes, the device leaves the
+group, or the vault locks. It also drops them if relay storage is turned off, the relay
+doesn't support storage, or the relay is incompatible.
 
 The gate of relay storage opens only while every active device lists `relay-storage` in its
 record, see `roster.GroupCaps`. Until then, a device that allows it posts a state item with

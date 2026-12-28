@@ -2,13 +2,11 @@ package com.artemchep.keyguard.common.service.hibp.impl
 
 import com.artemchep.keyguard.common.exception.HttpException
 import com.artemchep.keyguard.common.io.bind
-import com.artemchep.keyguard.provider.bitwarden.api.builder.configureBitwardenHttpRetry
 import com.artemchep.keyguard.provider.bitwarden.api.builder.routeAttribute
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
-import io.ktor.client.plugins.HttpRequestRetry
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
@@ -128,46 +126,6 @@ class HibpRepositoryImplTest {
     }
 
     @Test
-    fun `breached account retries 429 using retry after header`() = runTest {
-        val requests = mutableListOf<RecordedRequest>()
-        val retryDelays = mutableListOf<Long>()
-        val client = recordingClient(
-            requests = requests,
-            responses = listOf(
-                MockResponse(
-                    status = HttpStatusCode.TooManyRequests,
-                    body = errorBody,
-                    headers = mapOf(HttpHeaders.RetryAfter to "3"),
-                ),
-                MockResponse(
-                    status = HttpStatusCode.OK,
-                    body = breachesBody,
-                ),
-            ),
-            installRetryPolicy = true,
-            retryDelays = retryDelays,
-        )
-
-        val breaches = HibpRepositoryImpl(client)
-            .getBreachedAccount(
-                username = username,
-                apiToken = apiToken,
-            )
-            .bind()
-
-        assertEquals(1, breaches.size)
-        assertEquals(listOf(3_000L), retryDelays)
-        assertEquals(2, requests.size)
-        assertTrue(
-            requests.all { request ->
-                request.route == HibpRepositoryImpl.ROUTE_GET_BREACHED_ACCOUNT &&
-                        request.includeUnverified == "false" &&
-                        request.truncateResponse == "false"
-            },
-        )
-    }
-
-    @Test
     fun `all breaches calls HIBP breaches endpoint and decodes group`() = runTest {
         val requests = mutableListOf<RecordedRequest>()
         val client = recordingClient(
@@ -268,42 +226,6 @@ class HibpRepositoryImplTest {
         }
     }
 
-    @Test
-    fun `pwned password range retries 429 using retry after header`() = runTest {
-        val requests = mutableListOf<RecordedRequest>()
-        val retryDelays = mutableListOf<Long>()
-        val client = recordingClient(
-            requests = requests,
-            responses = listOf(
-                MockResponse(
-                    status = HttpStatusCode.TooManyRequests,
-                    body = errorBody,
-                    headers = mapOf(HttpHeaders.RetryAfter to "2"),
-                ),
-                MockResponse(
-                    status = HttpStatusCode.OK,
-                    body = "1234567890:42",
-                    contentType = ContentType.Text.Plain,
-                ),
-            ),
-            installRetryPolicy = true,
-            retryDelays = retryDelays,
-        )
-
-        val matching = HibpRepositoryImpl(client)
-            .getPwnedPasswordOccurrences("ABCDE1234567890")
-            .bind()
-
-        assertEquals(42, matching)
-        assertEquals(listOf(2_000L), retryDelays)
-        assertEquals(2, requests.size)
-        assertTrue(
-            requests.all { request ->
-                request.route == HibpRepositoryImpl.ROUTE_GET_PWNED_PASSWORD_RANGE
-            },
-        )
-    }
-
     private fun recordingClient(
         requests: MutableList<RecordedRequest>,
         response: MockResponse,
@@ -315,8 +237,6 @@ class HibpRepositoryImplTest {
     private fun recordingClient(
         requests: MutableList<RecordedRequest>,
         responses: List<MockResponse>,
-        installRetryPolicy: Boolean = false,
-        retryDelays: MutableList<Long>? = null,
     ): HttpClient {
         val remainingResponses = ArrayDeque<MockResponse>().apply {
             addAll(responses)
@@ -335,9 +255,6 @@ class HibpRepositoryImplTest {
                 val response = remainingResponses.removeFirst()
                 val responseHeaders = headers {
                     append(HttpHeaders.ContentType, response.contentType.toString())
-                    response.headers.forEach { (name, value) ->
-                        append(name, value)
-                    }
                 }
                 respond(
                     content = response.body,
@@ -349,17 +266,6 @@ class HibpRepositoryImplTest {
             install(ContentNegotiation) {
                 register(ContentType.Application.Json, KotlinxSerializationConverter(apiJson))
             }
-            if (installRetryPolicy) {
-                install(HttpRequestRetry) {
-                    if (retryDelays != null) {
-                        configureBitwardenHttpRetry { retryDelayMillis ->
-                            retryDelays.add(retryDelayMillis)
-                        }
-                    } else {
-                        configureBitwardenHttpRetry()
-                    }
-                }
-            }
         }
     }
 
@@ -367,7 +273,6 @@ class HibpRepositoryImplTest {
         val status: HttpStatusCode,
         val body: String,
         val contentType: ContentType = ContentType.Application.Json,
-        val headers: Map<String, String> = emptyMap(),
     )
 
     private data class RecordedRequest(

@@ -382,6 +382,18 @@ class AppLinkSyncTest {
     }
 
     @Test
+    fun `the sync stops with the components, also if it is first used after they closed`() {
+        val used = AppLinkTestDevice("A").components
+        assertTrue(used.sync.isActive)
+        used.close()
+        assertFalse(used.sync.isActive)
+
+        val unused = AppLinkTestDevice("B").components
+        unused.close()
+        assertFalse(unused.sync.isActive)
+    }
+
+    @Test
     fun `the object key syncs while every category is off, and has no rows`() = runTest {
         val (a, b) = linkedPair {}
         DAppLinkSyncCategory.entries.forEach { b.switches.set(it, false).bind() }

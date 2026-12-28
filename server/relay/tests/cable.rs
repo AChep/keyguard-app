@@ -10,7 +10,7 @@ use keyguard_relay::config::Timeouts;
 use keyguard_relay::{Config, MAX_FRAME_BYTES};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpStream;
-use tokio::time::{Instant, sleep, timeout, timeout_at};
+use tokio::time::{Instant, advance, pause, timeout};
 use tokio_tungstenite::tungstenite::client::IntoClientRequest;
 use tokio_tungstenite::tungstenite::http::HeaderValue;
 use tokio_tungstenite::tungstenite::protocol::CloseFrame;
@@ -385,19 +385,28 @@ async fn late_upgrade_cannot_extend_the_shutdown_deadline() {
     );
     stream.write_all(headers.as_bytes()).await.unwrap();
     relay.health().await;
+
+    // A paused clock doesn't run on by itself while a blocking task runs, so slow
+    // network I/O takes no time out of the drain.
+    let (resume, resumed) = std::sync::mpsc::channel::<()>();
+    tokio::task::spawn_blocking(move || resumed.recv());
+    pause();
     let start = Instant::now();
+    let addr = relay.addr;
     let shutdown = tokio::spawn(relay.shutdown());
+    // The drain starts when the relay stops listening.
+    while TcpStream::connect(addr).await.is_ok() {}
     // Finish the upgrade late in the two-second drain and leave the close unanswered.
-    sleep(Duration::from_millis(1650)).await;
+    advance(Duration::from_millis(1650)).await;
     stream.write_all(b"\r\n").await.unwrap();
     let mut status = [0; 12];
-    timeout(TIMEOUT, stream.read_exact(&mut status))
-        .await
-        .unwrap()
-        .unwrap();
+    stream.read_exact(&mut status).await.unwrap();
     assert_eq!(&status, b"HTTP/1.1 101");
-    timeout_at(start + Duration::from_millis(2350), shutdown)
-        .await
-        .expect("a late upgrade must share the relay's shutdown deadline")
-        .unwrap();
+    drop(resume);
+    shutdown.await.unwrap();
+    let elapsed = start.elapsed();
+    assert!(
+        (2000..2100).contains(&elapsed.as_millis()),
+        "a late upgrade must share the relay's shutdown deadline: {elapsed:?}"
+    );
 }

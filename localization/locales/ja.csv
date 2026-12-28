@@ -20,6 +20,7 @@ access.otp,ワンタイムパスワード,,,,
 access.passkey,パスキー,,,,R0202 R0207 R0211 R0212
 access.password,パスワード,,,,
 access.pin,PIN,,,,R0210
+access.recovery_code,リカバリーコード,リカバリー コード,ペアリングコード|ワンタイムパスワード,The user saves this code privately. A helper shows a separate pairing code.,V0724
 access.security_key,セキュリティキー,セキュリティ キー,,"Google writes it with a space, Keyguard keeps it joined like other katakana compounds",R0202 R0203 R0211 R0212 V0612
 access.sign_in,ログイン,サインイン,,"Keyguard and Google use ログイン, Apple and Microsoft use サインイン, keep ログイン everywhere",R0202
 access.sign_out,ログアウト,,,,
@@ -460,6 +461,8 @@ vault.item,アイテム,,,,
 vault.linked_app,リンクされたアプリ,,,,
 vault.local,ローカル保管庫,,,,
 vault.personal,マイ保管庫,,,,
+vault.private,個人用保管庫,,マイ保管庫|ローカル保管庫,One person can use this vault on several devices.,
+vault.shared,共有保管庫,,,The owner chooses which collections to share with guests. AutoFill storage has a separate glossary entry.,
 vault.shared_storage,共有保管庫,,,Keyguard and its AutoFill extension on this device share access to this storage. Sharing with other people is a separate feature.,
 vault.suggested,候補のアイテム,,,,
 vault.view,保管庫,,,,

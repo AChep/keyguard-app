@@ -26,7 +26,7 @@ class WebAuthnAttestationObjectTest {
             "225820" +
             "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f"
 
-        assertEquals(expected, coseKeyEs256(x, y).toHex())
+        assertEquals(expected, coseKeyEs256(x, y).toHexString())
     }
 
     @Test
@@ -41,21 +41,6 @@ class WebAuthnAttestationObjectTest {
             "5894" +
             "11".repeat(148)
 
-        assertEquals(expected, webAuthnNoneAttestationObject(authData).toHex())
-    }
-
-    @Test
-    fun `none attestation object uses a single-byte CBOR header for short authData`() {
-        val authData = ByteArray(4) { 0xab.toByte() }
-
-        // …"authData" then 44 (= 0x40 | 4) <4 bytes>
-        val expected = "a363666d74646e6f6e656761747453746d74a0686175746844617461" +
-            "44" +
-            "ab".repeat(4)
-
-        assertEquals(expected, webAuthnNoneAttestationObject(authData).toHex())
+        assertEquals(expected, webAuthnNoneAttestationObject(authData).toHexString())
     }
 }
-
-private fun ByteArray.toHex(): String =
-    joinToString("") { (it.toInt() and 0xff).toString(16).padStart(2, '0') }

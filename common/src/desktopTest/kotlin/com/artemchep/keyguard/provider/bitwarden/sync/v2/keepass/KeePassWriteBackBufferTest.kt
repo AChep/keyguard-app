@@ -4,6 +4,7 @@ import app.keemobile.kotpass.models.CustomIcon
 import com.artemchep.keyguard.common.model.icon.encodeIcon
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadFile
+import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadRef
 import kotlin.io.encoding.Base64
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -170,7 +171,7 @@ class KeePassWriteBackBufferTest {
 }
 
 private fun pendingUpload() = PendingUploadFile(
-    path = "/private/pending/c1.a1.bin",
+    ref = PendingUploadRef("/private/pending/c1.a1.bin"),
     plainSize = 10L,
     encryptedSize = 59L,
 )

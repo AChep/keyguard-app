@@ -1,23 +1,20 @@
 package com.artemchep.keyguard.feature.applink
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Dns
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.artemchep.keyguard.common.model.ShapeState
 import com.artemchep.keyguard.feature.auth.keyguard.pairing.keyguardPlatformIcon
 import com.artemchep.keyguard.feature.home.vault.component.FlatItemSimpleExpressive
+import com.artemchep.keyguard.feature.home.vault.component.ItemGroup
 import com.artemchep.keyguard.feature.home.vault.component.Section
+import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardRelayItem
 import com.artemchep.keyguard.res.Res
-import com.artemchep.keyguard.res.app_link_connection_title
-import com.artemchep.keyguard.res.app_link_device_name_label
 import com.artemchep.keyguard.res.app_link_this_device
-import com.artemchep.keyguard.ui.icons.ChevronIcon
+import com.artemchep.keyguard.res.rename
 import com.artemchep.keyguard.ui.theme.monoFontFamily
 import org.jetbrains.compose.resources.stringResource
 
@@ -35,13 +32,16 @@ internal fun AppLinkThisDeviceSection(
     Section(
         text = stringResource(Res.string.app_link_this_device),
     )
-    AppLinkThisDeviceNameItem(
-        thisDevice = thisDevice,
-        fingerprint = fingerprint,
-    )
-    AppLinkThisDeviceRelayItem(
-        thisDevice = thisDevice,
-    )
+    ItemGroup {
+        item { AppLinkThisDeviceNameItem(thisDevice, fingerprint) }
+        item {
+            KeyguardRelayItem(
+                name = thisDevice.relayText,
+                status = thisDevice.lanText,
+                onClick = thisDevice.onConnection,
+            )
+        }
+    }
 }
 
 /** The name of this device; renames it. */
@@ -52,7 +52,6 @@ private fun AppLinkThisDeviceNameItem(
 ) {
     FlatItemSimpleExpressive(
         elevation = 1.dp,
-        shapeState = ShapeState.START,
         leading = {
             Icon(
                 imageVector = keyguardPlatformIcon(thisDevice.platform),
@@ -60,70 +59,25 @@ private fun AppLinkThisDeviceNameItem(
             )
         },
         title = {
-            Text(
-                text = stringResource(Res.string.app_link_device_name_label),
-            )
+            Text(text = thisDevice.label)
         },
-        text = {
-            Column {
+        text = if (fingerprint != null) {
+            {
                 Text(
-                    text = thisDevice.label,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    text = fingerprint,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontFamily = monoFontFamily,
                 )
-                if (fingerprint != null) {
-                    Text(
-                        text = fingerprint,
-                        fontFamily = monoFontFamily,
-                    )
-                }
             }
+        } else {
+            null
         },
         trailing = {
             Icon(
                 imageVector = Icons.Outlined.Edit,
-                contentDescription = null,
+                contentDescription = stringResource(Res.string.rename),
             )
         },
         onClick = thisDevice.onRename,
-    )
-}
-
-/** The relay this device reaches the other ones through; opens its settings. */
-@Composable
-private fun AppLinkThisDeviceRelayItem(
-    thisDevice: AppLinkState.ThisDevice,
-) {
-    FlatItemSimpleExpressive(
-        elevation = 1.dp,
-        shapeState = ShapeState.END,
-        leading = {
-            Icon(
-                imageVector = Icons.Outlined.Dns,
-                contentDescription = null,
-            )
-        },
-        title = {
-            Text(
-                text = stringResource(Res.string.app_link_connection_title),
-            )
-        },
-        text = {
-            Column {
-                Text(
-                    text = thisDevice.relayText,
-                )
-                val lanText = thisDevice.lanText
-                if (lanText != null) {
-                    Text(
-                        text = lanText,
-                    )
-                }
-            }
-        },
-        trailing = {
-            ChevronIcon()
-        },
-        onClick = thisDevice.onConnection,
     )
 }

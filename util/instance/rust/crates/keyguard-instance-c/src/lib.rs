@@ -254,11 +254,19 @@ mod tests {
         // SAFETY: These deliberately invalid null/size combinations are rejected before reading.
         unsafe {
             assert_eq!(string_from_raw(std::ptr::null(), 1), Err(INVALID_ARGUMENT));
+            assert_eq!(string_from_raw(std::ptr::null(), 0), Ok(""));
+        }
+        let oversized = vec![b'a'; MAX_STRING_BYTES + 1];
+        // SAFETY: The buffer remains readable for both declared lengths.
+        unsafe {
             assert_eq!(
-                string_from_raw(std::ptr::null(), MAX_STRING_BYTES + 1),
+                string_from_raw(oversized.as_ptr(), oversized.len()),
                 Err(INVALID_ARGUMENT)
             );
-            assert_eq!(string_from_raw(std::ptr::null(), 0), Ok(""));
+            assert_eq!(
+                string_from_raw(oversized.as_ptr(), MAX_STRING_BYTES).map(str::len),
+                Ok(MAX_STRING_BYTES)
+            );
         }
         let invalid_utf8 = [0xff];
         assert_eq!(

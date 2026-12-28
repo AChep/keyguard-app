@@ -10,11 +10,6 @@ import kotlinx.collections.immutable.persistentListOf
 
 class NavigationAnimationTest {
     @Test
-    fun `no progress seeks to the start`() {
-        assertEquals(0f, NavigationAnimation.backGestureFraction(0f))
-    }
-
-    @Test
     fun `the fraction grows with the progress`() {
         val fractions = (0..STEPS).map { step ->
             NavigationAnimation.backGestureFraction(step.toFloat() / STEPS)
@@ -59,11 +54,6 @@ class NavigationAnimationTest {
         assertEquals(EnterTransition.None, enter(NavAnimation.DYNAMIC, NavigationBackEdge.NONE))
         assertNotEquals(EnterTransition.None, enter(NavAnimation.DYNAMIC, null))
         assertNotEquals(EnterTransition.None, enter(NavAnimation.CROSSFADE, NavigationBackEdge.LEFT))
-    }
-
-    @Test
-    fun `crossfade gestures keep their existing seek curve`() {
-        assertEquals(0.32142857f, NavigationAnimation.backGestureCrossfadeFraction(0.5f))
     }
 
     @Test

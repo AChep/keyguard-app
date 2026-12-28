@@ -6,10 +6,10 @@ import app.keemobile.kotpass.models.BinaryData
 import com.artemchep.keyguard.common.service.file.FileServiceImpl
 import com.artemchep.keyguard.core.store.bitwarden.KeePassToken
 import com.artemchep.keyguard.copy.Base64ServiceJvm
-import com.artemchep.keyguard.provider.bitwarden.usecase.internal.AddKeePassAccountParams
 import com.artemchep.keyguard.test.withTempDirectory
 import kotlinx.coroutines.test.runTest
 import java.nio.file.Files
+import kotlin.io.path.writeBytes
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -25,17 +25,7 @@ class KeePassDatabaseWindowsSpillTest {
         withTempDirectory("keyguard-keepass-windows-spill-test-") { directory ->
             val databasePath = directory.resolve("vault.kdbx")
             val databaseUri = databasePath.toUri().toString()
-            prepareKeePassDatabase(
-                fileService = fileService,
-                params = AddKeePassAccountParams(
-                    mode = AddKeePassAccountParams.Mode.New(allowOverwrite = false),
-                    dbUri = databaseUri,
-                    dbFileName = "vault.kdbx",
-                    webDav = null,
-                    keyUri = null,
-                    password = PASSWORD,
-                ),
-            )
+            databasePath.writeBytes(encodeCheapKeePassDatabase(PASSWORD))
 
             val token = KeePassToken(
                 id = "windows-spill-test",

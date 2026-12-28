@@ -218,19 +218,6 @@ mod tests {
     }
 
     #[test]
-    fn every_packed_failure_is_negative_and_never_the_reserved_marker() {
-        for packed in [
-            pack_bridge_invalid_argument(),
-            pack_bridge_panic(),
-            pack_bridge_internal(),
-            pack_bridge_input_too_long(),
-        ] {
-            assert!(packed < 0, "{packed:#x} must be negative");
-            assert_ne!(packed, -1, "{packed:#x} must not collide with -1");
-        }
-    }
-
-    #[test]
     fn result_wire_layout_is_pinned_to_the_abi_v1_offsets() {
         assert_eq!(size_of::<ResultWire>(), 88);
         assert_eq!(

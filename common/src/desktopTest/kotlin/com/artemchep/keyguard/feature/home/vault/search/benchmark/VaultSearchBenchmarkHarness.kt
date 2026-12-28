@@ -279,7 +279,7 @@ private object VaultSearchCsvReport {
 
     private fun csvCell(value: String): String =
         if (value.any { it == ',' || it == '"' || it == '\n' }) {
-            "\"${value.replace("\"", "\"\"")}\""
+            """"${value.replace("\"", "\"\"")}""""
         } else {
             value
         }

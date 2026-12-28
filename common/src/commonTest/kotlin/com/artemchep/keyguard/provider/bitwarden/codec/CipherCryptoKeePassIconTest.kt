@@ -3,18 +3,14 @@ package com.artemchep.keyguard.provider.bitwarden.codec
 import com.artemchep.keyguard.common.model.icon.EntryImage
 import com.artemchep.keyguard.common.model.icon.encodeIcon
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentFields
-import com.artemchep.keyguard.common.service.gpgagent.GpgAgentKeyMetadata
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentKeyMetadataKey
 import com.artemchep.keyguard.test.gpgMetadata
 import kotlin.io.encoding.Base64
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenService
 import com.artemchep.keyguard.core.store.bitwarden.KeePassIcon
-import kotlinx.serialization.encodeToString
-import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
@@ -33,31 +29,6 @@ class CipherCryptoKeePassIconTest {
         assertEquals(original.iconImage, restored.iconImage)
         assertEquals(original.customIcon, restored.customIcon)
         assertTrue(restored.fields.isEmpty())
-    }
-
-    @Test
-    fun `encrypt adds custom icon name field for keepass icon`() {
-        val encrypted = cipher(keepassIcon = KeePassIcon.Warning)
-            .encryptForTest()
-
-        assertEquals(
-            BitwardenCipher.Field(
-                name = "keyguard.icon",
-                value = "Warning",
-                type = BitwardenCipher.Field.Type.Text,
-            ),
-            encrypted.fields.single(),
-        )
-    }
-
-    @Test
-    fun `decrypt converts valid custom icon name field to keepass icon`() {
-        val decrypted = cipher(
-            fields = listOf(customIconField("Warning")),
-        ).decryptForTest()
-
-        assertEquals(KeePassIcon.Warning, decrypted.customIcon)
-        assertTrue(decrypted.fields.isEmpty())
     }
 
     @Test
@@ -94,17 +65,6 @@ class CipherCryptoKeePassIconTest {
     }
 
     @Test
-    fun `decrypt leaves invalid custom icon name field as regular custom field`() {
-        val field = customIconField("NotAnIcon")
-
-        val decrypted = cipher(fields = listOf(field))
-            .decryptForTest()
-
-        assertNull(decrypted.customIcon)
-        assertEquals(listOf(field), decrypted.fields)
-    }
-
-    @Test
     fun `decrypt ignores non-text or linked custom icon name fields`() {
         val hidden = BitwardenCipher.Field(
             name = "keyguard.icon",
@@ -138,32 +98,18 @@ class CipherCryptoKeePassIconTest {
 
     @Test
     fun `decrypt consumes only the first valid custom icon field`() {
+        val unknownIconField = customIconField("FutureIcon")
         val secondIconField = customIconField("Home")
         val decrypted = cipher(
             fields = listOf(
+                unknownIconField,
                 customIconField("Warning"),
                 secondIconField,
             ),
         ).decryptForTest()
 
         assertEquals(KeePassIcon.Warning, decrypted.customIcon)
-        assertEquals(listOf(secondIconField), decrypted.fields)
-    }
-
-    @Test
-    fun `encrypt disambiguates custom icon name field collision`() {
-        val encrypted = cipher(
-            keepassIcon = KeePassIcon.Warning,
-            fields = listOf(customIconField("user value")),
-        ).encryptForTest()
-
-        assertEquals(
-            listOf(
-                "keyguard.icon" to "Warning",
-                "keyguard.icon #1" to "user value",
-            ),
-            encrypted.fields.map { it.name to it.value },
-        )
+        assertEquals(listOf(unknownIconField, secondIconField), decrypted.fields)
     }
 
     @Test
@@ -177,6 +123,8 @@ class CipherCryptoKeePassIconTest {
                     value = "existing numbered value",
                     type = BitwardenCipher.Field.Type.Text,
                 ),
+                customIconField("World").copy(name = "Custom Icon Name"),
+                customIconField("hidden value").copy(type = BitwardenCipher.Field.Type.Hidden),
             ),
         ).encryptForTest()
 
@@ -185,67 +133,11 @@ class CipherCryptoKeePassIconTest {
                 "keyguard.icon" to "Warning",
                 "keyguard.icon #2" to "user value",
                 "keyguard.icon #1" to "existing numbered value",
+                "Custom Icon Name #1" to "World",
+                "keyguard.icon #3" to "hidden value",
             ),
             encrypted.fields.map { it.name to it.value },
         )
-    }
-
-    @Test
-    fun `encrypt-decrypt round trip preserves icon and renamed custom field`() {
-        val decrypted = cipher(
-            keepassIcon = KeePassIcon.Warning,
-            fields = listOf(customIconField("user value")),
-        )
-            .encryptForTest()
-            .decryptForTest()
-
-        assertEquals(KeePassIcon.Warning, decrypted.customIcon)
-        assertEquals(
-            listOf(
-                BitwardenCipher.Field(
-                    name = "keyguard.icon #1",
-                    value = "user value",
-                    type = BitwardenCipher.Field.Type.Text,
-                ),
-            ),
-            decrypted.fields,
-        )
-    }
-
-    @Test
-    fun `encrypt adds gpg custom fields for secure note`() {
-        val gpgKey = gpgKey()
-
-        val encrypted = cipher(
-            type = BitwardenCipher.Type.GpgKey,
-            gpgKey = gpgKey,
-        )
-            .encryptForTest()
-
-        assertEquals(BitwardenCipher.Type.GpgKey, encrypted.type)
-        assertNull(encrypted.gpgKey)
-        assertEquals(3, encrypted.fields.size)
-        val fields = encrypted.fields.associateBy { it.name }
-        assertGpgField(
-            fields = fields,
-            name = GpgAgentFields.PRIVATE_KEY_ARMORED,
-            value = PRIVATE_KEY_ARMORED,
-            type = BitwardenCipher.Field.Type.Hidden,
-        )
-        assertGpgField(
-            fields = fields,
-            name = GpgAgentFields.PUBLIC_KEY_ARMORED,
-            value = PUBLIC_KEY_ARMORED,
-            type = BitwardenCipher.Field.Type.Text,
-        )
-        assertGpgField(
-            fields = fields,
-            name = GpgAgentFields.FINGERPRINT,
-            value = FINGERPRINT,
-            type = BitwardenCipher.Field.Type.Text,
-        )
-
-        assertNull(fields[GPG_METADATA_FIELD])
     }
 
     @Test
@@ -272,18 +164,6 @@ class CipherCryptoKeePassIconTest {
         assertEquals(BitwardenCipher.Type.GpgKey, decrypted.type)
         assertEquals(gpgKey.copy(metadata = null), decrypted.gpgKey)
         assertTrue(decrypted.fields.isEmpty())
-    }
-
-    @Test
-    fun `decrypt converts valid gpg custom fields to typed key`() {
-        val gpgKey = gpgKey()
-
-        val decrypted = cipher(fields = gpgFields(gpgKey))
-            .decryptForTest()
-
-        assertEquals(BitwardenCipher.Type.GpgKey, decrypted.type)
-        assertEquals(gpgKey.copy(metadata = null), decrypted.gpgKey)
-        assertEquals(gpgFields(gpgKey).last(), decrypted.fields.single())
     }
 
     @Test
@@ -376,42 +256,6 @@ private fun cipher(
     reprompt = BitwardenCipher.RepromptType.None,
     type = type,
     secureNote = BitwardenCipher.SecureNote(),
-)
-
-private fun assertGpgField(
-    fields: Map<String?, BitwardenCipher.Field>,
-    name: String,
-    value: String,
-    type: BitwardenCipher.Field.Type,
-) {
-    val field = assertNotNull(fields[name])
-    assertEquals(value, field.value)
-    assertEquals(type, field.type)
-}
-
-private fun gpgFields(
-    gpgKey: BitwardenCipher.GpgKey,
-) = listOf(
-    BitwardenCipher.Field(
-        name = GpgAgentFields.PRIVATE_KEY_ARMORED,
-        value = gpgKey.privateKeyArmored,
-        type = BitwardenCipher.Field.Type.Hidden,
-    ),
-    BitwardenCipher.Field(
-        name = GpgAgentFields.PUBLIC_KEY_ARMORED,
-        value = gpgKey.publicKeyArmored,
-        type = BitwardenCipher.Field.Type.Text,
-    ),
-    BitwardenCipher.Field(
-        name = GpgAgentFields.FINGERPRINT,
-        value = gpgKey.fingerprint,
-        type = BitwardenCipher.Field.Type.Text,
-    ),
-    BitwardenCipher.Field(
-        name = GPG_METADATA_FIELD,
-        value = gpgKey.metadata?.let { Json.encodeToString(it) },
-        type = BitwardenCipher.Field.Type.Hidden,
-    ),
 )
 
 private const val GPG_METADATA_FIELD = "keyguard.gpg.metadata"

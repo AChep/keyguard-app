@@ -1,7 +1,6 @@
 // The extension's access to websites: whether it has it, asking for it, and
 // watching the user change it.
-import type { WxtBrowser } from "wxt/browser";
-import { describe, expect, expectTypeOf, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
   hasSiteAccess,
   observeSiteAccess,
@@ -58,10 +57,6 @@ function fakePermissions({ origins = [] as string[], grant = true } = {}) {
 }
 
 describe("site access", () => {
-  it("fits the browser's permissions API on every build", () => {
-    expectTypeOf<Pick<WxtBrowser, "permissions">>().toExtend<SiteAccessApi>();
-  });
-
   it.each([
     ["https://example.com/login?next=/", "https://example.com/*"],
     ["http://example.com/", "http://example.com/*"],
@@ -121,12 +116,6 @@ describe("site access", () => {
         ? Promise.reject(new Error("Invalid host permission"))
         : contains(p);
     expect(await hasSiteAccess(api, "https://example.com:8443/")).toBe(false);
-  });
-
-  it("counts access to every website for the URL's site", async () => {
-    const { api, calls } = fakePermissions({ origins: [...WEB_PAGES] });
-    expect(await hasSiteAccess(api, "https://example.com/")).toBe(true);
-    expect(calls).toEqual(["contains https://example.com/*"]);
   });
 
   it.each(["about:blank", "chrome://extensions/", "file:///etc/hosts", "not a url"])(

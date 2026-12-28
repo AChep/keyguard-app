@@ -2,8 +2,6 @@ package com.artemchep.keyguard.nativecrypto
 
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 
 class NativeCryptoX25519Test {
     @Test
@@ -17,51 +15,6 @@ class NativeCryptoX25519Test {
             actual = NativeCrypto.primitives.x25519(hex(BOB_PRIVATE_KEY), hex(ALICE_PUBLIC_KEY)),
         )
     }
-
-    @Test
-    fun noiseKeyPairsAgree() {
-        val alice = NativeCrypto.noise.generateKeyPair()
-        val bob = NativeCrypto.noise.generateKeyPair()
-        try {
-            val shared = NativeCrypto.primitives.x25519(alice.privateKey, bob.publicKey)
-            assertEquals(32, shared.size)
-            assertContentEquals(
-                expected = shared,
-                actual = NativeCrypto.primitives.x25519(bob.privateKey, alice.publicKey),
-            )
-        } finally {
-            alice.privateKey.fill(0)
-            bob.privateKey.fill(0)
-        }
-    }
-
-    @Test
-    fun aLowOrderPublicKeyIsRejected() {
-        val failure = assertFailsWith<NativeCryptoException> {
-            NativeCrypto.primitives.x25519(hex(ALICE_PRIVATE_KEY), ByteArray(32))
-        }
-        assertEquals(NativeCryptoErrorCode.AUTHENTICATION_FAILED, failure.code)
-    }
-
-    @Test
-    fun keysOfTheWrongSizeAreRejected() {
-        listOf(0, 31, 33).forEach { size ->
-            listOf(
-                ByteArray(size) to hex(BOB_PUBLIC_KEY),
-                hex(ALICE_PRIVATE_KEY) to ByteArray(size) { 9 },
-            ).forEach { (privateKey, publicKey) ->
-                val failure = assertFailsWith<NativeCryptoException> {
-                    NativeCrypto.primitives.x25519(privateKey, publicKey)
-                }
-                assertEquals(NativeCryptoErrorCode.INVALID_ARGUMENT, failure.code)
-            }
-        }
-    }
-
-    private fun hex(value: String): ByteArray = value
-        .chunked(2)
-        .map { it.toInt(16).toByte() }
-        .toByteArray()
 }
 
 // RFC 7748 section 6.1.

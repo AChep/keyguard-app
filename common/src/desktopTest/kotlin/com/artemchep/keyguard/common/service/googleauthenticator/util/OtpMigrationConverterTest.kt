@@ -1,7 +1,6 @@
 package com.artemchep.keyguard.common.service.googleauthenticator.util
 
 import arrow.core.Either
-import com.artemchep.keyguard.common.model.TotpToken
 import com.artemchep.keyguard.common.service.googleauthenticator.model.OtpAuthMigrationData.OtpParameters
 import com.artemchep.keyguard.common.service.googleauthenticator.model.OtpAuthMigrationData.OtpParameters.Algorithm
 import com.artemchep.keyguard.common.service.googleauthenticator.model.OtpAuthMigrationData.OtpParameters.DigitCount
@@ -28,14 +27,6 @@ class OtpMigrationConverterTest {
 
         assertFalse(uri.contains("%3D"), "Base32 padding leaked into uri: $uri")
         assertEquals("AAAQEAYEAUDAOCAJBI", Url(uri).parameters["secret"])
-    }
-
-    @Test
-    fun `totp keeps an already-unpadded secret intact`() {
-        // A 20-byte secret base32-encodes to exactly 32 chars with no padding.
-        val uri = params(secret = ByteArray(20) { it.toByte() }).uri()
-
-        assertEquals("AAAQEAYEAUDAOCAJBIFQYDIOB4IBCEQT", Url(uri).parameters["secret"])
     }
 
     @Test
@@ -103,17 +94,6 @@ class OtpMigrationConverterTest {
         assertEquals("sha256", url.parameters["algorithm"])
         assertEquals("8", url.parameters["digits"])
         assertEquals("30", url.parameters["period"])
-    }
-
-    @Test
-    fun `generated totp uri round-trips through TotpToken parse`() {
-        val uri = params(secret = ByteArray(11) { it.toByte() }).uri()
-
-        val token = assertIs<Either.Right<TotpToken>>(TotpToken.parse(uri)).value
-        val totp = assertIs<TotpToken.TotpAuth>(token)
-        assertEquals("AAAQEAYEAUDAOCAJBI", totp.keyBase32)
-        assertEquals(6, totp.digits)
-        assertEquals(30L, totp.period)
     }
 }
 

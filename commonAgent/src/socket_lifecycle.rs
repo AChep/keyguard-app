@@ -1322,6 +1322,21 @@ mod tests {
         };
 
         assert!(error.to_string().contains("owned by uid"));
+
+        // The lock directory above has the wrong owner already. This one only
+        // has a lock with the wrong owner.
+        let prepared_directory = tmp.path().join("prepared-locks");
+        LIFECYCLE
+            .ensure_lifecycle_lock_directory(&prepared_directory, current_uid())
+            .expect("prepare lock directory");
+        let result =
+            LIFECYCLE.acquire_lifecycle_lock_prepared(&socket_path, wrong_uid, &prepared_directory);
+        let Err(error) = result else {
+            panic!("lifecycle lock file with an unexpected owner uid unexpectedly succeeded");
+        };
+
+        assert!(error.to_string().contains("lifecycle lock at"), "{error}");
+        assert!(error.to_string().contains("owned by uid"), "{error}");
     }
 
     #[test]
@@ -1332,10 +1347,6 @@ mod tests {
         let lock_path =
             lifecycle_lock_path(&socket_path, current_uid()).expect("derive lifecycle lock path");
 
-        assert_eq!(
-            lock_path.parent(),
-            Some(lifecycle_lock_directory(current_uid()).as_path())
-        );
         assert!(!lock_path.starts_with(tmp.path()));
         assert_eq!(
             lock_path
@@ -1344,6 +1355,15 @@ mod tests {
                 .as_bytes()
                 .len(),
             "sha256-".len() + 64 + ".lock".len()
+        );
+        // Agents of different versions exclude each other only while they agree
+        // on this path.
+        assert_eq!(
+            lifecycle_lock_path(Path::new("/S.gpg-agent"), 1000).expect("derive fixed lock path"),
+            Path::new(
+                "/tmp/keyguard-1000/agent-locks/\
+                sha256-726ffbd842a6e633e5a83228ebb1a4b8c8e4267626c128114559baf2cd7432ea.lock"
+            )
         );
     }
 
@@ -1675,30 +1695,6 @@ mod tests {
         assert!(socket_path.exists());
     }
 
-    #[test]
-    fn replaced_socket_is_not_removed_after_stale_probe() {
-        let tmp = tempdir().expect("tempdir");
-        let socket_path = tmp.path().join("agent.sock");
-        let replacement_path = tmp.path().join("replacement.sock");
-        let stale_listener = StdUnixListener::bind(&socket_path).expect("bind stale socket");
-        let stale_identity = LIFECYCLE
-            .owned_socket_identity(&socket_path, current_uid())
-            .expect("stale identity");
-        drop(stale_listener);
-        let replacement_listener =
-            StdUnixListener::bind(&replacement_path).expect("bind replacement socket");
-        fs::remove_file(&socket_path).expect("unlink stale socket");
-        fs::rename(&replacement_path, &socket_path).expect("install replacement socket");
-
-        let error = LIFECYCLE
-            .remove_stale_socket_if_unchanged(&socket_path, stale_identity, current_uid())
-            .expect_err("replacement must not be removed");
-
-        assert!(format!("{error:#}").contains("changed"));
-        assert!(socket_path.exists());
-        drop(replacement_listener);
-    }
-
     #[tokio::test]
     async fn unsafe_existing_entries_are_not_removed_before_bind() {
         let tmp = tempdir().expect("tempdir");
@@ -1804,7 +1800,7 @@ mod tests {
     }
 
     #[test]
-    fn cleanup_removes_only_the_socket_with_the_expected_identity() {
+    fn only_the_socket_with_the_expected_identity_is_removed() {
         let tmp = tempdir().expect("tempdir");
         let socket_path = tmp.path().join("agent.sock");
         let replacement_path = tmp.path().join("replacement.sock");
@@ -1817,8 +1813,15 @@ mod tests {
 
         fs::remove_file(&socket_path).expect("unlink original");
         fs::rename(&replacement_path, &socket_path).expect("replace socket path");
-        LIFECYCLE.cleanup_socket_file(&socket_path, original_identity, current_uid());
 
+        // Neither the check for a stale socket nor the cleanup removes the
+        // socket of another agent.
+        let error = LIFECYCLE
+            .remove_stale_socket_if_unchanged(&socket_path, original_identity, current_uid())
+            .expect_err("a replaced socket is not stale");
+        assert!(format!("{error:#}").contains("changed"), "{error:#}");
+        assert!(socket_path.exists());
+        LIFECYCLE.cleanup_socket_file(&socket_path, original_identity, current_uid());
         assert!(socket_path.exists());
         drop(original_listener);
         drop(replacement_listener);

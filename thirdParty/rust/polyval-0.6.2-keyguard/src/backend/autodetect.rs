@@ -146,15 +146,42 @@ unsafe fn drop_inner(inner: &mut Inner, use_intrinsics: bool) {
 #[cfg(all(test, feature = "zeroize"))]
 mod tests {
     use super::*;
+    use core::mem::{size_of, MaybeUninit};
+
+    type State = [u8; size_of::<soft::Polyval>()];
+
+    const INIT_BLOCK: u128 = u128::MAX;
 
     #[test]
-    fn soft_union_drop_branch_is_exercised_without_cpu_feature_spoofing() {
+    fn soft_union_drop_branch_erases_state_without_cpu_feature_spoofing() {
         let key: Key = [0xA5; 16].into();
         let mut inner = Inner {
-            soft: ManuallyDrop::new(soft::Polyval::new(&key)),
+            soft: ManuallyDrop::new(soft::Polyval::new_with_init_block(&key, INIT_BLOCK)),
         };
 
-        // SAFETY: this test initialized `inner.soft` immediately above.
-        unsafe { drop_inner(&mut inner, false) };
+        // SAFETY: this test initialized `inner.soft` immediately above. Its
+        // field elements are plain bytes that stay readable after the drop.
+        unsafe {
+            let state = (&inner as *const Inner).cast::<State>();
+            assert_ne!(state.read(), [0; size_of::<State>()]);
+            drop_inner(&mut inner, false);
+            assert_eq!(state.read(), [0; size_of::<State>()]);
+        }
+    }
+
+    #[test]
+    fn dropping_polyval_erases_the_detected_backend() {
+        let key: Key = [0xA5; 16].into();
+        let mut polyval = MaybeUninit::new(Polyval::new_with_init_block(&key, INIT_BLOCK));
+        let polyval = polyval.as_mut_ptr();
+
+        // SAFETY: `polyval` points to a live value that is dropped only here.
+        // Both backends hold two field elements, plain bytes that stay readable.
+        unsafe {
+            let state = core::ptr::addr_of!((*polyval).inner).cast::<State>();
+            assert_ne!(state.read(), [0; size_of::<State>()]);
+            core::ptr::drop_in_place(polyval);
+            assert_eq!(state.read(), [0; size_of::<State>()]);
+        }
     }
 }

@@ -56,14 +56,16 @@ class CipherExpiringCheckTest {
         .minus(1.milliseconds)
 
     @Test
-    fun `a license that expires in more than 3 months is not expiring`() {
+    fun `a license or a passport that expires in more than 3 months is not expiring`() {
         assertNull(check(license("2027-05-01"), now))
+        assertNull(check(passport("2032-06-07"), now))
     }
 
     @Test
-    fun `a license with a date in another format is not expiring`() {
+    fun `a document with a date in another format is not expiring`() {
         assertNull(check(license("01/20/2027"), now))
         assertNull(check(license("2027-01"), now))
+        assertNull(check(passport("20/01/2027"), now))
     }
 
     @Test
@@ -84,40 +86,6 @@ class CipherExpiringCheckTest {
 
         assertEquals(endOf(LocalDate(2027, 1, 20)), expiring)
         assertEquals(LocalDate(2027, 1, 20), expiring?.toLocalDateTime(timeZone)?.date)
-    }
-
-    @Test
-    fun `a passport that expired is expiring`() {
-        assertEquals(endOf(LocalDate(2025, 3, 1)), check(passport("2025-03-01"), now))
-    }
-
-    @Test
-    fun `a passport is still valid on its expiration date`() {
-        val expiring = check(passport(" 2026-11-15 "), now)
-
-        assertEquals(endOf(LocalDate(2026, 11, 15)), expiring)
-        assertTrue(expiring!! > now)
-    }
-
-    @Test
-    fun `a passport that expires in more than 3 months is not expiring`() {
-        assertNull(check(passport("2032-06-07"), now))
-    }
-
-    @Test
-    fun `a passport with a date in another format is not expiring`() {
-        assertNull(check(passport("20/01/2027"), now))
-    }
-
-    @Test
-    fun `a passport without a date is not expiring`() {
-        assertNull(check(passport(""), now))
-        assertNull(check(passport(null), now))
-        val noPassport = createSecret(
-            id = "passport",
-            type = DSecret.Type.Passport,
-        )
-        assertNull(check(noPassport, now))
     }
 
     @Test

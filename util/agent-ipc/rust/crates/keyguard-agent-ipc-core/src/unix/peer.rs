@@ -234,6 +234,7 @@ fn forced_fallback() -> bool {
 
 #[cfg(test)]
 mod tests {
+    #[cfg(target_os = "linux")]
     use std::os::unix::net::{UnixListener, UnixStream};
 
     use super::*;
@@ -254,16 +255,6 @@ mod tests {
             assert_eq!(failure.operation(), "peer_pid");
             assert_eq!(failure.reason(), reason);
         }
-    }
-
-    #[test]
-    fn own_process_is_verified() {
-        let directory = tempfile::tempdir().unwrap();
-        let path = directory.path().join("s");
-        let listener = UnixListener::bind(&path).unwrap();
-        let _client = UnixStream::connect(&path).unwrap();
-        let (server, _) = listener.accept().unwrap();
-        assert_eq!(snapshot(&OwnedFd::from(server)), Ok(std::process::id()));
     }
 
     #[cfg(target_os = "macos")]

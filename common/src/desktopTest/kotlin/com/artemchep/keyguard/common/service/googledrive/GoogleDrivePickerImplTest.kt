@@ -67,12 +67,12 @@ class GoogleDrivePickerImplTest {
             val page = send(url, url.encodedPath)
             assertTrue(page.startsWith("HTTP/1.1 200"))
             assertFalse("token1" in page)
-            assertTrue("\"apiKey\":\"key1\"" in page)
+            assertTrue(""""apiKey":"key1"""" in page)
             val token = send(url, "${url.encodedPath}/token")
             assertTrue(token.startsWith("HTTP/1.1 200"))
             assertTrue("Content-Type: application/json\r\n" in token)
             assertTrue("Cache-Control: no-store\r\n" in token)
-            assertTrue("\"token\":\"token1\"" in token)
+            assertTrue(""""token":"token1"""" in token)
             val again = send(url, "${url.encodedPath}/token")
             assertTrue(again.startsWith("HTTP/1.1 410"))
             assertFalse("token1" in again)
@@ -151,7 +151,9 @@ class GoogleDrivePickerImplTest {
 
     private suspend fun send(url: Url, target: String): String = withContext(Dispatchers.IO) {
         Socket("127.0.0.1", url.port).use { socket ->
-            socket.getOutputStream().write("GET $target HTTP/1.1\r\nHost: 127.0.0.1:${url.port}\r\n\r\n".toByteArray())
+            val request = listOf("GET $target HTTP/1.1", "Host: 127.0.0.1:${url.port}")
+                .joinToString("\r\n", postfix = "\r\n\r\n")
+            socket.getOutputStream().write(request.toByteArray())
             socket.getInputStream().readBytes().decodeToString()
         }
     }

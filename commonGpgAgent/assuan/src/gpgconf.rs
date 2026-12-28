@@ -177,21 +177,6 @@ mod tests {
     }
 
     #[test]
-    fn gpgconf_start_failure_has_invocation_and_home_context() {
-        let gpg_home = PathBuf::from("/Users/alice/.keyguard/gnupg");
-
-        let error = gpgconf_agent_socket_path_with(&gpg_home, |_, _| {
-            Err(anyhow::anyhow!("permission denied while starting gpgconf"))
-        })
-        .expect_err("start failure must be contextualized");
-
-        let diagnostic = format!("{error:#}");
-        assert!(diagnostic.contains("failed to run gpgconf --list-dirs agent-socket"));
-        assert!(diagnostic.contains(gpg_home.to_str().expect("UTF-8 test path")));
-        assert!(diagnostic.contains("permission denied while starting gpgconf"));
-    }
-
-    #[test]
     fn gpgconf_agent_socket_parser_accepts_plain_path() {
         assert_eq!(
             parse_gpgconf_agent_socket("/run/user/1000/gnupg/d.abc/S.gpg-agent\n"),

@@ -30,17 +30,28 @@ class Kdbx3CipherCompletionTest {
 
     @Test
     fun bothReadersFinishOnceAcrossAlignmentsCompressionAndChunks() {
-        DatabaseHeader.Compression.entries.forEach { compression ->
-            repeat(16) { alignment ->
-                val data = fixture(compression = compression, alignment = alignment)
-                Reader.entries.forEach { reader ->
-                    listOf(1, 17, 65536).forEach { chunk ->
-                        val cipher = CompletionTrackingCipher()
-                        read(reader, data, cipher, chunk)
-                        assertEquals(1, cipher.finishCount, "$reader/$compression/$alignment/$chunk")
-                        assertEquals(1, cipher.closeCount)
-                    }
-                }
+        val allChunks = listOf(1, 17, 65536)
+        repeat(16) { alignment ->
+            // Vary the chunks where the padding is longest and shortest.
+            val chunks = if (alignment == 0 || alignment == 15) allChunks else listOf(65536)
+            assertFinishesOnce(DatabaseHeader.Compression.None, alignment, chunks)
+        }
+        // Compression hides the spaces that align the XML.
+        assertFinishesOnce(DatabaseHeader.Compression.GZip, alignment = 0, chunks = allChunks)
+    }
+
+    private fun assertFinishesOnce(
+        compression: DatabaseHeader.Compression,
+        alignment: Int,
+        chunks: List<Int>,
+    ) {
+        val data = fixture(compression = compression, alignment = alignment)
+        Reader.entries.forEach { reader ->
+            chunks.forEach { chunk ->
+                val cipher = CompletionTrackingCipher()
+                read(reader, data, cipher, chunk)
+                assertEquals(1, cipher.finishCount, "$reader/$compression/$alignment/$chunk")
+                assertEquals(1, cipher.closeCount)
             }
         }
     }

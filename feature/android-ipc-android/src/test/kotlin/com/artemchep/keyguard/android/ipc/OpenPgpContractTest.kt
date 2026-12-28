@@ -1,6 +1,7 @@
 package com.artemchep.keyguard.android.ipc
 
 import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpDetachedSignature
+import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpOperationKind
 import org.openintents.openpgp.util.OpenPgpApi
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -44,11 +45,27 @@ class OpenPgpContractTest {
     }
 
     @Test
-    fun `K-9 Autocrypt recipient status action is supported`() {
-        assertTrue(
-            OpenPgpApi.ACTION_QUERY_AUTOCRYPT_STATUS in
-                    OpenPgpService.SUPPORTED_ACTIONS,
-        )
+    fun `every action a client may send maps to its operation`() {
+        // The strings on the wire, not the constants that the service itself uses.
+        val expected = mapOf(
+            "CHECK_PERMISSION" to GpgOpenPgpOperationKind.CHECK_PERMISSION,
+            "SIGN" to GpgOpenPgpOperationKind.CLEAR_SIGN,
+            "CLEARTEXT_SIGN" to GpgOpenPgpOperationKind.CLEAR_SIGN,
+            "DETACHED_SIGN" to GpgOpenPgpOperationKind.DETACHED_SIGN,
+            "ENCRYPT" to GpgOpenPgpOperationKind.ENCRYPT,
+            "SIGN_AND_ENCRYPT" to GpgOpenPgpOperationKind.SIGN_AND_ENCRYPT,
+            "DECRYPT_VERIFY" to GpgOpenPgpOperationKind.DECRYPT_VERIFY,
+            "DECRYPT_METADATA" to GpgOpenPgpOperationKind.DECRYPT_METADATA,
+            "GET_SIGN_KEY_ID" to GpgOpenPgpOperationKind.GET_SIGN_KEY_ID,
+            "GET_SIGN_KEY_ID_LEGACY" to GpgOpenPgpOperationKind.GET_SIGN_KEY_ID,
+            "GET_KEY_IDS" to GpgOpenPgpOperationKind.GET_KEY_IDS,
+            "GET_KEY" to GpgOpenPgpOperationKind.GET_KEY,
+            // Sent by K-9 for the recipients of a message.
+            "QUERY_AUTOCRYPT_STATUS" to GpgOpenPgpOperationKind.AUTOCRYPT_STATUS,
+        ).mapKeys { (name, _) -> "org.openintents.openpgp.action.$name" }
+
+        assertEquals(expected.keys, OpenPgpService.SUPPORTED_ACTIONS)
+        assertEquals(expected, expected.keys.associateWith(::openPgpOperationKind))
     }
 
     @Test
@@ -203,35 +220,6 @@ class OpenPgpContractTest {
         assertEquals(42L, normalized.preselectKeyId)
         assertTrue("preselect_key_id=42" in normalized.digestParts)
         assertEquals(emptyList(), normalized.approvalConstraintKeyIds)
-    }
-
-    @Test
-    fun `approval selection honors exactly one preselected candidate`() {
-        fun candidate(
-            id: String,
-            preselected: Boolean = false,
-        ) = AndroidIpcApprovalCoordinator.Candidate(
-            id = id,
-            name = id,
-            description = "",
-            preselected = preselected,
-        )
-
-        assertEquals(
-            setOf("second"),
-            initialAndroidIpcApprovalSelection(
-                listOf(candidate("first"), candidate("second", preselected = true)),
-            ),
-        )
-        assertEquals(
-            emptySet(),
-            initialAndroidIpcApprovalSelection(
-                listOf(
-                    candidate("first", preselected = true),
-                    candidate("second", preselected = true),
-                ),
-            ),
-        )
     }
 
     @Test

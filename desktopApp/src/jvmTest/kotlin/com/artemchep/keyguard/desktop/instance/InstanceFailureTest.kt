@@ -1,7 +1,8 @@
 package com.artemchep.keyguard.desktop.instance
 
-import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.res.Res
+import com.artemchep.keyguard.res.instance_service_timeout_text
+import com.artemchep.keyguard.res.portable_data_error_text
 import com.artemchep.keyguard.util.instance.InstanceException
 import com.artemchep.keyguard.util.instance.InstanceFailureKind
 import kotlin.test.Test
@@ -10,16 +11,14 @@ import kotlin.test.assertFalse
 
 class InstanceFailureTest {
     @Test
-    fun permissionAndMissingLibraryFailuresDoNotSuggestClosingAnotherProcess() {
+    fun portableStartupExplainsStorageRequirementsWithoutMaskingTimeouts() {
+        for (kind in listOf(null, InstanceFailureKind.PERMISSION, InstanceFailureKind.IO)) {
+            assertEquals(Res.string.portable_data_error_text, instanceFailureMessage(kind, portableStartup = true))
+        }
         assertEquals(
-            Res.string.instance_service_permission_text,
-            instanceFailureMessage(InstanceFailureKind.PERMISSION),
+            Res.string.instance_service_timeout_text,
+            instanceFailureMessage(InstanceFailureKind.TIMEOUT, portableStartup = true),
         )
-        assertEquals(
-            Res.string.instance_service_unavailable_text,
-            instanceFailureMessage(InstanceFailureKind.UNAVAILABLE),
-        )
-        assertEquals(Res.string.instance_service_timeout_text, instanceFailureMessage(InstanceFailureKind.TIMEOUT))
     }
 
     @Test

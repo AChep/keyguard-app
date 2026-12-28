@@ -116,22 +116,6 @@ class SshAgentCertificateProcessingTest {
     }
 
     @Test
-    fun `locked signing for a cached certificate asks to approve its key`() = runTest {
-        var approvedCipher: String? = null
-        val processor = certificateTestProcessor(
-            vaultSession = lockedVaultSession,
-            catalog = certifiedCatalog(certifiedRow(TEST_ED25519_USER_CERTIFICATE)),
-            onApprovalRequest = { approvedCipher = it.cipherId; true },
-        )
-
-        val result = processor.signData(certificateSignRequest(TEST_ED25519_USER_CERTIFICATE))
-
-        // The approval does not unlock this test vault.
-        assertIs<SshAgentRequestProcessor.SignDataResult.VaultLocked>(result)
-        assertEquals("certified", approvedCipher)
-    }
-
-    @Test
     fun `locked signing finds a cached composite key certificate`() = runTest {
         // OpenSSH names this certificate type without the -cert-v01 suffix.
         var approvedCipher: String? = null

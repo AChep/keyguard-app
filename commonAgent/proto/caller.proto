@@ -33,6 +33,10 @@ message CallerIdentity {
   string app_bundle_path = 8;
   // Machine-verifiable authorization identity. Fields 1-8 above are display
   // metadata only and must never be used to reuse an approval.
+  // Without this field the app can't remember an SSH, GPG or `keyguard run`
+  // approval, unless it derives the evidence itself, as on Android. If a request
+  // fails the check against the protocol context of its connection, the agent
+  // must omit `authorization` entirely, not only its context fingerprint.
   CallerAuthorization authorization = 9;
 }
 

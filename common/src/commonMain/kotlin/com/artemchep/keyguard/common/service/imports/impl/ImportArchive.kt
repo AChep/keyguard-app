@@ -6,6 +6,7 @@ import com.artemchep.keyguard.common.service.archive.readAgeArchive
 import com.artemchep.keyguard.common.model.Password
 import com.artemchep.keyguard.common.service.imports.ImportAttachmentSink
 import com.artemchep.keyguard.common.service.imports.ImportInput
+import com.artemchep.keyguard.common.service.imports.checkExtracted
 import com.artemchep.keyguard.crypto.PrivateTemporaryDirProvider
 import com.artemchep.keyguard.util.zip.ZipArchiveError
 import com.artemchep.keyguard.util.zip.ZipArchiveException
@@ -146,9 +147,7 @@ internal suspend fun <T> ImportInput.extractArchiveEntries(
     }
     // The file may have changed since the review; the commit must fail
     // before it writes anything rather than halfway through.
-    check(files.size == refs.size) {
-        "${refs.size - files.size} attachments are missing from the archive."
-    }
+    refs.checkExtracted(files)
     return files
 }
 

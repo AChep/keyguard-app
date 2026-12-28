@@ -1,11 +1,13 @@
 package com.artemchep.keyguard.detekt
 
+import dev.detekt.api.Rule
 import dev.detekt.api.RuleSetProvider
 import org.junit.jupiter.api.Test
+import java.io.File
+import java.lang.reflect.Modifier
 import java.util.ServiceLoader
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
-import kotlin.test.assertTrue
 
 class KeyguardRuleSetProviderTest {
     @Test
@@ -25,16 +27,25 @@ class KeyguardRuleSetProviderTest {
 
         val rules = ruleSet.rules.keys.map { it.value }
         assertEquals(
-            listOf(
-                "AndroidIncompatibleListOperation",
-                "ComposeFreeSource",
-                "MutablePersistedFlowDuplicateKey",
-                "MutablePersistedFlowTypeSafety",
-                "NativeIdentifierName",
-                "UnsafeTextFieldInitialValue",
-            ),
+            compiledRules().map { it.simpleName }.sorted(),
             rules.sorted(),
             "A rule that is not in the rule set never runs, whatever the config says.",
         )
+    }
+
+    /** Every rule class that is compiled next to the provider. */
+    private fun compiledRules(): List<Class<*>> {
+        val provider = KeyguardRuleSetProvider::class.java
+        val root = File(provider.protectionDomain.codeSource.location.toURI())
+        return root.walkTopDown()
+            .filter { it.extension == "class" }
+            .map { file ->
+                val name = file.relativeTo(root).invariantSeparatorsPath
+                    .removeSuffix(".class")
+                    .replace('/', '.')
+                Class.forName(name, false, provider.classLoader)
+            }
+            .filter { Rule::class.java.isAssignableFrom(it) && !Modifier.isAbstract(it.modifiers) }
+            .toList()
     }
 }

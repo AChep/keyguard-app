@@ -62,9 +62,10 @@ class ServerEnvApiAzureUploadValidationTest {
     }
 
     @Test
-    fun `azure cipher attachment upload completes after blob put`() = runTest {
+    fun `azure cipher attachment upload streams the file as the blob body`() = runTest {
         val requests = mutableListOf<RecordedRequest>()
-        val client = recordingClient(requests)
+        val bodies = mutableListOf<RecordedBody>()
+        val client = recordingClient(requests, bodies)
 
         withTempUploadFile { file ->
             uploadCipherAttachment(
@@ -76,42 +77,6 @@ class ServerEnvApiAzureUploadValidationTest {
                     url = "https://storage.example.com/attachment.bin?sv=2025-07-05&sas=token",
                 ),
                 fileName = "attachment.bin",
-                filePath = file.path,
-                fileLength = file.length,
-            )
-        }
-
-        assertEquals(
-            listOf(
-                RecordedRequest(
-                    method = HttpMethod.Put,
-                    url = "https://storage.example.com/attachment.bin?sv=2025-07-05&sas=token",
-                    authorization = null,
-                    blobType = "BlockBlob",
-                    hasBlobDate = true,
-                    blobVersion = "2025-07-05",
-                ),
-            ),
-            requests,
-        )
-    }
-
-    @Test
-    fun `azure upload streams the file as the blob body`() = runTest {
-        val requests = mutableListOf<RecordedRequest>()
-        val bodies = mutableListOf<RecordedBody>()
-        val client = recordingClient(requests, bodies)
-
-        withTempUploadFile { file ->
-            uploadSendFile(
-                httpClient = client,
-                env = env,
-                token = token,
-                target = SendFileUploadTarget(
-                    type = SendFileUploadType.Azure,
-                    url = "https://storage.example.com/send.bin?sv=2025-07-05&sas=token",
-                ),
-                fileName = "send.bin",
                 filePath = file.path,
                 fileLength = file.length,
             )
@@ -183,7 +148,7 @@ class ServerEnvApiAzureUploadValidationTest {
 
         val body = bodies.single().bytes.decodeToString()
         assertTrue(
-            "Content-Disposition: form-data; name=\"data\"; filename=\"my attachment.bin\"" in body,
+            """Content-Disposition: form-data; name="data"; filename="my attachment.bin"""" in body,
             body,
         )
         assertTrue(payload.decodeToString() in body, body)

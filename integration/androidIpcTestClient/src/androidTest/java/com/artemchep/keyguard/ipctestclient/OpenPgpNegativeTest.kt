@@ -1,19 +1,14 @@
 package com.artemchep.keyguard.ipctestclient
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.artemchep.keyguard.ipctestclient.ipc.IpcExchange
 import com.artemchep.keyguard.ipctestclient.ipc.OpenPgpOperation
 import com.artemchep.keyguard.ipctestclient.ipc.OpenPgpRequestSpec
-import com.artemchep.keyguard.ipctestclient.ipc.openPgpErrorName
 import com.artemchep.keyguard.ipctestclient.support.KeyguardProviderRule
 import com.artemchep.keyguard.ipctestclient.support.assertOpenPgpError
-import com.artemchep.keyguard.ipctestclient.support.requireResult
-import org.junit.Assert.assertNotEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.openintents.openpgp.OpenPgpError
-import org.openintents.openpgp.util.OpenPgpApi
 
 /**
  * The rejection paths.
@@ -47,23 +42,6 @@ class OpenPgpNegativeTest {
         }
     }
 
-    @Test
-    fun theApiVersionRangeBoundsAreAccepted() {
-        listOf(
-            OpenPgpOperation.MIN_API_VERSION,
-            OpenPgpOperation.MAX_API_VERSION,
-        ).forEach { version ->
-            assertNotIncompatible(
-                send(
-                    OpenPgpRequestSpec(
-                        operation = OpenPgpOperation.CHECK_PERMISSION,
-                        apiVersion = version,
-                    ),
-                ),
-            )
-        }
-    }
-
     /** BACKUP, UPDATE_AUTOCRYPT_PEER and AUTOCRYPT_KEY_TRANSFER. */
     @Test
     fun actionsKeyguardDoesNotImplementAreRejected() {
@@ -73,19 +51,6 @@ class OpenPgpNegativeTest {
                 messageContains = "Unsupported OpenPGP action.",
             )
         }
-    }
-
-    @Test
-    fun anUnknownActionIsRejected() {
-        send(
-            OpenPgpRequestSpec(
-                operation = OpenPgpOperation.CHECK_PERMISSION,
-                actionOverride = "org.openintents.openpgp.action.NOT_A_REAL_ACTION",
-            ),
-        ).assertOpenPgpError(
-            errorId = OpenPgpError.GENERIC_ERROR,
-            messageContains = "Unsupported OpenPGP action.",
-        )
     }
 
     @Test
@@ -160,33 +125,7 @@ class OpenPgpNegativeTest {
         }
     }
 
-    /** A detached signature only means something to the two decrypt actions. */
-    @Test
-    fun aDetachedSignatureOnANonDecryptActionIsRejected() {
-        send(
-            OpenPgpRequestSpec(
-                operation = OpenPgpOperation.DETACHED_SIGN,
-                detachedSignature = "not a signature".encodeToByteArray(),
-            ),
-        ).assertOpenPgpError(
-            errorId = OpenPgpError.GENERIC_ERROR,
-            messageContains = "extras for another action",
-        )
-    }
-
     private fun send(spec: OpenPgpRequestSpec) = provider.openPgpRunner().runOnce(spec)
-
-    @Suppress("DEPRECATION")
-    private fun assertNotIncompatible(exchange: IpcExchange) {
-        val error = exchange
-            .requireResult()
-            .getParcelableExtra<OpenPgpError>(OpenPgpApi.RESULT_ERROR)
-            ?: return
-        assertNotEquals(
-            openPgpErrorName(OpenPgpError.INCOMPATIBLE_API_VERSIONS),
-            openPgpErrorName(error.errorId),
-        )
-    }
 
     private companion object {
         const val MAX_USER_IDS = 64

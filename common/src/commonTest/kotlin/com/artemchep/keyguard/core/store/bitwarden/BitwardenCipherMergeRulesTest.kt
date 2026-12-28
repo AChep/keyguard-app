@@ -2,6 +2,12 @@ package com.artemchep.keyguard.core.store.bitwarden
 
 import com.artemchep.keyguard.common.model.icon.EntryImage
 import com.artemchep.keyguard.common.service.patch.ModelDiffUtil
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.descriptors.elementNames
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -318,51 +324,6 @@ class BitwardenCipherMergeRulesTest {
     }
 
     @Test
-    fun `merge combines passkeys created on different devices`() {
-        val phonePasskey = passkey(
-            credentialId = "phone-credential",
-            rpId = "github.com",
-            rpName = "GitHub",
-            userName = "alice",
-            creationDate = PASSKEY_CREATED_LOCAL,
-        )
-        val browserPasskey = passkey(
-            credentialId = "browser-credential",
-            rpId = "github.com",
-            rpName = "GitHub",
-            userName = "alice@example.com",
-            creationDate = PASSKEY_CREATED_REMOTE,
-        )
-        val oldRemote = loginCipher()
-        val currentLocal = oldRemote.copy(
-            revisionDate = LOCAL_REVISION,
-            login = oldRemote.login?.copy(
-                fido2Credentials = listOf(phonePasskey),
-            ),
-        )
-        val currentRemote = oldRemote.copy(
-            revisionDate = REMOTE_REVISION,
-            login = oldRemote.login?.copy(
-                fido2Credentials = listOf(browserPasskey),
-            ),
-        )
-
-        val merged = merge(
-            oldRemote = oldRemote,
-            currentLocal = currentLocal,
-            currentRemote = currentRemote,
-        )
-
-        assertEquals(
-            listOf(
-                phonePasskey,
-                browserPasskey,
-            ),
-            merged.login?.fido2Credentials,
-        )
-    }
-
-    @Test
     fun `merge unions signatures for same android uri`() {
         val baseUri = BitwardenCipher.Login.Uri(
             uri = "androidapp://com.example.app",
@@ -523,7 +484,7 @@ class BitwardenCipherMergeRulesTest {
     }
 
     @Test
-    fun `merge applies remote passkey removal and local passkey addition`() {
+    fun `merge applies remote passkey removal and the passkey additions of both devices`() {
         val oldLaptopPasskey = passkey(
             credentialId = "old-laptop-credential",
             rpId = "github.com",
@@ -537,6 +498,13 @@ class BitwardenCipherMergeRulesTest {
             rpName = "GitHub",
             userName = "alice",
             creationDate = PASSKEY_CREATED_LOCAL,
+        )
+        val browserPasskey = passkey(
+            credentialId = "browser-credential",
+            rpId = "github.com",
+            rpName = "GitHub",
+            userName = "alice@example.com",
+            creationDate = PASSKEY_CREATED_REMOTE,
         )
         val oldRemote = loginCipher(
             fido2Credentials = listOf(oldLaptopPasskey),
@@ -553,7 +521,7 @@ class BitwardenCipherMergeRulesTest {
         val currentRemote = oldRemote.copy(
             revisionDate = REMOTE_REVISION,
             login = oldRemote.login?.copy(
-                fido2Credentials = emptyList(),
+                fido2Credentials = listOf(browserPasskey),
             ),
         )
 
@@ -564,7 +532,10 @@ class BitwardenCipherMergeRulesTest {
         )
 
         assertEquals(
-            listOf(phonePasskey),
+            listOf(
+                phonePasskey,
+                browserPasskey,
+            ),
             merged.login?.fido2Credentials,
         )
     }
@@ -713,37 +684,11 @@ class BitwardenCipherMergeRulesTest {
             ),
             merged.bankAccount,
         )
-    }
-
-    @Test
-    fun `merge keeps local favorite and remote driver's license edit`() {
-        val oldRemote = driversLicenseCipher()
-        val currentLocal = oldRemote.copy(
-            revisionDate = LOCAL_REVISION,
-            favorite = true,
-        )
-        val currentRemote = oldRemote.copy(
-            revisionDate = REMOTE_REVISION,
-            driversLicense = oldRemote.driversLicense?.copy(
-                expirationDate = "2032-01-01",
-                licenseClass = "C",
-            ),
-        )
-
-        val merged = merge(
+        assertMergeKeepsLocalMembers(
             oldRemote = oldRemote,
-            currentLocal = currentLocal,
-            currentRemote = currentRemote,
-        )
-
-        assertEquals(true, merged.favorite)
-        assertEquals(BitwardenCipher.Type.DriversLicense, merged.type)
-        assertEquals(
-            oldRemote.driversLicense?.copy(
-                expirationDate = "2032-01-01",
-                licenseClass = "C",
+            currentLocal = oldRemote.copy(
+                bankAccount = withEveryMember(BitwardenCipher.BankAccount.serializer()),
             ),
-            merged.driversLicense,
         )
     }
 
@@ -772,37 +717,11 @@ class BitwardenCipherMergeRulesTest {
             ),
             merged.driversLicense,
         )
-    }
-
-    @Test
-    fun `merge keeps local favorite and remote passport edit`() {
-        val oldRemote = passportCipher()
-        val currentLocal = oldRemote.copy(
-            revisionDate = LOCAL_REVISION,
-            favorite = true,
-        )
-        val currentRemote = oldRemote.copy(
-            revisionDate = REMOTE_REVISION,
-            passport = oldRemote.passport?.copy(
-                expirationDate = "2033-01-01",
-                passportType = "D",
-            ),
-        )
-
-        val merged = merge(
+        assertMergeKeepsLocalMembers(
             oldRemote = oldRemote,
-            currentLocal = currentLocal,
-            currentRemote = currentRemote,
-        )
-
-        assertEquals(true, merged.favorite)
-        assertEquals(BitwardenCipher.Type.Passport, merged.type)
-        assertEquals(
-            oldRemote.passport?.copy(
-                expirationDate = "2033-01-01",
-                passportType = "D",
+            currentLocal = oldRemote.copy(
+                driversLicense = withEveryMember(BitwardenCipher.DriversLicense.serializer()),
             ),
-            merged.passport,
         )
     }
 
@@ -831,7 +750,56 @@ class BitwardenCipherMergeRulesTest {
             ),
             merged.passport,
         )
+        assertMergeKeepsLocalMembers(
+            oldRemote = oldRemote,
+            currentLocal = oldRemote.copy(
+                passport = withEveryMember(BitwardenCipher.Passport.serializer()),
+            ),
+        )
     }
+
+    @Test
+    fun `merge keeps local edits of every card and identity member`() {
+        val card = loginCipher().copy(
+            type = BitwardenCipher.Type.Card,
+            login = null,
+            card = BitwardenCipher.Card(number = "4111111111111111"),
+        )
+        assertMergeKeepsLocalMembers(
+            oldRemote = card,
+            currentLocal = card.copy(card = withEveryMember(BitwardenCipher.Card.serializer())),
+        )
+        val identity = loginCipher().copy(
+            type = BitwardenCipher.Type.Identity,
+            login = null,
+            identity = BitwardenCipher.Identity(firstName = "Alice"),
+        )
+        assertMergeKeepsLocalMembers(
+            oldRemote = identity,
+            currentLocal = identity.copy(identity = withEveryMember(BitwardenCipher.Identity.serializer())),
+        )
+    }
+
+    /** A member without a merge rule goes back to its remote value. */
+    private fun assertMergeKeepsLocalMembers(
+        oldRemote: BitwardenCipher,
+        currentLocal: BitwardenCipher,
+    ) {
+        val merged = merge(
+            oldRemote = oldRemote,
+            currentLocal = currentLocal,
+            currentRemote = oldRemote.copy(notes = "Updated"),
+        )
+
+        assertEquals(currentLocal.copy(notes = "Updated"), merged)
+    }
+
+    /** Sets every member of a type that has text members only, also one that is added later. */
+    @OptIn(ExperimentalSerializationApi::class)
+    private fun <T> withEveryMember(serializer: KSerializer<T>): T = Json.decodeFromJsonElement(
+        serializer,
+        JsonObject(serializer.descriptor.elementNames.associateWith { JsonPrimitive("local $it") }),
+    )
 
     private fun merge(
         oldRemote: BitwardenCipher,
@@ -1026,5 +994,4 @@ class BitwardenCipherMergeRulesTest {
         const val FINGERPRINT_B =
             "AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99"
     }
-
 }

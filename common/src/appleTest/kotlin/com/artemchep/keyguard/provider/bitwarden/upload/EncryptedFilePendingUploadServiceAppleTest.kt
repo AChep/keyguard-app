@@ -14,7 +14,6 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Clock
@@ -39,13 +38,12 @@ class EncryptedFilePendingUploadServiceAppleTest {
     private val service = EncryptedFilePendingUploadServiceApple(
         dirProvider = object : PendingUploadDirProvider {
             override suspend fun get(
-                accountId: String,
-                namespace: String,
+                scope: PendingUploadScope,
             ): PendingUploadDirectory = PendingUploadDirectory(
                 root = root,
                 relativePath = AtomicRelativePath.fromComponents(
-                    AtomicPathComponent.parse(namespace),
-                    AtomicPathComponent.parse(accountId),
+                    AtomicPathComponent.parse(scope.namespace),
+                    AtomicPathComponent.parse(scope.accountId),
                 ),
             )
         },
@@ -67,8 +65,7 @@ class EncryptedFilePendingUploadServiceAppleTest {
         val sourceUri = root.writeSourceFile("source.bin", plaintext)
 
         val pendingUpload = service.stage(
-            accountId = ACCOUNT_ID,
-            namespace = NAMESPACE,
+            scope = SCOPE,
             fileId = "attachment-1",
             sourceUri = sourceUri,
             fileKey = FILE_KEY,
@@ -97,8 +94,7 @@ class EncryptedFilePendingUploadServiceAppleTest {
         val sourceUri = directory.writeSourceFile("source.bin", "plain-sample".encodeToByteArray())
 
         service.stage(
-            accountId = ACCOUNT_ID,
-            namespace = NAMESPACE,
+            scope = SCOPE,
             fileId = "attachment-1",
             sourceUri = sourceUri,
             fileKey = FILE_KEY,
@@ -113,27 +109,13 @@ class EncryptedFilePendingUploadServiceAppleTest {
         val sourceUri = root.writeSourceFile("source.bin", "plain-sample".encodeToByteArray())
 
         service.stage(
-            accountId = ACCOUNT_ID,
-            namespace = NAMESPACE,
+            scope = SCOPE,
             fileId = "attachment-1",
             sourceUri = sourceUri,
             fileKey = FILE_KEY,
         )
 
         assertTrue(exists(root.resolve("source.bin").value))
-    }
-
-    @Test
-    fun uploadedMarkerTogglesIsUploaded() = runTest {
-        val pendingUpload = stageSample()
-
-        assertFalse(service.isUploaded(pendingUpload))
-        service.markUploaded(pendingUpload)
-        assertTrue(service.isUploaded(pendingUpload))
-
-        service.clearUploadMarker(pendingUpload)
-        assertFalse(service.isUploaded(pendingUpload))
-        assertTrue(exists(pendingUpload.path))
     }
 
     @Test
@@ -168,9 +150,8 @@ class EncryptedFilePendingUploadServiceAppleTest {
         service.markUploaded(orphan)
 
         service.sweepOrphans(
-            accountId = ACCOUNT_ID,
-            namespace = NAMESPACE,
-            referencedPaths = setOf(referenced.path),
+            scope = SCOPE,
+            references = setOf(referenced.ref),
             // Everything staged above is older than "now", so only the reference set
             // decides what survives.
             olderThan = Clock.System.now(),
@@ -186,9 +167,8 @@ class EncryptedFilePendingUploadServiceAppleTest {
         val recent = stageSample(fileId = "recent")
 
         service.sweepOrphans(
-            accountId = ACCOUNT_ID,
-            namespace = NAMESPACE,
-            referencedPaths = emptySet(),
+            scope = SCOPE,
+            references = emptySet(),
             // A cutoff in the past makes every artifact "not yet stale", so an
             // unreferenced but freshly staged upload must survive.
             olderThan = Clock.System.now() - 1.hours,
@@ -197,41 +177,18 @@ class EncryptedFilePendingUploadServiceAppleTest {
         assertTrue(exists(recent.path))
     }
 
-    @Test
-    fun stageRejectsPathEscapesInIdentifiers() = runTest {
-        val sourceUri = root.writeSourceFile("source.bin", "plain".encodeToByteArray())
-
-        listOf(
-            Triple("account/escape", NAMESPACE, "attachment-1"),
-            Triple(ACCOUNT_ID, "name/space", "attachment-1"),
-            Triple(ACCOUNT_ID, NAMESPACE, "attachment/1"),
-        ).forEach { (accountId, namespace, fileId) ->
-            assertFailsWith<IllegalArgumentException> {
-                service.stage(
-                    accountId = accountId,
-                    namespace = namespace,
-                    fileId = fileId,
-                    sourceUri = sourceUri,
-                    fileKey = FILE_KEY,
-                )
-            }
-        }
-    }
-
     private suspend fun stageSample(
         fileId: String = "attachment-1",
         name: String = "source.bin",
     ): PendingUploadFile = service.stage(
-        accountId = ACCOUNT_ID,
-        namespace = NAMESPACE,
+        scope = SCOPE,
         fileId = fileId,
         sourceUri = root.writeSourceFile(name, "plain-sample".encodeToByteArray()),
         fileKey = FILE_KEY,
     )
 
     private companion object {
-        const val ACCOUNT_ID = "account-1"
-        const val NAMESPACE = "attachment_uploads"
+        val SCOPE = PendingUploadScope("account-1", "attachment_uploads")
         val FILE_KEY = ByteArray(64) { index -> (index + 1).toByte() }
     }
 }

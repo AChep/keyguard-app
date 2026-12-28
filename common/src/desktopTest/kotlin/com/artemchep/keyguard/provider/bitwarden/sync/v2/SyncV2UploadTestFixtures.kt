@@ -1,6 +1,7 @@
 package com.artemchep.keyguard.provider.bitwarden.sync.v2
 
 import app.cash.sqldelight.ColumnAdapter
+import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.io
@@ -117,18 +118,24 @@ import com.artemchep.keyguard.provider.bitwarden.entity.request.CipherDeleteRequ
 import com.artemchep.keyguard.provider.bitwarden.entity.request.CipherRequest
 import com.artemchep.keyguard.provider.bitwarden.entity.request.CipherUnarchiveRequest
 import com.artemchep.keyguard.provider.bitwarden.entity.request.DriversLicenseRequest
+import com.artemchep.keyguard.provider.bitwarden.entity.request.FolderRequest
 import com.artemchep.keyguard.provider.bitwarden.entity.request.PassportRequest
 import com.artemchep.keyguard.provider.bitwarden.entity.request.SendRequest
 import com.artemchep.keyguard.provider.bitwarden.entity.request.of
+import com.artemchep.keyguard.provider.bitwarden.upload.AbsolutePendingUploadLocations
 import com.artemchep.keyguard.provider.bitwarden.upload.FailingPendingUploadCoordinator
+import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadContent
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadCoordinator
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadFile
+import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadRef
+import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadScope
+import com.artemchep.keyguard.provider.bitwarden.upload.path
 import com.artemchep.keyguard.test.TestCryptoGenerator
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
-import io.ktor.client.request.forms.MultiPartFormDataContent
+import io.ktor.client.engine.mock.toByteArray
 import io.ktor.http.ContentDisposition
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
@@ -137,14 +144,13 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.OutgoingContent
 import io.ktor.http.headersOf
 import io.ktor.serialization.kotlinx.KotlinxSerializationConverter
-import io.ktor.utils.io.ByteChannel
-import io.ktor.utils.io.readRemaining
 import java.io.File
 import java.nio.file.Files
+import java.util.Collections
 import java.util.Properties
+import kotlin.test.assertTrue
 import kotlinx.io.Sink
 import kotlinx.io.Source
-import kotlinx.io.readByteArray
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -221,7 +227,6 @@ internal class UploadTestServer(
     var nextCipherUnarchiveFailure: HttpStatusCode? = null
     var nextCipherTrashFailure: HttpStatusCode? = null
     var nextCipherBulkDeleteFailure: HttpStatusCode? = null
-    var nextCipherTrashException: Throwable? = null
     var cipherPutAppliesRequestBody: Boolean = false
     var nextCipherCreateResponse: CipherEntity? = null
     var nextCipherPutResponse: CipherEntity? = null
@@ -230,17 +235,21 @@ internal class UploadTestServer(
     var nextSendFileUploadFailure: HttpStatusCode? = null
     var nextSendFileUploadFailureMessage: String = "send file upload failed"
     var nextSendGetFailure: HttpStatusCode? = null
+    var nextFolderPutFailure: Pair<HttpStatusCode, String>? = null
     var corruptNextCipherGetResponse: Boolean = false
     var revisionDate: String = "rev-upload-test"
     var profile: ProfileEntity = testProfile
     var syncResponseOverride: String? = null
     var refreshedAccessToken: String = "refreshed-access-token"
+    var refreshError: Pair<HttpStatusCode, String>? = null
+    var beforeResponse: ((RecordedRequest) -> Unit)? = null
     var refreshedRefreshToken: String = "refresh-token-refreshed"
     val syncUnauthorizedTokens = mutableSetOf<String>()
 
     private var nextAttachmentIndex = 1
     private var nextCipherIndex = 1
     private var nextSendIndex = 1
+    private var nextFolderIndex = 1
 
     val client = HttpClient(
         MockEngine { request ->
@@ -250,9 +259,10 @@ internal class UploadTestServer(
                 route = request.attributes.getOrNull(routeAttribute),
                 authorization = request.headers[HttpHeaders.Authorization],
                 cacheControl = request.headers[HttpHeaders.CacheControl],
-                body = request.body.asText(),
+                bodyBytes = request.body.toByteArray(),
             )
             requests += recorded
+            beforeResponse?.invoke(recorded)
             handle(recorded)
         },
     ) {
@@ -292,6 +302,8 @@ internal class UploadTestServer(
         )
 
     private fun MockRequestHandleScope.handle(request: RecordedRequest) = when {
+        request.method == HttpMethod.Get && request.path.endsWith("/accounts/profile") -> respondJson(profile)
+
         request.method == HttpMethod.Get && request.path == "/api/accounts/revision-date" -> respondText(revisionDate)
 
         request.method == HttpMethod.Get && request.path == "/api/sync" -> {
@@ -324,14 +336,23 @@ internal class UploadTestServer(
 
         request.method == HttpMethod.Post &&
             request.path == "/identity/connect/token" -> {
-            respondJson(
-                ConnectTokenResponse(
-                    accessToken = refreshedAccessToken,
-                    accessTokenType = "Bearer",
-                    accessTokenExpiresInSeconds = 3600L,
-                    refreshToken = refreshedRefreshToken,
-                ),
-            )
+            val error = refreshError
+            if (error != null) {
+                respondText(
+                    content = json.encodeToString(mapOf("error" to error.second)),
+                    status = error.first,
+                    contentType = ContentType.Application.Json,
+                )
+            } else {
+                respondJson(
+                    ConnectTokenResponse(
+                        accessToken = refreshedAccessToken,
+                        accessTokenType = "Bearer",
+                        accessTokenExpiresInSeconds = 3600L,
+                        refreshToken = refreshedRefreshToken,
+                    ),
+                )
+            }
         }
 
         request.method == HttpMethod.Put &&
@@ -526,10 +547,6 @@ internal class UploadTestServer(
         request.method == HttpMethod.Put &&
             request.path.startsWith("/api/ciphers/") &&
             request.path.endsWith("/delete") -> {
-            nextCipherTrashException?.let {
-                nextCipherTrashException = null
-                throw it
-            }
             val failure = nextCipherTrashFailure
             if (failure != null) {
                 nextCipherTrashFailure = null
@@ -782,6 +799,45 @@ internal class UploadTestServer(
             }
         }
 
+        request.method == HttpMethod.Post &&
+            request.path == "/api/folders/" -> {
+            val body = json.decodeFromString<FolderRequest>(request.body)
+            val folder = FolderEntity(
+                id = "folder-created-${nextFolderIndex++}",
+                name = body.name,
+                revisionDate = T4,
+            )
+            folders[folder.id] = folder
+            respondJson(folder)
+        }
+
+        request.method == HttpMethod.Put &&
+            request.path.startsWith("/api/folders/") -> {
+            val failure = nextFolderPutFailure
+            if (failure != null) {
+                nextFolderPutFailure = null
+                respondApiError(
+                    status = failure.first,
+                    description = failure.second,
+                )
+            } else {
+                val folderId = request.path.removePrefix("/api/folders/")
+                val body = json.decodeFromString<FolderRequest>(request.body)
+                val updated = requireNotNull(folders[folderId]).copy(
+                    name = body.name,
+                    revisionDate = T4,
+                )
+                folders[folderId] = updated
+                respondJson(updated)
+            }
+        }
+
+        request.method == HttpMethod.Delete &&
+            request.path.startsWith("/api/folders/") -> {
+            folders.remove(request.path.removePrefix("/api/folders/"))
+            respondText("")
+        }
+
         else -> respondText(
             content = """{"error":{"description":"not found: ${request.method.value} ${request.path}"}}""",
             status = HttpStatusCode.NotFound,
@@ -879,14 +935,16 @@ internal class UploadTestServer(
         headers = headersOf(HttpHeaders.ContentType, contentType.toString()),
     )
 
-    data class RecordedRequest(
+    class RecordedRequest(
         val method: HttpMethod,
         val url: String,
         val route: String?,
         val authorization: String?,
         val cacheControl: String?,
-        val body: String,
+        val bodyBytes: ByteArray,
     ) {
+        val body: String get() = bodyBytes.decodeToString()
+
         val path: String
             get() = url.substringAfter(BASE_URL, url).substringBefore('?')
 
@@ -922,6 +980,11 @@ internal class UploadTestPendingUploadCoordinator(
     uploaded: Set<PendingUploadFile> = emptySet(),
     private val isUploadedFailure: Throwable? = null,
 ) : PendingUploadCoordinator by FailingPendingUploadCoordinator {
+    override suspend fun content(
+        upload: PendingUploadFile,
+        scope: PendingUploadScope,
+    ): PendingUploadContent = AbsolutePendingUploadLocations.content(upload, scope)
+
     private val uploadedPaths = uploaded.mapTo(mutableSetOf()) { it.path }
     val markUploadedCalls = mutableListOf<PendingUploadFile>()
     val deleteCalls = mutableListOf<PendingUploadFile>()
@@ -946,9 +1009,8 @@ internal class UploadTestPendingUploadCoordinator(
     }
 
     override suspend fun sweepOrphans(
-        accountId: String,
-        namespace: String,
-        referencedPaths: Set<String>,
+        scope: PendingUploadScope,
+        references: Set<PendingUploadRef>,
         olderThan: Instant,
     ) = Unit
 
@@ -959,24 +1021,12 @@ internal class UploadTestPendingUploadCoordinator(
     ): T = block()
 }
 
-internal suspend fun OutgoingContent.asText(): String = when (this) {
-    is OutgoingContent.ByteArrayContent -> bytes().decodeToString()
-    is MultiPartFormDataContent -> readString()
-    is OutgoingContent.WriteChannelContent -> readString()
-    is OutgoingContent.ReadChannelContent -> readFrom().readRemaining().readByteArray().decodeToString()
-    is OutgoingContent.NoContent -> ""
-    else -> error("Unsupported request body type: ${this::class}")
+internal fun UploadTestServer.assertUploadedBytes(route: String, ciphertext: ByteArray) {
+    val multipart = requests.single { it.route == route }.bodyBytes
+    assertTrue(Collections.indexOfSubList(multipart.asList(), ciphertext.asList()) >= 0)
 }
 
-private suspend fun MultiPartFormDataContent.readString(): String =
-    (this as OutgoingContent.WriteChannelContent).readString()
-
-private suspend fun OutgoingContent.WriteChannelContent.readString(): String {
-    val channel = ByteChannel()
-    writeTo(channel)
-    channel.close()
-    return channel.readRemaining().readByteArray().decodeToString()
-}
+internal suspend fun OutgoingContent.asText(): String = toByteArray().decodeToString()
 
 private fun String.extractMultipartFilename(): String? {
     val disposition = lineSequence()
@@ -998,7 +1048,7 @@ internal inline fun withTempUploadFile(
         block(
             file,
             PendingUploadFile(
-                path = file.absolutePath,
+                ref = PendingUploadRef(file.absolutePath),
                 plainSize = content.length.toLong(),
                 encryptedSize = file.length(),
             ),
@@ -1265,39 +1315,6 @@ internal fun testSendFileEntity(
     sizeName = "$size B",
 )
 
-internal fun SendEntity.toLocalSend(localId: String) = BitwardenSend(
-    accountId = ACCOUNT_ID,
-    sendId = localId,
-    accessId = accessId,
-    revisionDate = revisionDate,
-    createdDate = creationDate,
-    deletedDate = deletionDate,
-    expirationDate = expirationDate,
-    service = BitwardenService(
-        remote = BitwardenService.Remote(
-            id = id,
-            revisionDate = revisionDate,
-            deletedDate = null,
-        ),
-        version = BitwardenService.VERSION,
-    ),
-    authType = BitwardenSend.AuthType.None,
-    keyBase64 = key,
-    name = name,
-    notes = notes,
-    accessCount = accessCount,
-    type = BitwardenSend.Type.File,
-    file = file?.let {
-        BitwardenSend.File(
-            id = requireNotNull(it.id),
-            fileName = requireNotNull(it.fileName),
-            size = it.size?.toLong(),
-            sizeName = it.sizeName,
-            pendingUpload = null,
-        )
-    },
-)
-
 internal fun createUploadTestDatabase(
     cipherDataAdapter: ColumnAdapter<BitwardenCipher, String>? = null,
 ): Database {
@@ -1328,7 +1345,7 @@ private val cliAgentUsageHistoryTestAdapter = CliAgentUsageHistory.Adapter(
 )
 
 internal fun createUploadTestDatabase(
-    driver: JdbcSqliteDriver,
+    driver: SqlDriver,
     cipherDataAdapter: ColumnAdapter<BitwardenCipher, String>? = null,
 ): Database {
     val json = UploadTestServer.json

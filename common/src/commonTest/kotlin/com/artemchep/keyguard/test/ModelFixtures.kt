@@ -8,8 +8,10 @@ import com.artemchep.keyguard.common.model.DSend
 import com.artemchep.keyguard.common.model.DWatchtowerAlertType
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenService
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenToken
+import com.artemchep.keyguard.core.store.bitwarden.NativeAccountToken
 import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountType
 import com.artemchep.keyguard.common.model.generateAccentColors
+import com.artemchep.keyguard.feature.nativeaccount.account.IMPLEMENTED_VERSION
 import kotlin.time.Instant
 
 internal val TEST_INSTANT: Instant = Instant.parse("2024-01-01T00:00:00Z")
@@ -86,6 +88,24 @@ internal fun createAccount(
     webVaultUrl = "https://vault.example.com",
     localVaultUrl = null,
     type = type,
+)
+
+internal fun createNativeAccountToken(
+    id: String,
+): NativeAccountToken = NativeAccountToken(
+    id = id,
+    account = "a".repeat(64),
+    type = NativeAccountToken.Type.Private,
+    person = "b".repeat(64),
+    format = IMPLEMENTED_VERSION,
+    sealingSecret = "",
+    signingSeed = NativeAccountToken.WrappedSecret(
+        salt = "",
+        memoryKib = 65536,
+        passes = 3,
+        lanes = 4,
+        wrapped = "",
+    ),
 )
 
 internal fun createProfile(

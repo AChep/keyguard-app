@@ -476,7 +476,6 @@ fun ColumnScope.GeneratorSuggestions(
         ) {
             Section(
                 text = stringResource(Res.string.context_based_suggestions),
-                expressive = true,
             )
             Row(
                 modifier = Modifier

@@ -57,11 +57,7 @@ class CipherUrlCheckImpl(
     ): IO<Boolean> {
         return when (uri.match ?: defaultMatchDetection) {
             DSecret.Uri.MatchType.Domain -> {
-                val shouldUseHostMatchInstead = uri.uri.startsWith(PROTOCOL_ANDROID_APP) ||
-                        url.startsWith(PROTOCOL_ANDROID_APP) ||
-                        uri.uri.startsWith(PROTOCOL_IOS_APP) ||
-                        url.startsWith(PROTOCOL_IOS_APP)
-                if (shouldUseHostMatchInstead) {
+                if (requiresHostMatch(uri.uri, url)) {
                     checkUrlMatchByHost(uri.uri, url, equivalentDomains)
                 } else {
                     checkUrlMatchByDomain(uri.uri, url, equivalentDomains)
@@ -79,6 +75,10 @@ class CipherUrlCheckImpl(
         }
     }
 
+    internal fun requiresHostMatch(a: String, b: String) = isAppUri(a) || isAppUri(b)
+
+    internal fun isAppUri(url: String) = url.startsWith(PROTOCOL_ANDROID_APP) || url.startsWith(PROTOCOL_IOS_APP)
+
     private fun checkUrlMatchByDomain(
         a: String,
         b: String,
@@ -92,16 +92,30 @@ class CipherUrlCheckImpl(
         val bDomain = tldService
             .getDomainName(bHost)
             .bind()
-        val bDomainEq = equivalentDomains.findEqDomains(bDomain)
-        val normalizedAHost = aHost.normalizeDomainSuffixPart()
+        matchesDomain(aHost, bDomain, equivalentDomains) { domainOf(it) }
+    }
+
+    internal inline fun matchesDomain(
+        host: String,
+        domain: String,
+        equivalents: EquivalentDomains,
+        resolveDomain: (String) -> String,
+    ): Boolean {
+        val normalized = host.normalizeDomainSuffixPart()
+        val aliases = equivalents.domains[domain.lowercase()]
+        return aliases?.any { normalized.matchesDomainSuffix(it, resolveDomain) }
+            ?: normalized.matchesDomainSuffix(domain, resolveDomain)
+    }
+
+    private inline fun String.matchesDomainSuffix(
+        candidate: String,
+        resolveDomain: (String) -> String,
+    ): Boolean {
+        val domain = candidate.normalizeDomainSuffixPart()
+        if (!hasDomainSuffix(domain)) return false
         // A suffix alone is insufficient. For example, github.io is itself a public
         // suffix, so a.github.io and b.github.io belong to different sites.
-        bDomainEq.any {
-            val domain = it.normalizeDomainSuffixPart()
-            if (!normalizedAHost.hasDomainSuffix(domain)) return@any false
-            compareIgnoreCase(normalizedAHost, domain) ||
-                compareIgnoreCase(tldService.getDomainName(normalizedAHost).bind(), domain)
-        }
+        return compareIgnoreCase(this, domain) || compareIgnoreCase(resolveDomain(this), domain)
     }
 
     private fun checkUrlMatchByHost(
@@ -109,20 +123,14 @@ class CipherUrlCheckImpl(
         b: String,
         equivalentDomains: EquivalentDomains,
     ): IO<Boolean> = ioEffect {
-        val simpleAHost = simpleHostOf(a)
-        val simpleBHost = simpleHostOf(b)
+        val withApp = requiresHostMatch(a, b)
+        val simpleAHost = if (withApp) simpleHostForAppMatch(a) else simpleHostOf(a)
+        val simpleBHost = if (withApp) simpleHostForAppMatch(b) else simpleHostOf(b)
         if (simpleAHost != null && simpleBHost != null) {
             val bDomain = tldService
                 .getDomainName(simpleBHost)
                 .bind()
-            val bDomainEq = equivalentDomains.findEqDomains(bDomain)
-            return@ioEffect bDomainEq.any {
-                val bHost = simpleBHost.replaceDomainSuffix(
-                    domain = bDomain,
-                    replacement = it,
-                )
-                compareIgnoreCase(simpleAHost, bHost)
-            }
+            return@ioEffect matchesHost(simpleAHost, simpleBHost, bDomain, equivalentDomains)
         }
 
         val aUrl = urlOf(a)
@@ -155,32 +163,27 @@ class CipherUrlCheckImpl(
         }
     }
 
+    internal fun matchesHost(
+        host: String,
+        targetHost: String,
+        domain: String,
+        equivalents: EquivalentDomains,
+    ): Boolean {
+        val aliases = equivalents.domains[domain.lowercase()]
+        return aliases?.any { compareIgnoreCase(host, targetHost.replaceDomainSuffix(domain, it)) }
+            ?: compareIgnoreCase(host, targetHost.replaceDomainSuffix(domain, domain))
+    }
+
     private fun checkUrlMatchByStartsWith(
         a: String,
         b: String,
         equivalentDomains: EquivalentDomains,
     ): IO<Boolean> = ioEffect {
-        val aFiltered = a.trim().removeSuffix("/")
-        val bFiltered = b.trim().removeSuffix("/")
-        // Slow proper path:
+        val prefix = a.trim().removeSuffix("/")
         runCatchingNonFatal {
-            val bUrl = URLBuilder(b)
-            val bDomain = tldService
-                .getDomainName(bUrl.host)
-                .bind()
-            val bDomainEq = equivalentDomains.findEqDomains(bDomain)
-            val originalHost = bUrl.host
-            bDomainEq.any { domain ->
-                bUrl.host = originalHost.replaceDomainSuffix(
-                    domain = bDomain,
-                    replacement = domain,
-                )
-                val url = bUrl.buildString()
-                url.startsWith(aFiltered)
-            }
+            anyEquivalentUrl(b, equivalentDomains) { it.startsWith(prefix) }
         }.getOrElse {
-            // Fast path:
-            bFiltered.startsWith(aFiltered)
+            b.trim().removeSuffix("/").startsWith(prefix)
         }
     }
 
@@ -204,27 +207,38 @@ class CipherUrlCheckImpl(
         // URIs are mostly case-insensitive, so it makes sense
         // that regular expressions should also be case-insensitive.
         val aRegex = a.toRegex(RegexOption.IGNORE_CASE)
-        // Slow proper path:
         runCatchingNonFatal {
-            val bUrl = URLBuilder(b)
-            val bDomain = tldService
-                .getDomainName(bUrl.host)
-                .bind()
-            val bDomainEq = equivalentDomains.findEqDomains(bDomain)
-            val originalHost = bUrl.host
-            bDomainEq.any { domain ->
-                bUrl.host = originalHost.replaceDomainSuffix(
-                    domain = bDomain,
-                    replacement = domain,
-                )
-                val url = bUrl.buildString()
-                url.matches(aRegex)
-            }
+            anyEquivalentUrl(b, equivalentDomains, aRegex::matches)
         }.getOrElse {
-            // Fast path:
             b.matches(aRegex)
         }
     }
+
+    private suspend inline fun anyEquivalentUrl(
+        target: String,
+        equivalents: EquivalentDomains,
+        match: (String) -> Boolean,
+    ): Boolean {
+        val url = URLBuilder(target)
+        val host = url.host
+        val domain = domainOf(host)
+        return equivalents.findEqDomains(domain).any { alias ->
+            url.host = host.replaceDomainSuffix(domain, alias)
+            match(url.buildString())
+        }
+    }
+
+    // Expand the targets of a repeated prefix or regular expression check
+    // once. A failed expansion must fall back to the per-URL matcher.
+    internal suspend fun equivalentUrls(target: String, equivalents: EquivalentDomains): List<String>? =
+        runCatchingNonFatal {
+            buildList {
+                anyEquivalentUrl(target, equivalents) { url ->
+                    add(url)
+                    false
+                }
+            }
+        }.getOrNull()
 
     private fun checkUrlMatchByNever(
         a: String,
@@ -239,25 +253,52 @@ class CipherUrlCheckImpl(
 
     private fun hostOf(url: String): String = simpleHostOf(url) ?: urlOf(url).host
 
-    private fun simpleHostOf(url: String): String? {
-        parseHttpUrlHostOrNull(url, simpleOnly = true)?.let { host ->
-            return host
+    internal suspend fun domainOf(host: String): String = tldService.getDomainName(host).bind()
+
+    // A non-simple saved URL (including an app link or an explicit port)
+    // is parsed by the same path used for the final Host or Domain check.
+    internal fun parsedHostForIndex(url: String): String? = runCatchingNonFatal {
+        if (isAppUri(url)) simpleHostForAppMatch(url)?.let { return@runCatchingNonFatal it }
+        val host = urlOf(url).host
+        if (host.any { it > '\u007f' }) return@runCatchingNonFatal null
+        host.lowercase().takeIf { simpleHostOf(it) == it }
+    }.getOrNull()
+
+    internal suspend fun simpleTargetDomain(host: String): String? {
+        if (host.endsWith('.')) return null
+        val domain = domainOf(host)
+        // The breach index uses case-sensitive keys. Only index a literal
+        // label suffix of a simple, lower-case host.
+        return domain.takeIf { host.hasDomainSuffix(it) && host.endsWith(it) }
+    }
+
+    internal fun simpleHostOf(url: String): String? =
+        parseHttpUrlHostOrNull(url, simpleOnly = true) ?: url.takeIf { it.isSimpleBareHost() }
+
+    // An app link forces Host matching. Ktor validates both URLs, including
+    // malformed escapes in the query. Only skip parsing for a bare host,
+    // a package name or an HTTP(S) root with no path, query or fragment.
+    internal fun simpleHostForAppMatch(url: String): String? {
+        val host = when {
+            isAppUri(url) -> url.substringAfter("://")
+            url.startsWith("https://") || url.startsWith("http://") -> url.substringAfter("://").removeSuffix("/")
+            else -> url
         }
-        if (url.isEmpty() || url.first() == '.' || url.last() == '.') {
-            return null
-        }
+        return host.takeIf { it.isSimpleBareHost() }
+    }
+
+    private fun String.isSimpleBareHost(): Boolean {
+        if (isEmpty() || first() == '.' || last() == '.') return false
         var previousWasDot = false
-        url.forEach { char ->
-            val isHostCharacter = char in 'a'..'z' ||
-                    char in '0'..'9' ||
-                    char == '.' ||
-                    char == '-'
-            if (!isHostCharacter || char == '.' && previousWasDot) {
-                return null
+        return all { char ->
+            val valid = when (char) {
+                in 'a'..'z', in '0'..'9', '-' -> true
+                '.' -> !previousWasDot
+                else -> false
             }
             previousWasDot = char == '.'
+            valid
         }
-        return url
     }
 
     private fun compareIgnoreCase(a: String, b: String) = a.contentEquals(b, ignoreCase = true)
@@ -308,8 +349,11 @@ class CipherUrlCheckImpl(
         if (!host.hasDomainSuffix(normalizedDomain)) {
             return this
         }
-        val prefix = host.dropLast(normalizedDomain.length)
-        return prefix + replacement
+        return if (replacement == normalizedDomain && host.endsWith(normalizedDomain)) {
+            host
+        } else {
+            host.dropLast(normalizedDomain.length) + replacement
+        }
     }
 
     private fun String.hasDomainSuffix(

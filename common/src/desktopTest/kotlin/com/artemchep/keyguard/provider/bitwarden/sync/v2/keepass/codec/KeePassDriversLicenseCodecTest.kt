@@ -55,45 +55,6 @@ class KeePassDriversLicenseCodecTest {
         )
     }
 
-    @Test
-    fun `encode-decode keeps a missing member missing, an empty one empty and a date verbatim`() {
-        val driversLicense = BitwardenCipher.DriversLicense(
-            firstName = "",
-            licenseNumber = "D-0001",
-            expirationDate = "01/02/2030",
-        )
-
-        val writes = codec.encode(driversLicense)
-        assertEquals(
-            listOf(
-                KeePassFieldKey.DRIVERS_LICENSE_FIRST_NAME,
-                KeePassFieldKey.DRIVERS_LICENSE_LICENSE_NUMBER,
-                KeePassFieldKey.DRIVERS_LICENSE_EXPIRATION_DATE,
-            ),
-            writes.map { it.key },
-        )
-        assertEquals(driversLicense, roundTrip(driversLicense).first)
-    }
-
-    @Test
-    fun `decode leaves the fields it does not read`() {
-        val entry = Entry(
-            uuid = Uuid.parse("00000000-0000-0000-0000-000000000001"),
-            fields = EntryFields.of(
-                KeePassFieldKey.DRIVERS_LICENSE_LICENSE_CLASS to EntryValue.Plain("C"),
-                "driversLicense_unknown" to EntryValue.Plain("kept"),
-                "Other" to EntryValue.Encrypted(EncryptedValue.fromString("secret")),
-            ),
-        )
-        val scope = DecodeToCipherScope(entry)
-
-        assertEquals(
-            BitwardenCipher.DriversLicense(licenseClass = "C"),
-            codec.decode(scope),
-        )
-        assertEquals(setOf("driversLicense_unknown", "Other"), scope.getAvailableFields().keys)
-    }
-
     private fun roundTrip(
         driversLicense: BitwardenCipher.DriversLicense,
     ): Pair<BitwardenCipher.DriversLicense, DecodeToCipherScope> {

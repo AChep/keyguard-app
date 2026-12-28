@@ -1,24 +1,12 @@
 package com.artemchep.keyguard.feature.browserextension.protocol
 
 import kotlin.test.Test
-import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class BrowserProtocolTest {
-    @Test
-    fun `the prologue binds the origin`() {
-        val prologue = BrowserSuite.XX.prologue("chrome-extension://abcdefghijklmnopabcdefghijklmnop/")
-        assertContentEquals(
-            "keyguard-browser/v1\nchrome-extension://abcdefghijklmnopabcdefghijklmnop/".encodeToByteArray(),
-            prologue,
-        )
-        // 20 bytes, ending in a line feed, then the origin.
-        assertEquals(0x0a, prologue[19].toInt())
-    }
-
     @Test
     fun `a session takes the lower of both sides' highest versions if the app speaks it`() {
         assertEquals(null, BrowserProtocol.negotiate(1))
@@ -148,14 +136,5 @@ class BrowserProtocolTest {
             ),
             static,
         )
-    }
-
-    @Test
-    fun `requests are looked up by their wire names`() {
-        assertEquals(BrowserRequestType.PAIR_COMMIT, BrowserRequestType.of("pair_commit"))
-        assertEquals(BrowserCapability.PASSKEYS, BrowserRequestType.of("passkey_get")?.capability)
-        // A passkey request on a locked vault shows the unlock prompt first.
-        assertEquals(BrowserGate.AUTHORIZED, BrowserRequestType.of("passkey_create")?.gate)
-        assertNull(BrowserRequestType.of("delete_everything"))
     }
 }

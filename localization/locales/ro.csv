@@ -20,6 +20,7 @@ access.otp,Parolă de unică folosință,Parolă unică (OTP),,OTP abbreviation 
 access.passkey,Cheie de acces,chei de acces,,"Plural chei de acces. Google, KeePassXC and Bitwarden use this, Apple Romanian uses cheie de logare",R0296 R0297 R0300 V0647
 access.password,Parolă,,,,R0296 R0300
 access.pin,PIN,,,,
+access.recovery_code,Cod de recuperare,,Cod de asociere|Parolă de unică folosință,The user saves this code privately. A helper shows a separate pairing code.,V0731
 access.security_key,Cheie de securitate,,,,R0297 V0647
 access.sign_in,Conectează-te,Conectare,,"Verb for phone or SSO flows, noun Conectare for buttons",R0296
 access.sign_out,Deconectează-te,Deconectare,,"Removes the account from this device, locking is Blochează",
@@ -460,6 +461,8 @@ vault.item,Element,,,,
 vault.linked_app,Aplicație asociată,,,,
 vault.local,Seif local,,,,
 vault.personal,Seiful meu,,,,
+vault.private,Seif privat,,Seiful meu|Seif local,One person can use this vault on several devices.,
+vault.shared,Seif partajat,,,The owner chooses which collections to share with guests. AutoFill storage has a separate glossary entry.,
 vault.shared_storage,Seif partajat,,,Keyguard and its AutoFill extension on this device share access to this storage. Sharing with other people is a separate feature.,
 vault.suggested,Elemente sugerate,,,,
 vault.view,Seif,,,,

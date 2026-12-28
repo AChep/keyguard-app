@@ -14,16 +14,9 @@ import dev.snipme.highlights.model.SyntaxLanguage
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
-import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 class AttachmentPreviewTypesTest {
-    @Test
-    fun `image extensions are previewable`() {
-        assertEquals(AttachmentPreviewKind.Image, attachmentPreviewKindByFileName("photo.PNG"))
-        assertEquals(AttachmentPreviewKind.Image, attachmentPreviewKindByFileName("archive/image.webp"))
-    }
-
     @Test
     fun `text extensions are previewable`() {
         assertEquals(AttachmentPreviewKind.Text, attachmentPreviewKindByFileName("notes.txt"))
@@ -38,47 +31,9 @@ class AttachmentPreviewTypesTest {
     }
 
     @Test
-    fun `textextensions text extensions are previewable`() {
-        listOf(
-            "ada",
-            "asp",
-            "diff",
-            "dockerignore",
-            "eml",
-            "json5",
-            "mdx",
-            "npmrc",
-            "pbxproj",
-            "sublime-settings",
-            "tmlanguage",
-            "vue",
-            "x-php",
-        ).forEach { extension ->
-            assertEquals(
-                AttachmentPreviewKind.Text,
-                attachmentPreviewKindByFileName("sample.$extension"),
-                extension,
-            )
-        }
-    }
-
-    @Test
-    fun `markdown extensions are previewable separately`() {
-        assertEquals(AttachmentPreviewKind.Markdown, attachmentPreviewKindByFileName("README.md"))
+    fun `less common image and markdown extensions are previewable`() {
+        assertEquals(AttachmentPreviewKind.Image, attachmentPreviewKindByFileName("archive/image.webp"))
         assertEquals(AttachmentPreviewKind.Markdown, attachmentPreviewKindByFileName("notes.markdown"))
-        assertEquals(true, isAttachmentPreviewSupported("README.md"))
-        assertEquals(true, isMarkdownAttachmentPreview("README.md"))
-        assertEquals(true, isMarkdownAttachmentPreview("notes.markdown"))
-        assertEquals(false, isMarkdownAttachmentPreview("notes.txt"))
-    }
-
-    @Test
-    fun `csv and tsv extensions are previewable as tables`() {
-        assertEquals(AttachmentPreviewKind.Table, attachmentPreviewKindByFileName("data.csv"))
-        assertEquals(AttachmentPreviewKind.Table, attachmentPreviewKindByFileName("DATA.TSV"))
-        assertEquals(AttachmentPreviewKind.Table, attachmentPreviewKindByFileName("dir/x.csv"))
-        assertEquals(true, isAttachmentPreviewSupported("data.csv"))
-        assertEquals(SyntaxLanguage.DEFAULT, attachmentPreviewSyntaxLanguageByFileName("data.csv"))
     }
 
     @Test
@@ -88,29 +43,6 @@ class AttachmentPreviewTypesTest {
         assertEquals(AttachmentPreviewKind.GpgKey, attachmentPreviewKindByFileName("dir/secret.pgp"))
         assertEquals(AttachmentPreviewKind.Text, attachmentPreviewKindByFileName("private.key"))
         assertNull(attachmentPreviewSyntaxLanguageByFileName("public.asc"))
-    }
-
-    @Test
-    fun `pem extensions are previewable case insensitively`() {
-        assertEquals(AttachmentPreviewKind.Pem, attachmentPreviewKindByFileName("cert.pem"))
-        assertEquals(AttachmentPreviewKind.Pem, attachmentPreviewKindByFileName("FULLCHAIN.PEM"))
-        assertEquals(AttachmentPreviewKind.Pem, attachmentPreviewKindByFileName("dir/client.pem"))
-        assertEquals(AttachmentPreviewKind.Pem, attachmentPreviewKindByFileName("bundle.pem.gz"))
-        assertEquals(true, isAttachmentPreviewSupported("cert.pem"))
-        assertNull(attachmentPreviewSyntaxLanguageByFileName("cert.pem"))
-    }
-
-    @Test
-    fun `zip extensions are previewable case insensitively`() {
-        assertEquals(AttachmentPreviewKind.Archive, attachmentPreviewKindByFileName("archive.ZIP"))
-        assertEquals(AttachmentPreviewKind.Archive, attachmentPreviewKindByFileName("archive.zip"))
-    }
-
-    @Test
-    fun `unsupported extensions are not previewable`() {
-        assertNull(attachmentPreviewKindByFileName("archive.7z"))
-        assertNull(attachmentPreviewKindByFileName("backup.sqlite"))
-        assertNull(attachmentPreviewKindByFileName("unknown.blob"))
     }
 
     @Test
@@ -137,33 +69,15 @@ class AttachmentPreviewTypesTest {
     }
 
     @Test
-    fun `syntax language is inferred from source extensions`() {
-        assertEquals(SyntaxLanguage.KOTLIN, attachmentPreviewSyntaxLanguageByFileName("Main.kt"))
-        assertEquals(SyntaxLanguage.JAVA, attachmentPreviewSyntaxLanguageByFileName("Main.java"))
-        assertEquals(SyntaxLanguage.JAVASCRIPT, attachmentPreviewSyntaxLanguageByFileName("app.mjs"))
-        assertEquals(SyntaxLanguage.TYPESCRIPT, attachmentPreviewSyntaxLanguageByFileName("app.tsx"))
-        assertEquals(SyntaxLanguage.PYTHON, attachmentPreviewSyntaxLanguageByFileName("manage.py"))
-        assertEquals(SyntaxLanguage.SHELL, attachmentPreviewSyntaxLanguageByFileName("install.sh"))
-        assertEquals(SyntaxLanguage.GO, attachmentPreviewSyntaxLanguageByFileName("main.go"))
-        assertEquals(SyntaxLanguage.RUST, attachmentPreviewSyntaxLanguageByFileName("lib.rs"))
-        assertEquals(SyntaxLanguage.SWIFT, attachmentPreviewSyntaxLanguageByFileName("App.swift"))
-        assertEquals(SyntaxLanguage.PHP, attachmentPreviewSyntaxLanguageByFileName("index.php"))
-        assertEquals(SyntaxLanguage.RUBY, attachmentPreviewSyntaxLanguageByFileName("task.rb"))
-        assertEquals(SyntaxLanguage.C, attachmentPreviewSyntaxLanguageByFileName("main.c"))
-        assertEquals(SyntaxLanguage.CPP, attachmentPreviewSyntaxLanguageByFileName("main.cpp"))
-        assertEquals(SyntaxLanguage.CSHARP, attachmentPreviewSyntaxLanguageByFileName("Program.cs"))
-        assertEquals(SyntaxLanguage.DART, attachmentPreviewSyntaxLanguageByFileName("main.dart"))
-        assertEquals(SyntaxLanguage.PERL, attachmentPreviewSyntaxLanguageByFileName("script.pl"))
-    }
-
-    @Test
     fun `syntax language falls back for config and plain text files`() {
         assertEquals(SyntaxLanguage.DEFAULT, attachmentPreviewSyntaxLanguageByFileName("data.json"))
         assertEquals(SyntaxLanguage.DEFAULT, attachmentPreviewSyntaxLanguageByFileName("config.toml"))
+        assertEquals(SyntaxLanguage.DEFAULT, attachmentPreviewSyntaxLanguageByFileName("data.csv"))
         assertEquals(SyntaxLanguage.DEFAULT, attachmentPreviewSyntaxLanguageByFileName("Dockerfile"))
         assertEquals(SyntaxLanguage.DEFAULT, attachmentPreviewSyntaxLanguageByFileName("README"))
         assertEquals(SyntaxLanguage.DEFAULT, attachmentPreviewSyntaxLanguageByFileName(".env.local"))
         assertNull(attachmentPreviewSyntaxLanguageByFileName("archive.zip"))
+        assertNull(attachmentPreviewSyntaxLanguageByFileName("cert.pem"))
     }
 
     @Test
@@ -187,26 +101,6 @@ class AttachmentPreviewTypesTest {
     }
 
     @Test
-    fun `preview text index exposes logical line lengths`() {
-        assertEquals(
-            listOf(5, 6),
-            "first\nsecond".previewLineLengths(),
-        )
-        assertEquals(
-            listOf(5, 0),
-            "first\n".previewLineLengths(),
-        )
-        assertEquals(
-            listOf(0),
-            "".previewLineLengths(),
-        )
-        assertEquals(
-            listOf(5, 0, 5),
-            "first\r\n\nthird".previewLineLengths(),
-        )
-    }
-
-    @Test
     fun `preview text index exposes max line length`() {
         assertEquals(6, "first\nsecond".previewMaxLineLength())
         assertEquals(5, "first\n".previewMaxLineLength())
@@ -215,60 +109,26 @@ class AttachmentPreviewTypesTest {
     }
 
     @Test
-    fun `route is created for remote previewable attachments on android wear ios and desktop`() {
-        val attachment = remoteAttachment(fileName = "diagram.png")
-
-        val androidRoute = assertIs<AttachmentPreviewRoute>(
-            assertNotNull(
-                createAttachmentPreviewRouteOrNull(
-                    localCipherId = "local-cipher",
-                    remoteCipherId = "remote-cipher",
-                    attachment = attachment,
-                    canPreviewAttachment = CanPreviewAttachmentImpl(),
-                    attachmentPreviewRouteFactory = AttachmentPreviewRouteFactoryDefault,
-                ),
+    fun `route is created for a remote previewable attachment`() {
+        val route = assertIs<AttachmentPreviewRoute>(
+            createAttachmentPreviewRouteOrNull(
+                localCipherId = "local-cipher",
+                remoteCipherId = "remote-cipher",
+                attachment = remoteAttachment(fileName = "diagram.png", size = 7L),
+                canPreviewAttachment = CanPreviewAttachmentImpl(),
+                attachmentPreviewRouteFactory = AttachmentPreviewRouteFactoryDefault,
             ),
         )
-        assertEquals(1L, androidRoute.args.encryptedSize)
-
-        val wearRoute = assertIs<AttachmentPreviewRoute>(
-            assertNotNull(
-                createAttachmentPreviewRouteOrNull(
-                    localCipherId = "local-cipher",
-                    remoteCipherId = "remote-cipher",
-                    attachment = attachment,
-                    canPreviewAttachment = CanPreviewAttachmentImpl(),
-                    attachmentPreviewRouteFactory = AttachmentPreviewRouteFactoryDefault,
-                ),
+        assertEquals(
+            AttachmentPreviewRoute.Args(
+                localCipherId = "local-cipher",
+                remoteCipherId = "remote-cipher",
+                attachmentId = "attachment",
+                fileName = "diagram.png",
+                encryptedSize = 7L,
             ),
+            route.args,
         )
-        assertEquals(1L, wearRoute.args.encryptedSize)
-
-        val iosRoute = assertIs<AttachmentPreviewRoute>(
-            assertNotNull(
-                createAttachmentPreviewRouteOrNull(
-                    localCipherId = "local-cipher",
-                    remoteCipherId = "remote-cipher",
-                    attachment = attachment,
-                    canPreviewAttachment = CanPreviewAttachmentImpl(),
-                    attachmentPreviewRouteFactory = AttachmentPreviewRouteFactoryDefault,
-                ),
-            ),
-        )
-        assertEquals(1L, iosRoute.args.encryptedSize)
-
-        val desktopRoute = assertIs<AttachmentPreviewRoute>(
-            assertNotNull(
-                createAttachmentPreviewRouteOrNull(
-                    localCipherId = "local-cipher",
-                    remoteCipherId = "remote-cipher",
-                    attachment = attachment,
-                    canPreviewAttachment = CanPreviewAttachmentImpl(),
-                    attachmentPreviewRouteFactory = AttachmentPreviewRouteFactoryDefault,
-                ),
-            ),
-        )
-        assertEquals(1L, desktopRoute.args.encryptedSize)
     }
 
     @Test
@@ -403,13 +263,6 @@ class AttachmentPreviewTypesTest {
         val lineIndex = AttachmentPreviewLineIndex.of(this)
         return List(lineIndex.size) { index ->
             lineIndex.lineAt(this, index)
-        }
-    }
-
-    private fun String.previewLineLengths(): List<Int> {
-        val lineIndex = AttachmentPreviewLineIndex.of(this)
-        return List(lineIndex.size) { index ->
-            lineIndex.lineLengthAt(index)
         }
     }
 

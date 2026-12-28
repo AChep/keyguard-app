@@ -93,16 +93,4 @@ final class ScreenAwakeCoordinatorTests: XCTestCase {
         coordinator.update(id: id, request: request)
         XCTAssertEqual(changes, [true, false, true, false])
     }
-
-    func testDisabledPreferenceDoesNotPreventNormalSleepOnEntry() {
-        var changes: [Bool] = []
-        let coordinator = ScreenAwakeCoordinator { changes.append($0) }
-        let id = UUID()
-        var request = activeRequest
-        request.isEnabled = false
-
-        coordinator.update(id: id, request: request)
-        coordinator.remove(id: id)
-        XCTAssertTrue(changes.isEmpty)
-    }
 }

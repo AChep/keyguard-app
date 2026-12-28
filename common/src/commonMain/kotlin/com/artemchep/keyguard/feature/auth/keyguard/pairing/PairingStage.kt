@@ -13,9 +13,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
@@ -51,7 +51,6 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.PI
-import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
@@ -61,8 +60,6 @@ private val NodeSize = 76.dp
 
 private val MergedNodeSize = 112.dp
 
-private val MaxHalfDistance = 112.dp
-
 private val NodeIconSize = 32.dp
 
 private val CheckIconSize = 44.dp
@@ -70,8 +67,6 @@ private val CheckIconSize = 44.dp
 private val WaveAmplitude = 9.dp
 
 private val ConfettiSize = 14.dp
-
-private const val HALF_DISTANCE_RATIO = 0.27f
 
 private const val LOOP_MILLIS = 2400
 
@@ -144,10 +139,7 @@ fun PairingStage(
         val scene = PairingStageScene(
             nodePx = with(density) { NodeSize.toPx() },
             mergedPx = with(density) { MergedNodeSize.toPx() },
-            halfDistancePx = min(
-                constraints.maxWidth * HALF_DISTANCE_RATIO,
-                with(density) { MaxHalfDistance.toPx() },
-            ),
+            halfDistancePx = density.pairHalfDistancePx(constraints.maxWidth),
             shakePx = with(density) { 1.dp.toPx() },
             motion = motion,
             moments = moments,
@@ -574,7 +566,7 @@ private fun PairingStageIcons(
     Icon(
         modifier = Modifier
             .size(NodeIconSize)
-            .offset { IntOffset(scene.leftX().roundToInt(), 0) }
+            .absoluteOffset { IntOffset(scene.leftX().roundToInt(), 0) }
             .graphicsLayer {
                 val scale = scene.breathe()
                 scaleX = scale
@@ -588,7 +580,7 @@ private fun PairingStageIcons(
     Icon(
         modifier = Modifier
             .size(NodeIconSize)
-            .offset { IntOffset(scene.rightX().roundToInt(), 0) }
+            .absoluteOffset { IntOffset(scene.rightX().roundToInt(), 0) }
             .graphicsLayer {
                 val peer = scene.motion.peer.value
                 alpha = (PEER_GHOST_ALPHA + (1f - PEER_GHOST_ALPHA) * peer) * scene.iconsAlpha()

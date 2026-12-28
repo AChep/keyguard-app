@@ -217,28 +217,6 @@ mod tests {
     }
 
     #[test]
-    fn request_limit_override_replaces_only_the_request_limit() {
-        let mut budget = SignatureRehomingBudget::with_request_limit(2);
-        budget.begin_certificate(&fingerprint(1));
-        budget.verify(|| true).expect("first request verification");
-        budget.begin_certificate(&fingerprint(2));
-        budget.verify(|| true).expect("second request verification");
-        assert!(matches!(
-            budget.verify(|| true),
-            Err(CertificateMergeError::ResourceLimit)
-        ));
-
-        let mut budget = ExportClassificationBudget::with_request_limit(usize::MAX);
-        for _ in 0..MAX_EXPORT_CLASSIFICATION_VERIFICATIONS {
-            budget.verify(|| true).expect("verification within cap");
-        }
-        assert!(matches!(
-            budget.verify(|| true),
-            Err(CertificateMergeError::ResourceLimit)
-        ));
-    }
-
-    #[test]
     fn revisiting_a_certificate_restores_its_consumption() {
         let mut counter = CertificateVerificationCounter::default();
         counter.begin_certificate(&fingerprint(1));

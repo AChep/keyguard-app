@@ -100,6 +100,7 @@ internal val vaultRowFingerprintInputs: List<Pair<String, (DSecret) -> Any?>> = 
     "collectionIds" to { it.collectionIds.sorted() },
     "name" to { it.name },
     "revisionDate" to { it.revisionDate },
+    "isKeptCopy" to { it.isKeptCopy },
     "createdDate" to { it.createdDate },
     "deletedDate" to { it.deletedDate },
     "archivedDate" to { it.archivedDate },

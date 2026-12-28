@@ -223,37 +223,11 @@ class HubNegotiateTest {
         val client = HttpClient(
             MockEngine {
                 respond(
-                    content = """{"ProtocolVersion":"1.5"}""",
-                    headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
-                )
-            },
-        )
-        val options = testOptions(
-            client = client,
-            transferFormat = TransferFormat.Binary,
-        )
-
-        try {
-            assertFailsWith<RuntimeException> {
-                negotiate(options)
-            }
-        } finally {
-            client.close()
-        }
-    }
-
-    @Test
-    fun `negotiate does not duplicate existing negotiate version query`() = runTest {
-        lateinit var requestedUrl: String
-        val client = HttpClient(
-            MockEngine { request ->
-                requestedUrl = request.url.toString()
-                respond(
+                    // Without the version it is a response that negotiate accepts.
                     content = """
                         {
-                          "negotiateVersion": 1,
+                          "ProtocolVersion": "1.5",
                           "connectionId": "public-id",
-                          "connectionToken": "secret-token",
                           "availableTransports": [
                             {
                               "transport": "WebSockets",
@@ -268,15 +242,13 @@ class HubNegotiateTest {
         )
         val options = testOptions(
             client = client,
-            baseUrl = "https://example.com/hub?negotiateVersion=0&x=1",
             transferFormat = TransferFormat.Binary,
         )
 
         try {
-            negotiate(options)
-
-            assertTrue(requestedUrl.contains("negotiateVersion=0"))
-            assertEquals(1, Regex("negotiateVersion=").findAll(requestedUrl).count())
+            assertFailsWith<UnsupportedOperationException> {
+                negotiate(options)
+            }
         } finally {
             client.close()
         }

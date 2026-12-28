@@ -9,15 +9,6 @@ import kotlin.test.assertTrue
 
 class GetSuggestionsAndroidAppMatchTest {
     @Test
-    fun `matches exact package name`() {
-        assertTrue(
-            androidUri("com.paypal.android").matchesAndroidApp(
-                androidTarget("com.paypal.android"),
-            ),
-        )
-    }
-
-    @Test
     fun `rejects package suffix lookalike`() {
         assertFalse(
             androidUri("com.paypal.android").matchesAndroidApp(

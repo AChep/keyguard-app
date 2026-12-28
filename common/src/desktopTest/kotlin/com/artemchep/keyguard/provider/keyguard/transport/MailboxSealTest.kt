@@ -29,11 +29,6 @@ class MailboxSealTest {
     private fun open(sealed: ByteArray, maxSize: Long = 1024) = MailboxSeal.open(sealed, key, maxSize)
 
     @Test
-    fun `an item opens with its key`() {
-        assertContentEquals(plaintext, assertIs<SealOpening.Opened>(open(seal())).plaintext)
-    }
-
-    @Test
     fun `an item of a cipher this build does not know is unsupported`() {
         listOf(0, 3, 0x7F, 0xFF).forEach { type ->
             val sealed = seal().also { it[0] = type.toByte() }

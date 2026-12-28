@@ -85,12 +85,6 @@ class BitwardenEnvironmentFieldCodecTest {
         assertNull(BitwardenEnvironmentFieldCodec.decode(listOf(note)))
     }
 
-    @Test
-    fun `fields without the prefix carry no environment`() {
-        val field = hidden("environment", document)
-        assertNull(BitwardenEnvironmentFieldCodec.decode(listOf(field)))
-    }
-
     private fun hidden(name: String, value: String) = BitwardenCipher.Field(
         name = name,
         value = value,

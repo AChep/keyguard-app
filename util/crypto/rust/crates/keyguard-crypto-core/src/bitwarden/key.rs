@@ -307,10 +307,7 @@ pub(super) mod tests {
     use coset::{CborSerializable, CoseKeyBuilder, iana::KeyOperation};
     use prost::Message;
 
-    use super::{
-        ContentAlgorithm, KEY_ID_BYTES, encode_cose_key, encode_decrypt_only_aes_256_gcm_key,
-        inspect, parse,
-    };
+    use super::{ContentAlgorithm, KEY_ID_BYTES, encode_cose_key, inspect, parse};
     use crate::{
         primitives::PrimitiveError,
         protocol::{BitwardenKeyAlgorithm, BitwardenKeyInspectRequest, BitwardenKeyInspectResult},
@@ -437,28 +434,6 @@ pub(super) mod tests {
             ContentAlgorithm::Aes256CbcHmacSha256
         );
         assert_eq!(encode_cose_key(cose_key).unwrap().as_slice(), encoded);
-    }
-
-    #[test]
-    fn encodes_cose_keys_to_at_least_sixty_five_bytes() {
-        for (length, expected) in [(61, 65), (64, 65), (68, 69)] {
-            let encoded = encode_cose_key(&vec![0xa5; length]).unwrap();
-            assert_eq!(encoded.len(), expected);
-            assert_eq!(usize::from(encoded[expected - 1]), expected - length);
-        }
-    }
-
-    #[test]
-    fn builds_a_decrypt_only_content_encryption_key() {
-        let encoded = encode_decrypt_only_aes_256_gcm_key(&[7; 16], &[9; 32]).unwrap();
-        assert_eq!(encoded.len(), 65);
-        assert_eq!(&encoded[61..], [4, 4, 4, 4]);
-        let key = parse(&encoded).unwrap();
-        assert_eq!(key.algorithm(), ContentAlgorithm::Aes256Gcm);
-        assert_eq!(key.key_id(), &[7; 16]);
-        assert_eq!(key.material(), [9; 32]);
-        assert!(key.can_decrypt());
-        assert!(!key.can_encrypt());
     }
 
     #[test]

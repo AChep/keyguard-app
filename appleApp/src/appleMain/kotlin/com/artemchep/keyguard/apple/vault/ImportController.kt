@@ -554,6 +554,7 @@ private suspend fun TranslatorScope.countSnapshots(
     )
 }
 
+@Suppress("CyclomaticComplexMethod") // Keep the exhaustive mapping to the stable Swift identifiers.
 private fun ImportCountLine.Kind.snapshotKind(): String = when (this) {
     ImportCountLine.Kind.Login -> "login"
     ImportCountLine.Kind.Passkey -> "passkey"
@@ -568,6 +569,7 @@ private fun ImportCountLine.Kind.snapshotKind(): String = when (this) {
     ImportCountLine.Kind.GpgKey -> "gpgKey"
     ImportCountLine.Kind.Environment -> "environment"
     ImportCountLine.Kind.Folder -> "folder"
+    ImportCountLine.Kind.Skipped -> "skipped"
 }
 
 private suspend fun TranslatorScope.skippedNotes(

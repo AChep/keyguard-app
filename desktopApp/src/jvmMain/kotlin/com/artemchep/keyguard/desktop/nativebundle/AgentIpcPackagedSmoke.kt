@@ -124,7 +124,7 @@ internal fun verifyPackagedSshHelperIpc() = withShortSmokeDirectory { directory 
         val manager = koin.get<SshAgentManager>()
         val socket = if (isWindows) {
             val name = ByteArray(SMOKE_PIPE_NAME_BYTES).also { SecureRandom().nextBytes(it) }
-            Path.of("\\\\.\\pipe\\$SMOKE_PREFIX${HexFormat.of().formatHex(name)}")
+            Path.of("""\\.\pipe\$SMOKE_PREFIX${HexFormat.of().formatHex(name)}""")
         } else {
             directory.resolve("ssh-agent.sock")
         }

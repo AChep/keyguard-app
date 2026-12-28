@@ -43,11 +43,11 @@ private const val REGEX_HOST_LABEL = "$REGEX_HOST_CHAR+(?:-+$REGEX_HOST_CHAR+){0
 private const val REGEX_HOST =
     "(?:" + // @Author = http://www.regular-expressions.info/examples.html
             // IP address
-            "(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)" +
+            """(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)""" +
             "|" + // host name
             "(?:$REGEX_HOST_LABEL)" + // domain name
-            "(?:\\.$REGEX_HOST_LABEL){0,127}" +
-            "(?:\\.(?:[a-z\\u00a1-\\uffff]{2,})))" // TLD identifier must have >= 2 characters
+            """(?:\.$REGEX_HOST_LABEL){0,127}""" +
+            """(?:\.(?:[a-z\u00a1-\uffff]{2,})))""" // TLD identifier must have >= 2 characters
 
 // Example: ":8042".
 private const val REGEX_PORT = "(?::\\d{2,5})?"

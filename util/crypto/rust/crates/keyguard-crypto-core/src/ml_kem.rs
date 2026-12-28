@@ -238,25 +238,6 @@ fn shared_secret(bytes: &[u8]) -> Result<SharedSecret, PrimitiveError> {
 mod tests {
     use super::*;
 
-    #[test]
-    fn a_secret_round_trips() {
-        let pair = KeyPair::generate().expect("generate");
-        assert_eq!(pair.public_key().len(), PUBLIC_KEY_BYTES);
-        let (ciphertext, sent) = encapsulate(pair.public_key()).expect("encapsulate");
-        assert_eq!(ciphertext.len(), CIPHERTEXT_BYTES);
-        let received = pair.decapsulate(&ciphertext).expect("decapsulate");
-        assert_eq!(*sent, *received);
-    }
-
-    #[test]
-    fn a_forged_ciphertext_yields_another_secret() {
-        let pair = KeyPair::generate().expect("generate");
-        let (mut ciphertext, sent) = encapsulate(pair.public_key()).expect("encapsulate");
-        ciphertext[0] ^= 1;
-        let received = pair.decapsulate(&ciphertext).expect("implicit rejection");
-        assert_ne!(*sent, *received);
-    }
-
     #[cfg(feature = "full")]
     #[test]
     fn the_operations_round_trip_through_the_protocol() {

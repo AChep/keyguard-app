@@ -10,6 +10,7 @@ import com.artemchep.keyguard.nativecrypto.ffi.keyguard_crypto_buffer_free
 import com.artemchep.keyguard.nativecrypto.ffi.keyguard_crypto_call
 import com.artemchep.keyguard.nativecrypto.ffi.keyguard_crypto_capabilities
 import com.artemchep.keyguard.nativecrypto.ffi.keyguard_crypto_random_int
+import com.artemchep.keyguard.nativecrypto.ffi.keyguard_crypto_sha256_prefixed
 import com.artemchep.keyguard.nativecrypto.ffi.keyguard_crypto_stream_close
 import com.artemchep.keyguard.nativecrypto.ffi.keyguard_crypto_stream_finish
 import com.artemchep.keyguard.nativecrypto.ffi.keyguard_crypto_stream_open
@@ -103,7 +104,7 @@ internal actual object NativeCryptoPlatform : NativeCryptoBridge {
                                         macSize,
                                         outputLength.ptr,
                                     )
-                                    normalizeFastResult(
+                                    normalizeNativeCryptoFastResult(
                                         status = status,
                                         outputLength = outputLength.value,
                                         maximumOutputLength = ciphertextOutput.size,
@@ -152,7 +153,7 @@ internal actual object NativeCryptoPlatform : NativeCryptoBridge {
                                         plaintextSize,
                                         outputLength.ptr,
                                     )
-                                    normalizeFastResult(
+                                    normalizeNativeCryptoFastResult(
                                         status = status,
                                         outputLength = outputLength.value,
                                         maximumOutputLength = plaintextOutput.size,
@@ -163,6 +164,35 @@ internal actual object NativeCryptoPlatform : NativeCryptoBridge {
                             }
                         }
                     }
+                }
+            }
+        }
+    }
+
+    override fun sha256Prefixed(
+        prefix: ByteArray,
+        data: ByteArray,
+        digestOutput: ByteArray,
+    ): Long = prefix.withNativePointer { prefixPointer, prefixSize ->
+        data.withNativePointer { dataPointer, dataSize ->
+            digestOutput.withNativePointer { digestPointer, digestSize ->
+                memScoped {
+                    val outputLength = alloc<ULongVar>()
+                    outputLength.value = 0uL
+                    val status = keyguard_crypto_sha256_prefixed(
+                        prefixPointer,
+                        prefixSize,
+                        dataPointer,
+                        dataSize,
+                        digestPointer,
+                        digestSize,
+                        outputLength.ptr,
+                    )
+                    normalizeNativeCryptoSha256PrefixedResult(
+                        status = status,
+                        outputLength = outputLength.value,
+                        digestOutput = digestOutput,
+                    )
                 }
             }
         }
@@ -231,28 +261,6 @@ internal actual object NativeCryptoPlatform : NativeCryptoBridge {
         }
     }
 
-    private inline fun normalizeFastResult(
-        status: Int,
-        outputLength: ULong,
-        maximumOutputLength: Int,
-        clearOutputs: () -> Unit,
-    ): Long {
-        val validStatus = status in FAST_OK..FAST_MAX_WIRE_STATUS
-        val length = outputLength.toLong()
-        if (!validStatus || length !in 0L..maximumOutputLength.toLong() || status != FAST_OK && length != 0L) {
-            clearOutputs()
-            return packNativeCryptoFastResult(FAST_INTERNAL, 0)
-        }
-        if (status != FAST_OK) {
-            clearOutputs()
-            return packNativeCryptoFastResult(status, 0)
-        }
-        return packNativeCryptoFastResult(status, length.toInt())
-    }
-
-    private const val FAST_OK: Int = 0
-    private const val FAST_INTERNAL: Int = 9
-    private const val FAST_MAX_WIRE_STATUS: Int = 10
     private const val TRANSPORT_OK: Int = 0
     private const val TRANSPORT_PANIC: Int = -2
 }

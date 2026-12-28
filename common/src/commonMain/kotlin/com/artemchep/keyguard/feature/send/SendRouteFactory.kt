@@ -58,3 +58,16 @@ fun SendRouteFactory.by(accounts: Collection<DAccount>) = create(
         canAddSecrets = false,
     ),
 )
+
+/** The same scoped list is used by Compose and native Apple navigation. */
+fun failedSendsRoute(accountId: String, title: String) = SendRoute(
+    args = SendRoute.Args(
+        appBar = SendRoute.Args.AppBar(title = title),
+        filter = DSendFilter.And(
+            listOf(DSendFilter.ById(accountId, DSendFilter.ById.What.ACCOUNT), DSendFilter.Failed),
+        ),
+        trash = null,
+        preselect = false,
+        canAddSecrets = false,
+    ),
+)

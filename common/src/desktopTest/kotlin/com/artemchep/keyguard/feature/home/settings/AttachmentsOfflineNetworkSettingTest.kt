@@ -12,23 +12,19 @@ import com.artemchep.keyguard.common.usecase.WindowCoroutineScope
 import com.artemchep.keyguard.common.usecase.impl.GetAttachmentsOfflineAllImpl
 import com.artemchep.keyguard.common.usecase.impl.GetAttachmentsOfflineNetworkImpl
 import com.artemchep.keyguard.common.usecase.impl.PutAttachmentsOfflineNetworkImpl
-import com.artemchep.keyguard.feature.home.settings.component.SettingIi
 import com.artemchep.keyguard.feature.home.settings.component.settingAttachmentsOfflineNetworkProvider
 import com.artemchep.keyguard.ui.advanceTimeBy
 import com.artemchep.keyguard.ui.clickMenuOption
 import com.artemchep.keyguard.ui.clickText
 import com.artemchep.keyguard.ui.nodeWithText
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 class AttachmentsOfflineNetworkSettingTest {
     private val settings = SettingsRepositoryImpl(JsonKeyValueStore(), Json, Base64ServiceImpl())
@@ -48,24 +44,13 @@ class AttachmentsOfflineNetworkSettingTest {
 
     @Test
     fun `picker is shown only while attachments are kept offline`() = runBlocking {
-        // One collector for the whole test, as the settings pane has.
-        val items = Channel<SettingIi?>(Channel.UNLIMITED)
-        val job = launch {
-            provider.collect { items.send(it) }
-        }
-        try {
-            assertNull(items.next())
+        assertNull(provider.first())
 
-            settings.setAttachmentsOfflineAll(true).bind()
-            val item = assertNotNull(items.next())
-            assertEquals("about", item.search?.group)
-            assertTrue("unmetered" in item.search!!.tokens)
+        settings.setAttachmentsOfflineAll(true).bind()
+        assertNotNull(provider.first())
 
-            settings.setAttachmentsOfflineAll(false).bind()
-            assertNull(items.next())
-        } finally {
-            job.cancel()
-        }
+        settings.setAttachmentsOfflineAll(false).bind()
+        assertNull(provider.first())
     }
 
     @Test

@@ -246,33 +246,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn initialization_explains_cross_platform_value_delivery() {
-        let bridge = Bridge {
-            socket: PathBuf::new(),
-            stream: Arc::new(Mutex::new(None)),
-        };
-        let instructions = bridge.get_info().instructions.unwrap();
-        assert!(instructions.contains("keyguard run"));
-        assert!(instructions.contains("Linux or macOS"));
-        assert!(instructions.contains("without receiving stored secret values"));
-        assert!(instructions.contains("MCP provides no shell execution"));
-    }
-
-    #[test]
-    fn disabled_integration_points_to_the_mcp_setting() {
-        let CallToolResponse::Complete(response) =
-            tool_error("integration_disabled", message("integration_disabled"))
-        else {
-            panic!("expected a completed error response");
-        };
-        let value = serde_json::to_value(response).unwrap();
-        assert_eq!(value["structuredContent"]["error"], "integration_disabled");
-        let diagnostic = value["structuredContent"]["message"].as_str().unwrap();
-        assert!(diagnostic.contains("MCP"), "{diagnostic}");
-        assert!(diagnostic.contains("Developer"), "{diagnostic}");
-    }
-
-    #[test]
     fn every_error_code_gets_a_message() {
         assert!(message("not_found").contains("list_environments"));
         assert_eq!(

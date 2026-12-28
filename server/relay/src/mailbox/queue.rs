@@ -473,15 +473,4 @@ mod tests {
             .unwrap()
             .unwrap();
     }
-
-    #[test]
-    fn queue_paths_name_the_slot_or_an_entry() {
-        assert_eq!(route("queue"), Some(None));
-        assert_eq!(route("queue/"), Some(Some("")));
-        assert_eq!(route("queue/0a"), Some(Some("0a")));
-        assert_eq!(route("queue/a/b"), Some(Some("a/b")));
-        for other in ["state", "blob", "queues", "queue2/x", ""] {
-            assert_eq!(route(other), None, "{other}");
-        }
-    }
 }

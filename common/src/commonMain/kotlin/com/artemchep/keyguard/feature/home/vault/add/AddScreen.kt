@@ -49,14 +49,13 @@ import com.artemchep.keyguard.feature.filepicker.FileDropPlaceholder
 import com.artemchep.keyguard.feature.filepicker.FilePickerEffect
 import com.artemchep.keyguard.feature.filepicker.filesDropTarget
 import com.artemchep.keyguard.feature.home.vault.component.FlatDropdownSimpleExpressive
-import com.artemchep.keyguard.feature.home.vault.component.Section
+import com.artemchep.keyguard.feature.home.vault.component.SectionDivider
 import com.artemchep.keyguard.feature.localization.TextHolder
 import com.artemchep.keyguard.feature.navigation.NavigationIcon
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.ui.DropdownMenuItemFlat
 import com.artemchep.keyguard.ui.ExpandedIfNotEmpty
 import com.artemchep.keyguard.ui.FlatItemAction
-import com.artemchep.keyguard.ui.FlatItemTextContent
 import com.artemchep.keyguard.ui.FlatSimpleNote
 import com.artemchep.keyguard.ui.OptionsButton
 import com.artemchep.keyguard.ui.ScaffoldLazyColumn
@@ -234,7 +233,7 @@ private fun LazyListScope.populateItemsSkeleton(
         AddScreenToolbarSkeletonItem()
     }
     item("ownership.section") {
-        Section()
+        SectionDivider()
     }
     item("items") {
         Spacer(
@@ -260,7 +259,7 @@ private fun LazyListScope.populateItemsContent(
         )
     }
     item("ownership.section") {
-        Section()
+        SectionDivider()
     }
     if (state.merge != null) {
         item("merge") {
@@ -270,7 +269,7 @@ private fun LazyListScope.populateItemsContent(
             )
         }
         item("merge.section") {
-            Section()
+            SectionDivider()
         }
     }
     item("items") {
@@ -418,14 +417,10 @@ private fun AddScreenMergeItem(
             ?.let { icon ->
                 icon<RowScope>(icon)
             },
-        content = {
-            FlatItemTextContent(
-                title = {
-                    Text(
-                        text = stringResource(postActionTitleStringRes),
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                },
+        title = {
+            Text(
+                text = stringResource(postActionTitleStringRes),
+                style = MaterialTheme.typography.titleMedium,
             )
         },
         trailing = {

@@ -83,15 +83,16 @@ private fun zipConfig(
 )
 
 /** Limit only metadata, since the same archive can also carry a streamed vault. */
-internal fun ZipReaderEntry.readMetadataText(): String = source.limitedTo(BACKUP_METADATA_MAX_BYTES).readString()
+internal fun ZipReaderEntry.readMetadataText(maxBytes: Long): String = source.limitedTo(maxBytes).readString()
 
 /** Reject oversized metadata before publishing an object that we cannot read back. */
 internal fun metadataEntry(
     name: String,
     text: String,
+    maxBytes: Long,
 ): ZipEntry {
-    if (text.utf8Size() > BACKUP_METADATA_MAX_BYTES) {
-        throw SourceTooLargeException(BACKUP_METADATA_MAX_BYTES)
+    if (text.utf8Size() > maxBytes) {
+        throw SourceTooLargeException(maxBytes)
     }
     return textEntry(name, text)
 }

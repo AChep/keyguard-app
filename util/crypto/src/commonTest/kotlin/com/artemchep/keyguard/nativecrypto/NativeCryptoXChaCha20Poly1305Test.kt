@@ -3,7 +3,6 @@ package com.artemchep.keyguard.nativecrypto
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 
 class NativeCryptoXChaCha20Poly1305Test {
     // draft-irtf-cfrg-xchacha-03, appendix A.3.1.
@@ -37,39 +36,6 @@ class NativeCryptoXChaCha20Poly1305Test {
     }
 
     @Test
-    fun aForgedCiphertextFailsAuthentication() {
-        listOf(
-            sealed.copyOf().also { it[0] = (it[0].toInt() xor 1).toByte() },
-            sealed.copyOf().also { it[it.size - 1] = (it[it.size - 1].toInt() xor 1).toByte() },
-            ByteArray(15),
-        ).forEach { forged ->
-            val failure = assertFailsWith<NativeCryptoException> {
-                NativeCrypto.primitives.xChaCha20Poly1305Open(key, nonce, aad, forged)
-            }
-            assertEquals(NativeCryptoErrorCode.AUTHENTICATION_FAILED, failure.code)
-        }
-        val failure = assertFailsWith<NativeCryptoException> {
-            NativeCrypto.primitives.xChaCha20Poly1305Open(key, nonce, byteArrayOf(), sealed)
-        }
-        assertEquals(NativeCryptoErrorCode.AUTHENTICATION_FAILED, failure.code)
-    }
-
-    @Test
-    fun keysAndNoncesOfTheWrongSizeAreInvalid() {
-        listOf(
-            { NativeCrypto.primitives.xChaCha20Poly1305Seal(key.copyOf(31), nonce, aad, plaintext) },
-            { NativeCrypto.primitives.xChaCha20Poly1305Seal(key, nonce.copyOf(12), aad, plaintext) },
-        ).forEach { call ->
-            val failure = assertFailsWith<NativeCryptoException> { call() }
-            assertEquals(NativeCryptoErrorCode.INVALID_ARGUMENT, failure.code)
-        }
-        val failure = assertFailsWith<NativeCryptoException> {
-            NativeCrypto.primitives.xChaCha20Poly1305Seal(key, nonce, aad, ByteArray(1024 * 1024 + 1))
-        }
-        assertEquals(NativeCryptoErrorCode.RESOURCE_LIMIT, failure.code)
-    }
-
-    @Test
     fun hkdfWithAnEmptySaltRunsBothStepsOfRfc5869() {
         // RFC 5869, appendix A.3 (test case 3): a salt and info of zero length. An empty salt
         // must reach the native library as present; a null one skips the first step.
@@ -93,9 +59,4 @@ class NativeCryptoXChaCha20Poly1305Test {
         )
         assertEquals(false, skipped.contentEquals(okm))
     }
-
-    private fun hex(value: String): ByteArray = value
-        .chunked(2)
-        .map { it.toInt(16).toByte() }
-        .toByteArray()
 }

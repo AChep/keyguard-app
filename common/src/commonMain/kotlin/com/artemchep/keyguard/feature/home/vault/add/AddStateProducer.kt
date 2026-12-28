@@ -223,7 +223,7 @@ private fun VaultPage.submit(
                 bindings.capture()
             } else null
         },
-        validatePage = { canStoreIcon(it) },
+        validatePage = { canStoreIcon(it) && canStoreAttachments(it) },
         write = { input, version, request ->
             val target = args.initialValue?.id?.takeIf { args.ownershipRo && args.merge == null && copy == null }
             val output = input.request(request, version, storedIcon, copy).copy(draftLease = form.draftLease)

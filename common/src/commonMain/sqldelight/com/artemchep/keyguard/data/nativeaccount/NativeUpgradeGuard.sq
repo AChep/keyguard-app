@@ -1,0 +1,244 @@
+-- A single-use ticket for preparing a model upgrade. It contains no vault data.
+-- Source writes invalidate only their own account, including raw SQL on another
+-- connection. A rolled-back write restores the ticket. A later attempt replaces
+-- a ticket left by a cancelled process. No result is ever read from a ticket.
+CREATE TABLE nativeUpgradeGuard (
+  accountId TEXT NOT NULL PRIMARY KEY,
+  attempt BLOB NOT NULL,
+  FOREIGN KEY (accountId) REFERENCES nativeAccountState(accountId) ON DELETE CASCADE
+);
+
+CREATE TRIGGER invalidateUpgrade_account_INSERT AFTER INSERT ON account
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId = new.accountId;
+END;
+
+CREATE TRIGGER invalidateUpgrade_account_DELETE AFTER DELETE ON account
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId = old.accountId;
+END;
+
+CREATE TRIGGER invalidateUpgrade_account_UPDATE AFTER UPDATE ON account
+WHEN EXISTS (SELECT 1 FROM nativeUpgradeGuard)
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId IN (old.accountId, new.accountId);
+END;
+
+CREATE TRIGGER invalidateUpgrade_nativeStatement_INSERT AFTER INSERT ON nativeStatement
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId = new.accountId;
+END;
+
+CREATE TRIGGER invalidateUpgrade_nativeStatement_DELETE AFTER DELETE ON nativeStatement
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId = old.accountId;
+END;
+
+CREATE TRIGGER invalidateUpgrade_nativeStatement_UPDATE AFTER UPDATE ON nativeStatement
+WHEN EXISTS (SELECT 1 FROM nativeUpgradeGuard)
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId IN (old.accountId, new.accountId);
+END;
+
+CREATE TRIGGER invalidateUpgrade_nativeEntry_INSERT AFTER INSERT ON nativeEntry
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId = new.accountId;
+END;
+
+CREATE TRIGGER invalidateUpgrade_nativeEntry_DELETE AFTER DELETE ON nativeEntry
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId = old.accountId;
+END;
+
+CREATE TRIGGER invalidateUpgrade_nativeEntry_UPDATE AFTER UPDATE ON nativeEntry
+WHEN EXISTS (SELECT 1 FROM nativeUpgradeGuard)
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId IN (old.accountId, new.accountId);
+END;
+
+CREATE TRIGGER invalidateUpgrade_nativePayload_INSERT AFTER INSERT ON nativePayload
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId = new.accountId;
+END;
+
+CREATE TRIGGER invalidateUpgrade_nativePayload_DELETE AFTER DELETE ON nativePayload
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId = old.accountId;
+END;
+
+CREATE TRIGGER invalidateUpgrade_nativePayload_UPDATE AFTER UPDATE ON nativePayload
+WHEN EXISTS (SELECT 1 FROM nativeUpgradeGuard)
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId IN (old.accountId, new.accountId);
+END;
+
+CREATE TRIGGER invalidateUpgrade_nativeKey_INSERT AFTER INSERT ON nativeKey
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId = new.accountId;
+END;
+
+CREATE TRIGGER invalidateUpgrade_nativeKey_DELETE AFTER DELETE ON nativeKey
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId = old.accountId;
+END;
+
+CREATE TRIGGER invalidateUpgrade_nativeKey_UPDATE AFTER UPDATE ON nativeKey
+WHEN EXISTS (SELECT 1 FROM nativeUpgradeGuard)
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId IN (old.accountId, new.accountId);
+END;
+
+CREATE TRIGGER invalidateUpgrade_nativeCopy_INSERT AFTER INSERT ON nativeCopy
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId = new.accountId;
+END;
+
+CREATE TRIGGER invalidateUpgrade_nativeCopy_DELETE AFTER DELETE ON nativeCopy
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId = old.accountId;
+END;
+
+CREATE TRIGGER invalidateUpgrade_nativeCopy_UPDATE AFTER UPDATE ON nativeCopy
+WHEN EXISTS (SELECT 1 FROM nativeUpgradeGuard)
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId IN (old.accountId, new.accountId);
+END;
+
+CREATE TRIGGER invalidateUpgrade_nativeCopyBytes_INSERT AFTER INSERT ON nativeCopyBytes
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId = new.accountId;
+END;
+
+CREATE TRIGGER invalidateUpgrade_nativeCopyBytes_DELETE AFTER DELETE ON nativeCopyBytes
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId = old.accountId;
+END;
+
+CREATE TRIGGER invalidateUpgrade_nativeCopyBytes_UPDATE AFTER UPDATE ON nativeCopyBytes
+WHEN EXISTS (SELECT 1 FROM nativeUpgradeGuard)
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId IN (old.accountId, new.accountId);
+END;
+
+CREATE TRIGGER invalidateUpgrade_nativeCopyStatement_INSERT AFTER INSERT ON nativeCopyStatement
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId = new.accountId;
+END;
+
+CREATE TRIGGER invalidateUpgrade_nativeCopyStatement_DELETE AFTER DELETE ON nativeCopyStatement
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId = old.accountId;
+END;
+
+CREATE TRIGGER invalidateUpgrade_nativeCopyStatement_UPDATE AFTER UPDATE ON nativeCopyStatement
+WHEN EXISTS (SELECT 1 FROM nativeUpgradeGuard)
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId IN (old.accountId, new.accountId);
+END;
+
+CREATE TRIGGER invalidateUpgrade_nativeCopyEntry_INSERT AFTER INSERT ON nativeCopyEntry
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId = new.accountId;
+END;
+
+CREATE TRIGGER invalidateUpgrade_nativeCopyEntry_DELETE AFTER DELETE ON nativeCopyEntry
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId = old.accountId;
+END;
+
+CREATE TRIGGER invalidateUpgrade_nativeCopyEntry_UPDATE AFTER UPDATE ON nativeCopyEntry
+WHEN EXISTS (SELECT 1 FROM nativeUpgradeGuard)
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId IN (old.accountId, new.accountId);
+END;
+
+CREATE TRIGGER invalidateUpgrade_nativeCopyRow_INSERT AFTER INSERT ON nativeCopyRow
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId = new.accountId;
+END;
+
+CREATE TRIGGER invalidateUpgrade_nativeCopyRow_DELETE AFTER DELETE ON nativeCopyRow
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId = old.accountId;
+END;
+
+CREATE TRIGGER invalidateUpgrade_nativeCopyRow_UPDATE AFTER UPDATE ON nativeCopyRow
+WHEN EXISTS (SELECT 1 FROM nativeUpgradeGuard)
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId IN (old.accountId, new.accountId);
+END;
+
+CREATE TRIGGER invalidateUpgrade_nativeView_INSERT AFTER INSERT ON nativeView
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId = new.accountId;
+END;
+
+CREATE TRIGGER invalidateUpgrade_nativeView_DELETE AFTER DELETE ON nativeView
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId = old.accountId;
+END;
+
+CREATE TRIGGER invalidateUpgrade_nativeView_UPDATE AFTER UPDATE ON nativeView
+WHEN EXISTS (SELECT 1 FROM nativeUpgradeGuard)
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId IN (old.accountId, new.accountId);
+END;
+
+CREATE TRIGGER invalidateUpgrade_cipher_INSERT AFTER INSERT ON cipher
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId = new.accountId;
+END;
+
+CREATE TRIGGER invalidateUpgrade_cipher_DELETE AFTER DELETE ON cipher
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId = old.accountId;
+END;
+
+CREATE TRIGGER invalidateUpgrade_cipher_UPDATE AFTER UPDATE ON cipher
+WHEN EXISTS (SELECT 1 FROM nativeUpgradeGuard)
+BEGIN
+  DELETE FROM nativeUpgradeGuard WHERE accountId IN (old.accountId, new.accountId);
+END;
+
+arm:
+INSERT OR REPLACE INTO nativeUpgradeGuard(accountId, attempt) VALUES (:accountId, :attempt);
+
+isCurrent:
+SELECT EXISTS (
+  SELECT 1 FROM nativeUpgradeGuard WHERE accountId = :accountId AND attempt = :attempt
+);
+
+invalidateAll:
+DELETE FROM nativeUpgradeGuard;
+
+releaseAttempt:
+DELETE FROM nativeUpgradeGuard WHERE accountId = :accountId AND attempt = :attempt;
+
+-- Only a single loss with an existing, bounded set of mapped rows. Stop before
+-- constructing a copy reader or loading any individual mappings.
+canPrepare:
+SELECT (SELECT count(*) FROM (SELECT 1 FROM nativeCopy WHERE accountId = :accountId LIMIT 2)) = 1
+   AND (SELECT count(*) FROM (
+     SELECT 1 FROM nativeCopyRow WHERE accountId = :accountId LIMIT :probe
+   )) BETWEEN :minimum AND :maximum
+   AND NOT EXISTS (
+     SELECT 1 FROM nativeCopyRow WHERE accountId = :accountId AND length(CAST(rowId AS BLOB)) > :maxBytes
+   );
+
+-- Recheck global ids in the publishing transaction. Another account's new
+-- reservation would not have cancelled this account's attempt. A replaced
+-- cipher can also disappear without SQLite firing a delete trigger.
+hasConflict:
+SELECT EXISTS (
+  SELECT 1 FROM nativeCopyRow AS r
+  WHERE r.accountId = :accountId AND (
+    EXISTS (
+      SELECT 1 FROM nativeCopyRow AS other
+      WHERE other.rowId = r.rowId AND other.accountId != r.accountId
+    ) OR (r.item IS NULL AND NOT EXISTS (
+      SELECT 1 FROM collection AS c WHERE c.collectionId = r.rowId AND c.accountId = r.accountId
+    )) OR (r.item IS NOT NULL AND NOT EXISTS (
+      SELECT 1 FROM cipher AS c WHERE c.cipherId = r.rowId AND c.accountId = r.accountId
+    ))
+  )
+);

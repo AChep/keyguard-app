@@ -20,6 +20,13 @@ macro_rules! test_absolute_path {
     };
 }
 
+#[cfg(test)]
+fn test_nonce() -> String {
+    let mut nonce = [0_u8; 8];
+    getrandom::fill(&mut nonce).expect("test nonce generation must succeed");
+    format!("{:016x}", u64::from_be_bytes(nonce))
+}
+
 #[cfg(all(test, windows))]
 fn windows_symlink_unavailable(error: &std::io::Error) -> bool {
     const ERROR_PRIVILEGE_NOT_HELD: i32 = 1_314;

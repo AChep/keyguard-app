@@ -41,7 +41,10 @@ class BiometricPromptHostWindowsHelloTest {
 
         host(operations).materialize(request, cipher)
 
-        cipher.iv
+        val restored = LeBiometricCipherWindowsHello.forDecryption(cipher.iv)
+        assertContentEquals(WRAPPED_SECRET, restored.copyWrappedSecret())
+        host(operations).materialize(request, restored)
+        assertContentEquals(PLAINTEXT, restored.encode(cipher.encode(PLAINTEXT)))
     }
 
     private fun host(operations: WindowsHelloBiometricOperations) =
@@ -79,6 +82,7 @@ class BiometricPromptHostWindowsHelloTest {
             title: String,
             wrappedSecret: ByteArray,
         ): ByteArray {
+            assertContentEquals(WRAPPED_SECRET, wrappedSecret)
             return SECRET.copyOf()
         }
     }
@@ -86,6 +90,7 @@ class BiometricPromptHostWindowsHelloTest {
     companion object {
         private val SECRET = ByteArray(32) { it.toByte() }
         private val WRAPPED_SECRET = ByteArray(256) { (it % 251).toByte() }
+        private val PLAINTEXT = "master key".encodeToByteArray()
         private val request = BiometricPromptRequest(
             title = "Windows Hello unlock",
             windowHandle = 42L,

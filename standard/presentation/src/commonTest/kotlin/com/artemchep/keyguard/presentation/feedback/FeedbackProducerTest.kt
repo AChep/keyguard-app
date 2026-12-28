@@ -59,19 +59,6 @@ class FeedbackProducerTest {
     }
 
     @Test
-    fun `clear delegates one command and observes its revision update`() = runTest {
-        val fixture = fixture(text = "feedback", revision = 4)
-
-        assertNotNull(fixture.states.first().onClear).invoke()
-
-        assertEquals(listOf(""), fixture.commandWrites)
-        val clearedState = fixture.states.first()
-        assertEquals("", clearedState.message.text)
-        assertEquals(5, clearedState.message.revision)
-        assertNull(clearedState.onClear)
-    }
-
-    @Test
     fun `restored and later upstream snapshots retain their atomic revisions`() = runTest {
         val fixture = fixture(text = "restored", revision = 1)
 

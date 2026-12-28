@@ -12,7 +12,6 @@ import {
   type BridgePort,
 } from "../src/lib/content/webauthnBridge";
 import { BRIDGE_TAG, type WebAuthnRequest, type WebAuthnResult } from "../src/lib/webauthn/bridge";
-import { fromBase64Url } from "../src/lib/webauthn/json";
 import { installWebAuthn } from "../src/lib/webauthn/page";
 import { authenticationJSON, CREDENTIAL_ID, registrationJSON } from "./support/webauthn";
 
@@ -93,7 +92,14 @@ const answerWithCredential: Background = (request, port) => {
 };
 
 function setup(
-  options: { bridge?: boolean; background?: Background; timeoutMs?: number; focused?: () => boolean } = {},
+  options: {
+    bridge?: boolean;
+    background?: Background;
+    timeoutMs?: number;
+    focused?: () => boolean;
+    /** Changes the window before the main world installs. */
+    prepare?: (win: PageWindow) => void;
+  } = {},
 ) {
   const happy = new HappyWindow({ url: URL });
   windows.push(happy);
@@ -152,6 +158,7 @@ function setup(
   define(win, "AuthenticatorAttestationResponse", FakeAttestationResponse);
   define(win, "AuthenticatorAssertionResponse", FakeAssertionResponse);
   define(win.navigator, "credentials", credentials);
+  options.prepare?.(win);
 
   const ports: FakeBridgePort[] = [];
   const bridgeAbort = new AbortController();
@@ -199,9 +206,14 @@ const createOptions = (): CredentialCreationOptions => ({
 
 describe("main-world wrappers", () => {
   it("installs only in a secure context with WebAuthn", () => {
-    const happy = new HappyWindow({ url: "http://insecure.example/" });
-    windows.push(happy);
-    expect(installWebAuthn(happy as unknown as PageWindow)).toBe(false);
+    for (const [name, value] of [
+      ["isSecureContext", false],
+      ["PublicKeyCredential", undefined],
+    ] as const) {
+      const { win, originals, installed } = setup({ bridge: false, prepare: (win) => define(win, name, value) });
+      expect(installed, name).toBe(false);
+      expect(win.navigator.credentials.get, name).toBe(originals.get.value);
+    }
     expect(setup().installed).toBe(true);
   });
 
@@ -396,11 +408,13 @@ describe("main-world wrappers", () => {
   });
 
   it("aborts a request that waits for the isolated script, which never gets it", async () => {
-    const { win, ports } = setup({ bridge: false, timeoutMs: 1_000 });
+    const { win, ports } = setup({ timeoutMs: 1_000 });
     const controller = new (win.AbortController as typeof AbortController)();
     const pending = win.navigator.credentials.get(getOptions({ signal: controller.signal }));
+    // Before the isolated script said it's there.
     controller.abort();
     await expect(pending).rejects.toMatchObject({ name: "AbortError" });
+    await settle();
     expect(ports).toEqual([]);
   });
 
@@ -807,13 +821,6 @@ describe("isolated bridge", () => {
     await Promise.all(pending);
     expect(native.gets).toHaveLength(MAX_REQUESTS + 1);
     expect(ports.every((port) => port.disconnected)).toBe(true);
-  });
-
-  it("keeps the challenge bytes through the bridge", async () => {
-    const { win, requests } = setup({ background: () => undefined });
-    void win.navigator.credentials.get(getOptions());
-    await settle();
-    expect(fromBase64Url(challengeOf(requests()[0]!))).toEqual(challenge);
   });
 });
 

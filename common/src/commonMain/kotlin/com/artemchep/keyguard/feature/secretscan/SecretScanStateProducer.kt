@@ -22,6 +22,8 @@ import com.artemchep.keyguard.feature.confirmation.ConfirmationRouteFactory
 import com.artemchep.keyguard.feature.confirmation.awaitConfirmationDialog
 import com.artemchep.keyguard.feature.confirmation.organization.OrganizationConfirmationResult
 import com.artemchep.keyguard.feature.confirmation.organization.OrganizationConfirmationRoute
+import com.artemchep.keyguard.feature.imports.chooseImportDestination
+import com.artemchep.keyguard.feature.imports.commitErrorRes
 import com.artemchep.keyguard.feature.filepicker.FilePickerIntent
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
 import com.artemchep.keyguard.feature.navigation.registerRouteResultReceiver
@@ -45,9 +47,6 @@ import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import org.koin.compose.currentKoinScope
-
-/** The home folder in the list of roots. */
-private const val HOME_ROOT = "~"
 
 @Composable
 fun produceSecretScanState(
@@ -172,6 +171,7 @@ private fun RememberStateFlowScope.secretScanStateProducer(
     suspend fun commit(
         items: List<SecretScanItem>,
         result: OrganizationConfirmationResult.Confirm,
+        collectionId: String?,
     ): ToastMessage {
         val prepared = buildSecretScanImportPlan(
             items = items,
@@ -192,6 +192,7 @@ private fun RememberStateFlowScope.secretScanStateProducer(
                 untitledTitle = translate(Res.string.untitled),
                 attachments = null,
                 folder = result.folderId,
+                collectionId = collectionId,
             )
             commitImportPlan(request)
                 .bind()
@@ -215,15 +216,16 @@ private fun RememberStateFlowScope.secretScanStateProducer(
     suspend fun runImport(
         items: List<SecretScanItem>,
         result: OrganizationConfirmationResult.Confirm,
+        collectionId: String?,
     ) {
         importFlow.update { it.copy(importing = true) }
         try {
             val toast = runCatchingNonFatal {
-                commit(items, result)
+                commit(items, result, collectionId)
             }.getOrElse {
                 ToastMessage(
                     type = ToastMessage.Type.ERROR,
-                    title = translate(Res.string.import_error_save),
+                    title = translate(it.commitErrorRes()),
                 )
             }
             message(toast)
@@ -246,8 +248,8 @@ private fun RememberStateFlowScope.secretScanStateProducer(
             ),
         ) { result ->
             if (result is OrganizationConfirmationResult.Confirm) {
-                action {
-                    runImport(items, result)
+                chooseImportDestination(commitImportPlan, AccountId(result.accountId), createsItems = true) {
+                    action { runImport(items, result, it) }
                 }
             }
         }
@@ -271,15 +273,11 @@ private fun RememberStateFlowScope.secretScanStateProducer(
     ) { listing, extraRoots, selection, importing ->
         val selected = listing.snapshot.items
             .filter { it.isSelected(selection) }
-        val roots = buildList {
-            if (scanner.defaultRootsAvailable) add(HOME_ROOT)
-            addAll(extraRoots)
-        }
         val state = SecretScanState(
             kind = kind,
             checkedFlow = checkedFlow,
             phase = listing.snapshot.phase,
-            roots = roots,
+            extraRoots = extraRoots,
             defaultRootsAvailable = scanner.defaultRootsAvailable,
             items = listing.rows.withSelection(selection),
             selectedCount = selected.size,

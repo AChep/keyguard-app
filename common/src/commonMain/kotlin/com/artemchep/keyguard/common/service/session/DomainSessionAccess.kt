@@ -13,6 +13,7 @@ import com.artemchep.keyguard.common.service.backup.BackupRunner
 import com.artemchep.keyguard.common.service.crypto.GpgKeyMetadataResolver
 import com.artemchep.keyguard.common.service.download.KeePassAttachmentSourceLoader
 import com.artemchep.keyguard.common.service.editor.EditorDraftStore
+import com.artemchep.keyguard.common.service.download.NativeAttachmentSourceLoader
 import com.artemchep.keyguard.common.service.exposedaccount.ExposedAccountSyncer
 import com.artemchep.keyguard.common.service.gpgagent.GpgPublicKeySyncer
 import com.artemchep.keyguard.common.service.history.HistoryRetentionWorker
@@ -43,6 +44,7 @@ import com.artemchep.keyguard.common.usecase.GetLicensePremium
 import com.artemchep.keyguard.common.usecase.GetProfiles
 import com.artemchep.keyguard.common.usecase.GetTotpCode
 import com.artemchep.keyguard.provider.keyguard.applink.AppLinkWorker
+import com.artemchep.keyguard.provider.nativeaccount.link.NativeLinkWorker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 
@@ -63,6 +65,7 @@ class AppWorkerSessionDependencies(
     val licenseSyncer: LicenseSyncer,
     val appLinkWorker: AppLinkWorker,
     val offlineAttachmentReconciler: OfflineAttachmentReconciler,
+    val nativeLinkWorker: NativeLinkWorker,
 )
 
 fun interface PendingUsageHistorySessionAccess {
@@ -105,6 +108,10 @@ internal fun interface AttachmentSessionAccess {
 
 fun interface OfflineAttachmentSessionAccess {
     operator fun invoke(session: MasterSession.Key): OfflineAttachmentReader?
+}
+
+internal fun interface NativeAttachmentSessionAccess {
+    operator fun invoke(session: MasterSession.Key): NativeAttachmentSourceLoader?
 }
 
 fun interface BackupConfigSessionAccess {

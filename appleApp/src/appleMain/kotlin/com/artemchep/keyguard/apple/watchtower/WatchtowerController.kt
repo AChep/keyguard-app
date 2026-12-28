@@ -118,7 +118,6 @@ internal class WatchtowerController(
                         getCheckPasskeys = get(),
                         getCheckPinPasswords = get(),
                         getWatchtowerAlerts = get(),
-                        getWatchtowerUnreadAlerts = get(),
                         cipherDuplicatesCheck = get(),
                         dismissNotificationsByChannel = get(),
                         foldersRouteFactory = get(),

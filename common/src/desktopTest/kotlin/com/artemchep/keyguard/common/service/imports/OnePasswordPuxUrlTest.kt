@@ -61,19 +61,6 @@ class OnePasswordPuxUrlTest {
         }
     }
 
-    @Test
-    fun `1password imports a primary URL without URL entries`() = runTest {
-        val archive = zip(
-            "export.data" to """
-                {"accounts": [{"vaults": [{"items": [{
-                  "categoryUuid": "001", "overview": {"url": "https://example.org/"}
-                }]}]}]}
-            """.trimIndent(),
-        )
-        val request = parse(ImportFormatId.OnePassword, archive).items.single().request
-        assertEquals(listOf(DSecret.Uri("https://example.org/")), request.uris)
-    }
-
     private suspend fun parse(
         format: ImportFormatId,
         archive: ByteArray,

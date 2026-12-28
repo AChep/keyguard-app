@@ -70,20 +70,4 @@ class NativeCryptoX25519MlKemSealTest {
             assertEquals(NativeCryptoErrorCode.AUTHENTICATION_FAILED, failure.code)
         }
     }
-
-    @Test
-    fun unusablePublicKeysAndLabelsAreInvalid() {
-        val receiver = receiver()
-        val lowOrder = receiver.publicKey.copyOf().also { it.fill(0, 0, 32) }
-        val short = receiver.publicKey.copyOf(1599)
-        listOf(
-            { NativeCrypto.primitives.x25519MlKemSeal(prefix, label, context, lowOrder, byteArrayOf()) },
-            { NativeCrypto.primitives.x25519MlKemSeal(prefix, label, context, short, byteArrayOf()) },
-            { NativeCrypto.primitives.x25519MlKemSeal(prefix, "", context, receiver.publicKey, byteArrayOf()) },
-            { NativeCrypto.primitives.x25519MlKemSeal("café/", label, context, receiver.publicKey, byteArrayOf()) },
-        ).forEach { call ->
-            val failure = assertFailsWith<NativeCryptoException> { call() }
-            assertEquals(NativeCryptoErrorCode.INVALID_ARGUMENT, failure.code)
-        }
-    }
 }

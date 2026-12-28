@@ -5,6 +5,7 @@ import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
@@ -53,6 +54,28 @@ fun interface KeyguardRelayConnector {
      * peer id. A connector that can not hold one returns [KeyguardRelayHold.UNAVAILABLE].
      */
     fun hold(endpoint: RelayEndpoint): KeyguardRelayHold = KeyguardRelayHold.UNAVAILABLE
+
+    /**
+     * Connects to the relay at [endpoint] now where its WebSocket waits to connect again, see
+     * [RelayHub.wake]; else does nothing. For what a user or a sync asked for, never for what a
+     * peer did.
+     */
+    fun wake(endpoint: RelayEndpoint) = Unit
+
+    /**
+     * Suspends until every WebSocket of the connector that no room or hold keeps any more
+     * closed, each once it wrote what its rooms queued, or gave up; at once for a connector
+     * whose WebSockets close at once.
+     */
+    suspend fun awaitDrained() = Unit
+
+    /**
+     * Cuts the drains of the connector, now and later: the seat of a room that stopped leaves at
+     * once, and what it still queued is dropped; every WebSocket that no room or hold keeps any
+     * more closes at once, one that drains too. The rooms and holds that run keep their
+     * WebSockets. Nothing to cut for a connector whose WebSockets close at once.
+     */
+    fun cutDrains() = Unit
 }
 
 /**
@@ -64,8 +87,13 @@ class KtorKeyguardRelayConnector internal constructor(
     private val dialerOf: (RelayEndpoint) -> RelayDialer,
     /** Runs the WebSockets of every relay. */
     private val scope: CoroutineScope,
+    /** Whether a WebSocket whose rooms all stopped first writes what they queued, see [RelayHub]. */
+    private val drains: Boolean = false,
 ) : KeyguardRelayConnector {
-    /** Runs the WebSockets of every relay for the life of the app. */
+    /**
+     * Runs the WebSockets of every relay for the life of the app. A WebSocket closes as soon as
+     * its last room stops: nothing would cut its drain short as the vault locks.
+     */
     constructor(
         httpClient: HttpClient,
     ) : this(
@@ -76,11 +104,16 @@ class KtorKeyguardRelayConnector internal constructor(
     private data class Key(
         val webSocketUrl: String,
         val token: String?,
-    )
+    ) {
+        constructor(endpoint: RelayEndpoint) : this(endpoint.webSocketUrl, endpoint.token)
+    }
 
     private val lock = SynchronizedObject()
 
     private val hubs = mutableMapOf<Key, RelayHub>()
+
+    /** Set once the drains are cut: a hub made later starts cut. */
+    private var cut = false
 
     override fun open(
         endpoint: RelayEndpoint,
@@ -90,17 +123,29 @@ class KtorKeyguardRelayConnector internal constructor(
     /** Holds a connection on the WebSocket the rooms of the relay share, see [RelayHub.hold]. */
     override fun hold(endpoint: RelayEndpoint): KeyguardRelayHold = hub(endpoint).hold()
 
+    override fun wake(endpoint: RelayEndpoint) {
+        synchronized(lock) { hubs[Key(endpoint)] }?.wake()
+    }
+
     private fun hub(endpoint: RelayEndpoint): RelayHub = synchronized(lock) {
-        val key = Key(
-            webSocketUrl = endpoint.webSocketUrl,
-            token = endpoint.token,
-        )
-        hubs.getOrPut(key) {
+        hubs.getOrPut(Key(endpoint)) {
             RelayHub(
                 dialer = dialerOf(endpoint),
                 scope = scope,
-            )
+                drains = drains,
+            ).also { if (cut) it.cutDrains() }
         }
+    }
+
+    override suspend fun awaitDrained() {
+        synchronized(lock) { hubs.values.toList() }.forEach { it.awaitDrained() }
+    }
+
+    override fun cutDrains() {
+        synchronized(lock) {
+            cut = true
+            hubs.values.toList()
+        }.forEach { it.cutDrains() }
     }
 }
 
@@ -110,25 +155,35 @@ class KtorKeyguardRelayConnector internal constructor(
  * own WebSocket to each relay, so the relay sees a peer id of its own; the rooms of the
  * owner share it, as in [RelayHub].
  *
- * [close] ends it: its WebSockets close, and the run of each of its connections throws a
- * [TransportException], which ends the room; a connection opened after it throws at once.
+ * A WebSocket whose rooms and holds all stopped first writes what they queued, for a bounded
+ * time, see [RelayHub]; [awaitDrained] waits for that, and [cutDrains] cuts it. [close] ends
+ * it, and so does the end of its parent job: its WebSockets close at once, those that drain
+ * too, and the run of each of its connections throws a [TransportException], which ends the
+ * room; a connection opened after it throws at once.
  */
 class ClosableKeyguardRelayConnector internal constructor(
     dialerOf: (RelayEndpoint) -> RelayDialer,
+    /** Ends the connector as it ends, such as the vault's lock; none by default. */
+    parent: Job? = null,
 ) : KeyguardRelayConnector, AutoCloseable {
     /** Connects over ktor WebSockets; [httpClient] must have them installed. */
     constructor(
         httpClient: HttpClient,
+        /** Ends the connector as it ends, such as the vault's lock; none by default. */
+        parent: Job? = null,
     ) : this(
         dialerOf = { endpoint -> KtorRelayDialer(httpClient, endpoint) },
+        parent = parent,
     )
 
-    /** Runs the WebSockets until [close]. */
-    private val job = SupervisorJob()
+    /** Runs the WebSockets until [close], or until the parent ends. */
+    private val job = SupervisorJob(parent)
 
     private val connector = KtorKeyguardRelayConnector(
         dialerOf = dialerOf,
         scope = CoroutineScope(job + Dispatchers.Default),
+        // Its owner closes it: that cuts a drain short.
+        drains = true,
     )
 
     /** `true` once [close]d. */
@@ -152,6 +207,12 @@ class ClosableKeyguardRelayConnector internal constructor(
             run = { runUntilClosed(hold.run) },
         )
     }
+
+    override fun wake(endpoint: RelayEndpoint) = connector.wake(endpoint)
+
+    override suspend fun awaitDrained() = connector.awaitDrained()
+
+    override fun cutDrains() = connector.cutDrains()
 
     /** Runs [run] until cancelled, or until the connector is closed: then it throws. */
     private suspend fun runUntilClosed(run: suspend () -> Unit): Nothing {

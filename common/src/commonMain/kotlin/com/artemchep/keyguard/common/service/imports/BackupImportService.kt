@@ -20,6 +20,7 @@ interface BackupImportService {
     suspend fun open(
         store: BackupStoreConfig,
         password: Password?,
+        expectedRepoId: String? = null,
     ): ImportOpenResult
 }
 

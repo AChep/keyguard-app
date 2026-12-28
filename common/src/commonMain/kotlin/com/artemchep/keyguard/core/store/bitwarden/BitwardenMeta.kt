@@ -71,6 +71,8 @@ data class BitwardenMeta(
              * this account, `false` otherwise.
              */
             val requiresAuthentication: Boolean = false,
+            val requiresFileAccess: Boolean = false,
+            val causeCode: String? = null,
         ) : LastSyncResult
     }
 }

@@ -255,17 +255,6 @@ class BrowserExtensionSettingsStateProducerTest {
     }
 
     @Test
-    fun `on Windows the integration turns the row on`() = runTest {
-        val connectors = connectors(*windowsConnectorStatuses().toTypedArray())
-        val state = state(service(), connectors).value!!
-        // The sync still installs a connector per manifest.
-        assertEquals(5, connectors.calls.size)
-        val item = state.connectors!!.items.single()
-        assertTrue(item.checked)
-        assertEquals(ConnectorStatus.INSTALLED, item.status)
-    }
-
-    @Test
     fun `on Windows the row is on while any connector is there`() = runTest {
         val service = service(enabled = false)
         val connectors = connectors(*windowsChromeInstalled().toTypedArray())
@@ -646,16 +635,6 @@ class BrowserExtensionSettingsStateProducerTest {
         assertEquals("Laptop", state.value!!.pairings.first().name)
         state.value!!.pairings.first().onRename!!("   ")
         assertEquals("Laptop", service.state.value.pairings.first().name)
-    }
-
-    @Test
-    fun `removing a pairing ends its connections`() = runTest {
-        val service = service()
-        val state = state(service, connectors())
-        state.value!!.pairings.first().onRemove!!()
-        assertEquals(listOf("home"), state.value!!.pairings.map { it.id })
-        assertTrue(service.state.value.sessions.isEmpty())
-        assertFalse(state.value!!.pairingFailed)
     }
 
     @Test

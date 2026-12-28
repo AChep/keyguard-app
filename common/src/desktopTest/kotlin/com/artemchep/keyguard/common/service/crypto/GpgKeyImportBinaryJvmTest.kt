@@ -100,7 +100,7 @@ class GpgKeyImportBinaryJvmTest {
 
     @Test
     fun `imports armored keys surrounded by whitespace`() {
-        val content = " \t\r\n${GpgTestKeyFixtures.CV25519}\r\n \t".encodeToByteArray()
+        val content = listOf(" \t", GpgTestKeyFixtures.CV25519, " \t").joinToString("\r\n").encodeToByteArray()
         val result = assertIs<GpgKeyImportResult.Success>(
             service.import(GpgKeyImportRequest(content = content)),
         )

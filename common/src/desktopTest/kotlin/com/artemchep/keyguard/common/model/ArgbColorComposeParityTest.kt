@@ -27,18 +27,6 @@ class ArgbColorComposeParityTest {
     }
 
     @Test
-    fun `hsv matches Compose for the seeded and picker hues`() {
-        listOf(DEFAULT_HUE, 0.7f).forEach { saturation ->
-            for (index in 0 until 60) {
-                assertHsvParity(index * 6f, saturation, value = 0.8f)
-            }
-            for (index in 0 until 64) {
-                assertHsvParity(360f * index.toFloat() / 64f, saturation, value = 0.8f)
-            }
-        }
-    }
-
-    @Test
     fun `hsv rejects the ranges Compose rejects`() {
         assertFailsWith<IllegalArgumentException> { Color.hsv(-1f, 0.5f, 0.5f) }
         assertFailsWith<IllegalArgumentException> { ArgbColor.hsv(-1f, 0.5f, 0.5f) }

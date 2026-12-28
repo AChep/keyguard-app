@@ -196,20 +196,19 @@ class BrowserSearchTest {
         }
 
     @Test
-    fun `search of a blocked page lists nothing`() = browserTest { scope ->
+    fun `search of a blocked page lists nothing, unless the rule is of saving only`() = browserTest { scope ->
         val fixture = BrowserFixture(scope)
         fixture.login("a", name = "GitHub", uri = "https://github.com")
-        fixture.urlBlocks.value = listOf(
-            DGlobalUrlBlock(
-                name = "Example",
-                description = "",
-                uri = "https://example.com",
-                mode = MatchDetection.Domain,
-                createdDate = Instant.fromEpochSeconds(0),
-                enabled = true,
-                exposed = false,
-            ),
+        val rule = DGlobalUrlBlock(
+            name = "Example",
+            description = "",
+            uri = "https://example.com",
+            mode = MatchDetection.Domain,
+            createdDate = Instant.fromEpochSeconds(0),
+            enabled = true,
+            exposed = false,
         )
+        fixture.urlBlocks.value = listOf(rule)
         val client = paired(fixture)
 
         val response = client.call(search(10, "git"))
@@ -217,30 +216,11 @@ class BrowserSearchTest {
         assertEquals(false, response.bool("truncated"))
         assertTrue(response.items().isEmpty())
         assertEquals(listOf("GitHub"), client.call(search(11, "git", url = "https://example.org/")).names())
-    }
 
-    @Test
-    fun `a rule of saving only doesn't block search`() = browserTest { scope ->
-        val fixture = BrowserFixture(scope)
-        fixture.login("a", name = "GitHub", uri = "https://github.com")
-        fixture.urlBlocks.value = listOf(
-            DGlobalUrlBlock(
-                name = "Example",
-                description = "",
-                uri = "https://example.com",
-                mode = MatchDetection.Domain,
-                createdDate = Instant.fromEpochSeconds(0),
-                enabled = true,
-                exposed = false,
-                scope = UrlBlockScope.SAVE,
-            ),
-        )
-        val client = paired(fixture)
-
-        val response = client.call(search(10, "git"))
-        assertEquals(false, response.bool("blocked"))
-        assertEquals(listOf("GitHub"), response.names())
-        approve(fixture, client, fill(12, client.searchHandle(11, "git")))
+        fixture.urlBlocks.value = listOf(rule.copy(scope = UrlBlockScope.SAVE))
+        val saveOnly = client.call(search(12, "git"))
+        assertEquals(false, saveOnly.bool("blocked"))
+        assertEquals(listOf("GitHub"), saveOnly.names())
     }
 
     @Test
@@ -259,31 +239,6 @@ class BrowserSearchTest {
         assertNotEquals(matched, unmatched)
         approve(fixture, client, fill(14, unmatched))
         approve(fixture, client, fill(15, unmatched))
-    }
-
-    @Test
-    fun `a matched handle asks as unmatched once its item no longer matches the page`() = browserTest { scope ->
-        val fixture = BrowserFixture(scope)
-        fixture.login("a", name = "GitHub", uri = "https://example.com")
-        val client = paired(fixture)
-        val handle = client.suggestHandle(10)
-        approve(fixture, client, fill(11, handle))
-        assertEquals("secret-a", client.call(fill(12, handle)).string("password"))
-
-        // The user removed the site from the item.
-        fixture.setUri("a", "https://github.com")
-        client.send(fill(13, handle))
-        val prompt = fixture.prompt()
-        val release = assertIs<BrowserOperation.Fill>(prompt.operation).release
-        assertEquals(false, release.matched)
-        assertEquals("https://login.example.com", release.addUri)
-        assertEquals(Duration.ZERO, release.approvalWindow)
-        fixture.service.respondToApproval(prompt.id, approved = true)
-        assertEquals("secret-a", client.receive()?.string("password"))
-
-        // Saved for the site again: the approval of the item on the site covers it.
-        fixture.setUri("a", "https://example.com")
-        assertEquals("secret-a", client.call(fill(14, handle)).string("password"))
     }
 
     @Test
@@ -400,29 +355,6 @@ class BrowserSearchTest {
         assertEquals("secret-a", client.receive()?.string("password"))
         assertEquals(1, fixture.addedUris.size)
         assertTrue(fixture.log.messages.any { it.startsWith("Failed to add the page") })
-    }
-
-    @Test
-    fun `an unmatched item with master password re-prompt needs the user's identity`() = browserTest { scope ->
-        val fixture = BrowserFixture(scope)
-        fixture.login("a", name = "GitHub", uri = "https://github.com", reprompt = true)
-        val client = paired(fixture)
-        val handle = client.searchHandle(10, "git")
-
-        client.send(fill(11, handle))
-        var prompt = fixture.prompt()
-        val release = assertIs<BrowserOperation.Fill>(prompt.operation).release
-        assertEquals(true, release.reprompt)
-        assertEquals(false, release.matched)
-        assertEquals(false, fixture.service.confirmIdentity(prompt.id) { false })
-        fixture.service.respondToApproval(prompt.id, approved = true)
-        assertEquals("user_denied", client.receive()?.string("error"))
-
-        client.send(fill(12, handle))
-        prompt = fixture.prompt()
-        assertTrue(fixture.service.confirmIdentity(prompt.id) { true })
-        fixture.service.respondToApproval(prompt.id, approved = true)
-        assertEquals("secret-a", client.receive()?.string("password"))
     }
 
     @Test

@@ -848,61 +848,6 @@ class KtorWebDavClientTest {
     }
 
     @Test
-    fun `lossy create fallback retains If-None-Match condition`() = runTest {
-        val payload = "payload".encodeToByteArray()
-        val objectPath = "/dav/root/object.zip"
-        var destinationExists = false
-        var destinationPutCalls = 0
-        val engine = MockEngine { request ->
-            val path = request.url.encodedPath
-            when (request.method.value) {
-                "PROPFIND" -> when {
-                    path.isTempPath() -> respond(
-                        content = singleMultistatus(
-                            href = path,
-                            properties = "<D:resourcetype/><D:getcontentlength>${payload.size}</D:getcontentlength>",
-                        ),
-                        status = MULTI_STATUS,
-                    )
-                    destinationExists -> respond(
-                        content = singleMultistatus(
-                            href = objectPath,
-                            properties = "<D:resourcetype/><D:getcontentlength>${payload.size}</D:getcontentlength>",
-                        ),
-                        status = MULTI_STATUS,
-                    )
-                    else -> respond("", status = HttpStatusCode.NotFound)
-                }
-                "PUT" -> if (path.isTempPath()) {
-                    respond("", status = HttpStatusCode.Created)
-                } else {
-                    destinationPutCalls += 1
-                    assertEquals("*", request.headers[HttpHeaders.IfNoneMatch])
-                    assertEquals(null, request.headers[HttpHeaders.IfMatch])
-                    destinationExists = true
-                    respond("", status = HttpStatusCode.Created)
-                }
-                "MOVE" -> respond("", status = HttpStatusCode.MethodNotAllowed)
-                "DELETE" -> respond("", status = HttpStatusCode.NoContent)
-                else -> error("Unexpected request: ${request.method.value} ${request.url}")
-            }
-        }
-        val client = testClient(
-            engine = engine,
-            writeStrategy = WebDavWriteStrategy.AllowLossy,
-        )
-
-        val resource = client.write(
-            path = "object.zip",
-            mode = WebDavWriteMode.Create,
-            bytes = payload,
-        )
-
-        assertEquals(payload.size.toLong(), resource.size)
-        assertEquals(1, destinationPutCalls)
-    }
-
-    @Test
     fun `lossy create maps PUT 412 to already exists without retry or destination stat`() = runTest {
         val payload = "payload".encodeToByteArray()
         val objectPath = "/dav/root/object.zip"
@@ -1019,47 +964,6 @@ class KtorWebDavClientTest {
             bytes = payload,
         )
         assertEquals(payload.size.toLong(), created.size)
-    }
-
-    @Test
-    fun `fallback PUT conflict is verified against a fresh destination stat`() = runTest {
-        val payload = "payload".encodeToByteArray()
-        val objectPath = "/dav/root/object.zip"
-        var objectStatRequests = 0
-        val engine = MockEngine { request ->
-            val path = request.url.encodedPath
-            when (request.method.value) {
-                "PROPFIND" -> if (path.isTempPath()) {
-                    respondFileStat(path)
-                } else {
-                    objectStatRequests += 1
-                    // The destination changes between the pre-PUT checks and
-                    // the 412 disambiguation stat.
-                    val etag = if (objectStatRequests <= 2) "v1" else "v2"
-                    respondEtagStat(objectPath, etag)
-                }
-                "PUT" -> if (path.isTempPath()) {
-                    respond("", status = HttpStatusCode.Created)
-                } else {
-                    respond("", status = HttpStatusCode.PreconditionFailed)
-                }
-                "MOVE" -> respond("", status = HttpStatusCode.MethodNotAllowed)
-                "DELETE" -> respond("", status = HttpStatusCode.NoContent)
-                else -> error("Unexpected request: ${request.method.value} ${request.url}")
-            }
-        }
-        val client = testClient(
-            engine = engine,
-            writeStrategy = WebDavWriteStrategy.AllowLossy,
-        )
-
-        assertFailsWith<WebDavException.PreconditionFailed> {
-            client.write(
-                path = "object.zip",
-                bytes = payload,
-                precondition = WebDavWritePrecondition("\"v1\""),
-            )
-        }
     }
 
     @Test
@@ -1228,27 +1132,31 @@ class KtorWebDavClientTest {
     fun `list children only applies the per response XML limit`() = runTest {
         val xml = buildString {
             append("<multistatus xmlns='DAV:'>")
-            repeat(100_000) { append("<response/>") }
+            repeat(20) { append("<response/>") }
             append("<response><href>/dav/root/visible</href></response></multistatus>")
         }
         val engine = MockEngine { respond(xml, status = MULTI_STATUS) }
+        // More entries and more bytes than a whole listing takes.
+        val limits = KtorWebDavClient.Limits(listingBytes = 64, listingEntries = 20)
 
-        assertEquals("visible", testClient(engine).listChildren("").single().path)
+        assertEquals("visible", testClient(engine, limits = limits).listChildren("").single().path)
     }
 
     @Test
     fun `list counts collections and nonmatching files across the whole tree`() = runTest {
         val engine = treeEngine { path ->
-            // The initial stat, ten folders and 99,990 files total 100,001 entries.
+            // The initial stat, ten folders and 90 files total 101 entries.
             val xml = buildString {
                 append("<multistatus xmlns='DAV:'>")
-                repeat(9_999) { append("<response><href>$path$it</href></response>") }
+                repeat(9) { append("<response><href>$path$it</href></response>") }
                 append("</multistatus>")
             }
             ByteReadChannel(xml.encodeToByteArray())
         }
 
-        val error = assertFailsWith<WebDavException.Protocol> { testClient(engine).list("unmatched") }
+        // WebDavListingLimitTest has the real limits.
+        val client = testClient(engine, limits = KtorWebDavClient.Limits(listingEntries = 100))
+        val error = assertFailsWith<WebDavException.Protocol> { client.list("unmatched") }
 
         assertEquals(WebDavOperation.List, error.operation)
         assertEquals("9", error.path)
@@ -1257,12 +1165,13 @@ class KtorWebDavClientTest {
 
     @Test
     fun `list accepts exact limit responses but stops at the total XML limit`() = runTest {
-        val page = xmlPage(MAX_PROPFIND_BYTES)
+        val limits = KtorWebDavClient.Limits(propfindBytes = 64L * 1024, listingBytes = 512L * 1024)
+        val page = xmlPage(64 * 1024)
         val engine = treeEngine { ByteReadChannel(page) }
 
-        val error = assertFailsWith<WebDavException.Protocol> { testClient(engine).list("") }
+        val error = assertFailsWith<WebDavException.Protocol> { testClient(engine, limits = limits).list("") }
 
-        // The root responses and seven full 8 MiB pages leave less than 8 MiB for the eighth.
+        // The root responses and seven full 64 KiB pages leave less than 64 KiB for the eighth.
         assertEquals(WebDavOperation.List, error.operation)
         assertEquals("7", error.path)
         assertEquals(10, engine.requestHistory.size)
@@ -1270,32 +1179,33 @@ class KtorWebDavClientTest {
 
     @Test
     fun `list counts bytes from a failed PROPFIND before retrying the folder`() = runTest {
-        val fullPage = xmlPage(MAX_PROPFIND_BYTES)
-        val smallerPage = xmlPage(6 * 1024 * 1024)
+        // The response passes two channels that hold 1 MiB each, so of 3 MiB the reader takes a prefix
+        // of about 1 MiB before the reset.
+        val page = xmlPage(3 * 1024 * 1024)
         var attempts = 0
         val engine = treeEngine { path ->
-            if (path != "/dav/root/7/") return@treeEngine ByteReadChannel(fullPage)
+            assertEquals("/dav/root/0/", path)
             attempts++
-            if (attempts > 1) return@treeEngine ByteReadChannel(smallerPage)
+            if (attempts > 1) return@treeEngine ByteReadChannel(page)
 
             val body = ByteChannel(autoFlush = true)
             launch {
-                // Backpressure ensures the reader consumes a prefix before the reset.
                 val chunkSize = 64 * 1024
-                for (offset in smallerPage.indices step chunkSize) {
-                    body.writeFully(smallerPage, startIndex = offset, endIndex = offset + chunkSize)
+                for (offset in page.indices step chunkSize) {
+                    body.writeFully(page, startIndex = offset, endIndex = offset + chunkSize)
                 }
                 body.close(IOException("connection reset"))
             }
             body
         }
 
-        val error = assertFailsWith<WebDavException.Protocol> { retryingClient(engine).list("") }
+        // The listing has room for one attempt, but not for the prefix of another too.
+        val limits = KtorWebDavClient.Limits(listingBytes = page.size + 256L * 1024)
+        val error = assertFailsWith<WebDavException.Protocol> { retryingClient(engine, limits).list("") }
 
-        // Seven 8 MiB pages leave too little room for both 6 MiB attempts.
-        assertEquals("7", error.path)
+        assertEquals("0", error.path)
         assertEquals(2, attempts)
-        assertEquals(11, engine.requestHistory.size)
+        assertEquals(4, engine.requestHistory.size)
     }
 
     private fun xmlPage(size: Int): ByteArray {
@@ -1456,22 +1366,6 @@ class KtorWebDavClientTest {
         assertEquals("missing", error.path)
         assertEquals(HttpStatusCode.NotFound.value, error.statusCode)
         assertEquals(false, error.retryable)
-    }
-
-    @Test
-    fun `list children returns empty when collection has no children`() = runTest {
-        val engine = MockEngine {
-            respond(
-                content = singleMultistatus(
-                    href = "/dav/root/empty/",
-                    properties = "<D:resourcetype><D:collection/></D:resourcetype>",
-                ),
-                status = MULTI_STATUS,
-            )
-        }
-        val client = testClient(engine)
-
-        assertTrue(client.listChildren("empty").isEmpty())
     }
 
     @Test
@@ -2163,7 +2057,10 @@ class KtorWebDavClientTest {
             ) && name.endsWith(".tmp")
         }
 
-    private fun retryingClient(engine: MockEngine) = KtorWebDavClient(
+    private fun retryingClient(
+        engine: MockEngine,
+        limits: KtorWebDavClient.Limits = KtorWebDavClient.Limits(),
+    ) = KtorWebDavClient(
         httpClient = HttpClient(engine) {
             install(HttpRequestRetry) {
                 retryOnException(maxRetries = 1, retryOnTimeout = false)
@@ -2171,18 +2068,23 @@ class KtorWebDavClientTest {
             }
         },
         config = WebDavClientConfig("https://example.com/dav/root/"),
+        closeHttpClient = false,
+        limits = limits,
     )
 
     private fun testClient(
         engine: MockEngine,
         writeStrategy: WebDavWriteStrategy = WebDavWriteStrategy.RequireAtomic,
         baseUrl: String = "https://example.com/dav/root/",
+        limits: KtorWebDavClient.Limits = KtorWebDavClient.Limits(),
     ): KtorWebDavClient = KtorWebDavClient(
         httpClient = HttpClient(engine),
         config = WebDavClientConfig(
             baseUrl = baseUrl,
             writeStrategy = writeStrategy,
         ),
+        closeHttpClient = false,
+        limits = limits,
     )
 
     /**

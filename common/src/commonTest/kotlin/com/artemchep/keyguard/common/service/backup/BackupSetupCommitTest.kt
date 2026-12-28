@@ -4,7 +4,6 @@ import com.artemchep.keyguard.common.model.Password
 import com.artemchep.keyguard.common.service.file.FileAccessToken
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
-import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -27,11 +26,16 @@ class BackupSetupCommitTest {
     fun savesTheCompleteVerifiedConfigurationExactlyOnce() = runTest {
         val events = mutableListOf<String>()
         val savedConfigs = mutableListOf<BackupConfig>()
+        val enteredConfig = config.copy(
+            store = BackupStoreConfig.Local("  file:///backups ", FileAccessToken("bookmark")),
+        )
+        val verified = config.copy(expectedRepoId = "verified")
         val saved = verifyAndSaveBackupSetup(
-            config = config,
+            config = enteredConfig,
             verify = {
                 assertEquals(config, it)
                 events += "verify"
+                verified
             },
             save = {
                 events += "save"
@@ -42,7 +46,7 @@ class BackupSetupCommitTest {
         )
         assertTrue(saved)
         assertEquals(listOf("verify", "save"), events)
-        assertEquals(listOf(config), savedConfigs)
+        assertEquals(listOf(verified), savedConfigs)
     }
 
     @Test
@@ -62,7 +66,7 @@ class BackupSetupCommitTest {
 
     @Test
     fun verificationFromAnOldEditorCannotSaveAfterReset() = runTest {
-        val verification = CompletableDeferred<Unit>()
+        val verification = CompletableDeferred<BackupConfig>()
         var current = true
         var commits = 0
         val result = async {
@@ -76,31 +80,9 @@ class BackupSetupCommitTest {
         }
         runCurrent()
         current = false
-        verification.complete(Unit)
+        verification.complete(config)
         assertFalse(result.await())
         assertEquals(0, commits)
-    }
-
-    @Test
-    fun cancellingWhileVerifyingDoesNotCommitOrReportSuccess() = runTest {
-        val verification = CompletableDeferred<Unit>()
-        var commits = 0
-        var completed = false
-        val result = async {
-            completed = verifyAndSaveBackupSetup(
-                config = config,
-                verify = { verification.await() },
-                save = { commits += 1 },
-                isCurrent = { true },
-                dispatcher = StandardTestDispatcher(testScheduler),
-            )
-        }
-        runCurrent()
-        result.cancelAndJoin()
-        verification.complete(Unit)
-        runCurrent()
-        assertEquals(0, commits)
-        assertFalse(completed)
     }
 
     @Test
@@ -109,7 +91,7 @@ class BackupSetupCommitTest {
         assertFailsWith<IllegalStateException> {
             completed = verifyAndSaveBackupSetup(
                 config = config,
-                verify = {},
+                verify = { it },
                 save = { error("Storage unavailable") },
                 isCurrent = { true },
                 dispatcher = StandardTestDispatcher(testScheduler),

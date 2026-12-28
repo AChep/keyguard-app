@@ -47,7 +47,6 @@ import com.artemchep.keyguard.ui.DefaultFab
 import com.artemchep.keyguard.ui.DefaultSelection
 import com.artemchep.keyguard.ui.ExpandedIfNotEmptyForRow
 import com.artemchep.keyguard.ui.FabState
-import com.artemchep.keyguard.ui.FlatItemTextContent
 import com.artemchep.keyguard.ui.MediumEmphasisAlpha
 import com.artemchep.keyguard.ui.OptionsButton
 import com.artemchep.keyguard.ui.ScaffoldLazyColumn
@@ -208,7 +207,7 @@ fun FoldersScreenContent(
                 if (ciphers != null) {
                     item("ciphers.section") {
                         Section(
-                            expressive = true,
+                            divider = false,
                         )
                     }
                     item("ciphers.button") {
@@ -303,20 +302,16 @@ private fun FoldersScreenFolderItem(
                 ciphersCount = item.ciphers,
             )
         },
-        content = {
-            FlatItemTextContent(
-                title = {
-                    Text(item.title)
-                },
-                text = if (item.text != null) {
-                    // composable
-                    {
-                        Text(item.text)
-                    }
-                } else {
-                    null
-                },
-            )
+        title = {
+            Text(item.title)
+        },
+        text = if (item.text != null) {
+            // composable
+            {
+                Text(item.text)
+            }
+        } else {
+            null
         },
         trailing = {
             ExpandedIfNotEmptyForRow(

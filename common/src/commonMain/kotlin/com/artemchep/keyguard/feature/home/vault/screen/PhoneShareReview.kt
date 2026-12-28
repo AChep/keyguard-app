@@ -23,14 +23,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
-import com.artemchep.keyguard.common.model.ShapeState
 import com.artemchep.keyguard.common.model.getShapeState
 import com.artemchep.keyguard.common.service.browser.PhoneLogin
 import com.artemchep.keyguard.common.service.browser.PhoneReview
-import com.artemchep.keyguard.feature.home.vault.component.FlatItemLayoutExpressive
+import com.artemchep.keyguard.feature.home.vault.component.FlatItemSimpleExpressive
+import com.artemchep.keyguard.feature.home.vault.component.ItemGroup
 import com.artemchep.keyguard.feature.home.vault.component.Section
+import com.artemchep.keyguard.feature.home.vault.component.itemGroup
 import com.artemchep.keyguard.res.*
-import com.artemchep.keyguard.ui.FlatItemTextContent
 import com.artemchep.keyguard.ui.icons.ExpandableIcon
 import com.artemchep.keyguard.ui.icons.icon
 import com.artemchep.keyguard.ui.theme.Dimens
@@ -92,7 +92,7 @@ internal fun PhoneReviewPage(
         }
         if (review.password) {
             item("retention") {
-                Section(expressive = true)
+                Section(divider = false)
                 ShareWarning(Res.string.phone_share_password_retention_warning)
             }
         }
@@ -177,26 +177,22 @@ private fun LazyListScope.phoneMatches(
 @Composable
 private fun PhoneRequestHeader(review: PhoneReview) {
     Column {
-        FlatItemLayoutExpressive(
+        FlatItemSimpleExpressive(
             leading = icon<RowScope>(Icons.Outlined.Language),
-            content = {
-                FlatItemTextContent(
-                    title = {
-                        Text(
-                            text = review.origin,
-                            style = MaterialTheme.typography.titleSmall.copy(textDirection = TextDirection.Ltr),
-                        )
-                    },
-                    text = {
-                        val username = stringResource(Res.string.username)
-                        val password = stringResource(Res.string.password)
-                        Text(
-                            listOfNotNull(
-                                username.takeIf { review.username },
-                                password.takeIf { review.password },
-                            ).joinToString(" · "),
-                        )
-                    },
+            title = {
+                Text(
+                    text = review.origin,
+                    style = MaterialTheme.typography.titleSmall.copy(textDirection = TextDirection.Ltr),
+                )
+            },
+            text = {
+                val username = stringResource(Res.string.username)
+                val password = stringResource(Res.string.password)
+                Text(
+                    listOfNotNull(
+                        username.takeIf { review.username },
+                        password.takeIf { review.password },
+                    ).joinToString(" · "),
                 )
             },
             // A static row, not a disabled one.
@@ -230,22 +226,24 @@ private fun PhoneDuration(
 ) {
     Column {
         Section(text = stringResource(Res.string.phone_share_duration_title))
-        Column(Modifier.selectableGroup()) {
-            WizardChoice(
-                stringResource(Res.string.phone_share_duration_once),
-                Icons.Outlined.LooksOne,
-                !timed,
-                ShapeState.START,
-            ) {
-                if (timed) select(false)
+        ItemGroup(Modifier.selectableGroup()) {
+            item {
+                WizardChoice(
+                    stringResource(Res.string.phone_share_duration_once),
+                    Icons.Outlined.LooksOne,
+                    !timed,
+                ) {
+                    if (timed) select(false)
+                }
             }
-            WizardChoice(
-                pluralStringResource(Res.plurals.phone_share_duration_timed_plural, minutes, minutes),
-                Icons.Outlined.AccessTime,
-                timed,
-                ShapeState.END,
-            ) {
-                if (!timed) select(true)
+            item {
+                WizardChoice(
+                    pluralStringResource(Res.plurals.phone_share_duration_timed_plural, minutes, minutes),
+                    Icons.Outlined.AccessTime,
+                    timed,
+                ) {
+                    if (!timed) select(true)
+                }
             }
         }
         if (timed) {
@@ -272,22 +270,20 @@ private fun LazyListScope.phoneScope(
                 ShareRow(
                     title = stringResource(Res.string.phone_share_select_all_logins),
                     detail = "",
-                    shape = ShapeState.ALL,
                     checked = all,
                     partial = scope.size > 1,
                 ) {
                     select(if (all) setOf(choice) else account.toSet())
                 }
-                Section(expressive = true)
+                Section(divider = false)
             }
         }
     }
-    itemsIndexed(account) { index, item ->
+    itemGroup(account) { item ->
         val included = item in scope
         ShareRow(
             title = item.title,
             detail = item.account,
-            shape = getShapeState(account, index) { _, _ -> true },
             leading = icon<RowScope>(Icons.Outlined.Key),
             checked = included,
             onClick = if (item == choice) {

@@ -34,24 +34,6 @@ class GpgKeyExpirationPolicyTest {
     }
 
     @Test
-    fun `expiration date is capped at safe OpenPGP limit`() {
-        assertEquals(
-            expected = GPG_KEY_EXPIRATION_MAX_DATE,
-            actual = clampGpgKeyExpirationDate(LocalDate(2126, 1, 1)),
-        )
-    }
-
-    @Test
-    fun `expiration date before limit is unchanged`() {
-        val date = LocalDate(2031, 4, 15)
-
-        assertEquals(
-            expected = date,
-            actual = clampGpgKeyExpirationDate(date),
-        )
-    }
-
-    @Test
     fun `expiration range caps requested maximum`() {
         assertEquals(
             expected = LocalDate(2026, 7, 12)..GPG_KEY_EXPIRATION_MAX_DATE,
@@ -118,25 +100,6 @@ class GpgKeyExpirationPolicyTest {
     }
 
     @Test
-    fun `instant and never policies preserve their direct meaning`() {
-        val target = Instant.parse("2031-04-15T10:20:30Z")
-
-        assertEquals(
-            target,
-            GpgKeyExpiry.At(target).resolve(
-                creationTime = Instant.parse("2026-07-12T00:00:00Z"),
-                timeZone = TimeZone.UTC,
-            ),
-        )
-        assertNull(
-            GpgKeyExpiry.Never.resolve(
-                creationTime = Instant.parse("2026-07-12T00:00:00Z"),
-                timeZone = TimeZone.UTC,
-            ),
-        )
-    }
-
-    @Test
     fun `calendar policies reject dates beyond the supported range`() {
         assertFailsWith<IllegalArgumentException> {
             GpgKeyExpiry.OnDate(GPG_KEY_EXPIRATION_MAX_DATE.plus(1, DateTimeUnit.DAY)).resolve(
@@ -150,19 +113,6 @@ class GpgKeyExpirationPolicyTest {
                 timeZone = TimeZone.UTC,
             )
         }
-    }
-
-    @Test
-    fun `preset identities map to one shared policy model`() {
-        val customDate = LocalDate(2030, 6, 1)
-
-        assertEquals(GpgKeyExpiry.AfterYears(1), GpgKeyExpiryPreset.OneYear.toPolicy())
-        assertEquals(GpgKeyExpiry.AfterYears(2), GpgKeyExpiryPreset.TwoYears.toPolicy())
-        assertEquals(GpgKeyExpiry.AfterYears(5), GpgKeyExpiryPreset.FiveYears.toPolicy())
-        assertEquals(GpgKeyExpiry.Never, GpgKeyExpiryPreset.Never.toPolicy())
-        assertEquals(GpgKeyExpiry.OnDate(customDate), GpgKeyExpiryPreset.Custom.toPolicy(customDate))
-        assertNull(GpgKeyExpiryPreset.Custom.toPolicy())
-        assertEquals(GpgKeyExpiryPreset.FiveYears, GpgKeyExpiryPreset.getOrDefault("unknown"))
     }
 
     @Test

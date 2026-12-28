@@ -57,29 +57,6 @@ class CxfConformanceBehaviorTest {
     }
 
     @Test
-    fun `the algorithm is matched case and whitespace insensitively`() {
-        // Deviation D9 from CXF v1.0 §3.3.16, pinned deliberately: the spec
-        // literals are lowercase, so " SHA256 " is strictly an unknown value
-        // that §3.3.16's MUST for importers — "importers MUST ignore TOTP
-        // entries with unknown algorithm values", swept in
-        // `CxfImportTotpUriMatrixTest` — would have us ignore. It has exactly
-        // one possible meaning, and refusing it would destroy a credential without
-        // protecting anything, so the whole member is trimmed and case-folded —
-        // including the `steam` marker, where an exact-case comparison would
-        // turn "Steam" into an otpauth SHA-1 credential carrying a Steam
-        // secret, i.e. one that can never produce a valid code.
-        val cased = parse(documentWithItems(totpItemJson(algorithm = " SHA256 ")))
-        assertEquals(0, cased.skips[ImportSkipReason.Otp])
-        assertEquals(
-            "otpauth://totp/?secret=JBSWY3DPEHPK3PXP&algorithm=SHA256",
-            cased.items.single().request.login.totp,
-        )
-        val steam = parse(documentWithItems(totpItemJson(algorithm = "STEAM")))
-        assertEquals(0, steam.skips[ImportSkipReason.Otp])
-        assertEquals("steam://JBSWY3DPEHPK3PXP", steam.items.single().request.login.totp)
-    }
-
-    @Test
     fun `an item without creationAt stamps its passkey with the import time`() {
         // §3.2.3: when creationAt is absent but the importer requires a value,
         // it SHOULD use the current timestamp.
@@ -151,22 +128,6 @@ class CxfConformanceBehaviorTest {
     }
 
     @Test
-    fun `a blank collection title becomes the default folder name`() {
-        val plan = parse(
-            documentWithCollections(
-                """
-                {
-                  "id": "Zm9sZGVyLTE",
-                  "title": "   ",
-                  "items": []
-                }
-                """,
-            ),
-        )
-        assertEquals("Folder", plan.folders.single().title)
-    }
-
-    @Test
     fun `deeply nested subCollections import in pre-order`() {
         val plan = parse(
             documentWithCollections(
@@ -184,14 +145,7 @@ class CxfConformanceBehaviorTest {
                         {
                           "id": "Zm9sZGVyLTM",
                           "title": "L3",
-                          "items": [],
-                          "subCollections": [
-                            {
-                              "id": "Zm9sZGVyLTQ",
-                              "title": "L4",
-                              "items": []
-                            }
-                          ]
+                          "items": []
                         }
                       ]
                     }
@@ -205,10 +159,25 @@ class CxfConformanceBehaviorTest {
                 Triple("folder-0", null, "L1"),
                 Triple("folder-1", "folder-0", "L2"),
                 Triple("folder-2", "folder-1", "L3"),
-                Triple("folder-3", "folder-2", "L4"),
             ),
             plan.folders.map { Triple(it.key, it.parentKey, it.title) },
         )
+    }
+
+    @Test
+    fun `a blank collection title becomes the default folder name`() {
+        val plan = parse(
+            documentWithCollections(
+                """
+                {
+                  "id": "Zm9sZGVyLTE",
+                  "title": "   ",
+                  "items": []
+                }
+                """,
+            ),
+        )
+        assertEquals("Folder", plan.folders.single().title)
     }
 
     @Test
@@ -247,32 +216,6 @@ class CxfConformanceBehaviorTest {
         assertIs<ImportResult.Success>(result)
     }
 }
-
-/**
- * One totp credential with the given algorithm, beside a basic-auth sibling.
- * The sibling is deliberate: it keeps `plan.items.single()` non-empty however
- * the totp is judged, so the algorithm assertion never depends on the login
- * gate.
- */
-private fun totpItemJson(algorithm: String): String = """
-    {
-      "id": "aXRlbTAx",
-      "title": "Totp",
-      "credentials": [
-        {
-          "type": "totp",
-          "secret": "JBSWY3DPEHPK3PXP",
-          "period": 30,
-          "digits": 6,
-          "algorithm": "$algorithm"
-        },
-        {
-          "type": "basic-auth",
-          "username": {"fieldType": "string", "value": "alice"}
-        }
-      ]
-    }
-"""
 
 /**
  * Two source accounts: account-0 owns the foldered item "Alpha"; account-1

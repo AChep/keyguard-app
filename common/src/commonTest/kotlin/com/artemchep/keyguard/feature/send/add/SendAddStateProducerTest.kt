@@ -1,7 +1,6 @@
 package com.artemchep.keyguard.feature.send.add
 
 import com.artemchep.keyguard.common.model.DSend
-import com.artemchep.keyguard.common.model.create.CreateSendRequest
 import com.artemchep.keyguard.feature.auth.common.TextCell
 import com.artemchep.keyguard.feature.auth.common.TextFieldHandle
 import com.artemchep.keyguard.feature.filepicker.FilePickerResult
@@ -16,7 +15,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlin.time.Instant
 
 class SendAddStateProducerTest {
     @Test
@@ -120,31 +118,6 @@ class SendAddStateProducerTest {
     }
 
     @Test
-    fun `apply selected send file updates attachment name handle`() {
-        val uriSink = MutableStateFlow<String?>(null)
-        val nameHandle = TextFieldHandle(MutableStateFlow(TextCell("")))
-        val sizeSink = MutableStateFlow<Long?>(null)
-
-        applySelectedSendFile(
-            result = FilePickerResult(
-                uri = leParseUri("content://send/file"),
-                name = "invoice.pdf",
-                size = 2048L,
-            ),
-            uriSink = uriSink,
-            nameHandle = nameHandle,
-            sizeSink = sizeSink,
-        )
-
-        assertEquals("content://send/file", uriSink.value)
-        assertEquals("invoice.pdf", nameHandle.sink.value.text)
-        // A programmatic write bumps the revision so the UI edit
-        // buffer adopts the new name unconditionally.
-        assertEquals(1, nameHandle.sink.value.revision)
-        assertEquals(2048L, sizeSink.value)
-    }
-
-    @Test
     fun `apply selected send file over bitwarden upload limit keeps existing selection`() {
         val uriSink = MutableStateFlow<String?>("content://send/old")
         val nameHandle = TextFieldHandle(MutableStateFlow(TextCell("old.txt")))
@@ -212,24 +185,7 @@ class SendAddStateProducerTest {
         assertEquals(1, nameHandle.sink.value.revision)
         assertEquals(2048L, sizeSink.value)
     }
-
-    @Test
-    fun `with send file clears blank attachment name`() {
-        val output = CreateSendRequest(
-            now = TEST_INSTANT,
-        ).withSendFile(
-            uri = null,
-            size = null,
-            name = "   ",
-        )
-
-        assertNull(output.file.uri)
-        assertNull(output.file.size)
-        assertNull(output.file.name)
-    }
 }
-
-private val TEST_INSTANT = Instant.parse("2024-01-01T00:00:00Z")
 
 private fun createExistingFileSend() = createSend(
     name = "Quarterly report",

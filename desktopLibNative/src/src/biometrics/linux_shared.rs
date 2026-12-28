@@ -148,8 +148,9 @@ mod tests {
 
     #[test]
     fn install_script_targets_the_policy_path() {
-        let file_name = POLICY_PATH.rsplit('/').next().unwrap();
-        assert!(INSTALL_POLICY_SCRIPT.contains(file_name));
+        let (directory, file_name) = POLICY_PATH.rsplit_once('/').unwrap();
+        assert!(INSTALL_POLICY_SCRIPT.contains(&format!("d={directory}; ")));
+        assert!(INSTALL_POLICY_SCRIPT.ends_with(&format!(" \"$d/{file_name}\"")));
         assert!(INSTALL_POLICY_SCRIPT.contains("chmod 0644"));
     }
 

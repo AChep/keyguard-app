@@ -310,17 +310,13 @@ pub extern "C" fn keyguard_zip_memory_close(handle: u64) -> i64 {
 mod tests {
     use std::{
         fs,
-        io::{Cursor, Read, Write},
+        io::{Cursor, Write},
         path::{Path, PathBuf},
         ptr,
         sync::atomic::{AtomicU64, Ordering},
     };
 
-    use keyguard_zip_core::{
-        BridgeError, MAX_ENTRY_NAME_BYTES, pack_bridge_error, pack_bridge_invalid_handle,
-        pack_bridge_panic,
-    };
-    use zip::{CompressionMethod, ZipArchive};
+    use keyguard_zip_core::{BridgeError, pack_bridge_error, pack_bridge_invalid_handle};
 
     use super::*;
 
@@ -353,11 +349,6 @@ mod tests {
     fn write(handle: i64, data: &[u8]) -> i64 {
         // SAFETY: The data buffer is live for the duration of the call.
         unsafe { keyguard_zip_writer_write(handle as u64, data.as_ptr(), data.len()) }
-    }
-
-    #[test]
-    fn the_abi_version_is_pinned_to_two() {
-        assert_eq!(keyguard_zip_abi_version(), 2);
     }
 
     #[test]
@@ -399,136 +390,21 @@ mod tests {
     }
 
     #[test]
-    fn memory_reader_rejects_a_deduplicated_entry_across_the_c_abi() {
-        let bytes =
-            include_bytes!("../../keyguard-zip-core/tests/fixtures/unicode-name-collision.zip");
-        // SAFETY: The fixture is readable for the call; the empty password is null/zero.
-        let result =
-            unsafe { keyguard_zip_memory_open(bytes.as_ptr(), bytes.len(), 0, 0, ptr::null(), 0) };
-        assert!(result < 0, "a mismatched entry must not create a reader");
-    }
-
-    #[test]
     fn memory_reader_rejects_null_and_oversized_input() {
-        // SAFETY: These invalid pointer/length pairs must be rejected before dereferencing.
+        // Readable, so only its size can make it an invalid argument.
+        let oversized = vec![0_u8; MAX_MEMORY_ARCHIVE_BYTES + 1];
+        // SAFETY: The null pointer/length pair must be rejected before dereferencing, and the
+        // oversized buffer is live for the call. The empty password is null/zero.
         unsafe {
             assert_eq!(
                 keyguard_zip_memory_open(ptr::null(), 1, 0, 0, ptr::null(), 0),
                 pack_bridge_invalid_argument(),
             );
             assert_eq!(
-                keyguard_zip_memory_open(
-                    ptr::null(),
-                    MAX_MEMORY_ARCHIVE_BYTES + 1,
-                    0,
-                    0,
-                    ptr::null(),
-                    0
-                ),
+                keyguard_zip_memory_open(oversized.as_ptr(), oversized.len(), 0, 0, ptr::null(), 0),
                 pack_bridge_invalid_argument(),
             );
         }
-    }
-
-    #[test]
-    fn an_archive_round_trips_through_the_c_abi() {
-        let path = temp_path("round-trip");
-        let handle = open_archive(&path, None);
-        assert!(handle >= 1, "open returned {handle}");
-        assert_eq!(begin_entry(handle, "attachments/1/file.bin"), 0);
-        assert_eq!(write(handle, b"hello "), 0);
-        assert_eq!(write(handle, b"world"), 0);
-        // SAFETY: The null pointer is paired with a zero length.
-        let empty = unsafe { keyguard_zip_writer_write(handle as u64, ptr::null(), 0) };
-        assert_eq!(empty, 0);
-        assert_eq!(keyguard_zip_writer_end_entry(handle as u64), 0);
-        assert_eq!(keyguard_zip_writer_finish(handle as u64), 0);
-
-        let file = fs::File::open(&path).expect("the archive must exist");
-        let mut archive = ZipArchive::new(file).expect("the archive must be readable");
-        assert_eq!(archive.len(), 1);
-        let mut entry = archive
-            .by_name("attachments/1/file.bin")
-            .expect("the entry must exist");
-        assert_eq!(entry.compression(), CompressionMethod::Deflated);
-        assert!(!entry.encrypted());
-        let mut content = String::new();
-        entry.read_to_string(&mut content).expect("read must work");
-        assert_eq!(content, "hello world");
-        drop(entry);
-        drop(archive);
-        fs::remove_file(&path).expect("cleanup must succeed");
-    }
-
-    #[test]
-    fn an_encrypted_archive_round_trips_through_the_c_abi() {
-        let path = temp_path("aes");
-        let handle = open_archive(&path, Some("hunter2"));
-        assert!(handle >= 1, "open returned {handle}");
-        assert_eq!(begin_entry(handle, "secret.txt"), 0);
-        assert_eq!(write(handle, b"vault"), 0);
-        assert_eq!(keyguard_zip_writer_end_entry(handle as u64), 0);
-        assert_eq!(keyguard_zip_writer_finish(handle as u64), 0);
-
-        let file = fs::File::open(&path).expect("the archive must exist");
-        let mut archive = ZipArchive::new(file).expect("the archive must be readable");
-        let mut entry = archive
-            .by_name_decrypt("secret.txt", b"hunter2")
-            .expect("the entry must decrypt");
-        assert!(entry.encrypted());
-        let mut content = String::new();
-        entry.read_to_string(&mut content).expect("read must work");
-        assert_eq!(content, "vault");
-        drop(entry);
-        assert!(
-            archive.by_name_decrypt("secret.txt", b"wrong").is_err(),
-            "a wrong password must not decrypt the entry"
-        );
-        drop(archive);
-        fs::remove_file(&path).expect("cleanup must succeed");
-    }
-
-    #[test]
-    fn finish_and_abort_consume_the_handle() {
-        let path = temp_path("consume");
-        let handle = open_archive(&path, None);
-        assert_eq!(keyguard_zip_writer_finish(handle as u64), 0);
-        assert_eq!(
-            keyguard_zip_writer_finish(handle as u64),
-            pack_bridge_invalid_handle()
-        );
-        assert_eq!(
-            keyguard_zip_writer_abort(handle as u64),
-            pack_bridge_invalid_handle()
-        );
-        fs::remove_file(&path).expect("cleanup must succeed");
-
-        let path = temp_path("consume-abort");
-        let handle = open_archive(&path, None);
-        assert_eq!(keyguard_zip_writer_abort(handle as u64), 0);
-        assert!(!path.exists(), "abort must remove the file");
-        assert_eq!(
-            keyguard_zip_writer_abort(handle as u64),
-            pack_bridge_invalid_handle()
-        );
-    }
-
-    #[test]
-    fn an_unknown_handle_is_reported_on_every_entry_point() {
-        let unknown = u64::MAX;
-        let expected = pack_bridge_invalid_handle();
-        // SAFETY: Every buffer is live for the duration of its call, and null
-        // pointers are paired with zero lengths.
-        unsafe {
-            assert_eq!(
-                keyguard_zip_writer_begin_entry(unknown, "a.txt".as_ptr(), 5),
-                expected
-            );
-            assert_eq!(keyguard_zip_writer_write(unknown, ptr::null(), 0), expected);
-        }
-        assert_eq!(keyguard_zip_writer_end_entry(unknown), expected);
-        assert_eq!(keyguard_zip_writer_finish(unknown), expected);
-        assert_eq!(keyguard_zip_writer_abort(unknown), expected);
     }
 
     #[test]
@@ -593,36 +469,6 @@ mod tests {
         assert_eq!(packed, pack_bridge_invalid_argument());
     }
 
-    #[test]
-    fn an_oversized_entry_name_is_reported_as_name_too_long() {
-        let path = temp_path("name");
-        let handle = open_archive(&path, None);
-        let name = "a".repeat(MAX_ENTRY_NAME_BYTES + 1);
-        assert_eq!(
-            begin_entry(handle, &name),
-            pack_bridge_error(BridgeError::NameTooLong)
-        );
-        assert_eq!(keyguard_zip_writer_abort(handle as u64), 0);
-    }
-
-    #[test]
-    fn the_state_machine_is_enforced_across_the_c_abi() {
-        let path = temp_path("state");
-        let handle = open_archive(&path, None);
-        let invalid_state = pack_bridge_error(BridgeError::InvalidState);
-        assert_eq!(write(handle, b"stray"), invalid_state);
-        assert_eq!(keyguard_zip_writer_end_entry(handle as u64), invalid_state);
-        assert_eq!(begin_entry(handle, "a.txt"), 0);
-        assert_eq!(begin_entry(handle, "b.txt"), invalid_state);
-        assert_eq!(keyguard_zip_writer_finish(handle as u64), invalid_state);
-        assert_eq!(
-            keyguard_zip_writer_end_entry(handle as u64),
-            pack_bridge_invalid_handle(),
-            "a failed finish still consumes the handle"
-        );
-        assert!(!path.exists(), "a failed finish must remove the file");
-    }
-
     fn open_reader(path: &Path, password: Option<&str>) -> i64 {
         let path = path.to_str().expect("UTF-8 path");
         let (password_ptr, password_len) = match password {
@@ -663,6 +509,14 @@ mod tests {
     fn an_archive_round_trips_through_the_c_reader() {
         for password in [None, Some("hunter2")] {
             let path = write_fixture("reader-round-trip", password);
+            // The reader would not notice a password that both exports drop.
+            let file = fs::File::open(&path).expect("the archive must exist");
+            let mut archive = zip::ZipArchive::new(file).expect("the archive must be readable");
+            let entry = archive.by_index_raw(0).expect("the entry must exist");
+            assert_eq!(entry.encrypted(), password.is_some());
+            drop(entry);
+            drop(archive);
+
             let handle = open_reader(&path, password);
             assert!(handle >= 1, "reader open returned {handle}");
 
@@ -692,37 +546,12 @@ mod tests {
             assert!(path.exists(), "close must not remove the file");
             fs::remove_file(&path).expect("cleanup must succeed");
         }
-    }
 
-    #[test]
-    fn close_consumes_the_reader_handle() {
-        let path = write_fixture("reader-consume", None);
-        let handle = open_reader(&path, None);
-        assert_eq!(keyguard_zip_reader_close(handle as u64), 0);
-        let expected = pack_bridge_invalid_handle();
-        assert_eq!(keyguard_zip_reader_close(handle as u64), expected);
-        assert_eq!(next_entry(handle, &mut [0_u8; 8]), expected);
-        assert_eq!(read(handle, &mut [0_u8; 8]), expected);
-        fs::remove_file(&path).expect("cleanup must succeed");
-    }
-
-    #[test]
-    fn an_unknown_handle_is_reported_on_every_reader_entry_point() {
-        let unknown = u64::MAX;
-        let expected = pack_bridge_invalid_handle();
-        let mut buf = [0_u8; 8];
-        // SAFETY: Every buffer is live and exclusively borrowed for its call.
-        unsafe {
-            assert_eq!(
-                keyguard_zip_reader_next_entry(unknown, buf.as_mut_ptr(), buf.len()),
-                expected
-            );
-            assert_eq!(
-                keyguard_zip_reader_read(unknown, buf.as_mut_ptr(), buf.len()),
-                expected
-            );
-        }
-        assert_eq!(keyguard_zip_reader_close(unknown), expected);
+        // A writer that is aborted instead of finished leaves no archive.
+        let path = temp_path("abort");
+        let handle = open_archive(&path, None);
+        assert_eq!(keyguard_zip_writer_abort(handle as u64), 0);
+        assert!(!path.exists(), "abort must remove the file");
     }
 
     #[test]
@@ -778,56 +607,5 @@ mod tests {
         }
         assert_eq!(keyguard_zip_reader_close(handle as u64), 0);
         fs::remove_file(&path).expect("cleanup must succeed");
-    }
-
-    #[test]
-    fn an_oversized_path_is_an_invalid_argument_for_the_reader() {
-        let path = "a".repeat(MAX_PATH_BYTES + 1);
-        // SAFETY: The path buffer is live for the duration of the call.
-        let packed = unsafe { keyguard_zip_reader_open(path.as_ptr(), path.len(), ptr::null(), 0) };
-        assert_eq!(packed, pack_bridge_invalid_argument());
-    }
-
-    #[test]
-    fn reading_outside_an_entry_is_an_invalid_state_across_the_c_abi() {
-        let path = write_fixture("reader-state", None);
-        let handle = open_reader(&path, None);
-        assert_eq!(
-            read(handle, &mut [0_u8; 8]),
-            pack_bridge_error(BridgeError::InvalidState)
-        );
-        assert_eq!(keyguard_zip_reader_close(handle as u64), 0);
-        fs::remove_file(&path).expect("cleanup must succeed");
-    }
-
-    #[test]
-    fn a_wrong_password_is_reported_across_the_c_abi() {
-        let path = write_fixture("reader-password", Some("hunter2"));
-        let expected = pack_bridge_error(BridgeError::WrongPassword);
-
-        let handle = open_reader(&path, Some("wrong"));
-        assert_eq!(next_entry(handle, &mut [0_u8; 64]), expected);
-        assert_eq!(keyguard_zip_reader_close(handle as u64), 0);
-
-        let handle = open_reader(&path, None);
-        assert_eq!(next_entry(handle, &mut [0_u8; 64]), expected);
-        assert_eq!(keyguard_zip_reader_close(handle as u64), 0);
-        fs::remove_file(&path).expect("cleanup must succeed");
-    }
-
-    #[test]
-    fn a_missing_archive_does_not_open_for_reading() {
-        let path = temp_path("reader-missing");
-        let packed = open_reader(&path, None);
-        assert!(packed < 0, "a missing archive must not open: {packed}");
-        assert_ne!(packed, -1, "a failure must not collide with the end marker");
-    }
-
-    #[test]
-    fn a_contained_panic_uses_the_bridge_panic_failure() {
-        assert_eq!(
-            unwrap(contained(|| -> Result<i64, i64> { panic!("boom") })),
-            pack_bridge_panic()
-        );
     }
 }

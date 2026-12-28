@@ -399,13 +399,7 @@ impl Transport {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn hex(value: &str) -> Vec<u8> {
-        (0..value.len())
-            .step_by(2)
-            .map(|index| u8::from_str_radix(&value[index..index + 2], 16).expect("test hex"))
-            .collect()
-    }
+    use crate::hex::fixture as hex;
 
     struct Vector {
         name: &'static str,
@@ -609,6 +603,7 @@ mod tests {
                 .as_slice(),
         )
         .expect("result");
+        assert_eq!(derived.private_key, generated.private_key);
         assert_eq!(derived.public_key, generated.public_key);
         assert_eq!(
             key_pair(vec![0; KEY_BYTES - 1]).err(),

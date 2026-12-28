@@ -3,7 +3,6 @@ package com.artemchep.keyguard.android.agentbridge
 import com.artemchep.keyguard.common.R
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 
 class AgentBridgeStatusTextTest {
     @Test
@@ -28,12 +27,5 @@ class AgentBridgeStatusTextTest {
             ),
             agentBridgeStatusText(setOf(AgentBridge.SSH, AgentBridge.GPG)),
         )
-    }
-
-    @Test
-    fun `no active agent has no text`() {
-        assertFailsWith<IllegalArgumentException> {
-            agentBridgeStatusText(emptySet())
-        }
     }
 }

@@ -100,9 +100,10 @@ mod tests {
     #[test]
     fn arguments_that_are_not_unicode_are_refused() {
         use std::os::unix::ffi::OsStringExt;
+        // Accepted, if the byte were replaced or dropped.
         let args = [
-            OsString::from("manifest.json"),
-            OsString::from_vec(vec![0xff]),
+            OsString::from(CHROME),
+            OsString::from_vec(b"--\xff".to_vec()),
         ];
         assert_eq!(extension_origin(args), None);
     }

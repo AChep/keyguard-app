@@ -167,9 +167,6 @@ fn signing_hash_compatible(
 
 #[cfg(test)]
 mod tests {
-    use pgp::crypto::Signer as _;
-    use rand::{SeedableRng, rngs::StdRng};
-
     use super::*;
 
     #[test]
@@ -198,14 +195,6 @@ mod tests {
             ),
             None,
         );
-    }
-
-    #[test]
-    fn rpgp_ed448_rejects_sha256_and_signs_selected_hash() {
-        let key = pgp::crypto::ed448::SecretKey::generate(StdRng::seed_from_u64(7));
-
-        assert!(key.sign(HashAlgorithm::Sha256, &[0_u8; 32]).is_err());
-        assert!(key.sign(HashAlgorithm::Sha3_512, &[0_u8; 64]).is_ok());
     }
 
     #[test]

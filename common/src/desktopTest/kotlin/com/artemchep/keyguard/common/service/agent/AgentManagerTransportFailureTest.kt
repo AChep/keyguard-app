@@ -122,34 +122,33 @@ class AgentManagerTransportFailureTest {
     @Test
     fun `interrupted stop reaps a helper ignoring EOF and removes its endpoint`() = runBlocking {
         assumeFalse(isWindowsHost)
-        withFakeHelper(ignoreEof = true) { helper ->
-            val log = object : LogRepository by AgentIpcTestLog() {
-                override fun post(
-                    tag: String,
-                    message: String,
-                    level: LogLevel,
-                ) {
-                    if (message.startsWith("Stopping ")) Thread.currentThread().interrupt()
-                }
+        val process = ShutdownProcess(exitAt = ShutdownProcess.DESTROY)
+        val log = object : LogRepository by AgentIpcTestLog() {
+            override fun post(
+                tag: String,
+                message: String,
+                level: LogLevel,
+            ) {
+                if (message.startsWith("Stopping ")) Thread.currentThread().interrupt()
             }
-            val manager = TransportAgentManager(log, bindListener = true) { awaitCancellation() }
-            val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
-            val process = manager.start(scope, binaryPath = helper)
-            try {
-                val endpoint = Path.of(checkNotNull(manager.listener).endpoint)
-                assertTrue(endpoint.exists())
-                manager.stop()
+        }
+        val manager = TransportAgentManager(log, bindListener = true, spawn = { process }) { awaitCancellation() }
+        val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+        manager.start(scope, binaryPath = Path.of("test-agent"))
+        try {
+            val endpoint = Path.of(checkNotNull(manager.listener).endpoint)
+            assertTrue(endpoint.exists())
+            manager.stop()
 
-                assertFalse(process.isAlive)
-                assertFalse(endpoint.exists())
-                withTimeout(5_000L) { manager.serverLifetime.join() }
-                assertTrue(manager.serverLifetime.isCancelled)
-                manager.stop()
-            } finally {
-                if (process.isAlive) process.destroyForcibly().waitFor(5, TimeUnit.SECONDS)
-                manager.listener?.close()
-                scope.cancel()
-            }
+            assertEquals(listOf("close", "wait", "destroy", "wait"), process.actions)
+            assertFalse(process.isAlive)
+            assertFalse(endpoint.exists())
+            withTimeout(5_000L) { manager.serverLifetime.join() }
+            assertTrue(manager.serverLifetime.isCancelled)
+            manager.stop()
+        } finally {
+            manager.listener?.close()
+            scope.cancel()
         }
     }
 
@@ -226,7 +225,6 @@ class AgentManagerTransportFailureTest {
      * ready, then reads its input to the end, as the real helpers do.
      */
     private inline fun <T> withFakeHelper(
-        ignoreEof: Boolean = false,
         block: (Path) -> T,
     ): T = withTempDirectory("keyguard-fake-agent") { dir ->
         val helper = if (isWindowsHost) {
@@ -249,7 +247,7 @@ class AgentManagerTransportFailureTest {
                     |#!/bin/sh
                     |IFS= read -r token
                     |echo "$AGENT_STARTUP_READY_RECORD"
-                    |${if (ignoreEof) "exec sleep 30" else "while IFS= read -r line; do :; done"}
+                    |while IFS= read -r line; do :; done
                     |
                     """.trimMargin(),
                 )

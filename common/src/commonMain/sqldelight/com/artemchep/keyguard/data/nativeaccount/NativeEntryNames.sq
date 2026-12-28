@@ -1,0 +1,20 @@
+-- One row for each id an entry names in `replaces`: the index behind the
+-- question of which headers name an id.
+CREATE TABLE nativeEntryNames (
+  accountId TEXT NOT NULL,
+  named BLOB NOT NULL,
+  entryId BLOB NOT NULL,
+  PRIMARY KEY (accountId, named, entryId),
+  FOREIGN KEY (accountId) REFERENCES account(accountId) ON DELETE CASCADE
+);
+
+insert:
+INSERT OR IGNORE INTO nativeEntryNames(accountId, named, entryId)
+VALUES (:accountId, :named, :entryId);
+
+-- What the entries :entryIds name. Reads all of the account's rows: once for many ids.
+deleteByNamers:
+DELETE FROM nativeEntryNames
+WHERE
+    accountId = :accountId AND
+    entryId IN :entryIds;

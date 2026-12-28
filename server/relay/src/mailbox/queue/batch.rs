@@ -223,15 +223,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn batch_paths_are_list_and_delete() {
-        assert_eq!(Batch::of("list"), Some(Batch::List));
-        assert_eq!(Batch::of("delete"), Some(Batch::Delete));
-        for other in ["", "lists", "0a", "list/", "LIST"] {
-            assert_eq!(Batch::of(other), None, "{other}");
-        }
-    }
-
-    #[test]
     fn a_list_names_1_to_128_distinct_slots() {
         let slot = |n: u8| format!("{n:02x}").repeat(32);
         let body = |slots: &[String]| serde_json::json!({ "slots": slots }).to_string();

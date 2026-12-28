@@ -20,7 +20,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -49,7 +48,7 @@ import com.artemchep.keyguard.common.model.ShapeState
 import com.artemchep.keyguard.common.model.VaultState
 import com.artemchep.keyguard.common.model.fold
 import com.artemchep.keyguard.feature.biometric.BiometricPromptEffect
-import com.artemchep.keyguard.feature.home.vault.component.FlatItemLayoutExpressive
+import com.artemchep.keyguard.feature.home.vault.component.CheckboxItem
 import com.artemchep.keyguard.feature.keyguard.unlock.unlockScreenActionPadding
 import com.artemchep.keyguard.feature.keyguard.unlock.unlockScreenTitlePadding
 import com.artemchep.keyguard.feature.masterkdf.MasterKdfForm
@@ -193,11 +192,7 @@ private fun SetupKdfSheet(
             )
             MasterKdfForm(
                 modifier = Modifier
-                    .padding(
-                        start = Dimens.horizontalPadding,
-                        end = Dimens.horizontalPadding,
-                        bottom = Dimens.verticalPadding,
-                    ),
+                    .padding(bottom = Dimens.verticalPadding),
                 state = setupState.kdf,
             )
         }
@@ -258,51 +253,31 @@ fun ColumnScope.SetupContent(
     if (setupState.biometric != null) {
         Spacer(Modifier.height(3.dp))
 
-        val updatedBiometric by rememberUpdatedState(setupState.biometric)
-        FlatItemLayoutExpressive(
+        CheckboxItem(
             shapeState = ShapeState.CENTER,
             padding = PaddingValues(0.dp),
-            leading = {
-                Checkbox(
-                    checked = setupState.biometric.checked,
-                    onCheckedChange = null,
-                )
-            },
-            content = {
+            title = {
                 Text(
                     text = stringResource(Res.string.setup_checkbox_biometric_auth),
                     style = MaterialTheme.typography.bodyMedium,
                 )
             },
-            onClick = {
-                val newValue = !updatedBiometric.checked
-                updatedBiometric.onChange?.invoke(newValue)
-            },
-            enabled = updatedBiometric.onChange != null,
+            checked = setupState.biometric.checked,
+            onCheckedChange = setupState.biometric.onChange,
         )
     }
     Spacer(Modifier.height(3.dp))
-    val updatedCrashlytics by rememberUpdatedState(setupState.crashlytics)
-    FlatItemLayoutExpressive(
+    CheckboxItem(
         shapeState = ShapeState.END,
         padding = PaddingValues(0.dp),
-        leading = {
-            Checkbox(
-                checked = setupState.crashlytics.checked,
-                onCheckedChange = null,
-            )
-        },
-        content = {
+        title = {
             Text(
                 text = stringResource(Res.string.setup_button_send_crash_reports),
                 style = MaterialTheme.typography.bodyMedium,
             )
         },
-        onClick = {
-            val newValue = !updatedCrashlytics.checked
-            updatedCrashlytics.onChange?.invoke(newValue)
-        },
-        enabled = updatedCrashlytics.onChange != null,
+        checked = setupState.crashlytics.checked,
+        onCheckedChange = setupState.crashlytics.onChange,
     )
     Spacer(Modifier.height(24.dp))
     val onCreateButtonClick by rememberUpdatedState(setupState.onCreateVault)

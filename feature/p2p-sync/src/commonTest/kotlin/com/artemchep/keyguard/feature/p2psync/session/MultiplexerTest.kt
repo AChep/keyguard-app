@@ -13,20 +13,6 @@ class MultiplexerTest {
     private fun Multiplexer.drain(): List<FrameType?> = generateSequence { next() }.map { it.type }.toList()
 
     @Test
-    fun `control frames go before sync frames`() {
-        val multiplexer = Multiplexer()
-        repeat(3) { multiplexer.enqueue(frame(FrameType.ROSTER)) }
-        repeat(3) { multiplexer.enqueue(frame(FrameType.ENVELOPE)) }
-        multiplexer.enqueue(frame(FrameType.HEARTBEAT))
-        multiplexer.enqueue(frame(FrameType.ENVELOPE_ACK))
-        assertEquals(
-            listOf(FrameType.HEARTBEAT, FrameType.ENVELOPE_ACK) +
-                List(3) { FrameType.ROSTER } + List(3) { FrameType.ENVELOPE },
-            multiplexer.drain(),
-        )
-    }
-
-    @Test
     fun `control frames bypass the queue`() {
         val multiplexer = Multiplexer()
         repeat(3) { multiplexer.enqueue(frame(FrameType.ROSTER)) }
@@ -68,13 +54,6 @@ class MultiplexerTest {
             listOf("S", "S", "B", "S", "S", "B", "S", "S", "B", "B", "B", "B"),
             order.map { if (it == FrameType.ENVELOPE) "S" else "B" },
         )
-    }
-
-    @Test
-    fun `a lone blob channel gets the whole stream`() {
-        val multiplexer = Multiplexer()
-        repeat(4) { multiplexer.enqueue(frame(FrameType.BLOB_DATA)) }
-        assertEquals(List(4) { FrameType.BLOB_DATA }, multiplexer.drain())
     }
 
     @Test

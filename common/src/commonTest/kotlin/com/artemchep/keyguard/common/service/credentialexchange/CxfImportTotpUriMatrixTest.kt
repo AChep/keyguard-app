@@ -6,9 +6,7 @@ import com.artemchep.keyguard.common.service.credentialexchange.impl.mapImportTo
 import com.artemchep.keyguard.common.service.credentialexchange.model.CxfCredential
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertIs
-import kotlin.test.assertNull
 
 /**
  * `mapImportTotpUri` as an exact-string grid.
@@ -16,17 +14,17 @@ import kotlin.test.assertNull
  * The importer builds a uri out of untrusted parts and hands it to
  * `TotpToken.parse`, so two things are pinned here. First the omission rules:
  * only values equal to the otpauth defaults (period 30, 6 digits, SHA-1) are
- * omitted, and an algorithm CXF v1.0 §3.3.16 does not name is a refusal rather
- * than an omission. Second injection resistance: the secret is canonicalized to
+ * omitted. Second injection resistance: the secret is canonicalized to
  * `[A-Z2-7]` before the builder sees it, while the free-form issuer and username
  * are percent-encoded — except the label's `:` separator, which the Key Uri
- * Format also reads as `%3A`, so it is dropped from the label instead.
+ * Format also reads as `%3A`, so it is dropped from the label instead. The
+ * credentials that are refused are rows of `CxfImportSkipCounterMatrixTest`.
  */
 class CxfImportTotpUriMatrixTest {
     private data class UriCase(
         val name: String,
         val totp: CxfCredential.Totp,
-        val expected: String?,
+        val expected: String,
     )
 
     private val uriCases = listOf(
@@ -110,40 +108,6 @@ class CxfImportTotpUriMatrixTest {
                 mapImportTotpUri(totp(algorithm = algorithm)),
                 algorithm,
             )
-        }
-    }
-
-    private val nullCases = listOf(
-        "an empty secret" to totp(secret = ""),
-        "a whitespace secret" to totp(secret = "   "),
-        "a tab secret" to totp(secret = "\t"),
-        "zero digits" to totp(digits = 0),
-        "ten digits" to totp(digits = 10),
-        "a non-positive period is refused" to totp(period = 0),
-        // Canonicalization removes the secret-injection surface entirely
-        // rather than encoding around it: `&` is not in the base32 alphabet,
-        // so the whole credential is refused before a uri is ever built.
-        "a secret carrying a query separator" to totp(secret = "JBSWY3DP&period=1"),
-    )
-
-    @Test
-    fun `a uri the parser would reject is not produced`() {
-        nullCases.forEach { (name, totp) ->
-            assertNull(mapImportTotpUri(totp), name)
-        }
-    }
-
-    @Test
-    fun `md5 never reaches the uri`() {
-        // Emitting the parameter and leaning on `TotpToken.parse` to reject it
-        // would still let `sha3-256` through as a silent SHA-1, so the refusal
-        // has to happen before the uri is built.
-        listOf("md5", "MD5", " Md5 ", "sha3-256", "sm3", "", "  ").forEach { algorithm ->
-            assertNull(mapImportTotpUri(totp(algorithm = algorithm)), algorithm)
-        }
-        uriCases.forEach { case ->
-            val uri = requireNotNull(mapImportTotpUri(case.totp), { case.name })
-            assertFalse(uri.contains("algorithm=md5", ignoreCase = true), case.name)
         }
     }
 

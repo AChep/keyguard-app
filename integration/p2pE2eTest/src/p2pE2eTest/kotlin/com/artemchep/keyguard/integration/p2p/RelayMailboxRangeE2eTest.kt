@@ -89,6 +89,6 @@ class RelayMailboxRangeE2eTest {
         const val OFFSET = 40_000
 
         /** [bytes] random bytes in lowercase hex. */
-        fun hex(bytes: Int): String = Random.nextBytes(bytes).joinToString("") { "%02x".format(it) }
+        fun hex(bytes: Int): String = Random.nextBytes(bytes).toHexString()
     }
 }

@@ -48,6 +48,6 @@ object PasskeysServicesRoute : Route {
 
     @Composable
     override fun Content() {
-        TwoFaServicesScreen()
+        PasskeysServicesScreen()
     }
 }

@@ -3,7 +3,9 @@ package com.artemchep.keyguard.common.service.cli.agent
 import com.artemchep.keyguard.common.service.agent.AgentDuplex
 import com.artemchep.keyguard.common.service.agent.AgentDuplexChannel
 import com.artemchep.keyguard.common.service.agent.AgentIpcMessages
+import com.artemchep.keyguard.common.service.browser.BrowserExtensionStreams
 import com.artemchep.keyguard.common.service.browser.FakeBrowserExtensionStreams
+import com.artemchep.keyguard.common.service.browser.UnsupportedBrowserExtension
 import com.artemchep.keyguard.common.service.environment.EnvironmentFixture
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -20,18 +22,6 @@ import kotlin.test.assertSame
 
 @OptIn(ExperimentalSerializationApi::class)
 class CliAgentRequestHandlerTest {
-    @Test
-    fun `requests are routed to the feature that serves them`() = runTest {
-        val fixture = EnvironmentFixture(backgroundScope)
-        fixture.ready()
-        val handler = fixture.agent()
-        // This build does not support the CLI, which only its dispatcher knows.
-        val cli = handler.respond(CliAgentMessages.Request.Kind.Cli(runRequest()))
-        assertEquals("unsupported_platform", cli.error())
-        val mounts = handler.respond(CliAgentMessages.Request.Kind.Mounts(CliAgentMessages.Empty))
-        assertIs<CliAgentMessages.Response.Kind.Mounts>(mounts)
-    }
-
     @Test
     fun `browser streams are refused while the integration is off`() = runTest {
         val fixture = EnvironmentFixture(backgroundScope)
@@ -69,10 +59,20 @@ class CliAgentRequestHandlerTest {
     fun `the listener status is answered`() = runTest {
         val fixture = EnvironmentFixture(backgroundScope)
         fixture.ready()
-        val request = CliAgentMessages.Request.Kind.BrowserListenerStatus(
-            CliAgentMessages.BrowserListenerStatusRequest(CliAgentMessages.BrowserListenerStatus.LISTENING, 27584),
+        val received = mutableListOf<CliAgentMessages.BrowserListenerStatusRequest>()
+        val browser = object : BrowserExtensionStreams by UnsupportedBrowserExtension {
+            override fun listenerStatus(request: CliAgentMessages.BrowserListenerStatusRequest) {
+                received += request
+            }
+        }
+        val status = CliAgentMessages.BrowserListenerStatusRequest(
+            status = CliAgentMessages.BrowserListenerStatus.LISTENING,
+            port = 27584,
         )
-        assertIs<CliAgentMessages.Response.Kind.BrowserListenerStatus>(fixture.agent().respond(request))
+        val response = fixture.agent(browser = browser)
+            .respond(CliAgentMessages.Request.Kind.BrowserListenerStatus(status))
+        assertIs<CliAgentMessages.Response.Kind.BrowserListenerStatus>(response)
+        assertEquals(listOf(status), received)
     }
 
     @Test

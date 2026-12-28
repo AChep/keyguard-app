@@ -722,11 +722,8 @@ pub(crate) struct SimFs {
     hard_link_supported: bool,
     ambiguous_exact_cleanup: bool,
     directory_lock_supported: bool,
-    competing_directory_writer: bool,
     active_directory_sweeper: bool,
     file_lock_supported: bool,
-    sidecar_lock_busy: bool,
-    paired_data_appears_before_create: bool,
     corrupt_applied_metadata: bool,
     preexisting: Vec<Preexisting>,
 }
@@ -789,11 +786,8 @@ pub(crate) struct SimFsBuilder {
     hard_link_supported: bool,
     ambiguous_exact_cleanup: bool,
     directory_lock_supported: bool,
-    competing_directory_writer: bool,
     active_directory_sweeper: bool,
     file_lock_supported: bool,
-    sidecar_lock_busy: bool,
-    paired_data_appears_before_create: bool,
     corrupt_applied_metadata: bool,
     preexisting: Vec<Preexisting>,
 }
@@ -809,11 +803,8 @@ impl SimFsBuilder {
             hard_link_supported: true,
             ambiguous_exact_cleanup: true,
             directory_lock_supported: true,
-            competing_directory_writer: false,
             active_directory_sweeper: false,
             file_lock_supported: true,
-            sidecar_lock_busy: false,
-            paired_data_appears_before_create: false,
             corrupt_applied_metadata: false,
             preexisting: Vec::new(),
         }
@@ -904,23 +895,8 @@ impl SimFsBuilder {
         self
     }
 
-    pub fn with_competing_directory_writer(mut self) -> Self {
-        self.competing_directory_writer = true;
-        self
-    }
-
     pub fn with_active_directory_sweeper(mut self) -> Self {
         self.active_directory_sweeper = true;
-        self
-    }
-
-    pub fn with_busy_sidecar_lock(mut self) -> Self {
-        self.sidecar_lock_busy = true;
-        self
-    }
-
-    pub fn with_paired_data_appearing_before_create(mut self) -> Self {
-        self.paired_data_appears_before_create = true;
         self
     }
 
@@ -934,20 +910,6 @@ impl SimFsBuilder {
             name: name.to_owned(),
             content: content.to_vec(),
             basic_permissions: 0o640,
-        });
-        self
-    }
-
-    pub fn preexisting_destination_with_permissions(
-        mut self,
-        name: &str,
-        content: &[u8],
-        basic_permissions: u32,
-    ) -> Self {
-        self.preexisting.push(Preexisting::File {
-            name: name.to_owned(),
-            content: content.to_vec(),
-            basic_permissions,
         });
         self
     }
@@ -978,11 +940,8 @@ impl SimFsBuilder {
             hard_link_supported: self.hard_link_supported,
             ambiguous_exact_cleanup: self.ambiguous_exact_cleanup,
             directory_lock_supported: self.directory_lock_supported,
-            competing_directory_writer: self.competing_directory_writer,
             active_directory_sweeper: self.active_directory_sweeper,
             file_lock_supported: self.file_lock_supported,
-            sidecar_lock_busy: self.sidecar_lock_busy,
-            paired_data_appears_before_create: self.paired_data_appears_before_create,
             corrupt_applied_metadata: self.corrupt_applied_metadata,
             preexisting: self.preexisting,
         };
@@ -1368,7 +1327,6 @@ impl FsOps for SimFs {
                     StagedCreationFailureKind::ResourceBusy,
                 ));
             }
-            let _exclusive_probe_was_busy = self.competing_directory_writer;
             for _ in 0..MAX_TEMPORARY_ARTIFACT_ATTEMPTS {
                 let names =
                     new_temporary_artifact_names(role, TemporaryArtifactProtocol::DirectoryLeaseV1)
@@ -1409,17 +1367,6 @@ impl FsOps for SimFs {
                     } else {
                         failure
                     });
-                }
-                if self.sidecar_lock_busy {
-                    // A sweeper owns the lease after the create-to-lock race.
-                    // The producer must close its non-owning handle without
-                    // unlinking the now foreign-controlled name.
-                    let _ = self.enter(SimOp::ReleaseLease);
-                    return Err(StagedCreationError::classified(
-                        io::Error::from(io::ErrorKind::ResourceBusy),
-                        StagedCreationFailureKind::ResourceBusy,
-                    )
-                    .with_cleanup_incomplete());
                 }
                 if !self.file_lock_supported {
                     let cleanup_incomplete = self
@@ -1475,16 +1422,6 @@ impl FsOps for SimFs {
                     } else {
                         failure
                     });
-                }
-                if self.paired_data_appears_before_create {
-                    let error = io::Error::from(io::ErrorKind::AlreadyExists);
-                    if self
-                        .cleanup_sidecar_file(dir, &lease_name, lease_inode)
-                        .is_err()
-                    {
-                        return Err(StagedCreationError::from(error).with_cleanup_incomplete());
-                    }
-                    continue;
                 }
                 match self.create_file_at(dir, &names.data, owner_only) {
                     Ok(mut file) => {

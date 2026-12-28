@@ -6,7 +6,7 @@ import com.artemchep.keyguard.feature.twopane.TwoPaneNavigationContent
 import com.artemchep.keyguard.ui.screenMaxWidthCompact
 
 @Composable
-fun TwoFaServicesScreen() {
+fun PasskeysServicesScreen() {
     NavigationRouter(
         id = PasskeysServicesRoute.ROUTER_NAME,
         initial = PasskeysServiceListRoute,

@@ -6,7 +6,7 @@ import com.artemchep.keyguard.feature.twopane.TwoPaneNavigationContent
 import com.artemchep.keyguard.ui.screenMaxWidthCompact
 
 @Composable
-fun TwoFaServicesScreen() {
+fun JustDeleteMeServicesScreen() {
     NavigationRouter(
         id = JustDeleteMeServicesRoute.ROUTER_NAME,
         initial = JustDeleteMeServiceListRoute,

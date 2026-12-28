@@ -300,7 +300,12 @@ private const val GITHUB = "https://github.com/settings/ssh/new"
 private fun sshPublicKey(id: String) = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAA$id user@$id"
 
 private fun gpgPublicKey(id: String) =
-    "-----BEGIN PGP PUBLIC KEY BLOCK-----\n\nmDMEZ$id\n-----END PGP PUBLIC KEY BLOCK-----\n"
+    """
+        -----BEGIN PGP PUBLIC KEY BLOCK-----
+
+        mDMEZ$id
+        -----END PGP PUBLIC KEY BLOCK-----
+    """.trimIndent() + "\n"
 
 @Suppress("LongParameterList")
 private fun sshKey(

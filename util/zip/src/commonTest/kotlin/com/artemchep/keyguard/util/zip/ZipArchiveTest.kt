@@ -50,12 +50,18 @@ class ZipArchiveTest {
     fun rejectsForgedExpandedSizeAtReadTime() = runTest {
         val bytes = archive(null, listOf(bytesEntry("large.txt", ByteArray(100_000) { 65 })))
         val central = signature(bytes, 0x02014b50)
-        if ((bytes[central + 24].toInt() and 255) == 255) {
-            val nameSize = (bytes[central + 28].toInt() and 255) or ((bytes[central + 29].toInt() and 255) shl 8)
-            put32(bytes, central + 46 + nameSize + 4, 1)
-        } else put32(bytes, central + 24, 1)
-        ZipArchive(bytes).use { zip ->
-            assertFailsWith<ZipArchiveException> { zip.openEntry(0, maxBytes = 10).use { it.readByteArray() } }
+        val zip64 = (bytes[central + 24].toInt() and 255) == 255
+        for (size in listOf(1L, 100_001L)) {
+            if (zip64) {
+                val nameSize = (bytes[central + 28].toInt() and 255) or ((bytes[central + 29].toInt() and 255) shl 8)
+                put32(bytes, central + 46 + nameSize + 4, size)
+            } else put32(bytes, central + 24, size)
+            ZipArchive(bytes).use { zip ->
+                assertEquals(size, zip.entries.single().size)
+                assertEquals(ZipArchiveError.Invalid, assertFailsWith<ZipArchiveException> {
+                    zip.openEntry(0, maxBytes = 200_000).use { it.readByteArray() }
+                }.reason)
+            }
         }
     }
 
@@ -130,6 +136,21 @@ class ZipArchiveTest {
         unsupported[8] = 12
         unsupported[central + 10] = 12
         ZipArchive(unsupported).use { assertFalse(it.entries.single().isSupported) }
+    }
+
+    @Test
+    fun usesUnicodePathOnlyWhenOriginalNameCrcMatches() = runTest {
+        val original = archive(null, listOf(textEntry("123456789", "")))
+        val central = signature(original, 0x02014b50)
+        val end = original.size - 22
+        // Info-ZIP Unicode Path v1, CRC-32("123456789") = 0xcbf43926, UTF-8 "é".
+        val extra = "75700700012639f4cbc3a9".hexToByteArray()
+        val bytes = original.copyOfRange(0, end) + extra + original.copyOfRange(end, original.size)
+        bytes[central + 30] = (bytes[central + 30] + extra.size).toByte()
+        put32(bytes, end + extra.size + 12, (end + extra.size - central).toLong())
+        assertEquals("é", readZipDirectory(bytes, 1).single().path)
+        bytes[end + 5] = 0
+        assertEquals("123456789", readZipDirectory(bytes, 1).single().path)
     }
 
     @Test

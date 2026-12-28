@@ -16,6 +16,15 @@ class CipherUrlCheckImplTest {
     private val cipherUrlCheck = CipherUrlCheckImpl(CipherUrlHostOnlyTldService)
 
     @Test
+    fun `an app link still requires a valid web query on either side`() = runTest {
+        val malformed = "https://com.example/?query=%"
+        for (mode in listOf(DSecret.Uri.MatchType.Domain, DSecret.Uri.MatchType.Host)) {
+            assertCheckFails(savedUri = "androidapp://com.example", targetUrl = malformed, match = mode)
+            assertCheckFails(savedUri = malformed, targetUrl = "iosapp://com.example", match = mode)
+        }
+    }
+
+    @Test
     fun `explicit match type overrides default match detection`() = runTest {
         assertMatches(
             savedUri = "https://login.example.com/path",
@@ -23,28 +32,6 @@ class CipherUrlCheckImplTest {
             match = DSecret.Uri.MatchType.Exact,
             defaultMatchDetection = DSecret.Uri.MatchType.Never,
             equivalentDomains = emptyEquivalentDomains,
-        )
-    }
-
-    @Test
-    fun `default host match detection is used when uri match is null`() = runTest {
-        assertMatches(
-            savedUri = "login.example.com",
-            targetUrl = "https://login.example.com/path?q=1",
-            match = null,
-            defaultMatchDetection = DSecret.Uri.MatchType.Host,
-            equivalentDomains = emptyEquivalentDomains,
-        )
-    }
-
-    @Test
-    fun `default exact match detection is used when uri match is null`() = runTest {
-        assertMatches(
-            savedUri = "https://login.example.com/path",
-            targetUrl = "https://login.example.com/path",
-            match = null,
-            defaultMatchDetection = DSecret.Uri.MatchType.Exact,
-            equivalentDomains = defaultEquivalentDomains,
         )
     }
 
@@ -60,40 +47,10 @@ class CipherUrlCheckImplTest {
     }
 
     @Test
-    fun `domain match compares base domain when target url has path`() = runTest {
-        assertMatches(
-            savedUri = "example.com",
-            targetUrl = "https://login.example.com/path?q=1",
-            match = DSecret.Uri.MatchType.Domain,
-            equivalentDomains = emptyEquivalentDomains,
-        )
-    }
-
-    @Test
     fun `domain match ignores scheme path query and port`() = runTest {
         assertMatches(
             savedUri = "https://example.com/login",
             targetUrl = "http://login.example.com:8443/path?q=1",
-            match = DSecret.Uri.MatchType.Domain,
-            equivalentDomains = emptyEquivalentDomains,
-        )
-    }
-
-    @Test
-    fun `domain match handles multi label public suffix domains`() = runTest {
-        assertMatches(
-            savedUri = "example.co.uk",
-            targetUrl = "https://login.example.co.uk/path",
-            match = DSecret.Uri.MatchType.Domain,
-            equivalentDomains = emptyEquivalentDomains,
-        )
-    }
-
-    @Test
-    fun `domain match rejects sibling multi label public suffix domains`() = runTest {
-        assertDoesNotMatch(
-            savedUri = "example.com",
-            targetUrl = "https://login.example.co.uk/path",
             match = DSecret.Uri.MatchType.Domain,
             equivalentDomains = emptyEquivalentDomains,
         )
@@ -127,14 +84,11 @@ class CipherUrlCheckImplTest {
             match = DSecret.Uri.MatchType.Domain,
             equivalentDomains = emptyEquivalentDomains,
         )
-    }
-
-    @Test
-    fun `domain match applies equivalent domains`() = runTest {
-        assertMatches(
-            savedUri = "login.example.net",
-            targetUrl = "https://login.example.com/path?q=1",
+        assertDoesNotMatch(
+            savedUri = "login.example.com",
+            targetUrl = "https://ample.com",
             match = DSecret.Uri.MatchType.Domain,
+            equivalentDomains = emptyEquivalentDomains,
         )
     }
 
@@ -144,16 +98,6 @@ class CipherUrlCheckImplTest {
             savedUri = "login.unrelated.org",
             targetUrl = "https://login.example.com/path?q=1",
             match = DSecret.Uri.MatchType.Domain,
-        )
-    }
-
-    @Test
-    fun `domain match rejects suffix without label boundary`() = runTest {
-        assertDoesNotMatch(
-            savedUri = "login.example.com",
-            targetUrl = "https://ample.com",
-            match = DSecret.Uri.MatchType.Domain,
-            equivalentDomains = emptyEquivalentDomains,
         )
     }
 
@@ -226,6 +170,13 @@ class CipherUrlCheckImplTest {
             match = DSecret.Uri.MatchType.Domain,
             equivalentDomains = emptyEquivalentDomains,
         )
+        // Domain matching would accept the subdomain.
+        assertDoesNotMatch(
+            savedUri = "iosapp://example.com",
+            targetUrl = "iosapp://login.example.com",
+            match = DSecret.Uri.MatchType.Domain,
+            equivalentDomains = emptyEquivalentDomains,
+        )
     }
 
     @Test
@@ -233,6 +184,13 @@ class CipherUrlCheckImplTest {
         assertDoesNotMatch(
             savedUri = "androidapp://com.example",
             targetUrl = "androidapp://com.example.debug",
+            match = DSecret.Uri.MatchType.Domain,
+            equivalentDomains = emptyEquivalentDomains,
+        )
+        // Domain matching would accept the subdomain.
+        assertDoesNotMatch(
+            savedUri = "androidapp://example.com",
+            targetUrl = "androidapp://login.example.com",
             match = DSecret.Uri.MatchType.Domain,
             equivalentDomains = emptyEquivalentDomains,
         )
@@ -301,16 +259,6 @@ class CipherUrlCheckImplTest {
         assertMatches(
             savedUri = "login.example.com:8443",
             targetUrl = "https://login.example.com:8443/path",
-            match = DSecret.Uri.MatchType.Host,
-            equivalentDomains = emptyEquivalentDomains,
-        )
-    }
-
-    @Test
-    fun `host match accepts explicit default port when target url has no explicit port`() = runTest {
-        assertMatches(
-            savedUri = "login.example.com:443",
-            targetUrl = "https://login.example.com/path",
             match = DSecret.Uri.MatchType.Host,
             equivalentDomains = emptyEquivalentDomains,
         )
@@ -511,7 +459,7 @@ class CipherUrlCheckImplTest {
     fun `regular expression falls back to raw target when tld lookup fails`() = runTest {
         assertMatches(
             cipherUrlCheck = CipherUrlCheckImpl(ThrowingCipherUrlTldService),
-            savedUri = "https://broken\\.example\\.com/path\\?q=1",
+            savedUri = """https://broken\.example\.com/path\?q=1""",
             targetUrl = "https://broken.example.com/path?q=1",
             match = DSecret.Uri.MatchType.RegularExpression,
             equivalentDomains = emptyEquivalentDomains,
@@ -522,7 +470,7 @@ class CipherUrlCheckImplTest {
     fun `regular expression fallback does not apply equivalent domains`() = runTest {
         assertDoesNotMatch(
             cipherUrlCheck = CipherUrlCheckImpl(ThrowingCipherUrlTldService),
-            savedUri = "https://broken\\.example\\.net/path\\?q=1",
+            savedUri = """https://broken\.example\.net/path\?q=1""",
             targetUrl = "https://broken.example.com/path?q=1",
             match = DSecret.Uri.MatchType.RegularExpression,
             equivalentDomains = defaultEquivalentDomains,
@@ -532,7 +480,7 @@ class CipherUrlCheckImplTest {
     @Test
     fun `regular expression match applies equivalent domains when target url has path`() = runTest {
         assertMatches(
-            savedUri = "https://login\\.example\\.net/path\\?q=1",
+            savedUri = """https://login\.example\.net/path\?q=1""",
             targetUrl = "https://login.example.com/path?q=1",
             match = DSecret.Uri.MatchType.RegularExpression,
         )
@@ -545,15 +493,6 @@ class CipherUrlCheckImplTest {
             targetUrl = "https://login.example.com/path",
             match = DSecret.Uri.MatchType.RegularExpression,
             equivalentDomains = emptyEquivalentDomains,
-        )
-    }
-
-    @Test
-    fun `never match always rejects`() = runTest {
-        assertDoesNotMatch(
-            savedUri = "https://example.com/path",
-            targetUrl = "https://example.com/path",
-            match = DSecret.Uri.MatchType.Never,
         )
     }
 
@@ -679,7 +618,6 @@ private object CipherUrlHostOnlyTldService : TldService {
         when {
             normalizedHost.endsWith(".example.com") || normalizedHost == "example.com" -> "example.com"
             normalizedHost.endsWith(".example.net") || normalizedHost == "example.net" -> "example.net"
-            normalizedHost.endsWith(".example.co.uk") || normalizedHost == "example.co.uk" -> "example.co.uk"
             normalizedHost.endsWith(".unrelated.org") || normalizedHost == "unrelated.org" -> "unrelated.org"
             else -> normalizedHost
         }

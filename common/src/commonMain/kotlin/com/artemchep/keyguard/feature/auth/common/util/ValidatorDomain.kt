@@ -6,7 +6,7 @@ import io.ktor.http.Url
 val REGEX_DOMAIN =
     "^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z0-9][a-z0-9-]{0,61}[a-z0-9]\$".toRegex()
 
-val REGEX_IPV4 = "^((25[0-5]|(2[0-4]|1\\d|[1-9]|)\\d)\\.?\\b){4}\$".toRegex()
+val REGEX_IPV4 = """^((25[0-5]|(2[0-4]|1\d|[1-9]|)\d)\.?\b){4}$""".toRegex()
 
 private val privateIpAddressList = listOf(
     IpRange(

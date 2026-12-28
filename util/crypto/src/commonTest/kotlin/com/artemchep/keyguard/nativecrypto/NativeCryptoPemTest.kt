@@ -83,7 +83,11 @@ class NativeCryptoPemTest {
         assertEquals("Ed25519", priv.keyType)
         assertEquals(32, priv.publicSha256Fingerprint.size)
 
-        val malformedPem = "-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----\n"
+        val malformedPem = """
+            -----BEGIN CERTIFICATE-----
+            AAAA
+            -----END CERTIFICATE-----
+        """.trimIndent() + "\n"
         val malformedResult = NativeCrypto.pem.inspect(malformedPem.encodeToByteArray())
         assertEquals(1, malformedResult.blocks.size)
         assertEquals("CERTIFICATE", malformedResult.blocks[0].label)

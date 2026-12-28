@@ -89,13 +89,21 @@ class TestGroup(
     fun record(device: TestDeviceKeys, by: TestDeviceKeys, at: Hlc): RosterDevice =
         signer.selfSign(unsigned(device, by, at), device.signPrivate)
 
-    /** The record of [device], neither signed nor admitted. */
-    fun unsigned(device: TestDeviceKeys, by: TestDeviceKeys, at: Hlc): RosterDevice = RosterDevice(
+    /**
+     * The record of [device], neither signed nor admitted, with its public [encryptionKeys]:
+     * they are most of the size of a record.
+     */
+    fun unsigned(
+        device: TestDeviceKeys,
+        by: TestDeviceKeys,
+        at: Hlc,
+        encryptionKeys: DeviceKeys = DeviceKeys.of(mlKem1024 = fakeKemPublicKey(device.noisePublicBytes)),
+    ): RosterDevice = RosterDevice(
         id = device.id,
         label = "Device ${device.id.take(4)}",
         platform = "test",
         noisePub = device.noisePublic,
-        keys = DeviceKeys.of(mlKem1024 = fakeKemPublicKey(device.noisePublicBytes)),
+        keys = encryptionKeys,
         signPub = device.signPublic,
         authorityPub = device.authorityPublic,
         addedAt = at,

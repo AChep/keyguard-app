@@ -14,6 +14,8 @@ import com.artemchep.keyguard.common.usecase.GetPasswordStrength
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.data.bitwarden.Cipher
 import com.artemchep.keyguard.provider.bitwarden.usecase.util.ModifyCipherById
+import com.artemchep.keyguard.provider.bitwarden.usecase.util.CipherPart
+import com.artemchep.keyguard.provider.bitwarden.usecase.util.CipherParts
 import kotlin.collections.orEmpty
 import kotlin.collections.plus
 import kotlin.time.Clock
@@ -39,6 +41,17 @@ class AddCredentialCipherImpl(
         var targetFound = false
         val changedCipherIds = modifyCipherById(
             setOf(request.cipherId),
+            parts = when (request.data) {
+                is AddCredentialCipherRequestPasskeyData -> CipherParts.Of(
+                    CipherPart.LoginFido2Credentials,
+                )
+
+                is AddCredentialCipherRequestPasswordData -> CipherParts.Of(
+                    CipherPart.LoginUsername,
+                    CipherPart.LoginPassword,
+                    CipherPart.LoginPasswordRevisionDate,
+                )
+            },
         ) { model ->
             if (model.data_.type != BitwardenCipher.Type.Login || model.data_.login == null) {
                 throw CredentialNotStoredException()

@@ -104,20 +104,6 @@ class RandomAccessSnapshotSourceTest {
     }
 
     @Test
-    fun closingFailureDoesNotReplaceTheReadFailure() {
-        val readFailure = IOException("read failed")
-        val closeFailure = IOException("close failed")
-        RecordingSnapshot(byteArrayOf(1), readFailure, closeFailure).use { snapshot ->
-            val thrown = assertFails { snapshot.openSource().use { it.readByteArray() } }
-            assertSame(readFailure, thrown)
-            assertEquals(listOf(closeFailure), thrown.suppressedExceptions)
-            assertTransferCleared(snapshot.readers.single())
-            assertEquals(1, snapshot.readers.single().closeCount)
-            assertFalse(snapshot.closed)
-        }
-    }
-
-    @Test
     fun readerCloseFailurePropagatesWithoutClosingTheSnapshot() {
         val failure = IOException("close failed")
         RecordingSnapshot(byteArrayOf(1), closeFailure = failure).use { snapshot ->

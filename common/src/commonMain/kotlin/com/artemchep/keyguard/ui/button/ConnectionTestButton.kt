@@ -35,10 +35,11 @@ import org.jetbrains.compose.resources.stringResource
  * any other test writes and removes a probe.
  */
 fun LazyListScope.connectionTestItems(
-    onClick: () -> Unit,
+    onClick: (() -> Unit)?,
     enabled: Boolean,
     readOnly: Boolean,
 ) {
+    if (onClick == null) return
     item("connection.header") {
         Spacer(
             modifier = Modifier

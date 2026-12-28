@@ -26,13 +26,13 @@ import androidx.compose.material.icons.outlined.MailOutline
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
@@ -51,16 +51,15 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import arrow.core.partially1
 import arrow.core.right
 import com.artemchep.keyguard.common.model.getOrNull
+import com.artemchep.keyguard.feature.home.vault.component.CheckboxItem
 import com.artemchep.keyguard.feature.home.vault.component.FlatItemLayoutExpressive
 import com.artemchep.keyguard.feature.home.vault.component.Section
 import com.artemchep.keyguard.feature.navigation.NavigationIcon
 import com.artemchep.keyguard.feature.navigation.RouteResultTransmitter
+import com.artemchep.keyguard.feature.yubikey.YubiKeyCards
 import com.artemchep.keyguard.feature.yubikey.YubiKeyManual
-import com.artemchep.keyguard.feature.yubikey.YubiKeyNfcCard
-import com.artemchep.keyguard.feature.yubikey.YubiKeyUsbCard
 import com.artemchep.keyguard.feature.yubikey.rememberYubiKey
 import com.artemchep.keyguard.platform.CurrentPlatform
 import com.artemchep.keyguard.platform.Platform
@@ -75,12 +74,12 @@ import com.artemchep.keyguard.ui.FlatTextField
 import com.artemchep.keyguard.ui.KeyguardLoadingIndicator
 import com.artemchep.keyguard.ui.MediumEmphasisAlpha
 import com.artemchep.keyguard.ui.ScaffoldColumn
-import com.artemchep.keyguard.ui.grid.SimpleGridLayout
 import com.artemchep.keyguard.ui.icons.IconBox
 import com.artemchep.keyguard.ui.icons.KeyguardTwoFa
 import com.artemchep.keyguard.ui.shimmer.shimmer
 import com.artemchep.keyguard.ui.tabs.SegmentedButtonGroup
 import com.artemchep.keyguard.ui.theme.Dimens
+import com.artemchep.keyguard.ui.theme.LocalExpressive
 import com.artemchep.keyguard.ui.theme.combineAlpha
 import com.artemchep.keyguard.ui.theme.monoFontFamily
 import com.artemchep.keyguard.ui.toolbar.LargeToolbar
@@ -410,22 +409,9 @@ private fun ColumnScope.LoginOtpScreenContentAuthenticator(
         },
     )
     Spacer(Modifier.height(8.dp))
-    FlatItemLayoutExpressive(
-        expressive = false,
-        leading = {
-            Checkbox(
-                checked = state.rememberMe.checked,
-                enabled = state.rememberMe.onChange != null,
-                onCheckedChange = null,
-            )
-        },
-        content = {
-            Text(
-                text = stringResource(Res.string.remember_me),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        },
-        onClick = state.rememberMe.onChange?.partially1(!state.rememberMe.checked),
+    LoginOtpRememberMeItem(
+        checked = state.rememberMe.checked,
+        onCheckedChange = state.rememberMe.onChange,
     )
 }
 
@@ -515,22 +501,9 @@ private fun ColumnScope.LoginOtpScreenContentEmail(
             onClick = state.emailResend,
         )
     }
-    FlatItemLayoutExpressive(
-        expressive = false,
-        leading = {
-            Checkbox(
-                checked = state.rememberMe.checked,
-                enabled = state.rememberMe.onChange != null,
-                onCheckedChange = null,
-            )
-        },
-        content = {
-            Text(
-                text = stringResource(Res.string.remember_me),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        },
-        onClick = state.rememberMe.onChange?.partially1(!state.rememberMe.checked),
+    LoginOtpRememberMeItem(
+        checked = state.rememberMe.checked,
+        onCheckedChange = state.rememberMe.onChange,
     )
 }
 
@@ -680,40 +653,44 @@ private fun ColumnScope.LoginOtpScreenContentYubiKey(
                 },
             )
             Section(
-                expressive = true,
+                divider = false,
             )
         }
     }
     FlatItemLayoutExpressive(
         content = {
-            SimpleGridLayout {
-                YubiKeyUsbCard(
-                    state = yubi.usbState,
-                )
-                YubiKeyNfcCard(
-                    state = yubi.nfcState,
-                )
-            }
+            YubiKeyCards(
+                state = yubi,
+            )
         },
     )
     Section(
-        expressive = true,
+        divider = false,
     )
-    FlatItemLayoutExpressive(
-        expressive = false,
-        leading = {
-            Checkbox(
-                checked = state.rememberMe.checked,
-                enabled = state.rememberMe.onChange != null,
-                onCheckedChange = null,
-            )
-        },
-        content = {
-            Text(
-                text = stringResource(Res.string.remember_me),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        },
-        onClick = state.rememberMe.onChange?.partially1(!state.rememberMe.checked),
+    LoginOtpRememberMeItem(
+        checked = state.rememberMe.checked,
+        onCheckedChange = state.rememberMe.onChange,
     )
+}
+
+@Composable
+internal fun LoginOtpRememberMeItem(
+    checked: Boolean,
+    onCheckedChange: ((Boolean) -> Unit)?,
+) {
+    // The row has no background on this screen.
+    CompositionLocalProvider(
+        LocalExpressive provides false,
+    ) {
+        CheckboxItem(
+            title = {
+                Text(
+                    text = stringResource(Res.string.remember_me),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            },
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+        )
+    }
 }

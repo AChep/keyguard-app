@@ -13,11 +13,11 @@ import androidx.wear.compose.material3.lazy.transformedHeight
 import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.common.model.getShapeState
 import com.artemchep.keyguard.feature.home.settings.LocalSettingItemArgs
-import com.artemchep.keyguard.feature.home.settings.LocalSettingItemShape
 import com.artemchep.keyguard.feature.home.settings.LocalSettingPaneComponents
 import com.artemchep.keyguard.feature.home.settings.SettingPaneItem
 import com.artemchep.keyguard.feature.home.settings.SettingPaneState
 import com.artemchep.keyguard.feature.home.settings.rememberSettingPaneState
+import com.artemchep.keyguard.feature.home.vault.component.LocalItemShapeState
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.items_empty_label
 import com.artemchep.keyguard.ui.skeleton.SkeletonItem
@@ -111,7 +111,7 @@ fun WearSettingsPaneScaffold(
                         )
                         CompositionLocalProvider(
                             LocalSettingItemArgs provides model.args,
-                            LocalSettingItemShape provides shapeState,
+                            LocalItemShapeState provides shapeState,
                             LocalWearSettingsTransformation provides SurfaceTransformation(transformationSpec),
                         ) {
                             Box(

@@ -16,22 +16,31 @@ import com.artemchep.keyguard.common.model.MasterKey
 import com.artemchep.keyguard.common.service.vault.VaultSession
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNotSame
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
 import org.koin.compose.KoinContext
 import org.koin.compose.koinInject
 import org.koin.core.Koin
 import org.koin.dsl.module
+import org.koin.dsl.onClose
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class VaultSessionComposeTest {
@@ -129,17 +138,130 @@ class VaultSessionComposeTest {
         }
     }
 
+    @Test
+    fun `a closed session keeps its container until every composition has left it`() = runTest {
+        withHarness {
+            val session = factory.create(masterKey)
+            val first = compose { VaultSessionContent(session) { koinInject<Service>() } }
+            compose { VaultSessionContent(session) { koinInject<Service>() } }
+            frame()
+            val work = checkNotNull(session.resolve { getSource<VaultScopeSource>() }).coroutineScope
+
+            session.close()
+            assertFalse(session.active.value)
+            assertFalse(work.isActive)
+            assertNull(session.resolve { get<Service>() })
+            assertNull(session.hold())
+            assertTrue(isContainerOpen(session))
+
+            first.dispose()
+            assertTrue(isContainerOpen(session))
+            frame()
+            assertFalse(isContainerOpen(session))
+            assertEquals(1, closedServices)
+        }
+    }
+
+    @Test
+    fun `services stop when the session closes and not when the UI leaves`() = runTest {
+        withHarness {
+            val session = factory.create(masterKey)
+            compose { VaultSessionContent(session) { koinInject<Service>() } }
+            frame()
+            val worker = checkNotNull(session.resolve { get<Worker>() })
+            assertEquals(0, worker.stops)
+
+            session.close()
+            assertTrue(isContainerOpen(session))
+            assertEquals(1, worker.stops)
+
+            frame()
+            assertFalse(isContainerOpen(session))
+            assertEquals(1, worker.stops)
+        }
+    }
+
+    @Test
+    fun `a service that the UI creates after the session closed stops at once`() = runTest {
+        withHarness {
+            val session = factory.create(masterKey)
+            val container = checkNotNull(session.resolve { this })
+            compose { VaultSessionContent(session) { koinInject<Service>() } }
+            frame()
+
+            session.close()
+            assertEquals(1, container.get<Worker>().stops)
+        }
+    }
+
+    @Test
+    fun `a service that fails to stop does not lift the limit`() = runTest {
+        withHarness {
+            val session = factory.create(masterKey)
+            compose { VaultSessionContent(session) { koinInject<Service>() } }
+            frame()
+            session.resolve { getSource<VaultScopeSource>() }?.onSessionClose { error("Failed to stop") }
+
+            assertFailsWith<IllegalStateException> { session.close() }
+            assertTrue(isContainerOpen(session))
+            advanceTimeBy(VAULT_SESSION_HOLD_LIMIT)
+            runCurrent()
+            assertFalse(isContainerOpen(session))
+        }
+    }
+
+    @Test
+    fun `a composition that gets no frames keeps a closed session only until the limit`() = runTest {
+        withHarness {
+            val session = factory.create(masterKey)
+            compose { VaultSessionContent(session) { koinInject<Service>() } }
+            frame()
+
+            session.close()
+            advanceTimeBy(VAULT_SESSION_HOLD_LIMIT)
+            assertTrue(isContainerOpen(session))
+            runCurrent()
+            assertFalse(isContainerOpen(session))
+
+            // The content leaves later, which must not close the container again.
+            frame()
+            assertEquals(1, closedServices)
+        }
+    }
+
     private suspend fun TestScope.withHarness(block: suspend Harness.() -> Unit) {
-        val harness = Harness(this)
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         try {
-            harness.block()
+            val harness = Harness(this)
+            try {
+                harness.block()
+            } finally {
+                harness.close()
+                // Otherwise a pending hold limit runs on the real main thread after the test.
+                advanceUntilIdle()
+            }
         } finally {
-            harness.close()
+            Dispatchers.resetMain()
         }
     }
 
     private class Harness(private val testScope: TestScope) {
-        private val koin = Koin().apply { loadModules(listOf(TestModule().module)) }
+        var closedServices = 0
+            private set
+        private val koin = Koin().apply {
+            loadModules(listOf(
+                module {
+                    scope<VaultSessionScope> {
+                        scoped { Service() } onClose { closedServices++ }
+                        scoped {
+                            Worker().also { worker ->
+                                requireNotNull(getSource<VaultScopeSource>()).onSessionClose(worker::stop)
+                            }
+                        }
+                    }
+                },
+            ))
+        }
         val factory = KoinVaultSessionFactory(koin)
         private val clock = BroadcastFrameClock()
         private val recomposer = Recomposer(testScope.backgroundScope.coroutineContext + clock)
@@ -154,6 +276,8 @@ class VaultSessionComposeTest {
                 compositions += composition
                 composition.setContent { KoinContext(koin, content = content) }
             }
+
+        fun isContainerOpen(session: VaultSession) = koin.getScopeOrNull(session.id) != null
 
         fun frame() {
             Snapshot.sendApplyNotifications()
@@ -173,11 +297,16 @@ class VaultSessionComposeTest {
         }
     }
 
-    private class TestModule {
-        val module = module { scope<VaultSessionScope> { scoped { Service() } } }
-    }
-
     private class Service
+
+    private class Worker {
+        var stops = 0
+            private set
+
+        fun stop() {
+            stops++
+        }
+    }
 
     private class NoOpApplier : AbstractApplier<Unit>(Unit) {
         override fun insertTopDown(index: Int, instance: Unit) = Unit

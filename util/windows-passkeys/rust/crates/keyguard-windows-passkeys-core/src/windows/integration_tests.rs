@@ -64,13 +64,6 @@ fn export(name: &CStr) -> unsafe extern "system" fn() -> isize {
         unsafe { LoadLibraryExW(w!("webauthn.dll"), None, LOAD_LIBRARY_SEARCH_SYSTEM32) }.unwrap();
     // SAFETY: The module is loaded and the export name is NUL terminated.
     let address = unsafe { GetProcAddress(module, PCSTR(name.as_ptr().cast())) };
-    require_export(name, address)
-}
-
-pub(super) fn require_export(
-    name: &CStr,
-    address: Option<unsafe extern "system" fn() -> isize>,
-) -> unsafe extern "system" fn() -> isize {
     address.unwrap_or_else(|| panic!("missing required webauthn.dll export: {name:?}"))
 }
 

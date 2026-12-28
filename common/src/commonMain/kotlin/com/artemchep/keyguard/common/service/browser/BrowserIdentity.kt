@@ -46,19 +46,19 @@ internal class BrowserIdentityExchange(
 
     private suspend fun exchange(noise: NoiseByteStream, seed: ByteArray): BrowserIdentity {
         val request = checkNotNull(noise.read())
-        require(request.size - KEY - 1 in 1..BrowserSuites.MAX_SUITES)
+        require(request.size - keyBytes - 1 in 1..BrowserSuites.MAX_SUITES)
         val mode = BrowserIdentity.Mode.entries[request.first().toInt()]
-        val offer = request.drop(KEY + 1).map { it.toUByte().toInt() }
+        val offer = request.drop(keyBytes + 1).map { it.toUByte().toInt() }
         require(BrowserSuites.validOffer(offer) && selection.suite.id in offer)
         require(selection.offer == null || selection.offer == offer)
-        val extension = request.copyOfRange(1, KEY + 1)
-        val app = NativeCryptoPrimitives.mlDsa87PublicKeyFromSeed(seed)
+        val extension = request.copyOfRange(1, keyBytes + 1)
+        val app = identitySignature.publicKeyFromSeed(seed)
         val response = app + selection.localOffer.map { it.toByte() }.toByteArray()
         val hash = transcript(noise, request, response)
-        val signature = NativeCryptoPrimitives.mlDsa87Sign(seed, proof(false, hash))
+        val signature = signAppProof(seed, hash)
         noise.write(response + signature)
         val peer = checkNotNull(noise.read())
-        require(NativeCryptoPrimitives.mlDsa87Verify(extension, proof(true, hash), peer))
+        require(verifyExtensionProof(extension, hash, peer))
         val pin = crypto.hashSha256("keyguard-browser-keys/v1\n".encodeToByteArray() + extension + app)
         return BrowserIdentity(Base64.encode(pin), hash, offer, mode)
     }
@@ -71,14 +71,25 @@ internal class BrowserIdentityExchange(
                 byteArrayOf(selection.suite.id.toByte(), 2, transport) +
                 byteArrayOf((origin.size ushr Byte.SIZE_BITS).toByte(), origin.size.toByte()) +
                 origin + noise.handshakeHash + noise.remoteStatic + appStatic +
-                (request.size - KEY - 1).toByte() + request + (response.size - KEY).toByte() + response,
+                (request.size - keyBytes - 1).toByte() + request + (response.size - keyBytes).toByte() + response,
         )
     }
 
     companion object {
-        private const val KEY = 2592
+        private const val TRANSCRIPT_HASH_BYTES = 32
+        private val identitySignature = NativeCryptoPrimitives.mlDsa87
+        private val keyBytes = identitySignature.publicKeyBytes
 
-        fun proof(extension: Boolean, hash: ByteArray): ByteArray =
-            "keyguard-browser-proof/v1\n".encodeToByteArray() + byteArrayOf(if (extension) 1 else 0) + hash
+        private val proofDomain = "keyguard-browser-proof/v1\n".encodeToByteArray()
+
+        fun signAppProof(seed: ByteArray, transcript: ByteArray): ByteArray {
+            require(transcript.size == TRANSCRIPT_HASH_BYTES)
+            return identitySignature.sign(seed, proofDomain + byteArrayOf(0) + transcript)
+        }
+
+        fun verifyExtensionProof(publicKey: ByteArray, transcript: ByteArray, signature: ByteArray): Boolean {
+            require(transcript.size == TRANSCRIPT_HASH_BYTES)
+            return identitySignature.verify(publicKey, proofDomain + byteArrayOf(1) + transcript, signature)
+        }
     }
 }

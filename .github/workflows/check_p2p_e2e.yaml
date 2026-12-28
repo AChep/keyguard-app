@@ -3,6 +3,11 @@ name: "✔️ Check P2P E2E"
 on:
   workflow_dispatch:
     inputs:
+      native-network:
+        description: 'Run the extended native account benchmark and packet loss test'
+        required: false
+        default: false
+        type: boolean
       cache-write-only:
         description: 'Cache write only'
         required: false
@@ -22,9 +27,11 @@ on:
       - 'buildPlugins/**'
       - 'common/build.gradle.kts'
       - 'common/src/commonMain/kotlin/com/artemchep/keyguard/provider/keyguard/**'
+      - 'common/src/commonMain/kotlin/com/artemchep/keyguard/provider/nativeaccount/**'
       - 'common/src/commonMain/sqldelight/**'
       - 'common/src/desktopMain/**'
       - 'common/src/jvmMain/**'
+      - 'feature/native-account/**'
       - 'feature/p2p-sync/**'
       - 'feature/p2p-webrtc/**'
       - 'gradle.properties'
@@ -53,9 +60,11 @@ on:
       - 'buildPlugins/**'
       - 'common/build.gradle.kts'
       - 'common/src/commonMain/kotlin/com/artemchep/keyguard/provider/keyguard/**'
+      - 'common/src/commonMain/kotlin/com/artemchep/keyguard/provider/nativeaccount/**'
       - 'common/src/commonMain/sqldelight/**'
       - 'common/src/desktopMain/**'
       - 'common/src/jvmMain/**'
+      - 'feature/native-account/**'
       - 'feature/p2p-sync/**'
       - 'feature/p2p-webrtc/**'
       - 'gradle.properties'
@@ -89,12 +98,17 @@ jobs:
         include:
           - name: Check P2P E2E
             gradle-args: ":integration:p2pE2eTest:p2pE2eTest"
+            extended: >-
+              :common:nativeNetworkBenchmark
+              -Dkeyguard.native-network.samples=20
+              -Dkeyguard.native-network.seeds=100
             reports: p2p-e2e-test-reports
           # Only the TURN suite, which the entry above skips.
           - name: Check P2P E2E (TURN)
             gradle-args: >-
               "-Pkeyguard.p2pE2e.turn=true"
               :integration:p2pE2eTest:p2pE2eTest --tests '*TurnSyncE2eTest'
+            extended: "-Pkeyguard.p2pE2e.netem=true"
             reports: p2p-e2e-turn-test-reports
     env:
       # Only the TURN suite starts containers.
@@ -125,12 +139,15 @@ jobs:
           ./gradlew --continue
           "-Pkeyguard.nativeCargo.cargoOffline=true"
           ${{ matrix.gradle-args }}
+          ${{ inputs.native-network && matrix.extended || '' }}
       - name: "Upload test reports"
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
           name: ${{ matrix.reports }}
           path: |
+            common/build/reports/native-network/**
+            common/build/test-results/nativeNetworkBenchmark/**
             integration/p2pE2eTest/build/test-results/**
             integration/p2pE2eTest/build/reports/tests/**
           if-no-files-found: ignore

@@ -1,16 +1,16 @@
 ---
 title: Multiple accounts
-description: "Connect several Bitwarden and KeePass accounts and see their items in one merged vault."
+description: "See items from peer-to-peer accounts, Bitwarden accounts and KeePass databases in one merged vault."
 section: accounts
 type: concept
-order: 40
+order: 80
 platforms: all
 premium: true
-related: [bitwarden/self-hosted, keepass, sync-and-conflicts, premium]
+related: [peer-to-peer/vaults, bitwarden/self-hosted, keepass, sync-and-conflicts, premium]
 ---
 
-Keyguard holds several accounts at once and shows their items in one vault. An
-account is a Bitwarden account on any server, or a KeePass database.
+Keyguard shows items from [private and shared vaults](/docs/peer-to-peer/vaults/),
+Bitwarden accounts and KeePass databases in one vault.
 
 ## The merged vault
 
@@ -26,9 +26,23 @@ account screen shows only that account's items, folders and settings.
 
 ## Account name and color
 
-Each account has a name and a color, set with **Change name** and
-**Change color** on the account screen. The color marks the account in the
-account list and in the vault's account filter.
+Open the account's three-dot menu and select **Change name** or **Change color**.
+The color identifies the account when it has no image.
+
+For a private or shared vault, select **Change icon** from the same menu.
+Under **My icon**, choose an image, check the preview and select **Save**.
+
+Keyguard syncs a small PNG copy only to your devices in that vault.
+The original file stays on your device.
+
+The vault owner can set or remove the **Shared vault icon**. Keyguard
+asks the owner to approve the change. Everyone in the vault can see the
+shared icon, including people without access to any collection. If the
+image doesn't fit in a relay message, it syncs when your device connects
+to another device that has it.
+
+Your personal icon takes priority. Select **Remove** under **My icon**
+and select **Save** to use the current shared icon or the default appearance.
 
 ## Hiding an account
 
@@ -41,9 +55,10 @@ vault.
 
 ## Copying items between accounts
 
-The **Copy to…** item action copies items into another account. The
-destination is an account, plus a folder, and on Bitwarden an organization and
-its collections.
+The **Copy to…** item action copies items into another account and folder.
+For a shared vault, choose one collection you can edit. On Bitwarden, you
+can choose an organization and its collections.
 
 The copy is a new, independent item: the original stays in its account, and
-editing one doesn't change the other. Attachments aren't copied.
+editing one doesn't change the other. Attachments stay in the original
+account. Copies from a peer-to-peer account also leave out password history.

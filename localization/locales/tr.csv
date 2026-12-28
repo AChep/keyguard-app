@@ -20,6 +20,7 @@ access.otp,Tek kullanımlık parola,OTP|Tek kullanımlık kod,,Abbreviation OTP 
 access.passkey,Geçiş anahtarı,Geçiş kodu,,Geçiş anahtarı follows Google and Microsoft while Apple prints geçiş kodu in its own system prompts,R0341 R0342 R0346 R0349
 access.password,Parola,Şifre,,Parola is used across the app while Google prints şifre so keep one term,R0346 R0348 R0349
 access.pin,PIN,,,,R0349
+access.recovery_code,Kurtarma kodu,,Eşleştirme kodu|Tek kullanımlık parola|Tek kullanımlık kod,The user saves this code privately. A helper shows a separate pairing code.,V0735
 access.security_key,Güvenlik anahtarı,,,,R0341 R0342
 access.sign_in,Oturum aç,Giriş yap,,Verb for the action and the phone or SSO flows use the same verb,
 access.sign_out,Oturumu kapat,Çıkış yap,,,
@@ -460,6 +461,8 @@ vault.item,Öğe,,,,
 vault.linked_app,Bağlı uygulama,,,,
 vault.local,Yerel kasa,,,,
 vault.personal,Kasam,,,,
+vault.private,Özel kasa,,Kasam|Yerel kasa|Kişisel kasam,One person can use this vault on several devices.,
+vault.shared,Paylaşılan kasa,,,The owner chooses which collections to share with guests. AutoFill storage has a separate glossary entry.,
 vault.shared_storage,Paylaşılan kasa,,,Keyguard and its AutoFill extension on this device share access to this storage. Sharing with other people is a separate feature.,
 vault.suggested,Önerilen öğeler,,,,
 vault.view,Kasa,,,,

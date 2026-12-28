@@ -4,6 +4,7 @@ import com.artemchep.keyguard.common.io.runCatchingNonFatal
 import com.artemchep.keyguard.common.service.backup.BackupConfig
 import com.artemchep.keyguard.common.service.backup.BackupSetupDraft
 import com.artemchep.keyguard.common.service.backup.BackupStoreConfig
+import com.artemchep.keyguard.common.service.backup.backupSetupErrorMessage
 import com.artemchep.keyguard.common.service.backup.verifyAndSaveBackupSetup
 import com.artemchep.keyguard.feature.s3.S3FormError
 import com.artemchep.keyguard.feature.s3.S3FormInput
@@ -111,7 +112,7 @@ internal class BackupSetupEditor(
 
     fun submit() {
         if (saving) return
-        val config = draft?.config?.copy(enabled = true) ?: return
+        val config = draft?.candidate ?: return
         if (config.canRun()) {
             verifyAndSave(config)
         } else {
@@ -130,14 +131,17 @@ internal class BackupSetupEditor(
                 runCatchingNonFatal {
                     val saved = verifyAndSaveBackupSetup(
                         config = config,
-                        verify = verify,
+                        verify = { candidate ->
+                            verify(candidate)
+                            candidate
+                        },
                         save = save,
                         isCurrent = { draft != null },
                         dispatcher = storageDispatcher,
                     )
                     if (saved) complete()
                 }.onFailure { failure ->
-                    error = failure.message ?: failure::class.simpleName
+                    error = failure.backupSetupErrorMessage()
                 }
             } finally {
                 saving = false

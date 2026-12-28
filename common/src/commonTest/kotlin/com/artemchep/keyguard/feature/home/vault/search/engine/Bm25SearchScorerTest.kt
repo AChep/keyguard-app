@@ -1,6 +1,7 @@
 package com.artemchep.keyguard.feature.home.vault.search.engine
 
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class Bm25SearchScorerTest {
@@ -33,16 +34,17 @@ class Bm25SearchScorerTest {
 
     @Test
     fun `returns zero for invalid frequencies`() {
-        val score = scorer.score(
-            SearchScoreParams(
-                termFrequency = 0,
-                documentFrequency = 0,
-                documentLength = 10,
-                averageDocumentLength = 10.0,
-                documentCount = 20,
-                fieldBoost = 1.0,
-            ),
+        val valid = SearchScoreParams(
+            termFrequency = 1,
+            documentFrequency = 2,
+            documentLength = 10,
+            averageDocumentLength = 10.0,
+            documentCount = 20,
+            fieldBoost = 1.0,
         )
-        assertTrue(score == 0.0)
+        assertTrue(scorer.score(valid) > 0.0)
+        assertEquals(0.0, scorer.score(valid.copy(termFrequency = 0)))
+        assertEquals(0.0, scorer.score(valid.copy(documentFrequency = 0)))
+        assertEquals(0.0, scorer.score(valid.copy(documentCount = 0)))
     }
 }

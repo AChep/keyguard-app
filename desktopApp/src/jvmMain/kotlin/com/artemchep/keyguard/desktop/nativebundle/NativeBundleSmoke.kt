@@ -7,8 +7,11 @@ import com.artemchep.keyguard.common.model.MasterKey
 import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
 import com.artemchep.keyguard.common.service.database.DatabaseDispatcher
 import com.artemchep.keyguard.common.service.vault.VaultSessionFactory
+import com.artemchep.keyguard.common.usecase.ClearDataHookRegistry
 import com.artemchep.keyguard.common.usecase.WindowCoroutineScope
+import com.artemchep.keyguard.copy.DataDirectory
 import com.artemchep.keyguard.createDesktopKoinApplication
+import com.artemchep.keyguard.desktop.instance.DesktopInstance
 import com.artemchep.keyguard.desktop.instance.verifyPackagedInstanceService
 import com.artemchep.keyguard.desktop.startup.installedDesktopLoginTarget
 import com.artemchep.keyguard.di.resolve
@@ -16,6 +19,7 @@ import com.artemchep.keyguard.nativebundle.NativeBundleProbe
 import com.artemchep.keyguard.nativebundle.nativeProbe
 import com.artemchep.keyguard.platform.CurrentPlatform
 import com.artemchep.keyguard.platform.Platform
+import com.artemchep.keyguard.platform.isPortable
 import com.artemchep.keyguard.platform.util.isRelease
 import com.artemchep.keyguard.util.fido2.NativeFido2Client
 import com.artemchep.keyguard.util.launchatlogin.LaunchAtLogin
@@ -130,6 +134,17 @@ private fun verifyPackagedKoinGraph() {
     val application = createDesktopKoinApplication()
     try {
         val koin = application.koin
+        if (isPortable) {
+            val directories = koin.get<DataDirectory>()
+            val launcher = Path.of(checkNotNull(System.getProperty("jpackage.app-path")))
+            val root = checkNotNull(directories.portableRoot)
+            check(root == launcher.parent.resolve("data"))
+            check(koin.get<ClearDataHookRegistry>().values.isEmpty())
+            // Only exercise the lock in a freshly unpacked image, never a user profile.
+            if (Files.notExists(root)) {
+                checkNotNull(DesktopInstance.acquireIfUnowned()).stop()
+            }
+        }
         koin.get<CryptoGenerator>()
         koin.get<CoroutineDispatcher>(named<DatabaseDispatcher>())
         val session = koin.get<VaultSessionFactory>()

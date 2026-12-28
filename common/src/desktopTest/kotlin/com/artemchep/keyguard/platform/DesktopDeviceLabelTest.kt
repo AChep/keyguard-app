@@ -44,7 +44,7 @@ class DesktopDeviceLabelTest {
     @Test
     fun `Linux prefers a pretty hostname to its kernel hostname`() = runTest {
         val files = mapOf(
-            "/etc/machine-info" to "PRETTY_HOSTNAME=\"Work laptop\"\n",
+            "/etc/machine-info" to ("""PRETTY_HOSTNAME="Work laptop"""" + "\n"),
             "/proc/sys/kernel/hostname" to "work-laptop\n",
         )
         assertEquals("Work laptop", desktopDeviceLabel(Platform.Desktop.Linux.native, readFile = files::get))
@@ -80,7 +80,7 @@ class DesktopDeviceLabelTest {
     fun `machine info supports quoting and escapes without expanding shell expressions`() {
         assertEquals("Work laptop", prettyHostname("# comment\nPRETTY_HOSTNAME='Work laptop'\n"))
         assertEquals("Artem's laptop", prettyHostname("PRETTY_HOSTNAME=\"Artem's laptop\""))
-        assertEquals("Work \"laptop\"", prettyHostname("PRETTY_HOSTNAME=\"Work \\\"laptop\\\"\""))
+        assertEquals("Work \"laptop\"", prettyHostname("""PRETTY_HOSTNAME="Work \"laptop\"""""))
         assertEquals("\$USER `hostname`", prettyHostname("PRETTY_HOSTNAME=\"\$USER `hostname`\""))
         assertEquals("last", prettyHostname("PRETTY_HOSTNAME=first\nPRETTY_HOSTNAME=last"))
         assertNull(prettyHostname("PRETTY_HOSTNAME=\"unterminated"))

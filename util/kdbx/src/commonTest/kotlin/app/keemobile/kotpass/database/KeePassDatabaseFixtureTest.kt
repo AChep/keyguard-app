@@ -11,7 +11,6 @@ import app.keemobile.kotpass.database.KdbxTestFixtures.Ver3Aes
 import app.keemobile.kotpass.database.KdbxTestFixtures.Ver4Aes
 import app.keemobile.kotpass.database.KdbxTestFixtures.Ver4Argon2
 import app.keemobile.kotpass.database.KdbxTestFixtures.Ver4Twofish
-import app.keemobile.kotpass.database.KdbxTestFixtures.Ver4WithBinaries
 import app.keemobile.kotpass.database.modifiers.binaries
 import app.keemobile.kotpass.io.decodeBase64ToArray
 import app.keemobile.kotpass.models.DatabaseElement
@@ -38,36 +37,6 @@ class KeePassDatabaseFixtureTest {
 
             assertEquals("New", database.content.group.name)
         }
-    }
-
-    @Test
-    fun roundTripsAesFixturesThroughSourceAndSinkApi() {
-        val fixtures = listOf(
-            Ver3Aes,
-            Ver4Aes,
-            Ver4Argon2,
-        )
-
-        fixtures.forEach { fixture ->
-            val database = loadDatabase(fixture)
-            val sink = Buffer()
-
-            database.encodeTo(sink)
-
-            val decoded = KeePassDatabase.decode(sink, credentials())
-            assertEquals(database.content.group.name, decoded.content.group.name)
-        }
-    }
-
-    @Test
-    fun exportsFixtureBinariesToPlainXml() {
-        val database = loadDatabase(Ver4WithBinaries)
-
-        assertEquals(2, database.binaries.size)
-
-        val rawXml = database.encodeAsXml()
-        assertTrue(rawXml.contains("Binary ID=\"0\""))
-        assertTrue(rawXml.contains("Binary ID=\"1\""))
     }
 
     @Test

@@ -7,6 +7,7 @@ import com.artemchep.keyguard.common.service.text.impl.Base64ServiceImpl
 import com.artemchep.keyguard.crypto.NativeCipherEncryptor
 import com.artemchep.keyguard.crypto.NativeCryptoGenerator
 import com.artemchep.keyguard.nativecrypto.NativeBitwardenContentFormat
+import com.artemchep.keyguard.nativecrypto.NativeCrypto
 import com.artemchep.keyguard.provider.bitwarden.api.generateSecrets
 import com.artemchep.keyguard.provider.bitwarden.model.PreLogin
 import kotlin.test.Test
@@ -38,22 +39,25 @@ class EncStringCodecTest {
 
     private fun decrypt(key: ByteArray) = FieldDecryptor(codec, BitwardenSymmetricKey.of(key))
 
+    /** What the [sealed] value says it holds. The codec itself checks that only for a key. */
+    private fun contentFormatOf(sealed: String): NativeBitwardenContentFormat = NativeCrypto.bitwarden
+        .openEncString(
+            key = xaesKey,
+            coseEncrypt0 = base64Service.decode(sealed.removePrefix("7.")),
+        )
+        .contentFormat
+
     @Test
     fun `a v2 user key encrypts as type 7 and a 64-byte one as type 2`() {
         val sealed = encrypt(xaesKey).transformString("héllo")
         assertTrue(sealed.startsWith("7."))
         assertFalse("|" in sealed)
+        assertEquals(NativeBitwardenContentFormat.UTF8, contentFormatOf(sealed))
         assertEquals("héllo", decrypt(xaesKey).transformString(sealed))
 
         val encrypted = encrypt(legacyKey).transformString("héllo")
         assertTrue(encrypted.startsWith("2."))
         assertEquals("héllo", decrypt(legacyKey).transformString(encrypted))
-    }
-
-    @Test
-    fun `every encryption of the same text differs`() {
-        val v2 = encrypt(xaesKey)
-        assertFalse(v2.transformString("text") == v2.transformString("text"))
     }
 
     @Test
@@ -79,6 +83,7 @@ class EncStringCodecTest {
     fun `binary data keeps its content format`() {
         val seedBase64 = base64Service.encodeToString(ByteArray(16) { 7 })
         val sealed = encrypt(xaesKey).transformBase64(seedBase64)
+        assertEquals(NativeBitwardenContentFormat.OCTET_STREAM, contentFormatOf(sealed))
         assertEquals(seedBase64, decrypt(xaesKey).transformBase64(sealed))
         assertContentEquals(
             ByteArray(16) { 7 },

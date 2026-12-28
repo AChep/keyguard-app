@@ -306,7 +306,7 @@ class RemoteSettingsSheets internal constructor(
 
     fun submitWebDavSettings(sessionId: String) = withWebDav(sessionId) { it.onSave() }
 
-    fun testWebDavConnection(sessionId: String) = withWebDav(sessionId) { it.onTestConnection() }
+    fun testWebDavConnection(sessionId: String) = withWebDav(sessionId) { it.onTestConnection?.invoke() }
 
     fun cancelWebDavSettings() = webDav.cancel()
 
@@ -376,7 +376,7 @@ class RemoteSettingsSheets internal constructor(
 
     fun submitS3Settings(sessionId: String) = withS3(sessionId) { it.onSave() }
 
-    fun testS3Connection(sessionId: String) = withS3(sessionId) { it.onTestConnection() }
+    fun testS3Connection(sessionId: String) = withS3(sessionId) { it.onTestConnection?.invoke() }
 
     fun cancelS3Settings() = s3.cancel()
 

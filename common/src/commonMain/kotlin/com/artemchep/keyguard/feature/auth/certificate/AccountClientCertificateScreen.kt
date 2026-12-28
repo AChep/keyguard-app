@@ -1,10 +1,7 @@
 package com.artemchep.keyguard.feature.auth.certificate
 
 import androidx.compose.animation.Crossfade
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
@@ -12,13 +9,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.FileOpen
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.PhonelinkLock
 import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -54,13 +49,12 @@ import com.artemchep.keyguard.ui.DefaultFab
 import com.artemchep.keyguard.ui.DefaultProgressBar
 import com.artemchep.keyguard.ui.FabState
 import com.artemchep.keyguard.ui.FlatSimpleNote
+import com.artemchep.keyguard.ui.InfoNote
 import com.artemchep.keyguard.ui.KeyguardLoadingIndicator
-import com.artemchep.keyguard.ui.MediumEmphasisAlpha
 import com.artemchep.keyguard.ui.ScaffoldLazyColumn
 import com.artemchep.keyguard.ui.focus.focusOnDialogOpen
 import com.artemchep.keyguard.ui.icons.icon
-import com.artemchep.keyguard.ui.theme.Dimens
-import com.artemchep.keyguard.ui.theme.combineAlpha
+import com.artemchep.keyguard.ui.skeleton.skeletonItems
 import com.artemchep.keyguard.ui.theme.danger
 import com.artemchep.keyguard.ui.toolbar.LargeToolbar
 import com.artemchep.keyguard.ui.toolbar.util.ToolbarBehavior
@@ -110,14 +104,14 @@ fun AccountClientCertificateContent(state: AccountClientCertificateState?) {
             )
         },
         overlay = {
-            DefaultProgressBar(visible = state == null || state.busy)
+            DefaultProgressBar(visible = state?.busy == true)
             ContentFileDropTarget(
                 text = stringResource(Res.string.client_certificate_drop_here),
                 onFileDrop = state?.onFileDrop,
             )
         },
     ) {
-        if (state != null) certificateItems(state)
+        if (state == null) skeletonItems() else certificateItems(state)
     }
     if (state?.confirmRemoval == true) RemovalDialog(state)
 }
@@ -145,10 +139,16 @@ private fun LazyListScope.certificateItems(state: AccountClientCertificateState)
         configuredCertificateItems(state, certificate)
     }
     item("footer") {
-        ClientCertificateNote(
-            modifier = Modifier.animateItem(),
-            system = certificate?.system == true,
-        )
+        InfoNote(Modifier.animateItem().padding(top = 24.dp, bottom = 8.dp)) {
+            Text(
+                text = stringResource(
+                    if (certificate?.system == true) Res.string.client_certificate_system_note
+                    else Res.string.client_certificate_note,
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
@@ -208,43 +208,6 @@ private fun LazyListScope.configuredCertificateItems(
                 item = item,
             )
         }
-    }
-}
-
-@Composable
-private fun ClientCertificateNote(
-    /** The private key stays in the certificate store of the system. */
-    system: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier = modifier,
-    ) {
-        Spacer(
-            modifier = Modifier
-                .height(32.dp),
-        )
-        Icon(
-            modifier = Modifier
-                .padding(horizontal = Dimens.textHorizontalPadding),
-            imageVector = Icons.Outlined.Info,
-            contentDescription = null,
-            tint = LocalContentColor.current.combineAlpha(alpha = MediumEmphasisAlpha),
-        )
-        Spacer(
-            modifier = Modifier
-                .height(16.dp),
-        )
-        Text(
-            modifier = Modifier
-                .padding(horizontal = Dimens.textHorizontalPadding),
-            text = stringResource(
-                if (system) Res.string.client_certificate_system_note
-                else Res.string.client_certificate_note,
-            ),
-            style = MaterialTheme.typography.bodyMedium,
-            color = LocalContentColor.current.combineAlpha(alpha = MediumEmphasisAlpha),
-        )
     }
 }
 

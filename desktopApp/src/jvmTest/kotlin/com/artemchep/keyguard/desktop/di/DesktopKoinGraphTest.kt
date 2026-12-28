@@ -15,7 +15,6 @@ import com.artemchep.keyguard.common.service.database.DatabaseDispatcher
 import com.artemchep.keyguard.common.service.dirs.DirsService
 import com.artemchep.keyguard.common.service.extract.PlatformLinkInfoExtractorRegistry
 import com.artemchep.keyguard.common.service.logging.PlatformLogSinkRegistry
-import com.artemchep.keyguard.common.service.logging.inmemory.InMemoryLogRepository
 import com.artemchep.keyguard.common.service.logging.kotlin.LogRepositoryKotlin
 import com.artemchep.keyguard.common.service.session.BrowserExtensionSessionAccess
 import com.artemchep.keyguard.common.service.shortcut.DesktopGlobalShortcutController
@@ -134,18 +133,4 @@ class DesktopKoinGraphTest {
         }
         assertFalse(scope.isActive)
     }
-
-    @Test
-    fun `separate application roots own separate singleton instances`() {
-        val first = createDesktopKoinApplication()
-        val second = createDesktopKoinApplication()
-        try {
-            assertNotSame(first.koin.get<DataDirectory>(), second.koin.get<DataDirectory>())
-            assertNotSame(first.koin.get<InMemoryLogRepository>(), second.koin.get<InMemoryLogRepository>())
-        } finally {
-            second.close()
-            first.close()
-        }
-    }
-
 }

@@ -58,6 +58,14 @@ data class DownloadQueueRequest(
             override val urlIsOneTime: Boolean = false
         }
 
+        /** A blob of a native account, by its `url`: the scheme and the blob's id. No key, no account. */
+        data class Native(
+            override val url: String,
+            val expectedSize: Long?,
+        ) : Source {
+            override val urlIsOneTime: Boolean = false
+        }
+
         data class Direct(
             override val url: String,
             override val urlIsOneTime: Boolean,

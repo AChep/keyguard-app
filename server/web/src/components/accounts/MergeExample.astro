@@ -1,0 +1,198 @@
+---
+import StatusIcon from './StatusIcon.astro';
+import Example from './Example.astro';
+import { streaming } from './sample';
+
+const scenarios = [
+  {
+    label: 'Different fields',
+    conflict: false,
+    caption: 'The edits merge automatically. Try “Same field” to choose between two passwords.',
+  },
+  {
+    label: 'Same field',
+    conflict: true,
+    caption: 'Choosing a version updates your vault. It doesn’t change the password on the streaming service.',
+  },
+];
+---
+
+<fieldset data-merge data-animate class="grid min-w-0 grid-cols-2 gap-x-1 gap-y-4">
+  <legend class="sr-only">Which fields did you edit offline?</legend>
+  {scenarios.map(({ label, conflict, caption }) => {
+    const phone = { device: 'Phone', time: '09:41', field: 'Password', value: streaming.password };
+    const laptop = {
+      device: 'Laptop', time: '09:43',
+      field: conflict ? 'Password' : 'Username',
+      value: conflict ? 'silver-orbit' : streaming.username,
+    };
+    return (
+      <Example group="merge" label={label} selected={!conflict} caption={caption}>
+        <div class="diagram" data-pagefind-ignore>
+          <div class="grid grid-cols-2 gap-3">
+            {[phone, laptop].map(({ device, time, field, value }) => (
+              <div class:list={['edit', device.toLowerCase()]}>
+                <div class="flex flex-wrap items-center gap-x-1.5 font-semibold">
+                  <svg viewBox="0 0 24 24" aria-hidden="true" class="size-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    {device === 'Phone' ? (
+                      <><rect x="5.5" y="2" width="13" height="20" rx="3"/><path d="M11 18.5h2"/></>
+                    ) : (
+                      <><rect x="4" y="4" width="16" height="12" rx="2"/><path d="m4 16-3 3h22l-3-3"/></>
+                    )}
+                  </svg>
+                  {device}
+                  <time class="ml-auto text-xs font-normal tabular-nums">{time}</time>
+                </div>
+                <div class="mt-3 text-sm text-on-surface-variant">
+                  <span class="field">{field}</span>
+                  <code class="path">/login/{field.toLowerCase()}</code>
+                </div>
+                <code>{value}</code>
+              </div>
+            ))}
+          </div>
+
+          <svg class="h-11 w-full" viewBox="0 0 400 44" preserveAspectRatio="none" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">
+            <path class="phone" pathLength="1" d="M98 0C98 36 200 8 200 44"/>
+            <path class="laptop" pathLength="1" d="M302 0C302 36 200 8 200 44"/>
+          </svg>
+
+          <div class="login" data-review={conflict || undefined}>
+            <div class="flex min-h-11 flex-wrap items-center gap-x-2.5 gap-y-1">
+              <svg class="size-9 shrink-0" viewBox="-25 -40 50 50" aria-hidden="true"><use href="#streaming-login"/></svg>
+              <strong class="text-base font-semibold">Streaming</strong>
+              <span class="status">
+                {conflict ? 'Review conflicts' : 'After sync'}
+              </span>
+              {conflict && <button type="button" data-reset hidden>Try again</button>}
+            </div>
+            <div data-versions>
+              {[laptop, phone].map(({ device, field, value }, index) => (
+                <div class:list={['row', device.toLowerCase()]}>
+                  <div>
+                    <div class="font-medium">{conflict ? (index === 0 ? 'Current' : 'Other') : field} · {device}</div>
+                    <code>{value}</code>
+                  </div>
+                  {conflict && (
+                    <button type="button" data-keep={value} aria-label={`Keep the ${device.toLowerCase()} password`} hidden>Keep</button>
+                  )}
+                </div>
+              ))}
+            </div>
+            {conflict && (
+              <div role="status">
+                <div data-saved hidden>
+                  <StatusIcon status="verified" class="size-7 text-[color:var(--accent)]" />
+                  <div class="font-medium">Both devices will use this password after the next sync.</div>
+                  <code></code>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </Example>
+    );
+  })}
+</fieldset>
+
+<script>
+  const demo = document.querySelector('[data-merge]')!;
+  const review = demo.querySelector('[data-review]')!;
+  const versions = review.querySelector<HTMLElement>('[data-versions]')!;
+  const status = review.querySelector<HTMLElement>('.status')!;
+  const saved = review.querySelector<HTMLElement>('[data-saved]')!;
+  const reset = review.querySelector<HTMLButtonElement>('[data-reset]')!;
+  let lastChoice: HTMLButtonElement;
+
+  function showChoice(choice?: HTMLButtonElement) {
+    versions.hidden = status.hidden = !!choice;
+    saved.hidden = reset.hidden = !choice;
+    saved.querySelector('code')!.textContent = choice?.dataset.keep ?? '';
+  }
+
+  for (const button of review.querySelectorAll<HTMLButtonElement>('[data-keep]')) {
+    button.hidden = false;
+    button.addEventListener('click', () => {
+      lastChoice = button;
+      showChoice(button);
+      reset.focus({ preventScroll: true });
+    });
+  }
+  reset.addEventListener('click', () => {
+    showChoice();
+    lastChoice.focus({ preventScroll: true });
+  });
+  demo.addEventListener('change', () => showChoice());
+</script>
+
+<style>
+  .diagram { container-type: inline-size; font-size: .875rem; }
+  .phone { color: var(--accent); }
+  .laptop { color: #6d48b3; }
+  :global(.dark) .laptop { color: #c7afff; }
+  .edit {
+    padding: 1rem;
+    border-radius: 1.25rem;
+    background: color-mix(in srgb, currentColor 10%, var(--surface));
+  }
+  code { display: block; color: var(--on-surface); overflow-wrap: anywhere; text-wrap: balance; }
+  /* Opening the format notes reveals the field paths recorded in the two edits. */
+  .path, :global(#format:has(details[open])) .field { display: none; }
+  :global(#format:has(details[open])) .path { display: block; color: inherit; }
+  .login {
+    background: var(--surface-container);
+    border-radius: 1.5rem;
+    padding: 1rem 1.25rem .375rem;
+  }
+  .status { color: var(--accent); font-weight: 550; margin-left: auto; }
+  [data-review] .status { color: var(--caution); }
+  .row, [data-saved] {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    min-height: 4.25rem;
+    padding-block: .75rem;
+  }
+  .row + .row { border-top: 1px solid var(--outline-variant); }
+  [data-saved] {
+    flex-direction: column;
+    min-height: calc(8.5rem + 1px);
+    justify-content: center;
+    text-align: center;
+    text-wrap: balance;
+  }
+  button {
+    margin-left: auto;
+    min-height: 2.75rem;
+    padding: .5rem 1rem;
+    border-radius: 2rem;
+    color: var(--on-primary-container);
+    background: var(--primary-container);
+    font-weight: 550;
+    cursor: pointer;
+  }
+  button:hover { background: var(--accent); color: var(--on-primary); }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  [hidden] { display: none; }
+  @container (width < 25rem) {
+    .edit, .login { padding-inline: .75rem; }
+    .edit, code, .status { font-size: .8125rem; }
+    .edit { padding-block: .75rem; }
+    button { padding-inline: .75rem; }
+  }
+  @container (width < 20rem) {
+    .edit { padding-inline: .5rem; }
+    .edit code { font-size: .75rem; }
+  }
+  @media (width >= 48rem) and (height >= 42rem) {
+    :global(#format:has(details[open])) fieldset { position: sticky; top: 6rem; align-self: start; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    fieldset[data-visible] path[pathLength] { stroke-dasharray: 1; animation: join .65s .15s ease-in-out both; }
+    fieldset[data-visible] .row { animation: merge .35s .65s ease-out backwards; }
+    [data-saved]:not([hidden]) { animation: merge .25s ease-out; }
+    @keyframes join { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+    @keyframes merge { from { transform: translateY(-.5rem); opacity: 0; } }
+  }
+</style>

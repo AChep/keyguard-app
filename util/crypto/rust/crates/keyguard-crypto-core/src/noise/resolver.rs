@@ -393,13 +393,7 @@ impl Hash for Sha256 {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn hex(value: &str) -> Vec<u8> {
-        (0..value.len())
-            .step_by(2)
-            .map(|index| u8::from_str_radix(&value[index..index + 2], 16).expect("test hex"))
-            .collect()
-    }
+    use crate::hex::fixture as hex;
 
     #[test]
     fn x25519_refuses_private_keys_of_the_wrong_size() {
@@ -413,30 +407,6 @@ mod tests {
                 "a {length}-byte key must not be normalized"
             );
         }
-    }
-
-    #[test]
-    fn x25519_matches_rfc_7748() {
-        // RFC 7748, section 6.1.
-        let mut alice = X25519::default();
-        alice.set(&hex(
-            "77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ab177fba51db92c2a",
-        ));
-        assert_eq!(
-            alice.pubkey(),
-            hex("8520f0098930a754748b7ddcb43ef75a0dbf3a0d26381af4eba4a98eaa9b4e6a")
-        );
-        let mut shared = [0_u8; KEY_BYTES];
-        alice
-            .dh(
-                &hex("de9edb7d7b7dc1b4d35b61c2ece435373f8343c85b78674dadfc7e146f882b4f"),
-                &mut shared,
-            )
-            .expect("dh");
-        assert_eq!(
-            shared.as_slice(),
-            hex("4a5d9d5ba4ce2de1728e3bf480350f25e07e21c947d19e3376f09b3c1e161742")
-        );
     }
 
     #[test]

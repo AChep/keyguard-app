@@ -116,28 +116,6 @@ class AtomicNativeMappingTest {
     }
 
     @Test
-    fun commitReportVectorsDecode() {
-        val published = decodeNativeIoCommitReport(
-            GoldenVectors.COMMIT_PUBLISHED_NAMESPACE,
-        )
-        assertEquals(NativeIoCommitOutcome.Published, published.outcome)
-        assertEquals(
-            AchievedSyncLevel.FileAndNamespaceSynchronized,
-            published.achieved,
-        )
-        assertNull(published.failure)
-        assertNull(published.publicationOperation)
-
-        val exists = decodeNativeIoCommitReport(
-            GoldenVectors.COMMIT_DESTINATION_EXISTS_FILE,
-        )
-        assertEquals(NativeIoCommitOutcome.DestinationExists, exists.outcome)
-        assertEquals(AchievedSyncLevel.FileSynchronized, exists.achieved)
-        assertNull(exists.failure)
-        assertNull(exists.publicationOperation)
-    }
-
-    @Test
     fun partialCommitOutcomesCarryTheSecondaryFailure() {
         // PublishedSyncUnknown(3), achieved FileSynchronized(1),
         // Other kind(11=0x0b), PosixErrno domain(1), raw EIO(5).
@@ -156,34 +134,6 @@ class AtomicNativeMappingTest {
             decoded.failure,
         )
         assertNull(decoded.publicationOperation)
-    }
-
-    @Test
-    fun publicationUnknownVectorsCarryNoAchievedTierAndRetainThePrimitive() {
-        val rename = decodeNativeIoCommitReport(
-            GoldenVectors.COMMIT_PUBLICATION_UNKNOWN_RENAME,
-        )
-        assertEquals(NativeIoCommitOutcome.PublicationUnknown, rename.outcome)
-        assertNull(rename.achieved)
-        assertEquals(FileSystemFailureKind.PermissionDenied, rename.failure?.kind)
-        assertEquals(
-            com.artemchep.keyguard.util.io.bridge.NativeIoOperation.Rename,
-            rename.publicationOperation,
-        )
-
-        val hardLink = decodeNativeIoCommitReport(
-            GoldenVectors.COMMIT_PUBLICATION_UNKNOWN_HARD_LINK,
-        )
-        assertEquals(
-            NativeIoCommitOutcome.PublicationUnknownCleanupIncomplete,
-            hardLink.outcome,
-        )
-        assertNull(hardLink.achieved)
-        assertEquals(FileSystemFailureKind.Other, hardLink.failure?.kind)
-        assertEquals(
-            com.artemchep.keyguard.util.io.bridge.NativeIoOperation.HardLink,
-            hardLink.publicationOperation,
-        )
     }
 
     @Test

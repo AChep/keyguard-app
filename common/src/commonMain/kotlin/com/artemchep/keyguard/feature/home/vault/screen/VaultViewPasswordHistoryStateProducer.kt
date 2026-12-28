@@ -121,18 +121,20 @@ suspend fun RememberStateFlowScope.vaultViewPasswordHistoryScreenStateProducer(
                 .firstOrNull { it.id == itemId }
         }
         .distinctUntilChanged()
+        .shareInScreenScope()
+
+    data class HistoryRead(val entry: DSecret.Login.PasswordHistory, val revision: Long)
 
     val itemsRawFlow = secretFlow
-        .map { secretOrNull ->
-            secretOrNull
-                ?.passwordHistory
-                .orEmpty()
+        .map { secret ->
+            secret?.passwordHistory?.map { HistoryRead(it, secret.revision) }.orEmpty()
         }
         .distinctUntilChanged()
         .shareInScreenScope()
 
     suspend fun onDeleteByItems(
         items: List<DSecret.Login.PasswordHistory>,
+        revision: Long,
     ) {
         val title = if (items.size > 1) {
             translate(Res.string.passwordhistory_delete_many_confirmation_title)
@@ -149,10 +151,7 @@ suspend fun RememberStateFlowScope.vaultViewPasswordHistoryScreenStateProducer(
         ) {
             val ids = items
                 .map { it.id }
-            cipherRemovePasswordHistoryById(
-                itemId,
-                ids,
-            ).launchIn(appScope)
+            cipherRemovePasswordHistoryById.withRead(itemId, ids, revision).launchIn(appScope)
         }
         navigate(intent)
     }
@@ -174,8 +173,9 @@ suspend fun RememberStateFlowScope.vaultViewPasswordHistoryScreenStateProducer(
     val selectionFlow = selectionHandle.selectionFlow(
         scope = screenScope,
         itemsFlow = itemsRawFlow,
-        getId = { it.id },
-    ) { selectedItems ->
+        getId = { it.entry.id },
+    ) { selected ->
+        val selectedItems = selected.map { it.entry }
         val actions = buildContextItems {
             section {
                 this += FlatItemAction(
@@ -184,7 +184,7 @@ suspend fun RememberStateFlowScope.vaultViewPasswordHistoryScreenStateProducer(
                     title = Res.string.remove_from_history.wrap(),
                     danger = true,
                     onClick = onClick {
-                        onDeleteByItems(selectedItems)
+                        onDeleteByItems(selectedItems, selected.first().revision)
                     },
                 )
             }
@@ -212,8 +212,8 @@ suspend fun RememberStateFlowScope.vaultViewPasswordHistoryScreenStateProducer(
     val itemsFlow = itemsRawFlow
         .map { passwordHistory ->
             passwordHistory
-                .sortedByDescending { it.lastUsedDate }
-                .map { password ->
+                .sortedByDescending { it.entry.lastUsedDate }
+                .map { (password, revision) ->
                     val date = password.lastUsedDate
                         ?.let(dateFormatter::formatDateTime)
                     TempPasswordHistory(
@@ -236,7 +236,7 @@ suspend fun RememberStateFlowScope.vaultViewPasswordHistoryScreenStateProducer(
                                     title = Res.string.remove_from_history.wrap(),
                                     danger = true,
                                     onClick = onClick {
-                                        onDeleteByItems(items)
+                                        onDeleteByItems(items, revision)
                                     },
                                 )
                             }

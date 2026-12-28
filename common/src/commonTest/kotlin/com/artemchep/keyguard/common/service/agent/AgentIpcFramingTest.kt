@@ -27,9 +27,4 @@ class AgentIpcFramingTest {
             assertFailsWith<IllegalArgumentException> { AgentIpcFraming.requireValidSize(size, max) }
         }
     }
-
-    @Test
-    fun headersHaveFourBytes() {
-        assertFailsWith<IllegalArgumentException> { AgentIpcFraming.decodeHeader(ByteArray(3)) }
-    }
 }

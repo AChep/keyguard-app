@@ -9,9 +9,12 @@ import com.artemchep.keyguard.common.model.DFilter
 import com.artemchep.keyguard.common.model.DFolder
 import com.artemchep.keyguard.common.model.DNotificationChannel
 import com.artemchep.keyguard.common.model.DSecret
+import com.artemchep.keyguard.common.model.DWatchtowerAlert
 import com.artemchep.keyguard.common.model.DWatchtowerAlertType
 import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.common.model.PasswordStrength
+import com.artemchep.keyguard.common.model.filterCiphers
+import com.artemchep.keyguard.common.model.filterFolders
 import com.artemchep.keyguard.common.model.formatH2
 import com.artemchep.keyguard.common.model.isSkippedPinCode
 import com.artemchep.keyguard.common.model.isWatchtowerEligible
@@ -32,7 +35,6 @@ import com.artemchep.keyguard.common.usecase.GetOrganizations
 import com.artemchep.keyguard.common.usecase.GetProfiles
 import com.artemchep.keyguard.common.usecase.GetTags
 import com.artemchep.keyguard.common.usecase.GetWatchtowerAlerts
-import com.artemchep.keyguard.common.usecase.GetWatchtowerUnreadAlerts
 import com.artemchep.keyguard.common.usecase.filterHiddenProfiles
 import com.artemchep.keyguard.common.util.flow.persistingStateIn
 import com.artemchep.keyguard.feature.confirmation.ConfirmationRouteFactory
@@ -105,7 +107,6 @@ fun produceWatchtowerState(
         getCheckPasskeys = get(),
         getCheckPinPasswords = get(),
         getWatchtowerAlerts = get(),
-        getWatchtowerUnreadAlerts = get(),
         cipherDuplicatesCheck = get(),
         dismissNotificationsByChannel = get(),
         foldersRouteFactory = get(),
@@ -122,6 +123,30 @@ private data class FilteredSet<T>(
     val set: Set<T>,
     val filterConfig: FilterHolder? = null,
 )
+
+// One traversal per alert or filter update, shared by the visible cards.
+private class AlertCounts(
+    val holder: FilteredSet<String>,
+    alerts: List<DWatchtowerAlert>,
+) {
+    val total = IntArray(DWatchtowerAlertType.entries.size)
+    val unread = IntArray(DWatchtowerAlertType.entries.size)
+    val unreadWeakIds = mutableListOf<String>()
+
+    init {
+        for (alert in alerts) {
+            val id = alert.cipherId.id
+            // The strength chart applies its own active-cipher and PIN filters.
+            if (!alert.read && alert.type == DWatchtowerAlertType.WEAK_PASSWORD) unreadWeakIds += id
+            if (id !in holder.set) continue
+            val index = alert.type.ordinal
+            total[index]++
+            if (!alert.read) unread[index]++
+        }
+    }
+
+    val unreadCount = unread.sum()
+}
 
 private class WatchtowerUiException(
     msg: String,
@@ -148,7 +173,6 @@ fun produceWatchtowerState(
     getCheckPasskeys: GetCheckPasskeys,
     getCheckPinPasswords: GetCheckPinPasswords,
     getWatchtowerAlerts: GetWatchtowerAlerts,
-    getWatchtowerUnreadAlerts: GetWatchtowerUnreadAlerts,
     cipherDuplicatesCheck: CipherDuplicatesCheck,
     dismissNotificationsByChannel: DismissNotificationsByChannel,
     foldersRouteFactory: FoldersRouteFactory,
@@ -179,7 +203,6 @@ fun produceWatchtowerState(
         getCheckPasskeys = getCheckPasskeys,
         getCheckPinPasswords = getCheckPinPasswords,
         getWatchtowerAlerts = getWatchtowerAlerts,
-        getWatchtowerUnreadAlerts = getWatchtowerUnreadAlerts,
         cipherDuplicatesCheck = cipherDuplicatesCheck,
         dismissNotificationsByChannel = dismissNotificationsByChannel,
         foldersRouteFactory = foldersRouteFactory,
@@ -206,7 +229,6 @@ suspend fun RememberStateFlowScope.watchtowerStateProducer(
     getCheckPasskeys: GetCheckPasskeys,
     getCheckPinPasswords: GetCheckPinPasswords,
     getWatchtowerAlerts: GetWatchtowerAlerts,
-    getWatchtowerUnreadAlerts: GetWatchtowerUnreadAlerts,
     cipherDuplicatesCheck: CipherDuplicatesCheck,
     dismissNotificationsByChannel: DismissNotificationsByChannel,
     foldersRouteFactory: FoldersRouteFactory,
@@ -236,15 +258,7 @@ suspend fun RememberStateFlowScope.watchtowerStateProducer(
         getCiphers = getCiphers,
         filter = args.filter,
     )
-        .map { ciphers ->
-            if (args.filter != null) {
-                val predicate = args.filter.prepare(filterContext, ciphers)
-                ciphers
-                    .filter { predicate(it) }
-            } else {
-                ciphers
-            }
-        }
+        .map { ciphers -> args.filter.filterCiphers(filterContext, ciphers) }
     val ciphersFlow = ciphersRawFlow
         .map { secrets ->
             secrets
@@ -256,15 +270,7 @@ suspend fun RememberStateFlowScope.watchtowerStateProducer(
         getFolders = getFolders,
         filter = args.filter,
     )
-        .map { folders ->
-            if (args.filter != null) {
-                val predicate = args.filter.prepareFolders(filterContext, folders)
-                folders
-                    .filter { predicate(it) }
-            } else {
-                folders
-            }
-        }
+        .map { folders -> args.filter.filterFolders(filterContext, folders) }
     val foldersFlow = foldersRawFlow
         .map { folders ->
             folders
@@ -275,58 +281,18 @@ suspend fun RememberStateFlowScope.watchtowerStateProducer(
     val filterResult = createFilter(addCipherFilter, confirmationRouteFactory)
 
     fun filteredCiphers(ciphersFlow: Flow<List<DSecret>>) = ciphersFlow
-        .map {
+        .combine(filterResult.filterFlow) { ciphers, filterConfig ->
             FilteredList(
-                list = it,
-            )
-        }
-        .combine(
-            flow = filterResult.filterFlow,
-        ) { state, filterConfig ->
-            // Fast path: if the there are no filters, then
-            // just return original list of items.
-            if (filterConfig.state.isEmpty()) {
-                return@combine state.copy(
-                    filterConfig = filterConfig,
-                )
-            }
-
-            val filteredItems = kotlin.run {
-                val allItems = state.list
-                val predicate = filterConfig.filter.prepare(filterContext, allItems)
-                allItems.filter(predicate)
-            }
-            state.copy(
-                list = filteredItems,
+                list = filterConfig.activeFilter.filterCiphers(filterContext, ciphers),
                 filterConfig = filterConfig,
             )
         }
         .shareIn(screenScope, SharingStarted.WhileSubscribed(), replay = 1)
 
     fun filteredFolders(foldersFlow: Flow<List<DFolder>>) = foldersFlow
-        .map {
+        .combine(filterResult.filterFlow) { folders, filterConfig ->
             FilteredList(
-                list = it,
-            )
-        }
-        .combine(
-            flow = filterResult.filterFlow,
-        ) { state, filterConfig ->
-            // Fast path: if the there are no filters, then
-            // just return original list of items.
-            if (filterConfig.state.isEmpty()) {
-                return@combine state.copy(
-                    filterConfig = filterConfig,
-                )
-            }
-
-            val filteredItems = kotlin.run {
-                val allItems = state.list
-                val predicate = filterConfig.filter.prepareFolders(filterContext, allItems)
-                allItems.filter(predicate)
-            }
-            state.copy(
-                list = filteredItems,
+                list = filterConfig.activeFilter.filterFolders(filterContext, folders),
                 filterConfig = filterConfig,
             )
         }
@@ -494,6 +460,12 @@ suspend fun RememberStateFlowScope.watchtowerStateProducer(
         onCreate = onCreate,
     )
 
+    val alertCountsFlow = combine(
+        filteredCiphersIdsFlow,
+        getWatchtowerAlerts(),
+        ::AlertCounts,
+    ).shareIn(screenScope, SharingStarted.WhileSubscribed(), replay = 1)
+
     fun <T> createCipherAlertStateFlow(
         key: String,
         type: DWatchtowerAlertType,
@@ -503,29 +475,19 @@ suspend fun RememberStateFlowScope.watchtowerStateProducer(
         key = key,
         enabledFlow = enabledFlow,
         onFlow = {
-            combine(
-                filteredCiphersIdsFlow,
-                getWatchtowerAlerts(),
-            ) { holder, allAlerts ->
-                var all = 0
-                var unread = 0
-                allAlerts.forEach { alert ->
-                    if (alert.type != type || alert.cipherId.id !in holder.set) {
-                        return@forEach
-                    }
-
-                    all += 1
-                    if (!alert.read) {
-                        unread += 1
-                    }
+            val index = type.ordinal
+            alertCountsFlow
+                .distinctUntilChanged { old, new ->
+                    old.holder === new.holder &&
+                            old.total[index] == new.total[index] &&
+                            old.unread[index] == new.unread[index]
                 }
-
-                // Cache the result
-                val revision = holder.filterConfig?.id
-                cacheAllCounter(revision, all)
-
-                onCreate(holder, all, unread)
-            }
+                .map { counts ->
+                    val holder = counts.holder
+                    val all = counts.total[index]
+                    cacheAllCounter(holder.filterConfig?.id, all)
+                    onCreate(holder, all, counts.unread[index])
+                }
         },
         onCreate = onCreate,
     )
@@ -576,63 +538,44 @@ suspend fun RememberStateFlowScope.watchtowerStateProducer(
         navigate(intent)
     }
 
+    val unreadWeakIdsFlow = alertCountsFlow
+        .map { it.unreadWeakIds }
+        .distinctUntilChanged()
+        .map { it.toHashSet() }
+
     val passwordStrengthFlow = combine(
         filteredCiphersFlow,
-        getWatchtowerUnreadAlerts(),
+        unreadWeakIdsFlow,
         getCheckPinPasswords(),
-    ) { holder, alerts, checkPinPasswords ->
-        // With the PIN checks off, the PIN passwords are left
-        // unrated, same as the items without a password.
-        val ciphers = holder.list
-            .filterNot { it.login?.password.isSkippedPinCode(checkPinPasswords) }
-        val new = alerts
-            .count { alert ->
-                if (alert.type != DWatchtowerAlertType.WEAK_PASSWORD) {
-                    return@count false
+    ) { holder, unreadWeakIds, checkPinPasswords ->
+        // With the PIN checks off, PIN passwords are left unrated.
+        val counts = IntArray(PasswordStrength.Score.entries.size)
+        var unreadWeak = 0
+        for (cipher in holder.list) {
+            if (cipher.login?.password.isSkippedPinCode(checkPinPasswords)) continue
+            if (cipher.id in unreadWeakIds) unreadWeak++
+            cipher.login?.passwordStrength?.score?.let { counts[it.ordinal]++ }
+        }
+        val items = PasswordStrength.Score.entries.asReversed().map { score ->
+            val count = counts[score.ordinal]
+            val onClick = if (count > 0) {
+                val filter = holder.filterConfig?.filter ?: DFilter.All
+                onClick {
+                    onClickPasswordStrength(
+                        filter = filter,
+                        score = score,
+                    )
                 }
-                val exists = ciphers
-                    .any { it.id == alert.cipherId.id }
-                return@count exists
+            } else {
+                null
             }
-        val items = ciphers
-            .mapNotNull { secret -> secret.login?.passwordStrength?.score }
-            .groupBy { it }
-            .mapValues {
-                it.value.size
-            }
-            .run {
-                val m = toMutableMap()
-                m.getOrPut(PasswordStrength.Score.VeryStrong) { 0 }
-                m.getOrPut(PasswordStrength.Score.Strong) { 0 }
-                m.getOrPut(PasswordStrength.Score.Good) { 0 }
-                m.getOrPut(PasswordStrength.Score.Fair) { 0 }
-                m.getOrPut(PasswordStrength.Score.Weak) { 0 }
-                m
-            }
-            .map {
-                val onClick = if (it.value > 0) {
-                    val filter = holder.filterConfig?.filter
-                        ?: DFilter.All
-                    onClick {
-                        onClickPasswordStrength(
-                            filter = filter,
-                            score = it.key,
-                        )
-                    }
-                } else {
-                    null
-                }
-                val new = if (it.key == PasswordStrength.Score.Weak) {
-                    new
-                } else 0
-                WatchtowerState.Content.PasswordStrength.Item(
-                    score = it.key,
-                    count = it.value,
-                    new = new,
-                    onClick = onClick,
-                )
-            }
-            .sortedByDescending { it.score }
+            WatchtowerState.Content.PasswordStrength.Item(
+                score = score,
+                count = count,
+                new = if (score == PasswordStrength.Score.Weak) unreadWeak else 0,
+                onClick = onClick,
+            )
+        }
         // If none of the items have a password strength score
         // then just hide the whole section.
         if (items.all { it.count == 0 }) {
@@ -674,31 +617,27 @@ suspend fun RememberStateFlowScope.watchtowerStateProducer(
         navigate(intent)
     }
 
-    val unreadThreatsFlow = combine(
-        filteredCiphersFlow,
-        getWatchtowerUnreadAlerts(),
-    ) { holder, unread ->
-        val count = unread
-            .asSequence()
-            .filter { alert ->
-                holder.list
-                    .any { it.id == alert.cipherId.id }
-            }
-            .count()
-        val state = if (count > 0) {
-            val filter = holder.filterConfig?.filter
-                ?: DFilter.All
-            WatchtowerState.Content.UnreadThreats(
-                revision = holder.filterConfig?.id ?: 0,
-                count = count,
-                onClick = ::onClickUnreadThreats
-                    .partially1(filter),
-            )
-        } else {
-            null
+    val unreadThreatsFlow = alertCountsFlow
+        .distinctUntilChanged { old, new ->
+            old.holder === new.holder && old.unreadCount == new.unreadCount
         }
-        Loadable.Ok(state)
-    }
+        .map { counts ->
+            val holder = counts.holder
+            val count = counts.unreadCount
+            val state = if (count > 0) {
+                val filter = holder.filterConfig?.filter
+                    ?: DFilter.All
+                WatchtowerState.Content.UnreadThreats(
+                    revision = holder.filterConfig?.id ?: 0,
+                    count = count,
+                    onClick = ::onClickUnreadThreats
+                        .partially1(filter),
+                )
+            } else {
+                null
+            }
+            Loadable.Ok(state)
+        }
         .persistingStateIn(
             scope = screenScope,
             started = SharingStarted.WhileSubscribed(),

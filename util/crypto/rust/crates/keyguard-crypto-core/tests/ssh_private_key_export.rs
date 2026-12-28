@@ -13,6 +13,8 @@
 // The operations under test need `full`.
 #![cfg(feature = "full")]
 
+mod common;
+
 use aws_lc_rs::{
     hmac,
     signature::{Ed25519KeyPair, KeyPair as _},
@@ -55,6 +57,8 @@ fn putty_rsa_import_exports_the_supplied_complete_key() {
     let description = describe(&imported);
 
     assert_eq!(imported.public_key, generated.public_key);
+    // The export completes a record without CRT values, so check what is stored.
+    assert_eq!(imported.private_key, rsa_pkcs8(&generated.private_key));
     assert_eq!(
         description.private_key_pem,
         armored("PRIVATE KEY", &rsa_pkcs8(&generated.private_key)),
@@ -343,11 +347,7 @@ fn putty_v3_rsa(key: &RsaPrivateKey<'_>, include_factors: bool) -> String {
             document.push('\n');
         }
     }
-    let mac: String = mac
-        .as_ref()
-        .iter()
-        .map(|byte| format!("{byte:02x}"))
-        .collect();
+    let mac = common::hex(mac.as_ref());
     document.push_str(&format!("Private-MAC: {mac}\n"));
     document
 }

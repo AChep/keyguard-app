@@ -47,7 +47,8 @@ impl VerifiedSessionBindingContext {
     }
 
     /// SHA-256 over the ordered host-key/forwarding path, excluding ephemeral
-    /// SSH session identifiers that are validated separately for every sign.
+    /// SSH session identifiers. Attach it only to a request that passed
+    /// `validate_sign_request`, which checks them.
     pub fn cache_context_digest(&self) -> &[u8; 32] {
         &self.cache_context_digest
     }
@@ -169,6 +170,12 @@ impl SessionBindingState {
         })
     }
 
+    /// Checks that `request` signs in to the destination of the newest binding.
+    ///
+    /// A failure does not stop the agent from signing: a forwarded agent also
+    /// serves requests without a binding of their own, such as `sudo` or Git
+    /// signing on the remote host. Every request passes if the client never tried
+    /// to bind the connection, and none passes after a failed first binding.
     pub(super) fn validate_sign_request(
         &self,
         request: &SignRequest,
@@ -216,7 +223,7 @@ pub(super) enum SessionBindError {
     AuthenticationBindingIsFinal,
     #[error("too many session bindings")]
     TooManyBindings,
-    #[error("cannot sign while the newest session binding is a forwarding hop")]
+    #[error("the newest session binding is a forwarding hop")]
     SigningOnForwardingHop,
     #[error("invalid bound SSH userauth request: {0}")]
     InvalidBoundUserauth(&'static str),
@@ -224,7 +231,7 @@ pub(super) enum SessionBindError {
     SigningSessionMismatch,
     #[error("signing request key does not match the requested agent key")]
     SigningKeyMismatch,
-    #[error("a forwarded signing request must use the host-bound public-key method")]
+    #[error("forwarded signing request does not use the host-bound public-key method")]
     HostboundKeyRequired,
     #[error("host-bound signing request does not match the newest bound host key")]
     HostboundKeyMismatch,

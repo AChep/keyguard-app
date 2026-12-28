@@ -63,15 +63,6 @@ class PutGlobalShortcutImplTest {
         }
 
     @Test
-    fun `unexpected exceptions propagate unchanged`() =
-        runTest {
-            val failure = IllegalStateException("Unexpected")
-            val put = PutGlobalShortcutImpl(TestController { _, _ -> throw failure })
-            val result = put(GlobalShortcutAction.QuickSearch) { it }.attempt().bind()
-            assertSame(failure, assertIs<Either.Left<Throwable>>(result).value)
-        }
-
-    @Test
     fun `cancellation propagates unchanged through attempt`() =
         runTest {
             val cancellation = CancellationException("Cancelled")

@@ -44,4 +44,5 @@ internal val AccountType.storageTitle
     get() = when (this) {
         AccountType.BITWARDEN -> Res.string.account_storage_personal
         AccountType.KEEPASS -> Res.string.account_storage_unique
+        AccountType.NATIVE -> Res.string.storage_title
     }

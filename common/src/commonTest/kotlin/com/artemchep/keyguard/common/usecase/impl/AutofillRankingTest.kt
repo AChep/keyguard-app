@@ -42,7 +42,9 @@ class AutofillRankingTest {
 
     @Test
     fun `ranking uses the average of eligible scores below ten and preserves ties`() {
-        val scores = listOf(0.1f to "min", 2f to "a", 1f to "low", 3f to "best", 2f to "b")
+        // Counting the minimum scores would lower the average enough to let "low" in.
+        val scores = List(10) { 0.1f to "min" } +
+            listOf(2f to "a", 1f to "low", 3f to "best", 2f to "b")
         assertEquals(listOf("best", "a", "b"), AutofillRanker.rank(scores))
         assertEquals(emptyList(), AutofillRanker.rank(listOf(0.1f to "min")))
     }

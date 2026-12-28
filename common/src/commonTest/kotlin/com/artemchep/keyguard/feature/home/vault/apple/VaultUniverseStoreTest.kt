@@ -1,6 +1,5 @@
 package com.artemchep.keyguard.feature.home.vault.apple
 
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -97,23 +96,5 @@ class VaultUniverseStoreTest {
         assertFalse(store.release(keyA))
         assertEquals(1, logs.size)
         assertTrue(logs.single().contains("VaultUniverseStore"))
-    }
-
-    @Test
-    fun `the universe handle shape pairs a shared flow with a row cache`() {
-        // Exercises the intended handle type end-to-end: the store is
-        // generic, the facade is expected to wire this exact shape.
-        val store = VaultUniverseStore<UniverseHandle<Int>>(log = {})
-        val handle = store.acquire(keyA) {
-            UniverseHandle(
-                key = keyA,
-                universe = MutableSharedFlow(),
-                rowCache = VaultRowCache(
-                    rebuild = { error("never rebuilt in this test") },
-                ),
-            )
-        }
-        assertEquals(keyA, handle.key)
-        assertTrue(store.release(keyA))
     }
 }

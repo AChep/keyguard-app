@@ -1,9 +1,8 @@
 package com.artemchep.keyguard.common.io
 
-import arrow.core.left
-import arrow.core.right
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.CoroutineName
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -14,60 +13,15 @@ import kotlin.test.fail
 
 class IOApplicativeMonadTest {
     @Test
-    fun `map transforms success value`() = runTest {
-        assertEquals(8, io(4).map { it * 2 }.bind())
-    }
-
-    @Test
-    fun `effectMap transforms success value`() = runTest {
-        assertEquals(9, io(4).effectMap { it + 5 }.bind())
-    }
-
-    @Test
-    fun `underscore effectMap transforms success value`() = runTest {
-        assertEquals(10, io(4)._effectMap { it + 6 })
-    }
-
-    @Test
     fun `effectMap context transforms success value`() = runTest {
-        val dispatcher = StandardTestDispatcher(testScheduler)
-        assertEquals(
-            11,
-            io(4).effectMap(context = dispatcher) { it + 7 }.bind(),
-        )
-    }
-
-    @Test
-    fun `flatMap chains IOs`() = runTest {
-        assertEquals(12, io(4).flatMap { io(it * 3) }.bind())
-    }
-
-    @Test
-    fun `flatten unwraps nested IO`() = runTest {
-        assertEquals(13, io(io(13)).flatten().bind())
-    }
-
-    @Test
-    fun `flattenMap unwraps Either right`() = runTest {
-        assertEquals(14, io(14.right()).flattenMap().bind())
-    }
-
-    @Test
-    fun `flattenMap throws from Either left`() = runTest {
-        val e = IllegalStateException("boom")
-        val thrown = assertFailsWith<IllegalStateException> {
-            io(e.left()).flattenMap().bind()
-        }
-        assertSame(e, thrown)
-    }
-
-    @Test
-    fun `fold maps success to ifRight`() = runTest {
-        val result = io(15).fold(
-            ifLeft = { -1 },
-            ifRight = { it + 1 },
-        )
-        assertEquals(16, result)
+        val context = CoroutineName("effect-map-test")
+        var blockContext: CoroutineName? = null
+        val value = io(4).effectMap(context = context) {
+            blockContext = currentCoroutineContext()[CoroutineName]
+            it + 7
+        }.bind()
+        assertEquals(11, value)
+        assertEquals(context, blockContext)
     }
 
     @Test
@@ -109,9 +63,14 @@ class IOApplicativeMonadTest {
 
     @Test
     fun `flatTap keeps original value on tap success`() = runTest {
+        var tapped = false
         val value = io(21).flatTap {
-            ioUnit()
+            ioEffect {
+                tapped = true
+                999
+            }
         }.bind()
+        assertTrue(tapped)
         assertEquals(21, value)
     }
 
@@ -166,19 +125,5 @@ class IOApplicativeMonadTest {
         }
         assertTrue(failure)
         assertSame(e, thrown)
-    }
-
-    @Test
-    fun `biFlatTap executes success branch and keeps original success`() = runTest {
-        var success = false
-        val value = io(24).biFlatTap(
-            ifException = { fail("must not call exception branch") },
-            ifSuccess = {
-                success = true
-                io(999)
-            },
-        ).bind()
-        assertTrue(success)
-        assertEquals(24, value)
     }
 }

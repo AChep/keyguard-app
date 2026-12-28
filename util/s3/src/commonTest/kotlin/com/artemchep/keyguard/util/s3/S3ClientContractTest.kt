@@ -1,5 +1,7 @@
 package com.artemchep.keyguard.util.s3
 
+import com.artemchep.keyguard.util.foundation.crypto.createMd5
+import com.artemchep.keyguard.util.foundation.crypto.sha256
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.toByteArray
 import io.ktor.http.HttpHeaders
@@ -8,6 +10,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
+import kotlin.io.encoding.Base64
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -73,10 +76,21 @@ class S3ClientContractTest {
         for ((endpoint, expectedPasses) in listOf("http://example.com" to 2, "https://example.com" to 2)) {
             for (size in listOf(0, 1, 65535, 65536, 65537, 150000)) {
                 val bytes = ByteArray(size) { (it % 251).toByte() }
+                val md5 = createMd5().run {
+                    update(bytes)
+                    Base64.encode(doFinal())
+                }
+                val signedPayload = if (endpoint.startsWith("https:")) {
+                    "UNSIGNED-PAYLOAD"
+                } else {
+                    sha256(bytes).toHexString()
+                }
                 var passes = 0
                 withS3Client(config = testS3Config(endpoint), handler = { request ->
                     assertEquals(size.toLong(), request.body.contentLength)
                     assertContentEquals(bytes, request.body.toByteArray())
+                    assertEquals(md5, request.headers["Content-MD5"], "$endpoint, $size bytes")
+                    assertEquals(signedPayload, request.headers["x-amz-content-sha256"], "$endpoint, $size bytes")
                     respond("", headers = headersOf(HttpHeaders.ETag, "\"etag\""))
                 }) { client ->
                     val result = client.putObject("key", size.toLong()) { sink ->
@@ -87,6 +101,8 @@ class S3ClientContractTest {
                     }
                     assertEquals(expectedPasses, passes, endpoint)
                     assertEquals(size.toLong(), result.size)
+                    // One write of all bytes, which is larger than a chunk of the hash.
+                    client.putObject("key", bytes)
                 }
             }
         }

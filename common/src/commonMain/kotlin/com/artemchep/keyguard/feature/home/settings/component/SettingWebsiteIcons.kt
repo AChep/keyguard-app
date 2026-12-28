@@ -26,7 +26,6 @@ import com.artemchep.keyguard.common.usecase.GetWebsiteIcons
 import com.artemchep.keyguard.common.usecase.PutWebsiteIcons
 import com.artemchep.keyguard.common.usecase.WindowCoroutineScope
 import com.artemchep.keyguard.feature.home.settings.KgSwitch
-import com.artemchep.keyguard.feature.home.settings.LocalSettingItemShape
 import com.artemchep.keyguard.feature.home.settings.LocalSettingPaneComponents
 import com.artemchep.keyguard.feature.home.vault.component.FlatItemLayoutExpressive
 import com.artemchep.keyguard.feature.navigation.LocalNavigationController
@@ -76,7 +75,7 @@ fun settingWebsiteIconsProvider(
         val navigationController by rememberUpdatedState(LocalNavigationController.current)
         val hasBrowser = CurrentPlatform
             .hasBrowser()
-        SettingMarkdown(
+        SettingWebsiteIcons(
             checked = websiteIcons,
             onCheckedChange = onCheckedChange,
             onLearnMore = if (hasBrowser) {
@@ -95,7 +94,7 @@ fun settingWebsiteIconsProvider(
 }
 
 @Composable
-private fun SettingMarkdown(
+private fun SettingWebsiteIcons(
     checked: Boolean,
     onCheckedChange: ((Boolean) -> Unit)?,
     onLearnMore: (() -> Unit)?,

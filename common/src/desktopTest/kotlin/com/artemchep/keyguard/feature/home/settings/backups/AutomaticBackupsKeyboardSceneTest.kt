@@ -19,7 +19,6 @@ import com.artemchep.keyguard.common.service.backup.BackupStatus
 import com.artemchep.keyguard.common.service.backup.BackupStoreConfig
 import com.artemchep.keyguard.feature.navigation.LocalNavigationEntry
 import com.artemchep.keyguard.feature.navigation.NavigationEntryImpl
-import com.artemchep.keyguard.ui.advanceTimeBy
 import com.artemchep.keyguard.ui.draw
 import com.artemchep.keyguard.ui.focused
 import com.artemchep.keyguard.ui.focusedOrNull
@@ -27,6 +26,7 @@ import com.artemchep.keyguard.ui.focusedTexts
 import com.artemchep.keyguard.ui.inputMode
 import com.artemchep.keyguard.ui.mouseClick
 import com.artemchep.keyguard.ui.press
+import com.artemchep.keyguard.ui.settle
 import com.artemchep.keyguard.ui.withScene
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -85,14 +85,14 @@ class AutomaticBackupsKeyboardSceneTest {
             assertEquals(InputMode.Touch, inputMode)
 
             shown = true
-            advanceTimeBy(1_000L)
+            settle()
             assertNull(focusedOrNull())
 
             shown = false
             enabled = false
             draw()
             shown = true
-            advanceTimeBy(1_000L)
+            settle()
             assertNull(focusedOrNull())
         }
     }

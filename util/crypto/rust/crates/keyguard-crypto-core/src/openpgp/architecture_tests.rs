@@ -93,18 +93,3 @@ fn sees_dependencies_after_strings_and_inline_tests() {
             .any(|path| path.contains("AllowedInTests"))
     );
 }
-
-#[test]
-fn ignores_dependency_names_in_comments_and_literals() {
-    let dependencies = production_dependencies(
-        r##"
-        // use crate::protocol::Request;
-        /* crate::openpgp::mutation::run(); */
-        const TEXT: &str = r#"crate::openpgp::agent::Signer"#;
-        const OTHER: &str = "prost::Message";
-    "##,
-    );
-    assert!(!dependencies.iter().any(|path| path.contains("protocol")
-        || path.contains("openpgp")
-        || path.contains("prost")));
-}

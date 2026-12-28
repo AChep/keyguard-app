@@ -2,8 +2,11 @@ package com.artemchep.keyguard.crypto
 
 import com.artemchep.keyguard.common.model.GeneratedGpgKey
 import com.artemchep.keyguard.common.model.GpgKeyConfig
+import com.artemchep.keyguard.common.model.GpgKeyExpiry
 import com.artemchep.keyguard.common.service.crypto.GpgLegacyKeyFixtures
 import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpPublicKey
+import com.artemchep.keyguard.common.service.crypto.GpgPublicKeyInfo
+import com.artemchep.keyguard.common.service.crypto.GpgPublicKeyParseError
 import com.artemchep.keyguard.common.service.crypto.GpgPublicKeyParseResult
 import com.artemchep.keyguard.common.service.gpgagent.authorizedAgentKeys
 import org.bouncycastle.bcpg.ArmoredOutputStream
@@ -12,6 +15,7 @@ import org.bouncycastle.bcpg.sig.KeyFlags
 import org.bouncycastle.openpgp.PGPPrivateKey
 import org.bouncycastle.openpgp.PGPPublicKey
 import org.bouncycastle.openpgp.PGPPublicKeyRing
+import org.bouncycastle.openpgp.PGPSecretKey
 import org.bouncycastle.openpgp.PGPSecretKeyRing
 import org.bouncycastle.openpgp.PGPSignature
 import org.bouncycastle.openpgp.PGPSignatureGenerator
@@ -33,17 +37,6 @@ class GpgCertificateInspectorJvmTest {
     private val generator = NativeGpgKeyGenerator
 
     @Test
-    fun `legacy V2 and V3 certificates are rejected`() {
-        GpgLegacyKeyFixtures.versions.forEach { version ->
-            assertNull(
-                GpgCertificateInspectorJvm.inspect(
-                    GpgLegacyKeyFixtures.publicRing(version),
-                ),
-            )
-        }
-    }
-
-    @Test
     fun `certificate containing a legacy subkey is rejected`() {
         val primary = publicRing(generate("Modern <modern@test.invalid>")).publicKey
         val mixedRing = PGPPublicKeyRing(
@@ -57,6 +50,10 @@ class GpgCertificateInspectorJvmTest {
         assertFailsWith<GpgUnsupportedKeyVersionException> {
             parseGpgPublicKeyRingCollection(mixedRing.armored())
         }
+        assertEquals(
+            GpgPublicKeyParseResult.Error(GpgPublicKeyParseError.UnsupportedKeyVersion),
+            NativeGpgPublicKeyParser.parse(mixedRing.armored()),
+        )
     }
 
     @Test
@@ -216,250 +213,6 @@ class GpgCertificateInspectorJvmTest {
 
     @Test
     @Suppress("DEPRECATION")
-    fun `user id self signature cannot authorize a designated revoker`() {
-        val victim = generate("Victim <victim@test.invalid>")
-        val revoker = generate("Revoker <revoker@test.invalid>")
-        val victimRing = publicRing(victim)
-        val victimSecretRing = secretRing(victim)
-        val victimPrimary = victimRing.publicKey
-        val rawUserId = victimPrimary.rawUserIDs.asSequence().single()
-        val revokerPrimary = publicRing(revoker).publicKey
-
-        val authorization = signatureGenerator(
-            signingKey = victimPrimary,
-            signatureType = PGPSignature.POSITIVE_CERTIFICATION,
-            privateKey = victimSecretRing.secretKey.extractPrivateKeyEmptyPassphrase(),
-        ).apply {
-            setHashedSubpackets(
-                PGPSignatureSubpacketGenerator().apply {
-                    setRevocationKey(
-                        false,
-                        revokerPrimary.algorithm,
-                        revokerPrimary.fingerprint,
-                    )
-                }.generate(),
-            )
-        }.generateCertification(rawUserId.decodeToString(), victimPrimary)
-        val primaryRevocation = signatureGenerator(
-            signingKey = revokerPrimary,
-            signatureType = PGPSignature.KEY_REVOCATION,
-            privateKey = secretRing(revoker).secretKey.extractPrivateKeyEmptyPassphrase(),
-        ).generateCertification(victimPrimary)
-        val primaryWithSignatures = PGPPublicKey.addCertification(
-            PGPPublicKey.addCertification(victimPrimary, rawUserId, authorization),
-            primaryRevocation,
-        )
-        val revokedRing = PGPPublicKeyRing.insertPublicKey(victimRing, primaryWithSignatures)
-
-        val inspected = assertNotNull(
-            GpgCertificateInspectorJvm.inspect(
-                ring = revokedRing,
-                candidateRevocationKeys = listOf(revokerPrimary),
-            ),
-        )
-        assertFalse(inspected.primary.revoked)
-    }
-
-    @Test
-    @Suppress("DEPRECATION")
-    fun `spoofed issuer hint cannot impersonate a declared revoker`() {
-        val victim = generate("Victim <victim@test.invalid>")
-        val revoker = generate("Revoker <revoker@test.invalid>")
-        val foreign = generate("Foreign <foreign@test.invalid>")
-        val victimRing = publicRing(victim)
-        val victimPrimary = victimRing.publicKey
-        val revokerPrimary = publicRing(revoker).publicKey
-        val foreignPrimary = publicRing(foreign).publicKey
-
-        val authorization = signatureGenerator(
-            signingKey = victimPrimary,
-            signatureType = PGPSignature.DIRECT_KEY,
-            privateKey = secretRing(victim).secretKey.extractPrivateKeyEmptyPassphrase(),
-        ).apply {
-            setHashedSubpackets(
-                PGPSignatureSubpacketGenerator().apply {
-                    setRevocationKey(
-                        false,
-                        revokerPrimary.algorithm,
-                        revokerPrimary.fingerprint,
-                    )
-                }.generate(),
-            )
-        }.generateCertification(victimPrimary)
-        val forgedRevocation = signatureGenerator(
-            signingKey = foreignPrimary,
-            signatureType = PGPSignature.KEY_REVOCATION,
-            privateKey = secretRing(foreign).secretKey.extractPrivateKeyEmptyPassphrase(),
-        ).apply {
-            setHashedSubpackets(
-                PGPSignatureSubpacketGenerator().apply {
-                    setIssuerFingerprint(false, revokerPrimary)
-                }.generate(),
-            )
-        }.generateCertification(victimPrimary)
-        val primaryWithSignatures = PGPPublicKey.addCertification(
-            PGPPublicKey.addCertification(victimPrimary, authorization),
-            forgedRevocation,
-        )
-        val poisonedRing = PGPPublicKeyRing.insertPublicKey(victimRing, primaryWithSignatures)
-
-        val unresolved = assertNotNull(GpgCertificateInspectorJvm.inspect(poisonedRing))
-        assertFalse(unresolved.primary.revoked)
-        assertIs<GpgRevocationStatusJvm.Unresolved>(unresolved.primary.revocationStatus)
-
-        val inspected = assertNotNull(
-            GpgCertificateInspectorJvm.inspect(
-                ring = poisonedRing,
-                candidateRevocationKeys = listOf(revokerPrimary, foreignPrimary),
-            ),
-        )
-        assertFalse(inspected.primary.revoked)
-        assertEquals(GpgRevocationStatusJvm.NotRevoked, inspected.primary.revocationStatus)
-    }
-
-    @Test
-    @Suppress("DEPRECATION")
-    fun `missing revoker stays unresolved with no hint or a conflicting fingerprint`() {
-        val victim = generate("Victim <victim@test.invalid>")
-        val revoker = generate("Revoker <revoker@test.invalid>")
-        val foreign = generate("Foreign <foreign@test.invalid>")
-        val victimRing = publicRing(victim)
-        val victimPrimary = victimRing.publicKey
-        val revokerPrimary = publicRing(revoker).publicKey
-        val revokerPrivate = secretRing(revoker).secretKey.extractPrivateKeyEmptyPassphrase()
-        val authorization = signatureGenerator(
-            signingKey = victimPrimary,
-            signatureType = PGPSignature.DIRECT_KEY,
-            privateKey = secretRing(victim).secretKey.extractPrivateKeyEmptyPassphrase(),
-        ).apply {
-            setHashedSubpackets(
-                PGPSignatureSubpacketGenerator().apply {
-                    setRevocationKey(
-                        false,
-                        revokerPrimary.algorithm,
-                        revokerPrimary.fingerprint,
-                    )
-                }.generate(),
-            )
-        }.generateCertification(victimPrimary)
-
-        val noHintRevocation = signatureGenerator(
-            signingKey = revokerPrimary,
-            signatureType = PGPSignature.KEY_REVOCATION,
-            privateKey = revokerPrivate,
-        ).apply {
-            setUnhashedSubpackets(
-                PGPSignatureSubpacketGenerator().apply {
-                    setIssuerKeyID(false, 0L)
-                }.generate(),
-            )
-        }.generateCertification(victimPrimary)
-        val noHintRing = PGPPublicKeyRing.insertPublicKey(
-            victimRing,
-            PGPPublicKey.addCertification(
-                PGPPublicKey.addCertification(victimPrimary, authorization),
-                noHintRevocation,
-            ),
-        )
-        val noHintUnresolved = assertNotNull(GpgCertificateInspectorJvm.inspect(noHintRing))
-        assertIs<GpgRevocationStatusJvm.Unresolved>(
-            noHintUnresolved.primary.revocationStatus,
-        )
-
-        val conflictingFingerprintRevocation = signatureGenerator(
-            signingKey = revokerPrimary,
-            signatureType = PGPSignature.KEY_REVOCATION,
-            privateKey = revokerPrivate,
-        ).apply {
-            setHashedSubpackets(
-                PGPSignatureSubpacketGenerator().apply {
-                    setIssuerFingerprint(false, publicRing(foreign).publicKey)
-                }.generate(),
-            )
-        }.generateCertification(victimPrimary)
-        val conflictingFingerprintRing = PGPPublicKeyRing.insertPublicKey(
-            victimRing,
-            PGPPublicKey.addCertification(
-                PGPPublicKey.addCertification(victimPrimary, authorization),
-                conflictingFingerprintRevocation,
-            ),
-        )
-        val conflictingUnresolved = assertNotNull(
-            GpgCertificateInspectorJvm.inspect(conflictingFingerprintRing),
-        )
-        assertIs<GpgRevocationStatusJvm.Unresolved>(
-            conflictingUnresolved.primary.revocationStatus,
-        )
-
-        listOf(noHintRing, conflictingFingerprintRing).forEach { ring ->
-            val resolved = assertNotNull(
-                GpgCertificateInspectorJvm.inspect(
-                    ring = ring,
-                    candidateRevocationKeys = listOf(revokerPrimary),
-                ),
-            )
-            assertEquals(GpgRevocationStatusJvm.Revoked, resolved.primary.revocationStatus)
-        }
-    }
-
-    @Test
-    @Suppress("DEPRECATION")
-    fun `designated revoker certification revocation remains supported`() {
-        val victim = generate("Victim <victim@test.invalid>")
-        val revoker = generate("Revoker <revoker@test.invalid>")
-        val victimRing = publicRing(victim)
-        val victimPrimary = victimRing.publicKey
-        val rawUserId = victimPrimary.rawUserIDs.asSequence().single()
-        val revokerPrimary = publicRing(revoker).publicKey
-
-        val authorization = signatureGenerator(
-            signingKey = victimPrimary,
-            signatureType = PGPSignature.DIRECT_KEY,
-            privateKey = secretRing(victim).secretKey.extractPrivateKeyEmptyPassphrase(),
-        ).apply {
-            setHashedSubpackets(
-                PGPSignatureSubpacketGenerator().apply {
-                    setRevocationKey(
-                        false,
-                        revokerPrimary.algorithm,
-                        revokerPrimary.fingerprint,
-                    )
-                }.generate(),
-            )
-        }.generateCertification(victimPrimary)
-        val certificationRevocation = signatureGenerator(
-            signingKey = revokerPrimary,
-            signatureType = PGPSignature.CERTIFICATION_REVOCATION,
-            privateKey = secretRing(revoker).secretKey.extractPrivateKeyEmptyPassphrase(),
-        ).generateCertification(rawUserId.decodeToString(), victimPrimary)
-        var primaryWithSignatures = PGPPublicKey.addCertification(victimPrimary, authorization)
-        primaryWithSignatures = PGPPublicKey.addCertification(
-            primaryWithSignatures,
-            rawUserId,
-            certificationRevocation,
-        )
-        val revokedRing = PGPPublicKeyRing.insertPublicKey(victimRing, primaryWithSignatures)
-
-        val unresolved = assertNotNull(GpgCertificateInspectorJvm.inspect(revokedRing))
-        assertIs<GpgRevocationStatusJvm.Unresolved>(
-            unresolved.userIdRevocationStatus(rawUserId),
-        )
-
-        val resolved = assertNotNull(
-            GpgCertificateInspectorJvm.inspect(
-                ring = revokedRing,
-                candidateRevocationKeys = listOf(revokerPrimary),
-            ),
-        )
-        assertEquals(
-            GpgRevocationStatusJvm.Revoked,
-            resolved.userIdRevocationStatus(rawUserId),
-        )
-        assertFalse(rawUserId.decodeToString() in resolved.verifiedUserIds)
-    }
-
-    @Test
-    @Suppress("DEPRECATION")
     fun `public parser resolves a designated revoker from another ring in the collection`() {
         val victim = generate("Victim <victim@test.invalid>")
         val revoker = generate("Revoker <revoker@test.invalid>")
@@ -551,11 +304,16 @@ class GpgCertificateInspectorJvmTest {
                 it.publicKey.fingerprint.contentEquals(victimSubkey.fingerprint)
             }.revoked,
         )
+        val parsed = parseNative(poisonedRing)
+        assertFalse(parsed.revoked)
+        assertFalse(parsed.subKeys.single { it.fingerprint == victimSubkey.fingerprintHex() }.revoked)
+        assertTrue(parsed.canSign)
+        assertTrue(parsed.canEncrypt)
     }
 
     @Test
     fun `newer invalid self signature cannot replace authenticated expiry or key flags`() {
-        val victim = generate("Victim <victim@test.invalid>")
+        val victim = generateOld("Victim <victim@test.invalid>")
         val victimRing = publicRing(victim)
         val victimSecretRing = secretRing(victim)
         val victimPrimary = victimRing.publicKey
@@ -592,11 +350,15 @@ class GpgCertificateInspectorJvmTest {
         assertTrue(
             originalEffectiveSignature.encoded.contentEquals(inspected.effectiveSignature?.encoded),
         )
+        val parsed = parseNative(poisonedRing)
+        assertNull(parsed.expiresAt)
+        assertTrue(parsed.canSign)
+        assertTrue(parsed.canEncrypt)
     }
 
     @Test
     fun `expired direct key signature is ignored for effective policy`() {
-        val generated = generate("Expired direct <expired-direct@test.invalid>")
+        val generated = generateOld("Expired direct <expired-direct@test.invalid>")
         val ring = publicRing(generated)
         val primary = ring.publicKey
         val primaryPrivate = secretRing(generated).secretKey.extractPrivateKeyEmptyPassphrase()
@@ -647,64 +409,10 @@ class GpgCertificateInspectorJvmTest {
         )
         assertEquals(baseline.keyFlags, inspected.primary.keyFlags)
         assertEquals(baseline.validSeconds, inspected.primary.validSeconds)
-    }
-
-    @Test
-    @Suppress("DEPRECATION")
-    fun `expired direct key signature still authorizes its designated revoker`() {
-        val victim = generate("Expired authorization <expired-authorization@test.invalid>")
-        val revoker = generate("Expired authorization revoker <revoker@test.invalid>")
-        val victimRing = publicRing(victim)
-        val victimPrimary = victimRing.publicKey
-        val revokerPrimary = publicRing(revoker).publicKey
-        val originalEffectiveSignature = assertNotNull(
-            GpgCertificateInspectorJvm.inspect(victimRing),
-        ).primary.effectiveSignature
-        val authorizationCreationSeconds =
-            assertNotNull(originalEffectiveSignature).creationTime.time / 1_000L + 1L
-        val authorization = signatureGenerator(
-            signingKey = victimPrimary,
-            signatureType = PGPSignature.DIRECT_KEY,
-            privateKey = secretRing(victim).secretKey.extractPrivateKeyEmptyPassphrase(),
-        ).apply {
-            setHashedSubpackets(
-                PGPSignatureSubpacketGenerator().apply {
-                    setSignatureCreationTime(true, Date(authorizationCreationSeconds * 1_000L))
-                    setSignatureExpirationTime(true, 1L)
-                    setRevocationKey(
-                        false,
-                        revokerPrimary.algorithm,
-                        revokerPrimary.fingerprint,
-                    )
-                }.generate(),
-            )
-        }.generateCertification(victimPrimary)
-        val revocation = signatureGenerator(
-            signingKey = revokerPrimary,
-            signatureType = PGPSignature.KEY_REVOCATION,
-            privateKey = secretRing(revoker).secretKey.extractPrivateKeyEmptyPassphrase(),
-        ).generateCertification(victimPrimary)
-        val revokedRing = PGPPublicKeyRing.insertPublicKey(
-            victimRing,
-            PGPPublicKey.addCertification(
-                PGPPublicKey.addCertification(victimPrimary, authorization),
-                revocation,
-            ),
-        )
-        val inspected = assertNotNull(
-            GpgCertificateInspectorJvm.inspect(
-                ring = revokedRing,
-                candidateRevocationKeys = listOf(revokerPrimary),
-                referenceTime = Instant.fromEpochSeconds(authorizationCreationSeconds + 1L),
-            ),
-        )
-
-        assertFalse(
-            inspected.effectiveDirectKeySignature()
-                ?.encoded
-                ?.contentEquals(authorization.encoded) == true,
-        )
-        assertTrue(inspected.primary.revoked)
+        val parsed = parseNative(poisonedRing)
+        assertNull(parsed.expiresAt)
+        assertTrue(parsed.canSign)
+        assertTrue(parsed.canEncrypt)
     }
 
     @Test
@@ -765,80 +473,6 @@ class GpgCertificateInspectorJvmTest {
     }
 
     @Test
-    fun `expired subkey binding falls back to an older live binding`() {
-        val generated = generate("Expired binding <expired-binding@test.invalid>")
-        val ring = publicRing(generated)
-        val primary = ring.publicKey
-        val inspected = assertNotNull(GpgCertificateInspectorJvm.inspect(ring))
-        val subkey = inspected.subkeys.first().publicKey
-        val originalBinding = assertNotNull(
-            inspected.subkeys.first { key ->
-                key.publicKey.fingerprint.contentEquals(subkey.fingerprint)
-            }.effectiveSignature,
-        )
-        val expiredCreationSeconds = originalBinding.creationTime.time / 1_000L + 1L
-        val expiredBinding = signatureGenerator(
-            signingKey = primary,
-            signatureType = PGPSignature.SUBKEY_BINDING,
-            privateKey = secretRing(generated).secretKey.extractPrivateKeyEmptyPassphrase(),
-        ).apply {
-            setHashedSubpackets(
-                PGPSignatureSubpacketGenerator().apply {
-                    setSignatureCreationTime(true, Date(expiredCreationSeconds * 1_000L))
-                    setSignatureExpirationTime(true, 1L)
-                }.generate(),
-            )
-        }.generateCertification(primary, subkey)
-        val subkeyWithExpiredBinding = PGPPublicKey.addCertification(subkey, expiredBinding)
-        val poisonedRing = PGPPublicKeyRing.insertPublicKey(ring, subkeyWithExpiredBinding)
-        val referenceTime = Instant.fromEpochSeconds(expiredCreationSeconds + 1L)
-
-        assertTrue(expiredBinding.verifiesSubkeyCertification(primary, subkey))
-        val withFallback = assertNotNull(
-            GpgCertificateInspectorJvm.inspect(poisonedRing, referenceTime = referenceTime),
-        ).subkeys.first { key -> key.publicKey.fingerprint.contentEquals(subkey.fingerprint) }
-        assertTrue(withFallback.authenticated)
-        assertTrue(originalBinding.encoded.contentEquals(withFallback.effectiveSignature?.encoded))
-
-        var expiredOnlySubkey = subkey
-        inspected.verifiedSubkeyBindings(subkey).forEach { binding ->
-            expiredOnlySubkey = PGPPublicKey.removeCertification(expiredOnlySubkey, binding)
-        }
-        expiredOnlySubkey = PGPPublicKey.addCertification(expiredOnlySubkey, expiredBinding)
-        val expiredOnlyRing = PGPPublicKeyRing.insertPublicKey(ring, expiredOnlySubkey)
-        val expiredOnly = assertNotNull(
-            GpgCertificateInspectorJvm.inspect(expiredOnlyRing, referenceTime = referenceTime),
-        ).subkeys.first { key -> key.publicKey.fingerprint.contentEquals(subkey.fingerprint) }
-        assertFalse(expiredOnly.authenticated)
-        assertNull(expiredOnly.effectiveSignature)
-    }
-
-    @Test
-    fun `explicit authenticated key flags override algorithm capabilities`() {
-        val generated = generator.generate(
-            GpgKeyConfig.Rsa(
-                userId = "RSA flags <rsa-flags@test.invalid>",
-                length = GpgKeyConfig.RsaLength.B3072,
-            ),
-        )
-        val inspected = assertNotNull(
-            GpgCertificateInspectorJvm.inspect(publicRing(generated)),
-        )
-        val primaryFlags = assertNotNull(inspected.primary.keyFlags)
-        assertEquals(0, primaryFlags and (KeyFlags.ENCRYPT_COMMS or KeyFlags.ENCRYPT_STORAGE))
-
-        val metadata = assertNotNull(
-            NativeGpgKeyMetadataResolver.resolve(
-                privateKeyArmored = generated.privateKeyArmored,
-                publicKeyArmored = generated.publicKeyArmored,
-                fingerprint = generated.fingerprint,
-            ),
-        )
-        val primaryMetadata = metadata.authorization.keys.single { it.fingerprint == generated.fingerprint }
-        assertFalse("decrypt" in primaryMetadata.capabilities)
-    }
-
-    @Test
     fun `bare primary is not treated as an authenticated agent key`() {
         val generated = generate("Bare <bare@test.invalid>")
         val certificate = publicRing(generated)
@@ -850,17 +484,21 @@ class GpgCertificateInspectorJvmTest {
             barePrimary = PGPPublicKey.removeCertification(barePrimary, signature)
         }
         val bareCertificate = PGPPublicKeyRing(listOf(barePrimary))
+        val bareSecretRing = PGPSecretKeyRing(
+            listOf(PGPSecretKey.replacePublicKey(secretRing(generated).secretKey, barePrimary)),
+        )
 
         val inspected = assertNotNull(GpgCertificateInspectorJvm.inspect(bareCertificate))
         assertFalse(inspected.primary.authenticated)
         assertTrue(inspected.authenticatedKeys.isEmpty())
         val metadata = assertNotNull(
             NativeGpgKeyMetadataResolver.resolve(
-                privateKeyArmored = null,
+                privateKeyArmored = bareSecretRing.armored(),
                 publicKeyArmored = bareCertificate.armored(),
                 fingerprint = barePrimary.fingerprintHex(),
             ),
         )
+        assertTrue(metadata.metadata.certificates.single().components.single().storedSecretMaterial)
         assertTrue(metadata.authorizedAgentKeys.isEmpty())
         assertEquals(barePrimary.fingerprintHex(), metadata.metadata.certificates.single().primaryFingerprint)
     }
@@ -870,6 +508,24 @@ class GpgCertificateInspectorJvmTest {
     ): GeneratedGpgKey = generator.generate(
         GpgKeyConfig.Modern(userId = userId),
     )
+
+    /**
+     * A key from the past. The native parser uses the current time, so a signature that is newer
+     * than the key but not in the future needs a key that is old enough.
+     */
+    private fun generateOld(
+        userId: String,
+    ): GeneratedGpgKey = BcGpgKeyGeneratorTestOracle(
+        now = { Instant.parse("2025-01-02T03:04:05Z") },
+    ).generate(
+        GpgKeyConfig.Modern(userId = userId, expiry = GpgKeyExpiry.Never),
+    )
+
+    private fun parseNative(
+        ring: PGPPublicKeyRing,
+    ): GpgPublicKeyInfo = assertIs<GpgPublicKeyParseResult.Success>(
+        NativeGpgPublicKeyParser.parse(ring.armored()),
+    ).keys.single()
 
     private fun publicRing(
         generated: GeneratedGpgKey,

@@ -56,12 +56,14 @@ internal suspend fun <T : Any> receiveOAuthLoopback(
     address: OAuthLoopbackAddress,
     successText: String,
     callbacks: OAuthLoopbackCallbacks<T>,
+    readTimeoutMs: Int = LOOPBACK_READ_TIMEOUT_MS,
     launch: suspend (redirect: String) -> Unit,
 ) = serveLoopbackAt(
     address = address,
     isDone = callbacks.isDone,
     handler = oauthRedirectHandler(successText, callbacks),
     finish = callbacks.finish,
+    readTimeoutMs = readTimeoutMs,
     launch = { redirect -> withContext(Dispatchers.Main) { launch(redirect) } },
 )
 
@@ -102,24 +104,25 @@ private suspend fun <T : Any> serveLoopbackAt(
     isDone: () -> Boolean,
     handler: LoopbackHandler<T>,
     finish: (T) -> Unit,
+    readTimeoutMs: Int = LOOPBACK_READ_TIMEOUT_MS,
     launch: suspend (origin: String) -> Unit,
 ) = withContext(Dispatchers.IO) {
     val servers = bindListeners(address)
     try {
         val origin = "http://${address.host}:${servers.first().localPort}"
         launch(origin)
-        acceptRequests(servers, origin, isDone, handler, finish)
+        acceptRequests(servers, isDone) { socket ->
+            respond(socket, origin, handler, finish, readTimeoutMs)
+        }
     } finally {
         servers.forEach(ServerSocket::close)
     }
 }
 
-private suspend fun <T : Any> acceptRequests(
+private suspend fun acceptRequests(
     servers: List<ServerSocket>,
-    origin: String,
     isDone: () -> Boolean,
-    handler: LoopbackHandler<T>,
-    finish: (T) -> Unit,
+    respond: (Socket) -> Unit,
 ) = coroutineScope {
     servers.forEach { server ->
         launch {
@@ -132,7 +135,7 @@ private suspend fun <T : Any> acceptRequests(
                 }
                 connection.use { socket ->
                     try {
-                        respond(socket, origin, handler, finish)
+                        respond(socket)
                     } catch (_: IOException) {
                         // A broken or unrelated local request must not consume the attempt.
                     }
@@ -199,8 +202,8 @@ private fun bindListener(address: InetAddress, port: Int): ServerSocket {
  * Reads the request header within one deadline: a client that sends it byte
  * by byte must not hold the listener, or delay its cancellation.
  */
-private fun readHeader(socket: Socket): String {
-    val deadline = TimeSource.Monotonic.markNow() + LOOPBACK_READ_TIMEOUT_MS.milliseconds
+private fun readHeader(socket: Socket, readTimeoutMs: Int): String {
+    val deadline = TimeSource.Monotonic.markNow() + readTimeoutMs.milliseconds
     val input = socket.getInputStream().buffered()
     val header = StringBuilder()
     while (header.length < LOOPBACK_MAX_HEADER_SIZE && !header.endsWith("\r\n\r\n")) {
@@ -219,8 +222,9 @@ private fun <T : Any> respond(
     origin: String,
     handler: LoopbackHandler<T>,
     finish: (T) -> Unit,
+    readTimeoutMs: Int,
 ) {
-    val exchange = handler.handle(parseLoopbackRequest(readHeader(socket)), origin)
+    val exchange = handler.handle(parseLoopbackRequest(readHeader(socket, readTimeoutMs)), origin)
     socket.getOutputStream().apply {
         write(exchange.response.encode())
         flush()

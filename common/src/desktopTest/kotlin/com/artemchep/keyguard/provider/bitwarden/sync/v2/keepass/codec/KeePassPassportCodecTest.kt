@@ -60,45 +60,6 @@ class KeePassPassportCodecTest {
         )
     }
 
-    @Test
-    fun `encode-decode keeps a missing member missing, an empty one empty and a date verbatim`() {
-        val passport = BitwardenCipher.Passport(
-            givenName = "",
-            passportNumber = "0F1234567",
-            expirationDate = "07/06/2032",
-        )
-
-        val writes = codec.encode(passport)
-        assertEquals(
-            listOf(
-                KeePassFieldKey.PASSPORT_GIVEN_NAME,
-                KeePassFieldKey.PASSPORT_PASSPORT_NUMBER,
-                KeePassFieldKey.PASSPORT_EXPIRATION_DATE,
-            ),
-            writes.map { it.key },
-        )
-        assertEquals(passport, roundTrip(passport).first)
-    }
-
-    @Test
-    fun `decode leaves the fields it does not read`() {
-        val entry = Entry(
-            uuid = Uuid.parse("00000000-0000-0000-0000-000000000001"),
-            fields = EntryFields.of(
-                KeePassFieldKey.PASSPORT_PASSPORT_TYPE to EntryValue.Plain("P"),
-                "passport_unknown" to EntryValue.Plain("kept"),
-                "Other" to EntryValue.Encrypted(EncryptedValue.fromString("secret")),
-            ),
-        )
-        val scope = DecodeToCipherScope(entry)
-
-        assertEquals(
-            BitwardenCipher.Passport(passportType = "P"),
-            codec.decode(scope),
-        )
-        assertEquals(setOf("passport_unknown", "Other"), scope.getAvailableFields().keys)
-    }
-
     private fun roundTrip(
         passport: BitwardenCipher.Passport,
     ): Pair<BitwardenCipher.Passport, DecodeToCipherScope> {

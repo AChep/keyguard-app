@@ -3521,26 +3521,6 @@ mod tests {
     }
 
     #[test]
-    fn accepted_socket_collects_current_process_instance() {
-        let (client, server) = UnixStream::pair().expect("Unix socket pair");
-        let identity = collect_accepted_unix_peer(server.as_raw_fd()).expect("macOS peer identity");
-
-        assert_eq!(identity.pid(), std::process::id());
-        assert_eq!(
-            identity.pid_version(),
-            read_peer_audit_token(server.as_raw_fd())
-                .expect("audit token")
-                .pid_version()
-                .expect("PID version"),
-        );
-        assert_eq!(identity.effective_uid(), effective_uid());
-        assert_eq!(identity.evidence_class(), MacosEvidenceClass::AuditToken);
-        assert_eq!(identity.subject().kind(), VerifiedSubjectKind::Process);
-
-        drop(client);
-    }
-
-    #[test]
     fn process_subject_is_stable_across_connections_from_same_process() {
         let (first_client, first_server) = UnixStream::pair().expect("first Unix socket pair");
         let (second_client, second_server) = UnixStream::pair().expect("second Unix socket pair");

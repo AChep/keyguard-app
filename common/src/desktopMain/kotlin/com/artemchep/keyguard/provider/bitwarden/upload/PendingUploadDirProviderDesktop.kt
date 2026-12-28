@@ -8,11 +8,15 @@ class PendingUploadDirProviderDesktop(
     private val dataDirectory: DataDirectory,
 ) : PendingUploadDirProvider {
 
+    private val portable = dataDirectory.portableRoot?.let { PortablePendingUploadLocations(dataDirectory) }
+
+    override val locations: PendingUploadLocationResolver = portable ?: AbsolutePendingUploadLocations
+
     override suspend fun get(
-        accountId: String,
-        namespace: String,
+        scope: PendingUploadScope,
     ) = dataDirectory
         .atomicDataDirectory()
-        .resolveDirectory(AtomicPathComponent.parse(namespace))
-        .resolveDirectory(AtomicPathComponent.parse(accountId))
+        .resolveDirectory(AtomicPathComponent.parse(scope.namespace))
+        .resolveDirectory(AtomicPathComponent.parse(scope.accountId))
+        .also { portable?.checkDirectory(scope) }
 }

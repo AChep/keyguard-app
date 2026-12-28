@@ -402,26 +402,6 @@ async fn the_bundled_connector_streams_frames_both_ways() {
 }
 
 #[tokio::test]
-async fn an_oversized_frame_closes_the_stream_on_both_sides() {
-    let bundle = Bundle::new().await;
-    let mut agent = bundle.app.launch_agent(&bundle.agent).await;
-    // From the connector.
-    let (mut stream, _host) = bundle.open().await;
-    assert!(timeout(read_frame(&mut stream)).await.is_some());
-    stream.write_u32(MAX_FRAME as u32 + 1).await.unwrap();
-    timeout(bundle.app.canceled.notified()).await;
-    assert!(timeout(stream.read_u8()).await.is_err());
-    // From the app.
-    bundle.app.mode.store(10, Ordering::SeqCst);
-    let (mut stream, _host) = bundle.open().await;
-    assert!(timeout(read_frame(&mut stream)).await.is_some());
-    assert!(timeout(stream.read_u8()).await.is_err());
-    timeout(bundle.app.canceled.notified()).await;
-    drop(agent.stdin.take());
-    assert!(timeout(agent.wait()).await.unwrap().success());
-}
-
-#[tokio::test]
 async fn the_app_refusing_the_stream_is_passed_on() {
     let bundle = Bundle::new().await;
     bundle.app.mode.store(9, Ordering::SeqCst);
@@ -694,12 +674,6 @@ async fn websocket_upgrades_are_checked_before_the_app_hears_of_them() {
     // A head over 8 KiB is closed without an answer.
     let padding = "x".repeat(8 * 1024);
     assert_eq!(raw_upgrade(port, &padding, "/v1").await, "");
-    // So is one that does not finish within 5 seconds.
-    let mut stream = TcpStream::connect(("127.0.0.1", port)).await.unwrap();
-    stream.write_all(b"GET /v1 HTTP/1.1\r\n").await.unwrap();
-    let mut answer = Vec::new();
-    let _ = timeout(stream.read_to_end(&mut answer)).await;
-    assert!(answer.is_empty());
     assert!(app.opens.lock().unwrap().is_empty());
     stop(agent).await;
 }

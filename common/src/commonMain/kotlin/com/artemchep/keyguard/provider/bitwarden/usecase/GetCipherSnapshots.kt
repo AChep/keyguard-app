@@ -11,6 +11,7 @@ import com.artemchep.keyguard.common.usecase.GetCipherSnapshots
 import com.artemchep.keyguard.common.usecase.GetPasswordStrength
 import com.artemchep.keyguard.common.usecase.WindowCoroutineScope
 import com.artemchep.keyguard.common.util.withLogTimeOfFirstEvent
+import com.artemchep.keyguard.provider.nativeaccount.save.NativeAccountSave
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -36,6 +37,7 @@ internal class GetCipherSnapshotsImpl(
     private val windowCoroutineScope: WindowCoroutineScope,
     private val dbDispatcher: CoroutineDispatcher,
     private val gpgKeyMetadataResolver: GpgKeyMetadataResolver? = null,
+    private val nativeAccountSave: NativeAccountSave? = null,
     private val defaultDispatcher: CoroutineContext = Dispatchers.Default,
 ) : GetCipherSnapshots {
     companion object {
@@ -52,6 +54,7 @@ internal class GetCipherSnapshotsImpl(
                 getPasswordStrength = getPasswordStrength,
                 gpgKeyMetadataResolver = gpgKeyMetadataResolver,
                 logRepository = logRepository,
+                nativeAccountSave = nativeAccountSave,
             )
             val icons = db.entryIconQueries.previews(EntryImage::preview)
                 .asFlow()

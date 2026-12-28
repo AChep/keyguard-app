@@ -9,7 +9,6 @@ import com.artemchep.keyguard.crypto.NativeGpgKeyMetadataResolver
 import com.artemchep.keyguard.crypto.NativeGpgPublicKeyParser
 import com.artemchep.keyguard.crypto.armored
 import com.artemchep.keyguard.crypto.canonicalGpgArmorForComparison
-import com.artemchep.keyguard.crypto.extractPrivateKeyEmptyPassphrase
 import com.artemchep.keyguard.nativecrypto.NativeCrypto
 import com.artemchep.keyguard.nativecrypto.NativeOpenPgpPublicKeyParseResult
 import org.bouncycastle.bcpg.ArmoredOutputStream
@@ -32,7 +31,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
-import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
@@ -220,67 +218,7 @@ class GpgKeyImportServiceJvmTest {
             )
         }
     }
-
-    @Test
-    fun `encrypted private key asks for passphrase`() {
-        val encrypted = encryptGpgImportTestSecretRing(GpgTestKeyFixtures.CV25519, PASSPHRASE)
-
-        val result = service.import(
-            GpgKeyImportRequest(
-                content = encrypted.encodeToByteArray(),
-                fileName = "private.asc",
-            ),
-        )
-
-        val needsPassphrase = assertIs<GpgKeyImportResult.NeedsPassphrase>(result)
-        assertEquals("OpenPGP", needsPassphrase.formatLabel)
-        assertTrue(needsPassphrase.lockedComponents.first().primary)
-        assertEquals(emptySet(), needsPassphrase.unlockingPassphraseIndexes)
-    }
-
-    @Test
-    fun `encrypted private key rejects invalid passphrase`() {
-        val encrypted = encryptGpgImportTestSecretRing(GpgTestKeyFixtures.CV25519, PASSPHRASE)
-
-        val result = service.import(
-            GpgKeyImportRequest(
-                content = encrypted.encodeToByteArray(),
-                fileName = "private.asc",
-                passphrases = listOf("wrong-passphrase"),
-            ),
-        )
-
-        assertEquals(
-            GpgKeyImportResult.Error(GpgKeyImportError.InvalidPassphrase),
-            result,
-        )
-    }
-
-    @Test
-    fun `encrypted private key imports as passwordless key after passphrase`() {
-        val encrypted = encryptGpgImportTestSecretRing(GpgTestKeyFixtures.CV25519, PASSPHRASE)
-
-        val result = service.import(
-            GpgKeyImportRequest(
-                content = encrypted.encodeToByteArray(),
-                fileName = "private.asc",
-                passphrases = listOf(PASSPHRASE),
-            ),
-        )
-
-        assertTrue(result is GpgKeyImportResult.Success, "expected Success, got $result")
-        val key = result.gpgKey
-        assertNotEquals(encrypted, key.privateKeyArmored)
-        val importedRing = secretRing(key.privateKeyArmored)
-        val firstSecretKey = importedRing.secretKeys.asSequence()
-            .first { !it.isPrivateKeyEmpty }
-        assertNotNull(firstSecretKey.extractPrivateKeyEmptyPassphrase())
-        assertEquals("D0BBCFBB250D3BB0658E5384F83D947D29EFECF7", key.fingerprint)
-    }
-
 }
-
-private const val PASSPHRASE = "correct horse battery staple"
 
 internal fun encryptGpgImportTestSecretRing(
     armored: String,

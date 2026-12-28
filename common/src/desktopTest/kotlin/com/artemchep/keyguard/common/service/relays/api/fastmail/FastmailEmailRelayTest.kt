@@ -209,6 +209,59 @@ class FastmailEmailRelayTest {
     }
 
     @Test
+    fun `uses the first call and prefers a created address over notCreated`() = runTest {
+        val requests = mutableListOf<RecordedRequest>()
+        val result = """{"methodResponses":[
+            ["MaskedEmail/set",{
+              "created":{"new-masked-email":{"email":"first@example.net"}},
+              "notCreated":{"new-masked-email":{"description":"Conflict"}}
+            },"other"],
+            ["error",{"description":"Unrelated"},"0"]
+        ]}"""
+        recordingClient(requests, setResponse = result).use { client ->
+            val alias = FastmailEmailRelay(client).generate(
+                GeneratorContext(" https://example.org/path "),
+                persistentMapOf("apiKey" to " MY_TOKEN "),
+            ).bind()
+            assertEquals("first@example.net", alias)
+        }
+        assertEquals(listOf("Bearer MY_TOKEN", "Bearer MY_TOKEN"), requests.map { it.authorization })
+        val args = requests.last().json.getValue("methodCalls").jsonArray.single().jsonArray[1].jsonObject
+        val fields = args.getValue("create").jsonObject.getValue("new-masked-email").jsonObject
+        assertEquals("https://example.org/path", fields.getValue("forDomain").jsonPrimitive.content)
+    }
+
+    @Test
+    fun `unconfirmed creation without a description keeps the missing alias error`() = runTest {
+        val result = """{"methodResponses":[["MaskedEmail/set",{
+            "notCreated":{"new-masked-email":{"type":"forbidden"}}
+        },"0"]]}"""
+        recordingClient(mutableListOf(), setResponse = result).use { client ->
+            val error = assertFailsWith<IllegalStateException> {
+                FastmailEmailRelay(client).generate(GeneratorContext(null), persistentMapOf("apiKey" to "key")).bind()
+            }
+            assertEquals(
+                "Email alias is missing from the response. Please report this to the developer.",
+                error.message,
+            )
+        }
+    }
+
+    @Test
+    fun `HTTP errors skip structured fields and prefer detail over message`() = runTest {
+        recordingClient(
+            requests = mutableListOf(),
+            setStatus = HttpStatusCode.BadRequest,
+            setResponse = """{"description":{},"detail":"Details","message":"Message","error":"Error"}""",
+        ).use { client ->
+            val error = assertFailsWith<IllegalArgumentException> {
+                FastmailEmailRelay(client).generate(GeneratorContext(null), persistentMapOf("apiKey" to "key")).bind()
+            }
+            assertEquals("Details", error.message)
+        }
+    }
+
+    @Test
     fun `generate fails clearly on unauthorized token`() = runTest {
         val relay = FastmailEmailRelay(
             httpClient = recordingClient(

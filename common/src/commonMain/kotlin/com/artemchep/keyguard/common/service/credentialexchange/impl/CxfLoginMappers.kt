@@ -1,6 +1,5 @@
 package com.artemchep.keyguard.common.service.credentialexchange.impl
 
-import com.artemchep.keyguard.common.io.runCatchingNonFatal
 import com.artemchep.keyguard.common.model.CryptoHashAlgorithm
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.TotpToken
@@ -12,8 +11,7 @@ import com.artemchep.keyguard.common.service.credentialexchange.model.CxfEditabl
 import com.artemchep.keyguard.common.service.imports.mapping.canonicalTotpSecretOrNull
 import com.artemchep.keyguard.util.webauthn.PasskeyBase64
 import com.artemchep.keyguard.common.util.PROTOCOL_ANDROID_APP
-import com.artemchep.keyguard.common.util.hexToByteArray
-import com.artemchep.keyguard.common.util.normalizeSha256FingerprintOrNull
+import com.artemchep.keyguard.common.util.sha256FingerprintBytesOrNull
 import kotlin.io.encoding.Base64
 
 private const val COMMAND_PREFIX = "cmd://"
@@ -204,23 +202,12 @@ internal fun mapScope(
  * fingerprint, e.g. `AB:CD:...`) into the CXF certificate-fingerprint shape:
  * the raw hash bytes base64url-encoded.
  *
- * The value is gated by [normalizeSha256FingerprintOrNull], the same validator
- * every other consumer of a signature uses, so the hard-coded `sha256` label is
- * true by construction: a fingerprint that is not exactly 32 bytes of hex is not
- * a SHA-256 hash. That also makes this the exact inverse of
- * [mapImportCertificateFingerprint], which ends in the same normalizer.
+ * [sha256FingerprintBytesOrNull] validates the length and spelling before export.
  */
 internal fun mapCertificateFingerprint(
     signature: DSecret.Uri.Signature,
 ): CxfAndroidAppCertificateFingerprint? {
-    // Past the normalizer the string is 64 upper-case hex characters, but
-    // `hexToByteArray` is not typed as total, so its failure is absorbed here
-    // rather than relying on a proof that lives in another file.
-    val bytes = signature.certFingerprintSha256
-        .normalizeSha256FingerprintOrNull()
-        ?.replace(":", "")
-        ?.let { hex -> runCatchingNonFatal { hex.hexToByteArray() }.getOrNull() }
-        ?: return null
+    val bytes = signature.certFingerprintSha256.sha256FingerprintBytesOrNull() ?: return null
     return CxfAndroidAppCertificateFingerprint(
         fingerprint = PasskeyBase64.encodeToString(bytes),
         hashAlg = CxfAndroidAppCertificateFingerprint.HASH_ALG_SHA256,

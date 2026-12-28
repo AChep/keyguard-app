@@ -93,6 +93,9 @@ tasks.named<Test>("p2pE2eTest") {
         .orElse(false)
     inputs.property("turn", turn)
     systemProperty(P2P_E2E_TURN_PROPERTY, turn.get())
+    val netem = providers.gradleProperty("keyguard.p2pE2e.netem").map(String::toBooleanStrict).orElse(false)
+    inputs.property("netem", netem)
+    systemProperty("keyguard.p2pE2e.netem", netem.get())
     // Testcontainers brings SLF4J without a provider; keep its notice off stderr.
     systemProperty("slf4j.internal.verbosity", "ERROR")
 }

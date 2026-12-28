@@ -1,0 +1,106 @@
+---
+import Icon from '../Icon.astro';
+import Example from './Example.astro';
+import ViewerAvatar from './ViewerAvatar.astro';
+import { streaming } from './sample';
+
+const viewers = [
+  {
+    name: 'You', role: 'Owner',
+    caption: 'You own the vault and can open every collection. Your favorites, folders and hidden alerts sync only between your own devices.',
+  },
+  {
+    name: 'Sam', role: 'Can view',
+    caption: 'Sam can see every password and attachment in Family. Sam can’t edit the login or see which folder you put it in.',
+  },
+  {
+    name: 'Alex', role: 'Work only',
+    caption: 'Alex can tell that other collections exist. The Streaming login never reaches Alex’s devices, so even its name stays private.',
+  },
+  {
+    name: 'Jordan', role: 'Kept copy',
+    caption: 'You removed Jordan from Family before changing the password. Jordan keeps a read-only copy of the old login.',
+  },
+  {
+    name: 'Relay', role: 'Encrypted',
+    caption: 'The relay sees IP addresses, connection times and approximate message sizes. It can tell when the same devices exchange messages again, but can’t read your vault.',
+  },
+] as const;
+---
+
+<fieldset class="grid min-w-0 grid-cols-5 gap-x-1 gap-y-4">
+  <legend class="sr-only">View the Streaming login as</legend>
+  {viewers.map(({ name, role, caption }, i) => (
+    <Example group="viewer" label={name} selected={i === 0} caption={caption}>
+      <ViewerAvatar slot="icon" name={name} class="size-10 sm:size-12" />
+
+      <div class="sample" data-pagefind-ignore>
+        {name === 'Relay' ? (
+          <>
+            <div class="flex items-center gap-3 font-semibold">
+              <Icon name="lock" class="size-5" /> Encrypted message
+            </div>
+            <div class="mt-4 rounded-xl bg-surface-container-high p-3 font-mono text-sm leading-6" aria-hidden="true">
+              02ba 5a77 2c61 9942 a110 85d7 eab0 439f 2f6d 831b e104 5c10 2b7d 4748 1563 121b …
+            </div>
+            <dl>
+              <div><dt>From</dt><dd>203.0.113.24</dd></div>
+              <div><dt>Mailbox</dt><dd class="font-mono">6f20 b11c 81ed …</dd></div>
+            </dl>
+          </>
+        ) : name === 'Alex' ? (
+          <div class="m-auto text-center">
+            <Icon name="cloud-off" class="mx-auto mb-3 size-9 text-on-surface-variant" />
+            <strong>No item received</strong>
+            <div class="mt-1 text-sm text-on-surface-variant">Alex only has access to Work.</div>
+          </div>
+        ) : (
+          <>
+            <div class="flex items-center gap-3">
+              <svg aria-hidden="true" class="size-11 shrink-0" viewBox="-25 -40 50 50">
+                <use href="#streaming-login" />
+              </svg>
+              <div>
+                <div class="font-semibold">Streaming</div>
+                <div class="text-sm text-on-surface-variant">Family</div>
+              </div>
+              <span class="ml-auto text-sm font-medium text-on-surface-variant">{role}</span>
+            </div>
+            <dl>
+              <div><dt>Username</dt><dd>{streaming.username}</dd></div>
+              <div><dt>Password</dt><dd class="font-mono">{name === 'Jordan' ? streaming.oldPassword : streaming.password}</dd></div>
+              <div><dt>Attachment</dt><dd>receipt.pdf</dd></div>
+              <div><dt>Your folder</dt><dd>{name === 'You' ? 'Money' : 'Not shared'}</dd></div>
+            </dl>
+          </>
+        )}
+      </div>
+    </Example>
+  ))}
+</fieldset>
+
+<style>
+  .sample {
+    display: flex;
+    flex-direction: column;
+    min-height: 15.5rem;
+    padding: 1.25rem clamp(1rem, 3vw, 1.6rem);
+    border-radius: 1.5rem;
+    background: var(--surface-container);
+  }
+  dl { margin-top: 1rem; font-size: .9375rem; }
+  dl div {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: .125rem .5rem;
+    padding-block: .5rem;
+  }
+  dl div + div { border-top: 1px solid var(--outline-variant); }
+  dt { color: var(--on-surface-variant); }
+  dd { margin-left: auto; font-weight: 500; }
+  dd.font-mono { font-size: .875rem; }
+  @media (width < 26rem) {
+    dl, dd.font-mono { font-size: .8125rem; }
+  }
+</style>

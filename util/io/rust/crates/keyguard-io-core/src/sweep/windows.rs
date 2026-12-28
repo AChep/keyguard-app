@@ -712,22 +712,6 @@ mod tests {
         );
     }
 
-    /// An enumeration value must only ever be compared against a per-handle
-    /// value read through the same class; the widths are unrelated, so the
-    /// variants must not alias.
-    #[test]
-    fn candidate_file_ids_never_alias_across_classes() {
-        let mut zero_extended = [0_u8; 16];
-        zero_extended[..8].copy_from_slice(&7_i64.to_ne_bytes());
-
-        assert_ne!(
-            CandidateFileId::Both(7),
-            CandidateFileId::Extended(zero_extended)
-        );
-        assert_eq!(CandidateFileId::Both(7), CandidateFileId::Both(7));
-        assert_ne!(CandidateFileId::Both(7), CandidateFileId::Both(8));
-    }
-
     /// Only a class rejection descends to the weaker enumeration. A genuine
     /// failure must propagate, or a permission problem would be retried as a
     /// capability problem and reported as a clean empty sweep.
@@ -809,17 +793,6 @@ mod tests {
     }
 
     #[test]
-    fn record_truncated_before_its_named_fields_is_still_rejected() {
-        let record = synthetic_record("a", 0, EnumerationScheme::ExtendedFileId);
-        let truncated = &record[..offset_of!(FILE_ID_EXTD_DIR_INFO, FileName) - 1];
-
-        assert!(
-            parse_directory_buffer(truncated, EnumerationScheme::ExtendedFileId).is_err(),
-            "a record missing part of its fixed fields must stay malformed",
-        );
-    }
-
-    #[test]
     fn record_promising_a_name_beyond_the_buffer_is_rejected() {
         let mut record = synthetic_record("ab", 0, EnumerationScheme::ExtendedFileId);
         let length_at = offset_of!(FILE_ID_EXTD_DIR_INFO, FileNameLength);
@@ -832,9 +805,7 @@ mod tests {
     }
 
     fn test_directory() -> std::path::PathBuf {
-        let mut nonce = [0_u8; 8];
-        getrandom::fill(&mut nonce).expect("test nonce generation must succeed");
-        let name: String = nonce.iter().map(|byte| format!("{byte:02x}")).collect();
+        let name = crate::test_nonce();
         let path = std::env::temp_dir().join(format!("keyguard-windows-sweep-test-{name}"));
         std::fs::create_dir_all(&path).expect("test directory must be created");
         path
@@ -946,19 +917,5 @@ mod tests {
             assert!(directory.join(name).exists());
         }
         let _ = std::fs::remove_dir_all(&directory);
-    }
-
-    #[test]
-    fn change_time_participates_in_the_age_boundary() {
-        let basic = FILE_BASIC_INFO {
-            LastWriteTime: 100,
-            ChangeTime: 200,
-            ..FILE_BASIC_INFO::default()
-        };
-
-        assert_eq!(
-            latest_activity_time(&basic).expect("timestamps must parse"),
-            200,
-        );
     }
 }

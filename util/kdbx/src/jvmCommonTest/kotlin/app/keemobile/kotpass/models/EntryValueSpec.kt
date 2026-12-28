@@ -13,7 +13,7 @@ class EntryValueSpec {
         it("isEmpty check properly evaluates empty string") {
             val emptyPlain = EntryValue.Plain("")
             val emptyEncrypted = EntryValue.Encrypted(EncryptedValue.fromString(""))
-            val somePlain = EntryValue.Encrypted(EncryptedValue.fromString("123"))
+            val somePlain = EntryValue.Plain("123")
             val someEncrypted = EntryValue.Encrypted(EncryptedValue.fromString("123"))
 
             emptyPlain.isEmpty() shouldBe true

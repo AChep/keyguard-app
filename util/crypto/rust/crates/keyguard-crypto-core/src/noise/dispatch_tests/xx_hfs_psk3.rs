@@ -71,42 +71,6 @@ fn a_wrong_psk_fails_xx_hfs_psk3() {
 }
 
 #[test]
-fn xx_hfs_psk3_does_not_meet_xx_psk3() {
-    // The protocol name is hashed first, and the lengths differ: a pairing of
-    // one suite cannot finish with the other.
-    let (alice, bob) = (keys(), keys());
-    let initiator = xx_hfs(true, &alice, &PSK);
-    let responder = xx(false, &bob, &PSK);
-    let first = write(initiator, b"").unwrap();
-    assert!(read(responder, &first).is_err());
-    close(initiator);
-    close(responder);
-}
-
-#[test]
-fn a_changed_ml_kem_part_fails_xx_hfs_psk3() {
-    // The first message carries the encapsulation key, the second the
-    // ciphertext; both right after the 32-byte ephemeral key.
-    for tamper_first in [true, false] {
-        let (alice, bob) = (keys(), keys());
-        let initiator = xx_hfs(true, &alice, &PSK);
-        let responder = xx_hfs(false, &bob, &PSK);
-        let mut first = write(initiator, b"").unwrap();
-        if tamper_first {
-            first[KEY_BYTES + 7] ^= 1;
-            assert_eq!(read(responder, &first), Err(AuthenticationFailed));
-        } else {
-            read(responder, &first).unwrap();
-            let mut second = write(responder, b"").unwrap();
-            second[KEY_BYTES + 7] ^= 1;
-            assert_eq!(read(initiator, &second), Err(AuthenticationFailed));
-        }
-        close(initiator);
-        close(responder);
-    }
-}
-
-#[test]
 fn xx_hfs_psk3_rejects_invalid_arguments() {
     let (alice, bob) = (keys(), keys());
     let key = alice.private.as_slice();

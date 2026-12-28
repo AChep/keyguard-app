@@ -12,7 +12,11 @@ interface VaultSession {
     /** Prevents further resolution before the owner publishes a replacement. */
     fun retire()
 
-    /** Retires the session, cancels its work, and releases it. Repeated calls have no effect. */
+    /**
+     * Retires the session and cancels its work. The release may finish after this returns.
+     * If something fails to stop, throws after everything else has stopped.
+     * Repeated calls have no effect.
+     */
     fun close()
 }
 

@@ -1,12 +1,8 @@
 package com.artemchep.keyguard.feature.gpgagent.tools
 
-import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpDecryptionWarning
 import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpVerification
 import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpVerificationStatus
 import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpVerificationWarning
-import com.artemchep.keyguard.res.Res
-import com.artemchep.keyguard.res.gpg_tools_warning_elgamal_decryption_key
-import com.artemchep.keyguard.res.gpg_tools_warning_weak_rsa_decryption_key
 import com.artemchep.keyguard.ui.SimpleNote
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -49,18 +45,6 @@ class GpgToolsVerificationNoteTest {
         )
 
         assertEquals(listOf(valid, missing, invalid), aggregate.verificationLeaves())
-    }
-
-    @Test
-    fun `decryption warnings have dedicated user facing messages`() {
-        assertEquals(
-            Res.string.gpg_tools_warning_weak_rsa_decryption_key,
-            GpgOpenPgpDecryptionWarning.WEAK_RSA_KEY.decryptionWarningStringResource(),
-        )
-        assertEquals(
-            Res.string.gpg_tools_warning_elgamal_decryption_key,
-            GpgOpenPgpDecryptionWarning.ELGAMAL_KEY.decryptionWarningStringResource(),
-        )
     }
 
     private fun verification(

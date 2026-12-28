@@ -1,8 +1,11 @@
 package com.artemchep.keyguard.provider.bitwarden.upload.impl
 
 import com.artemchep.keyguard.provider.bitwarden.upload.EncryptedFilePendingUploadService
+import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadContent
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadCoordinator
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadFile
+import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadRef
+import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadScope
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadTarget
 import com.artemchep.keyguard.provider.bitwarden.upload.deleteBestEffort
 import kotlin.time.Instant
@@ -13,13 +16,17 @@ import kotlinx.io.Source
 class PendingUploadCoordinatorImpl(
     private val encryptedFilePendingUploadService: EncryptedFilePendingUploadService,
 ) : PendingUploadCoordinator {
+    override suspend fun content(
+        upload: PendingUploadFile,
+        scope: PendingUploadScope,
+    ): PendingUploadContent = encryptedFilePendingUploadService.content(upload, scope)
+
     override suspend fun stage(
         target: PendingUploadTarget,
         sourceUri: String,
         fileKey: ByteArray,
     ): PendingUploadFile = encryptedFilePendingUploadService.stage(
-        accountId = target.accountId,
-        namespace = target.namespace,
+        scope = target.scope,
         fileId = target.fileId,
         sourceUri = sourceUri,
         fileKey = fileKey,
@@ -30,8 +37,7 @@ class PendingUploadCoordinatorImpl(
         source: Source,
         fileKey: ByteArray,
     ): PendingUploadFile = encryptedFilePendingUploadService.stage(
-        accountId = target.accountId,
-        namespace = target.namespace,
+        scope = target.scope,
         fileId = target.fileId,
         source = source,
         fileKey = fileKey,
@@ -61,14 +67,12 @@ class PendingUploadCoordinatorImpl(
     ) = encryptedFilePendingUploadService.isUploaded(pendingUpload)
 
     override suspend fun sweepOrphans(
-        accountId: String,
-        namespace: String,
-        referencedPaths: Set<String>,
+        scope: PendingUploadScope,
+        references: Set<PendingUploadRef>,
         olderThan: Instant,
     ) = encryptedFilePendingUploadService.sweepOrphans(
-        accountId = accountId,
-        namespace = namespace,
-        referencedPaths = referencedPaths,
+        scope = scope,
+        references = references,
         olderThan = olderThan,
     )
 

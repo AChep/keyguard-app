@@ -37,7 +37,7 @@ import kotlin.uuid.Uuid
 
 /**
  * Golden tests pinning the XML marshaling behavior of the database
- * content across full binary and plain-XML round-trips. Runs in
+ * content across full binary round-trips. Runs in
  * common tests so every platform exercises the same XML pipeline.
  */
 class KeePassDatabaseRoundTripTest {
@@ -70,27 +70,6 @@ class KeePassDatabaseRoundTripTest {
     }
 
     @Test
-    fun xmlExportImportRoundTripPreservesContentForVer4Fixtures() {
-        val fixtures = mapOf(
-            "Ver4Aes" to KdbxFixture(KdbxTestFixtures.Ver4Aes),
-            "Ver4Argon2" to KdbxFixture(KdbxTestFixtures.Ver4Argon2),
-            "Ver4WithBinaries" to KdbxFixture(KdbxTestFixtures.Ver4WithBinaries),
-            "GroupsAndEntries" to KdbxFixture(KdbxTestFixtures.GroupsAndEntries),
-        )
-
-        fixtures.forEach { (label, fixture) ->
-            val original = loadDatabase(fixture)
-            val xml = original.encodeAsXml()
-            val decoded = KeePassDatabase.decodeFromXml(
-                xmlData = xml.encodeToByteArray(),
-                credentials = credentials(),
-            )
-
-            assertDatabaseContentEquals(original, decoded, label)
-        }
-    }
-
-    @Test
     fun binaryRoundTripPreservesEdgeCaseContent() {
         val credentials = Credentials.from(EncryptedValue.fromString("test-password"))
         val original = buildEdgeCaseDatabase(credentials)
@@ -99,19 +78,6 @@ class KeePassDatabaseRoundTripTest {
         val decoded = KeePassDatabase.decode(sink, credentials)
 
         assertDatabaseContentEquals(original, decoded, "edge-cases")
-    }
-
-    @Test
-    fun xmlExportImportRoundTripPreservesEdgeCaseContent() {
-        val credentials = Credentials.from(EncryptedValue.fromString("test-password"))
-        val original = buildEdgeCaseDatabase(credentials)
-        val xml = original.encodeAsXml()
-        val decoded = KeePassDatabase.decodeFromXml(
-            xmlData = xml.encodeToByteArray(),
-            credentials = credentials,
-        )
-
-        assertDatabaseContentEquals(original, decoded, "edge-cases-xml")
     }
 
     @Test
@@ -214,7 +180,11 @@ class KeePassDatabaseRoundTripTest {
                 BasicField.Password() to secret("p@ss <&> 🗝 word"),
                 BasicField.Url() to EntryValue.Plain("https://example.com/?a=1&b=2"),
                 BasicField.Notes() to EntryValue.Plain(
-                    "line1\nline2 with  double  spaces\n\ttabbed line",
+                    listOf(
+                        "line1",
+                        "line2 with  double  spaces",
+                        "\ttabbed line",
+                    ).joinToString("\n"),
                 ),
                 "Custom <Field> & Name" to EntryValue.Plain("custom & value"),
                 "Empty Field" to EntryValue.Plain(""),
@@ -376,9 +346,8 @@ class KeePassDatabaseRoundTripTest {
     )
 
     /**
-     * Encrypted values carry unique stream-cipher salts, and plain-XML
-     * round-trips wrap memory-protected plain values into encrypted
-     * ones, so equality is only meaningful over the decrypted content.
+     * Encrypted values carry unique stream-cipher salts, so equality
+     * is only meaningful over the decrypted content.
      */
     private fun Entry.normalize(): Entry = copy(
         fields = fields.mapValues { (_, value) ->

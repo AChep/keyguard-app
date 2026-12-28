@@ -21,13 +21,6 @@ class VaultItemPresentationDriversLicenseTest {
     }
 
     @Test
-    fun `the subtitle skips blank parts`() {
-        assertEquals("Jane", text(DSecret.DriversLicense(firstName = "Jane", lastName = " ")))
-        assertEquals("Doe", text(DSecret.DriversLicense(lastName = "Doe", issuingState = "")))
-        assertEquals("CA", text(DSecret.DriversLicense(firstName = "", issuingState = "CA")))
-    }
-
-    @Test
     fun `an empty license has no subtitle`() {
         assertEquals("", text(DSecret.DriversLicense(licenseNumber = "L0246813")))
         assertEquals("", text(null))

@@ -6,6 +6,8 @@ import com.artemchep.keyguard.common.usecase.TrashCipherById
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.core.store.bitwarden.deletedDate
 import com.artemchep.keyguard.provider.bitwarden.usecase.util.ModifyCipherById
+import com.artemchep.keyguard.provider.bitwarden.usecase.util.CipherPart
+import com.artemchep.keyguard.provider.bitwarden.usecase.util.CipherParts
 import kotlin.time.Clock
 
 /**
@@ -28,6 +30,7 @@ class TrashCipherByIdImpl(
         cipherIds: Set<String>,
     ) = modifyCipherById(
         cipherIds,
+        parts = CipherParts.Of(CipherPart.DeletedDate),
         // Bitwarden does not update revision date of a
         // trashed cipher.
         updateRevisionDate = false,

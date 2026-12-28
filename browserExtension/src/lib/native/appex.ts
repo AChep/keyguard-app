@@ -28,54 +28,48 @@ export async function sendToAppex(send: SendNativeMessage, message: AppexMessage
   return false;
 }
 
-/**
- * Opens the popup: `action.openPopup()` where the browser has it, otherwise,
- * or when it fails, the handler's `showPopover`. Call it before anything
- * awaits: `openPopup()` may need the user's input. Safari only: elsewhere the
- * message would start the native messaging host.
- */
-export async function openPopupOrPopover(
-  action: { openPopup?: (options?: PopupOptions) => Promise<void> },
-  send: SendNativeMessage,
-  windowId?: number,
-): Promise<void> {
-  if (typeof action.openPopup === "function") {
-    try {
-      await action.openPopup(popupOptions(windowId));
-      return;
-    } catch {
-      // The popover instead.
-    }
-  }
-  if (!(await sendToAppex(send, { command: "showPopover" }))) throw new Error("The popover didn't open");
-}
-
-/** The options of `action.openPopup()`: the window, or else the current one. */
-export interface PopupOptions {
-  windowId?: number;
-}
-
-function popupOptions(windowId: number | undefined): PopupOptions | undefined {
-  return windowId === undefined ? undefined : { windowId };
-}
-
 /** The part of `browser` that opens the popup. */
 export interface PopupBrowser {
-  action: { openPopup(options?: PopupOptions): Promise<void> };
-  runtime: { sendNativeMessage(application: string, message: AppexMessage): Promise<unknown> };
+  action: { openPopup?(options?: { windowId: number }): Promise<void> };
+  runtime: { sendNativeMessage: SendNativeMessage };
+  windows: {
+    getLastFocused(options: { populate: true }): Promise<{
+      id?: number;
+      focused: boolean;
+      tabs?: { id?: number; active: boolean }[];
+    }>;
+  };
+}
+
+/** A popup for a particular tab, valid while its menu or shortcut is still active. */
+export interface PopupTarget {
+  windowId?: number;
+  tabId: number;
+  current(): boolean;
 }
 
 /**
- * Opens the popup, in window [windowId] or else the current one:
- * `action.openPopup()`, or on Safari [openPopupOrPopover]. Call it before
- * anything awaits, from the user's input: Firefox before 149 opens the popup
- * only then.
+ * Opens the toolbar popup in [target]'s window or the current one. Call it in
+ * the input handler when possible. Firefox before 149 can refuse a request
+ * that came through the inline menu's port.
  */
-export function openActionPopup(api: PopupBrowser, safari: boolean, windowId?: number): Promise<void> {
-  if (!safari) return api.action.openPopup(popupOptions(windowId));
-  return openPopupOrPopover(
-    api.action,
-    (application, message) => api.runtime.sendNativeMessage(application, message),
-    windowId,
-  );
+export async function openActionPopup(api: PopupBrowser, safari: boolean, target?: PopupTarget): Promise<void> {
+  if (api.action.openPopup) {
+    try {
+      await api.action.openPopup(target?.windowId === undefined ? undefined : { windowId: target.windowId });
+      return;
+    } catch (error) {
+      if (!safari) throw error;
+    }
+  } else if (!safari) throw new Error("The browser can't open the popup");
+
+  // Only Safari routes this message to the app extension. Its handler can
+  // show a popover in the active window. Recheck the tab after the failed attempt.
+  if (target) {
+    const win = await api.windows.getLastFocused({ populate: true }).catch(() => null);
+    if (!win?.focused || (target.windowId !== undefined && win.id !== target.windowId)) return;
+    if (!win.tabs?.some((tab) => tab.active && tab.id === target.tabId) || !target.current()) return;
+  }
+  const send: SendNativeMessage = (application, message) => api.runtime.sendNativeMessage(application, message);
+  if (!(await sendToAppex(send, { command: "showPopover" }))) throw new Error("The popover didn't open");
 }

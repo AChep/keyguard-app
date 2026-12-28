@@ -30,6 +30,17 @@ class CipherUnsecureUrlCheckImplTest {
     }
 
     @Test
+    fun `only the authority determines whether an http destination is local`() {
+        assertFalse(unsecureUrlCheck("http://localhost:8888/path"))
+        assertFalse(unsecureUrlCheck("http://user@192.168.1.10/path"))
+        assertFalse(unsecureUrlCheck("http://10.0.0.1:8080/path"))
+        assertTrue(unsecureUrlCheck("http://localhost@example.com/path"))
+        assertTrue(unsecureUrlCheck("http://localhost.example.com"))
+        assertTrue(unsecureUrlCheck("http://192.168.1.10.example.com/path"))
+        assertTrue(unsecureUrlCheck("http://example.com/?url=http://127.0.0.1"))
+    }
+
+    @Test
     fun `unsupported protocols are not insecure`() {
         assertFalse(unsecureUrlCheck("ftp://example.com/file"))
     }

@@ -308,7 +308,15 @@ mod tests {
     fn rejects_path_traversal_and_excessive_requests() {
         assert!(Target::parse("xdg\0../bad\0Name\0/bin/app\0").is_err());
         assert!(Target::parse("windows\0bad/path\0Name\0C:\\app.exe\0Task").is_err());
-        assert!(Target::parse(&"x".repeat(MAX_REQUEST + 1)).is_err());
+
+        // Valid but for the one limit that each request crosses.
+        let header = "xdg\0app.example\0Example\0/bin/app\0";
+        let sized = |size: usize| format!("{header}\0{}", "x".repeat(size - header.len() - 1));
+        assert!(Target::parse(&sized(MAX_REQUEST)).is_ok());
+        assert!(Target::parse(&sized(MAX_REQUEST + 1)).is_err());
+        let with_arguments = |count: usize| format!("{header}{}", "\0x".repeat(count));
+        assert!(Target::parse(&with_arguments(63)).is_ok());
+        assert!(Target::parse(&with_arguments(64)).is_err());
     }
     #[test]
     fn preserves_empty_and_unicode_arguments() {

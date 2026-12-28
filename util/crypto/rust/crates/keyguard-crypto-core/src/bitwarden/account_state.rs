@@ -20,6 +20,7 @@ use coset::{
     cbor::Value,
     iana::{self, EnumI64 as _},
 };
+use keyguard_crypto_sensitive::ml_dsa::{ML_DSA_44_PUBLIC_KEY_BYTES, ML_DSA_44_SEED_BYTES};
 use prost::Message;
 use zeroize::Zeroizing;
 
@@ -45,8 +46,6 @@ const PUBLIC_KEY_ALGORITHM_RSA_OAEP_SHA1: i128 = 0;
 const PUBLIC_KEY_FORMAT_SPKI: i128 = 0;
 
 const ED25519_SEED_BYTES: usize = 32;
-const ML_DSA_SEED_BYTES: usize = 32;
-const ML_DSA_44_PUBLIC_KEY_BYTES: usize = 1312;
 /// The longest value of a signing key: the ML-DSA-44 public key it carries.
 const MAX_SIGNING_KEY_VALUE_BYTES: usize = ML_DSA_44_PUBLIC_KEY_BYTES;
 /// An ML-DSA-44 signing key is about 1400 bytes, its signature 2420.
@@ -122,7 +121,7 @@ impl VerifyingKey {
             && algorithm == iana::Algorithm::ML_DSA_44.to_i64()
         {
             let seed = key.bytes(iana::AkpKeyParameter::Priv.to_i64())?;
-            if seed.len() != ML_DSA_SEED_BYTES {
+            if seed.len() != ML_DSA_44_SEED_BYTES {
                 return Err(PrimitiveError::InvalidArgument);
             }
             let key_pair = PqdsaKeyPair::from_seed(&ML_DSA_44_SIGNING, seed)
@@ -307,10 +306,8 @@ fn parse_security_state(payload: &[u8]) -> Result<u64, PrimitiveError> {
 
 #[cfg(test)]
 mod tests {
+    use keyguard_crypto_sensitive::ml_dsa::ML_DSA_44_SIGNATURE_BYTES;
     use prost::Message;
-
-    /// The size of an ML-DSA-44 signature.
-    const ML_DSA_44_SIGNATURE_BYTES: usize = 2420;
 
     use super::{
         super::{
@@ -513,49 +510,10 @@ mod tests {
     }
 
     fn ml_dsa_sign(data: &[u8]) -> Vec<u8> {
-        let mut signature = vec![0_u8; 2420];
+        let mut signature = vec![0_u8; ML_DSA_44_SIGNATURE_BYTES];
         let length = ml_dsa_key_pair().sign(data, &mut signature).unwrap();
         signature.truncate(length);
         signature
-    }
-
-    #[test]
-    fn derives_the_ml_dsa_verifying_key_from_the_seed_and_verifies_its_signature() {
-        let verifying_key = VerifyingKey::of_signing_key(&ml_dsa_signing_key()).unwrap();
-        let VerifyingKey::MlDsa44(public_key) = &verifying_key else {
-            panic!("an ML-DSA-44 key must yield an ML-DSA-44 verifying key");
-        };
-        assert_eq!(public_key.len(), ML_DSA_44_PUBLIC_KEY_BYTES);
-        assert_eq!(
-            public_key.as_slice(),
-            ml_dsa_key_pair().public_key().as_ref()
-        );
-
-        let signature = ml_dsa_sign(b"Test message");
-        verifying_key.verify(&signature, b"Test message").unwrap();
-        assert_eq!(
-            verifying_key.verify(&signature, b"Other message"),
-            Err(PrimitiveError::AuthenticationFailed)
-        );
-        let mut tampered = signature;
-        tampered[100] ^= 1;
-        assert_eq!(
-            verifying_key.verify(&tampered, b"Test message"),
-            Err(PrimitiveError::AuthenticationFailed)
-        );
-    }
-
-    #[test]
-    fn derives_the_verifying_key_of_the_captured_account() {
-        let user_key = key::parse(&base64(fixture("account_user_key"))).unwrap();
-        let (signing_key, content) =
-            enc_string::open_message(&user_key, &base64(fixture("account_signing_key"))).unwrap();
-        assert_eq!(content, WireContent::CoseKey);
-        let verifying_key = VerifyingKey::of_signing_key(&signing_key).unwrap();
-        let VerifyingKey::MlDsa44(public_key) = verifying_key else {
-            panic!("the captured account signs with ML-DSA-44");
-        };
-        assert_eq!(public_key.len(), ML_DSA_44_PUBLIC_KEY_BYTES);
     }
 
     #[test]

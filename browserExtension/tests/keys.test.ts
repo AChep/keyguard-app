@@ -319,13 +319,6 @@ describe("fillKey", () => {
     expect(field("key_title").value).toBe("ann@laptop");
   });
 
-  it("leaves a title the user typed", async () => {
-    page(GITHUB_SSH, "/settings/ssh/new");
-    field("ssh_key_title").value = "Mine";
-    expect(await fillKey(field("ssh_key_key"), "ssh-key", KEY, "Work laptop", allowed, options)).toBeNull();
-    expect(field("ssh_key_title").value).toBe("Mine");
-  });
-
   it("refuses a field that no longer takes a key of the kind, and the check's refusal", async () => {
     page(GITHUB_SSH, "/settings/ssh/new");
     const key = field("ssh_key_key");

@@ -1,9 +1,8 @@
 package com.artemchep.keyguard.provider.bitwarden.usecase
 
 import com.artemchep.keyguard.common.io.IO
-import com.artemchep.keyguard.common.io.flatten
+import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.io.ioEffect
-import com.artemchep.keyguard.common.io.map
 import com.artemchep.keyguard.common.model.AddPrivilegedAppRequest
 import com.artemchep.keyguard.common.model.DPrivilegedApp
 import com.artemchep.keyguard.common.service.gpmprivapps.UserPrivilegedAppRepository
@@ -24,14 +23,20 @@ class AddPrivilegedAppImpl(
         request: AddPrivilegedAppRequest,
     ): IO<Boolean> = ioEffect {
         val now = Clock.System.now()
-        val model = DPrivilegedApp(
-            name = null,
-            packageName = request.packageName,
-            certFingerprintSha256 = request.certFingerprintSha256,
-            createdDate = now,
-            source = DPrivilegedApp.Source.USER,
-        )
-        userPrivilegedAppRepository.put(model)
-            .map { true }
-    }.flatten()
+        val userApps = userPrivilegedAppRepository.getSnapshot()
+            .bind()
+        request.missingCertFingerprints(userApps)
+            .forEach { certFingerprint ->
+                val model = DPrivilegedApp(
+                    name = null,
+                    packageName = request.packageName,
+                    certFingerprintSha256 = certFingerprint,
+                    createdDate = now,
+                    source = DPrivilegedApp.Source.USER,
+                )
+                userPrivilegedAppRepository.put(model)
+                    .bind()
+            }
+        true
+    }
 }

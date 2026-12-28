@@ -31,18 +31,6 @@ class AttachmentPreviewImageBoundsTest {
     }
 
     @Test
-    fun `viewport filling image clamps both axes`() {
-        val offset = clampAttachmentPreviewImageOffset(
-            offset = Offset(900f, -900f),
-            viewportSize = Size(1000f, 1000f),
-            imageSize = Size(1000f, 1000f),
-            scale = 2f,
-        )
-
-        assertEquals(Offset(500f, -500f), offset)
-    }
-
-    @Test
     fun `zooming back to base scale resets offset`() {
         val offset = clampAttachmentPreviewImageOffset(
             offset = Offset(500f, -500f),

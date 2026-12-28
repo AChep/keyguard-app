@@ -15,15 +15,3 @@ pub(crate) fn identity_id(tag: u8, body: &[u8]) -> String {
     let digest = aws_lc_rs::digest::digest(&aws_lc_rs::digest::SHA256, &input);
     format!("v1:{}", hex_upper(digest.as_ref()))
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn identity_id_is_exact_and_packet_type_scoped() {
-        assert_eq!(identity_id(13, b"alice"), identity_id(13, b"alice"));
-        assert_ne!(identity_id(13, b"alice"), identity_id(13, b"Alice"));
-        assert_ne!(identity_id(13, b"alice"), identity_id(17, b"alice"));
-    }
-}

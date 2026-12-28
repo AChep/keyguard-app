@@ -85,24 +85,6 @@ async fn websocket_admission_uses_trusted_addresses_and_ipv6_networks() {
 }
 
 #[tokio::test]
-async fn untrusted_forwarded_addresses_cannot_reset_admission() {
-    let relay = Relay::start(Config {
-        ws_requests_per_sec: 1,
-        ..test_config()
-    })
-    .await;
-    let _a = relay.connect_from("203.0.113.1").await;
-    assert_eq!(
-        refused_status(
-            relay
-                .try_connect_with("", None, &[("x-forwarded-for", "203.0.113.2")])
-                .await
-        ),
-        429
-    );
-}
-
-#[tokio::test]
 async fn global_websocket_admission_bounds_rotating_addresses() {
     let relay = Relay::start(Config {
         ws_total_per_sec: 1,

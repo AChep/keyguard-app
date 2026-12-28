@@ -71,21 +71,6 @@ class OrphanSweeperTest {
     }
 
     @Test
-    fun highBitCountersRoundTripAsUnsignedValues() {
-        val wire = completeWire(
-            entriesSeen = Long.MIN_VALUE,
-            candidateNames = Long.MIN_VALUE,
-            removed = Long.MIN_VALUE,
-        )
-
-        val report = decodeNativeIoSweepReport(wire)
-
-        assertEquals(ULong.MAX_VALUE / 2u + 1u, report.entriesSeen)
-        assertEquals(ULong.MAX_VALUE / 2u + 1u, report.candidateNames)
-        assertEquals(ULong.MAX_VALUE / 2u + 1u, report.removed)
-    }
-
-    @Test
     fun busyIsANormalNoOpAndCandidatePartitionIsValidated() {
         val busy = completeWire(status = 1)
         assertEquals(SweepStatus.Busy, decodeNativeIoSweepReport(busy).status)

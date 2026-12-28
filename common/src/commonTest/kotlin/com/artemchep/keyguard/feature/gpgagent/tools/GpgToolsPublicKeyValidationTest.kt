@@ -44,7 +44,14 @@ class GpgToolsPublicKeyValidationTest {
     fun `accepts armor headers line endings and surrounding whitespace`() {
         val key = key()
         val text = "  \n" + key.publicKeyArmored
-            .replace("BLOCK-----\n\n", "BLOCK-----\nVersion: GnuPG\nComment: Public export\n\n")
+            .replace(
+                "BLOCK-----\n\n",
+                """
+                    BLOCK-----
+                    Version: GnuPG
+                    Comment: Public export
+                """.trimIndent() + "\n\n",
+            )
             .replace("\n", "\r\n") + "\n "
         assertSuccess(validate(text, listOf(key)))
     }
@@ -83,7 +90,12 @@ class GpgToolsPublicKeyValidationTest {
             "",
             "  ",
             "not armor",
-            "-----BEGIN PGP PUBLIC KEY BLOCK-----\n\n!\n-----END PGP PUBLIC KEY BLOCK-----",
+            """
+                -----BEGIN PGP PUBLIC KEY BLOCK-----
+
+                !
+                -----END PGP PUBLIC KEY BLOCK-----
+            """.trimIndent(),
         )) {
             assertError(validate(input, listOf(key)))
         }
@@ -173,7 +185,10 @@ class GpgToolsPublicKeyValidationTest {
 
     @OptIn(ExperimentalEncodingApi::class)
     private fun armor(packets: String) =
-        "-----BEGIN PGP PUBLIC KEY BLOCK-----\n\n${Base64.Default.encode(
-            packets.encodeToByteArray(),
-        )}\n-----END PGP PUBLIC KEY BLOCK-----"
+        """
+            -----BEGIN PGP PUBLIC KEY BLOCK-----
+
+            ${Base64.Default.encode(packets.encodeToByteArray())}
+            -----END PGP PUBLIC KEY BLOCK-----
+        """.trimIndent()
 }

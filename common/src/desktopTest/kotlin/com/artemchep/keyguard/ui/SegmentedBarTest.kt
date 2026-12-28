@@ -2,6 +2,7 @@ package com.artemchep.keyguard.ui
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /**
  * The widths of a segmented bar's segments: each its share of the bar, none below the minimum,
@@ -33,14 +34,18 @@ class SegmentedBarTest {
     }
 
     @Test
-    fun `the widths fill the bar`() {
+    fun `the widths fill the bar, and none is below the minimum`() {
         listOf(
             listOf(1f),
             listOf(1f, 1f),
             listOf(500f, 3f, 2f, 1f),
             listOf(0.001f, 0.002f, 1f),
+            // Raising the last one takes the middle one below the minimum.
+            listOf(86f, 13f, 1f),
         ).forEach { values ->
-            assertEquals(48f, segmentWidths(values, available = 48f, minWidth = 6f).sum(), 0.001f, "$values")
+            val widths = segmentWidths(values, available = 48f, minWidth = 6f)
+            assertEquals(48f, widths.sum(), 0.001f, "$values")
+            assertTrue(widths.all { it >= 6f }, "$values: $widths")
         }
     }
 }

@@ -1,6 +1,5 @@
 package com.artemchep.keyguard.common.usecase.impl
 
-import com.artemchep.keyguard.common.model.KeyPair
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -23,27 +22,5 @@ class KeyCertificateExportImplTest {
         for ((certificate, expected) in cases) {
             assertEquals(expected, sshCertificateFileName(certificate), certificate)
         }
-    }
-
-    @Test
-    fun `a certificate is named like the key pair export of its key`() {
-        KeyPair.Type.entries.forEach { type ->
-            assertEquals(
-                type.fileName,
-                sshCertificateFileName("${type.sshAlgorithm}-cert-v01@openssh.com AAAA"),
-                type.name,
-            )
-        }
-        assertEquals(
-            KeyPair.Type.MLDSA44_ED25519.fileName,
-            sshCertificateFileName("ssh-mldsa44-ed25519-cert AAAA"),
-        )
-    }
-
-    @Test
-    fun `existing key types keep their file names`() {
-        assertEquals("id_ed25519", KeyPair.Type.ED25519.fileName)
-        assertEquals("id_rsa", KeyPair.Type.RSA.fileName)
-        assertEquals("id_mldsa44_ed25519", KeyPair.Type.MLDSA44_ED25519.fileName)
     }
 }

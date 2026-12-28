@@ -80,7 +80,7 @@ class KeeperSshImportTest {
         val values = listOf(
             "Infrastructure", "Deploy key", "deploy", PASSPHRASE, "ssh://server.example.org", "", "",
         ) + custom.flatMap { (name, value) -> listOf(name, value) }
-        val csv = values.joinToString(",") { "\"${it.replace("\"", "\"\"")}\"" } + "\r\n"
+        val csv = values.joinToString(",") { """"${it.replace("\"", "\"\"")}"""" } + "\r\n"
         val result = importTestService(sshKeyImportService = service).parse(
             format = ImportFormatId.Keeper,
             input = BytesImportInput(csv),

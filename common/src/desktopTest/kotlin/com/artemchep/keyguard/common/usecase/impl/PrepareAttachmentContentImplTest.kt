@@ -45,6 +45,7 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -129,8 +130,16 @@ class PrepareAttachmentContentImplTest {
             fixture(root, onSnapshotSealed = hold).use { fixture ->
                 val earlier = async(Dispatchers.Default) { fixture.prepare(request) {} }
                 withContext(Dispatchers.IO) { sealed.await() }
-                val later = async(Dispatchers.Default) { fixture.prepare(request) {} }
-                release.countDown()
+                val later = async(start = CoroutineStart.UNDISPATCHED) { fixture.prepare(request) {} }
+                try {
+                    // A preparation works in a child job. Once none is left, the second
+                    // one waits for its turn or has failed.
+                    later.children.forEach { it.join() }
+                    runCurrent()
+                    assertTrue(later.isActive)
+                } finally {
+                    release.countDown()
+                }
                 earlier.await().use { assertContentEquals(payload, it.readAllBytes()) }
                 later.await().use { assertContentEquals(payload, it.readAllBytes()) }
             }

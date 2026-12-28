@@ -76,8 +76,12 @@ class GpgAgentRuntimeMacosTest {
             // Emulates the lifecycle contract, without cryptography or a vault.
             writeText(
                 binary,
-                "#!/bin/sh\nIFS= read -r token\n" +
-                    "printf 'KEYGUARD_AGENT_READY 1\\n'\nwhile IFS= read -r line; do :; done\n",
+                """
+                    #!/bin/sh
+                    IFS= read -r token
+                    printf 'KEYGUARD_AGENT_READY 1\n'
+                    while IFS= read -r line; do :; done
+                """.trimIndent() + "\n",
             )
             assertEquals(0, chmod(binary, 0x1c0u))
             val runtime = MacosGpgAgentRuntime({ binary }, { root })

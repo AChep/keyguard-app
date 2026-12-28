@@ -12,7 +12,7 @@ import kotlin.time.Instant
 // Releases are named `Release v3.8.2-20261116`, a rebuild
 // adds a suffix: `Release v3.5.0-20261024.1`.
 private val RELEASE_NAME_REGEX =
-    "v([0-9]+\\.[0-9]+\\.[0-9]+)-([0-9]{8})(?:\\.[0-9]+)?".toRegex()
+    """v([0-9]+\.[0-9]+\.[0-9]+)-([0-9]{8})(?:\.[0-9]+)?""".toRegex()
 
 // Tags are `r20261116`, a rebuild adds a suffix: `r20261024.1`.
 private val RELEASE_TAG_REGEX = "^r([0-9]{8})(?:\\.[0-9]+)?$".toRegex()

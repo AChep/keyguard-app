@@ -7,6 +7,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFails
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 class HybridProtocolTest {
@@ -47,14 +48,18 @@ class HybridProtocolTest {
 
     @Test
     fun qrRejectsOverflowNonAsciiDigitsAndOversizedInputs() {
-        for (value in listOf(
-            "FIDO:/99999999999999999",
-            "FIDO:/１２３",
-            "FIDO:/1",
-            "FIDO:/" + "0".repeat(2048),
-        )) {
-            assertFails { HybridQr.parse(value) }
+        // Each input but the last decodes to a valid QR without the check that refuses it.
+        val overflow = HYBRID_QR_VECTOR.replace("02830791035401684", "74888385073329620") // + 2^56
+        assertNotEquals(HYBRID_QR_VECTOR, overflow)
+        val fullWidthDigits =
+            HYBRID_QR_VECTOR.map { if (it in '0'..'9') '０' + (it - '0') else it }.joinToString("")
+        val oversized = hybridQrText(5 to ByteArray(900))
+        assertTrue(oversized.length > 2048)
+        for (value in listOf(overflow, fullWidthDigits, oversized, "FIDO:/1")) {
+            assertFails(value) { HybridQr.parse(value) }
         }
+        // A long unknown field is fine below the limit.
+        HybridQr.parse(hybridQrText(5 to ByteArray(700)))
     }
 
     @Test

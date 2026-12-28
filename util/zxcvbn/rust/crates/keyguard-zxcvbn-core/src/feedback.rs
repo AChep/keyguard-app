@@ -102,13 +102,12 @@ mod tests {
 
     #[test]
     fn every_suggestion_has_a_distinct_bit_covering_the_v1_mask() {
-        let mut mask = 0_u32;
-        for suggestion in ALL_SUGGESTIONS {
-            let bit = suggestion_bit(suggestion);
-            assert_eq!(bit.count_ones(), 1, "{suggestion:?} must be a single bit");
-            assert_eq!(mask & bit, 0, "{suggestion:?} reuses an assigned bit");
-            mask |= bit;
-        }
-        assert_eq!(mask, SUGGESTION_MASK_ALL);
+        let bits: Vec<u32> = ALL_SUGGESTIONS
+            .iter()
+            .copied()
+            .map(suggestion_bit)
+            .collect();
+        assert_eq!(bits, (0..13).map(|i| 1 << i).collect::<Vec<u32>>());
+        assert_eq!(bits.iter().sum::<u32>(), SUGGESTION_MASK_ALL);
     }
 }

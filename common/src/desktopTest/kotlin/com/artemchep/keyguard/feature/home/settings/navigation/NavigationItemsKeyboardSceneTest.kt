@@ -29,7 +29,6 @@ import com.artemchep.keyguard.common.model.NavItemRef
 import com.artemchep.keyguard.feature.localization.TextHolder
 import com.artemchep.keyguard.feature.navigation.LocalNavigationEntry
 import com.artemchep.keyguard.feature.navigation.NavigationEntryImpl
-import com.artemchep.keyguard.ui.advanceTimeBy
 import com.artemchep.keyguard.ui.draw
 import com.artemchep.keyguard.ui.focused
 import com.artemchep.keyguard.ui.focusedNode
@@ -40,6 +39,7 @@ import com.artemchep.keyguard.ui.mergedNodes
 import com.artemchep.keyguard.ui.mouseClick
 import com.artemchep.keyguard.ui.nodeWithText
 import com.artemchep.keyguard.ui.press
+import com.artemchep.keyguard.ui.settle
 import com.artemchep.keyguard.ui.withScene
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -104,7 +104,7 @@ class NavigationItemsKeyboardSceneTest {
             val viewBottom = listNode().boundsInRoot.bottom
 
             press(Key.DirectionDown, alt = true)
-            advanceTimeBy(1_000L)
+            settle()
             // The list keeps its position: the row
             // below takes the place of the moved one.
             assertEquals(viewTop, nodeWithText(row(1)).boundsInRoot.top)
@@ -113,7 +113,7 @@ class NavigationItemsKeyboardSceneTest {
             // The last rows start below the view, so the list scrolls.
             for (index in 2 until ROW_COUNT) {
                 press(Key.DirectionDown, alt = true)
-                advanceTimeBy(1_000L)
+                settle()
                 assertMovedRowFocused(store, index, viewTop, viewBottom)
             }
 
@@ -125,7 +125,7 @@ class NavigationItemsKeyboardSceneTest {
 
             for (index in ROW_COUNT - 2 downTo 0) {
                 press(Key.DirectionUp, alt = true)
-                advanceTimeBy(1_000L)
+                settle()
                 assertMovedRowFocused(store, index, viewTop, viewBottom)
             }
         }
@@ -183,7 +183,7 @@ class NavigationItemsKeyboardSceneTest {
             // The list scrolls to each row.
             repeat(ROW_COUNT - 1) {
                 press(Key.DirectionDown)
-                advanceTimeBy(1_000L)
+                settle()
             }
             assertEquals(listOf(lastRow), focusedTexts())
             // The button covers the last row, so Down finds nothing.
@@ -209,7 +209,7 @@ class NavigationItemsKeyboardSceneTest {
             assertEquals(InputMode.Touch, inputMode)
 
             shown = true
-            advanceTimeBy(1_000L)
+            settle()
             assertNull(focusedOrNull())
         }
     }

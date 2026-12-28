@@ -209,7 +209,7 @@ class OfflineAttachmentServiceImpl(
 
             error != null -> flowOf(OfflineAttachmentStatus.Failed)
 
-            copy != null -> flowOf(OfflineAttachmentStatus.Available)
+            copy != null || nativeBlobId != null -> flowOf(OfflineAttachmentStatus.Available)
 
             // Pinned by the setting, and the fetch waits for its
             // turn or for a network the setting allows.

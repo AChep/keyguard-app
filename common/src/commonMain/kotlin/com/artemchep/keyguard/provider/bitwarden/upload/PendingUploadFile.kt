@@ -1,46 +1,44 @@
 package com.artemchep.keyguard.provider.bitwarden.upload
 
+import com.artemchep.keyguard.util.io.LocalPath
+import com.artemchep.keyguard.util.io.toFileUriString
+import kotlin.jvm.JvmInline
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
+internal const val PENDING_UPLOAD_SUFFIX = ".bin"
+internal const val UPLOADED_MARKER_SUFFIX = ".uploaded"
+
+/** Stable identity of the staged ciphertext, independent of its remote reservation. */
+@Serializable
+@JvmInline
+value class PendingUploadRef internal constructor(internal val encoded: String) {
+    internal val managedUri: String?
+        get() = encoded.takeIf { it.startsWith(SCHEME) }
+
+    internal fun absolutePath(): LocalPath {
+        require(managedUri == null) { "A managed upload requires its profile" }
+        return LocalPath(encoded)
+    }
+
+    internal companion object {
+        const val SCHEME = "kg-upload:"
+        const val PREFIX = "${SCHEME}v1/"
+    }
+}
+
 /**
- * Metadata for an encrypted file that has been staged locally and is waiting
- * for a future sync upload.
- *
- * The file at [path] already contains encrypted attachment/send bytes. Sync
- * uploads this file as-is and uses [encryptedSize] as the HTTP body length. UI
- * and Bitwarden metadata use [plainSize] when they need the original file size.
- *
- * This object is serializable because it can be stored in local cipher/send
- * models while the actual upload is deferred or retried.
- *
- * Example:
- * ```
- * val pendingUpload = PendingUploadFile(
- *     path = "/data/user/0/com.example/files/pending/account-1/send_uploads/send-1.bin",
- *     plainSize = 4096L,
- *     encryptedSize = 4145L,
- * )
- *
- * uploadSendFile(
- *     filePath = pendingUpload.path,
- *     fileLength = pendingUpload.encryptedSize,
- * )
- * ```
- *
- * @property path Absolute local filesystem path to the encrypted staged file.
- * This is a local path, not a `file:` URI.
- * @property plainSize Size of the original source file before encryption.
- * @property encryptedSize Size of the staged encrypted file on disk.
- * @property remoteId Optional remote upload reservation id. Cipher attachment
- * uploads use this to renew an interrupted server-side reservation instead of
- * creating a duplicate placeholder attachment on retry.
- *
- * @see PendingUploadCoordinator.stage
+ * Metadata embedded in local ciphers and Sends until sync completes.
+ * The inline reference keeps the original JSON string field for installed profiles.
+ * [remoteId] is the cipher attachment reservation to renew on retry.
  */
 @Serializable
 data class PendingUploadFile(
-    val path: String,
+    @SerialName("path") val ref: PendingUploadRef,
     val plainSize: Long,
     val encryptedSize: Long,
     val remoteId: String? = null,
-)
+) {
+    /** The editor needs a URI for an existing attachment, but never opens staged ciphertext. */
+    internal fun editorUri(): String = ref.managedUri ?: ref.absolutePath().toFileUriString()
+}

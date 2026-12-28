@@ -4,7 +4,6 @@ import app.keemobile.kotpass.cryptography.EncryptedValue
 import app.keemobile.kotpass.models.Entry
 import app.keemobile.kotpass.models.EntryFields
 import app.keemobile.kotpass.models.EntryValue
-import com.artemchep.keyguard.common.service.gpgagent.GpgAgentKeyMetadata
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentKeyMetadataKey
 import com.artemchep.keyguard.test.gpgMetadata
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
@@ -19,33 +18,25 @@ class KeePassGpgKeyCodecTest {
     private val codec = KeePassGpgKeyCodec()
 
     @Test
-    fun `both certificate fingerprint lengths survive KeePass fields`() {
-        for (length in listOf(40, 64)) {
-            val key = gpgKey().copy(fingerprint = "0123456789ABCDEF".repeat(4).take(length), metadata = null)
-            val writes = codec.encode(key)
-            assertEquals(key, decode(*writes.map { it.key to it.value }.toTypedArray()).gpgKey)
-        }
-    }
-
-    @Test
     fun `encode writes gpg fields with concealment`() {
         val writes = codec.encode(gpgKey())
 
+        // The names are spelled out: existing databases store them.
         assertWrite(
             writes = writes,
-            key = KeePassFieldKey.GPG_PRIVATE_KEY_ARMORED,
+            key = "gpg_privateKeyArmored",
             content = PRIVATE_KEY_ARMORED,
             concealed = true,
         )
         assertWrite(
             writes = writes,
-            key = KeePassFieldKey.GPG_PUBLIC_KEY_ARMORED,
+            key = "gpg_publicKeyArmored",
             content = PUBLIC_KEY_ARMORED,
             concealed = false,
         )
         assertWrite(
             writes = writes,
-            key = KeePassFieldKey.GPG_FINGERPRINT,
+            key = "gpg_fingerprint",
             content = FINGERPRINT,
             concealed = false,
         )

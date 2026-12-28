@@ -1193,13 +1193,13 @@ impl Drop for RsaCrtParts {
 
 #[cfg(test)]
 mod tests {
+    use crate::test_support::hex as decode_hex;
     use aws_lc_rs::signature::{
         ED25519, RSA_PKCS1_1024_8192_SHA1_FOR_LEGACY_USE_ONLY,
         RSA_PKCS1_1024_8192_SHA256_FOR_LEGACY_USE_ONLY,
         RSA_PKCS1_1024_8192_SHA512_FOR_LEGACY_USE_ONLY, RsaPublicKeyComponents, UnparsedPublicKey,
     };
     use pkcs8::der::asn1::UintRef;
-    use ssh_key::{Fingerprint, HashAlg};
 
     use super::*;
     use crate::protocol::{SshPrivateKeyImportResult, ssh_private_key_import_result};
@@ -1265,21 +1265,6 @@ mod tests {
             decode_private_pem(&Base64::encode_string(&vec![0x5a; MAX_KEY_BYTES + 1])).err(),
             Some(PrimitiveError::ResourceLimit),
         );
-    }
-
-    #[test]
-    fn secret_buffer_private_pem_accepts_narrow_lines() {
-        let private_key = vec![0x5a; 4096];
-        let encoded = Base64::encode_string(&private_key);
-        for width in [1, 2, 64, 70, 76, encoded.len()] {
-            let mut pem = String::from("-----BEGIN PRIVATE KEY-----\n");
-            for line in encoded.as_bytes().chunks(width) {
-                pem.push_str(std::str::from_utf8(line).expect("base64 ASCII"));
-                pem.push('\n');
-            }
-            pem.push_str("-----END PRIVATE KEY-----\n");
-            assert_eq!(*decode_private_pem(&pem).expect("private PEM"), private_key);
-        }
     }
 
     #[test]
@@ -2245,20 +2230,6 @@ mod tests {
         }
     }
 
-    #[test]
-    fn generated_public_fingerprints_match_the_independent_openssh_spelling() {
-        for (key_type, rsa_bits) in [(SshKeyType::Ed25519, 0), (SshKeyType::Rsa, 2048)] {
-            let generated = material(generate(key_type, rsa_bits).expect("key generation"));
-            // RustCrypto formats like OpenSSH, and its parser rejects padding.
-            let expected = PublicKey::from_bytes(&generated.public_key)
-                .expect("generated public key")
-                .fingerprint(HashAlg::Sha256);
-            let actual = description(generated).public_fingerprint.clone();
-            assert_eq!(actual, expected.to_string());
-            assert_eq!(actual.parse::<Fingerprint>().ok(), Some(expected));
-        }
-    }
-
     fn imported_material(private_pem: &str) -> SshKeyMaterial {
         let payload = crate::ssh_import::import(private_pem.as_bytes().to_vec(), None)
             .expect("SSH private key import");
@@ -2352,18 +2323,5 @@ mod tests {
         );
         info.public_key = public_key;
         info.to_der().expect("Ed25519 PKCS#8 document")
-    }
-
-    fn decode_hex(value: &str) -> Vec<u8> {
-        value
-            .as_bytes()
-            .as_chunks::<2>()
-            .0
-            .iter()
-            .map(|pair| {
-                let pair = std::str::from_utf8(pair).expect("test hex is UTF-8");
-                u8::from_str_radix(pair, 16).expect("test hex decodes")
-            })
-            .collect()
     }
 }

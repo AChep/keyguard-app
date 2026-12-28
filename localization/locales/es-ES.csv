@@ -20,6 +20,7 @@ access.otp,Contraseña de un solo uso,,,,
 access.passkey,Llave de acceso,Clave de acceso,,Llave de acceso follows Google and Apple Spain while Bitwarden uses clave. Keep llave for passkeys and security keys and clave for cryptographic keys,R0120 R0125
 access.password,Contraseña,,,,
 access.pin,PIN,,,,
+access.recovery_code,Código de recuperación,,Código de emparejamiento|Contraseña de un solo uso,The user saves this code privately. A helper shows a separate pairing code.,V0717
 access.security_key,Llave de seguridad,,,Llave de seguridad matches Google Spain. Feminine so Registrada for enrolled,R0120 R0121
 access.sign_in,Iniciar sesión,,,,
 access.sign_out,Cerrar sesión,,,,
@@ -460,6 +461,8 @@ vault.item,Elemento,,,,
 vault.linked_app,Aplicación vinculada,,,,
 vault.local,Caja fuerte local,,,,
 vault.personal,Mi caja fuerte,,,,
+vault.private,Caja fuerte privada,,Mi caja fuerte|Caja fuerte local,One person can use this vault on several devices.,
+vault.shared,Caja fuerte compartida,,,The owner chooses which collections to share with guests. AutoFill storage has a separate glossary entry.,
 vault.shared_storage,Caja fuerte compartida,,,Keyguard and its AutoFill extension on this device share access to this storage. Sharing with other people is a separate feature.,
 vault.suggested,Elementos sugeridos,,,,
 vault.view,Caja fuerte,,,,

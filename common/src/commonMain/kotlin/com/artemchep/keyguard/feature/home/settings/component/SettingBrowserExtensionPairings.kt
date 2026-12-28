@@ -20,6 +20,7 @@ import com.artemchep.keyguard.feature.confirmation.ConfirmationRouteFactory
 import com.artemchep.keyguard.feature.confirmation.registerRouteResultReceiver
 import com.artemchep.keyguard.feature.home.settings.LocalSettingPaneComponents
 import com.artemchep.keyguard.feature.home.settings.browser.LocalBrowserExtensionSettingsState
+import com.artemchep.keyguard.feature.home.vault.component.ItemGroup
 import com.artemchep.keyguard.feature.localization.wrap
 import com.artemchep.keyguard.feature.navigation.LocalNavigationController
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
@@ -96,15 +97,16 @@ private fun SettingBrowserExtensionPairings(
         return
     }
     Column {
-        SettingBrowserExtensionRows(
-            items = state.pairings,
-            itemKey = { pairing -> pairing.id },
-        ) { pairing ->
-            SettingBrowserExtensionPairing(
-                pairing = pairing,
-                dateFormatter = dateFormatter,
-                confirmationRouteFactory = confirmationRouteFactory,
-            )
+        ItemGroup {
+            state.pairings.forEach { pairing ->
+                item(pairing.id) {
+                    SettingBrowserExtensionPairing(
+                        pairing = pairing,
+                        dateFormatter = dateFormatter,
+                        confirmationRouteFactory = confirmationRouteFactory,
+                    )
+                }
+            }
         }
         if (state.pairingFailed) {
             FlatSimpleNote(

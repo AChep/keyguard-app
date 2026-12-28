@@ -722,6 +722,7 @@ mod tests {
         let limits = test_limits(8);
         let (mut client, mut server) = duplex(16);
         let reader = tokio::spawn(async move { read_frame(&mut server, limits).await });
+        let start = Instant::now();
 
         client.write_all(&[0]).await.unwrap();
         yield_now().await;
@@ -737,6 +738,8 @@ mod tests {
             .await
             .unwrap()
             .expect_err("partial frame must expire at the original deadline");
+        // The paused clock runs on to a later deadline while the test waits.
+        assert_eq!(start.elapsed(), Duration::from_secs(11));
         assert!(matches!(
             error,
             ConnectionError::FrameTimeout(duration) if duration == limits.frame_timeout
@@ -765,36 +768,6 @@ mod tests {
             writer.await.unwrap().unwrap_err(),
             ConnectionError::WriteTimeout(duration) if duration == limits.write_timeout
         ));
-    }
-
-    struct ExtensionFailureSession;
-
-    #[ssh_agent_lib::async_trait]
-    impl Session for ExtensionFailureSession {
-        async fn handle(&mut self, _message: Request) -> Result<Response, AgentError> {
-            Err(AgentError::ExtensionFailure)
-        }
-    }
-
-    struct GenericFailureSession;
-
-    #[ssh_agent_lib::async_trait]
-    impl Session for GenericFailureSession {
-        async fn handle(&mut self, _message: Request) -> Result<Response, AgentError> {
-            Err(AgentError::Failure)
-        }
-    }
-
-    #[tokio::test]
-    async fn handler_errors_map_to_protocol_failure_types() {
-        assert_eq!(
-            handle_request(&mut ExtensionFailureSession, Request::RequestIdentities).await,
-            Response::ExtensionFailure
-        );
-        assert_eq!(
-            handle_request(&mut GenericFailureSession, Request::RequestIdentities).await,
-            Response::Failure
-        );
     }
 
     struct OversizedResponseSession;

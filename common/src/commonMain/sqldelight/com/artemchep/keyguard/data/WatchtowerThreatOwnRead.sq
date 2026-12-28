@@ -1,0 +1,185 @@
+-- The Watchtower alerts this app shares with its linked apps as read, by
+-- their sync token, see watchtowerThreat.syncToken: the ones its user read,
+-- and the ones it took over from a device that left. A row outlives the
+-- alert it was read on, so an account added again keeps its reads; it goes
+-- once the alert changed or went away while its item stayed, see
+-- WatchtowerReadSyncCategory. Times are in milliseconds since the epoch.
+-- The rows belong to the group of linked apps: leaving the group deletes
+-- them, and no row exists while the app is not linked.
+CREATE TABLE watchtowerThreatOwnRead (
+  token TEXT NOT NULL PRIMARY KEY,
+  groupId TEXT NOT NULL,
+  cipherId TEXT,
+  readAt INTEGER NOT NULL,
+  lastSeenAt INTEGER NOT NULL,
+  absentSince INTEGER,
+  pending INTEGER NOT NULL DEFAULT 1,
+  FOREIGN KEY (groupId) REFERENCES p2pGroup(groupId) ON DELETE CASCADE
+);
+
+CREATE INDEX idx_watchtowerThreatOwnRead_pending ON watchtowerThreatOwnRead(token) WHERE pending > 0;
+
+hasPending:
+SELECT EXISTS (SELECT 1 FROM watchtowerThreatOwnRead WHERE pending > 0);
+
+firstPending:
+SELECT token FROM watchtowerThreatOwnRead WHERE pending > 0 ORDER BY token LIMIT 1;
+
+getPending:
+SELECT token FROM watchtowerThreatOwnRead WHERE pending > 0;
+
+published:
+UPDATE watchtowerThreatOwnRead SET pending = 0 WHERE pending > 0;
+
+-- The read alerts no linked app shares: the ones its user just read, the
+-- ones read before the app was linked, and the ones whose sharer stopped
+-- sharing them.
+importRead:
+INSERT OR IGNORE INTO watchtowerThreatOwnRead(token, groupId, cipherId, readAt, lastSeenAt)
+SELECT t.syncToken, g.groupId, t.cipherId, :now, :now
+FROM watchtowerThreat t
+JOIN p2pGroup g ON g.groupId = :groupId
+WHERE
+  t.threat > 0 AND
+  t.read > 0 AND
+  t.syncToken > '' AND
+  t.syncToken NOT IN (
+    SELECT token
+    FROM watchtowerThreatRead
+  );
+
+-- The ordinary read path must use the report primary key.
+importByIds:
+INSERT OR IGNORE INTO watchtowerThreatOwnRead(token, groupId, cipherId, readAt, lastSeenAt)
+SELECT t.syncToken, g.groupId, t.cipherId, :now, :now
+FROM watchtowerThreat t
+JOIN p2pGroup g ON g.groupId = :groupId
+WHERE
+  t.threat > 0 AND
+  t.read > 0 AND
+  t.syncToken > '' AND
+  t.syncToken NOT IN (
+    SELECT token
+    FROM watchtowerThreatRead
+  ) AND t.cipherId IN :cipherIds;
+
+-- A peer stopped sharing tokens whose alerts we still have.
+importByTokens:
+INSERT OR IGNORE INTO watchtowerThreatOwnRead(token, groupId, cipherId, readAt, lastSeenAt)
+SELECT t.syncToken, g.groupId, t.cipherId, :now, :now
+FROM watchtowerThreat t
+JOIN p2pGroup g ON g.groupId = :groupId
+WHERE
+  t.threat > 0 AND
+  t.read > 0 AND
+  t.syncToken > '' AND
+  t.syncToken NOT IN (
+    SELECT token
+    FROM watchtowerThreatRead
+  ) AND t.syncToken IN :tokens;
+
+-- The tokens of a device that left. Received rows have already marked the
+-- matching local alerts. Transfer them in one statement, including reads
+-- for items we do not have yet.
+adoptEntry:
+INSERT OR IGNORE INTO watchtowerThreatOwnRead(token, groupId, cipherId, readAt, lastSeenAt, pending)
+SELECT r.token, r.groupId, (
+    SELECT t.cipherId FROM watchtowerThreat t
+    WHERE t.syncToken = r.token AND t.threat > 0
+    LIMIT 1
+  ), :now, :now, 0
+FROM watchtowerThreatRead r
+WHERE r.entryId = :entryId;
+
+-- The tokens whose alert is still here: seen now, at most once a day.
+refreshCurrent:
+UPDATE watchtowerThreatOwnRead
+SET
+  lastSeenAt = :now,
+  absentSince = NULL,
+  cipherId = (
+    SELECT t.cipherId
+    FROM watchtowerThreat t
+    WHERE
+      t.syncToken = watchtowerThreatOwnRead.token AND
+      t.threat > 0
+    LIMIT 1
+  )
+WHERE
+  (
+    lastSeenAt < :staleBefore OR
+    absentSince IS NOT NULL OR
+    cipherId IS NULL
+  ) AND
+  EXISTS (
+    SELECT 1
+    FROM watchtowerThreat t
+    WHERE
+      t.threat > 0 AND
+      t.syncToken = watchtowerThreatOwnRead.token
+  );
+
+-- The tokens whose item is here, and whose alert changed or went away.
+markAbsent:
+UPDATE watchtowerThreatOwnRead
+SET absentSince = :now
+WHERE
+  absentSince IS NULL AND
+  cipherId IS NOT NULL AND
+  EXISTS (
+    SELECT 1
+    FROM cipher c
+    WHERE c.cipherId = watchtowerThreatOwnRead.cipherId
+  ) AND
+  NOT EXISTS (
+    SELECT 1
+    FROM watchtowerThreat t
+    WHERE
+      t.threat > 0 AND
+      t.syncToken = watchtowerThreatOwnRead.token
+  );
+
+deleteAbsentBefore:
+DELETE FROM watchtowerThreatOwnRead
+WHERE
+  absentSince IS NOT NULL AND
+  absentSince <= :before;
+
+deleteUnseenBefore:
+DELETE FROM watchtowerThreatOwnRead
+WHERE lastSeenAt <= :before;
+
+-- Keeps the newest reads.
+trim:
+DELETE FROM watchtowerThreatOwnRead
+WHERE token NOT IN (
+  SELECT token
+  FROM watchtowerThreatOwnRead
+  ORDER BY readAt DESC, token
+  LIMIT :limit
+);
+
+count:
+SELECT COUNT(*)
+FROM watchtowerThreatOwnRead;
+
+-- The tokens of a shard this app shares: the ones no linked app with a
+-- lower id shares already.
+getShared:
+SELECT o.token
+FROM watchtowerThreatOwnRead o
+WHERE
+  o.token >= :lower AND
+  o.token < :upper AND
+  NOT EXISTS (
+    SELECT 1
+    FROM watchtowerThreatRead r
+    WHERE
+      r.token = o.token AND
+      r.deviceId < :deviceId
+  )
+ORDER BY o.token;
+
+getAll:
+SELECT *
+FROM watchtowerThreatOwnRead;

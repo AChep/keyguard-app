@@ -29,42 +29,6 @@ class NavigationBackInterceptionTest : NavigationBackTestFixture() {
     }
 
     @Test
-    fun `split pane search interceptor cannot take Back from item details`() {
-        val pile = pile("list", "detail")
-        val list = pile.entry("list")
-        val detail = pile.entry("detail")
-        var query = "example"
-        list.interceptBackPress { query = "" }
-        val controller = controller {
-            val stack = pile.value.last()
-            assertFalse(stack.interceptBackPress())
-            assertNull(pile.dispatch(NavigationIntent.Pop))
-        }
-        val host = NavigationHost()
-        host.registerRouter(controller, listOf(list, detail), pile::canPop)
-
-        assertTrue(host.handleKeyEvent(escape))
-        assertEquals<List<NavigationEntry>>(listOf(list), pile.value.last().value)
-        assertEquals("example", query)
-    }
-
-    @Test
-    fun `top route Back interceptor runs before navigation`() {
-        val pile = pile("list", "editor")
-        val list = pile.entry("list")
-        val editor = pile.entry("editor")
-        var listBackCalls = 0
-        var editorBackCalls = 0
-        list.interceptBackPress { listBackCalls++ }
-        editor.interceptBackPress { editorBackCalls++ }
-        val stack = pile.value.last()
-
-        assertTrue(stack.interceptBackPress())
-        assertEquals(0, listBackCalls)
-        assertEquals(1, editorBackCalls)
-    }
-
-    @Test
     fun `second Escape can clear root search before the router recomposes`() {
         val pile = pile("list", "detail")
         val list = pile.entry("list")

@@ -414,7 +414,6 @@ private fun RememberStateFlowScope.loginWatchtowerItems(
         if (isUnsecure != null) {
             val model = VaultViewItem.InactiveTotp(
                 id = display.id("error2"),
-                chevron = false,
                 onClick = {
                     val route = TwoFaServiceViewDialogRoute(
                         args = TwoFaServiceViewDialogRoute.Args(isUnsecure),

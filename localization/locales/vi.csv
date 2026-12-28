@@ -20,6 +20,7 @@ access.otp,Mật khẩu dùng một lần,,,,
 access.passkey,Khóa truy cập,Mã khóa,,Use the platform label when quoting an Apple prompt.,R0370 R0371 R0376
 access.password,Mật khẩu,,,,
 access.pin,Mã PIN,,,,R0378
+access.recovery_code,Mã khôi phục,,Mã ghép nối|Mật khẩu dùng một lần,The user saves this code privately. A helper shows a separate pairing code.,V0737
 access.security_key,Khóa bảo mật,,,Physical key. Google uses khóa bảo mật. Do not use for passkey,R0370 R0371
 access.sign_in,Đăng nhập,,,,
 access.sign_out,Đăng xuất,,,,R0370
@@ -460,6 +461,8 @@ vault.item,Mục,,,,
 vault.linked_app,Ứng dụng liên kết,,,,
 vault.local,Kho cục bộ,,,,
 vault.personal,Kho của tôi,,,,
+vault.private,Kho riêng tư,,Kho của tôi|Kho cục bộ,One person can use this vault on several devices.,
+vault.shared,Kho chia sẻ,,Kho dùng chung,The owner chooses which collections to share with guests. AutoFill storage has a separate glossary entry.,
 vault.shared_storage,Kho dùng chung,,,Keyguard and its AutoFill extension on this device share access to this storage. Sharing with other people is a separate feature.,
 vault.suggested,Mục gợi ý,,,,
 vault.view,Kho,,,,

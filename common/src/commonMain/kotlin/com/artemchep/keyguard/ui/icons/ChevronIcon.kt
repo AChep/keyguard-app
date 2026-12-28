@@ -1,7 +1,7 @@
 package com.artemchep.keyguard.ui.icons
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
@@ -18,7 +18,7 @@ fun ChevronIcon(
 ) {
     Icon(
         modifier = modifier,
-        imageVector = Icons.Outlined.ChevronRight,
+        imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
         contentDescription = null,
         tint = tint,
     )

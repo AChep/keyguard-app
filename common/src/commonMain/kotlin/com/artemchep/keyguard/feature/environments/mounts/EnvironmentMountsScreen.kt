@@ -39,7 +39,6 @@ import com.artemchep.keyguard.res.status_ready
 import com.artemchep.keyguard.res.status_starting
 import com.artemchep.keyguard.ui.DefaultFab
 import com.artemchep.keyguard.ui.FabState
-import com.artemchep.keyguard.ui.FlatItemTextContent
 import com.artemchep.keyguard.ui.FlatSimpleNote
 import com.artemchep.keyguard.ui.MediumEmphasisAlpha
 import com.artemchep.keyguard.ui.ScaffoldLazyColumn
@@ -130,7 +129,7 @@ private fun LazyListScope.populateItems(
     if (state.notes.isNotEmpty()) {
         item("notes.section") {
             Section(
-                expressive = true,
+                divider = false,
             )
         }
     }
@@ -199,30 +198,26 @@ private fun EnvironmentMountItem(
         modifier = modifier,
         shapeState = item.shapeState,
         leading = icon<RowScope>(Icons.Outlined.Description),
-        content = {
-            FlatItemTextContent(
-                title = {
-                    Text(
-                        text = item.path,
-                        fontFamily = FontFamily.Monospace,
-                    )
-                },
-                text = {
-                    Column {
-                        item.environmentName?.let { name ->
-                            Text(text = name)
-                        }
-                        Text(
-                            text = stringResource(item.status.titleH()),
-                            color = if (item.status == EnvironmentMountStatus.Error) {
-                                MaterialTheme.colorScheme.error
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                        )
-                    }
-                },
+        title = {
+            Text(
+                text = item.path,
+                fontFamily = FontFamily.Monospace,
             )
+        },
+        text = {
+            Column {
+                item.environmentName?.let { name ->
+                    Text(text = name)
+                }
+                Text(
+                    text = stringResource(item.status.titleH()),
+                    color = if (item.status == EnvironmentMountStatus.Error) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                )
+            }
         },
         dropdown = item.dropdown,
     )

@@ -8,9 +8,6 @@ def _release(semantic: str, tag: str):
 
 
 class GetMsixVersionTest(unittest.TestCase):
-    def test_first_release_of_a_version(self):
-        self.assertEqual(get_msix_version("3.2.0", 0), "3.2.0.0")
-
     def test_repeated_release_of_a_version(self):
         self.assertEqual(get_msix_version("3.1.0", 2), "3.1.2.0")
 

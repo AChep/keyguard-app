@@ -154,14 +154,17 @@ class SshAgentPublicKeySyncerImplTest {
             sshAgentEnabled = MutableStateFlow(true),
             displayKeyNames = MutableStateFlow(true),
             filter = MutableStateFlow(
+                // Admits every ineligible item, so that only the eligibility drops them.
                 SshAgentFilter(
                     state = mapOf(
-                        "only-included" to setOf(
-                            DFilter.ById(
-                                id = "include",
-                                what = DFilter.ById.What.CIPHER,
-                            ),
-                        ),
+                        "all-but-excluded" to listOf("include", "deleted", "login", "blank", "invalid")
+                            .map { id ->
+                                DFilter.ById(
+                                    id = id,
+                                    what = DFilter.ById.What.CIPHER,
+                                )
+                            }
+                            .toSet(),
                     ),
                 ),
             ),
@@ -172,13 +175,13 @@ class SshAgentPublicKeySyncerImplTest {
         try {
             runCurrent()
 
+            assertEquals(listOf("include"), repository.keys.map { it.cipherId })
             val key = repository.keys.single()
             assertEquals("Included", key.name)
             assertEquals(includedPublicKey, key.publicKey)
             assertEquals("ssh-ed25519", key.keyType)
             assertEquals("SHA256:included", key.fingerprint)
             assertEquals("account", key.accountId)
-            assertEquals("include", key.cipherId)
             assertEquals(true, key.canSign)
         } finally {
             job.cancel()

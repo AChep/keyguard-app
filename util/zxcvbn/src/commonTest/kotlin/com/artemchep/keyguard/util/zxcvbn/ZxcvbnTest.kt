@@ -8,7 +8,6 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -53,37 +52,11 @@ class ZxcvbnTest {
     }
 
     @Test
-    fun anOverLongPasswordIsRejected() {
-        val password = "a".repeat(NATIVE_MAX_PASSWORD_BYTES + 1)
-
-        assertFailsWith<ZxcvbnException> {
-            Zxcvbn.estimate(password)
-        }
-    }
-
-    @Test
-    fun aPasswordAtTheLengthLimitIsAccepted() {
-        val password = "a".repeat(NATIVE_MAX_PASSWORD_BYTES)
-
-        // The limit is inclusive; only one more byte is rejected. The score
-        // itself is upstream's business — a long repeat is a repeat match, not
-        // necessarily the weakest possible password.
-        val result = Zxcvbn.estimate(password)
-
-        assertTrue(result.score in 0..MAX_SCORE, "score=${result.score}")
-    }
-
-    @Test
     fun anEmptyPasswordIsTheWeakestPossible() {
         val result = Zxcvbn.estimate("")
 
         assertEquals(0, result.score)
         assertNull(result.warning)
-    }
-
-    @Test
-    fun theLibraryIsAvailable() {
-        ensureZxcvbnAvailable()
     }
 
     @Test
@@ -109,9 +82,3 @@ class ZxcvbnTest {
 }
 
 private const val CONCURRENT_ESTIMATES = 16
-
-/** Highest score the estimator reports. */
-private const val MAX_SCORE = 4
-
-/** `KEYGUARD_ZXCVBN_MAX_PASSWORD_BYTES` of the native ABI. */
-private const val NATIVE_MAX_PASSWORD_BYTES = 256

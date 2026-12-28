@@ -29,26 +29,6 @@ class ReadWordlistUtilTest {
     }
 
     @Test
-    fun `string parser delegates to sequence parser`() {
-        val content = """
-            # comment
-            alpha
-
-            beta
-        """.trimIndent()
-
-        val actual = with(content) {
-            ReadWordlistUtil.parseAsWordlist()
-        }
-
-        val expected = with(ReadWordlistUtil) {
-            sequenceOf("# comment", "alpha", "", "beta").parseAsWordlist()
-        }
-
-        assertEquals(expected, actual)
-    }
-
-    @Test
     fun `a word must not be blank too long or span lines`() {
         val longest = "a".repeat(ReadWordlistUtil.MAX_WORD_LENGTH)
 

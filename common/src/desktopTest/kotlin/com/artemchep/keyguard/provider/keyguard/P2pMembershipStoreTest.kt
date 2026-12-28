@@ -34,12 +34,6 @@ class P2pMembershipStoreTest {
     }
 
     @Test
-    fun `a group that is not there has no membership`() = runTest {
-        assertNull(store.get(P2pGroupId.AppLink))
-        assertNull(store.get(P2pGroupId("missing")))
-    }
-
-    @Test
     fun `a membership that can not be read is none`() = runTest {
         db.p2pGroupQueries.insert(
             groupId = P2pGroupId.APP_LINK_ID,

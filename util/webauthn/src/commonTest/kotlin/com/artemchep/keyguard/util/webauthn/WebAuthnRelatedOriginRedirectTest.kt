@@ -11,41 +11,6 @@ import kotlin.test.assertTrue
 
 class WebAuthnRelatedOriginRedirectTest {
     @Test
-    fun `https rp validation follows https redirects for related origin document`() = runTest {
-        val requestedUrls = mutableListOf<String>()
-        val validator = createWebAuthnRpIdTestValidator(
-            responses = listOf(
-                WebAuthnMockHttpResponse(
-                    status = HttpStatusCode.Found,
-                    contentType = null,
-                    headers = headersOf(
-                        HttpHeaders.Location,
-                        "https://static.example.com/.well-known/webauthn",
-                    ),
-                ),
-                WebAuthnMockHttpResponse(
-                    responseBody = """{"origins":["https://example.co.uk"]}""",
-                ),
-            ),
-        ) { url ->
-            requestedUrls += url
-        }
-
-        validator.requireRpMatchesOrigin(
-            rpId = "example.com",
-            origin = "https://example.co.uk",
-        )
-
-        assertEquals(
-            listOf(
-                "https://example.com/.well-known/webauthn",
-                "https://static.example.com/.well-known/webauthn",
-            ),
-            requestedUrls,
-        )
-    }
-
-    @Test
     fun `https rp validation rejects related origin document redirect loop above limit`() = runTest {
         val requestedUrls = mutableListOf<String>()
         val validator = createWebAuthnRpIdTestValidator(

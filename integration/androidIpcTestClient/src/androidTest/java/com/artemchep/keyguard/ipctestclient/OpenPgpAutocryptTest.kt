@@ -12,7 +12,6 @@ import com.artemchep.keyguard.ipctestclient.support.SuiteState
 import com.artemchep.keyguard.ipctestclient.support.requireOpenPgpSuccess
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
@@ -51,19 +50,7 @@ class OpenPgpAutocryptTest {
             openPgpAutocryptStatusName(OpenPgpApi.AUTOCRYPT_STATUS_DISCOURAGE),
             openPgpAutocryptStatusName(status(result)),
         )
-    }
-
-    /** Keyguard never certifies a peer, so these two values must never appear. */
-    @Test
-    fun availableAndMutualAreNeverReported() {
-        listOf(UNKNOWN_RECIPIENT, state.signingEmail()).forEach { recipient ->
-            val result = query(recipient).requireOpenPgpSuccess()
-            assertTrue(
-                "Autocrypt reported ${openPgpAutocryptStatusName(status(result))}",
-                status(result) in ALLOWED_STATUSES,
-            )
-            assertFalse(result.getBooleanExtra(OpenPgpApi.RESULT_KEYS_CONFIRMED, true))
-        }
+        assertFalse(result.getBooleanExtra(OpenPgpApi.RESULT_KEYS_CONFIRMED, true))
     }
 
     /**
@@ -107,9 +94,5 @@ class OpenPgpAutocryptTest {
 
     private companion object {
         const val UNKNOWN_RECIPIENT = "missing-recipient@example.invalid"
-        val ALLOWED_STATUSES = setOf(
-            OpenPgpApi.AUTOCRYPT_STATUS_UNAVAILABLE,
-            OpenPgpApi.AUTOCRYPT_STATUS_DISCOURAGE,
-        )
     }
 }

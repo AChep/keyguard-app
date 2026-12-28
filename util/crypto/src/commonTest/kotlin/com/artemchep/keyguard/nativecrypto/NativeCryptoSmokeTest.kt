@@ -27,6 +27,30 @@ class NativeCryptoSmokeTest {
     }
 
     @Test
+    fun hashesPrefixAndDataAsOneJoinedInput() {
+        val abc = "abc".encodeToByteArray()
+        listOf(0, 1, 2, 3).forEach { split ->
+            val prefix = abc.copyOfRange(0, split)
+            val data = abc.copyOfRange(split, abc.size)
+            assertContentEquals(
+                expected = hex("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"),
+                actual = NativeCrypto.primitives.sha256(prefix, data),
+                message = "split at $split",
+            )
+            assertContentEquals("abc".encodeToByteArray().copyOfRange(0, split), prefix)
+            assertContentEquals("abc".encodeToByteArray().copyOfRange(split, 3), data)
+        }
+
+        val data = ByteArray(NativeCrypto.MAX_CONTROL_ENVELOPE_BYTES + 17) { index ->
+            (index * 31 + 7).toByte()
+        }
+        assertContentEquals(
+            expected = hex("c3efec16147baac59a8e248f01ddd0f247fc5d1e3b4c634bdd2e984ef79e0835"),
+            actual = NativeCrypto.primitives.sha256(data.copyOfRange(0, 5), data.copyOfRange(5, data.size)),
+        )
+    }
+
+    @Test
     fun streamsPayloadLargerThanControlEnvelope() {
         val data = ByteArray(NativeCrypto.MAX_CONTROL_ENVELOPE_BYTES + 17) { index ->
             (index * 31 + 7).toByte()
@@ -72,6 +96,17 @@ class NativeCryptoSmokeTest {
             decrypted.fill(0)
             data.fill(0)
         }
+    }
+
+    @Test
+    fun roundTripsAesCbcAboveTheInlineLimit() {
+        val key = ByteArray(32) { it.toByte() }
+        val iv = ByteArray(16) { (it + 32).toByte() }
+        val plaintext = ByteArray(NATIVE_CRYPTO_INLINE_DATA_BYTES + 1) { it.toByte() }
+
+        val ciphertext = NativeCrypto.primitives.aesCbcPkcs7Encrypt(key, iv, plaintext)
+
+        assertContentEquals(plaintext, NativeCrypto.primitives.aesCbcPkcs7Decrypt(key, iv, ciphertext))
     }
 
     @Test
@@ -455,36 +490,6 @@ class NativeCryptoSmokeTest {
     }
 
     @Test
-    fun exportsValidatedEd25519AndRsaPairsForCxfThroughTheRealNativeLibrary() {
-        listOf(
-            NativeSshKeyType.ED25519 to null,
-            NativeSshKeyType.RSA to 2048,
-        ).forEach { (type, rsaBits) ->
-            val material = NativeCrypto.ssh.generate(type, rsaBits)
-            var exported: NativeSshKeyCxfExport? = null
-            try {
-                val description = NativeCrypto.ssh.describe(
-                    type = material.type,
-                    privateKey = material.privateKey,
-                    publicKey = material.publicKey,
-                )
-                val result = NativeCrypto.ssh.exportCxf(
-                    privateKeyPem = description.privateKeyPem,
-                    publicKeyOpenSsh = description.publicKeyOpenSsh,
-                )
-                exported = result
-
-                assertEquals(type, result.type)
-                assertTrue(result.privateKeyPkcs8.isNotEmpty())
-                assertEquals(0x30.toByte(), result.privateKeyPkcs8.first())
-            } finally {
-                material.privateKey.fill(0)
-                exported?.privateKeyPkcs8?.fill(0)
-            }
-        }
-    }
-
-    @Test
     fun exportsEd25519OpenSshToTheIndependentPkcs8GoldenVector() {
         // Ed25519 OpenSSH key (`ssh-keygen -t ed25519`). The expected DER is an
         // RFC 8410 PKCS#8 v1 template assembled independently from the key's
@@ -521,28 +526,6 @@ class NativeCryptoSmokeTest {
     }
 
     @Test
-    fun exportCxfRejectsAnEncryptedOpenSshKey() {
-        // An unconvertible key must surface as a NativeCryptoException, which is
-        // what NativeSshKeyPkcs8Exporter folds into a single skipped credential.
-        val encryptedPem = listOf(
-            "-----BEGIN OPENSSH PRIVATE KEY-----",
-            "b3BlbnNzaC1rZXktdjEAAAAACmFlczI1Ni1jdHIAAAAGYmNyeXB0AAAAGAAAABDdgMlS4S",
-            "not-real-key-material",
-            "-----END OPENSSH PRIVATE KEY-----",
-        ).joinToString("\n", postfix = "\n")
-
-        val error = assertFailsWith<NativeCryptoException> {
-            NativeCrypto.ssh.exportCxf(
-                privateKeyPem = encryptedPem,
-                publicKeyOpenSsh =
-                    "ssh-ed25519 " +
-                        "AAAAC3NzaC1lZDI1NTE5AAAAIJFbe+FucfgSuwMTJuoy7vkjKCGtOTLMNrfRoqhJaCeS",
-            )
-        }
-        assertEquals(NativeCryptoErrorCode.INVALID_ARGUMENT, error.code)
-    }
-
-    @Test
     fun describesAnSshCertificateThroughTheRealNativeLibrary() {
         val certificate = NativeCrypto.ssh.describeCertificate(
             certificateOpenSsh = ED25519_USER_FOREVER_CERTIFICATE,
@@ -570,11 +553,6 @@ class NativeCryptoSmokeTest {
         }
         assertEquals(NativeCryptoErrorCode.INVALID_ARGUMENT, error.code)
     }
-
-    private fun hex(value: String): ByteArray = value
-        .chunked(2)
-        .map { byte -> byte.toInt(16).toByte() }
-        .toByteArray()
 
     private companion object {
         // thirdParty/rust/ssh-key-0.6.7-keyguard/tests/examples/id_ed25519.pub

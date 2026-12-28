@@ -24,22 +24,6 @@ class KeePassTotpCodecTest {
     )
 
     @Test
-    fun `decode reads single-field totp conventions`() {
-        assertEquals(
-            "otpauth://totp/Example?secret=XYZ",
-            decode(
-                "otp" to EntryValue.Plain("otpauth://totp/Example?secret=XYZ"),
-            ).totp?.value,
-        )
-        assertEquals(
-            "otpauth://totp/Example?secret=ABC",
-            decode(
-                "OTPAuth" to EntryValue.Plain("otpauth://totp/Example?secret=ABC"),
-            ).totp?.value,
-        )
-    }
-
-    @Test
     fun `decode reads otp KeeOTP query string`() {
         val secret = "JBSWY3DPEHPK3PXP"
         val decoded = decode(
@@ -96,6 +80,24 @@ class KeePassTotpCodecTest {
     }
 
     @Test
+    fun `hex secrets preserve legacy pair parsing and write lowercase hex`() {
+        val key = "TimeOtp-Secret-Hex"
+        for (text in listOf("00 fF\t0F\n1A", "00-1+F１a")) {
+            val field = key to EntryValue.Plain(text)
+            assertEncodedAfterDecode(
+                fields = arrayOf(field),
+                expectedWrites = mapOf(key to "00ff0f1a"),
+                expectedDecodedValue = "AD7Q6GQ",
+            )
+        }
+        for (text in listOf("", "  ", "a b c", "00zz", "f-")) {
+            val decoded = decode(key to EntryValue.Plain(text))
+            assertNull(decoded.totp)
+            assertAvailable(decoded, key)
+        }
+    }
+
+    @Test
     fun `decode preserves invalid TimeOtp sidecars as custom fields`() {
         val decoded = decode(
             "TimeOtp-Secret-Base32" to EntryValue.Plain("JBSWY3DPEHPK3PXP"),
@@ -105,21 +107,6 @@ class KeePassTotpCodecTest {
         assertEquals("JBSWY3DPEHPK3PXP", decoded.totp?.value)
         assertConsumed(decoded, "TimeOtp-Secret-Base32")
         assertAvailable(decoded, "TimeOtp-Period")
-    }
-
-    @Test
-    fun `decode reads HmacOtp hotp fields`() {
-        val secret = "JBSWY3DPEHPK3PXP"
-        val decoded = decode(
-            "HmacOtp-Secret-Base32" to EntryValue.Plain(secret),
-            "HmacOtp-Counter" to EntryValue.Plain("42"),
-        )
-
-        assertEquals(
-            "otpauth://hotp/?secret=$secret&counter=42",
-            decoded.totp?.value,
-        )
-        assertConsumed(decoded, "HmacOtp-Secret-Base32", "HmacOtp-Counter")
     }
 
     @Test

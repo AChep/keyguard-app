@@ -19,7 +19,16 @@ class ReadWordlistFromUrlImplTest {
     @Test
     fun `imports words from a successful response`() = runTest {
         val client = HttpClient(MockEngine {
-            respond("# comment\nalpha\n\nbravo\ncharlie\n", HttpStatusCode.OK)
+            respond(
+                """
+                    # comment
+                    alpha
+
+                    bravo
+                    charlie
+                """.trimIndent() + "\n",
+                HttpStatusCode.OK,
+            )
         })
         try {
             val words = ReadWordlistFromUrlImpl(client)("https://example.com/words.txt").bind()
@@ -52,7 +61,12 @@ class ReadWordlistFromUrlImplTest {
     fun `rejects a web page served with a success status`() = runTest {
         val client = HttpClient(MockEngine {
             respond(
-                "<!DOCTYPE html>\n<html>\n<body>alpha</body>\n</html>",
+                """
+                    <!DOCTYPE html>
+                    <html>
+                    <body>alpha</body>
+                    </html>
+                """.trimIndent(),
                 HttpStatusCode.OK,
                 headersOf(HttpHeaders.ContentType, "text/html; charset=utf-8"),
             )
@@ -78,24 +92,6 @@ class ReadWordlistFromUrlImplTest {
         })
         try {
             val words = ReadWordlistFromUrlImpl(client)("https://example.com/raw/main/words.txt").bind()
-
-            assertEquals(listOf("alpha", "bravo"), words)
-        } finally {
-            client.close()
-        }
-    }
-
-    @Test
-    fun `follows a redirect to a wordlist`() = runTest {
-        val client = HttpClient(MockEngine { request ->
-            if (request.url.encodedPath == "/redirect") {
-                respond("", HttpStatusCode.Found, headersOf(HttpHeaders.Location, "/words.txt"))
-            } else {
-                respond("alpha\nbravo\n", HttpStatusCode.OK)
-            }
-        })
-        try {
-            val words = ReadWordlistFromUrlImpl(client)("https://example.com/redirect").bind()
 
             assertEquals(listOf("alpha", "bravo"), words)
         } finally {

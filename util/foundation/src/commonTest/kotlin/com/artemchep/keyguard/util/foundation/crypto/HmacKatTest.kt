@@ -1,10 +1,13 @@
 package com.artemchep.keyguard.util.foundation.crypto
 
 import com.artemchep.keyguard.nativecrypto.NativeCrypto
+import com.artemchep.keyguard.nativecrypto.NativeCryptoSession
 import com.artemchep.keyguard.nativecrypto.NativeHashAlgorithm
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
 
 class HmacKatTest {
     private val crypto = NativeCrypto.primitives
@@ -80,47 +83,13 @@ class HmacKatTest {
         )
     }
 
-    private fun assertIncrementalMatchesOneShot(
-        key: ByteArray,
-        data: ByteArray,
-        algorithm: CryptoHashAlgorithm,
-    ) {
-        val expected = crypto.hmac(key, data, algorithm.toNativeHashAlgorithm())
-        val state = createHmac(key, algorithm)
-        val split = minOf(3, data.size)
-        state.update(data, 0, split)
-        state.update(data, split, data.size - split)
-        val actual = state.doFinal()
-        assertContentEquals(expected, actual)
-    }
-
     @Test
     fun incrementalHmacSha256MatchesOneShot() {
-        assertIncrementalMatchesOneShot(key0b20, dataHiThere, CryptoHashAlgorithm.SHA_256)
-    }
-
-    @Test
-    fun incrementalHmacSha512MatchesOneShot() {
-        assertIncrementalMatchesOneShot(key0b20, dataHiThere, CryptoHashAlgorithm.SHA_512)
-    }
-
-    @Test
-    fun incrementalHmacSha1MatchesOneShot() {
-        assertIncrementalMatchesOneShot(key0b20, dataHiThere, CryptoHashAlgorithm.SHA_1)
-    }
-
-    @Test
-    fun incrementalHmacMd5MatchesOneShot() {
-        assertIncrementalMatchesOneShot(key0b16, dataHiThere, CryptoHashAlgorithm.MD5)
-    }
-
-    @Test
-    fun incrementalHmacSha256HelperMatchesOneShot() {
         val expected = crypto.hmac(key0b20, dataHiThere, NativeHashAlgorithm.SHA_256)
-        val actual = createHmacSha256(key0b20)
-            .also { it.update(dataHiThere, 0, dataHiThere.size) }
-            .doFinal()
-        assertContentEquals(expected, actual)
+        val state = createHmacSha256(key0b20)
+        state.update(dataHiThere, 0, 3)
+        state.update(dataHiThere, 3, dataHiThere.size - 3)
+        assertContentEquals(expected, state.doFinal())
     }
 
     @Test
@@ -134,16 +103,6 @@ class HmacKatTest {
             state.doFinal()
         }
 
-        assertContentEquals(expected, actual)
-    }
-
-    @Test
-    fun incrementalHmacUseBlockMatchesOneShot() {
-        val expected = crypto.hmac(key0b20, dataHiThere, NativeHashAlgorithm.SHA_256)
-        val actual = createHmacSha256(key0b20).use { state ->
-            state.update(dataHiThere, 0, dataHiThere.size)
-            state.doFinal()
-        }
         assertContentEquals(expected, actual)
     }
 
@@ -166,5 +125,36 @@ class HmacKatTest {
         state.update(dataHiThere, 0, dataHiThere.size)
         state.close()
         state.close()
+    }
+
+    @Test
+    fun closeWithoutDoFinalReleasesTheNativeSession() {
+        val session = RecordingSession()
+        val state = NativeHashSessionState(session, label = "HMAC")
+        state.update(dataHiThere, 0, dataHiThere.size)
+
+        state.close()
+
+        assertTrue(session.closed)
+        assertFailsWith<IllegalStateException> {
+            state.update(dataHiThere, 0, dataHiThere.size)
+        }
+    }
+
+    private class RecordingSession : NativeCryptoSession {
+        var closed = false
+            private set
+
+        override fun update(
+            data: ByteArray,
+            offset: Int,
+            length: Int,
+        ): ByteArray = ByteArray(0)
+
+        override fun finish(): ByteArray = error("The state is abandoned.")
+
+        override fun close() {
+            closed = true
+        }
     }
 }

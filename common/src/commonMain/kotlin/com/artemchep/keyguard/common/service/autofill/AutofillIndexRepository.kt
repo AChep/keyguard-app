@@ -47,8 +47,10 @@ internal data class AutofillIndexItem(
 /** Bump independently of SQL migrations when URI normalization or indexing rules change. */
 private const val INDEX_FORMAT = 1
 
-internal fun autofillIndexStamp(suffixVersion: String, mode: DSecret.Uri.MatchType) =
-    "$INDEX_FORMAT:${mode.name}:$suffixVersion"
+internal fun autofillIndexStamp(
+    suffixVersion: String,
+    mode: DSecret.Uri.MatchType,
+) = "$INDEX_FORMAT:${mode.name}:$suffixVersion"
 
 /** Device-local login labels for Android Autofill while the vault is locked. */
 class AutofillIndexRepository(
@@ -103,7 +105,10 @@ class AutofillIndexRepository(
      * notifies these queries on a cascading account deletion. The database
      * owns the listener so the index never retains an unlocked vault.
      */
-    internal fun observeChanges(vault: Database, onFailure: (Throwable) -> Unit): IO<Unit> = ioEffect {
+    internal fun observeChanges(
+        vault: Database,
+        onFailure: (Throwable) -> Unit,
+    ): IO<Unit> = ioEffect {
         val listener = Query.Listener {
             runCatchingNonFatal { invalidate() }.onFailure {
                 invalidationFailed.value = true
@@ -192,7 +197,10 @@ class AutofillIndexRepository(
         }
     }
 
-    private fun DatabaseExposed.insertItem(id: Long, item: AutofillIndexItem) {
+    private fun DatabaseExposed.insertItem(
+        id: Long,
+        item: AutofillIndexItem,
+    ) {
         autofillItemQueries.insert(
             AutofillItem(
                 id = id,

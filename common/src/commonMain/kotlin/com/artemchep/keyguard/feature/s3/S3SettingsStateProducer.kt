@@ -57,7 +57,7 @@ fun produceS3SettingsState(
             isTestingConnection = false,
             onBrowse = {},
             onSave = {},
-            onTestConnection = {},
+            onTestConnection = null,
         )
     },
     args = arrayOf(
@@ -174,7 +174,7 @@ suspend fun RememberStateFlowScope.s3SettingsStateProducer(
             isTestingConnection = isTestingConnection,
             onBrowse = ::onBrowse,
             onSave = ::onSave,
-            onTestConnection = ::onTestConnection,
+            onTestConnection = ::onTestConnection.takeUnless { route.args.forBackupEnrollment },
             validation = validation,
             onFieldEdited = { field ->
                 validationSink.value = validationSink.value.edit(field, s3FormErrors(input(), route.args.purpose))

@@ -57,11 +57,12 @@ import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.ui.ExpandedIfNotEmpty
 import com.artemchep.keyguard.ui.MediumEmphasisAlpha
 import com.artemchep.keyguard.ui.ScaffoldColumn
-import com.artemchep.keyguard.ui.grid.SimpleGridLayout
+import com.artemchep.keyguard.ui.grid.ItemGrid
 import com.artemchep.keyguard.ui.icons.KeyguardPremium
 import com.artemchep.keyguard.ui.icons.KeyguardPwnedPassword
 import com.artemchep.keyguard.ui.icons.KeyguardTwoFa
 import com.artemchep.keyguard.ui.icons.KeyguardWebsite
+import com.artemchep.keyguard.ui.theme.Dimens
 import com.artemchep.keyguard.ui.theme.combineAlpha
 import com.artemchep.keyguard.ui.toolbar.LargeToolbar
 import com.artemchep.keyguard.ui.toolbar.util.ToolbarBehavior
@@ -246,7 +247,9 @@ private fun OnboardingContainer(
     FlatItemLayoutExpressive(
         modifier = modifier,
         content = {
-            SimpleGridLayout(
+            ItemGrid(
+                padding = PaddingValues(),
+                spacing = Dimens.contentPadding,
             ) {
                 items.forEach { item ->
                     OnboardingCard(

@@ -42,7 +42,6 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
@@ -90,7 +89,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import arrow.core.partially1
 import com.artemchep.keyguard.LocalAppMode
 import com.artemchep.keyguard.common.model.GetPasswordResult
 import com.artemchep.keyguard.common.model.GroupableShapeItem
@@ -103,8 +101,8 @@ import com.artemchep.keyguard.feature.auth.common.IntFieldModel
 import com.artemchep.keyguard.feature.generator.history.GeneratorHistoryItem
 import com.artemchep.keyguard.feature.generator.history.GeneratorHistoryState
 import com.artemchep.keyguard.feature.generator.history.produceGeneratorHistoryState
+import com.artemchep.keyguard.feature.home.vault.component.CheckboxItem
 import com.artemchep.keyguard.feature.home.vault.component.FlatDropdownSimpleExpressive
-import com.artemchep.keyguard.feature.home.vault.component.FlatItemSimpleExpressive
 import com.artemchep.keyguard.feature.home.vault.component.FlatSurfaceExpressive
 import com.artemchep.keyguard.feature.home.vault.component.Section
 import com.artemchep.keyguard.feature.navigation.NavigationIcon
@@ -119,7 +117,6 @@ import com.artemchep.keyguard.ui.ExpandedIfNotEmpty
 import com.artemchep.keyguard.ui.ExpandedIfNotEmptyForRow
 import com.artemchep.keyguard.ui.FabState
 import com.artemchep.keyguard.ui.FingerprintPlaneta
-import com.artemchep.keyguard.ui.FlatItemTextContent
 import com.artemchep.keyguard.ui.FlatTextField
 import com.artemchep.keyguard.ui.KeyguardDropdownMenu
 import com.artemchep.keyguard.ui.KeyguardLoadingIndicator
@@ -138,7 +135,6 @@ import com.artemchep.keyguard.ui.skeleton.SkeletonSection
 import com.artemchep.keyguard.ui.skeleton.SkeletonSlider
 import com.artemchep.keyguard.ui.surface.LocalBackgroundManager
 import com.artemchep.keyguard.ui.theme.Dimens
-import com.artemchep.keyguard.ui.theme.LocalExpressive
 import com.artemchep.keyguard.ui.theme.combineAlpha
 import com.artemchep.keyguard.ui.theme.horizontalPaddingHalf
 import com.artemchep.keyguard.ui.theme.monoFontFamily
@@ -974,15 +970,8 @@ private fun FilterSwitchItemMainContent(
     trailing: (@Composable RowScope.() -> Unit)? = null,
     footer: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
-    FlatItemSimpleExpressive(
+    CheckboxItem(
         shapeState = shapeState,
-        leading = {
-            Checkbox(
-                checked = item.model.checked,
-                enabled = item.model.onChange != null,
-                onCheckedChange = null,
-            )
-        },
         title = {
             Text(
                 text = item.title,
@@ -1002,7 +991,8 @@ private fun FilterSwitchItemMainContent(
         },
         trailing = trailing,
         footer = footer,
-        onClick = item.model.onChange?.partially1(!item.model.checked),
+        checked = item.model.checked,
+        onCheckedChange = item.model.onChange,
     )
 }
 
@@ -1171,15 +1161,11 @@ private fun FilterEnumItem(
         } else {
             null
         },
-        content = {
-            FlatItemTextContent(
-                title = {
-                    Text(item.title)
-                },
-                text = {
-                    Text(item.model.value)
-                },
-            )
+        title = {
+            Text(item.title)
+        },
+        text = {
+            Text(item.model.value)
         },
         dropdown = item.model.dropdown,
     )
@@ -1191,7 +1177,6 @@ private fun FilterSectionItem(
 ) {
     Section(
         text = item.text,
-        expressive = LocalExpressive.current,
     )
 }
 

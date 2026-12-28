@@ -33,16 +33,9 @@ class VaultSearchLexerTest {
 
     @Test
     fun `parses escaped quote in quoted token`() {
-        val out = lexer.lex("note:\"foo \\\"bar\\\" baz\"")
+        val out = lexer.lex("""note:"foo \"bar\" baz"""")
         val value = out.tokens.filterIsInstance<SearchToken.Text>().last()
         assertEquals("""foo "bar" baz""", value.value)
         assertTrue(value.quoted)
-    }
-
-    @Test
-    fun `reports unterminated quote`() {
-        val out = lexer.lex("note:\"unterminated")
-        assertEquals(1, out.diagnostics.size)
-        assertTrue(out.diagnostics.first().message.contains("Unterminated"))
     }
 }

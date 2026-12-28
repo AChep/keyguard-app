@@ -76,39 +76,12 @@ class WebDavSettingsStateProducerTest {
     }
 
     @Test
-    fun `keepass purpose accepts full database file url`() {
-        val result = buildSuccess(
-            url = "https://example.com/dav/vault.kdbx",
-            username = "",
-            password = "",
-            purpose = WebDavSettingsRoute.Purpose.KeePassDatabase,
-        )
-
-        assertEquals("https://example.com/dav/vault.kdbx", result.url)
-    }
-
-    @Test
-    fun `keepass purpose rejects collection url`() {
-        val result = buildWebDavSettingsResult(
-            url = "https://example.com/dav/",
-            username = "",
-            password = "",
-            purpose = WebDavSettingsRoute.Purpose.KeePassDatabase,
-        )
-
-        assertEquals(
-            WebDavSettingsBuildResult.Failure(
-                WebDavSettingsState.Error.FileUrlRequired,
-            ),
-            result,
-        )
-    }
-
-    @Test
-    fun `keepass settings reject malformed urls before saving or testing connection`() {
+    fun `keepass purpose rejects collection and malformed urls`() {
         listOf(
+            "https://example.com/dav/",
             "100.100.100.100:8080",
             "https://example.com:invalid/vault.kdbx",
+            "https://example.com/dav/a%2Fb.kdbx",
         ).forEach { url ->
             val result = buildWebDavSettingsResult(
                 url = url,
@@ -125,23 +98,6 @@ class WebDavSettingsStateProducerTest {
                 url,
             )
         }
-    }
-
-    @Test
-    fun `keepass purpose rejects encoded path separator`() {
-        val result = buildWebDavSettingsResult(
-            url = "https://example.com/dav/a%2Fb.kdbx",
-            username = "",
-            password = "",
-            purpose = WebDavSettingsRoute.Purpose.KeePassDatabase,
-        )
-
-        assertEquals(
-            WebDavSettingsBuildResult.Failure(
-                WebDavSettingsState.Error.FileUrlRequired,
-            ),
-            result,
-        )
     }
 
     @Test

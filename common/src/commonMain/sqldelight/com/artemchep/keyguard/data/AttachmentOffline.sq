@@ -26,6 +26,8 @@ CREATE TABLE attachmentOffline (
   errorCode INTEGER,
   errorAttempt INTEGER,
   errorMessage TEXT,
+  -- A verified native blob replaces the separate encrypted copy on this device.
+  nativeBlobId BLOB,
   PRIMARY KEY (localCipherId, attachmentId),
   FOREIGN KEY (localCipherId) REFERENCES cipher(cipherId) ON DELETE CASCADE
 );
@@ -84,6 +86,7 @@ WHERE EXISTS (
 updateCopy:
 UPDATE attachmentOffline
 SET
+  nativeBlobId = NULL,
   fileId = :fileId,
   keyBase64 = :keyBase64,
   fingerprint = :fingerprint,
@@ -96,7 +99,8 @@ WHERE localCipherId = :localCipherId
   AND attachmentId = :attachmentId;
 
 -- Applies only to the pin the fetch was for, so a failure of an old pin
--- never marks the attachment pinned again since.
+-- never marks the attachment pinned again since. An ordinary open may have
+-- verified and bound the file while a background fetch was failing.
 updateError:
 UPDATE attachmentOffline
 SET
@@ -105,7 +109,8 @@ SET
   errorMessage = :errorMessage
 WHERE localCipherId = :localCipherId
   AND attachmentId = :attachmentId
-  AND pinId = :pinId;
+  AND pinId = :pinId
+  AND (:errorCode IS NULL OR nativeBlobId IS NULL);
 
 -- Clears the copy only while the row still points at that file, so a
 -- newer copy is never forgotten.
@@ -142,3 +147,24 @@ DELETE FROM attachmentOffline
 WHERE localCipherId = :localCipherId
   AND attachmentId = :attachmentId
   AND keptBy = :keptBy;
+
+getNativeBlobIds:
+SELECT DISTINCT nativeBlobId
+FROM attachmentOffline
+WHERE accountId = :accountId AND nativeBlobId IS NOT NULL;
+
+bindNativeBlob:
+UPDATE attachmentOffline
+SET nativeBlobId = :nativeBlobId,
+    fileId = NULL, keyBase64 = NULL, fingerprint = NULL, plainSize = NULL, cachedAt = NULL,
+    errorCode = NULL, errorAttempt = NULL, errorMessage = NULL
+WHERE localCipherId = :localCipherId AND attachmentId = :attachmentId AND pinId = :pinId;
+
+-- A missing or damaged file affects every pin for this blob in this account.
+-- An ordinary open records a retryable error. Reconciliation schedules its own
+-- fetch and leaves pins waiting for an allowed network without an error.
+clearNativeBlob:
+UPDATE attachmentOffline
+SET nativeBlobId = NULL,
+    errorCode = :errorCode
+WHERE accountId = :accountId AND nativeBlobId = :nativeBlobId;

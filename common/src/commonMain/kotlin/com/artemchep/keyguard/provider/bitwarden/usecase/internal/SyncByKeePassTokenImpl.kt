@@ -1,6 +1,7 @@
 package com.artemchep.keyguard.provider.bitwarden.usecase.internal
 
 import com.artemchep.keyguard.common.io.IO
+import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.io.measure
 import com.artemchep.keyguard.common.model.AccountId
 import com.artemchep.keyguard.common.model.AccountTask
@@ -68,7 +69,11 @@ class SyncByKeePassTokenImpl internal constructor(
                 s3ClientFactory = s3ClientFactory,
                 googleDriveClientFactory = googleDriveClientFactory,
             )
-            coordinator.sync(user)
+            // A repair can replace credentials or the document grant while this run is queued.
+            val current = db.mutate(TAG) { database ->
+                database.accountQueries.getByAccountId(user.id).executeAsOneOrNull()?.data_ as? KeePassToken
+            }.bind()
+            if (current != null) coordinator.sync(current)
         }
         .measure { duration, _ ->
             val message = "Synced KeePass account in $duration."

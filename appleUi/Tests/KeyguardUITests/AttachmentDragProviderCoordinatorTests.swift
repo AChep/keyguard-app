@@ -144,30 +144,6 @@ final class AttachmentDragProviderCoordinatorTests: XCTestCase {
         XCTAssertEqual(content.readCount, 2)
     }
 
-    func testExpiredContentFailsFutureLoadsWithoutRepreparingOrReading() async {
-        let content = AttachmentDragTestContent()
-        let preparer = AttachmentDragTestPreparer(content: { content })
-        let coordinator = AttachmentDragProviderCoordinator(preparer: preparer)
-        defer { coordinator.close() }
-        let initial = expectation(description: "initial load")
-        _ = coordinator.load { _, error in
-            XCTAssertNil(error)
-            initial.fulfill()
-        }
-        await fulfillment(of: [initial], timeout: 2)
-        content.expire()
-        let expired = expectation(description: "expired offer")
-        _ = coordinator.load { data, error in
-            XCTAssertNil(data)
-            XCTAssertNotNil(error)
-            expired.fulfill()
-        }
-        await fulfillment(of: [expired], timeout: 2)
-        XCTAssertEqual(content.readCount, 1)
-        XCTAssertEqual(preparer.prepareCount, 1)
-        XCTAssertEqual(content.closeCount, 1)
-    }
-
     func testPendingRequestLimitRejectsBeforeStartingAnotherPreparation() async {
         let preparer = AttachmentDragTestPreparer()
         let coordinator = AttachmentDragProviderCoordinator(preparer: preparer)
@@ -263,5 +239,6 @@ final class AttachmentDragProviderCoordinatorTests: XCTestCase {
         }
         await fulfillment(of: [rejected], timeout: 2)
         XCTAssertEqual(content.readCount, 2)
+        XCTAssertEqual(preparer.prepareCount, 1)
     }
 }

@@ -1124,6 +1124,60 @@ fn filtered_tsk_reprotection_conflicts_in_both_orders() {
 }
 
 #[test]
+fn deterministic_material_merge_is_independent_of_subkey_input_order() {
+    let subkeys = [1_700_000_001, 1_700_000_002].map(|created_at| {
+        SubkeyParamsBuilder::default()
+            .version(KeyVersion::V4)
+            .key_type(KeyType::X25519)
+            .can_encrypt(EncryptionCaps::All)
+            .created_at(Timestamp::from_secs(created_at))
+            .build()
+            .expect("build encryption subkey")
+    });
+    let mut ordered = SecretKeyParamsBuilder::default()
+        .version(KeyVersion::V4)
+        .key_type(KeyType::Ed25519)
+        .can_certify(true)
+        .can_sign(true)
+        .created_at(Timestamp::from_secs(1_700_000_000))
+        .primary_user_id("Two subkeys <two-subkeys@example.test>".to_owned())
+        .passphrase(None)
+        .subkeys(subkeys.to_vec())
+        .build()
+        .expect("build two-subkey certificate")
+        .generate(StdRng::seed_from_u64(0x4445_5445_524d_4f52))
+        .expect("generate two-subkey certificate")
+        .to_public_key();
+    let fingerprint = format!("{:X}", ordered.primary_key.fingerprint());
+    let ordered_document = ordered.to_bytes().expect("serialize ordered certificate");
+    ordered.public_subkeys.reverse();
+    let reversed_document = ordered.to_bytes().expect("serialize reversed certificate");
+    assert_ne!(ordered_document, reversed_document);
+
+    let reconciled = |existing: &[u8], incoming: &[u8]| {
+        success(reconcile_for_fingerprint(
+            fingerprint.clone(),
+            Some(existing.to_vec()),
+            Some(incoming.to_vec()),
+            None,
+            None,
+        ))
+    };
+    let ordered_first = reconciled(&ordered_document, &reversed_document);
+    let reversed_first = reconciled(&reversed_document, &ordered_document);
+
+    assert_eq!(
+        ordered_first.local_public_material,
+        reversed_first.local_public_material,
+    );
+    assert!(ordered_first.transferable_public_certificate.is_some());
+    assert_eq!(
+        ordered_first.transferable_public_certificate,
+        reversed_first.transferable_public_certificate,
+    );
+}
+
+#[test]
 fn contribution_flags_are_computed_for_owned_sides() {
     let stream =
         RawPacketStream::parse(PUBLIC_KEY, MAX_RECONCILE_PACKETS).expect("parse public fixture");
@@ -1135,13 +1189,36 @@ fn contribution_flags_are_computed_for_owned_sides() {
         .expect("public fixture has a primary key packet");
     let result = success(reconcile(
         Some(PUBLIC_KEY.to_vec()),
-        Some(primary_only),
+        Some(primary_only.clone()),
         Some(SECRET_KEY.to_vec()),
         None,
     ));
 
     assert!(existing_secret_contributed(&result));
     assert!(!incoming_secret_contributed(&result));
+
+    // The secret copy above repeats the public evidence; without it only the
+    // side with the full certificate adds something.
+    let unique_public_evidence = |existing: &[u8], incoming: &[u8]| {
+        let contributions = success(reconcile(
+            Some(existing.to_vec()),
+            Some(incoming.to_vec()),
+            None,
+            None,
+        ))
+        .contributions
+        .expect("contribution report");
+        [contributions.existing_public, contributions.incoming_public]
+            .map(|side| side.expect("public contribution").unique_public_evidence)
+    };
+    assert_eq!(
+        unique_public_evidence(PUBLIC_KEY, &primary_only),
+        [true, false],
+    );
+    assert_eq!(
+        unique_public_evidence(&primary_only, PUBLIC_KEY),
+        [false, true],
+    );
 }
 
 #[test]

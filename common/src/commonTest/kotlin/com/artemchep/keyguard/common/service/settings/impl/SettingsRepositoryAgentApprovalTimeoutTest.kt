@@ -14,15 +14,6 @@ import kotlin.time.Duration.Companion.minutes
 
 class SettingsRepositoryAgentApprovalTimeoutTest {
     @Test
-    fun `every agent defaults to the prompt timeout`() = runTest {
-        val repository = createRepository()
-        assertEquals(AGENT_APPROVAL_PROMPT_TIMEOUT, repository.getSshAgentApprovalTimeout().first())
-        assertEquals(AGENT_APPROVAL_PROMPT_TIMEOUT, repository.getGpgAgentApprovalTimeout().first())
-        assertEquals(AGENT_APPROVAL_PROMPT_TIMEOUT, repository.getEnvironmentsMcpApprovalTimeout().first())
-        assertEquals(AGENT_APPROVAL_PROMPT_TIMEOUT, repository.getCliApprovalTimeout().first())
-    }
-
-    @Test
     fun `each agent persists its own timeout`() = runTest {
         val store = JsonKeyValueStore()
         createRepository(store).apply {

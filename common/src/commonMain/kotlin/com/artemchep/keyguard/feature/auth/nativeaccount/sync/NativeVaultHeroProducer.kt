@@ -1,0 +1,49 @@
+package com.artemchep.keyguard.feature.auth.nativeaccount.sync
+
+import com.artemchep.keyguard.core.store.bitwarden.NativeAccountToken
+import com.artemchep.keyguard.feature.navigation.NavigationIntent
+import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
+import com.artemchep.keyguard.provider.nativeaccount.people.NativeAccountPeople
+import com.artemchep.keyguard.provider.nativeaccount.people.NativePeopleNow
+import com.artemchep.keyguard.provider.nativeaccount.sync.NativeSyncSnapshot
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+/**
+ * Update the account summary as the token, [people] and sync [snapshots] change. The screen keeps
+ * its previous summary while the local device is unavailable. [onSyncNow] starts a sync.
+ */
+internal fun RememberStateFlowScope.nativeVaultHeroFlow(
+    people: Flow<NativePeopleNow>,
+    snapshots: Flow<NativeSyncSnapshot>,
+    tokenFlow: Flow<NativeAccountToken?>,
+    onSyncNow: () -> Unit,
+): Flow<NativeVaultHeroState?> = nativeSyncInputsFlow(people, snapshots, tokenFlow)
+    .map { inputs ->
+        val model = inputs?.let(::nativeSyncModel)
+            ?: return@map null
+        nativeVaultHero(model, onSyncNow)
+    }
+
+private suspend fun RememberStateFlowScope.nativeVaultHero(
+    model: NativeSyncModel,
+    onSyncNow: () -> Unit,
+): NativeVaultHeroState {
+    val summary = nativeSyncSummary(model)
+    val accountId = model.inputs.token.id
+    return NativeVaultHeroState(
+        route = nativeSyncRoute(model),
+        health = summary.health,
+        icon = summary.icon,
+        title = summary.title,
+        text = summary.text,
+        peersText = summary.peersText,
+        lastExchangeAt = summary.lastExchangeAt,
+        onSyncNow = onSyncNow.takeIf { nativeSyncCanSyncNow(model) },
+        onAddDevice = nativeSyncAddDevice(model),
+        onDetails = {
+            val route = NativeAccountSyncRoute(accountId)
+            navigate(NavigationIntent.NavigateToRoute(route))
+        },
+    )
+}

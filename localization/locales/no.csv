@@ -20,6 +20,7 @@ access.otp,Engangspassord,Engangskode,,,V0629
 access.passkey,Passnøkkel,Tilgangsnøkkel,,Use passnøkkel throughout Keyguard. Use tilgangsnøkkel when quoting a prompt that uses it.,R0244 R0246 R0249 R0480
 access.password,Passord,,,,
 access.pin,PIN,PIN-kode,,Bitwarden bruker både PIN og PIN-kode. PIN passer i korte etiketter.,
+access.recovery_code,Gjenopprettingskode,,Paringskode|Engangspassord,The user saves this code privately. A helper shows a separate pairing code.,V0727
 access.security_key,Sikkerhetsnøkkel,,,,R0244 R0245 R0246 R0249
 access.sign_in,Logg inn,Logg på,,,R0244 R0246
 access.sign_out,Logg ut,Logg av,,,
@@ -460,6 +461,8 @@ vault.item,Element,,,,
 vault.linked_app,Koblet app,,,,
 vault.local,Lokalt hvelv,,,,
 vault.personal,Mitt hvelv,,,,
+vault.private,Privat hvelv,,Mitt hvelv|Lokalt hvelv,One person can use this vault on several devices.,
+vault.shared,Delt hvelv,,,The owner chooses which collections to share with guests. AutoFill storage has a separate glossary entry.,
 vault.shared_storage,Delt hvelv,,,Keyguard and its AutoFill extension on this device share access to this storage. Sharing with other people is a separate feature.,
 vault.suggested,Foreslåtte elementer,,,,
 vault.view,Hvelv,,,,

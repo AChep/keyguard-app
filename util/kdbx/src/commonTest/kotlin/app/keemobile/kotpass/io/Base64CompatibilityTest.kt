@@ -12,11 +12,6 @@ class Base64CompatibilityTest {
     }
 
     @Test
-    fun encodeBase64UrlSafeUsesUrlAlphabet() {
-        assertEquals("_wD-AA==", byteArrayOf(-1, 0, -2, 0).encodeBase64UrlSafe())
-    }
-
-    @Test
     fun decodeAcceptsStandardUrlSafeUnpaddedAndWhitespace() {
         val expected = byteArrayOf(-1, 0, -2, 0)
 

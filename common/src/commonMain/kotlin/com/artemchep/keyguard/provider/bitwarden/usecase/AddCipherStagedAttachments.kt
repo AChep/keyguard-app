@@ -2,11 +2,9 @@ package com.artemchep.keyguard.provider.bitwarden.usecase
 
 import com.artemchep.keyguard.common.model.create.CreateRequest
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
-import com.artemchep.keyguard.platform.LocalPath
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadCoordinator
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadFile
 import com.artemchep.keyguard.provider.bitwarden.upload.deleteBestEffort
-import com.artemchep.keyguard.util.io.toFileUriString
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 
@@ -15,7 +13,7 @@ internal fun CreateRequest.Attachment.Staged.toBitwardenLocalAttachment(): Bitwa
         id = id,
         // Never read, as the file is staged already; the edit
         // screen only needs a URI it can parse.
-        url = LocalPath(file.path).toFileUriString(),
+        url = file.editorUri(),
         fileName = name,
         size = file.plainSize,
         keyBase64 = keyBase64,

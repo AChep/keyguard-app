@@ -11,22 +11,30 @@ import com.artemchep.keyguard.common.service.imports.impl.ImportTooLargeExceptio
 import com.artemchep.keyguard.provider.bitwarden.upload.FailingPendingUploadCoordinator
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadCoordinator
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadFile
+import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadRef
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadTarget
 import com.artemchep.keyguard.provider.bitwarden.upload.assertKeyCleared
 import com.artemchep.keyguard.test.IdentityBase64Service
 import com.artemchep.keyguard.test.TestCryptoGenerator
-import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotEquals
 import kotlin.time.Instant
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.Buffer
 import kotlinx.io.Source
 import kotlinx.io.readString
 import kotlinx.io.writeString
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class ImportAttachmentStagingTest {
     private val coordinator = RecordingPendingUploadCoordinator()
 
@@ -105,29 +113,12 @@ class ImportAttachmentStagingTest {
     @Test
     fun `a plan without attachments never reads its source`() = runTest {
         val plan = plan(emptyList(), emptyList())
+        val source = MemoryAttachmentSource()
 
-        val staged = staging.stage(plan, MemoryAttachmentSource())
+        val staged = staging.stage(plan, source)
 
         assertEquals(listOf(emptyList<CreateRequest.Attachment.Staged>(), emptyList()), staged)
-        assertEquals(emptyList(), coordinator.stageCalls)
-    }
-
-    @Test
-    fun `a failed read deletes every file staged before it`() = runTest {
-        val plan = plan(
-            listOf(attachment("a", "a.txt"), attachment("missing", "missing.txt")),
-        )
-        // Holds only the first of the two files the plan lists.
-        val source = MemoryAttachmentSource("a" to "alpha")
-
-        assertFailsWith<NoSuchElementException> {
-            staging.discardOnFailure {
-                staging.stage(plan, source)
-            }
-        }
-
-        assertEquals(coordinator.stageCalls.map { it.file }, coordinator.deleteCalls)
-        assertEquals(1, coordinator.deleteCalls.size)
+        assertEquals(emptyList(), source.reads)
     }
 
     @Test
@@ -135,12 +126,17 @@ class ImportAttachmentStagingTest {
         val plan = plan(listOf(attachment("a", "a.txt")))
         val source = MemoryAttachmentSource("a" to "alpha")
 
-        assertFailsWith<CancellationException> {
-            staging.discardOnFailure {
+        // Cancelled for real, as when the vault locks: this job
+        // cannot suspend after that, not even to delete a file.
+        val commit = launch {
+            staging.discardOnFailure<Unit> {
                 staging.stage(plan, source)
-                throw CancellationException("The vault locked.")
+                awaitCancellation()
             }
         }
+        runCurrent()
+        assertEquals(1, coordinator.stageCalls.size)
+        commit.cancelAndJoin()
 
         assertEquals(coordinator.stageCalls.map { it.file }, coordinator.deleteCalls)
         assertEquals(1, coordinator.deleteCalls.size)
@@ -170,14 +166,30 @@ class ImportAttachmentStagingTest {
             "b" to "bravo!",
         )
 
+        val failures = mutableListOf<Int>()
         assertFailsWith<ImportTooLargeException> {
             staging.discardOnFailure {
-                staging.stage(plan, source)
+                staging.stage(plan, source) { failures += it }
             }
         }
 
+        assertEquals(listOf(1), failures)
         assertEquals(coordinator.stageCalls.map { it.file }, coordinator.deleteCalls)
         assertEquals(1, coordinator.deleteCalls.size)
+    }
+
+    @Test
+    fun `a shared attachment failure does not blame either item`() = runTest {
+        val plan = plan(
+            listOf(attachment("shared", "first.txt")),
+            listOf(attachment("shared", "second.txt")),
+        )
+        val failures = mutableListOf<Int>()
+        val source = MemoryAttachmentSource("shared" to "too large")
+        assertFailsWith<ImportTooLargeException> {
+            cappedStaging(maxAttachmentBytes = 5).stage(plan, source) { failures += it }
+        }
+        assertEquals(emptyList(), failures)
     }
 
     private fun cappedStaging(
@@ -264,7 +276,7 @@ internal class RecordingPendingUploadCoordinator : PendingUploadCoordinator by F
     ): PendingUploadFile {
         val content = source.readString()
         val file = PendingUploadFile(
-            path = "/pending/${target.namespace}/${target.fileId}.bin",
+            ref = PendingUploadRef("/pending/${target.namespace}/${target.fileId}.bin"),
             plainSize = content.length.toLong(),
             encryptedSize = content.length.toLong() + 32L,
         )
@@ -281,6 +293,8 @@ internal class RecordingPendingUploadCoordinator : PendingUploadCoordinator by F
     override suspend fun delete(
         pendingUpload: PendingUploadFile,
     ) {
+        // The real one switches to the IO dispatcher, which a cancelled caller cannot do.
+        currentCoroutineContext().ensureActive()
         deleteCalls += pendingUpload
     }
 }

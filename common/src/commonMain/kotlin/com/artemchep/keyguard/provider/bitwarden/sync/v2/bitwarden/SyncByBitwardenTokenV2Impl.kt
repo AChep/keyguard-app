@@ -21,7 +21,6 @@ import com.artemchep.keyguard.common.service.text.Base64Service
 import com.artemchep.keyguard.common.usecase.GetPasswordStrength
 import com.artemchep.keyguard.common.usecase.MarkBackupAsDirty
 import com.artemchep.keyguard.common.usecase.Watchdog
-import com.artemchep.keyguard.common.util.causeChain
 import com.artemchep.keyguard.core.store.DatabaseSyncer
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCollection
@@ -74,7 +73,6 @@ import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadCoordinator
 import com.artemchep.keyguard.provider.bitwarden.usecase.internal.SyncByBitwardenToken
 import com.artemchep.keyguard.provider.bitwarden.usecase.util.withRefreshableAccessToken
 import com.artemchep.keyguard.provider.bitwarden.transport.BitwardenHttpClientProvider
-import io.ktor.http.HttpStatusCode
 import kotlin.coroutines.coroutineContext
 import kotlin.time.Clock
 import kotlinx.coroutines.ensureActive
@@ -142,7 +140,11 @@ class SyncByBitwardenTokenV2Impl(
 
     private val diagnostics = BitwardenSyncDiagnostics(logRepository)
 
-    override fun invoke(user: BitwardenToken): IO<Unit> =
+    override fun invoke(user: BitwardenToken): IO<Unit> = sync@{
+        // The scheduler may have queued this request before a repair or removal.
+        val current = db.get().bind().accountQueries.getByAccountId(user.id)
+            .executeAsOneOrNull()?.data_ as? BitwardenToken ?: return@sync
+        var active = current
         watchdog
             .track(
                 accountId = AccountId(user.id),
@@ -159,11 +161,12 @@ class SyncByBitwardenTokenV2Impl(
                     }
                 withRefreshableAccessToken(
                     base64Service = base64Service,
-                    httpClient = httpClientProvider.client(user.env.back()),
+                    httpClient = httpClientProvider.client(current.env.back()),
                     json = json,
                     db = db,
-                    user = user,
+                    user = current,
                 ) { latestUser ->
+                    active = latestUser
                     with(scope) {
                         syncV2(latestUser)
                     }
@@ -171,6 +174,8 @@ class SyncByBitwardenTokenV2Impl(
             }.biFlatTap(
                 ifException = { e ->
                     db.mutate(TAG) {
+                        val cause = e.bitwardenSyncFailureCause()
+                        if (!it.isCurrent(active, requireSameToken = cause.needsSignIn)) return@mutate
                         val dao = it.metaQueries
                         val existingMeta = dao
                             .getByAccountId(accountId = user.id)
@@ -178,17 +183,14 @@ class SyncByBitwardenTokenV2Impl(
                             .firstOrNull()
                             ?.data_
 
-                        val reason = e.message
-                        val requiresAuthentication = requiresAuthenticationForSyncFailure(e)
-
                         val now = Clock.System.now()
                         val meta =
                             (existingMeta ?: BitwardenMeta(accountId = user.id)).copy(
                                 lastSyncResult =
                                     BitwardenMeta.LastSyncResult.Failure(
                                         timestamp = now,
-                                        reason = reason,
-                                        requiresAuthentication = requiresAuthentication,
+                                        causeCode = cause.code,
+                                        requiresAuthentication = cause.needsSignIn,
                                     ),
                             )
 
@@ -200,6 +202,7 @@ class SyncByBitwardenTokenV2Impl(
                 },
                 ifSuccess = {
                     db.mutate(TAG) {
+                        if (!it.isCurrent(active)) return@mutate
                         val dao = it.metaQueries
                         val existingMeta =
                             dao
@@ -224,7 +227,16 @@ class SyncByBitwardenTokenV2Impl(
             ).measure { duration, _ ->
                 val message = "Synced Bitwarden account in $duration."
                 logRepository.post(TAG, message)
-            }
+            }.bind()
+    }
+
+    // A completed sign-in or certificate replacement invalidates an older sync's metadata.
+    private fun Database.isCurrent(user: BitwardenToken, requireSameToken: Boolean = false): Boolean {
+        val saved = accountQueries.getByAccountId(user.id).executeAsOneOrNull()?.data_ as? BitwardenToken
+            ?: return false
+        // A late rejection of an old access token says nothing about a newer session.
+        return if (requireSameToken) saved == user else saved.copy(token = user.token) == user
+    }
 
     // ---------------------------------------------------------------
     // V2 sync orchestration
@@ -306,7 +318,6 @@ class SyncByBitwardenTokenV2Impl(
         syncScope.post(title = "Syncing a profile entity.")
         val newProfile =
             syncProfile(
-                database = database,
                 user = user,
                 response = response,
                 crypto = crypto,
@@ -629,22 +640,25 @@ class SyncByBitwardenTokenV2Impl(
         syncResult.requireCleanForRevisionCache()
 
         if (serverRevisionDate != null && syncResult.canCacheServerRevisionDate) {
-            val metaDao = database.metaQueries
-            val existingMeta =
-                metaDao
-                    .getByAccountId(user.id)
-                    .executeAsList()
-                    .firstOrNull()
-                    ?.data_
-            metaDao.insert(
-                accountId = user.id,
-                data =
-                    (existingMeta ?: BitwardenMeta(accountId = user.id)).copy(
-                        lastServerRevisionDate = serverRevisionDate,
-                        lastSyncServiceVersion = BitwardenService.VERSION,
-                        lastSyncKnownTypesVersion = BitwardenMeta.KNOWN_TYPES_VERSION,
-                    ),
-            )
+            db.mutate(TAG) { current ->
+                if (!current.isCurrent(user)) return@mutate
+                val metaDao = current.metaQueries
+                val existingMeta =
+                    metaDao
+                        .getByAccountId(user.id)
+                        .executeAsList()
+                        .firstOrNull()
+                        ?.data_
+                metaDao.insert(
+                    accountId = user.id,
+                    data =
+                        (existingMeta ?: BitwardenMeta(accountId = user.id)).copy(
+                            lastServerRevisionDate = serverRevisionDate,
+                            lastSyncServiceVersion = BitwardenService.VERSION,
+                            lastSyncKnownTypesVersion = BitwardenMeta.KNOWN_TYPES_VERSION,
+                        ),
+                )
+            }.bind()
         }
 
         syncScope.post(title = "Syncing complete.")
@@ -752,7 +766,6 @@ class SyncByBitwardenTokenV2Impl(
      * verified when they are unwrapped, see [buildCrypto].
      */
     private suspend fun syncProfile(
-        database: Database,
         user: BitwardenToken,
         response: SyncEntity,
         crypto: BitwardenAccountCrypto,
@@ -768,37 +781,41 @@ class SyncByBitwardenTokenV2Impl(
                 )
 
         return dbSyncer.withLock(DatabaseSyncer.Key.Profile(response.profile.id)) {
-            val profileDao = database.profileQueries
-            val existingProfile =
-                profileDao
-                    .getByAccountId(accountId = user.id)
-                    .executeAsOneOrNull()
-            requireTrustedProfileId(
-                existingProfileId = existingProfile?.profileId,
-                remoteProfileId = response.profile.id,
-            )
-            requireTrustedProfileSecurityStamp(
-                existingSecurityStamp = existingProfile?.data_?.securityStamp,
-                remoteSecurityStamp = response.profile.securityStamp,
-            )
-            requireTrustedProfileSecurityVersion(
-                existingSecurityVersion = existingProfile?.data_?.securityVersion,
-                remoteSecurityVersion = remoteProfile.securityVersion,
-            )
+            // Serialize the trust checks and profile write with verified login replacement.
+            db.mutate(TAG) { database ->
+                check(database.isCurrent(user)) { "Account changed during sync." }
+                val profileDao = database.profileQueries
+                val existingProfile =
+                    profileDao
+                        .getByAccountId(accountId = user.id)
+                        .executeAsOneOrNull()
+                requireTrustedProfileId(
+                    existingProfileId = existingProfile?.profileId,
+                    remoteProfileId = response.profile.id,
+                )
+                requireTrustedProfileSecurityStamp(
+                    existingSecurityStamp = existingProfile?.data_?.securityStamp,
+                    remoteSecurityStamp = response.profile.securityStamp,
+                )
+                requireTrustedProfileSecurityVersion(
+                    existingSecurityVersion = existingProfile?.data_?.securityVersion,
+                    remoteSecurityVersion = remoteProfile.securityVersion,
+                )
 
-            val newProfile =
-                merge(
-                    remote = remoteProfile,
-                    local = existingProfile?.data_,
-                )
-            if (newProfile != existingProfile?.data_) {
-                profileDao.insert(
-                    profileId = newProfile.profileId,
-                    accountId = newProfile.accountId,
-                    data = newProfile,
-                )
-            }
-            newProfile
+                val newProfile =
+                    merge(
+                        remote = remoteProfile,
+                        local = existingProfile?.data_,
+                    )
+                if (newProfile != existingProfile?.data_) {
+                    profileDao.insert(
+                        profileId = newProfile.profileId,
+                        accountId = newProfile.accountId,
+                        data = newProfile,
+                    )
+                }
+                newProfile
+            }.bind()
         }
     }
 
@@ -965,15 +982,6 @@ internal fun shouldSkipFullSyncForRevision(
 
     return serverRevisionDate == storedRevisionDate
 }
-
-internal fun requiresAuthenticationForSyncFailure(e: Throwable): Boolean =
-    e.causeChain()
-        .any {
-            it.hasHttpStatusCode(
-                HttpStatusCode.Unauthorized,
-                HttpStatusCode.Forbidden,
-            )
-        }
 
 internal class UntrustedProfileException(
     message: String,

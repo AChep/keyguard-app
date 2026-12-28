@@ -50,3 +50,17 @@ pub fn decrypt_into(
     plaintext_out.zeroize();
     Err(NativeErrorCode::UnsupportedOperation)
 }
+
+/// Unsupported in this build; see `fast.rs`. The output is zeroed.
+///
+/// # Errors
+///
+/// Always returns [`NativeErrorCode::UnsupportedOperation`].
+pub fn sha256_prefixed_into(
+    _prefix: &[u8],
+    _data: &[u8],
+    digest_out: &mut [u8],
+) -> Result<(), NativeErrorCode> {
+    digest_out.zeroize();
+    Err(NativeErrorCode::UnsupportedOperation)
+}

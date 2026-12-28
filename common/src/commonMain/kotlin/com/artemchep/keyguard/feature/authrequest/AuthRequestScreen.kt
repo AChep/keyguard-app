@@ -4,6 +4,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.PhonelinkLock
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.pullrefresh.pullRefresh
 import androidx.compose.material.pullrefresh.rememberPullRefreshState
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -23,8 +24,10 @@ import com.artemchep.keyguard.platform.lifecycle.LeLifecycleState
 import com.artemchep.keyguard.platform.lifecycle.LocalLifecycleStateFlow
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.auth_request_title
+import com.artemchep.keyguard.res.auth_requests_refresh
 import com.artemchep.keyguard.ui.DefaultProgressBar
 import com.artemchep.keyguard.ui.ScaffoldLazyColumn
+import com.artemchep.keyguard.ui.button.TooltipIconButton
 import com.artemchep.keyguard.ui.skeleton.SkeletonItemAvatar
 import com.artemchep.keyguard.ui.skeleton.skeletonItems
 import com.artemchep.keyguard.ui.toolbar.LargeToolbar
@@ -81,6 +84,16 @@ internal fun AuthRequestContent(
                 },
                 navigationIcon = {
                     NavigationIcon()
+                },
+                actions = {
+                    state.onReload?.let { reload ->
+                        TooltipIconButton(
+                            icon = Icons.Outlined.Refresh,
+                            label = stringResource(Res.string.auth_requests_refresh),
+                            onClick = reload,
+                            enabled = !state.reloading,
+                        )
+                    }
                 },
                 scrollBehavior = scrollBehavior,
             )

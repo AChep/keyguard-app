@@ -5,26 +5,31 @@ import com.artemchep.keyguard.common.io.ioEffect
 import com.artemchep.keyguard.common.model.GeneratorContext
 import com.artemchep.keyguard.common.service.relays.api.EmailRelay
 import com.artemchep.keyguard.common.service.relays.api.EmailRelaySchema
-import com.artemchep.keyguard.common.service.relays.api.requireRelaySuccess
-import com.artemchep.keyguard.feature.confirmation.ConfirmationRoute
+import com.artemchep.keyguard.common.service.relays.api.KEY_API_KEY
+import com.artemchep.keyguard.common.service.relays.api.KEY_BASE_URL
+import com.artemchep.keyguard.common.service.relays.api.KEY_DOMAIN
+import com.artemchep.keyguard.common.service.relays.api.MISSING_RELAY_ALIAS
+import com.artemchep.keyguard.common.service.relays.api.apiKeySchema
+import com.artemchep.keyguard.common.service.relays.api.baseUrlSchema
+import com.artemchep.keyguard.common.service.relays.api.domainSchema
+import com.artemchep.keyguard.common.service.relays.api.primitiveContentOrNull
+import com.artemchep.keyguard.common.service.relays.api.relayEndpoint
+import com.artemchep.keyguard.common.service.relays.api.relayJson
+import com.artemchep.keyguard.common.service.relays.api.requireRawApiKey
+import com.artemchep.keyguard.common.service.relays.api.requireRawDomain
+import com.artemchep.keyguard.common.service.relays.api.setRelayJsonBody
+import com.artemchep.keyguard.common.service.relays.api.trimmedOrNull
 import com.artemchep.keyguard.feature.localization.TextHolder
-import com.artemchep.keyguard.provider.bitwarden.api.builder.ensureSuffix
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.res.Res
 import io.ktor.client.HttpClient
-import io.ktor.client.call.body
-import io.ktor.client.request.header
+import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.post
-import io.ktor.client.request.setBody
-import io.ktor.http.ContentType
-import io.ktor.http.contentType
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import org.jetbrains.compose.resources.DrawableResource
 
 class AnonAddyEmailRelay(
@@ -34,14 +39,10 @@ class AnonAddyEmailRelay(
         private const val ENDPOINT_BASE_URL = "https://app.addy.io/"
         private const val ENDPOINT_PATH = "api/v1/aliases"
 
-        private const val KEY_API_KEY = "apiKey"
         private const val HINT_API_KEY =
             "addy_io_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
-        private const val KEY_DOMAIN = "domain"
         private const val HINT_DOMAIN = "anonaddy.me"
         private const val KEY_RECIPIENT_ID = "recipientId"
-        private const val KEY_BASE_URL = "base_url"
-        private const val HINT_BASE_URL = ENDPOINT_BASE_URL
     }
 
     override val type = "AnonAddy"
@@ -54,74 +55,39 @@ class AnonAddyEmailRelay(
     override val docUrl = "https://bitwarden.com/help/generator/#tab-addy.io-3Uj911RtQsJD9OAhUuoKrz"
 
     override val schema = persistentMapOf(
-        KEY_API_KEY to EmailRelaySchema(
-            title = TextHolder.Res(Res.string.api_key),
-            hint = TextHolder.Value(HINT_API_KEY),
-            type = ConfirmationRoute.Args.Item.StringItem.Type.Token,
-            canBeEmpty = false,
-        ),
-        KEY_DOMAIN to EmailRelaySchema(
-            title = TextHolder.Res(Res.string.domain),
-            hint = TextHolder.Value(HINT_DOMAIN),
-            canBeEmpty = false,
-        ),
+        KEY_API_KEY to apiKeySchema(HINT_API_KEY),
+        KEY_DOMAIN to domainSchema(HINT_DOMAIN),
         KEY_RECIPIENT_ID to EmailRelaySchema(
             title = TextHolder.Res(Res.string.emailrelay_addyio_recipient_id_label),
             description = TextHolder.Res(Res.string.emailrelay_addyio_recipient_id_note),
             canBeEmpty = true,
         ),
-        KEY_BASE_URL to EmailRelaySchema(
-            title = TextHolder.Res(Res.string.emailrelay_base_env_server_url_label),
-            hint = TextHolder.Value(HINT_BASE_URL),
-            description = TextHolder.Res(Res.string.emailrelay_base_env_note),
-            canBeEmpty = true,
-        ),
+        KEY_BASE_URL to baseUrlSchema(ENDPOINT_BASE_URL, canBeEmpty = true),
     )
 
     override fun generate(
         context: GeneratorContext,
         config: ImmutableMap<String, String>,
     ): IO<String> = ioEffect {
-        val apiKey = requireNotNull(config[KEY_API_KEY]) {
-            "API key is required for creating an email alias."
-        }
-        val domain = requireNotNull(config[KEY_DOMAIN]) {
-            "Domain is required for creating an email alias."
-        }
-        val recipientIds = config[KEY_RECIPIENT_ID]
-            ?.trim()
-            ?.takeIf { it.isNotEmpty() }
-            ?.let { listOf(it) }
-        val apiUrl = kotlin.run {
-            val baseUrl = config[KEY_BASE_URL]
-                ?.trim()
-                ?.takeIf { it.isNotEmpty() }
-                ?: ENDPOINT_BASE_URL
-            baseUrl.ensureSuffix("/") + ENDPOINT_PATH
-        }
+        val apiKey = config.requireRawApiKey()
+        val domain = config.requireRawDomain()
+        val recipientIds = config[KEY_RECIPIENT_ID].trimmedOrNull()?.let { listOf(it) }
+        val apiUrl = config.relayEndpoint(ENDPOINT_BASE_URL, ENDPOINT_PATH)
         // https://app.addy.io/docs/#aliases-POSTapi-v1-aliases
         val response = httpClient
             .post(apiUrl) {
-                header("Authorization", "Bearer $apiKey")
+                bearerAuth(apiKey)
 
                 val body = AnonAddyRequest(
                     domain = domain,
                     description = context.host,
                     recipientIds = recipientIds,
                 )
-                contentType(ContentType.Application.Json)
-                setBody(body)
+                setRelayJsonBody(body)
             }
-        response.requireRelaySuccess("message")
-        val result = response
-            .body<JsonObject>()
-        val alias = runCatching {
-            result["data"]?.jsonObject?.get("email")?.jsonPrimitive?.content
-        }.getOrNull()
-        requireNotNull(alias) {
-            "Email alias is missing from the response. " +
-                    "Please report this to the developer."
-        }
+        val result = response.relayJson("message")
+        val alias = (result["data"] as? JsonObject)?.get("email").primitiveContentOrNull()
+        requireNotNull(alias) { MISSING_RELAY_ALIAS }
     }
 
     @Serializable

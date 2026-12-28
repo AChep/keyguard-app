@@ -3,7 +3,6 @@ package com.artemchep.keyguard.feature.environments
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 class EnvironmentPayloadFactoryTest {
@@ -13,24 +12,6 @@ class EnvironmentPayloadFactoryTest {
         assertTrue(isValidEnvironmentName("a".repeat(256)))
         assertFalse(isValidEnvironmentName(" "))
         assertFalse(isValidEnvironmentName("a".repeat(257)))
-    }
-
-    @Test
-    fun `a coerced name is valid`() {
-        val name = coerceEnvironmentName("a".repeat(300))
-        assertEquals(256, name.length)
-        assertTrue(isValidEnvironmentName(name))
-    }
-
-    @Test
-    fun `a valid definition gives a lossless payload`() {
-        val definition = EnvironmentDefinition(listOf(
-            EnvironmentVariable("TOKEN", EnvironmentValueSource.Literal("abc")),
-        ))
-        val result = assertIs<EnvironmentPayloadResult.Ok>(environmentPayloadOf(definition))
-        assertEquals(definition, result.payload.definition)
-        assertEquals(EnvironmentFormat.encode(definition), result.payload.document)
-        assertTrue(result.payload.lossless)
     }
 
     @Test

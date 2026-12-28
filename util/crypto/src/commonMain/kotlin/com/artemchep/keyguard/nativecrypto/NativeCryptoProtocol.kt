@@ -423,6 +423,27 @@ internal data class MlDsaVerifyOperationProto(
 ) : NativeRequestOperationProto
 
 @Serializable
+@SerialName("ml_dsa_65_public_key_from_seed")
+internal data class MlDsa65PublicKeyFromSeedOperationProto(
+    @ProtoNumber(102)
+    val value: MlDsaPublicKeyFromSeedRequestProto,
+) : NativeRequestOperationProto
+
+@Serializable
+@SerialName("ml_dsa_65_sign")
+internal data class MlDsa65SignOperationProto(
+    @ProtoNumber(103)
+    val value: MlDsaSignRequestProto,
+) : NativeRequestOperationProto
+
+@Serializable
+@SerialName("ml_dsa_65_verify")
+internal data class MlDsa65VerifyOperationProto(
+    @ProtoNumber(104)
+    val value: MlDsaVerifyRequestProto,
+) : NativeRequestOperationProto
+
+@Serializable
 @SerialName("passkey_key_generate")
 internal data class PasskeyKeyGenerateOperationProto(
     @ProtoNumber(48)
@@ -2874,21 +2895,6 @@ internal data class OpenPgpCertificateMaterialContributionsProto(
 )
 
 @Serializable
-internal enum class OpenPgpCertificateMaterialWithheldReasonProto {
-    @ProtoNumber(0)
-    UNSPECIFIED,
-
-    @ProtoNumber(1)
-    NO_TRANSFERABLE_PUBLIC_CERTIFICATE,
-
-    @ProtoNumber(2)
-    LOCAL_PUBLIC_EVIDENCE,
-
-    @ProtoNumber(3)
-    SECRET_MATERIAL_NOT_TRANSFERABLE,
-}
-
-@Serializable
 internal data class OpenPgpCertificateMaterialReconcileV2SuccessProto(
     @ProtoNumber(1)
     val localPublicMaterial: ByteArray = byteArrayOf(),
@@ -2902,8 +2908,10 @@ internal data class OpenPgpCertificateMaterialReconcileV2SuccessProto(
     val primaryFingerprint: String = "",
     @ProtoNumber(6)
     val contributions: OpenPgpCertificateMaterialContributionsProto? = null,
+    /** Numbers: kotlinx.serialization can't read the packed enum list that Rust sends. */
     @ProtoNumber(7)
-    val withheldReasons: List<OpenPgpCertificateMaterialWithheldReasonProto> = emptyList(),
+    @ProtoPacked
+    val withheldReasons: List<Int> = emptyList(),
 )
 
 @Serializable

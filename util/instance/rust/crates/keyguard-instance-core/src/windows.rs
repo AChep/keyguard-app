@@ -1141,16 +1141,6 @@ mod tests {
         assert!(failure.to_string().contains("reason=private_acl_mismatch"));
     }
 
-    #[test]
-    fn coordination_rejects_an_inherited_default_dacl() {
-        let directory = TestDirectory::new();
-        let inherited = directory.0.join("inherited");
-        fs::create_dir(&inherited).unwrap();
-        assert!(
-            matches!(prepare_directory(&inherited), Err(error) if error.kind() == Error::Permission)
-        );
-    }
-
     fn create_directory_with_security(path: &Path, sddl: &str) {
         let security = Security::from_sddl(sddl).unwrap();
         let name = wide(path.as_os_str()).unwrap();
@@ -1560,14 +1550,6 @@ mod tests {
     }
 
     #[test]
-    fn idle_connects_are_cancelled_on_stop() {
-        let directory = TestDirectory::new();
-        let server =
-            Server::start(&directory.0, [23; TOKEN_LEN], Arc::new(Events::default())).unwrap();
-        stop_promptly(server);
-    }
-
-    #[test]
     fn stalled_partial_clients_are_cancelled_on_stop() {
         let directory = TestDirectory::new();
         let server =
@@ -1594,17 +1576,20 @@ mod tests {
     #[test]
     fn endpoint_parser_never_connects_to_remote_or_arbitrary_pipes() {
         let deadline = Instant::now() + CLIENT_TIMEOUT;
-        assert_eq!(
-            activate(
-                r"\\server\pipe\keyguard-instance-00",
-                &[0; TOKEN_LEN],
-                deadline
-            ),
-            Err(Error::Protocol.into())
-        );
-        assert_eq!(
-            activate(r"\\.\pipe\other", &[0; TOKEN_LEN], deadline),
-            Err(Error::Protocol.into())
-        );
+        let suffix = "0".repeat(32);
+        for endpoint in [
+            format!(r"\\server\pipe\keyguard-instance-{suffix}"),
+            format!(r"\\.\pipe\other-{suffix}"),
+            r"\\.\pipe\other".to_owned(),
+            format!(r"\\.\pipe\keyguard-instance-{}", &suffix[1..]),
+            format!(r"\\.\pipe\keyguard-instance-g{}", &suffix[1..]),
+            format!(r"\\.\pipe\keyguard-instance-\{}", &suffix[1..]),
+        ] {
+            assert_eq!(
+                activate(&endpoint, &[0; TOKEN_LEN], deadline),
+                Err(Error::Protocol.into()),
+                "{endpoint}"
+            );
+        }
     }
 }

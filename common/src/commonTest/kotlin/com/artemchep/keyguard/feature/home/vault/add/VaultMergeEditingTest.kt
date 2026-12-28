@@ -202,7 +202,7 @@ class VaultMergeEditingTest {
         val f = open()
         f.form.selectPostAction(f.page, PostAction.ARCHIVE)
         f.snapshots.value = listOf(
-            first.copy(synced = false, revisionDate = Instant.fromEpochSeconds(7)).at(8),
+            first.copy(synced = false, revisionDate = Instant.fromEpochSeconds(7), revision = 8L).at(8),
             createSecret("unrelated").at(3),
             second.at(2),
         )

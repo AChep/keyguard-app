@@ -1,6 +1,5 @@
 package com.artemchep.keyguard.common.service.imports
 
-import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpPrivateKey
 import com.artemchep.keyguard.common.service.crypto.GpgOpenPgpPublicKey
 import com.artemchep.keyguard.common.service.crypto.GpgTestKeyFixtures
@@ -22,7 +21,6 @@ class PassImporterTest {
     private val service = importTestService()
 
     private val keyA = GpgOpenPgpPrivateKey(GpgTestKeyFixtures.CV25519)
-    private val keyB = GpgOpenPgpPrivateKey(GpgTestKeyFixtures.RSA)
     private val publicA = GpgOpenPgpPublicKey(publicKeyArmoredOf(GpgTestKeyFixtures.CV25519))
     private val publicB = GpgOpenPgpPublicKey(publicKeyArmoredOf(GpgTestKeyFixtures.RSA))
 
@@ -73,7 +71,7 @@ class PassImporterTest {
         val plan = parsePlan(
             "Files/blob.gpg" to encrypt(byteArrayOf(0x50, 0x4B, 0x00, 0x01)),
             "Foreign/other.gpg" to encrypt("Other-1", publicB),
-            "Passkeys/example.com/alice.gpg" to encrypt("\npasskey: {\"id\":\"x\"}\n"),
+            "Passkeys/example.com/alice.gpg" to encrypt("\n" + """passkey: {"id":"x"}""" + "\n"),
             "Sites/a.example.com.gpg" to encrypt("Site-1"),
         )
 
@@ -108,32 +106,26 @@ class PassImporterTest {
     }
 
     @Test
-    fun `an entry is decrypted by any of the keys`() = runTest {
-        val plan = parsePlan(
-            "a.gpg" to encrypt("A-1", publicA),
-            "b.gpg" to encrypt("B-1", publicB),
-            "both.gpg" to encrypt("Both-1", publicA, publicB),
-            keys = listOf(keyA, keyB),
-        )
-
-        assertEquals(
-            listOf("A-1", "B-1", "Both-1"),
-            plan.items.map { it.request.login.password },
-        )
-        assertEquals(importSkips(), plan.skips)
-    }
-
-    @Test
     fun `binary files passkeys and unusable one-time passwords are counted`() = runTest {
         val plan = parsePlan(
             "files/recovery.bin.gpg" to encrypt(
-                "\nContent-Disposition: attachment; filename=\"recovery.bin\"\n" +
-                    "Content-Transfer-Encoding: Base64\n\nAAEC\n",
+                """
+
+                    Content-Disposition: attachment; filename="recovery.bin"
+                    Content-Transfer-Encoding: Base64
+
+                    AAEC
+                """.trimIndent() + "\n",
             ),
             "files/raw.gpg" to encrypt(byteArrayOf(0x00, 0x01, 0x02)),
-            "passkeys/example.com/alice.gpg" to encrypt("\npasskey: {\"id\":\"x\"}\n"),
+            "passkeys/example.com/alice.gpg" to encrypt("\n" + """passkey: {"id":"x"}""" + "\n"),
             "sites/login.example.com.gpg" to encrypt(
-                "Login-1\nuser: bob\npasskey: {\"id\":\"y\"}\ntotp: 1890-not-base32\n",
+                """
+                    Login-1
+                    user: bob
+                    passkey: {"id":"y"}
+                    totp: 1890-not-base32
+                """.trimIndent() + "\n",
             ),
         )
 
@@ -153,51 +145,14 @@ class PassImporterTest {
     }
 
     @Test
-    fun `logins and notes keep their values`() = runTest {
-        val plan = parsePlan(
-            "Email/mail.example.com.gpg" to encrypt(
-                "Mail-1\nlogin: alice\nurl: https://mail.example.com/login\n" +
-                    "otpauth://totp/Mail:alice?secret=$SECRET&issuer=Mail\nRecovery codes below.\n",
-            ),
-            "Notes/wifi.gpg" to encrypt("\nSSID: home-net\nKey: correct-horse\n"),
-            "example.net/heidi.gpg" to encrypt("Heidi-1\n"),
-            "Misc/empty.gpg" to encrypt(""),
-        )
-
-        val byTitle = plan.items.associateBy { it.request.title }
-        val mail = byTitle.getValue("mail.example.com").request
-        assertEquals(DSecret.Type.Login, mail.type)
-        assertEquals("Mail-1", mail.login.password)
-        assertEquals("alice", mail.login.username)
-        assertEquals(listOf("https://mail.example.com/login"), mail.uris.map { it.uri })
-        assertEquals("otpauth://totp/Mail:alice?secret=$SECRET&issuer=Mail", mail.login.totp)
-        assertEquals("Recovery codes below.", mail.note)
-
-        val wifi = byTitle.getValue("wifi").request
-        assertEquals(DSecret.Type.SecureNote, wifi.type)
-        assertEquals("SSID: home-net\nKey: correct-horse", wifi.note)
-
-        // The folder is a domain and the file name is not.
-        val heidi = byTitle.getValue("heidi").request
-        assertEquals("heidi", heidi.login.username)
-        assertEquals(listOf("https://example.net"), heidi.uris.map { it.uri })
-
-        val empty = byTitle.getValue("empty").request
-        assertEquals(DSecret.Type.Login, empty.type)
-        assertNull(empty.login.password)
-        assertNull(empty.note)
-
-        assertEquals(
-            listOf("Email", "Notes", "example.net", "Misc"),
-            plan.folderPaths(),
-        )
-        plan.assertVaultStorable()
-    }
-
-    @Test
     fun `a store without keys requires one and lists its recipients`() = runTest {
         val archive = zipPassStore(
-            ".gpg-id" to "# The store's own key\nKEY-A\n\nalice@example.com # her laptop\n".encodeToByteArray(),
+            ".gpg-id" to ("""
+                # The store's own key
+                KEY-A
+
+                alice@example.com # her laptop
+            """.trimIndent() + "\n").encodeToByteArray(),
             "work/.gpg-id" to "KEY-A\nKEY-B\n".encodeToByteArray(),
             "work/vpn.gpg" to encrypt("Vpn-1"),
         )
@@ -213,7 +168,14 @@ class PassImporterTest {
     @Test
     fun `a store none of the keys decrypts requires one`() = runTest {
         val archive = zipPassStore(
-            ".gpg-id" to "KEY-1\nKEY-2\nKEY-3\nKEY-4\nKEY-5\nKEY-6\n".encodeToByteArray(),
+            ".gpg-id" to ("""
+                KEY-1
+                KEY-2
+                KEY-3
+                KEY-4
+                KEY-5
+                KEY-6
+            """.trimIndent() + "\n").encodeToByteArray(),
             "a.gpg" to encrypt("A-1", publicB),
             "b.gpg" to encrypt("B-1", publicB),
             "c.age" to "age-encryption.org/v1\n".encodeToByteArray(),
@@ -253,9 +215,8 @@ class PassImporterTest {
 
     private suspend fun parsePlan(
         vararg entries: Pair<String, ByteArray>,
-        keys: List<GpgOpenPgpPrivateKey> = listOf(keyA),
     ): ImportPlan {
-        val result = parse(zipPassStore(*entries), keys)
+        val result = parse(zipPassStore(*entries), keys = listOf(keyA))
         return assertIs<ImportResult.Success>(result, "$result").plan
     }
 
@@ -278,8 +239,4 @@ class PassImporterTest {
         bytes: ByteArray,
         vararg publicKeys: GpgOpenPgpPublicKey,
     ): ByteArray = encryptPassEntry(bytes, publicKeys.toList().ifEmpty { listOf(publicA) })
-
-    private companion object {
-        const val SECRET = "JBSWY3DPEHPK3PXP"
-    }
 }

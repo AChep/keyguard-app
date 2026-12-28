@@ -1,0 +1,488 @@
+---
+import OpenDetails from '../components/OpenDetails.astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Icon from '../components/Icon.astro';
+import VaultArtwork from '../components/accounts/VaultArtwork.astro';
+import VaultDevices from '../components/accounts/VaultDevices.astro';
+import Viewer from '../components/accounts/Viewer.astro';
+import Delivery from '../components/accounts/Delivery.astro';
+import History from '../components/accounts/History.astro';
+import MergeExample from '../components/accounts/MergeExample.astro';
+import Removal from '../components/accounts/Removal.astro';
+---
+
+<BaseLayout
+  title="Peer-to-peer accounts"
+  description="See how peer-to-peer accounts sync passwords between devices, protect shared vaults with post-quantum cryptography and handle lost devices."
+>
+  <article data-pagefind-body>
+    <VaultArtwork />
+    <section class="overflow-hidden">
+      <div class="mx-auto grid max-w-6xl items-center gap-y-9 px-5 py-10 sm:px-6 md:grid-cols-[.9fr_1.1fr] md:gap-x-6 md:py-14 lg:py-16">
+        <div class="@container relative mx-auto w-full max-w-md text-center md:mx-0 md:text-left">
+          <h1 class="opsz-text text-[clamp(2rem,11vw,3.5rem)] leading-[.99] font-medium tracking-[-.05em] md:text-[16.5cqi]">
+            Peer-to-peer <span class="block">accounts</span>
+          </h1>
+          <p class="mt-5 text-base leading-relaxed text-pretty text-on-surface-variant sm:text-lg">
+            Keep your passwords on your own devices and sync changes between them.
+            Share a collection with your family and they’ll get updates too.
+            Every change is encrypted end to end.
+          </p>
+          <a class="protection mt-4 inline-flex items-center gap-2 text-sm font-semibold hover:underline" href="#post-quantum">
+            <Icon name="shield" class="size-5" /> Post-quantum protection
+            <Icon name="arrow-right" class="size-4 rotate-45" />
+          </a>
+          <nav data-pagefind-ignore aria-label="Explore peer-to-peer accounts" class="mt-7 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-sm font-semibold md:justify-start lg:gap-x-6">
+            <a href="#pairing" class="start inline-flex items-center gap-2 rounded-full px-4 py-3 motion-safe:transition hover:opacity-90 lg:px-5">
+              How it works <Icon name="arrow-right" class="size-4 rotate-90" />
+            </a>
+            <a href="#problems" class="py-3 motion-safe:transition hover:text-primary">What can go wrong?</a>
+            <a href="/docs/protocol/security/" class="inline-flex items-center gap-1 py-3 motion-safe:transition hover:text-primary">
+              Technical specification <Icon name="arrow-right" class="size-4" />
+            </a>
+          </nav>
+        </div>
+        <div class="mx-auto w-full max-w-md md:max-w-none">
+          <VaultDevices />
+        </div>
+      </div>
+    </section>
+
+    <div class="mx-auto max-w-6xl px-5 sm:px-6">
+      <section id="pairing" aria-labelledby="compare" class="split">
+        <div class="copy">
+          <h2 id="compare">How do I get my passwords onto a new laptop?</h2>
+          <p><a href="/docs/peer-to-peer/vaults/">Set up a peer-to-peer account</a></p>
+          <p><a href="#last-device">Lost your last device?</a></p>
+        </div>
+        <div class="copy">
+          <p>
+            For each <strong data-pagefind-weight="6">peer-to-peer account</strong>, pair your laptop
+            with a device that already has the vault.
+          </p>
+          <p>
+            On your laptop, scan or paste the pairing code from your phone. Confirm only if all six digits
+            match on both screens. Keep Keyguard open and unlocked on both devices until the first sync finishes.
+          </p>
+          <details>
+            <summary>Where do I start pairing?</summary>
+            <p>
+              <strong>On your phone</strong>, open the account in <strong>Settings</strong>.
+              Under <strong>Your devices</strong>, open the device list and select{' '}
+              <strong>Add this account to another device</strong>.
+            </p>
+            <p>
+              <strong>On your laptop</strong>, go to <strong>Settings &gt; Add account</strong>.
+              Choose the same vault type, then <strong>Add from another device</strong>.
+            </p>
+            <p><a href="/docs/peer-to-peer/vaults/#add-a-device">Follow the pairing steps</a></p>
+          </details>
+        </div>
+      </section>
+
+      <section id="access" aria-labelledby="access-title" class="split">
+        <div class="copy">
+          <h2 id="access-title">Who sees what?</h2>
+          <p>
+            Each peer-to-peer account has its own vault. We recommend using multiple vaults.
+            For example, you can keep your bank login in a private vault and create separate
+            shared vaults for family and work.
+          </p>
+          <h3><Icon name="lock" class="size-5" /> Private vault</h3>
+          <p>Only your devices can sync this vault. You can’t turn it into a shared vault later.</p>
+          <h3><Icon name="users" class="size-5" /> Shared vault</h3>
+          <p>
+            Group the logins you want to share in a collection. Each collection has its own encryption key.
+            As the owner, you decide who gets it.{' '}
+            <strong>Can view</strong> lets a guest read every password in the collection.{' '}
+            <strong>Can edit</strong> also lets them make changes.
+          </p>
+          <p>Choose a viewer to see who can read the Streaming password in your Family collection.</p>
+          <details>
+            <summary>What does an invitation give someone?</summary>
+            <p>
+              <a href="/docs/peer-to-peer/shared-collections/#save-your-recovery-code">Save your recovery code</a> before you invite anyone.
+              An invitation lets a guest join the vault.
+              To share any items, you also need to grant
+              access to a collection. Keyguard then sends the guest an encrypted copy of its key.
+            </p>
+            <p>
+              Guests see your name, all device names and a list of permissions by ID.
+              They see other guests’ names only if they share a collection.
+            </p>
+          </details>
+          <p><a href="/docs/peer-to-peer/shared-collections/">Share a collection with someone</a></p>
+        </div>
+        <Viewer />
+      </section>
+
+      <section id="sync" aria-labelledby="sync-title" class="split reverse">
+        <div class="copy">
+          <h2 id="sync-title">From phone to laptop</h2>
+          <p>
+            Keyguard syncs while it’s open and unlocked. When you change the Streaming password,
+            your phone encrypts it with the Family collection’s key and signs the change.
+          </p>
+          <p>
+            A relay server helps your phone and laptop find each other.
+            If a direct connection fails or takes too long, the relay forwards the encrypted
+            change. It can’t read your password.
+          </p>
+          <p>
+            With <strong>Relay storage</strong> enabled on both devices, Keyguard’s relay can hold the
+            encrypted change for up to seven days. Otherwise, both devices need to be online together.
+          </p>
+          <p>
+            Use Keyguard’s relay or <a href="/docs/self-host-relay/">host your own relay server</a>.
+          </p>
+        </div>
+        <div>
+          <Delivery />
+          <details id="relay" class="mt-6">
+            <summary>What can the relay see?</summary>
+            <p>
+              The relay sees IP addresses, connection times and approximate message sizes.
+              It can tell when the same devices sync again, but it doesn’t know their names
+              or which vault they’re syncing.
+            </p>
+            <p><a href="/docs/protocol/sync/">Sync and relay protocol</a></p>
+          </details>
+        </div>
+      </section>
+
+      <section id="post-quantum" aria-labelledby="protection-title" class="split">
+        <div class="copy">
+          <Icon name="shield" class="mb-4 size-10 text-[var(--accent)]" />
+          <h2 id="protection-title">Post-quantum protection</h2>
+          <p>
+            Someone could record your encrypted sync traffic today and try to read it years from now
+            with a quantum computer.
+          </p>
+          <p>
+            To protect your passwords, Keyguard combines two ways of exchanging keys, one conventional
+            and one <a href="https://www.nist.gov/cybersecurity-and-privacy/what-post-quantum-cryptography">post-quantum</a>.
+            Recovering the keys from a recording would require breaking both.
+          </p>
+        </div>
+        <div class="copy">
+          <h3>Two signatures for access changes</h3>
+          <p>
+            When you pair a device or give someone access to a collection, Keyguard signs that decision twice.
+            Your devices check both signatures, one conventional and one post-quantum.
+            Even if someone could forge one, they’d still need the other.
+          </p>
+          <details>
+            <summary>Which cryptography does Keyguard use?</summary>
+            <p>
+              Each device encrypts its copy of the vault.{' '}
+              <a href="https://www.rfc-editor.org/rfc/rfc9106.html">Argon2id</a> helps derive a key from your app password
+              to protect your personal signing seed. Adding a device needs fresh approval with your app password
+              or, if you enabled it, biometrics.
+            </p>
+            <p>
+              Noise protects live connections. Keyguard combines X25519 with{' '}
+              <a href="https://csrc.nist.gov/pubs/fips/203/final">ML-KEM-1024</a> to deliver keys.{' '}
+              <a href="https://doc.libsodium.org/secret-key_cryptography/aead/chacha20-poly1305/xchacha20-poly1305_construction">XChaCha20-Poly1305</a>{' '}
+              encrypts and authenticates item data.
+            </p>
+            <p>
+              Adding a device or granting access requires both Ed25519 and{' '}
+              <a href="https://csrc.nist.gov/pubs/fips/204/final">ML-DSA-65</a> signatures.
+              Individual item edits use SHA-256 fingerprints and Ed25519 signatures alone.
+            </p>
+            <p><a href="/docs/protocol/keys/">Keys and cryptography</a></p>
+          </details>
+        </div>
+      </section>
+
+      <section id="verification" aria-labelledby="verification-title" class="split">
+        <div class="copy">
+          <h2 id="verification-title">How do you know an edit is genuine?</h2>
+          <p>
+            Your laptop checks the phone’s signature and the owner’s signed list of who can edit Family.
+            The signature identifies the device that made the change. It can’t tell you who was holding it.
+          </p>
+          <p>
+            Every signed edit has a fingerprint. Your phone includes that fingerprint in its next edit
+            to the same collection. Even a small change to the earlier edit breaks the link.
+          </p>
+          <p>
+            See what happens if a change goes missing or someone alters it.
+            The example shows the first eight characters of each fingerprint.
+          </p>
+        </div>
+        <History />
+      </section>
+
+      <section id="format" aria-labelledby="conflicts" class="split reverse">
+        <div class="copy">
+          <h2 id="conflicts">What if two devices edit the same login?</h2>
+          <p>
+            While you’re offline, you change the Streaming password on your phone and
+            the username on your laptop. Keyguard syncs each field separately, so neither edit
+            overwrites the other.
+          </p>
+          <p>
+            If you change the password on both devices before they sync, Keyguard keeps both
+            versions. It shows the one with the later timestamp first, but device clocks can disagree.
+          </p>
+          <p>
+            To <a href="/docs/peer-to-peer/vaults/#resolve-a-conflict">resolve a conflict</a>,
+            open <strong>Review conflicts</strong> and select <strong>Keep this version</strong>{' '}
+            for the password that works. Your choice syncs as a new edit.
+          </p>
+          <details id="format-title">
+            <summary>Inside the sync format</summary>
+            <p>
+              Each edit has a <strong>signed header</strong>. The encrypted part lists the fields
+              that changed and the earlier edits this one replaces. In the example, your phone
+              writes <code>/login/password</code>.
+            </p>
+            <p>
+              If your laptop writes the same field offline, neither device has seen the other’s edit.
+              Your choice in <strong>Review conflicts</strong> creates an edit that replaces both.
+            </p>
+            <p>
+              New values travel in a separate <strong>encrypted payload</strong>. Your laptop checks
+              its fingerprint against the signed header before opening it. An edit that only
+              clears fields has no payload. Attachments transfer separately.
+            </p>
+            <p>
+              Keyguard encodes the header as <code>[body, signature]</code> using{' '}
+              <a href="https://www.rfc-editor.org/rfc/rfc8949.html#section-4.2">deterministic CBOR</a>.
+              These numbers identify fields in the signed body.
+            </p>
+            <dl class="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm leading-relaxed">
+              <dt><code>1–4</code></dt><dd>Format version, account ID, device ID and authorization ID.</dd>
+              <dt><code>5–6</code></dt><dd>Previous entry ID, if any, and the encryption key ID.</dd>
+              <dt><code>7</code></dt><dd>Encrypted item ID, time, field paths and IDs of the edits this one replaces.</dd>
+              <dt><code>9</code></dt><dd>SHA-256 fingerprint of the encrypted payload, if present.</dd>
+            </dl>
+            <p><a href="/docs/protocol/history/">Signed vault history</a></p>
+          </details>
+        </div>
+        <MergeExample />
+      </section>
+    </div>
+
+    <section id="removal" aria-labelledby="removal-title" class="removal">
+      <div class="split mx-auto max-w-6xl px-5 sm:px-6">
+        <div class="copy">
+          <h2 id="removal-title">Can a former guest still use a shared password?</h2>
+          <p>
+            When you remove Jordan from the vault, their devices keep a read-only copy of the
+            Streaming login. The password still works until you <strong>change it on the streaming service</strong>.
+          </p>
+          <p>
+            You can revoke access to Family alone or remove Jordan from the whole vault.
+            Keyguard sends new keys for the affected collections to everyone who still has access.
+          </p>
+          <p>
+            A laptop that was offline can still encrypt edits with the old key until it learns you removed Jordan.
+            Jordan could read those edits if they reach their device.
+          </p>
+        </div>
+        <Removal />
+      </div>
+    </section>
+
+    <div class="mx-auto max-w-6xl px-5 sm:px-6">
+      <section id="problems" aria-labelledby="problems-title" class="split items-start">
+        <div class="copy">
+          <h2 id="problems-title">What can go wrong?</h2>
+          <p>
+            Sync a second device in case you lose the first. Keep a separate backup, too.
+            If you delete a password by mistake, that deletion can sync to both devices.
+          </p>
+          <p>Keyguard hasn’t had an independent security audit.</p>
+          <div class="mt-6 flex flex-wrap gap-x-6 gap-y-3 text-sm font-semibold">
+            <a class="inline-flex items-center gap-1 hover:text-primary" href="/docs/backups/">Automatic backups <Icon name="arrow-right" class="size-4" /></a>
+            <a class="inline-flex items-center gap-1 hover:text-primary" href="/docs/security/">Security model <Icon name="arrow-right" class="size-4" /></a>
+          </div>
+        </div>
+        <div class="questions">
+          <details id="last-device" open>
+            <summary>You lose your last device</summary>
+            <p>
+              <strong>Private vault.</strong> Losing the last copy means losing the vault.
+              A separate backup lets you import your saved items into a new vault.
+            </p>
+            <p>
+              <strong>Shared vault.</strong> You need your recovery code and another member whose active device
+              holds an encrypted copy of your keys. Even a guest can help the owner.
+              Enter the code on your new device and keep it private.
+            </p>
+            <p>
+              The code unlocks your keys. To get a password or file back, you still need a device
+              or a backup that contains it.
+            </p>
+            <p><a href="/docs/peer-to-peer/recover-from-a-lost-device/#recover-a-shared-vault">Recover a shared vault</a></p>
+            <p><a href="/docs/protocol/pairing/">Pairing and recovery protocol</a></p>
+          </details>
+          <details>
+            <summary>Your phone is lost or stolen</summary>
+            <p>
+              For each vault you own, select <strong>Report lost</strong> on another device to block new edits from the phone.
+              If you’re a guest, first ask the owner to select <strong>Cut off</strong> for that phone.
+              See <a href="/docs/peer-to-peer/recover-from-a-lost-device/">Recover from a lost device</a>.
+            </p>
+            <p>
+              <strong>Remove as replaced</strong> stops sync but leaves the phone’s edits valid.
+              Use it when you retire a device you still control.
+            </p>
+            <p>
+              Removing a phone can’t erase its copy. Anyone who finds it with Keyguard unlocked has
+              the same access to items as you. Change exposed passwords on the affected sites.
+            </p>
+          </details>
+          <details>
+            <summary>Someone else has your personal keys</summary>
+            <p>
+              Someone with your device and its app password can add another device as you,
+              even after you remove the first one. Your recovery code and the matching encrypted copy
+              of your keys give them the same access.
+            </p>
+            <p>
+              If you’re a guest, ask the owner to remove you and invite you back with new keys.
+              If you own the vault, move your items to a new vault. Nobody can remove the owner.
+            </p>
+          </details>
+          <details>
+            <summary>A guest’s edits disappear after you remove them</summary>
+            <p>
+              When you remove a guest, your device signs a record of the last edits to keep from each
+              of their devices. An offline edit can disappear from the shared vault if it hadn’t reached
+              your device yet. The time the guest saved it doesn’t change that.
+            </p>
+            <p>
+              Check the latest changes shown for each device before you confirm.
+              The guest can check <strong>Your excluded changes</strong> before discarding their copy.
+            </p>
+          </details>
+          <details>
+            <summary>A password or attachment won’t sync</summary>
+            <p>
+              Your devices need the relay to find each other, even for a direct connection.
+              If the relay is down, you can still use your vault offline.
+            </p>
+            <p>
+              Messages on the relay can expire. Attachments and large changes need a live connection.
+              Open and unlock Keyguard on both devices at once, including one with the missing data.
+              Select <strong>Sync now</strong>.
+            </p>
+            <p>
+              If you see <strong>Waiting for a key</strong> or <strong>Waiting for earlier changes</strong>,
+              Keyguard needs that key or earlier edit to verify and open the change.
+              If no device has it anymore, the change can’t sync.
+            </p>
+            <p><a href="/docs/troubleshoot-peer-to-peer-sync/">Troubleshoot peer-to-peer sync</a></p>
+          </details>
+          <details>
+            <summary>The owner is unavailable</summary>
+            <p>
+              Guests can still sync with each other. Only the owner can invite people, change access
+              or issue new collection keys. A collection that needs a new key can stay read-only
+              until the owner returns.
+            </p>
+            <p>
+              If the owner can’t regain access, copy the items you can read into a new vault.
+            </p>
+          </details>
+        </div>
+      </section>
+    </div>
+  </article>
+  <OpenDetails selector="article details" />
+</BaseLayout>
+
+<script>
+  // Start each example when the reader gets to it. The static frames work without JS.
+  const threshold = .4;
+  const observer = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (entry.intersectionRatio < threshold) continue;
+      entry.target.setAttribute('data-visible', '');
+      observer.unobserve(entry.target);
+    }
+  }, { threshold });
+  document.querySelectorAll('fieldset[data-animate]').forEach((group) => observer.observe(group));
+</script>
+
+<style>
+  article { --accent: #036fa1; }
+  :global(.dark) article { --accent: var(--primary); }
+  .protection { color: var(--accent); }
+  h1 span { color: color-mix(in srgb, var(--primary) 74%, #00428e); }
+  :global(.dark) h1 span { color: var(--primary); }
+  .start { background: var(--accent); color: var(--on-primary); }
+  .split {
+    display: grid;
+    gap: 2rem;
+    padding-block: clamp(3rem, 6vw, 5rem);
+    border-top: 1px solid var(--outline-variant);
+  }
+  h2 {
+    font-size: clamp(2rem, 3.5vw, 2.75rem);
+    font-weight: 500;
+    line-height: 1.1;
+    font-optical-sizing: none;
+    letter-spacing: -.035em;
+    text-wrap: balance;
+  }
+  .copy h3 {
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+    margin-top: 1.5rem;
+    font-size: 1.2rem;
+    font-weight: 600;
+  }
+  #post-quantum h3 { margin-top: 0; }
+  .copy h3 :global(svg) { color: var(--accent); }
+  .copy p, details p {
+    margin-top: 1rem;
+    color: var(--on-surface-variant);
+    line-height: 1.65;
+    text-wrap: pretty;
+  }
+  .copy h3 + p { margin-top: .375rem; }
+  #pairing .copy > p:first-child { margin-top: 0; }
+  strong { color: var(--on-surface); font-weight: 550; }
+  .removal { background: color-mix(in srgb, var(--primary-container) 46%, var(--surface)); }
+  .removal .split, #problems { border-top: none; }
+  .copy details:first-of-type { margin-top: 1.5rem; }
+  details { border-top: 1px solid var(--outline-variant); padding-block: 1rem; }
+  .questions details:first-child { border: none; padding-top: 0; }
+  summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    font: 600 1.075rem/1.45 var(--font-display);
+    cursor: pointer;
+  }
+  summary:hover { color: var(--accent); }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: '+' / ''; font: 400 1.5rem/1 var(--font-sans); color: var(--on-surface-variant); }
+  details[open] summary::after { transform: rotate(45deg); }
+  details p { margin-top: .625rem; }
+  .copy p a, details a { text-decoration: underline; text-underline-offset: .2em; }
+  @media (width < 22rem) {
+    nav { font-size: .8125rem; gap: .75rem; }
+    .start { padding-inline: .75rem; }
+  }
+  @media (width >= 48rem) {
+    .split { grid-template-columns: minmax(0, 4fr) minmax(0, 5fr); gap: clamp(2rem, 7vw, 6.5rem); }
+    .split:not(#problems) { align-items: center; }
+    .reverse { grid-template-columns: minmax(0, 5fr) minmax(0, 4fr); }
+    .reverse .copy { grid-column: 2; grid-row: 1; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    summary::after { transition: transform .2s; }
+    details[open] p { animation: reveal .22s ease-out; }
+    @keyframes reveal { from { opacity: 0; transform: translateY(-.35rem); } }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :global(html) { scroll-behavior: auto; }
+  }
+</style>

@@ -7,6 +7,7 @@ import com.artemchep.keyguard.common.model.DGeneratorWordlist
 import com.artemchep.keyguard.common.model.P2pGroupId
 import com.artemchep.keyguard.common.model.Premium
 import com.artemchep.keyguard.common.service.connectivity.ConnectivityService
+import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
 import com.artemchep.keyguard.common.service.database.exposed.TestExposedDatabaseManager
 import com.artemchep.keyguard.common.service.keyvalue.impl.SqlDelightVaultSettingsKeyValueStore
 import com.artemchep.keyguard.common.service.logging.LogLevel
@@ -22,7 +23,6 @@ import com.artemchep.keyguard.core.store.bitwarden.P2pDevice
 import com.artemchep.keyguard.core.store.bitwarden.P2pMembership
 import com.artemchep.keyguard.core.store.bitwarden.P2pNetwork
 import com.artemchep.keyguard.crypto.NativeCipherEncryptor
-import com.artemchep.keyguard.crypto.NativeCryptoGenerator
 import com.artemchep.keyguard.data.Database
 import com.artemchep.keyguard.feature.p2psync.clock.Hlc
 import com.artemchep.keyguard.feature.p2psync.crypto.P2pCrypto
@@ -40,12 +40,14 @@ import com.artemchep.keyguard.feature.p2psync.roster.RosterSigner
 import com.artemchep.keyguard.feature.p2psync.session.SyncSessionConfig
 import com.artemchep.keyguard.feature.p2psync.session.SyncSessionTimings
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.createUploadTestDatabase
+import com.artemchep.keyguard.provider.keyguard.CheapArgon2CryptoGenerator
 import com.artemchep.keyguard.provider.keyguard.KeyguardAuthorityKeys
 import com.artemchep.keyguard.provider.keyguard.crypto.NativeP2pCrypto
 import com.artemchep.keyguard.provider.keyguard.enroll.KeyguardEnrollmentCoordinator
 import com.artemchep.keyguard.provider.keyguard.session.KeyguardMailboxTimings
 import com.artemchep.keyguard.provider.keyguard.session.KeyguardRoomConnector
 import com.artemchep.keyguard.provider.keyguard.session.KeyguardSessionLauncher
+import com.artemchep.keyguard.provider.keyguard.session.KeyguardSessionManagerTimings
 import com.artemchep.keyguard.provider.keyguard.session.KeyguardSessionRegistry
 import com.artemchep.keyguard.provider.keyguard.session.SerializedTestDatabaseManager
 import com.artemchep.keyguard.provider.keyguard.session.testRoomConnector
@@ -100,6 +102,11 @@ internal class AppLinkTestDevice(
     mailboxTimings: KeyguardMailboxTimings = KeyguardMailboxTimings(),
     /** How long a device that could not hand a blob over is passed over for it. */
     blobRetryDelayMs: Long = AppLinkBlobs.PEER_RETRY_DELAY_MS,
+    managerTimings: KeyguardSessionManagerTimings = KeyguardSessionManagerTimings(),
+    /** How long a finished pairing stays connected: enough for its last frames to leave. */
+    enrollmentLingerMs: Long = 300L,
+    enrollmentTickMs: Long = 100L,
+    private val cryptoGenerator: CryptoGenerator = CheapArgon2CryptoGenerator(),
 ) : AutoCloseable {
     val premium = MutableStateFlow(premium)
 
@@ -110,8 +117,6 @@ internal class AppLinkTestDevice(
 
     /** The database changes run one at a time, as the real ones do. */
     val dbManager = SerializedTestDatabaseManager(db)
-
-    private val cryptoGenerator = NativeCryptoGenerator()
 
     val crypto = NativeP2pCrypto(cryptoGenerator)
 
@@ -188,6 +193,9 @@ internal class AppLinkTestDevice(
         relayMailboxes = relayMailboxes,
         mailboxTimings = mailboxTimings,
         blobRetryDelayMs = blobRetryDelayMs,
+        managerTimings = managerTimings,
+        enrollmentLingerMs = enrollmentLingerMs,
+        enrollmentTickMs = enrollmentTickMs,
     )
 
     val service: AppLinkService get() = components.service

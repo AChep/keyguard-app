@@ -5,9 +5,11 @@ import com.artemchep.keyguard.util.io.atomic.AtomicFileDestination
 import com.artemchep.keyguard.util.io.atomic.AtomicPathComponent
 
 interface PendingUploadDirProvider {
+    val locations: PendingUploadLocationResolver
+        get() = AbsolutePendingUploadLocations
+
     suspend fun get(
-        accountId: String,
-        namespace: String,
+        scope: PendingUploadScope,
     ): PendingUploadDirectory
 }
 

@@ -123,7 +123,7 @@ class BrowserIdentityTest {
     fun `a wrong role proof closes before any rpc`() = browserTest { scope ->
         val fixture = BrowserFixture(scope)
         val client = fixture.connect(suite = BrowserSuite.SIGNED)
-        client.prove(0, wrongRole = true)
+        client.prove(0, signProof = BrowserIdentityExchange.Companion::signAppProof)
         client.awaitEnd()
         assertTrue(fixture.store.pairings().isEmpty())
     }
@@ -227,9 +227,12 @@ class BrowserIdentityTest {
         mode: Byte,
         signingSeed: ByteArray = seed,
         webSocket: Boolean = false,
-        wrongRole: Boolean = false,
+        signProof: (ByteArray, ByteArray) -> ByteArray = { seed, hash ->
+            val proof = "keyguard-browser-proof/v1\n".encodeToByteArray() + byteArrayOf(1) + hash
+            NativeCryptoPrimitives.mlDsa87.sign(seed, proof)
+        },
     ): ByteArray {
-        val publicKey = NativeCryptoPrimitives.mlDsa87PublicKeyFromSeed(signingSeed)
+        val publicKey = NativeCryptoPrimitives.mlDsa87.publicKeyFromSeed(signingSeed)
         val request = byteArrayOf(mode) + publicKey + byteArrayOf(6, 3)
         noise.write(request)
         val answer = assertNotNull(noise.read())
@@ -244,9 +247,8 @@ class BrowserIdentityTest {
         val domain = "keyguard-browser-proof/v1\n".encodeToByteArray()
         val signature = answer.copyOfRange(2594, answer.size)
         val message = domain + byteArrayOf(0) + hash
-        assertTrue(NativeCryptoPrimitives.mlDsa87Verify(response.copyOf(2592), message, signature))
-        val proof = domain + byteArrayOf(if (wrongRole) 0 else 1) + hash
-        noise.write(NativeCryptoPrimitives.mlDsa87Sign(signingSeed, proof))
+        assertTrue(NativeCryptoPrimitives.mlDsa87.verify(response.copyOf(2592), message, signature))
+        noise.write(signProof(signingSeed, hash))
         return hash
     }
 

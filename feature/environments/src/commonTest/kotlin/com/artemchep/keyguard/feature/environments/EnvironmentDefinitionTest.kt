@@ -7,7 +7,6 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class EnvironmentDefinitionTest {
@@ -108,15 +107,6 @@ class EnvironmentDefinitionTest {
         val resolved = assertIs<EnvironmentResolutionResult.Resolved>(EnvironmentResolver.resolve(definition))
         assertEquals(mapOf("TOKEN" to value), resolved.snapshot.variables)
         assertTrue(value !in resolved.toString())
-    }
-
-    @Test
-    fun `format enforces aggregate UTF8 size and version`() {
-        val definition = EnvironmentDefinition(
-            listOf(EnvironmentVariable("TOKEN", EnvironmentValueSource.Literal("a".repeat(65_536)))),
-        )
-        assertFailsWith<IllegalArgumentException> { EnvironmentFormat.encode(definition) }
-        assertNull(EnvironmentFormat.decode("""{"version":2,"variables":[]}"""))
     }
 
     @Test

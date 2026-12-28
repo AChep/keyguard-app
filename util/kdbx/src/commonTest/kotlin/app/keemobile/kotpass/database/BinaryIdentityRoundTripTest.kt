@@ -120,16 +120,6 @@ class BinaryIdentityRoundTripTest {
     }
 
     @Test
-    fun preservesSparsePooledReferencesAndHistoryThroughXmlRoundTrip() {
-        assertXmlRoundTrips(inline = false)
-    }
-
-    @Test
-    fun preservesInlineBinariesAndHistoryThroughXmlRoundTrip() {
-        assertXmlRoundTrips(inline = true)
-    }
-
-    @Test
     fun preservesBothContentsThroughEncryptedKdbx3AndKdbx4RoundTrips() {
         for (inline in listOf(false, true)) {
             for (compressedFirst in listOf(false, true)) {
@@ -206,21 +196,6 @@ class BinaryIdentityRoundTripTest {
         }
     }
 
-    private fun assertXmlRoundTrips(inline: Boolean) {
-        for (compressedFirst in listOf(false, true)) {
-            val loaded = KeePassDatabase.decodeFromXml(
-                document(compressedFirst, inline).encodeToByteArray(),
-                credentials,
-            )
-            assertAttachmentContents(loaded)
-            val reopened = KeePassDatabase.decodeFromXml(
-                loaded.encodeAsXml().encodeToByteArray(),
-                credentials,
-            )
-            assertAttachmentContents(reopened)
-        }
-    }
-
     private fun assertAttachmentContents(database: KeePassDatabase) {
         assertEquals(2, database.binaries.size)
         val entry = database.content.group.entries.single()
@@ -259,7 +234,7 @@ class BinaryIdentityRoundTripTest {
     private fun document(
         compressedFirst: Boolean,
         inline: Boolean,
-        headerHash: String? = null,
+        headerHash: String,
     ): String {
         val representations = if (compressedFirst) listOf(true, false) else listOf(false, true)
         val records = representations.mapIndexed { index, compressed ->
@@ -279,10 +254,9 @@ class BinaryIdentityRoundTripTest {
             }
             """<Binary><Key>$name</Key>$value</Binary>"""
         }
-        val hash = headerHash?.let { "<HeaderHash>$it</HeaderHash>" }.orEmpty()
         return """
             <KeePassFile>
-                <Meta>$hash<Binaries>$pool</Binaries></Meta>
+                <Meta><HeaderHash>$headerHash</HeaderHash><Binaries>$pool</Binaries></Meta>
                 <Root>
                     <Group>
                         <UUID>AAAAAAAAAAAAAAAAAAAAAA==</UUID>

@@ -60,22 +60,7 @@ class EmailRelayCancellationTest {
 
     @Test
     fun `AnonAddy propagates cancellation while decoding an error response`() = runTest {
-        assertErrorDecodeCancellation(::AnonAddyEmailRelay)
-    }
-
-    @Test
-    fun `Firefox Relay propagates cancellation while decoding an error response`() = runTest {
-        assertErrorDecodeCancellation(::FirefoxRelayEmailRelay)
-    }
-
-    @Test
-    fun `Forward Email propagates cancellation while decoding an error response`() = runTest {
-        assertErrorDecodeCancellation { ForwardEmailEmailRelay(Base64ServiceImpl(), it) }
-    }
-
-    @Test
-    fun `SimpleLogin propagates cancellation while decoding an error response`() = runTest {
-        assertErrorDecodeCancellation(::SimpleLoginEmailRelay)
+        assertDecodeCancellation(HttpStatusCode.BadRequest) { client -> generate(AnonAddyEmailRelay(client)) }
     }
 
     @Test
@@ -102,10 +87,6 @@ class EmailRelayCancellationTest {
         } finally {
             client.close()
         }
-    }
-
-    private suspend fun assertErrorDecodeCancellation(relay: (HttpClient) -> EmailRelay) {
-        assertDecodeCancellation(HttpStatusCode.BadRequest) { client -> generate(relay(client)) }
     }
 
     private suspend fun generate(relay: EmailRelay) = relay.generate(

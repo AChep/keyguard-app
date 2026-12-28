@@ -14,6 +14,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.native.runtime.GC
 import kotlin.native.runtime.NativeRuntimeApi
 import kotlin.test.Test
@@ -37,13 +38,14 @@ class AgentIpcNativeThreadsTest {
         // Failures stay in the deferred results, which the test awaits.
         val scope = CoroutineScope(SupervisorJob())
         try {
-            repeat(CONNECTIONS) { index ->
+            // One more than the calls below block on.
+            repeat(CONNECTIONS + 1) { index ->
                 val listener = listeners[index % LISTENERS]
                 clients += connectAgentIpcTestClient(listener.endpoint)
                 connections += withTimeout(5_000) { listener.accept() }
             }
             val calls = mutableListOf<Deferred<AgentIpcFailureKind?>>()
-            connections.forEach { connection ->
+            connections.take(CONNECTIONS).forEach { connection ->
                 // The clients neither write nor read, so both lanes block.
                 calls += scope.async { failureOf { connection.read(ByteArray(16)) } }
                 calls += scope.async { failureOf { connection.write(ByteArray(BLOCKING_WRITE_SIZE)) } }
@@ -54,6 +56,11 @@ class AgentIpcNativeThreadsTest {
             assertEquals(2 * CONNECTIONS + LISTENERS, calls.size)
             delay(500)
             assertTrue(calls.none { it.isCompleted }, "Every call blocks")
+
+            // They all hold a thread, and the next call still gets one.
+            clients.last().write(byteArrayOf(1))
+            val next = scope.async { connections.last().read(ByteArray(1)) }
+            assertEquals(1, withTimeoutOrNull(5_000) { next.await() })
 
             val collecting = TimeSource.Monotonic.markNow()
             GC.collect()

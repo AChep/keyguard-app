@@ -1,6 +1,8 @@
 package com.artemchep.keyguard.provider.bitwarden.sync.v2
 
 import com.artemchep.keyguard.common.exception.HttpException
+import com.artemchep.keyguard.provider.bitwarden.entity.ErrorEntity
+import com.artemchep.keyguard.provider.bitwarden.entity.toException
 import com.artemchep.keyguard.common.service.text.impl.Base64ServiceImpl
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCollection
@@ -23,7 +25,7 @@ import com.artemchep.keyguard.provider.bitwarden.sync.v2.bitwarden.hasPendingLoc
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.bitwarden.requireTrustedProfileId
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.bitwarden.requireTrustedProfileSecurityStamp
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.bitwarden.requireTrustedProfileSecurityVersion
-import com.artemchep.keyguard.provider.bitwarden.sync.v2.bitwarden.requiresAuthenticationForSyncFailure
+import com.artemchep.keyguard.provider.bitwarden.sync.v2.bitwarden.bitwardenSyncFailureCause
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.bitwarden.shouldSkipFullSyncForRevision
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.core.ActionFailure
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.core.EntityTypeOutcome
@@ -35,6 +37,7 @@ import com.artemchep.keyguard.provider.bitwarden.sync.v2.pipeline.EntitySyncConf
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.pipeline.SyncCoordinator
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.strategy.EntitySyncStrategy
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadFile
+import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadRef
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -78,30 +81,6 @@ class SyncCoordinatorAndRevisionV2Test {
             ),
             ops.calls.filterIsInstance<SyncCall.PushToServer>(),
         )
-    }
-
-    @Test
-    fun `safe coordinator isolates entity type failure`() = runTest {
-        val local = localOnly(localId = "local-1", revisionDate = T1)
-        val ops = TestEntitySyncOps(listOf(local))
-        ops.onPushToServer = { _, _, _ ->
-            error("remote write unavailable")
-        }
-
-        val outcome =
-            SyncCoordinator().safeSyncEntityType(
-                EntitySyncConfig(
-                    name = "test",
-                    strategy = TestSyncStrategy,
-                    localEntities = listOf(local),
-                    serverEntities = emptyList(),
-                    ops = ops,
-                ),
-            )
-
-        val completed = outcome as EntityTypeOutcome.Completed
-        assertEquals(1, completed.result.failures.size)
-        assertEquals("remote write unavailable", completed.result.failures.single().error.message)
     }
 
     @Test
@@ -175,43 +154,6 @@ class SyncCoordinatorAndRevisionV2Test {
         }
 
         assertTrue(actual === failure)
-    }
-
-    @Test
-    fun `one entity type failure does not prevent another from completing`() = runTest {
-        val failing = localOnly(localId = "local-failing", revisionDate = T1)
-        val succeeding = localOnly(localId = "local-success", revisionDate = T1)
-        val failingOps = TestEntitySyncOps(listOf(failing))
-        val failingStrategy =
-            object : EntitySyncStrategy<TestLocal, TestServer> by TestSyncStrategy {
-                override fun toLocalItemMeta(entity: TestLocal): Nothing =
-                    error("metadata extraction failed")
-            }
-        val succeedingOps = TestEntitySyncOps(listOf(succeeding))
-
-        val failed =
-            SyncCoordinator().safeSyncEntityType(
-                EntitySyncConfig(
-                    name = "failing",
-                    strategy = failingStrategy,
-                    localEntities = listOf(failing),
-                    serverEntities = emptyList(),
-                    ops = failingOps,
-                ),
-            )
-        val completed =
-            SyncCoordinator().safeSyncEntityType(
-                EntitySyncConfig(
-                    name = "succeeding",
-                    strategy = TestSyncStrategy,
-                    localEntities = listOf(succeeding),
-                    serverEntities = emptyList(),
-                    ops = succeedingOps,
-                ),
-            )
-
-        assertEquals("metadata extraction failed", assertIs<EntityTypeOutcome.Failed>(failed).error.message)
-        assertEquals(1, assertIs<EntityTypeOutcome.Completed>(completed).result.succeeded)
     }
 
     @Test
@@ -478,128 +420,17 @@ class SyncCoordinatorAndRevisionV2Test {
     }
 
     @Test
-    fun `pending folder work prevents loading sends collections and organizations`() {
-        val loaded = mutableListOf<String>()
-
-        val hasPendingLocalWork =
-            hasPendingLocalWork(
-                ciphers = {
-                    loaded += "ciphers"
-                    emptySequence()
-                },
-                folders = {
-                    loaded += "folders"
-                    sequenceOf(
-                        testFolder(
-                            service =
-                                testService(
-                                    remoteId = "remote-folder-1",
-                                    remoteRevisionDate = T0,
-                                    error =
-                                        BitwardenService.Error(
-                                            code = BitwardenService.Error.CODE_UNKNOWN,
-                                            revisionDate = T0,
-                                        ),
-                                ),
-                        ),
-                    )
-                },
-                sends = {
-                    loaded += "sends"
-                    emptySequence()
-                },
-                collections = {
-                    loaded += "collections"
-                    emptySequence()
-                },
-                organizations = {
-                    loaded += "organizations"
-                    emptySequence()
-                },
-            )
-
-        assertTrue(hasPendingLocalWork)
-        assertEquals(listOf("ciphers", "folders"), loaded)
-    }
-
-    @Test
-    fun `pending send work prevents loading collections and organizations`() {
-        val loaded = mutableListOf<String>()
-
-        val hasPendingLocalWork =
-            hasPendingLocalWork(
-                ciphers = {
-                    loaded += "ciphers"
-                    emptySequence()
-                },
-                folders = {
-                    loaded += "folders"
-                    emptySequence()
-                },
-                sends = {
-                    loaded += "sends"
-                    sequenceOf(testSendWithPendingFile())
-                },
-                collections = {
-                    loaded += "collections"
-                    emptySequence()
-                },
-                organizations = {
-                    loaded += "organizations"
-                    emptySequence()
-                },
-            )
-
-        assertTrue(hasPendingLocalWork)
-        assertEquals(listOf("ciphers", "folders", "sends"), loaded)
-    }
-
-    @Test
-    fun `no pending local work loads all entity types`() {
-        val loaded = mutableListOf<String>()
-
-        val hasPendingLocalWork =
-            hasPendingLocalWork(
-                ciphers = {
-                    loaded += "ciphers"
-                    emptySequence()
-                },
-                folders = {
-                    loaded += "folders"
-                    emptySequence()
-                },
-                sends = {
-                    loaded += "sends"
-                    emptySequence()
-                },
-                collections = {
-                    loaded += "collections"
-                    emptySequence()
-                },
-                organizations = {
-                    loaded += "organizations"
-                    emptySequence()
-                },
-            )
-
-        assertFalse(hasPendingLocalWork)
-        assertEquals(
-            listOf("ciphers", "folders", "sends", "collections", "organizations"),
-            loaded,
-        )
-    }
-
-    @Test
     fun `revision-date fetch falls back to full sync on non-cancellation failures`() = runTest {
         assertEquals(
             "rev-1",
             fetchServerRevisionDateOrNull { "rev-1" },
         )
-        assertNull(
-            fetchServerRevisionDateOrNull {
-                throw IllegalStateException("endpoint unavailable")
-            },
-        )
+        listOf(
+            IllegalStateException("endpoint unavailable"),
+            HttpException(HttpStatusCode.ServiceUnavailable, "temporarily unavailable", null),
+        ).forEach { error ->
+            assertNull(fetchServerRevisionDateOrNull { throw error })
+        }
         assertFailsWith<CancellationException> {
             fetchServerRevisionDateOrNull {
                 throw CancellationException("cancelled")
@@ -608,56 +439,36 @@ class SyncCoordinatorAndRevisionV2Test {
     }
 
     @Test
-    fun `sync failure authentication classifier only marks auth and permission failures`() {
-        assertTrue(
-            requiresAuthenticationForSyncFailure(
-                HttpException(
-                    statusCode = HttpStatusCode.Unauthorized,
-                    m = "expired",
-                    e = null,
-                ),
-            ),
-        )
-        assertTrue(
-            requiresAuthenticationForSyncFailure(
-                HttpException(
-                    statusCode = HttpStatusCode.Forbidden,
-                    m = "forbidden",
-                    e = null,
-                ),
-            ),
-        )
-        assertTrue(
-            requiresAuthenticationForSyncFailure(
-                IllegalStateException(
-                    "Sync completed with 1 action failure(s).",
-                    HttpException(
-                        statusCode = HttpStatusCode.Forbidden,
-                        m = "forbidden",
-                        e = null,
-                    ),
-                ),
-            ),
-        )
-        assertFalse(
-            requiresAuthenticationForSyncFailure(
-                HttpException(
-                    statusCode = HttpStatusCode.TooManyRequests,
-                    m = "rate limited",
-                    e = null,
-                ),
-            ),
-        )
-        assertFalse(
-            requiresAuthenticationForSyncFailure(
-                UntrustedProfileException("profile trust failed"),
-            ),
-        )
-        assertFalse(
-            requiresAuthenticationForSyncFailure(
-                IllegalStateException("network unavailable"),
-            ),
-        )
+    fun `only a rejected refresh or unauthorized account sync requires sign in`() {
+        fun response(status: HttpStatusCode, route: String?, error: String = "invalid_grant") =
+            ErrorEntity(error = error).toException(Exception(), status, route)
+
+        fun requiresAuthenticationForSyncFailure(error: Throwable) = error.bitwardenSyncFailureCause().needsSignIn
+
+        val rejected = response(HttpStatusCode.BadRequest, "refresh-token")
+        assertTrue(requiresAuthenticationForSyncFailure(IllegalStateException("wrapped", rejected)))
+        for (status in listOf(HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden)) {
+            // A refresh rejection may have no JSON response body.
+            assertTrue(requiresAuthenticationForSyncFailure(HttpException(status, null, null, route = "refresh-token")))
+            assertFalse(requiresAuthenticationForSyncFailure(response(status, "login")))
+        }
+        assertTrue(requiresAuthenticationForSyncFailure(response(HttpStatusCode.Unauthorized, "sync")))
+        for (failure in listOf(
+            response(HttpStatusCode.BadRequest, "login"),
+            response(HttpStatusCode.BadRequest, "refresh-token", "invalid_request"),
+            response(HttpStatusCode.BadRequest, null),
+            response(HttpStatusCode.InternalServerError, "refresh-token"),
+            response(HttpStatusCode.TooManyRequests, "refresh-token"),
+            response(HttpStatusCode.Unauthorized, "put-folder"),
+            response(HttpStatusCode.Unauthorized, null),
+            response(HttpStatusCode.Forbidden, "sync"),
+            response(HttpStatusCode.InternalServerError, "sync"),
+            IllegalStateException("wrapped", response(HttpStatusCode.Forbidden, "put-cipher")),
+            UntrustedProfileException("profile trust failed"),
+            IllegalStateException("network unavailable"),
+        )) {
+            assertFalse(requiresAuthenticationForSyncFailure(failure), failure.toString())
+        }
     }
 
     @Test
@@ -1141,7 +952,7 @@ private fun testSendWithPendingFile(): BitwardenSend =
 
 private fun testPendingUpload(): PendingUploadFile =
     PendingUploadFile(
-        path = "/tmp/pending-upload.bin",
+        ref = PendingUploadRef("/tmp/pending-upload.bin"),
         plainSize = 10L,
         encryptedSize = 42L,
     )

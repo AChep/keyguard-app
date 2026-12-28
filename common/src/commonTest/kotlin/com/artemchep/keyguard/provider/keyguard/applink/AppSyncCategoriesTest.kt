@@ -21,6 +21,7 @@ class AppSyncCategoriesTest {
         .default(
             hashOf = { "" },
             received = AppLinkReceivedBlobs(),
+            sha256 = { it },
         )
         .all
 
@@ -67,6 +68,7 @@ class AppSyncCategoriesTest {
                 DAppLinkSyncCategory.URL_OVERRIDES to "urlOverrides",
                 DAppLinkSyncCategory.URL_BLOCKS to "urlBlocks",
                 DAppLinkSyncCategory.PRIVILEGED_APPS to "privilegedApps",
+                DAppLinkSyncCategory.WATCHTOWER_READ to "watchtowerRead",
             ),
             DAppLinkSyncCategory.entries.associateWith { it.key },
         )

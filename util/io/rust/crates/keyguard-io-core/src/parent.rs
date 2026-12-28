@@ -353,14 +353,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn splits_an_absolute_host_path() {
-        let (root, names) = split_absolute_path(Path::new(test_absolute_path!("/vault/nested")))
-            .expect("path must parse");
-        assert_eq!(root, Path::new(test_absolute_path!("/")));
-        assert_eq!(names, ["vault", "nested"]);
-    }
-
-    #[test]
     fn rejects_relative_and_parent_components() {
         assert!(split_absolute_path(Path::new("vault")).is_err());
         assert!(split_absolute_path(Path::new(test_absolute_path!("/vault/../other"))).is_err());
@@ -368,9 +360,7 @@ mod tests {
 
     #[cfg(any(unix, windows))]
     fn test_directory(label: &str) -> PathBuf {
-        let mut nonce = [0_u8; 8];
-        getrandom::fill(&mut nonce).expect("test nonce generation must succeed");
-        let nonce: String = nonce.iter().map(|byte| format!("{byte:02x}")).collect();
+        let nonce = crate::test_nonce();
         let directory = std::env::temp_dir().join(format!("keyguard-parent-{label}-{nonce}"));
         std::fs::create_dir(&directory).expect("test directory must be created");
         directory

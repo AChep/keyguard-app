@@ -234,12 +234,12 @@ internal object BitwardenV2TestVectors {
     const val SEALED_BLOB_CIPHER_KEY =
         "vWT6Q8z7HVj7TwVdU79FJlI/LmYWn4/834wSt4zUs3Rot50kpRi7Ys28xvuehFjHAnyXJt126JNf7b8+i4Cicw=="
     const val SEALED_BLOB =
-        "{\"format_version\":1,\"wrapped_cek\":\"2.gKC0UFChLok8YtyZrxAENw==|q4E16iwtjwaiy4LF4sASYjnYa4ClyL1VBq" +
+        """{"format_version":1,"wrapped_cek":"2.gKC0UFChLok8YtyZrxAENw==|q4E16iwtjwaiy4LF4sASYjnYa4ClyL1VBq""" +
         "fton9vaEbuIJitvGfEQOaPtF6lxmAL38W4m0EvQbbJh7r4TCAYmdgOz+nMjeDJh9GZ3xvYIKs=|GbVFGINhwQhFgpLJoJr66" +
-        "OmpDBJ2sgnOacQnBr9Ak7w=\",\"envelope\":\"g1hHpQEDA3gjYXBwbGljYXRpb24veC5iaXR3YXJkZW4uY2Jvci1wYWRkZWQ" +
+        """OmpDBJ2sgnOacQnBr9Ak7w=","envelope":"g1hHpQEDA3gjYXBwbGljYXRpb24veC5iaXR3YXJkZW4uY2Jvci1wYWRkZWQ""" +
         "EUPiwwa58WNl/R8WBDz1uWF86AAE4gQI6AAE4gAGhBUyLetPx1YshDSRFPd9YecoF/nhOxeF8v1Ow84woisfFGkddjCrxZBF" +
         "GyE897iIIGC+4WpsY4xfFsFcAIGhqZ2NYCTuHAM/pX4sxZuGnBWPoiF7kGIN+B41B8WkPLfDnkr11jTgw3qqx35kBNaJvCE6" +
-        "OwbIYlamFnOEkeE77RzP3SHD5ebfsk1g=\"}"
+        """OwbIYlamFnOEkeE77RzP3SHD5ebfsk1g="}"""
 
     /**
      * The sealed document of every item of the account, with its content-encryption key. The

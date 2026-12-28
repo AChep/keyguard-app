@@ -5,20 +5,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.artemchep.keyguard.common.model.getShapeState
-import com.artemchep.keyguard.feature.home.vault.component.FlatItemSimpleExpressive
+import com.artemchep.keyguard.feature.home.vault.component.RadioItem
+import com.artemchep.keyguard.feature.home.vault.component.itemGroup
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.ui.theme.Dimens
@@ -42,18 +36,12 @@ internal fun LazyListScope.importSnapshotsContent(
             style = MaterialTheme.typography.bodyLarge,
         )
     }
-    itemsIndexed(
+    itemGroup(
         items = stage.items,
-        key = { _, snapshot -> "snapshots.${snapshot.key}" },
-    ) { index, snapshot ->
-        val shapeState = getShapeState(
-            list = stage.items,
-            index = index,
-            predicate = { _, _ -> true },
-        )
+        key = { "snapshots.${it.key}" },
+    ) { snapshot ->
         ImportSnapshotItem(
             snapshot = snapshot,
-            shapeState = shapeState,
         )
     }
     item("snapshots.cancel") {
@@ -73,13 +61,7 @@ internal fun LazyListScope.importSnapshotsContent(
 @Composable
 private fun ImportSnapshotItem(
     snapshot: ImportState.Stage.Snapshots.Snapshot,
-    shapeState: Int,
 ) {
-    val backgroundColor = if (snapshot.selected) {
-        MaterialTheme.colorScheme.secondaryContainer
-    } else {
-        Color.Unspecified
-    }
     val itemsText = pluralStringResource(
         Res.plurals.import_backup_snapshot_items,
         snapshot.itemCount,
@@ -95,14 +77,7 @@ private fun ImportSnapshotItem(
     } else {
         itemsText
     }
-    FlatItemSimpleExpressive(
-        modifier = Modifier
-            .semantics {
-                selected = snapshot.selected
-                role = Role.RadioButton
-            },
-        shapeState = shapeState,
-        backgroundColor = backgroundColor,
+    RadioItem(
         title = {
             Text(
                 text = snapshot.createdAt,
@@ -113,12 +88,7 @@ private fun ImportSnapshotItem(
                 text = text,
             )
         },
-        trailing = {
-            RadioButton(
-                selected = snapshot.selected,
-                onClick = null,
-            )
-        },
+        selected = snapshot.selected,
         onClick = snapshot.onClick,
     )
 }

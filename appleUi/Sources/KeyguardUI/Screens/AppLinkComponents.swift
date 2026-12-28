@@ -5,8 +5,9 @@ import KeyguardShared
 struct AppLinkUnlinkedHero: View {
     var body: some View {
         VStack(spacing: 8) {
-            PairingStageView(phase: .idle, height: 160)
+            PairingStageView(phase: .idle, height: AppLinkMeshView.lineHeight)
             Text(L10n.appLinkHeroTitle)
+                .accessibilityAddTraits(.isHeader)
                 .font(.title2.weight(.semibold))
             Text(L10n.appLinkHeroText)
                 .font(.callout)
@@ -81,21 +82,26 @@ struct AppLinkMeshView: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    /// The height while the devices share a line, and of the pairing stage in its place.
+    static let lineHeight: CGFloat = 144
+
     private static let maxPeers = 6
 
     var body: some View {
         if peers.isEmpty {
-            PairingStageView(phase: .idle, height: 160)
+            PairingStageView(phase: .idle, height: Self.lineHeight)
         } else {
             // Built once per change of the peers, not once per frame.
+            let shown = visiblePeers
             let nodes = Array(shown.enumerated())
+            let overflow = peers.count - shown.count
             GeometryReader { proxy in
                 TimelineView(.animation(paused: reduceMotion)) { context in
                     let time = reduceMotion ? 0 : context.date.timeIntervalSinceReferenceDate
                     let geometry = MeshGeometry(size: proxy.size, time: time, count: count)
                     ZStack {
                         Canvas { context, _ in
-                            draw(in: &context, geometry: geometry, time: time)
+                            draw(in: &context, geometry: geometry, time: time, shown: shown)
                         } symbols: {
                             Image(systemName: PairingStageView.thisDeviceSymbol)
                                 .font(.system(size: 24, weight: .medium))
@@ -111,6 +117,7 @@ struct AppLinkMeshView: View {
                                 // A count, as on a badge.
                                 Text(verbatim: "+\(overflow)")
                                     .font(.caption.weight(.semibold))
+                                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                                     .foregroundStyle(.secondary)
                                     .tag(shown.count)
                             }
@@ -119,7 +126,7 @@ struct AppLinkMeshView: View {
                     }
                 }
             }
-            .frame(height: 200)
+            .frame(height: count <= 2 ? Self.lineHeight : 200)
             .frame(maxWidth: .infinity)
             .accessibilityHidden(true)
         }
@@ -138,7 +145,7 @@ struct AppLinkMeshView: View {
         AppLinkMeshNodeMenu(diameter: geometry.centerRadius * 2) {
             Section(thisDeviceLabel) {
                 Button(L10n.rename, systemImage: "pencil", action: rename)
-                Button(L10n.appLinkConnectionTitle, systemImage: "server.rack", action: openConnection)
+                Button(L10n.appLinkConnectionTitle, systemImage: "cloud", action: openConnection)
             }
         }
         .position(geometry.me)
@@ -153,13 +160,14 @@ struct AppLinkMeshView: View {
         }
     }
 
-    private var shown: [KeyguardDevicesSnapshot.Device] {
-        peers.count > Self.maxPeers ? Array(peers.prefix(Self.maxPeers - 1)) : peers
+    private var visiblePeers: [KeyguardDevicesSnapshot.Device] {
+        guard peers.count > Self.maxPeers else { return peers }
+        let ordered = peers.sorted { live($0.status) && !live($1.status) }
+        return Array(ordered.prefix(Self.maxPeers - 1))
     }
 
-    private var overflow: Int { peers.count - shown.count }
-
-    private var count: Int { shown.count + (overflow > 0 ? 1 : 0) }
+    /// The nodes around this device, with the one that stands for the rest.
+    private var count: Int { min(peers.count, Self.maxPeers) }
 
     private var single: Bool { count == 1 }
 
@@ -171,7 +179,12 @@ struct AppLinkMeshView: View {
         status == .ok || status == .warning
     }
 
-    private func draw(in context: inout GraphicsContext, geometry: MeshGeometry, time: TimeInterval) {
+    private func draw(
+        in context: inout GraphicsContext,
+        geometry: MeshGeometry,
+        time: TimeInterval,
+        shown: [KeyguardDevicesSnapshot.Device]
+    ) {
         let loop = (time / 2.6).truncatingRemainder(dividingBy: 1)
         let spin = Angle.radians(time / 36 * 2 * .pi)
         let centerRadius = geometry.centerRadius
@@ -200,11 +213,13 @@ struct AppLinkMeshView: View {
             if live(status) {
                 context.stroke(
                     link.path(), with: .color(color(status)), style: StrokeStyle(lineWidth: 2, lineCap: .round))
-                // The sync goes both ways.
-                let t = (loop + Double(index) * 0.37).truncatingRemainder(dividingBy: 1)
-                let at = link.point(index % 2 == 0 ? t : 1 - t)
-                let dot = CGRect(x: at.x - 3.5, y: at.y - 3.5, width: 7, height: 7)
-                context.fill(Path(ellipseIn: dot), with: .color(color(status).opacity(sin(.pi * t))))
+                if !reduceMotion {
+                    // The sync goes both ways.
+                    let t = (loop + Double(index) * 0.37).truncatingRemainder(dividingBy: 1)
+                    let at = link.point(index % 2 == 0 ? t : 1 - t)
+                    let dot = CGRect(x: at.x - 3.5, y: at.y - 3.5, width: 7, height: 7)
+                    context.fill(Path(ellipseIn: dot), with: .color(color(status).opacity(sin(.pi * t))))
+                }
             } else {
                 context.stroke(
                     link.path(),
@@ -258,6 +273,7 @@ private struct MeshGeometry {
 
     func peerPoint(_ index: Int) -> CGPoint {
         if count == 1 { return CGPoint(x: center.x + halfDistance, y: center.y) }
+        if count == 2 { return CGPoint(x: center.x + (index == 0 ? -radiusX : radiusX), y: center.y) }
         let wobble = 0.07 * sin(2 * .pi * (drift + Double(index) / Double(count)))
         // A CGFloat angle picks one cos/sin overload; with a Double, Xcode 26 finds two.
         let angle = CGFloat(-Double.pi / 2 + 2 * .pi * Double(index) / Double(count) + wobble)
@@ -280,6 +296,8 @@ private struct AppLinkMeshPeerMenu: View {
     var body: some View {
         AppLinkMeshNodeMenu(diameter: diameter) {
             Section(device.label) {
+                Text(device.fingerprint)
+                    .font(.body.monospaced())
                 if let status = device.statusLine(now: now, locale: locale) {
                     Text(status)
                 }
@@ -307,6 +325,7 @@ private struct AppLinkMeshNodeMenu<Content: View>: View {
         }
         .menuStyle(.borderlessButton)
         .menuIndicator(.hidden)
+        .focusable(false)
         .fixedSize()
     }
 }

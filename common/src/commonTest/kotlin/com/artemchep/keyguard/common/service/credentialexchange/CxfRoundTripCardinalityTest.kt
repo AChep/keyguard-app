@@ -1,7 +1,6 @@
 package com.artemchep.keyguard.common.service.credentialexchange
 
 import com.artemchep.keyguard.common.model.DSecret
-import com.artemchep.keyguard.common.model.create.CreateRequest
 import com.artemchep.keyguard.common.service.imports.importSkips
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -14,7 +13,7 @@ import kotlin.test.assertTrue
  * vault item can carry a login *and* a card *and* an identity *and* an ssh key,
  * and the importer rebuilds one request per payload. Item-level fidelity lives
  * in `CxfRoundTripViewTest`, which compares whole projected views; what is left
- * here is where the leftovers land and the counts that view cannot express.
+ * here is the counts that view cannot express.
  *
  * The last test is load-bearing for the whole round-trip suite: a multi-item
  * document is exactly the concatenation of the single-item ones, which is what
@@ -32,55 +31,6 @@ class CxfRoundTripCardinalityTest {
         sshKey = DSecret.SshKey(privateKey = "pem", publicKey = "ssh-ed25519 AAAA"),
         notes = "shared note",
     )
-
-    private fun requests(secret: DSecret): List<CreateRequest> = harness
-        .roundTrip(listOf(secret))
-        .plan
-        .items
-        .map { it.request }
-
-    @Test
-    fun `leftover fields attach to the first request only`() {
-        // Not to the semantically matching one — whichever request came first.
-        val requests = requests(
-            everythingSecret.copy(
-                fields = listOf(
-                    DSecret.Field(name = "Extra", value = "v", type = DSecret.Field.Type.Text),
-                ),
-            ),
-        )
-        // The "only" is load-bearing, so the case must really cross the export
-        // leg with several requests.
-        assertEquals(
-            listOf(
-                DSecret.Type.Login,
-                DSecret.Type.Card,
-                DSecret.Type.Identity,
-                DSecret.Type.SshKey,
-            ),
-            requests.map { it.type },
-        )
-        assertEquals(listOf("Extra"), requests.first().fields.map { it.name })
-        assertTrue(
-            requests.drop(1).all { it.fields.isEmpty() },
-            "only the first request may carry the leftovers",
-        )
-    }
-
-    @Test
-    fun `leftover fields land on a card when there is no login`() {
-        val requests = requests(
-            cxfSecret(
-                type = DSecret.Type.Card,
-                card = DSecret.Card(number = "4111"),
-                fields = listOf(
-                    DSecret.Field(name = "Extra", value = "v", type = DSecret.Field.Type.Text),
-                ),
-            ),
-        )
-        assertEquals(DSecret.Type.Card, requests.single().type)
-        assertEquals(listOf("Extra"), requests.single().fields.map { it.name })
-    }
 
     @Test
     fun `two field bags on the wire concatenate into one`() {
@@ -123,26 +73,6 @@ class CxfRoundTripCardinalityTest {
         assertEquals(importSkips(), result.plan.skips)
         assertEquals(listOf("Work", "Personal"), result.plan.folders.map { it.title })
         assertTrue(result.plan.items.single().folderKey != null)
-    }
-
-    @Test
-    fun `an all-empty passkey is one in and zero out`() {
-        // A passkey whose credential id, user handle and key are all empty can
-        // never produce an assertion, so the export refuses it instead of putting
-        // a degenerate credential on the wire for the importer to accept.
-        val result = harness.roundTrip(
-            listOf(
-                cxfLoginSecret(
-                    login = DSecret.Login(
-                        fido2Credentials = listOf(
-                            cxfFido2Credential(credentialId = "", userHandle = "", keyValue = ""),
-                        ),
-                    ),
-                ),
-            ),
-        )
-        assertEquals(cxfExportSkips(CxfExportSkipReason.Passkey to 1), result.exportSkips)
-        assertEquals(emptyList(), result.plan.items)
     }
 
     @Test

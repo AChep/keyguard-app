@@ -1,10 +1,7 @@
 package com.artemchep.keyguard.common.service.dragout
 
-import com.artemchep.keyguard.common.service.download.DownloadSnapshotWriter
-import com.artemchep.keyguard.common.service.download.writeBytes
 import com.artemchep.keyguard.common.model.DownloadAttachmentRequest
 import com.artemchep.keyguard.common.usecase.PrepareAttachmentContent
-import com.artemchep.keyguard.test.MemoryStagingSpoolFactory
 import com.artemchep.keyguard.test.TestByteSnapshot
 import com.artemchep.keyguard.test.testPreparedContentStore
 import kotlin.test.Test
@@ -47,17 +44,6 @@ class PreparedContentBudgetTest {
         assertFailsWith<IllegalArgumentException> { request.copy(maximumBytes = 0) }
         assertFailsWith<IllegalArgumentException> { request.copy(maximumBytes = -1) }
         store.reserve(maximumBytes = 1).close()
-    }
-
-    // DownloadSnapshotWriterTest covers rejecting a write past the limits.
-    @Test
-    fun `a reservation admits a write of exactly its allowance`() = runTest {
-        store().reserve(maximumBytes = 8).use { reservation ->
-            DownloadSnapshotWriter(MemoryStagingSpoolFactory(), reservation.limits).use { writer ->
-                writer.writeBytes(ByteArray(8))
-                writer.takeSnapshot().use { assertEquals(8L, it.size) }
-            }
-        }
     }
 
     private fun TestScope.store() = testPreparedContentStore(

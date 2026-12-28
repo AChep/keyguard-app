@@ -50,6 +50,7 @@ prost-build.workspace = true
 [dev-dependencies]
 keyguard-agent-proto = { workspace = true, features = ["fixtures"] }
 tempfile.workspace = true
+tokio = { workspace = true, features = ["test-util"] }
 
 [lints.clippy]
 undocumented_unsafe_blocks = "deny"

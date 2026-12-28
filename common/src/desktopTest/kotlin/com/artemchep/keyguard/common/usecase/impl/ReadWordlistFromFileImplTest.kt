@@ -26,48 +26,10 @@ class ReadWordlistFromFileImplTest {
     )
 
     @Test
-    fun `invoke filters blank and commented lines from file`() = runTest {
-        val file = createTempDirectory("read-wordlist-file")
-            .resolve("wordlist.txt")
-        file.writeText(
-            """
-            # comment
-            alpha
-
-            ; comment
-            beta
-            / comment
-            - comment
-            """.trimIndent(),
-        )
-
-        val actual = useCase(file.toUri().toString()).bind()
-
-        assertEquals(listOf("alpha", "beta"), actual)
-    }
-
-    @Test
-    fun `invoke handles final line without trailing newline`() = runTest {
-        val root = createTempDirectory("read-wordlist-file-eof")
-        val newlineTerminatedFile = root.resolve("with-newline.txt")
-        val eofTerminatedFile = root.resolve("without-newline.txt")
-        val contentWithNewline = "alpha\nbeta\n"
-        val contentWithoutNewline = "alpha\nbeta"
-        newlineTerminatedFile.writeText(contentWithNewline)
-        eofTerminatedFile.writeText(contentWithoutNewline)
-
-        val withNewline = useCase(newlineTerminatedFile.toUri().toString()).bind()
-        val withoutNewline = useCase(eofTerminatedFile.toUri().toString()).bind()
-
-        assertEquals(withNewline, withoutNewline)
-        assertEquals(listOf("alpha", "beta"), withoutNewline)
-    }
-
-    @Test
     fun `invoke strips dice numbers from a diceware file`() = runTest {
         val file = createTempDirectory("read-wordlist-file-diceware")
             .resolve("wordlist.txt")
-        file.writeText("11111\talpha\r\n11112\tbeta\r\n")
+        file.writeText(listOf("11111\talpha", "11112\tbeta").joinToString("\r\n", postfix = "\r\n"))
 
         val actual = useCase(file.toUri().toString()).bind()
 

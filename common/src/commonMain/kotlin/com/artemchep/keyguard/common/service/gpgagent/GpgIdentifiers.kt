@@ -7,8 +7,10 @@ import com.artemchep.keyguard.common.service.crypto.parseGpgFingerprintOrNull
 // alphanumeric mode, which yields a smaller code.
 private const val GPG_FINGERPRINT_URI_PREFIX = "OPENPGP4FPR:"
 
-fun String.normalizeGpgFingerprint(): String =
-    filter(Char::isLetterOrDigit).uppercase()
+fun String.normalizeGpgFingerprint(): String {
+    if (all { it in 'A'..'F' || it in '0'..'9' }) return this
+    return filter(Char::isLetterOrDigit).uppercase()
+}
 
 fun String.chunkedGpgFingerprint(): String =
     chunked(4).joinToString(separator = " ")

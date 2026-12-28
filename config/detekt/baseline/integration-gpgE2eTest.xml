@@ -2,12 +2,10 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>FunctionNaming:GpgAgentEndToEndTest.kt:GpgAgentEndToEndTest$@Test fun `all keyguard generated variants are covered`</ID>
     <ID>FunctionNaming:GpgAgentEndToEndTest.kt:GpgAgentEndToEndTest$@Test fun `assuan command framing failures match gpg agent`</ID>
     <ID>FunctionNaming:GpgAgentEndToEndTest.kt:GpgAgentEndToEndTest$@Test fun `assuan keygrip command failures match gpg agent`</ID>
     <ID>FunctionNaming:GpgAgentEndToEndTest.kt:GpgAgentEndToEndTest$@Test fun `assuan keyinfo lists served keys`</ID>
     <ID>FunctionNaming:GpgAgentEndToEndTest.kt:GpgAgentEndToEndTest$@Test fun `assuan overlong top-level command closes without error line`</ID>
-    <ID>FunctionNaming:GpgAgentEndToEndTest.kt:GpgAgentEndToEndTest$@Test fun `assuan pkdecrypt ciphertext size failures match gpg agent`</ID>
     <ID>FunctionNaming:GpgAgentEndToEndTest.kt:GpgAgentEndToEndTest$@Test fun `assuan pkdecrypt inquiry failures match gpg agent`</ID>
     <ID>FunctionNaming:GpgAgentEndToEndTest.kt:GpgAgentEndToEndTest$@Test fun `assuan signing setup failures match gpg agent`</ID>
     <ID>FunctionNaming:GpgAgentEndToEndTest.kt:GpgAgentEndToEndTest$@Test fun `ed25519 cv25519 encrypt and decrypt`</ID>
@@ -24,14 +22,11 @@
     <ID>FunctionNaming:GpgAgentEndToEndTest.kt:GpgAgentEndToEndTest$@Test fun `rsa sign and verify`</ID>
     <ID>LongMethod:GpgToolchain.kt:GpgToolchain$fun verifyCompatibleForE2e</ID>
     <ID>MagicNumber:GpgAgentEndToEndTest.kt:GpgAgentEndToEndTest$0xffff</ID>
-    <ID>MagicNumber:GpgAgentEndToEndTest.kt:GpgAgentEndToEndTest$1100</ID>
     <ID>MagicNumber:GpgAgentEndToEndTest.kt:GpgAgentEndToEndTest$3</ID>
     <ID>MagicNumber:GpgAgentEndToEndTest.kt:GpgAgentEndToEndTest$7</ID>
     <ID>MagicNumber:GpgAgentEndToEndTest.kt:GpgAgentEndToEndTest.GpgErrorCode.AssCanceled$277</ID>
-    <ID>MagicNumber:GpgAgentEndToEndTest.kt:GpgAgentEndToEndTest.GpgErrorCode.AssLineTooLong$263</ID>
     <ID>MagicNumber:GpgAgentEndToEndTest.kt:GpgAgentEndToEndTest.GpgErrorCode.AssParameter$280</ID>
     <ID>MagicNumber:GpgAgentEndToEndTest.kt:GpgAgentEndToEndTest.GpgErrorCode.AssSyntax$276</ID>
-    <ID>MagicNumber:GpgAgentEndToEndTest.kt:GpgAgentEndToEndTest.GpgErrorCode.AssTooMuchData$273</ID>
     <ID>MagicNumber:GpgAgentEndToEndTest.kt:GpgAgentEndToEndTest.GpgErrorCode.AssUnexpectedCommand$274</ID>
     <ID>MagicNumber:GpgAgentEndToEndTest.kt:GpgAgentEndToEndTest.GpgErrorCode.AssUnknownCommand$275</ID>
     <ID>MagicNumber:GpgAgentEndToEndTest.kt:GpgAgentEndToEndTest.GpgErrorCode.InvalidValue$5</ID>

@@ -378,7 +378,6 @@ mod tests {
 
     use super::*;
 
-    const P384_SCALAR_BYTES: usize = 48;
     const CXF_P256_KEY: &str = "MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgARu_0sCt20EpgVxb4Puq3Ga5VVLpuTY75ngvZlyq3X6hRANCAASmdk1xLsK0oOlhxIPp0d1ZuS0sT9nf6BZtSelhqvLBW0fOL33l_bXgsr_STUHjCLn8l6gcRJwe7OQvbQubZ1dY";
 
     #[test]
@@ -388,28 +387,28 @@ mod tests {
         let material = encode_material(&secret_key).expect("material");
 
         assert_eq!(material.profile, PasskeyKeyProfile::EcP256 as i32);
-        assert_eq!(material.public_key_x.len(), 32);
-        assert_eq!(material.public_key_y.len(), 32);
-        assert!(parse_private_key(&material.private_key_pkcs8).is_ok());
-    }
-
-    #[test]
-    fn rejects_arbitrary_bytes_as_malformed() {
+        // The fixture ends with its uncompressed public point.
+        let (x, y) = input[input.len() - 64..].split_at(32);
+        assert_eq!(material.public_key_x, x);
+        assert_eq!(material.public_key_y, y);
+        let canonical = parse_private_key(&material.private_key_pkcs8).expect("canonical key");
         assert_eq!(
-            parse_private_key(&[0, 1, 2, 3, 4, 5]).expect_err("invalid key"),
-            KeyIssue::Malformed,
+            encode_material(&canonical).expect("canonical material"),
+            material
         );
     }
 
     #[test]
-    fn rejects_trailing_der_and_oversized_inputs() {
+    fn rejects_garbage_trailing_der_and_oversized_inputs() {
         let mut trailing = Base64UrlUnpadded::decode_vec(CXF_P256_KEY).expect("fixture");
         trailing.push(0);
 
-        assert_eq!(
-            parse_private_key(&trailing).expect_err("invalid key"),
-            KeyIssue::Malformed
-        );
+        for invalid in [&[0, 1, 2, 3, 4, 5][..], &trailing] {
+            assert_eq!(
+                parse_private_key(invalid).expect_err("invalid key"),
+                KeyIssue::Malformed
+            );
+        }
         assert_eq!(
             parse_private_key(&vec![0; MAX_PRIVATE_KEY_BYTES + 1]).expect_err("invalid key"),
             KeyIssue::ResourceLimit,
@@ -557,14 +556,6 @@ mod tests {
     }
 
     #[test]
-    fn backend_failures_are_not_reported_as_credential_errors() {
-        assert!(matches!(
-            KeyIssue::CryptoFailure.to_proto(),
-            Err(PrimitiveError::CryptoFailure)
-        ));
-    }
-
-    #[test]
     fn ml_dsa_validates_combined_keys_and_canonicalizes_to_seed_only() {
         use pkcs8::der::Encode as _;
 
@@ -693,7 +684,7 @@ mod tests {
     }
 
     #[test]
-    fn es384_inspection_canonicalizes_points_and_checks_the_outer_public_key() {
+    fn es384_inspection_canonicalizes_points_and_checks_both_public_keys() {
         use pkcs8::der::Encode as _;
 
         let payload = generate(PasskeyAlgorithm::Es384 as i32).expect("generate");
@@ -730,35 +721,15 @@ mod tests {
         // Flipping the Y parity gives a different, still valid compressed point.
         let mut other = compressed.as_bytes().to_vec();
         other[0] ^= 1;
-        let invalid = encode(ec.public_key, Some(&other));
-        assert_eq!(
-            parse_private_key(&invalid).expect_err("outer mismatch"),
-            KeyIssue::Malformed
-        );
-    }
-
-    #[test]
-    fn es384_rejects_a_mismatched_embedded_point_and_a_zero_scalar() {
-        let payload = generate(PasskeyAlgorithm::Es384 as i32).expect("generate");
-        let key = PasskeyKeyMaterial::decode(payload.as_slice()).expect("material");
-        let mut input = key.private_key_pkcs8.clone();
-        let info = PrivateKeyInfo::from_der(&input).expect("PKCS#8");
-        let ec = EcPrivateKey::from_der(info.private_key).expect("EC private key");
-        let offset = input
-            .windows(P384_SCALAR_BYTES)
-            .position(|w| w == ec.private_key)
-            .expect("scalar");
-        input[offset..offset + P384_SCALAR_BYTES].fill(0);
-        input[offset + P384_SCALAR_BYTES - 1] = 1;
-        assert_eq!(
-            parse_private_key(&input).expect_err("mismatch"),
-            KeyIssue::Malformed
-        );
-        input[offset + P384_SCALAR_BYTES - 1] = 0;
-        assert_eq!(
-            parse_private_key(&input).expect_err("zero"),
-            KeyIssue::Malformed
-        );
+        for (inner, outer) in [
+            (Some(other.as_slice()), None),
+            (ec.public_key, Some(other.as_slice())),
+        ] {
+            assert_eq!(
+                parse_private_key(&encode(inner, outer)).expect_err("public key mismatch"),
+                KeyIssue::Malformed
+            );
+        }
     }
 
     #[test]

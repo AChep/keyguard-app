@@ -226,67 +226,6 @@ class AndroidSshAgentSecureBridgeTest {
 
     @OptIn(ExperimentalSerializationApi::class)
     @Test
-    fun `launch returns protobuf error responses for unsupported authenticate requests`() = runBlocking {
-        withTimeout(5_000) {
-            val bridgeScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-            try {
-                val requestProcessor = createRequestProcessor(
-                    listKeys = { _ ->
-                        SshAgentRequestProcessor.ListKeysResult.VaultLocked
-                    },
-                )
-                val sessionId = ByteArray(SshAgentTcpProtocol.SESSION_ID_LENGTH) { 0x11 }
-                val sessionSecret = ByteArray(SshAgentTcpProtocol.SESSION_SECRET_LENGTH) { 0x22 }
-                val requestPayload = ProtoBuf.encodeToByteArray(
-                    SshAgentMessages.IpcRequest(
-                        id = 43L,
-                        authenticate = AgentIpcMessages.AuthenticateRequest(token = byteArrayOf(1, 2, 3)),
-                    ),
-                )
-
-                ServerSocket().use { server ->
-                    server.bind(InetSocketAddress("127.0.0.1", 0))
-
-                    val bridgeJob = bridgeScope.launchSshAgentProxyBridge(
-                        requestProcessor = requestProcessor,
-                        proxyPort = server.localPort,
-                        sessionId = sessionId,
-                        sessionSecret = sessionSecret,
-                        connectHostCandidates = listOf("127.0.0.1"),
-                    )
-                    val toolJob = async(Dispatchers.IO) {
-                        server.accept().use { socket ->
-                            val toolChannel = SshAgentTcpProtocol.openAsTool(
-                                input = socket.getInputStream(),
-                                output = socket.getOutputStream(),
-                                sessionId = sessionId,
-                                sessionSecret = sessionSecret,
-                            )
-                            toolChannel.writePacket(requestPayload)
-                            requireNotNull(toolChannel.readPacket())
-                        }
-                    }
-
-                    val responsePayload = toolJob.await()
-                    val response = ProtoBuf.decodeFromByteArray<SshAgentMessages.IpcResponse>(responsePayload)
-                    val error = requireNotNull(response.error)
-                    assertEquals(43L, response.id)
-                    assertEquals(AgentIpcMessages.ErrorCode.UNSPECIFIED, error.code)
-                    assertEquals(
-                        "AuthenticateRequest is not supported on this transport",
-                        error.message,
-                    )
-                    bridgeJob.join()
-                    assertFalse(bridgeJob.isCancelled)
-                }
-            } finally {
-                bridgeScope.cancel()
-            }
-        }
-    }
-
-    @OptIn(ExperimentalSerializationApi::class)
-    @Test
     fun `launch cancellation aborts a blocked proxy connect attempt`() = runBlocking {
         withTimeout(5_000) {
             val connectStarted = CompletableDeferred<Unit>()

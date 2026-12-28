@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.common.model.fold
 import com.artemchep.keyguard.common.service.logging.LogLevel
@@ -90,6 +91,8 @@ private fun LogsScreenSkeleton(
         modifier = modifier
             .nestedScroll(scrollBehavior.nestedScrollConnection),
         expressive = true,
+        // The lines of a log are long.
+        maxContentWidth = Dp.Unspecified,
         topAppBarScrollBehavior = scrollBehavior,
         topBar = {
             LargeToolbar(
@@ -122,6 +125,8 @@ private fun LogsScreenContent(
         modifier = modifier
             .nestedScroll(scrollBehavior.nestedScrollConnection),
         expressive = true,
+        // The lines of a log are long.
+        maxContentWidth = Dp.Unspecified,
         topAppBarScrollBehavior = scrollBehavior,
         topBar = {
             LargeToolbar(

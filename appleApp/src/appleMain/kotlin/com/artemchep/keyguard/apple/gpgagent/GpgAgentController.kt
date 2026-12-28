@@ -381,7 +381,7 @@ internal class GpgAgentController(
                             onSave()
                         }
                     }
-                    agentFiltersFrame(state?.filters, state?.count, save, state?.onReset)
+                    agentFiltersFrame(state, onSave = save)
                 }
                 .collectOnMain { (snapshot, actions) -> publish(snapshot, actions) }
         }

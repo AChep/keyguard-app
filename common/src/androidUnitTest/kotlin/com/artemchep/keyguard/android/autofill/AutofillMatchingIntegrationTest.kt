@@ -167,9 +167,10 @@ class AutofillMatchingIntegrationTest {
     fun `picker keeps HTTPS matching while service targets retain the reported scheme`() {
         val form = adapt("org.mozilla.firefox", webDomain = "example.org").copy(webScheme = "http")
         val picker = form.target().links.last() as LinkInfoPlatform.Web
-        val service = form.toAutofillTarget().links.last() as LinkInfoPlatform.Web
+        val (app, service) = form.toAutofillTarget().links
         assertEquals("https://example.org", picker.url.toString())
-        assertEquals("http://example.org", service.url.toString())
+        assertEquals(LinkInfoPlatform.Android("org.mozilla.firefox"), app)
+        assertEquals("http://example.org", (service as LinkInfoPlatform.Web).url.toString())
     }
 
     private fun adapt(

@@ -25,6 +25,16 @@ class S3BackupObjectStoreTest {
     private val stagingSpoolFactory = MemoryStagingSpoolFactory()
 
     @Test
+    fun enrollmentChecksForeignObjectsBeforeFilteringBackupKeys() = runTest {
+        val client = InMemoryS3Client()
+        val store = store(client)
+        client.objects["keyguard/"] = byteArrayOf()
+        assertTrue(store.isEmptyDestination())
+        client.objects["keyguard/other//file"] = byteArrayOf(1)
+        assertFalse(store.isEmptyDestination())
+    }
+
+    @Test
     fun `objects live under the prefix`() = runTest {
         val client = InMemoryS3Client()
         val store = store(client)

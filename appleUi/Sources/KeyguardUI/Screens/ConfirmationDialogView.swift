@@ -30,6 +30,11 @@ struct ConfirmationDialogView: View {
     @ViewBuilder
     private func content(_ snapshot: ConfirmationSnapshot) -> some View {
         Form {
+            if let subtitle = snapshot.subtitle, !subtitle.isEmpty {
+                Text(subtitle)
+                    .font(.headline)
+                    .textSelection(.enabled)
+            }
             if let message = snapshot.message, !message.isEmpty {
                 Section {
                     Text(message)

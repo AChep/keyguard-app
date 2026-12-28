@@ -16,7 +16,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.use
 import com.artemchep.keyguard.ui.wizard.WizardPreview
-import java.io.File
+import com.artemchep.keyguard.ui.writeReportPng
 import javax.swing.SwingUtilities
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -25,7 +25,6 @@ import kotlin.test.assertNotSame
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
-import org.jetbrains.skia.EncodedImageFormat
 
 @Suppress("TooManyFunctions")
 class AttachmentPreviewJsonScreenTest {
@@ -82,8 +81,8 @@ class AttachmentPreviewJsonScreenTest {
 
     @Test
     fun `view changes preserve expansion and each scroll position until the parsed tree changes`() {
-        val source = "{\n\"account\": {\"enabled\":true},\n" +
-            (1..60).joinToString(",\n") { "\"field$it\":\"${"long value ".repeat(12)}\"" } + "\n}"
+        val fields = (1..60).joinToString(",\n") { """"field$it":"${"long value ".repeat(12)}"""" }
+        val source = listOf("{", """"account": {"enabled":true},""", fields, "}").joinToString("\n")
         val current = mutableStateOf(content(source))
         val dark = mutableStateOf(false)
         lateinit var state: AttachmentPreviewJsonViewState
@@ -229,10 +228,7 @@ class AttachmentPreviewJsonScreenTest {
     private fun save(scene: ImageComposeScene, name: String) {
         frameTime += 200_000_000L
         scene.render(frameTime).use { image ->
-            val folder = File("build/reports/attachment-json").apply { mkdirs() }
-            image.encodeToData(EncodedImageFormat.PNG)!!.use { data ->
-                File(folder, "$name.png").writeBytes(data.bytes)
-            }
+            image.writeReportPng("build/reports/attachment-json/$name.png")
         }
     }
 

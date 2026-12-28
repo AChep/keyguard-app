@@ -1,0 +1,16 @@
+# What each Termux helper and its receiver in the app agree on, one `<agent>.<name> <value>` per line.
+# Both test suites check this file: main.rs of androidSshAgent and androidGpgAgent, and AgentBridgeContractTest.kt.
+ssh.component com.artemchep.keyguard/com.artemchep.keyguard.android.sshagent.SshAgentReceiver
+ssh.action com.artemchep.keyguard.action.RUN_ANDROID_SSH_AGENT
+ssh.extra_protocol_version com.artemchep.keyguard.extra.SSH_AGENT_PROTOCOL_VERSION
+ssh.extra_proxy_port com.artemchep.keyguard.extra.SSH_AGENT_PROXY_PORT
+ssh.extra_session_id com.artemchep.keyguard.extra.SSH_AGENT_SESSION_ID
+ssh.extra_session_secret com.artemchep.keyguard.extra.SSH_AGENT_SESSION_SECRET
+ssh.result_prefix keyguard.ssh-agent.broadcast.v1:
+gpg.component com.artemchep.keyguard/com.artemchep.keyguard.android.gpgagent.GpgAgentReceiver
+gpg.action com.artemchep.keyguard.action.RUN_ANDROID_GPG_AGENT
+gpg.extra_protocol_version com.artemchep.keyguard.extra.GPG_AGENT_PROTOCOL_VERSION
+gpg.extra_proxy_port com.artemchep.keyguard.extra.GPG_AGENT_PROXY_PORT
+gpg.extra_session_id com.artemchep.keyguard.extra.GPG_AGENT_SESSION_ID
+gpg.extra_session_secret com.artemchep.keyguard.extra.GPG_AGENT_SESSION_SECRET
+gpg.result_prefix keyguard.gpg-agent.broadcast.v1:

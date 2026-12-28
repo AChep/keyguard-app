@@ -33,22 +33,6 @@ class SealedPiecesTest {
     }
 
     @Test
-    fun anEmptyFileIsOneEmptyPiece() {
-        val stored = sealFile(ByteArray(0))
-        assertEquals(TAG_SIZE, stored.size)
-        assertContentEquals(ByteArray(0), pieces.open(key, 0, last = true, ad, stored))
-    }
-
-    @Test
-    fun aFileOfWholePiecesEndsWithItsLastFullPiece() {
-        val stored = sealFile(ByteArray(PIECE_SIZE * 2) { it.toByte() })
-        assertEquals(2 * STORED_PIECE_SIZE, stored.size)
-        val second = stored.copyOfRange(STORED_PIECE_SIZE, stored.size)
-        assertNotNull(pieces.open(key, 1, last = true, ad, second))
-        assertNull(pieces.open(key, 1, last = false, ad, second))
-    }
-
-    @Test
     fun aPieceOpensOnlyAsItself() {
         val piece = "a piece of a file".encodeToByteArray()
         val sealed = pieces.seal(key, 3, last = true, ad, piece)
@@ -94,12 +78,15 @@ class SealedPiecesTest {
 
     @Test
     fun aSealedPieceOfAnotherSizeDoesNotOpen() {
-        val full = pieces.seal(key, 0, last = false, ad, ByteArray(PIECE_SIZE))
-        val empty = pieces.seal(key, 0, last = true, ad, ByteArray(0))
-        assertNull(pieces.open(key, 0, last = false, ad, full.copyOf(full.size - 1)))
-        assertNull(pieces.open(key, 0, last = true, ad, empty.copyOf(TAG_SIZE - 1)))
-        assertNull(pieces.open(key, 0, last = true, ad, ByteArray(STORED_PIECE_SIZE + 1)))
-        assertNull(pieces.open(key, 1, last = true, ad, ByteArray(TAG_SIZE)))
+        // Sealed without the size checks of seal: the tag is right, so only the size can refuse the piece.
+        fun sealAnySize(index: Long, last: Boolean, size: Int): ByteArray =
+            NativeCryptoPrimitives.xChaCha20Poly1305Seal(key, SealedPieces.nonce(index, last), ad, ByteArray(size))
+
+        assertNotNull(pieces.open(key, 0, last = false, ad, sealAnySize(0, last = false, PIECE_SIZE)))
+        assertNull(pieces.open(key, 0, last = false, ad, sealAnySize(0, last = false, PIECE_SIZE - 1)))
+        assertNull(pieces.open(key, 0, last = true, ad, sealAnySize(0, last = true, PIECE_SIZE + 1)))
+        assertNull(pieces.open(key, 1, last = true, ad, sealAnySize(1, last = true, 0)))
+        assertNull(pieces.open(key, 0, last = true, ad, sealAnySize(0, last = true, 0).copyOf(TAG_SIZE - 1)))
     }
 
     @Test
@@ -118,17 +105,17 @@ class SealedPiecesTest {
 
     @Test
     fun theNonceIsTheNumberAndTheLastFlag() {
-        assertEquals("00".repeat(24), SealedPieces.nonce(0, last = false).toHex())
-        assertEquals("00".repeat(23) + "01", SealedPieces.nonce(0, last = true).toHex())
-        assertEquals("00".repeat(15) + "0000000000000001" + "00", SealedPieces.nonce(1, last = false).toHex())
-        assertEquals("00".repeat(15) + "0000000000000001" + "01", SealedPieces.nonce(1, last = true).toHex())
+        assertEquals("00".repeat(24), SealedPieces.nonce(0, last = false).toHexString())
+        assertEquals("00".repeat(23) + "01", SealedPieces.nonce(0, last = true).toHexString())
+        assertEquals("00".repeat(15) + "0000000000000001" + "00", SealedPieces.nonce(1, last = false).toHexString())
+        assertEquals("00".repeat(15) + "0000000000000001" + "01", SealedPieces.nonce(1, last = true).toHexString())
         assertEquals(
             "00".repeat(15) + "0102030405060708" + "00",
-            SealedPieces.nonce(0x0102030405060708, last = false).toHex(),
+            SealedPieces.nonce(0x0102030405060708, last = false).toHexString(),
         )
         assertEquals(
             "00".repeat(15) + "0102030405060708" + "01",
-            SealedPieces.nonce(0x0102030405060708, last = true).toHex(),
+            SealedPieces.nonce(0x0102030405060708, last = true).toHexString(),
         )
         assertFailsWith<IllegalArgumentException> { SealedPieces.nonce(-1, last = false) }
     }
@@ -143,7 +130,7 @@ class SealedPiecesTest {
                 associatedData: ByteArray,
                 plaintext: ByteArray,
             ): ByteArray {
-                calls += nonce.toHex() to associatedData.toHex()
+                calls += nonce.toHexString() to associatedData.toHexString()
                 return plaintext + ByteArray(TAG_SIZE)
             }
 
@@ -153,7 +140,7 @@ class SealedPiecesTest {
                 associatedData: ByteArray,
                 ciphertext: ByteArray,
             ): ByteArray? {
-                calls += nonce.toHex() to associatedData.toHex()
+                calls += nonce.toHexString() to associatedData.toHexString()
                 return null
             }
         }
@@ -163,8 +150,8 @@ class SealedPiecesTest {
         assertNull(faked.open(key, 6, last = true, ad, ByteArray(TAG_SIZE)))
         assertEquals(
             listOf(
-                SealedPieces.nonce(5, last = false).toHex() to ad.toHex(),
-                SealedPieces.nonce(6, last = true).toHex() to ad.toHex(),
+                SealedPieces.nonce(5, last = false).toHexString() to ad.toHexString(),
+                SealedPieces.nonce(6, last = true).toHexString() to ad.toHexString(),
             ),
             calls,
         )
@@ -245,8 +232,8 @@ class SealedPiecesTest {
         val fileKey = ByteArray(SealedPieces.KEY_SIZE) { it.toByte() }
         val piece = "a piece of a file".encodeToByteArray()
         val sealed = "2454add885d453d21151e73214182cc32c1a3674cb4feb66769fc7f85a810bc2fd"
-        assertEquals(sealed, pieces.seal(fileKey, 0, last = true, nativeAd, piece).toHex())
-        assertContentEquals(piece, pieces.open(fileKey, 0, last = true, nativeAd, sealed.fromHex()))
+        assertEquals(sealed, pieces.seal(fileKey, 0, last = true, nativeAd, piece).toHexString())
+        assertContentEquals(piece, pieces.open(fileKey, 0, last = true, nativeAd, sealed.hexToByteArray()))
     }
 
     /** Seals [file] piece by piece, as a writer of the format does, and joins the pieces. */
@@ -271,8 +258,4 @@ class SealedPiecesTest {
         }
         return if (null in opened) null else opened.filterNotNull().fold(ByteArray(0)) { acc, piece -> acc + piece }
     }
-
-    private fun ByteArray.toHex(): String = joinToString("") { (it.toInt() and 0xff).toString(16).padStart(2, '0') }
-
-    private fun String.fromHex(): ByteArray = chunked(2).map { it.toInt(16).toByte() }.toByteArray()
 }

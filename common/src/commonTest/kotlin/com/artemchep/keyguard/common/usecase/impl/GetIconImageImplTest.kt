@@ -17,6 +17,7 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlin.test.fail
 
 class GetIconImageImplTest {
     private val request = FaviconUrl(url = "https://example.com")
@@ -34,7 +35,8 @@ class GetIconImageImplTest {
         val getIconImage = GetIconImageImpl(
             object : IconResolver {
                 override suspend fun isAllowed(request: IconRequest) = false
-                override suspend fun resolveAllowed(request: IconRequest): ResolvedIcon? = null
+                override suspend fun resolveAllowed(request: IconRequest): ResolvedIcon? =
+                    fail("must not resolve an icon that is not allowed")
             },
         )
 

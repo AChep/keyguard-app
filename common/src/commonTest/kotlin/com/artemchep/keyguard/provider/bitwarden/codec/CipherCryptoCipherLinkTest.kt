@@ -10,59 +10,6 @@ import kotlin.time.Instant
 
 class CipherCryptoCipherLinkTest {
     @Test
-    fun `encrypt appends link fields after the user fields`() {
-        val userField = textField("Note", "hello")
-        val encrypted = linkCipher(
-            fields = listOf(userField),
-            links = listOf(
-                BitwardenCipher.Link(TARGET_REMOTE_ID),
-                BitwardenCipher.Link(OTHER_REMOTE_ID),
-            ),
-        ).encryptLinksForTest()
-
-        assertEquals(
-            listOf(
-                userField,
-                linkField(1, TARGET_REMOTE_ID),
-                linkField(2, OTHER_REMOTE_ID),
-            ),
-            encrypted.fields,
-        )
-    }
-
-    @Test
-    fun `encrypt canonicalizes and collapses duplicate links`() {
-        val encrypted = linkCipher(
-            links = listOf(
-                BitwardenCipher.Link(TARGET_REMOTE_ID.uppercase()),
-                BitwardenCipher.Link(TARGET_REMOTE_ID),
-            ),
-        ).encryptLinksForTest()
-
-        assertEquals(
-            linkField(1, TARGET_REMOTE_ID),
-            encrypted.fields.single(),
-        )
-        assertEquals(emptyList(), encrypted.links)
-    }
-
-    @Test
-    fun `encrypt skips a link that can not be canonicalized`() {
-        val encrypted = linkCipher(
-            links = listOf(
-                BitwardenCipher.Link("not-a-uuid"),
-                BitwardenCipher.Link(TARGET_REMOTE_ID),
-            ),
-        ).encryptLinksForTest()
-
-        // The indexes stay contiguous and one-based.
-        assertEquals(
-            listOf(linkField(1, TARGET_REMOTE_ID)),
-            encrypted.fields,
-        )
-    }
-
-    @Test
     fun `encrypt is not gated on the cipher type`() {
         val types = listOf(
             BitwardenCipher.Type.Login,
@@ -87,11 +34,29 @@ class CipherCryptoCipherLinkTest {
     }
 
     @Test
-    fun `decrypt consumes the link fields and orders them by index`() {
+    fun `encrypt writes canonical links without gaps or duplicates`() {
+        val encrypted = linkCipher(
+            links = listOf(
+                BitwardenCipher.Link("not-a-uuid"),
+                BitwardenCipher.Link(TARGET_REMOTE_ID.uppercase()),
+                BitwardenCipher.Link(TARGET_REMOTE_ID),
+            ),
+        ).encryptLinksForTest()
+
+        assertEquals(
+            listOf(linkField(1, TARGET_REMOTE_ID)),
+            encrypted.fields,
+        )
+        assertEquals(emptyList(), encrypted.links)
+    }
+
+    @Test
+    fun `decrypt consumes the link fields in index order and collapses duplicates`() {
         val decrypted = linkCipher(
             fields = listOf(
                 linkField(3, OTHER_REMOTE_ID),
                 linkField(1, TARGET_REMOTE_ID),
+                linkField(2, TARGET_REMOTE_ID.uppercase()),
             ),
         ).decryptLinksForTest()
 
@@ -103,21 +68,6 @@ class CipherCryptoCipherLinkTest {
             decrypted.links,
         )
         assertTrue(decrypted.fields.isEmpty())
-    }
-
-    @Test
-    fun `decrypt collapses duplicate links to the same target`() {
-        val decrypted = linkCipher(
-            fields = listOf(
-                linkField(1, TARGET_REMOTE_ID),
-                linkField(2, TARGET_REMOTE_ID.uppercase()),
-            ),
-        ).decryptLinksForTest()
-
-        assertEquals(
-            listOf(BitwardenCipher.Link(TARGET_REMOTE_ID)),
-            decrypted.links,
-        )
     }
 
     @Test
@@ -145,35 +95,6 @@ class CipherCryptoCipherLinkTest {
 
         assertEquals(emptyList(), decrypted.links)
         assertEquals(listOf(notALink, hidden, linked, zeroIndex), decrypted.fields)
-    }
-
-    @Test
-    fun `decrypt leaves an ordinary field that holds a link value`() {
-        val field = textField("Related", link(TARGET_REMOTE_ID))
-
-        val decrypted = linkCipher(fields = listOf(field))
-            .decryptLinksForTest()
-
-        assertEquals(emptyList(), decrypted.links)
-        assertEquals(listOf(field), decrypted.fields)
-    }
-
-    @Test
-    fun `encrypt then decrypt is a fixed point`() {
-        val original = linkCipher(
-            fields = listOf(textField("Note", "hello")),
-            links = listOf(
-                BitwardenCipher.Link(TARGET_REMOTE_ID),
-                BitwardenCipher.Link(OTHER_REMOTE_ID),
-            ),
-        )
-
-        val roundTripped = original
-            .encryptLinksForTest()
-            .decryptLinksForTest()
-
-        assertEquals(original.fields, roundTripped.fields)
-        assertEquals(original.links, roundTripped.links)
     }
 }
 

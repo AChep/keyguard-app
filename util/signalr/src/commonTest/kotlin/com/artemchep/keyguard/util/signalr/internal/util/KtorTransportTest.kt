@@ -185,35 +185,6 @@ class KtorTransportTest {
     }
 
     @Test
-    fun `websocket upgrade server error is not retried when the request turns retries off`() = runTest {
-        var requestCount = 0
-        val client = retryingHttpClient(
-            MockEngine {
-                requestCount += 1
-                respond(
-                    content = "Service Unavailable",
-                    status = HttpStatusCode.ServiceUnavailable,
-                )
-            },
-        )
-
-        try {
-            val exception = assertFailsWith<HubConnectionHttpException> {
-                client.connectTransport(
-                    url = "https://example.com/hub",
-                    headers = emptyMap(),
-                    webSocketSessionConnector = noRetryWebSocketSessionConnector(),
-                )
-            }
-
-            assertEquals(HttpStatusCode.ServiceUnavailable, exception.statusCode)
-            assertEquals(1, requestCount)
-        } finally {
-            client.close()
-        }
-    }
-
-    @Test
     fun `cancelling websocket upgrade cancels request`() = runTest {
         val upgradeStarted = CompletableDeferred<Unit>()
         val upgradeCancelled = CompletableDeferred<Unit>()

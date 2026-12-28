@@ -15,7 +15,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Duration.Companion.milliseconds
 
 class S3ResponseTextTest {
     @Test
@@ -51,7 +51,7 @@ class S3ResponseTextTest {
             try {
                 http.prepareGet("https://example.com").execute { response ->
                     assertFailsWith<TimeoutCancellationException> {
-                        withTimeout(1.seconds) { response.readS3ResponseText(32) }
+                        withTimeout(100.milliseconds) { response.readS3ResponseText(32) }
                     }
                     assertTrue(channel.isClosedForRead, "defaultTransformers=$defaultTransformers")
                 }

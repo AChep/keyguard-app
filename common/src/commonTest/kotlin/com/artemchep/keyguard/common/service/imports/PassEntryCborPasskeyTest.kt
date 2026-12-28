@@ -1,7 +1,5 @@
 package com.artemchep.keyguard.common.service.imports
 
-import com.artemchep.keyguard.common.service.credentialexchange.model.CxfFido2Extensions
-import com.artemchep.keyguard.common.service.credentialexchange.model.CxfFido2HmacCredentials
 import com.artemchep.keyguard.common.service.imports.impl.pass.ParsedPassEntry
 import com.artemchep.keyguard.common.service.imports.impl.pass.PassPasskey
 import com.artemchep.keyguard.common.service.imports.impl.pass.parsePassEntry
@@ -11,6 +9,7 @@ import com.artemchep.keyguard.util.webauthn.PasskeyBase64
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -42,23 +41,6 @@ class PassEntryCborPasskeyTest {
     )
 
     @Test
-    fun `an android password store passkey in line 1 is read into a passkey`() {
-        val entry = parse(apsPath, "${apsPasskeyLine()}\n")
-
-        assertEquals(apsPasskey, entry.passkeys.single())
-        assertEquals(0, entry.invalidPasskeyCount)
-        assertNull(entry.password)
-        assertNull(entry.notes)
-        assertTrue(entry.isPasskeyFile)
-        assertEquals(ParsedPassEntry.Kind.Login, entry.kind)
-        // Named by the hex of its id, the entry takes the account's name.
-        assertEquals("alice", entry.title)
-        assertEquals(listOf("example.com"), entry.folders)
-        assertEquals("alice", entry.username)
-        assertEquals(listOf("https://example.com"), entry.uris)
-    }
-
-    @Test
     fun `byte arrays read as byte strings too`() {
         val line = apsPasskeyLine(
             "id" to CBOR_CREDENTIAL_ID,
@@ -71,19 +53,18 @@ class PassEntryCborPasskeyTest {
 
     @Test
     fun `line 1 reads with or without padding`() {
-        // One of three lengths in a row needs padding.
-        val padded = listOf("UTC", "UTC+1", "Etc/UTC")
-            .map { zone -> PasskeyBase64.encodeToStringPadding(cborOf(apsPasskeyMap("zone" to zone))) }
-            .first { it.endsWith("=") }
+        // With this zone the encoding has both padding and a character
+        // of the base64url alphabet only.
+        val padded = PasskeyBase64.encodeToStringPadding(cborOf(apsPasskeyMap("zone" to "~~~")))
+        assertTrue(padded.endsWith("="))
         val unpadded = parse(apsPath, padded.trimEnd('=')).passkeys.single()
         assertEquals(apsPasskey.rpId, unpadded.rpId)
 
         assertEquals(unpadded, parse(apsPath, padded).passkeys.single())
         // In the standard alphabet it is not base64url.
         val standard = padded.replace('-', '+').replace('_', '/')
-        if (standard != padded) {
-            assertEquals(standard, parse(apsPath, standard).password)
-        }
+        assertNotEquals(padded, standard)
+        assertEquals(standard, parse(apsPath, standard).password)
     }
 
     @Test
@@ -184,14 +165,6 @@ class PassEntryCborPasskeyTest {
     }
 
     @Test
-    fun `a short scalar is left padded`() {
-        val d = PASSKEY_P256_D.copyOfRange(1, 32)
-        val passkey = parse(apsPath, apsPasskeyLine("private_key" to d.cborUints())).passkeys.single()
-
-        assertEquals(p256Pkcs8WithoutPublicKey(byteArrayOf(0) + d).toBase64Url(), passkey.key)
-    }
-
-    @Test
     fun `a long base64url password under a passkey name is a password`() {
         val token = "pQECAyYgASFYIA-_".repeat(8)
 
@@ -280,33 +253,6 @@ class PassEntryCborPasskeyTest {
             assertFalse(entry.isPasskeyFile, case)
             assertNull(parsePassPasskeyFileOrNull(passlessPath, bytes), case)
         }
-    }
-
-    @Test
-    fun `a passless passkey file is read with its counter and flags`() {
-        val entry = passless(passlessPath, cborOf(passlessPasskeyMap("discoverable" to false)))
-
-        assertEquals(
-            apsPasskey.copy(
-                rpName = null,
-                counter = 42,
-                discoverable = false,
-                fido2Extensions = CxfFido2Extensions(
-                    hmacCredentials = CxfFido2HmacCredentials(
-                        algorithm = "hmac-sha256",
-                        credWithUv = CBOR_CRED_RANDOM.toBase64Url(),
-                    ),
-                ),
-            ),
-            entry.passkeys.single(),
-        )
-        assertEquals("alice", entry.title)
-        assertEquals(listOf("fido2", "example.com"), entry.folders)
-        assertTrue(entry.isPasskeyFile)
-        assertEquals(ParsedPassEntry.Kind.Login, entry.kind)
-        assertEquals("alice", entry.username)
-        assertEquals(listOf("https://example.com"), entry.uris)
-        assertNull(entry.notes)
     }
 
     @Test

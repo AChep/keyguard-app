@@ -4,7 +4,6 @@ import com.artemchep.keyguard.apple.core.KeyguardCancellable
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertNull
 
 class CipherDetailSessionTest {
     @Test
@@ -36,38 +35,16 @@ class CipherDetailSessionTest {
     }
 
     @Test
-    fun `lock clears actions and codes while an unlocked update can repopulate the session`() {
-        val source = Source()
-        var detail = snapshot("A")
-        var totp: VaultDetailTotpSnapshot? = null
-        var invocations = 0
-        source.session.observe({ detail = it }, { totp = it })
-        source.publish(snapshot("A"), mapOf("copy" to { invocations++ }), { invocations++ })
-        source.publishTotp(VaultDetailTotpSnapshot("A", emptyMap()))
-        assertEquals("A", totp?.cipherId)
-
-        // The session observer publishes these values when its vault scope locks.
-        source.publish(VaultDetailSnapshot.empty, emptyMap(), null)
-        source.publishTotp(null)
-        source.session.invokeAction("copy")
-        source.session.toggleFavorite()
-        assertEquals(0, invocations)
-        assertEquals(VaultDetailSnapshot.empty, detail)
-        assertNull(totp)
-
-        source.publish(snapshot("A"), mapOf("copy" to { invocations++ }), null)
-        source.session.invokeAction("copy")
-        assertEquals(1, invocations)
-        source.session.close()
-    }
-
-    @Test
     fun `cancel closes once and rejects late snapshots codes and actions`() {
         val source = Source()
         var frames = 0
-        var codes = 0
+        val codes = mutableListOf<VaultDetailTotpSnapshot?>()
         var invocations = 0
-        val observation = source.session.observe({ frames++ }, { codes++ })
+        val observation = source.session.observe({ frames++ }, { codes += it })
+        val code = VaultDetailTotpSnapshot("A", emptyMap())
+        source.publishTotp(code)
+        // The null clears the code when the vault locks.
+        source.publishTotp(null)
         observation.cancel()
         source.session.close()
         observation.cancel()
@@ -77,20 +54,9 @@ class CipherDetailSessionTest {
         source.session.toggleFavorite()
         assertEquals(1, source.cancellations)
         assertEquals(0, frames)
-        assertEquals(0, codes)
+        assertEquals(listOf(code, null), codes)
         assertEquals(0, invocations)
         assertFailsWith<IllegalStateException> { source.session.observe({}, {}) }
-    }
-
-    @Test
-    fun `close from the initial callback cancels the subscription returned afterwards`() {
-        var cancellations = 0
-        val session = CipherDetailSession { publish, _ ->
-            publish(snapshot("A"), emptyMap(), null)
-            KeyguardCancellable { cancellations++ }
-        }
-        session.observe({ session.close() }, {})
-        assertEquals(1, cancellations)
     }
 
     private fun snapshot(id: String) = VaultDetailSnapshot.empty.copy(cipherId = id, title = id)

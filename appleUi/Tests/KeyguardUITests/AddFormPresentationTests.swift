@@ -5,15 +5,6 @@ import XCTest
 @testable import KeyguardUI
 
 final class AddFormPresentationTests: XCTestCase {
-    func testSharedTextPurposesSelectNativeInputHints() {
-        XCTAssertEqual(AddFieldInputHint(purpose: .text), .plain)
-        XCTAssertEqual(AddFieldInputHint(purpose: .code), .code)
-        XCTAssertEqual(AddFieldInputHint(purpose: .digits), .digits)
-        XCTAssertEqual(AddFieldInputHint(purpose: .email), .email)
-        XCTAssertEqual(AddFieldInputHint(purpose: .phone), .phone)
-        XCTAssertEqual(AddFieldInputHint(purpose: .cardNumber), .cardNumber)
-    }
-
     @MainActor
     func testTwoEditorsKeepTheirSnapshotsCompletionAndPickersIndependent() async throws {
         let first = AddFormPresentation()
@@ -96,14 +87,19 @@ final class AddFormPresentationTests: XCTestCase {
     }
 
     func testDeletedItemOffersSaveAsNew() {
-        let editor = EditorStateSnapshot(
-            dirty: true, saving: false, validationId: nil, validationErrors: [],
-            restoredDraft: nil, confirmingReset: false, discardingDraft: false,
-            exitId: nil, reviewToken: nil, unavailable: false, canSaveAsNew: true, canRetry: false,
-            reviewId: nil, reviewCount: 0, reviewRowIds: [], reviewItems: [], applyToken: nil,
-            saveAgain: false, alreadyCurrent: false, favorite: nil
-        )
-        XCTAssertEqual(editor.primaryActionTitle, L10n.editorSaveAsNew)
+        func title(reviewToken: String? = nil, saveAgain: Bool = false) -> String {
+            EditorStateSnapshot(
+                dirty: true, saving: false, validationId: nil, validationErrors: [],
+                restoredDraft: nil, confirmingReset: false, discardingDraft: false,
+                exitId: nil, reviewToken: reviewToken, unavailable: false, canSaveAsNew: true, canRetry: false,
+                reviewId: nil, reviewCount: 0, reviewRowIds: [], reviewItems: [], applyToken: nil,
+                saveAgain: saveAgain, alreadyCurrent: false, favorite: nil
+            ).primaryActionTitle
+        }
+        XCTAssertEqual(title(), L10n.editorSaveAsNew)
+        XCTAssertEqual(title(saveAgain: true), L10n.editorSaveAsNew)
+        // A review comes before any save.
+        XCTAssertEqual(title(reviewToken: "v2", saveAgain: true), L10n.editorReview)
     }
 
     @MainActor

@@ -1,8 +1,8 @@
 package com.artemchep.keyguard.common.service.backup
 
-import com.artemchep.keyguard.util.age.AgePassword
 import com.artemchep.keyguard.common.model.Password
 import com.artemchep.keyguard.common.service.archive.writeAgeArchive
+import com.artemchep.keyguard.crypto.PrivateTemporaryDirProvider
 import com.artemchep.keyguard.util.io.toLocalPath
 import com.artemchep.keyguard.util.io.toSource
 import com.artemchep.keyguard.util.zip.ZipConfig
@@ -23,6 +23,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.io.Sink
 import kotlinx.io.readString
 
+@Suppress("TooManyFunctions")
 class BackupAgeMigrationTest : BackupAgeTestBase() {
     @Test
     fun upgradesOnlyRepositoryMetadataAndPreservesAllArchives() = runBlocking {
@@ -206,8 +207,9 @@ class BackupAgeMigrationTest : BackupAgeTestBase() {
                 }
             }
             assertFails { repository.upgradeEncryption(interrupting, password) }
+            val another = assertNotNull(ageSecretOf(Password("another password")))
             store.write(BackupObjectKey("repo.zip.age"), BackupWriteMode.Create) { sink ->
-                writeAgeArchive(sink, AgePassword("another password"), listOf(
+                writeAgeArchive(sink, another, listOf(
                     ZipEntry("repo.json", data = ZipEntry.Data.In { "{}".toSource() }),
                 ))
             }
@@ -244,7 +246,14 @@ class BackupAgeMigrationTest : BackupAgeTestBase() {
         val root = createTempDirectory("keyguard-age-index-key").toFile()
         try {
             val store = LocalFolderBackupObjectStore(root.toLocalPath())
+            // The one repository here that derives its key from the password.
+            val repository = BackupRepositoryZipImpl(
+                json = json,
+                zipService = createZipService(),
+                temporaryDirProvider = PrivateTemporaryDirProvider.Default,
+            )
             val metadata = repository.getOrCreateMetadata(store, password, { now }, { "new" })
+            assertTrue(ageStanza(root.resolve(BACKUP_AGE_REPO_FILE)).startsWith("-> scrypt "))
             val key = assertNotNull(metadata.keys).index
             assertTrue(key.value.startsWith("AGE-SECRET-KEY-1"))
             assertFalse(key.value in metadata.toString(), "the key is never printed")
@@ -252,16 +261,21 @@ class BackupAgeMigrationTest : BackupAgeTestBase() {
 
             val index = index("first", 1L, now)
             repository.writeIndex(store, metadata, password, index)
-            val header = root.resolve(indexPath(index, age = true)).readBytes()
-                .decodeToString().lineSequence().take(2).toList()
-            assertEquals("age-encryption.org/v1", header[0])
-            assertTrue(header[1].startsWith("-> X25519 "), "no scrypt stanza: ${header[1]}")
+            val stanza = ageStanza(root.resolve(indexPath(index, age = true)))
+            assertTrue(stanza.startsWith("-> X25519 "), "no scrypt stanza: $stanza")
             val reopened = assertNotNull(repository.readMetadata(store, password))
             assertEquals(metadata, reopened)
             assertEquals(listOf(index), repository.readIndexes(store, reopened, password))
         } finally {
             root.deleteRecursively()
         }
+    }
+
+    /** The first stanza of an age [file]: how its key is protected. */
+    private fun ageStanza(file: File): String {
+        val header = file.readBytes().decodeToString().lineSequence().take(2).toList()
+        assertEquals("age-encryption.org/v1", header[0])
+        return header[1]
     }
 
     private suspend fun assertMarker(store: BackupObjectStore) {
@@ -328,7 +342,7 @@ abstract class BackupAgeTestBase : BackupRepositoryZipTestBase() {
 }
 
 /** Publishes `repo.zip.age`, then fails before `repo.zip` becomes the marker. */
-private suspend fun BackupRepository.interruptBeforeMarker(store: BackupObjectStore, password: Password) {
+internal suspend fun BackupRepository.interruptBeforeMarker(store: BackupObjectStore, password: Password) {
     val failing = object : BackupObjectStore by store {
         override suspend fun write(
             key: BackupObjectKey,

@@ -6,6 +6,7 @@ import com.artemchep.keyguard.common.service.imports.IMPORT_TEST_NOW
 import com.artemchep.keyguard.common.service.imports.ImportError
 import com.artemchep.keyguard.common.service.imports.ImportOpenResult
 import com.artemchep.keyguard.common.service.imports.ImportResult
+import com.artemchep.keyguard.common.service.imports.importTestTemporaryDirProvider
 import com.artemchep.keyguard.util.age.AgeSecret
 import com.artemchep.keyguard.util.io.SourceTooLargeException
 import com.artemchep.keyguard.util.zip.ZipEntry
@@ -21,7 +22,10 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
-class BackupMetadataLimitTest : BackupImportTestBase() {
+/** Cheap to exceed: only the test of the exact limit builds production-size text. */
+private const val LIMIT = 64L * 1024L
+
+class BackupMetadataLimitTest : BackupImportTestBase(maxMetadataBytes = LIMIT) {
     @Test
     fun `an oversized ZIP index stops backup before falling back to an older generation`() = runTest {
         backup(password = null)
@@ -72,7 +76,12 @@ class BackupMetadataLimitTest : BackupImportTestBase() {
     }
 
     @Test
-    fun `metadata at the exact byte limit is readable`() = runTest {
+    fun `metadata at the exact production byte limit is readable`() = runTest {
+        val repository = BackupRepositoryZipImpl(
+            json = Json,
+            zipService = createZipService(),
+            temporaryDirProvider = importTestTemporaryDirProvider(),
+        )
         val metadata = BackupRepositoryMetadata(repoId = "répo", createdAt = IMPORT_TEST_NOW)
         writePadded(
             path = BACKUP_REPO_FILE,
@@ -87,7 +96,7 @@ class BackupMetadataLimitTest : BackupImportTestBase() {
     @Test
     fun `an index exceeding the UTF-8 byte limit is never published`() = runTest {
         val metadata = BackupRepositoryMetadata(repoId = "repo", createdAt = IMPORT_TEST_NOW)
-        val parent = "é".repeat((BACKUP_METADATA_MAX_BYTES / 2).toInt())
+        val parent = "é".repeat((LIMIT / 2).toInt())
         val index = BackupIndex(indexId = "head", generation = 1L, parentIndexIds = setOf(parent))
 
         assertFailsWith<SourceTooLargeException> { repository.writeIndex(store, metadata, null, index) }
@@ -100,7 +109,7 @@ class BackupMetadataLimitTest : BackupImportTestBase() {
         val metadata = assertNotNull(repository.readMetadata(store, null))
         val head = repository.readIndexes(store, metadata, null).single()
         // Each sibling fits separately, but their UTF-8 paths alone fill the merged index's budget.
-        val snapshot = head.snapshots.values.single().copy(path = "é".repeat((BACKUP_METADATA_MAX_BYTES / 4).toInt()))
+        val snapshot = head.snapshots.values.single().copy(path = "é".repeat((LIMIT / 4).toInt()))
         for (id in listOf("first", "second")) {
             val sibling = head.copy(
                 generation = head.generation + 1,
@@ -123,7 +132,7 @@ class BackupMetadataLimitTest : BackupImportTestBase() {
         writePadded(path, "attachment.bin", "")
 
         val bytes = repository.readBlob(store, null, path) { it.transferTo(discardingSink()) }
-        assertEquals(BACKUP_METADATA_MAX_BYTES + 1, bytes)
+        assertEquals(LIMIT + 1, bytes)
     }
 
     private suspend fun writeOversizedIndex(
@@ -152,7 +161,7 @@ class BackupMetadataLimitTest : BackupImportTestBase() {
         name: String,
         json: String,
         secret: AgeSecret? = null,
-        size: Long = BACKUP_METADATA_MAX_BYTES + 1,
+        size: Long = LIMIT + 1,
     ) {
         val entry = ZipEntry(
             name = name,

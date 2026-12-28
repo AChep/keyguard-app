@@ -1,50 +1,13 @@
 package com.artemchep.keyguard.wear.feature.home
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Star
 import com.artemchep.keyguard.common.model.DFolder
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenService
-import com.artemchep.keyguard.feature.localization.TextHolder
-import com.artemchep.keyguard.res.Res
-import com.artemchep.keyguard.res.home_favorites_label
 import kotlin.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class WearHomeStateProducerTest {
-    @Test
-    fun `favorites action is exposed as a header item`() {
-        val content = createWearHomeContentSpec(
-            ciphers = emptyList(),
-            folders = emptyList(),
-            navHiddenSend = false,
-        )
-
-        assertEquals(
-            "preset.favorites",
-            content.headerItem?.id,
-        )
-        assertEquals(
-            TextHolder.Res(Res.string.home_favorites_label),
-            content.headerItem?.title,
-        )
-        assertEquals(
-            Icons.Outlined.Star,
-            content.headerItem?.icon,
-        )
-        assertEquals(
-            listOf(
-                "section.other",
-                "home",
-                "send",
-                "generator",
-                "settings",
-            ),
-            content.items.map { it.id },
-        )
-    }
-
     @Test
     fun `folder section is omitted when there is one non-empty folder`() {
         val content = createWearHomeContentSpec(
@@ -65,6 +28,7 @@ class WearHomeStateProducerTest {
             navHiddenSend = false,
         )
 
+        assertEquals("preset.favorites", content.headerItem?.id)
         assertEquals(
             listOf(
                 "section.other",

@@ -37,7 +37,7 @@ fun settingDataSafetyProvider(
         ),
     ) {
         val navigationController by rememberUpdatedState(LocalNavigationController.current)
-        SettingPermissionDetails(
+        SettingDataSafety(
             onClick = {
                 val intent = NavigationIntent.NavigateToRoute(
                     route = dataSafetyRouteFactory.create(),
@@ -50,7 +50,7 @@ fun settingDataSafetyProvider(
 }
 
 @Composable
-private fun SettingPermissionDetails(
+private fun SettingDataSafety(
     onClick: (() -> Unit)?,
 ) {
     LocalSettingPaneComponents.current.KgAction(

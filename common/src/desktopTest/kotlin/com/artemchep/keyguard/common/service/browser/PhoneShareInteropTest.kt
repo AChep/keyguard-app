@@ -27,19 +27,13 @@ class PhoneShareInteropTest {
     @Test
     fun subsetAndLock() = runInterop(timed = true)
 
-    @Test
-    fun protectedFillOnce() = runInterop(timed = false, reprompt = true)
-
-    private fun runInterop(
-        timed: Boolean,
-        reprompt: Boolean = timed,
-    ) {
+    private fun runInterop(timed: Boolean) {
         val relayPort = System.getenv("KEYGUARD_TEST_RELAY_PORT")
         assumeTrue(relayPort != null)
         val port = checkNotNull(relayPort).toInt()
         browserTest { scope ->
             val fixture = BrowserFixture(scope)
-            fixture.login("work", reprompt = reprompt)
+            fixture.login("work", reprompt = timed)
             fixture.login("payroll", "https://payroll.example", reprompt = true)
             fixture.login("other", "https://other.example")
             val foreground = TestShareForeground()
@@ -58,7 +52,7 @@ class PhoneShareInteropTest {
             val owner = (session.client as VaultShareClient.Fill).share
             try {
                 withTimeout(60_000) {
-                    exercise(owner, port, timed, reprompt, fixture) {
+                    exercise(owner, port, timed, fixture) {
                         assertTrue(session.background.value)
                         session.detach()
                         assertEquals(session, manager.resume(session.id))
@@ -78,7 +72,6 @@ class PhoneShareInteropTest {
         owner: PhoneShare,
         port: Int,
         timed: Boolean,
-        reprompt: Boolean,
         fixture: BrowserFixture,
         onReview: suspend () -> Unit,
     ) {
@@ -96,11 +89,11 @@ class PhoneShareInteropTest {
             suspend fun approve(prompt: PhoneReview) {
                 val login = prompt.logins.single { it.matches }
                 val scope = if (timed) prompt.logins.filter { it.ref.id != "other" } else emptyList()
-                assertEquals(reprompt, login.reprompt)
+                assertEquals(timed, login.reprompt)
                 withContext(Dispatchers.Main) { prompt.decide(login, scope) }
             }
             approve(review)
-            if (reprompt) {
+            if (timed) {
                 val first = checkNotNull(owner.await(PhoneStage.CHECKING).unlock).accessDialog()
                 first(ElevatedAccessResult.Deny)
                 val retry = checkNotNull(owner.await(PhoneStage.REVIEW).review)
@@ -109,8 +102,6 @@ class PhoneShareInteropTest {
                 val second = checkNotNull(owner.await(PhoneStage.CHECKING).unlock).accessDialog()
                 first(ElevatedAccessResult.Allow)
                 second(ElevatedAccessResult.Allow)
-            }
-            if (timed) {
                 val next = checkNotNull(owner.await(PhoneStage.REVIEW).review)
                 assertEquals("https://payroll.example", next.origin)
                 // The first verification does not authorize a later protected fill.

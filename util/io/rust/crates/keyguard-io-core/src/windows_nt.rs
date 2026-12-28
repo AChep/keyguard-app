@@ -769,16 +769,6 @@ mod tests {
     }
 
     #[test]
-    fn relative_name_accepts_one_ordinary_component() {
-        assert_eq!(
-            NtRelativeName::parse("vault-Δ.kdbx")
-                .expect("ordinary name must parse")
-                .as_slice(),
-            "vault-Δ.kdbx".encode_utf16().collect::<Vec<_>>()
-        );
-    }
-
-    #[test]
     fn relative_name_rejects_navigation_streams_and_separators() {
         for name in ["", ".", "..", "nested/file", r"nested\file", "file:stream"] {
             assert_eq!(

@@ -63,15 +63,6 @@ class LazyListWindowTest {
     }
 
     @Test
-    fun topOfTheListStartsAtZero() {
-        val layout = Layout(
-            visibleItemsInfo = rows(0..9, offset = 0),
-            totalItemsCount = 50,
-        )
-        assertWindow(start = 0f, size = 10f, window = layout.window(0))
-    }
-
-    @Test
     fun partlyVisibleItemsCountByTheirVisiblePart() {
         // A quarter of the first item is hidden, a quarter
         // of the last one is visible.
@@ -146,15 +137,6 @@ class LazyListWindowTest {
         val window = assertNotNull(layout.window(10))
         assertEquals(10f + 2f / 3f, window.start, TOLERANCE)
         assertEquals(20f, window.start + window.size, TOLERANCE)
-    }
-
-    @Test
-    fun emptyListHasNoWindow() {
-        val layout = Layout(
-            visibleItemsInfo = emptyList(),
-            totalItemsCount = 0,
-        )
-        assertNull(layout.window(0))
     }
 
     @Test

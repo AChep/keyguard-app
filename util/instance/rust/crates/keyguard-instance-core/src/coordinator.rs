@@ -697,6 +697,16 @@ mod tests {
         );
         assert!(started.elapsed() < Duration::from_millis(500));
         assert!(!fixture.instance.metadata.exists());
+        // The stop can also land after the backoff, while the replacement starts.
+        let directory = platform::prepare_directory(&fixture.coordination).unwrap();
+        let restarted = start_server(
+            &directory,
+            &fixture.runtime,
+            &fixture.instance.metadata,
+            &fixture.instance.shutdown,
+        );
+        assert!(matches!(restarted, Ok(None)));
+        assert!(!fixture.instance.metadata.exists());
         fixture.assert_owned();
     }
 
@@ -821,34 +831,6 @@ mod tests {
         );
         assert_ne!(std::fs::read(&fixture.instance.metadata).unwrap(), record);
         fixture.assert_owned();
-    }
-
-    #[test]
-    fn acquisition_without_activation_never_contacts_the_owner() {
-        let fixture = Fixture::new();
-        let receiver = fixture.receive_activation();
-        let started = Instant::now();
-        let outcome = acquire(
-            fixture.coordination.to_str().unwrap(),
-            fixture.runtime.to_str().unwrap(),
-            "test",
-            200,
-        )
-        .unwrap();
-        assert!(outcome.is_none());
-        assert!(started.elapsed() >= Duration::from_millis(200));
-        assert!(receiver.recv_timeout(Duration::from_millis(100)).is_err());
-        fixture.assert_owned();
-    }
-
-    #[test]
-    fn coordination_files_namespace_windows_device_names() {
-        let directory = Path::new("coordination");
-
-        let (lock, metadata) = coordination_files(directory, "CON");
-
-        assert_eq!(lock, directory.join("kgi-CON.lock"));
-        assert_eq!(metadata, directory.join("kgi-CON.endpoint"));
     }
 
     #[test]

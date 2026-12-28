@@ -23,6 +23,13 @@ class Sha256FingerprintTest {
     }
 
     @Test
+    fun `colon hex preserves leading zeroes and high bytes`() {
+        assertEquals("", byteArrayOf().toColonHex())
+        assertEquals("00:0F:80:FF", byteArrayOf(0, 15, -128, -1).toColonHex())
+        assertEquals(CANONICAL_FINGERPRINT, " ::$CANONICAL_FINGERPRINT: ".normalizeSha256FingerprintOrNull())
+    }
+
+    @Test
     fun `rejects invalid sha256 fingerprint`() {
         assertNull("AA:BB".normalizeSha256FingerprintOrNull())
         assertNull("GG${FINGERPRINT_WITHOUT_SEPARATORS.drop(2)}".normalizeSha256FingerprintOrNull())

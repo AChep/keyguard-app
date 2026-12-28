@@ -84,6 +84,9 @@ class KeePassSyncOpsTimestampTest {
             ops.pushToServer(local = local, server = null, force = false),
         )
         val entry = mutator.database.content.group.entries.single()
+        // The names are spelled out: existing databases store them.
+        assertEquals(CANONICAL_REVISION.toString(), entry.fields["Archived Date"]?.content)
+        assertEquals(CANONICAL_REVISION.toString(), entry.fields["Soft-Deleted Date"]?.content)
         val decoded = codec.decode(
             accountId = ACCOUNT_ID,
             folderId = null,

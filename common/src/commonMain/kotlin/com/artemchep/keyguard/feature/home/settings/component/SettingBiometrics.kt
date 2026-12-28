@@ -4,7 +4,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Fingerprint
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.io.effectMap
+import com.artemchep.keyguard.common.io.ioEffect
 import com.artemchep.keyguard.common.io.launchIn
 import com.artemchep.keyguard.common.model.BiometricAuthException
 import com.artemchep.keyguard.common.model.BiometricAuthPrompt
@@ -19,19 +22,29 @@ import com.artemchep.keyguard.common.usecase.ShowMessage
 import com.artemchep.keyguard.common.usecase.WindowCoroutineScope
 import com.artemchep.keyguard.common.util.flow.EventFlow
 import com.artemchep.keyguard.feature.biometric.BiometricPromptEffect
+import com.artemchep.keyguard.feature.confirmation.ConfirmationResult
+import com.artemchep.keyguard.feature.confirmation.ConfirmationRoute
+import com.artemchep.keyguard.feature.confirmation.ConfirmationRouteFactory
+import com.artemchep.keyguard.feature.confirmation.registerRouteResultReceiver
 import com.artemchep.keyguard.feature.home.settings.KgSwitch
 import com.artemchep.keyguard.feature.home.settings.LocalSettingPaneComponents
 import com.artemchep.keyguard.feature.localization.TextHolder
+import com.artemchep.keyguard.feature.navigation.LocalNavigationController
+import com.artemchep.keyguard.feature.navigation.NavigationIntent
 import com.artemchep.keyguard.platform.CurrentPlatform
 import com.artemchep.keyguard.platform.Platform
+import com.artemchep.keyguard.provider.nativeaccount.keys.NativeApprovalStoreManager
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.res.Res
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.currentKoinScope
 import org.koin.core.scope.Scope
 
 fun settingBiometricsProvider(
@@ -115,6 +128,7 @@ private fun createSettingComponentFlow(
             EventFlow<BiometricAuthPrompt>()
         }
 
+        val turnOff = rememberDisableBiometrics(disableBiometric, windowCoroutineScope)
         SettingBiometrics(
             checked = biometrics,
             onCheckedChange = { shouldBeChecked ->
@@ -127,13 +141,46 @@ private fun createSettingComponentFlow(
                         promptSink = promptSink,
                     )
                 } else {
-                    disableBiometric()
-                        .launchIn(windowCoroutineScope)
+                    turnOff()
                 }
             },
         )
 
         BiometricPromptEffect(promptSink)
+    }
+}
+
+@Composable
+private fun rememberDisableBiometrics(
+    disableBiometric: DisableBiometric,
+    windowCoroutineScope: WindowCoroutineScope,
+): () -> Unit {
+    val scope = rememberCoroutineScope()
+    val koin = currentKoinScope()
+    val navigation = LocalNavigationController.current
+    val title = stringResource(Res.string.pref_item_biometric_unlock_title)
+    val message = stringResource(Res.string.native_approve_independent)
+    val label = stringResource(Res.string.native_approve_disable_all)
+    return {
+        scope.launch {
+            val manager = koin.getOrNull<NativeApprovalStoreManager>()
+            if (manager == null || manager.statuses().first().none { it.enabled }) {
+                disableBiometric().launchIn(windowCoroutineScope)
+                return@launch
+            }
+            val item = ConfirmationRoute.Args.Item.BooleanItem("approvals", title = label)
+            val route = koin.get<ConfirmationRouteFactory>().registerRouteResultReceiver(
+                args = ConfirmationRoute.Args(title = title, message = message, items = listOf(item)),
+            ) { result ->
+                if (result is ConfirmationResult.Confirm) {
+                    ioEffect {
+                        if (result.data[item.key] == true) manager.disable()
+                        disableBiometric().bind()
+                    }.launchIn(windowCoroutineScope)
+                }
+            }
+            navigation.queue(NavigationIntent.NavigateToRoute(route))
+        }
     }
 }
 

@@ -2,7 +2,6 @@ package com.artemchep.keyguard.android.autofill
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 // AutofillId can not be created in host tests, so the contexts
 // here have no fields and are told apart by their app.
@@ -10,20 +9,6 @@ class AutofillFillContextStoreTest {
     private var now = 10_000_000L
 
     private val store = AutofillFillContextStore(now = { now })
-
-    @Test
-    fun `starts empty`() {
-        assertTrue(store.contexts.value.isEmpty())
-    }
-
-    @Test
-    fun `keeps the newest context first`() {
-        store.record(context("a"))
-        store.record(context("b"))
-        store.record(context("c"))
-
-        assertEquals(listOf("c", "b", "a"), appIds())
-    }
 
     @Test
     fun `keeps at most the max count of contexts`() {

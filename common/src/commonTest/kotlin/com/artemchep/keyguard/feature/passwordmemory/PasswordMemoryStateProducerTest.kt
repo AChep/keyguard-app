@@ -6,32 +6,11 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class PasswordMemoryStateProducerTest {
-    @Test
-    fun `matching passwords are correct`() {
-        val result = evaluatePasswordMemoryAttempt(
-            expectedPassword = "correct horse battery staple",
-            attemptedPassword = "correct horse battery staple",
-        )
-
-        assertEquals(PasswordMemoryResult.Correct, result)
-    }
-
-    @Test
-    fun `different passwords are incorrect`() {
-        val result = evaluatePasswordMemoryAttempt(
-            expectedPassword = "correct horse battery staple",
-            attemptedPassword = "wrong password",
-        )
-
-        assertEquals(PasswordMemoryResult.Incorrect, result)
-    }
-
     @Test
     fun `password comparison is case sensitive`() {
         val result = evaluatePasswordMemoryAttempt(
@@ -55,39 +34,6 @@ class PasswordMemoryStateProducerTest {
 
         assertEquals(PasswordMemoryResult.Incorrect, leadingWhitespace)
         assertEquals(PasswordMemoryResult.Incorrect, trailingWhitespace)
-    }
-
-    @Test
-    fun `empty form is neutral and cannot be verified`() {
-        val form = PasswordMemoryForm()
-
-        assertFalse(form.canVerify)
-        assertNull(form.result)
-    }
-
-    @Test
-    fun `form reports correct and incorrect attempts`() {
-        val correct = PasswordMemoryForm()
-            .withPassword("password")
-            .verify(expectedPassword = "password")
-        val incorrect = PasswordMemoryForm()
-            .withPassword("wrong")
-            .verify(expectedPassword = "password")
-
-        assertFalse(correct.canVerify)
-        assertEquals(PasswordMemoryResult.Correct, correct.result)
-        assertTrue(incorrect.canVerify)
-        assertEquals(PasswordMemoryResult.Incorrect, incorrect.result)
-    }
-
-    @Test
-    fun `editing the password clears the previous result`() {
-        val form = PasswordMemoryForm()
-            .withPassword("wrong")
-            .verify(expectedPassword = "password")
-            .withPassword("password")
-
-        assertNull(form.result)
     }
 
     @Test

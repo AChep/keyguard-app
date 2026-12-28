@@ -1,6 +1,9 @@
 package com.artemchep.keyguard.provider.bitwarden.crypto
 
+import com.artemchep.keyguard.common.service.crypto.CipherEncryptor
 import com.artemchep.keyguard.common.service.text.Base64Service
+import com.artemchep.keyguard.core.store.bitwarden.BitwardenToken
+import com.artemchep.keyguard.provider.bitwarden.entity.ProfileEntity
 import com.artemchep.keyguard.nativecrypto.NativeBitwardenContentFormat
 
 /**
@@ -30,4 +33,17 @@ class BitwardenAccountCrypto(
     ): BitwardenSymmetricKey = codec
         .open(cipherText, key, NativeBitwardenContentFormat.SYMMETRIC_KEY)
         .let(BitwardenSymmetricKey::of)
+}
+
+/** Login verification and sync use the same key unwrapping and signed account checks. */
+internal fun BitwardenToken.accountCrypto(
+    profile: ProfileEntity,
+    cipherEncryptor: CipherEncryptor,
+    base64Service: Base64Service,
+): BitwardenAccountCrypto {
+    val codec = EncStringCodec(cipherEncryptor, base64Service)
+    val masterKey = BitwardenSymmetricKey.of(
+        base64Service.decode(key.encryptionKeyBase64) + base64Service.decode(key.macKeyBase64),
+    )
+    return BitwardenAccountCrypto(codec, BitwardenKeyring.unwrap(codec, masterKey, profile))
 }

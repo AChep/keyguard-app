@@ -2,6 +2,7 @@ package com.artemchep.keyguard.provider.keyguard
 
 import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.model.P2pGroupId
+import com.artemchep.keyguard.crypto.NativeCryptoGenerator
 import com.artemchep.keyguard.provider.keyguard.applink.AppLinkTestDevice
 import com.artemchep.keyguard.provider.keyguard.applink.TEST_MASTER_PASSWORD
 import com.artemchep.keyguard.provider.keyguard.applink.saveAppLinkMembership
@@ -17,7 +18,8 @@ import kotlin.test.assertTrue
 class KeyguardAuthorityKeysTest {
     @Test
     fun `only the master password opens the authority key`() = runTest {
-        val device = AppLinkTestDevice("Laptop")
+        // The key derivation of the app: the other tests run a cheap one.
+        val device = AppLinkTestDevice("Laptop", cryptoGenerator = NativeCryptoGenerator())
         val keys = device.authorityKeys
         val created = keys.create(TEST_MASTER_PASSWORD).bind()
 

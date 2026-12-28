@@ -10,6 +10,7 @@ import com.artemchep.keyguard.common.service.download.DownloadInfoEntity
 import com.artemchep.keyguard.common.util.sqldelight.flatMapQueryToList
 import com.artemchep.keyguard.data.AttachmentOffline
 import com.artemchep.keyguard.data.AttachmentOfflineQueries
+import com.artemchep.keyguard.feature.nativeaccount.model.Id
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -228,6 +229,7 @@ private fun AttachmentOffline.toDomain(): AttachmentOfflineEntity {
         createdAt = createdAt,
         keptBy = keptBy,
         offlineCopy = copy,
+        nativeBlobId = nativeBlobId?.let(Id::of),
         error = error,
     )
 }
@@ -239,6 +241,7 @@ private fun AttachmentOfflineEntity.toEntity() = AttachmentOffline(
     pinId = pinId,
     keptBy = keptBy,
     fileId = offlineCopy?.fileId,
+    nativeBlobId = nativeBlobId?.toByteArray(),
     keyBase64 = offlineCopy?.keyBase64,
     fingerprint = offlineCopy?.fingerprint,
     plainSize = offlineCopy?.plainSize,

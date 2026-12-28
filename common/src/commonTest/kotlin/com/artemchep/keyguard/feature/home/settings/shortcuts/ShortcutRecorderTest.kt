@@ -31,14 +31,11 @@ class ShortcutRecorderTest {
             ShortcutRecorder.Result.Captured(GlobalShortcutBinding(GlobalShortcutKey.K, shift = true, meta = true)),
             recorder.press(Key.K, shift = true, meta = true),
         )
-    }
-
-    @Test fun `records option command backslash`() {
-        val binding = GlobalShortcutBinding(GlobalShortcutKey.Backslash, alt = true, meta = true)
         assertEquals(
-            ShortcutRecorder.Result.Captured(binding),
-            ShortcutRecorder(Platform.Desktop.MacOS.Jvm(majorVersion = 26))
-                .press(Key.Backslash, alt = true, meta = true),
+            ShortcutRecorder.Result.Captured(
+                GlobalShortcutBinding(GlobalShortcutKey.Backslash, alt = true, meta = true),
+            ),
+            recorder.press(Key.Backslash, alt = true, meta = true),
         )
     }
 

@@ -5,16 +5,16 @@ import dev.detekt.api.Entity
 import dev.detekt.api.Finding
 import dev.detekt.api.RequiresAnalysisApi
 import dev.detekt.api.Rule
-import org.jetbrains.kotlin.analysis.api.analyze
-import org.jetbrains.kotlin.analysis.api.components.containingDeclaration
-import org.jetbrains.kotlin.analysis.api.components.defaultType
-import org.jetbrains.kotlin.analysis.api.components.fakeOverrideOriginal
-import org.jetbrains.kotlin.analysis.api.components.isSubtypeOf
 import org.jetbrains.kotlin.analysis.api.components.resolveToCall
 import org.jetbrains.kotlin.analysis.api.resolution.successfulFunctionCallOrNull
+import org.jetbrains.kotlin.analysis.api.session.analyze
 import org.jetbrains.kotlin.analysis.api.symbols.KaClassSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaNamedFunctionSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaSymbolOrigin
+import org.jetbrains.kotlin.analysis.api.symbols.containingDeclaration
+import org.jetbrains.kotlin.analysis.api.symbols.fakeOverrideOriginal
+import org.jetbrains.kotlin.analysis.api.types.defaultType
+import org.jetbrains.kotlin.analysis.api.types.isSubtypeOf
 import org.jetbrains.kotlin.name.ClassId
 import org.jetbrains.kotlin.name.FqName
 import org.jetbrains.kotlin.psi.KtCallExpression
@@ -69,16 +69,15 @@ class AndroidIncompatibleListOperation(
         val verdict = analyze(expression) {
             val call = expression.resolveToCall()?.successfulFunctionCallOrNull()
                 ?: return@analyze Verdict.UNVERIFIED
-            val applied = call.partiallyAppliedSymbol
             // A subclass inherits the member as a fake override owned by the subclass; the
             // original tells where the method really comes from.
-            val original = applied.signature.symbol.fakeOverrideOriginal
+            val original = call.signature.symbol.fakeOverrideOriginal
             if (original.origin !in JAVA_ORIGINS || (original as? KaNamedFunctionSymbol)?.isStatic == true) {
                 return@analyze Verdict.SAFE
             }
             // Unbound references have no dispatch receiver value. The declaring class still
             // distinguishes the old Deque methods from the Java 21 list methods.
-            val receiverType = applied.dispatchReceiver?.type
+            val receiverType = call.dispatchReceiver?.type
                 ?: (original.containingDeclaration as? KaClassSymbol)?.defaultType
                 ?: return@analyze Verdict.UNVERIFIED
             if (receiverType.isSubtypeOf(DEQUE)) Verdict.SAFE else Verdict.UNSAFE

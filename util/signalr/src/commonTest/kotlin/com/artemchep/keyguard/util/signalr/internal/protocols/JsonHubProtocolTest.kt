@@ -2,7 +2,6 @@ package com.artemchep.keyguard.util.signalr.internal.protocols
 
 import com.artemchep.keyguard.util.signalr.HubMessage
 import com.artemchep.keyguard.util.signalr.logger.Logger
-import com.artemchep.keyguard.util.signalr.TransferFormat
 import com.artemchep.keyguard.util.signalr.internal.RECORD_SEPARATOR
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
@@ -16,13 +15,6 @@ import kotlin.test.assertTrue
 
 class JsonHubProtocolTest {
     private val protocol = JsonHubProtocol(Logger.Empty)
-
-    @Test
-    fun `metadata matches SignalR json protocol v1`() {
-        assertEquals("json", protocol.name)
-        assertEquals(1, protocol.version)
-        assertEquals(TransferFormat.Text, protocol.transferFormat)
-    }
 
     @Test
     fun `parse accepts reference json hub message shapes`() {

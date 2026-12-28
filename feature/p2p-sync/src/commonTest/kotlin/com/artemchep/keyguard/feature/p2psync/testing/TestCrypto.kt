@@ -1,15 +1,14 @@
 package com.artemchep.keyguard.feature.p2psync.testing
 
 import com.artemchep.keyguard.feature.p2psync.crypto.P2pCrypto
-import com.artemchep.keyguard.feature.p2psync.readBigEndian
 import com.artemchep.keyguard.feature.p2psync.writeBigEndian
 import kotlin.random.Random
 
 /**
  * TEST ONLY. A pure-Kotlin [P2pCrypto] for unit tests.
  *
- * SHA-256, HMAC-SHA256 and HKDF-SHA256 are real (and checked against the RFC vectors in
- * `TestCryptoTest`). Ed25519 is FAKE: the "public key" is SHA-256 of the private key and a
+ * SHA-256, HMAC-SHA256 and HKDF-SHA256 are real (the fixed digits of `SasDerivationTest`
+ * check them). Ed25519 is FAKE: the "public key" is SHA-256 of the private key and a
  * "signature" is an HMAC under the public key, so anyone holding the public key can forge
  * one. It only lets tests tell valid signatures from tampered ones. Never use it outside
  * tests.
@@ -43,8 +42,8 @@ class TestCrypto(seed: Int = 0) : P2pCrypto {
     /** TEST ONLY: the fake Ed25519 public key of [privateKey]. */
     fun fakeEd25519PublicKey(privateKey: ByteArray): ByteArray = sha256(privateKey)
 
-    /** TEST ONLY: HMAC-SHA256 of [data] under [key]. */
-    internal fun hmac(key: ByteArray, data: ByteArray): ByteArray {
+    /** HMAC-SHA256 of [data] under [key]. */
+    private fun hmac(key: ByteArray, data: ByteArray): ByteArray {
         val block = if (key.size > Sha256.BLOCK_SIZE) Sha256.digest(key) else key
         val padded = block.copyOf(Sha256.BLOCK_SIZE)
         val inner = ByteArray(Sha256.BLOCK_SIZE) { (padded[it].toInt() xor 0x36).toByte() }
@@ -82,20 +81,37 @@ object Sha256 {
         val padded = pad(message)
         val w = IntArray(64)
         for (block in padded.indices step BLOCK_SIZE) {
-            for (t in 0 until 16) {
-                w[t] = padded.readBigEndian(block + t * 4, Int.SIZE_BYTES).toInt()
-            }
-            for (t in 16 until 64) {
-                val s0 = w[t - 15].rotateRight(7) xor w[t - 15].rotateRight(18) xor (w[t - 15] ushr 3)
-                val s1 = w[t - 2].rotateRight(17) xor w[t - 2].rotateRight(19) xor (w[t - 2] ushr 10)
-                w[t] = w[t - 16] + s0 + w[t - 7] + s1
-            }
+            schedule(padded, block, w)
             compress(h, w)
         }
         val out = ByteArray(DIGEST_SIZE)
         h.forEachIndexed { index, value -> out.writeBigEndian(index * 4, Int.SIZE_BYTES, value.toLong()) }
         return out
     }
+
+    // The simulated devices sign and verify all the time, and native tests are debug builds: a
+    // range, a boxed value or a call per word makes this the slowest part of the suite there.
+    private fun schedule(padded: ByteArray, block: Int, w: IntArray) {
+        var index = block
+        for (t in 0 until 16) {
+            w[t] = (padded[index].toInt() shl 24) or
+                ((padded[index + 1].toInt() and 0xff) shl 16) or
+                ((padded[index + 2].toInt() and 0xff) shl 8) or
+                (padded[index + 3].toInt() and 0xff)
+            index += Int.SIZE_BYTES
+        }
+        for (t in 16 until 64) {
+            val x = w[t - 15]
+            val y = w[t - 2]
+            val s0 = x.rotated(7) xor x.rotated(18) xor (x ushr 3)
+            val s1 = y.rotated(17) xor y.rotated(19) xor (y ushr 10)
+            w[t] = w[t - 16] + s0 + w[t - 7] + s1
+        }
+    }
+
+    /** `rotateRight`, but inlined in debug builds too. */
+    @Suppress("NOTHING_TO_INLINE")
+    private inline fun Int.rotated(bits: Int): Int = (this ushr bits) or (this shl (Int.SIZE_BITS - bits))
 
     private fun compress(h: IntArray, w: IntArray) {
         var a = h[0]
@@ -107,10 +123,10 @@ object Sha256 {
         var g = h[6]
         var hh = h[7]
         for (t in 0 until 64) {
-            val s1 = e.rotateRight(6) xor e.rotateRight(11) xor e.rotateRight(25)
+            val s1 = e.rotated(6) xor e.rotated(11) xor e.rotated(25)
             val ch = (e and f) xor (e.inv() and g)
             val temp1 = hh + s1 + ch + k[t] + w[t]
-            val s0 = a.rotateRight(2) xor a.rotateRight(13) xor a.rotateRight(22)
+            val s0 = a.rotated(2) xor a.rotated(13) xor a.rotated(22)
             val maj = (a and b) xor (a and c) xor (b and c)
             val temp2 = s0 + maj
             hh = g

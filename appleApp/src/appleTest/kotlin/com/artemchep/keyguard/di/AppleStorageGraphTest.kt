@@ -14,19 +14,24 @@ import com.artemchep.keyguard.common.service.download.store.DownloadFileStore
 import com.artemchep.keyguard.common.service.download.writeBytes
 import com.artemchep.keyguard.common.service.keyvalue.KeyValueStoreFactory
 import com.artemchep.keyguard.common.usecase.ClearData
-import com.artemchep.keyguard.common.usecase.WindowCoroutineScope
 import com.artemchep.keyguard.crypto.PrivateTemporaryDirProvider
+import com.artemchep.keyguard.platform.CurrentPlatform
 import com.artemchep.keyguard.platform.LocalPath
 import com.artemchep.keyguard.platform.withTestAppleStorage
+import com.artemchep.keyguard.provider.bitwarden.api.BitwardenPersona
 import com.artemchep.keyguard.provider.bitwarden.upload.EncryptedFilePendingUploadService
+import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadDirProvider
+import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadScope
 import com.artemchep.keyguard.util.io.readBytes
 import com.artemchep.keyguard.util.io.resolve
 import com.artemchep.keyguard.util.io.toKotlinxIoPath
 import io.ktor.client.HttpClient
+import io.ktor.client.plugins.HttpSend
+import io.ktor.client.plugins.plugin
+import io.ktor.client.request.get
+import io.ktor.http.HttpHeaders
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.Buffer
 import kotlinx.io.files.SystemFileSystem
@@ -89,13 +94,14 @@ class AppleStorageGraphTest {
                 val uploads = koin.get<EncryptedFilePendingUploadService>()
                 val key = ByteArray(64) { it.toByte() }
                 val pending = uploads.stage(
-                    accountId = "account", namespace = "attachments", fileId = "upload",
+                    scope = PendingUploadScope("account", "attachments"), fileId = "upload",
                     source = Buffer().apply { write(bytes) }, fileKey = key,
                 )
-                assertTrue(pending.path.startsWith(directories.data.path.value + "/pending_uploads/"))
+                val path = koin.get<PendingUploadDirProvider>().locations.resolve(pending.ref)
+                assertTrue(path.value.startsWith(directories.data.path.value + "/pending_uploads/"))
                 assertContentEquals(bytes, uploads.readPlaintext(pending, key))
                 uploads.delete(pending)
-                assertFalse(SystemFileSystem.exists(LocalPath(pending.path).toKotlinxIoPath()))
+                assertFalse(SystemFileSystem.exists(path.toKotlinxIoPath()))
                 assertEquals(directories.cache, koin.get<CacheDirProvider>().get())
                 assertEquals(directories.temporary, koin.get<PrivateTemporaryDirProvider>().get())
             }
@@ -154,26 +160,22 @@ class AppleStorageGraphTest {
                 val default = koin.get<HttpClient>()
                 val curl = koin.get<HttpClient>(named("curl"))
                 assertNotSame(default, curl)
+                assertEquals(BitwardenPersona.of(CurrentPlatform).userAgent, default.userAgent())
+                val curlUserAgent = curl.userAgent()
+                assertTrue(curlUserAgent.orEmpty().startsWith("curl/"), "User agent: $curlUserAgent")
             }
         }
     }
 
-    @Test
-    fun failedTestClosesItsGraphAndDeletesItsFiles() = runTest {
-        var root: LocalPath? = null
-        var worker: Job? = null
-        assertFailsWith<IllegalStateException> {
-            withTestAppleStorage { directories ->
-                root = directories.root
-                directories.withKoin { koin ->
-                    worker = koin.get<WindowCoroutineScope>().launch { awaitCancellation() }
-                    koin.get<KeyValueStoreFactory>().get(Files.SETTINGS)
-                        .getString("marker", "empty").setAndCommit("written").bind()
-                    error("test failure")
-                }
-            }
+    /** The user agent of a request of this client. The request itself is never sent. */
+    private suspend fun HttpClient.userAgent(): String? {
+        var userAgent: String? = null
+        plugin(HttpSend).intercept { request ->
+            userAgent = request.headers[HttpHeaders.UserAgent]
+            // The client retries most of the other failures.
+            throw CancellationException("The request must not be sent")
         }
-        assertFalse(SystemFileSystem.exists(assertNotNull(root).toKotlinxIoPath()))
-        assertTrue(assertNotNull(worker).isCompleted)
+        assertFailsWith<CancellationException> { get("https://example.invalid/") }
+        return userAgent
     }
 }

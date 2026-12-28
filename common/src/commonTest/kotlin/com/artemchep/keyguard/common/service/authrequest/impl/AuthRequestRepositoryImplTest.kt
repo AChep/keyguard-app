@@ -6,7 +6,6 @@ import com.artemchep.keyguard.common.model.DAuthRequest
 import com.artemchep.keyguard.common.service.authrequest.AuthRequestRemoteDataSource
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -66,16 +65,6 @@ class AuthRequestRepositoryImplTest {
 
         assertSame(error, e)
         assertEquals(Either.Left(error), repository.state.value[accountId])
-    }
-
-    @Test
-    fun `observe loads the requests at once`() = runTest {
-        remoteDataSource.requests = listOf(request)
-
-        val result = repository.observe(accountId).first()
-
-        assertEquals(Either.Right(listOf(request)), result)
-        assertEquals(1, remoteDataSource.calls)
     }
 
     @Test

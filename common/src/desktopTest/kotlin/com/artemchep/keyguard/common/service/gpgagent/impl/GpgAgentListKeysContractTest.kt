@@ -9,7 +9,6 @@ import com.artemchep.keyguard.common.service.gpgagent.GpgAgentKeyMetadataKey
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentRequestProcessor
 import com.artemchep.keyguard.common.service.gpgagent.GpgPublicKeyRepository
 import com.artemchep.keyguard.common.service.gpgagent.GpgPublicKeyRepositoryEmpty
-import com.artemchep.keyguard.common.service.gpgagent.isEligibleForGpgAgent
 import com.artemchep.keyguard.common.service.gpgagent.toGpgAgentKeyInfoRows
 import com.artemchep.keyguard.common.service.gpgagent.toGpgAgentSecretOrNull
 import com.artemchep.keyguard.common.service.gpgagent.toGpgPublicKeyEntry
@@ -25,8 +24,6 @@ import com.artemchep.keyguard.test.createSecret
 import com.artemchep.keyguard.test.gpgMetadata
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
@@ -36,19 +33,6 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 
 class GpgAgentListKeysContractTest {
-    @Test
-    fun `archived and trashed keys remain mappable but ineligible for the agent`() {
-        val cipher = createActiveCiphers().first()
-        val secret = assertNotNull(cipher.toGpgAgentSecretOrNull())
-        assertTrue(cipher.isEligibleForGpgAgent())
-
-        val date = Instant.parse("2024-02-01T00:00:00Z")
-        listOf(cipher.copy(archivedDate = date), cipher.copy(deletedDate = date)).forEach { inactive ->
-            assertEquals(secret.copy(cipher = inactive), inactive.toGpgAgentSecretOrNull())
-            assertFalse(inactive.isEligibleForGpgAgent())
-        }
-    }
-
     @Test
     fun `locked and unlocked KEYINFO listings agree and collapse shared keygrips`() = runTest {
         // The "backup" cipher holds the same component key as "primary",

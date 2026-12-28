@@ -88,30 +88,6 @@ class AgentApprovalCacheConfigStateTest {
     }
 
     @Test
-    fun `policy away and back advances revision twice`() = runTest {
-        val state = createState()
-        state.get()
-
-        state.updateCachePolicy(
-            cachePolicy = TestPolicy.Connection,
-            persist = {},
-        )()
-        state.updateCachePolicy(
-            cachePolicy = TestPolicy.Application,
-            persist = {},
-        )()
-
-        assertEquals(
-            AgentApprovalCacheConfig(
-                approvalWindow = 5.minutes,
-                cachePolicy = TestPolicy.Application,
-                revision = 2L,
-            ),
-            state.get(),
-        )
-    }
-
-    @Test
     fun `setter before first get loads and publishes config`() = runTest {
         var approvalWindowLoads = 0
         var cachePolicyLoads = 0

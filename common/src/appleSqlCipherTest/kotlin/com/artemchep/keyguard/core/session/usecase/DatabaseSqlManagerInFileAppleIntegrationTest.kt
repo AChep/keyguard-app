@@ -30,27 +30,6 @@ class DatabaseSqlManagerInFileAppleIntegrationTest {
     private val newKey = MasterKey(MasterKdfVersion.V1, ByteArray(32) { 0x22 })
 
     @Test
-    fun databasesWithTheSameNameRemainIsolatedInSeparateFixtures() = runTest {
-        withDatabase { first, _ ->
-            val firstHelper = first.open(oldKey)
-            try {
-                firstHelper.driver.execute(null, "UPDATE entries SET value = 'first';", 0)
-                withDatabase { second, _ ->
-                    val secondHelper = second.open(oldKey)
-                    try {
-                        assertEquals("vault entry", secondHelper.driver.readEntry())
-                        assertEquals("first", firstHelper.driver.readEntry())
-                    } finally {
-                        secondHelper.driver.close()
-                    }
-                }
-            } finally {
-                firstHelper.driver.close()
-            }
-        }
-    }
-
-    @Test
     fun encryptedDatabaseReopensAndRejectsWrongKeyWithoutLosingData() = runTest {
         withDatabase { manager, directory ->
             val helper = manager.open(oldKey)
@@ -101,7 +80,7 @@ class DatabaseSqlManagerInFileAppleIntegrationTest {
 
     @Test
     fun changePasswordRejectsBusyDatabaseAndKeepsOldKey() = runTest {
-        withDatabase { manager, directory ->
+        withDatabase(busyTimeoutMs = 50) { manager, directory ->
             val helper = manager.open(oldKey)
             try {
                 assertEquals("vault entry", helper.driver.readEntry())
@@ -120,7 +99,7 @@ class DatabaseSqlManagerInFileAppleIntegrationTest {
                 ).createMultiThreadedConnection()
                 try {
                     // A separate connection bypasses the helper's in-process lock.
-                    // Keep the write lock for the entire production busy timeout.
+                    // Keep the write lock for the entire busy timeout.
                     connection.rawExecSql("BEGIN IMMEDIATE;")
                     try {
                         assertFails(
@@ -164,12 +143,14 @@ class DatabaseSqlManagerInFileAppleIntegrationTest {
     ).value
 
     private suspend fun withDatabase(
+        busyTimeoutMs: Int = DatabaseConfiguration.Extended().busyTimeout,
         block: suspend (DatabaseSqlManagerInFileApple<SqlDriver>, Path) -> Unit,
     ) {
         withTestAppleStorage { directories ->
             val manager = DatabaseSqlManagerInFileApple<SqlDriver>(
                 directory = directories.data.path,
                 fileName = DATABASE_NAME,
+                busyTimeoutMs = busyTimeoutMs,
                 onCreate = { ioUnit() },
             )
             block(manager, directories.data.path.toKotlinxIoPath())

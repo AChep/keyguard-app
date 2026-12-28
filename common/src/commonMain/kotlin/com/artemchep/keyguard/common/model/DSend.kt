@@ -6,6 +6,7 @@ import kotlin.jvm.JvmName
 
 import arrow.optics.optics
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenService
+import com.artemchep.keyguard.core.store.bitwarden.exists
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
 import kotlinx.coroutines.delay
@@ -44,6 +45,8 @@ data class DSend(
 ) : HasAccountId {
     companion object {
     }
+
+    val hasError = service.error.exists(revisionDate)
 
     val accentLight: ArgbColor
     val accentDark: ArgbColor

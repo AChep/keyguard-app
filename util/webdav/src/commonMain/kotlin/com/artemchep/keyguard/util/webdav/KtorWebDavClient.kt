@@ -64,11 +64,23 @@ import kotlin.io.encoding.Base64
  * attempts) and 100,000 DAV response entries, including the initial stat and
  * entries filtered out of the result. Exceeding a limit throws [WebDavException.Protocol].
  */
-class KtorWebDavClient(
+class KtorWebDavClient internal constructor(
     private val httpClient: HttpClient,
     config: WebDavClientConfig,
-    private val closeHttpClient: Boolean = false,
+    private val closeHttpClient: Boolean,
+    private val limits: Limits,
 ) : WebDavClient {
+    constructor(
+        httpClient: HttpClient,
+        config: WebDavClientConfig,
+        closeHttpClient: Boolean = false,
+    ) : this(
+        httpClient = httpClient,
+        config = config,
+        closeHttpClient = closeHttpClient,
+        limits = Limits(),
+    )
+
     private val baseUrl: Url = normalizeBaseCollectionUrl(config.baseUrl)
     private val authorization: WebDavAuthorization? = config.authorization
     private val userAgent: String? = config.userAgent
@@ -902,7 +914,7 @@ class KtorWebDavClient(
     ): List<WebDavResource> {
         val normalizedPrefix = validatePrefixPath(prefix)
         val startCollection = startCollectionForPrefix(normalizedPrefix)
-        val budget = ListingBudget()
+        val budget = ListingBudget(limits)
         val startResource = propfindResource(
             path = startCollection,
             operation = WebDavOperation.List,
@@ -1453,17 +1465,24 @@ class KtorWebDavClient(
 
     // A recursive list shares one budget across the initial stat and every
     // collection, including entries discarded by the prefix and safety filters.
-    private class ListingBudget {
-        var remainingBytes = MAX_LISTING_BYTES
-        var remainingEntries = MAX_LISTING_ENTRIES
+    private class ListingBudget(limits: Limits) {
+        var remainingBytes = limits.listingBytes
+        var remainingEntries = limits.listingEntries
     }
+
+    /** The most a PROPFIND response and a recursive listing take; only tests set others. */
+    internal class Limits(
+        val propfindBytes: Long = MAX_PROPFIND_BYTES,
+        val listingBytes: Long = MAX_LISTING_BYTES,
+        val listingEntries: Int = MAX_LISTING_ENTRIES,
+    )
 
     private suspend fun HttpResponse.bodyAsWebDavText(
         operation: WebDavOperation,
         path: String,
         budget: ListingBudget?,
     ): String {
-        val limit = minOf(MAX_PROPFIND_BYTES, budget?.remainingBytes ?: MAX_PROPFIND_BYTES)
+        val limit = minOf(limits.propfindBytes, budget?.remainingBytes ?: limits.propfindBytes)
         fun checkSize(size: Long) {
             if (size > limit) {
                 throw WebDavException.Protocol(operation, path.ifEmpty { null }, message = "WebDAV XML is too large")
@@ -1708,7 +1727,7 @@ class KtorWebDavClient(
         private const val DIRECT_PUT_ATTEMPTS = 2
 
         private val CONTENT_RANGE_REGEX = Regex(
-            pattern = "bytes\\s+(\\d+)-(\\d+)/(\\d+|\\*)",
+            pattern = """bytes\s+(\d+)-(\d+)/(\d+|\*)""",
             option = RegexOption.IGNORE_CASE,
         )
     }

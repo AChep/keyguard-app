@@ -88,10 +88,17 @@ mod tests {
 
     #[test]
     fn endpoint_parser_rejects_oversized_and_ambiguous_records() {
+        let sized = |length: usize| {
+            let start = format!("KGI1\n{}\n", "2a".repeat(TOKEN_LEN));
+            let endpoint = "e".repeat(length - start.len() - 1);
+            (format!("{start}{endpoint}\n").into_bytes(), endpoint)
+        };
+        let (largest, endpoint) = sized(1024);
         assert_eq!(
-            decode_endpoint(&vec![b'x'; 1025]),
-            Err(Error::Protocol.into())
+            decode_endpoint(&largest),
+            Ok((endpoint.as_str(), [42; TOKEN_LEN]))
         );
+        assert_eq!(decode_endpoint(&sized(1025).0), Err(Error::Protocol.into()));
         let record = encode_endpoint("/tmp/socket", &[42; TOKEN_LEN]).unwrap();
         assert_eq!(
             decode_endpoint(&record),

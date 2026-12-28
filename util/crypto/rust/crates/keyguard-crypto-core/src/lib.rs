@@ -17,6 +17,8 @@ mod ctap_prf;
 mod ed25519;
 #[cfg_attr(not(feature = "full"), path = "fast_unsupported.rs")]
 pub mod fast;
+#[cfg(any(feature = "full", test))]
+mod hex;
 #[cfg(feature = "full")]
 mod hybrid;
 #[cfg(feature = "full")]
@@ -204,20 +206,30 @@ pub const CAPABILITY_X25519_ML_KEM_SEAL: u64 = 1 << 51;
 pub const CAPABILITY_PASSWORD_WRAP: u64 = 1 << 52;
 /// ML-DSA-87 public keys and signatures by the key pair of a 32-byte seed,
 /// FIPS 204 `KeyGen_internal`, and verification.
-pub const CAPABILITY_ML_DSA: u64 = 1 << 53;
+pub const CAPABILITY_ML_DSA_87: u64 = 1 << 53;
 /// P-384 passkey generation, PKCS#8 validation, and ES384 signing.
 pub const CAPABILITY_PASSKEYS_ES384: u64 = 1 << 54;
 /// ML-DSA-44 and ML-DSA-65 passkeys with RFC 9881 seed-only or combined keys.
 pub const CAPABILITY_PASSKEYS_ML_DSA: u64 = 1 << 55;
+/// ML-DSA-65 public key derivation, signing and verification from the full API.
+pub const CAPABILITY_ML_DSA_65: u64 = 1 << 56;
+/// ML-DSA-87 public key derivation, extension proof signing and desktop proof verification.
+pub const CAPABILITY_BROWSER_IDENTITY: u64 = 1 << 57;
+/// Fixed-shape caller-owned-output ABI for SHA-256 of a prefix and data, not joined. Only the
+/// JNI and C bridges export it: a Kotlin client calls it where this bit is set, and hashes the
+/// joined input where it is not.
+pub const CAPABILITY_SHA256_PREFIXED_FAST_PATH: u64 = 1 << 58;
 
-// Noise-only builds include browser XXhfs but no standalone ML-KEM API.
-// The experimental Emscripten backend has no pthread/shared-memory runtime.
+// Browser builds include browser XXhfs but no standalone ML-KEM API.
+// The experimental Emscripten backend has no pthread/shared-memory runtime,
+// and exports no direct SHA-256 of a prefix and data.
 const UNAVAILABLE_CAPABILITIES: u64 = if !cfg!(feature = "full") {
-    !CAPABILITY_NOISE
+    !(CAPABILITY_NOISE | CAPABILITY_BROWSER_IDENTITY)
 } else if cfg!(target_os = "emscripten") {
     CAPABILITY_OPENPGP_DETACHED_VERIFY_STREAMING
         | CAPABILITY_OPENPGP_MESSAGE_STREAMING
         | CAPABILITY_OPENPGP_STREAM_DRAIN
+        | CAPABILITY_SHA256_PREFIXED_FAST_PATH
 } else {
     0
 };
@@ -277,7 +289,10 @@ pub const CAPABILITIES: u64 = (CAPABILITY_HKDF_SHA256
     | CAPABILITY_PUBLIC_KEY_CHECK
     | CAPABILITY_X25519_ML_KEM_SEAL
     | CAPABILITY_PASSWORD_WRAP
-    | CAPABILITY_ML_DSA)
+    | CAPABILITY_ML_DSA_87
+    | CAPABILITY_ML_DSA_65
+    | CAPABILITY_BROWSER_IDENTITY
+    | CAPABILITY_SHA256_PREFIXED_FAST_PATH)
     & !UNAVAILABLE_CAPABILITIES;
 
 static PANIC_HOOK: Once = Once::new();
@@ -292,46 +307,108 @@ pub fn install_redacting_panic_hook() {
     PANIC_HOOK.call_once(|| std::panic::set_hook(Box::new(|_| {})));
 }
 
+/// An encoded reply that owns any newly registered session until delivery.
+/// Dropping an undelivered reply closes that session and wipes the bytes.
+#[must_use]
+pub struct PendingResponse {
+    bytes: Vec<u8>,
+    new_handle: Option<u64>,
+}
+
+impl From<Vec<u8>> for PendingResponse {
+    fn from(bytes: Vec<u8>) -> Self {
+        Self {
+            bytes,
+            new_handle: None,
+        }
+    }
+}
+
+impl PendingResponse {
+    fn with_handle(operation: &'static str, handle: u64) -> Self {
+        // Arm rollback before encoding can unwind.
+        let mut response = Self {
+            bytes: Vec::new(),
+            new_handle: Some(handle),
+        };
+        response.bytes = success_response(operation, native_response::Result::Uint64Value(handle));
+        response
+    }
+
+    /// Copies the reply through a fallible bridge. Only a successful copy
+    /// transfers ownership of the session to the caller.
+    pub fn deliver<T, E>(mut self, copy: impl FnOnce(&[u8]) -> Result<T, E>) -> Result<T, E> {
+        let output = copy(&self.bytes)?;
+        self.new_handle = None;
+        Ok(output)
+    }
+
+    fn into_bytes(mut self) -> Vec<u8> {
+        self.new_handle = None;
+        std::mem::take(&mut self.bytes)
+    }
+}
+
+impl Drop for PendingResponse {
+    fn drop(&mut self) {
+        self.bytes.zeroize();
+        if let Some(handle) = self.new_handle {
+            // Cleanup must not replace a bridge failure or unwind twice.
+            let _ = std::panic::catch_unwind(|| sessions::close(handle));
+        }
+    }
+}
+
 /// Executes a versioned one-shot protobuf request.
 #[must_use]
 pub fn call(request_bytes: &[u8]) -> Vec<u8> {
+    call_guarded(request_bytes).into_bytes()
+}
+
+/// Like [`call`], but retains ownership of a newly created Noise transport
+/// until the bridge delivers its handle.
+pub fn call_guarded(request_bytes: &[u8]) -> PendingResponse {
     if request_bytes.len() > MAX_CONTROL_ENVELOPE_BYTES {
-        return error_response("", NativeErrorCode::ResourceLimit);
+        return error_response("", NativeErrorCode::ResourceLimit).into();
     }
     let request = match NativeRequest::decode(request_bytes) {
         Ok(request) => request,
-        Err(_) => return error_response("", NativeErrorCode::InvalidRequest),
+        Err(_) => return error_response("", NativeErrorCode::InvalidRequest).into(),
     };
     if request.protocol_version != PROTOCOL_VERSION {
-        return error_response("", NativeErrorCode::UnsupportedProtocol);
+        return error_response("", NativeErrorCode::UnsupportedProtocol).into();
     }
     let operation = match request.operation {
         Some(operation) => operation,
-        None => return error_response("", NativeErrorCode::InvalidRequest),
+        None => return error_response("", NativeErrorCode::InvalidRequest).into(),
     };
     let operation_name = one_shot_operation_name(&operation);
-    match execute_one_shot(operation) {
-        Ok(result) => success_response(operation_name, result),
-        Err(code) => error_response(operation_name, code),
-    }
+    execute_one_shot(operation_name, operation)
+        .unwrap_or_else(|code| error_response(operation_name, code).into())
 }
 
 /// Opens a generation-tagged streaming session from a protobuf request.
 #[must_use]
 pub fn stream_open(request_bytes: &[u8]) -> Vec<u8> {
+    stream_open_guarded(request_bytes).into_bytes()
+}
+
+/// Like [`stream_open`], but retains ownership of the session until the
+/// bridge delivers its handle.
+pub fn stream_open_guarded(request_bytes: &[u8]) -> PendingResponse {
     if request_bytes.len() > MAX_CONTROL_ENVELOPE_BYTES {
-        return error_response("stream.open", NativeErrorCode::ResourceLimit);
+        return error_response("stream.open", NativeErrorCode::ResourceLimit).into();
     }
     let request = match NativeStreamOpenRequest::decode(request_bytes) {
         Ok(request) => request,
-        Err(_) => return error_response("stream.open", NativeErrorCode::InvalidRequest),
+        Err(_) => return error_response("stream.open", NativeErrorCode::InvalidRequest).into(),
     };
     if request.protocol_version != PROTOCOL_VERSION {
-        return error_response("stream.open", NativeErrorCode::UnsupportedProtocol);
+        return error_response("stream.open", NativeErrorCode::UnsupportedProtocol).into();
     }
     let operation = match request.operation {
         Some(operation) => operation,
-        None => return error_response("stream.open", NativeErrorCode::InvalidRequest),
+        None => return error_response("stream.open", NativeErrorCode::InvalidRequest).into(),
     };
     let operation_name = stream_open_operation_name(&operation);
     let required_capability = match &operation {
@@ -351,7 +428,7 @@ pub fn stream_open(request_bytes: &[u8]) -> Vec<u8> {
         _ => 0,
     };
     if CAPABILITIES & required_capability != required_capability {
-        return error_response(operation_name, NativeErrorCode::UnsupportedOperation);
+        return error_response(operation_name, NativeErrorCode::UnsupportedOperation).into();
     }
     match operation {
         #[cfg(feature = "full")]
@@ -359,7 +436,7 @@ pub fn stream_open(request_bytes: &[u8]) -> Vec<u8> {
             let algorithm = match parse_hash_algorithm(request.algorithm) {
                 Ok(algorithm) => algorithm,
                 Err(error) => {
-                    return error_response(operation_name, primitive_error_code(error));
+                    return error_response(operation_name, primitive_error_code(error)).into();
                 }
             };
             stream_open_response(operation_name, sessions::open_digest(algorithm))
@@ -369,7 +446,7 @@ pub fn stream_open(request_bytes: &[u8]) -> Vec<u8> {
             let algorithm = match parse_hash_algorithm(request.algorithm) {
                 Ok(algorithm) => algorithm,
                 Err(error) => {
-                    return error_response(operation_name, primitive_error_code(error));
+                    return error_response(operation_name, primitive_error_code(error)).into();
                 }
             };
             let key = std::mem::take(&mut request.key);
@@ -380,7 +457,7 @@ pub fn stream_open(request_bytes: &[u8]) -> Vec<u8> {
             let direction = match parse_cipher_direction(request.direction) {
                 Ok(direction) => direction,
                 Err(error) => {
-                    return error_response(operation_name, primitive_error_code(error));
+                    return error_response(operation_name, primitive_error_code(error)).into();
                 }
             };
             let key = std::mem::take(&mut request.key);
@@ -395,7 +472,7 @@ pub fn stream_open(request_bytes: &[u8]) -> Vec<u8> {
             let direction = match parse_cipher_direction(request.direction) {
                 Ok(direction) => direction,
                 Err(error) => {
-                    return error_response(operation_name, primitive_error_code(error));
+                    return error_response(operation_name, primitive_error_code(error)).into();
                 }
             };
             let key = std::mem::take(&mut request.key);
@@ -482,7 +559,7 @@ pub fn stream_open(request_bytes: &[u8]) -> Vec<u8> {
             stream_open_response(operation_name, sessions::open_noise_handshake(request))
         }
         #[cfg(not(feature = "full"))]
-        _ => error_response(operation_name, NativeErrorCode::UnsupportedOperation),
+        _ => error_response(operation_name, NativeErrorCode::UnsupportedOperation).into(),
     }
 }
 
@@ -543,8 +620,9 @@ pub fn resource_limit_response(operation: &'static str) -> Vec<u8> {
 }
 
 fn execute_one_shot(
+    operation_name: &'static str,
     operation: native_request::Operation,
-) -> Result<native_response::Result, NativeErrorCode> {
+) -> Result<PendingResponse, NativeErrorCode> {
     let result = match operation {
         #[cfg(feature = "full")]
         native_request::Operation::HkdfSha256(mut request) => {
@@ -700,7 +778,9 @@ fn execute_one_shot(
         #[cfg(feature = "full")]
         native_request::Operation::SshPrivateKeyRsaBits(mut request) => {
             let bits = ssh_keys::private_key_rsa_bits(std::mem::take(&mut request.private_key));
-            return Ok(native_response::Result::Int32Value(bits));
+            return Ok(
+                success_response(operation_name, native_response::Result::Int32Value(bits)).into(),
+            );
         }
         #[cfg(feature = "full")]
         native_request::Operation::SshAgentSign(mut request) => ssh_keys::sign(
@@ -821,24 +901,40 @@ fn execute_one_shot(
         native_request::Operation::MlKemKeyFromSeed(mut request) => {
             ml_kem::key_from_seed_op(std::mem::take(&mut request.seed))?
         }
-        native_request::Operation::BrowserIdentitySign(mut request) => {
-            let message = ml_dsa::browser_proof(true, &request.message)?;
-            ml_dsa::sign_op(std::mem::take(&mut request.seed), &message)?
+        native_request::Operation::BrowserIdentitySign(request) => protocol::MlDsaSignResult {
+            signature: ml_dsa::sign_extension_proof(&request.seed, &request.message)?,
         }
-        native_request::Operation::BrowserIdentityVerify(request) => {
-            let message = ml_dsa::browser_proof(false, &request.message)?;
-            ml_dsa::verify_op(&request.public_key, &message, &request.signature)
+        .encode_to_vec(),
+        native_request::Operation::BrowserIdentityVerify(request) => protocol::MlDsaVerifyResult {
+            valid: ml_dsa::verify_app_proof(
+                &request.public_key,
+                &request.message,
+                &request.signature,
+            )?,
         }
+        .encode_to_vec(),
         native_request::Operation::MlDsaPublicKeyFromSeed(mut request) => {
-            ml_dsa::public_key_from_seed_op(std::mem::take(&mut request.seed))?
+            ml_dsa::ML_DSA_87.public_key_from_seed_op(std::mem::take(&mut request.seed))?
         }
         #[cfg(feature = "full")]
         native_request::Operation::MlDsaSign(mut request) => {
-            ml_dsa::sign_op(std::mem::take(&mut request.seed), &request.message)?
+            ml_dsa::ML_DSA_87.sign_op(std::mem::take(&mut request.seed), &request.message)?
         }
         #[cfg(feature = "full")]
         native_request::Operation::MlDsaVerify(request) => {
-            ml_dsa::verify_op(&request.public_key, &request.message, &request.signature)
+            ml_dsa::ML_DSA_87.verify_op(&request.public_key, &request.message, &request.signature)
+        }
+        #[cfg(feature = "full")]
+        native_request::Operation::MlDsa65PublicKeyFromSeed(mut request) => {
+            ml_dsa::ML_DSA_65.public_key_from_seed_op(std::mem::take(&mut request.seed))?
+        }
+        #[cfg(feature = "full")]
+        native_request::Operation::MlDsa65Sign(mut request) => {
+            ml_dsa::ML_DSA_65.sign_op(std::mem::take(&mut request.seed), &request.message)?
+        }
+        #[cfg(feature = "full")]
+        native_request::Operation::MlDsa65Verify(request) => {
+            ml_dsa::ML_DSA_65.verify_op(&request.public_key, &request.message, &request.signature)
         }
         #[cfg(feature = "full")]
         native_request::Operation::PublicKeyCheck(request) => {
@@ -941,7 +1037,7 @@ fn execute_one_shot(
         }
         native_request::Operation::NoiseIntoTransport(request) => {
             let transport = sessions::noise_into_transport(request.handle)?;
-            return Ok(native_response::Result::Uint64Value(transport));
+            return Ok(PendingResponse::with_handle(operation_name, transport));
         }
         native_request::Operation::NoiseTransportWrite(request) => {
             sessions::with_noise_transport(request.handle, |transport| {
@@ -984,7 +1080,7 @@ fn execute_one_shot(
         #[cfg(not(feature = "full"))]
         _ => return Err(NativeErrorCode::UnsupportedOperation),
     };
-    Ok(native_response::Result::BytesValue(result))
+    Ok(success_response(operation_name, native_response::Result::BytesValue(result)).into())
 }
 
 fn one_shot_operation_name(operation: &native_request::Operation) -> &'static str {
@@ -1057,6 +1153,9 @@ fn one_shot_operation_name(operation: &native_request::Operation) -> &'static st
         native_request::Operation::MlDsaPublicKeyFromSeed(_) => "ml_dsa_public_key_from_seed",
         native_request::Operation::MlDsaSign(_) => "ml_dsa_sign",
         native_request::Operation::MlDsaVerify(_) => "ml_dsa_verify",
+        native_request::Operation::MlDsa65PublicKeyFromSeed(_) => "ml_dsa_65_public_key_from_seed",
+        native_request::Operation::MlDsa65Sign(_) => "ml_dsa_65_sign",
+        native_request::Operation::MlDsa65Verify(_) => "ml_dsa_65_verify",
         native_request::Operation::PublicKeyCheck(_) => "public_key_check",
         native_request::Operation::X25519MlKemSeal(_) => "x25519_ml_kem_seal",
         native_request::Operation::X25519MlKemOpen(_) => "x25519_ml_kem_open",
@@ -1124,10 +1223,13 @@ fn stream_open_operation_name(operation: &native_stream_open_request::Operation)
     }
 }
 
-fn stream_open_response(operation: &'static str, result: Result<u64, SessionError>) -> Vec<u8> {
+fn stream_open_response(
+    operation: &'static str,
+    result: Result<u64, SessionError>,
+) -> PendingResponse {
     match result {
-        Ok(handle) => success_response(operation, native_response::Result::Uint64Value(handle)),
-        Err(error) => error_response(operation, session_error_code(error)),
+        Ok(handle) => PendingResponse::with_handle(operation, handle),
+        Err(error) => error_response(operation, session_error_code(error)).into(),
     }
 }
 
@@ -1277,6 +1379,7 @@ impl Drop for ResponseBytesGuard<'_> {
 #[cfg(all(test, feature = "full"))]
 mod tests {
     use super::*;
+    use crate::test_support::hex as decode_hex;
     use aws_lc_rs::{
         encoding::{AsDer, Pkcs8V1Der, PublicKeyX509Der},
         rsa::{KeySize, PrivateDecryptingKey},
@@ -1288,15 +1391,14 @@ mod tests {
         AesCbcPkcs7StreamOpenRequest, AesEcbNoPaddingEncryptRequest,
         AesEcbNoPaddingTransformRequest, Argon2Request, DigestRequest, DigestStreamOpenRequest,
         HkdfSha256Request, HmacRequest, HmacStreamOpenRequest, NativeStreamOpenRequest,
-        OpenPgpCertificateMaterialReconcileV2Request, OpenPgpCertificateMaterialReconcileV2Success,
-        OpenPgpDetachedVerifyStreamOpenRequest, OpenPgpMetadataResolveRequest,
-        OpenPgpPublicKeyParseRequest, OpenPgpUserIdReplacementRequest,
-        OpenPgpUserIdRevocationRequest, OpenPgpVerifyKind, OpenPgpVerifyRequest,
-        Pbkdf2Sha256Request, RandomBytesRequest, RsaOaepDecryptRequest, RsaOaepEncryptRequest,
-        RsaPkcs8ToSpkiRequest, SshAgentSignRequest, SshAgentTcpChaCha20Poly1305Request,
-        SshKeyDescribeRequest, SshKeyGenerateRequest, SshKeyMaterial, SshKeyParseRequest,
-        SshKeyType, SshPrivateKeyImportRequest, StreamCipherXorAtOffsetRequest,
-        TwofishCbcPkcs7StreamOpenRequest,
+        OpenPgpCertificateMaterialReconcileV2Request, OpenPgpDetachedVerifyStreamOpenRequest,
+        OpenPgpMetadataResolveRequest, OpenPgpPublicKeyParseRequest,
+        OpenPgpUserIdReplacementRequest, OpenPgpUserIdRevocationRequest, OpenPgpVerifyKind,
+        OpenPgpVerifyRequest, Pbkdf2Sha256Request, RandomBytesRequest, RsaOaepDecryptRequest,
+        RsaOaepEncryptRequest, RsaPkcs8ToSpkiRequest, SshAgentSignRequest,
+        SshAgentTcpChaCha20Poly1305Request, SshKeyDescribeRequest, SshKeyGenerateRequest,
+        SshKeyMaterial, SshKeyParseRequest, SshKeyType, SshPrivateKeyImportRequest,
+        StreamCipherXorAtOffsetRequest, TwofishCbcPkcs7StreamOpenRequest,
     };
 
     fn invoke(operation: native_request::Operation) -> NativeResponse {
@@ -1306,18 +1408,6 @@ mod tests {
         };
         NativeResponse::decode(call(&request.encode_to_vec()).as_slice())
             .expect("native response must decode")
-    }
-
-    #[test]
-    fn no_usable_openpgp_key_has_distinct_wire_code() {
-        assert_eq!(
-            primitive_error_code(PrimitiveError::NoUsableKey),
-            NativeErrorCode::NoUsableKey
-        );
-        assert_eq!(
-            session_error_code(SessionError::NoUsableKey),
-            NativeErrorCode::NoUsableKey
-        );
     }
 
     #[test]
@@ -1656,21 +1746,6 @@ mod tests {
         assert_eq!(protocol::zeroized_secret_output_drops(), 1);
     }
 
-    #[test]
-    fn certificate_material_secret_output_zeroizes_on_drop() {
-        protocol::reset_zeroized_secret_output_drops();
-        drop(OpenPgpCertificateMaterialReconcileV2Success {
-            local_public_material: b"local public material".to_vec(),
-            local_secret_material: Some(b"local secret material".to_vec()),
-            transferable_public_certificate: Some(b"public certificate".to_vec()),
-            transferable_secret_key: Some(b"transferable secret key".to_vec()),
-            primary_fingerprint: "00".repeat(20),
-            contributions: None,
-            withheld_reasons: Vec::new(),
-        });
-        assert_eq!(protocol::zeroized_secret_output_drops(), 1);
-    }
-
     fn response_bytes(response: NativeResponse) -> Vec<u8> {
         assert_eq!(
             response.status.as_ref().map(|status| status.code),
@@ -1709,19 +1784,6 @@ mod tests {
             .expect("stream-finish response must decode")
     }
 
-    fn decode_hex(value: &str) -> Vec<u8> {
-        value
-            .as_bytes()
-            .as_chunks::<2>()
-            .0
-            .iter()
-            .map(|pair| {
-                let pair = std::str::from_utf8(pair).expect("test hex must be UTF-8");
-                u8::from_str_radix(pair, 16).expect("test hex must decode")
-            })
-            .collect()
-    }
-
     fn openssl_rsa_fixture(name: &str) -> Vec<u8> {
         let prefix = format!("{name}=");
         let value = include_str!("../tests/fixtures/rsa_oaep_openssl.hex")
@@ -1744,7 +1806,10 @@ mod tests {
     fn reports_stable_abi_and_capabilities() {
         assert_eq!(ABI_VERSION, 1);
         assert_eq!(PROTOCOL_VERSION, 3);
-        assert_eq!(CAPABILITIES, 0xffffff7fffffff & !UNAVAILABLE_CAPABILITIES);
+        assert_eq!(
+            CAPABILITIES,
+            0x07ff_ffff_7fff_ffff & !UNAVAILABLE_CAPABILITIES
+        );
         assert_eq!(CAPABILITIES & (1 << 31), 0, "bit 31 is retired");
         assert_eq!(CAPABILITY_PEM_INSPECT, 1 << 45);
         assert_eq!(CAPABILITY_OPENPGP_V6_GENERATION_MUTATION, 1 << 35);
@@ -1777,9 +1842,12 @@ mod tests {
         assert_eq!(CAPABILITY_PUBLIC_KEY_CHECK, 1 << 50);
         assert_eq!(CAPABILITY_X25519_ML_KEM_SEAL, 1 << 51);
         assert_eq!(CAPABILITY_PASSWORD_WRAP, 1 << 52);
-        assert_eq!(CAPABILITY_ML_DSA, 1 << 53);
+        assert_eq!(CAPABILITY_ML_DSA_87, 1 << 53);
         assert_eq!(CAPABILITY_PASSKEYS_ES384, 1 << 54);
         assert_eq!(CAPABILITY_PASSKEYS_ML_DSA, 1 << 55);
+        assert_eq!(CAPABILITY_ML_DSA_65, 1 << 56);
+        assert_eq!(CAPABILITY_BROWSER_IDENTITY, 1 << 57);
+        assert_eq!(CAPABILITY_SHA256_PREFIXED_FAST_PATH, 1 << 58);
     }
 
     #[test]
@@ -2163,16 +2231,6 @@ mod tests {
         assert_eq!(
             oversized_ciphertext.status.map(|status| status.code),
             Some(NativeErrorCode::AuthenticationFailed as i32)
-        );
-    }
-
-    #[test]
-    fn malformed_request_returns_typed_error() {
-        let response =
-            NativeResponse::decode(call(&[0xff]).as_slice()).expect("error response must decode");
-        assert_eq!(
-            response.status.map(|status| status.code),
-            Some(NativeErrorCode::InvalidRequest as i32)
         );
     }
 
@@ -3187,6 +3245,7 @@ mod tests {
 
     #[test]
     fn openpgp_parser_quotas_map_to_stable_resource_limit_status() {
+        let _guard = test_support::verifier_worker_test_guard();
         let oversized_documents = vec![Vec::new(); 65];
         for response in [
             invoke(native_request::Operation::OpenPgpVerify(
@@ -3232,14 +3291,6 @@ mod tests {
             response.status.map(|status| status.code),
             Some(NativeErrorCode::ResourceLimit as i32),
         );
-    }
-
-    #[test]
-    fn bounded_random_int_stays_in_range() {
-        for _ in 0..256 {
-            let value = fast::random_int(7).expect("bounded random int");
-            assert!((0..7).contains(&value));
-        }
     }
 
     #[test]

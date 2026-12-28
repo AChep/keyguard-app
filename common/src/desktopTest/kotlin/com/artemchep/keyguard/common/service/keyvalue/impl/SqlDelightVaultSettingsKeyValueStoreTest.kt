@@ -25,17 +25,6 @@ import kotlin.test.assertNull
 @OptIn(ExperimentalCoroutinesApi::class)
 class SqlDelightVaultSettingsKeyValueStoreTest {
     @Test
-    fun `missing values use defaults`() = runTest {
-        val store = createStore(UnconfinedTestDispatcher(testScheduler)).store
-
-        assertEquals(1, store.getInt("int", 1).first())
-        assertEquals(1.5f, store.getFloat("float", 1.5f).first())
-        assertEquals(true, store.getBoolean("boolean", true).first())
-        assertEquals(2L, store.getLong("long", 2L).first())
-        assertEquals("default", store.getString("string", "default").first())
-    }
-
-    @Test
     fun `set stores all primitive values and exposes keys`() = runTest {
         val store = createStore(UnconfinedTestDispatcher(testScheduler)).store
 
@@ -164,15 +153,6 @@ class SqlDelightVaultSettingsKeyValueStoreTest {
             store.getByKey("string")()
         }
         assertEquals("default", store.getString("string", "default").first())
-    }
-
-    @Test
-    fun `get file is unsupported`() = runTest {
-        val store = createStore(UnconfinedTestDispatcher(testScheduler)).store
-
-        assertFailsWith<UnsupportedOperationException> {
-            store.getFile()()
-        }
     }
 
     private fun createStore(

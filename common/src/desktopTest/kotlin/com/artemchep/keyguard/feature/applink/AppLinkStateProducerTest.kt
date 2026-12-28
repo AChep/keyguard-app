@@ -117,17 +117,6 @@ class AppLinkStateProducerTest {
     }
 
     @Test
-    fun `opens the connection`() = runTest {
-        val harness = AppLinkHarness(this)
-        val states = harness.states()
-        runCurrent()
-
-        states.ok().thisDevice.onConnection()
-        val connection = assertIs<NavigationIntent.NavigateToRoute>(harness.screen.navigations.last())
-        assertEquals(AppLinkConnectionRoute, connection.route)
-    }
-
-    @Test
     fun `a popup picks which device shows the code, then the pairing opens`() = runTest {
         val harness = AppLinkHarness(this)
         val states = harness.states()

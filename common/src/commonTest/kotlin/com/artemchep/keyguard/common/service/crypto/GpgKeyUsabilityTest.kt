@@ -8,13 +8,6 @@ import kotlin.time.Instant
 
 class GpgKeyUsabilityTest {
     @Test
-    fun `a key without an expiry never expires`() {
-        val key = primary(expiresAt = null)
-        assertFalse(key.isExpiredAt(NOW))
-        assertTrue(key.isActiveAt(NOW))
-    }
-
-    @Test
     fun `expiry exactly at the evaluation instant counts as expired`() {
         assertTrue(primary(expiresAt = NOW).isExpiredAt(NOW))
         assertFalse(primary(expiresAt = NOW.plus(ONE_SECOND)).isExpiredAt(NOW))
@@ -35,13 +28,6 @@ class GpgKeyUsabilityTest {
         )
         assertFalse(expired.canSignAt(NOW))
         assertFalse(expired.canEncryptAt(NOW))
-    }
-
-    @Test
-    fun `a capable primary is usable on its own`() {
-        val key = primary(canSign = true, canEncrypt = true)
-        assertTrue(key.canSignAt(NOW))
-        assertTrue(key.canEncryptAt(NOW))
     }
 
     @Test

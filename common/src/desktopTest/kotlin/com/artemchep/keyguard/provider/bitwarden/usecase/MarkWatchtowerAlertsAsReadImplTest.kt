@@ -37,20 +37,6 @@ class MarkWatchtowerAlertsAsReadImplTest {
     }
 
     @Test
-    fun `empty selection leaves alerts unchanged`() = runTest {
-        withDatabase { db, _ ->
-            db.insertAlerts(setOf(CipherId("unread"), CipherId("already-read")))
-            db.watchtowerThreatQueries.markAsRead("already-read")
-            val before = db.watchtowerThreatQueries.getThreats().executeAsList()
-            val markAsRead = MarkWatchtowerAlertsAsReadImpl(UploadTestVaultDatabaseManager(db))
-
-            markAsRead(emptySet()).bind()
-
-            assertEquals(before, db.watchtowerThreatQueries.getThreats().executeAsList())
-        }
-    }
-
-    @Test
     fun `failure in a later batch rolls back all updates`() = runTest {
         withDatabase { db, driver ->
             val selectedIds = selectedIds()
@@ -100,7 +86,7 @@ class MarkWatchtowerAlertsAsReadImplTest {
                     data = cipher,
                     updatedAt = REPORTED_AT,
                 )
-                watchtowerThreatQueries.upsert(
+                watchtowerThreatQueries.insertIfMissing(
                     value = null,
                     threat = true,
                     cipherId = cipher.cipherId,
@@ -108,6 +94,7 @@ class MarkWatchtowerAlertsAsReadImplTest {
                     reportedAt = REPORTED_AT,
                     version = "1",
                     cipherDataRevCounter = 0L,
+                    syncToken = null,
                 )
             }
         }

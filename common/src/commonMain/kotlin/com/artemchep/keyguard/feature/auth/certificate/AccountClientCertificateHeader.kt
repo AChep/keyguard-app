@@ -4,6 +4,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -29,9 +30,13 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -39,6 +44,7 @@ import com.artemchep.keyguard.common.model.ShapeState
 import com.artemchep.keyguard.feature.home.vault.component.FlatSurfaceExpressive
 import com.artemchep.keyguard.feature.home.vault.component.VaultViewOutlinedBadge
 import com.artemchep.keyguard.res.Res
+import com.artemchep.keyguard.res.attachment_preview_pem_status_not_yet_valid_text
 import com.artemchep.keyguard.res.client_certificate_add
 import com.artemchep.keyguard.res.client_certificate_empty_text
 import com.artemchep.keyguard.res.client_certificate_empty_title
@@ -47,6 +53,7 @@ import com.artemchep.keyguard.res.client_certificate_file_types
 import com.artemchep.keyguard.res.client_certificate_issuer
 import com.artemchep.keyguard.res.client_certificate_system_choose
 import com.artemchep.keyguard.res.client_certificate_unsaved
+import com.artemchep.keyguard.res.expiring_soon
 import com.artemchep.keyguard.res.expires
 import com.artemchep.keyguard.res.valid_from
 import com.artemchep.keyguard.ui.MediumEmphasisAlpha
@@ -93,6 +100,7 @@ fun ClientCertificateHeader(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Row(
+                verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 ShapedIcon(
@@ -107,11 +115,17 @@ fun ClientCertificateHeader(
                     unsaved = unsaved,
                 )
             }
-            if (certificate.status == ClientCertificateStatus.EXPIRED) {
+            val warning = when (certificate.status) {
+                ClientCertificateStatus.EXPIRED -> Res.string.client_certificate_expired
+                ClientCertificateStatus.NOT_YET_VALID -> Res.string.attachment_preview_pem_status_not_yet_valid_text
+                ClientCertificateStatus.EXPIRING_SOON -> Res.string.expiring_soon
+                else -> null
+            }
+            if (warning != null) {
                 Text(
-                    text = stringResource(Res.string.client_certificate_expired),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.error,
+                    text = stringResource(warning),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
             }
             if (certificate.progress != null) {
@@ -179,31 +193,26 @@ private fun ClientCertificateValidity(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         LinearWavyProgressIndicator(
-            modifier = Modifier
-                .fillMaxWidth(),
+            // The two dates convey the validity period more precisely than a percentage.
+            modifier = Modifier.fillMaxWidth().clearAndSetSemantics { },
             progress = { animatedProgress },
             color = color,
             trackColor = color.combineAlpha(CLIENT_CERTIFICATE_TRACK_ALPHA),
         )
-        Row(
-            modifier = Modifier
-                .fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            ClientCertificateDate(
-                modifier = Modifier
-                    .weight(1f),
-                label = stringResource(Res.string.valid_from),
-                value = validFrom,
-                textAlign = TextAlign.Start,
-            )
-            ClientCertificateDate(
-                modifier = Modifier
-                    .weight(1f),
-                label = stringResource(Res.string.expires),
-                value = expiresOn,
-                textAlign = TextAlign.End,
-            )
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val from = stringResource(Res.string.valid_from)
+            val until = stringResource(Res.string.expires)
+            if (maxWidth < 280.dp * LocalDensity.current.fontScale) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ClientCertificateDate(from, validFrom, TextAlign.Start)
+                    ClientCertificateDate(until, expiresOn, TextAlign.Start)
+                }
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    ClientCertificateDate(from, validFrom, TextAlign.Start, Modifier.weight(1f))
+                    ClientCertificateDate(until, expiresOn, TextAlign.End, Modifier.weight(1f))
+                }
+            }
         }
     }
 }
@@ -216,7 +225,7 @@ private fun ClientCertificateDate(
     modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = modifier,
+        modifier = modifier.semantics(mergeDescendants = true) {},
     ) {
         Text(
             modifier = Modifier

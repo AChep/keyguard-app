@@ -29,10 +29,13 @@ import kotlin.time.Duration.Companion.seconds
 class WebRtcTransportFactoryTest {
     private val runtimes = AtomicInt(0)
 
-    private val factory = WebRtcTransportFactory(
+    private val factory = createFactory(connectTimeoutMs = SHORT_TIMEOUT_MS)
+
+    private fun createFactory(connectTimeoutMs: Long) = WebRtcTransportFactory(
         config = WebRtcTransportConfig(
             bindAddresses = listOf("127.0.0.1:0"),
-            connectTimeoutMs = SHORT_TIMEOUT_MS,
+            connectTimeoutMs = connectTimeoutMs,
+            offerResendMs = 200L,
         ),
         createRuntime = {
             runtimes.incrementAndFetch()
@@ -72,15 +75,21 @@ class WebRtcTransportFactoryTest {
     @Test
     fun withoutTheLocalNetworkOnlyTurnIsTried() = realTime {
         val hub = InMemorySignalingHub()
+        val paths = MutableStateFlow(emptyList<TransportPath>())
+        val addPath = { _: String, path: TransportPath -> paths.update { it + path } }
         val sessionA = CoroutineScope(Dispatchers.Default + Job())
         val sessionB = CoroutineScope(Dispatchers.Default + Job())
+        // Both attempts take all of the timeout; over loopback a connection opens well within it.
+        val factory = createFactory(connectTimeoutMs = REFUSED_TIMEOUT_MS)
         try {
-            val a = transport(hub, "device-a", sessionA, allowLocalNetwork = false)
-            val b = transport(hub, "device-b", sessionB, allowLocalNetwork = false)
+            val a = transport(hub, "device-a", sessionA, factory, allowLocalNetwork = false, onSelectedPath = addPath)
+            val b = transport(hub, "device-b", sessionB, factory, allowLocalNetwork = false, onSelectedPath = addPath)
             // No TURN server is configured, so there is nothing to connect through; the
-            // session falls back to the relay.
-            assertFails { a.connect("device-b", ConnectRole.INITIATOR) }
+            // session falls back to the relay. Both sides try at once: one alone never connects.
+            val connecting = async { assertFails { a.connect("device-b", ConnectRole.INITIATOR) } }
             assertFails { b.connect("device-a", ConnectRole.RESPONDER) }
+            connecting.await()
+            assertEquals(emptyList(), paths.value)
         } finally {
             sessionA.coroutineContext.job.cancelAndJoin()
             sessionB.coroutineContext.job.cancelAndJoin()
@@ -91,9 +100,10 @@ class WebRtcTransportFactoryTest {
         hub: InMemorySignalingHub,
         id: String,
         scope: CoroutineScope,
+        from: WebRtcTransportFactory = factory,
         allowLocalNetwork: Boolean = true,
         onSelectedPath: (String, TransportPath) -> Unit = { _, _ -> },
-    ): Transport = factory
+    ): Transport = from
         .create(
             TransportSessionContext(
                 localDeviceId = id,
@@ -108,6 +118,7 @@ class WebRtcTransportFactoryTest {
 
     private companion object {
         const val SHORT_TIMEOUT_MS = 5_000L
+        const val REFUSED_TIMEOUT_MS = 2_000L
         val TIMEOUT = 20.seconds
         val MESSAGE = "hello".encodeToByteArray()
     }

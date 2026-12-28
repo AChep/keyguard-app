@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.feature.confirmation
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.vector.ImageVector
 import arrow.optics.optics
@@ -14,6 +15,7 @@ import kotlinx.coroutines.flow.emptyFlow
 data class ConfirmationState(
     val sideEffects: SideEffects,
     val items: Loadable<List<Item>> = Loadable.Loading,
+    val formError: String? = null,
     val onDeny: (() -> Unit)? = null,
     val onConfirm: (() -> Unit)? = null,
 ) {
@@ -64,11 +66,19 @@ data class ConfirmationState(
             override val value: String,
             override val enabled: Boolean,
             val title: String? = null,
+            val leading: (@Composable () -> Unit)? = null,
             val items: List<Item>,
             val doc: Doc? = null,
+            val description: String? = null,
+            val menu: Menu? = null,
         ) : Item {
             override val valid: Boolean
                 get() = value.isNotEmpty()
+
+            /** The item is one row that opens a menu; [empty] while the option stands for no choice. */
+            data class Menu(
+                val empty: Boolean,
+            )
 
             data class Item(
                 val key: String,

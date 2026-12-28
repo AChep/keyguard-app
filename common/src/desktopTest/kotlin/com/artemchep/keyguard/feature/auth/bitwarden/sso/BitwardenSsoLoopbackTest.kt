@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.feature.auth.bitwarden.sso
 
+import com.artemchep.keyguard.feature.auth.oauth.LOOPBACK_READ_TIMEOUT_MS
 import com.artemchep.keyguard.provider.bitwarden.ServerEnv
 import io.ktor.http.Url
 import io.ktor.http.parseQueryString
@@ -47,10 +48,11 @@ class BitwardenSsoLoopbackTest {
     private suspend fun CoroutineScope.startReceiver(
         prompt: SsoBrowserPrompt,
         successText: String = "Complete",
+        readTimeoutMs: Int = LOOPBACK_READ_TIMEOUT_MS,
     ): Pair<Deferred<Unit>, Url> {
         val redirect = CompletableDeferred<Url>()
         val receiver = async {
-            receiveSsoLoopback(prompt, successText) {
+            receiveSsoLoopback(prompt, successText, readTimeoutMs) {
                 redirect.complete(Url(parseQueryString(Url(it).fragment.substringAfter('?'))["redirectUri"]!!))
             }
         }
@@ -84,19 +86,6 @@ class BitwardenSsoLoopbackTest {
     }
 
     @Test
-    fun acceptsCallbackOnIpv6Loopback() = runBlocking {
-        if (ipv6Loopback() == null) return@runBlocking
-        withTimeout(10_000) {
-            val prompt = prompt()
-            val (receiver, url) = startReceiver(prompt)
-            assertTrue(send(url, "state", address = "::1").startsWith("HTTP/1.1 200"))
-            assertEquals("code", prompt.result.await().code)
-            receiver.await()
-            assertPortReleased(url.port)
-        }
-    }
-
-    @Test
     fun skipsPortTakenOnIpv6Loopback() = runBlocking {
         val ipv6 = ipv6Loopback() ?: return@runBlocking
         // Another app holds the first registered port on ::1 only.
@@ -126,21 +115,23 @@ class BitwardenSsoLoopbackTest {
     fun slowClientCannotHoldListener() = runBlocking {
         withTimeout(10_000) {
             val prompt = prompt()
-            val (receiver, url) = startReceiver(prompt)
+            val (receiver, url) = startReceiver(prompt, readTimeoutMs = 500)
             // Each byte arrives well within the read timeout, but the header never ends.
+            val slowConnected = CompletableDeferred<Unit>()
             val slow = launch(Dispatchers.IO) {
                 try {
                     Socket("127.0.0.1", url.port).use { socket ->
+                        slowConnected.complete(Unit)
                         repeat(30) {
                             socket.getOutputStream().apply { write('G'.code); flush() }
-                            delay(300)
+                            delay(50)
                         }
                     }
                 } catch (_: IOException) {
                     // The receiver dropped the connection.
                 }
             }
-            delay(500)
+            slowConnected.await()
             // The valid callback waits behind the slow one, within the client's read timeout.
             assertTrue(send(url, "state").startsWith("HTTP/1.1 200"))
             assertEquals("code", prompt.result.await().code)
@@ -159,7 +150,10 @@ class BitwardenSsoLoopbackTest {
             socket.soTimeout = 3000
             val result = if (denied) "error=access_denied" else "code=code"
             socket.getOutputStream().write(
-                "GET /?$result&state=$state HTTP/1.1\r\nHost: localhost:${url.port}\r\n\r\n".toByteArray(),
+                listOf(
+                    "GET /?$result&state=$state HTTP/1.1",
+                    "Host: localhost:${url.port}",
+                ).joinToString("\r\n", postfix = "\r\n\r\n").toByteArray(),
             )
             socket.getInputStream().bufferedReader().readText()
         }

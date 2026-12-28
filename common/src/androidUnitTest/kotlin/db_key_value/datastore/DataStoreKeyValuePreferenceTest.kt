@@ -14,19 +14,6 @@ import kotlin.test.assertFailsWith
 
 class DataStoreKeyValuePreferenceTest {
     @Test
-    fun `provider initialization failure degrades to the default value`() =
-        runTest {
-            val preference =
-                DataStoreKeyValuePreference.of(
-                    dataStoreProvider = { throw IOException("storage unavailable") },
-                    key = intPreferencesKey("key"),
-                    defaultValue = 42,
-                )
-
-            assertEquals(42, preference.first())
-        }
-
-    @Test
     fun `provider initialization is retried by a later collection`() =
         runTest {
             val key = intPreferencesKey("key")

@@ -30,6 +30,21 @@ class CipherUrlCheckBatchTest {
     })
 
     @Test
+    fun `app and website pairs compare full hosts and respect ports in repeated checks`() = runTest {
+        val check = checker { "example.com" }.forRepeatedChecks("login.example.com")
+        val domain = DSecret.Uri.MatchType.Domain
+        for (scheme in listOf("androidapp", "iosapp")) {
+            val app = "$scheme://login.example.com"
+            val web = "https://login.example.com"
+            assertTrue(check(DSecret.Uri(app), web, domain, emptyEquivalentDomains).bind())
+            assertTrue(check(DSecret.Uri(app), "$web/path", domain, emptyEquivalentDomains).bind())
+            assertFalse(check(DSecret.Uri("https://example.com"), app, domain, emptyEquivalentDomains).bind())
+            val saved = DSecret.Uri("$app:8443", DSecret.Uri.MatchType.Host)
+            assertFalse(check(saved, "$web:8080", domain, emptyEquivalentDomains).bind())
+        }
+    }
+
+    @Test
     fun `repeated checks reuse only the requested hosts within one request`() = runTest {
         val lookups = mutableListOf<String>()
         val check = checker { host ->

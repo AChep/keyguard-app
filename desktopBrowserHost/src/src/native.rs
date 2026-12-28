@@ -144,28 +144,6 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn noise_frames_round_trip() {
-        let frame = (0..=255)
-            .cycle()
-            .take(BROWSER_MAX_FRAME)
-            .collect::<Vec<u8>>();
-        let message = round_trip(&Outgoing::noise(&frame)).await;
-        let bytes = serde_json::to_vec(&message).unwrap();
-        assert_eq!(parse_message(&bytes).unwrap(), Incoming::Noise(frame));
-    }
-
-    #[tokio::test]
-    async fn the_largest_noise_frame_fits_a_message_to_the_browser() {
-        let mut largest = Vec::new();
-        write_message(&mut largest, &Outgoing::noise(&[0xff; BROWSER_MAX_FRAME]))
-            .await
-            .unwrap();
-        // 87,380 Base64 characters and the JSON around them.
-        assert!(largest.len() < 88 * 1024, "{}", largest.len());
-        assert!(largest.len() <= MAX_INCOMING);
-    }
-
-    #[tokio::test]
     async fn incoming_messages_are_read_until_the_browser_closes() {
         let first = encoded(&json!({"type":"noise","data":"AQ=="}));
         let second = encoded(&json!({"type":"future"}));

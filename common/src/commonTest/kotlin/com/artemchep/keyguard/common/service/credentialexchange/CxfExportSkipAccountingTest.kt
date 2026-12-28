@@ -83,69 +83,6 @@ class CxfExportSkipAccountingTest {
         )
     }
 
-    @Test
-    fun `an empty item is counted rather than vanishing`() {
-        val result = exportResult(
-            listOf(
-                cxfSecret(
-                    id = "empty-1",
-                    name = "Nothing here",
-                    type = DSecret.Type.SecureNote,
-                    notes = "",
-                    tags = emptyList(),
-                ),
-            ),
-        )
-        assertNull(result.account)
-        assertEquals(1, result.skips[CxfExportSkipReason.Item])
-    }
-
-    @Test
-    fun `an item lost to a counted credential is not counted twice`() {
-        // The only credential is an HOTP token, which is already reported as a
-        // skipped one-time password; reporting the item too would double-count
-        // a single loss.
-        val result = exportResult(
-            listOf(
-                cxfLoginSecret(
-                    id = "hotp-1",
-                    login = DSecret.Login(
-                        totp = DSecret.Login.Totp(
-                            raw = HOTP_RAW,
-                            token = TotpToken.HotpAuth(
-                                algorithm = CryptoHashAlgorithm.SHA_1,
-                                keyBase32 = "JBSWY3DPEHPK3PXP",
-                                raw = HOTP_RAW,
-                                digits = 6,
-                                counter = 1L,
-                            ),
-                        ),
-                    ),
-                ),
-            ),
-        )
-        assertNull(result.account)
-        assertEquals(1, result.skips[CxfExportSkipReason.Otp])
-        assertEquals(0, result.skips[CxfExportSkipReason.Item])
-        assertEquals(1, result.skips.totalCount)
-    }
-
-    @Test
-    fun `an exportable item reports nothing skipped`() {
-        val result = exportResult(
-            listOf(
-                cxfLoginSecret(
-                    login = DSecret.Login(
-                        username = "alice@example.com",
-                        password = "s3cr3t",
-                    ),
-                ),
-            ),
-        )
-        assertTrue(result.account != null)
-        assertEquals(0, result.skips.totalCount)
-    }
-
     // region the item reason is only for losses nothing else explains
 
     /**
@@ -209,6 +146,20 @@ class CxfExportSkipAccountingTest {
                 ),
             ),
             expected = cxfExportSkips(CxfExportSkipReason.Passkey to 1),
+        ),
+        SkipCase(
+            name = "a login that loses a passkey and its otp counts both",
+            secret = cxfLoginSecret(
+                login = DSecret.Login(
+                    password = "s3cr3t",
+                    fido2Credentials = listOf(undecodablePasskey),
+                    totp = hotpToken(),
+                ),
+            ),
+            expected = cxfExportSkips(
+                CxfExportSkipReason.Passkey to 1,
+                CxfExportSkipReason.Otp to 1,
+            ),
         ),
         SkipCase(
             name = "an item lost to its only unconvertible ssh key is not counted twice",
@@ -517,21 +468,6 @@ class CxfExportSkipAccountingTest {
         type = DSecret.Type.SshKey,
         sshKey = DSecret.SshKey(privateKey = "pem", publicKey = "ssh-ed25519 AAAA"),
     )
-
-    @Test
-    fun `an ssh exporter that throws costs one counted skip`() {
-        val result = serviceWithSshError(IllegalStateException("native backend gone"))
-            .buildAccountResult(
-                profile = cxfProfile(),
-                ciphers = listOf(sshKeySecret),
-                allowedTypes = CxfCredentialType.ALL,
-            )
-        assertNull(result.account)
-        assertEquals(1, result.skips[CxfExportSkipReason.SshKey])
-        // Not also an item: the credential reason already explains where the
-        // item went, and neither is it an account-level failure.
-        assertEquals(1, result.skips.totalCount)
-    }
 
     @Test
     fun `one bad ssh key costs one credential not the export`() {

@@ -32,7 +32,7 @@ import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.common.model.getOrNull
 import com.artemchep.keyguard.feature.EmptySearchView
 import com.artemchep.keyguard.feature.home.settings.LocalSettingItemArgs
-import com.artemchep.keyguard.feature.home.settings.LocalSettingItemShape
+import com.artemchep.keyguard.feature.home.vault.component.LocalItemShapeState
 import com.artemchep.keyguard.feature.home.vault.component.SearchTextField
 import com.artemchep.keyguard.feature.navigation.NavigationIcon
 import com.artemchep.keyguard.res.Res
@@ -194,7 +194,7 @@ fun SearchSettingsScreenContent(
             when (it) {
                 is SearchSettingsState.Item.Settings -> {
                     CompositionLocalProvider(
-                        LocalSettingItemShape provides it.shapeState,
+                        LocalItemShapeState provides it.shapeState,
                     ) {
                         it.content()
                     }

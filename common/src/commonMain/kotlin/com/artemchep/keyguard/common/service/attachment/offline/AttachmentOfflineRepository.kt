@@ -67,8 +67,8 @@ interface AttachmentOfflineRepository {
 
     /**
      * Sets or clears the error while the row is still the pin [pinId], so
-     * a failed fetch of an old pin never marks the attachment pinned again
-     * since.
+     * a failed fetch of an old pin never marks a replacement pin or a
+     * native file already verified by another reader.
      */
     fun updateError(
         tag: AttachmentOfflineEntity.Tag,

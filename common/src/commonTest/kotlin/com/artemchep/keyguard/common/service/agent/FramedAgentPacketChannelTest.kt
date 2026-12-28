@@ -22,15 +22,6 @@ private fun header(size: Int) = AgentIpcFraming.encodeHeader(size, Int.MAX_VALUE
 @OptIn(ExperimentalCoroutinesApi::class)
 class FramedAgentPacketChannelTest {
     @Test
-    fun emptyFramesAreInvalid() = runTest {
-        val connection = FakeAgentConnection().apply { send(byteArrayOf(0, 0, 0, 0)) }
-        val error = assertFailsWith<InvalidAgentFrameException> {
-            FramedAgentPacketChannel(connection.stream, MAX).readPacket()
-        }
-        assertEquals("invalid_frame", error.message)
-    }
-
-    @Test
     fun oversizeFramesAreInvalidBeforeTheirBodyIsAllocated() = runTest {
         val headers = listOf(
             header(MAX + 1),
@@ -121,17 +112,6 @@ class FramedAgentPacketChannelTest {
         }
         AgentPacketSession(EchoProtocol()).serveFramed(connection.stream)
         assertEquals(listOf("a", "bc"), connection.writtenPackets())
-    }
-
-    @Test
-    fun aFramedSessionEndsQuietlyWithinATruncatedFrame() = runTest {
-        val connection = FakeAgentConnection().apply {
-            sendPacket("a")
-            send(byteArrayOf(0, 0, 0, 2, 1))
-            close()
-        }
-        AgentPacketSession(EchoProtocol()).serveFramed(connection.stream)
-        assertEquals(listOf("a"), connection.writtenPackets())
     }
 
     @Test

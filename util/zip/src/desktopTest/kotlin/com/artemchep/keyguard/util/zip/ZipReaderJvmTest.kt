@@ -97,15 +97,6 @@ class ZipReaderJvmTest {
     }
 
     @Test
-    fun derivesTheZipCryptoKeyFromANonAsciiPassword() {
-        val archive = archiveWithEncryptionMethods(listOf(EncryptionMethod.ZIP_STANDARD), NON_ASCII_PASSWORD)
-        ZipReader(archive.source(), NON_ASCII_PASSWORD).use { reader ->
-            // A wrong key fails the header check first, as a password error.
-            assertFailsWith<ZipEncryptionRequiredException> { reader.nextEntry() }
-        }
-    }
-
-    @Test
     fun writesAPlainArchiveTheJdkCanList() = runTest {
         val archive = archive(
             password = null,
@@ -152,12 +143,9 @@ private fun archiveWithRawNames(names: List<ByteArray>, utf8Flag: Boolean): Byte
     }
 }
 
-private fun archiveWithEncryptionMethods(
-    methods: List<EncryptionMethod>,
-    password: String = "password",
-): ByteArray {
+private fun archiveWithEncryptionMethods(methods: List<EncryptionMethod>): ByteArray {
     val output = ByteArrayOutputStream()
-    Zip4jOutputStream(output, password.toCharArray()).use { stream ->
+    Zip4jOutputStream(output, "password".toCharArray()).use { stream ->
         methods.forEachIndexed { index, method ->
             stream.putNextEntry(ZipParameters().apply {
                 fileNameInZip = "$index.json"

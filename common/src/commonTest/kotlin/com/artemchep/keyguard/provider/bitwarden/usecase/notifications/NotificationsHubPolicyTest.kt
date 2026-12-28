@@ -173,16 +173,6 @@ class NotificationsHubPolicyTest {
     }
 
     @Test
-    fun `transient and rejected backoffs are independent`() {
-        val policy = testPolicy()
-
-        assertEquals(transientDecision(1.seconds), policy.next(failed(transient)))
-        assertEquals(rejectedDecision(5.minutes), policy.next(failed(rejected)))
-        assertEquals(transientDecision(2.seconds), policy.next(failed(transient)))
-        assertEquals(rejectedDecision(10.minutes), policy.next(failed(rejected)))
-    }
-
-    @Test
     fun `stable session resets both backoffs and the forced refresh`() {
         val policy = testPolicy()
         repeat(3) { policy.next(failed(transient)) }
@@ -197,6 +187,11 @@ class NotificationsHubPolicyTest {
         assertEquals(
             rejectedDecision(5.minutes),
             policy.next(failed(rejected)),
+        )
+        // A rejection that closes a stable session starts over too.
+        assertEquals(
+            rejectedDecision(5.minutes),
+            policy.next(ended(5.minutes, rejected)),
         )
     }
 
@@ -214,18 +209,6 @@ class NotificationsHubPolicyTest {
         assertEquals(
             rejectedDecision(10.minutes),
             policy.next(ended(59.seconds, unauthorized)),
-        )
-    }
-
-    @Test
-    fun `rejected close after a stable session uses the first rejected delay`() {
-        val policy = testPolicy()
-        policy.next(failed(rejected))
-        policy.next(failed(rejected))
-
-        assertEquals(
-            rejectedDecision(5.minutes),
-            policy.next(ended(5.minutes, rejected)),
         )
     }
 }

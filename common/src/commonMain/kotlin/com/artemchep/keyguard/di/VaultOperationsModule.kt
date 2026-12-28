@@ -105,6 +105,7 @@ import com.artemchep.keyguard.common.usecase.RemovePrivilegedAppById
 import com.artemchep.keyguard.common.usecase.RemoveSendById
 import com.artemchep.keyguard.common.usecase.RemoveUrlBlockById
 import com.artemchep.keyguard.common.usecase.RemoveUrlOverrideById
+import com.artemchep.keyguard.common.usecase.RenameCollection
 import com.artemchep.keyguard.common.usecase.RenameFolderById
 import com.artemchep.keyguard.common.usecase.ResolveFolderHierarchyMode
 import com.artemchep.keyguard.common.usecase.RestoreCipherById
@@ -159,6 +160,8 @@ import com.artemchep.keyguard.feature.home.vault.search.query.parser.VaultSearch
 import com.artemchep.keyguard.platform.util.isRelease
 import com.artemchep.keyguard.provider.bitwarden.usecase.AddCipherImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.CommitImportPlanImpl
+import com.artemchep.keyguard.provider.bitwarden.usecase.NativeImportWriter
+import com.artemchep.keyguard.provider.bitwarden.usecase.NativeImportWriterImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.AddCredentialCipherImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.AddFolderImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.AddPrivilegedAppImpl
@@ -223,6 +226,9 @@ import com.artemchep.keyguard.provider.bitwarden.usecase.PutProfileHiddenImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.RePromptCipherByIdImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.RefreshAuthRequestsImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.RefreshGpgPublicKeysImpl
+import com.artemchep.keyguard.provider.bitwarden.usecase.ReconnectKeePassDatabase
+import com.artemchep.keyguard.provider.bitwarden.usecase.RepairKeePassAccount
+import com.artemchep.keyguard.common.service.googledrive.GoogleDriveAuthService
 import com.artemchep.keyguard.provider.bitwarden.usecase.RemoveAccountByIdImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.RemoveAccountsImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.RemoveCipherByIdImpl
@@ -241,6 +247,12 @@ import com.artemchep.keyguard.provider.bitwarden.usecase.UnarchiveCipherByIdImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.internal.AddAccount
 import com.artemchep.keyguard.provider.bitwarden.usecase.internal.AddAccountImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.internal.AddKeePassAccount
+import com.artemchep.keyguard.provider.nativeaccount.people.NativeDevicePresence
+import com.artemchep.keyguard.provider.nativeaccount.sync.NativeSyncFailures
+import com.artemchep.keyguard.provider.nativeaccount.usecase.AddNativeAccountImpl
+import com.artemchep.keyguard.provider.nativeaccount.usecase.RenameCollectionImpl
+import kotlin.time.Clock
+import com.artemchep.keyguard.common.usecase.AddNativeAccount
 import com.artemchep.keyguard.provider.bitwarden.usecase.internal.AddKeePassAccountImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.internal.BitwardenSsoService
 import com.artemchep.keyguard.provider.bitwarden.usecase.internal.ImportCompanionBitwardenAccount
@@ -280,6 +292,7 @@ import com.artemchep.keyguard.provider.keyguard.session.KeyguardSessionLauncher
 import com.artemchep.keyguard.provider.keyguard.session.KeyguardSessionRegistry
 import com.artemchep.keyguard.provider.bitwarden.usecase.internal.SaveBitwardenAccount
 import com.artemchep.keyguard.provider.bitwarden.usecase.internal.SaveBitwardenAccountImpl
+import com.artemchep.keyguard.provider.bitwarden.usecase.internal.VerifyBitwardenLogin
 import com.artemchep.keyguard.provider.bitwarden.usecase.util.ModifyCipherById
 import com.artemchep.keyguard.provider.bitwarden.usecase.util.ModifyFolderById
 import com.artemchep.keyguard.provider.bitwarden.usecase.util.ModifyProfileById
@@ -348,10 +361,25 @@ internal class VaultOperationsModule {
             scoped<GetAccountsImpl> {
                 GetAccountsImpl(
                     tokenRepository = get(),
+                    context = get(),
                 )
             } bind GetAccounts::class
 
-            scoped<GetSyncStatusImpl>() bind GetSyncStatus::class
+            scoped<GetSyncStatusImpl> {
+                GetSyncStatusImpl(
+                    permissionService = get(),
+                    getAccounts = get(),
+                    getProfiles = get(),
+                    getMetas = get(),
+                    getCiphers = get(),
+                    getFolders = get(),
+                    getSends = get(),
+                    syncSupervisor = get(),
+                    getLocalNetworkAccessHint = get(),
+                    getAppUpdate = get(),
+                    presence = get<NativeDevicePresence>()::presence,
+                )
+            } bind GetSyncStatus::class
 
             scoped<GetLocalNetworkAccessHint> {
                 GetLocalNetworkAccessHintImpl(
@@ -372,6 +400,7 @@ internal class VaultOperationsModule {
                     windowCoroutineScope = get(),
                     dbDispatcher = databaseDispatcher(),
                     gpgKeyMetadataResolver = get(),
+                    nativeAccountSave = get(),
                 )
             }
 
@@ -561,16 +590,20 @@ internal class VaultOperationsModule {
                     tokenRepository = get(),
                     profileRepository = get(),
                     windowCoroutineScope = get(),
+                    context = get(),
                 )
             } bind GetProfiles::class
 
             scoped<GetMetasImpl> {
                 GetMetasImpl(
                     metaRepository = get(),
+                    driveAvailable = get<GoogleDriveAuthService>().isAvailable,
+                    failures = get<NativeSyncFailures>().byAccount,
                     windowCoroutineScope = get(),
                 )
             } bind GetMetas::class
 
+            scoped<VerifyBitwardenLogin>()
             scoped<SaveBitwardenAccountImpl>() bind SaveBitwardenAccount::class
             scoped<BitwardenSsoService>()
             scoped<AddAccountImpl>() bind AddAccount::class
@@ -580,6 +613,7 @@ internal class VaultOperationsModule {
                     getPurchased = get(),
                     getAccounts = get(),
                     queueSyncById = get(),
+                    supervisor = get(),
                     syncById = get(),
                     windowCoroutineScope = get(),
                     logRepository = get(),
@@ -591,6 +625,21 @@ internal class VaultOperationsModule {
                     googleDriveClientFactory = get(),
                     stagingSpoolFactory = get(),
                     db = get(),
+                )
+            }
+
+            scoped<AddNativeAccount> {
+                AddNativeAccountImpl(
+                    getPurchased = get(),
+                    getAccounts = get(),
+                    confirmAccessByPassword = get(),
+                    db = get(),
+                    factory = get(),
+                    cleanup = get(),
+                    markBackupAsDirty = get(),
+                    clock = Clock.System,
+                    getNetworkSettings = get(),
+                    getAppLinkThisDevice = get(),
                 )
             }
 
@@ -669,6 +718,8 @@ internal class VaultOperationsModule {
 
             scoped<RotateDeviceIdUseCase>()
 
+            scoped<ReconnectKeePassDatabase>()
+            scoped<RepairKeePassAccount>()
             scoped<RemoveAccountsImpl>() bind RemoveAccounts::class
 
             scoped<RemoveAccountByIdImpl>() bind RemoveAccountById::class
@@ -684,6 +735,8 @@ internal class VaultOperationsModule {
             scoped<TrashCipherByIdImpl>() bind TrashCipherById::class
 
             scoped<ArchiveCipherByIdImpl>() bind ArchiveCipherById::class
+
+            scoped<NativeImportWriterImpl>() bind NativeImportWriter::class
 
             scoped<CommitImportPlanImpl>() bind CommitImportPlan::class
 
@@ -751,6 +804,8 @@ internal class VaultOperationsModule {
 
             scoped<RenameFolderByIdImpl>() bind RenameFolderById::class
 
+            scoped<RenameCollectionImpl>() bind RenameCollection::class
+
             scoped<AddFolderImpl>() bind AddFolder::class
 
             scoped<ResolveFolderHierarchyModeImpl>() bind ResolveFolderHierarchyMode::class
@@ -785,6 +840,9 @@ internal class VaultOperationsModule {
                     gpgKeyMetadataResolver = getOrNull(),
                     base64Service = get(),
                     pendingUploadCoordinator = get(),
+                    nativeSave = get(),
+                    nativeBlobs = get(),
+                    fileService = get(),
                 )
             }
 

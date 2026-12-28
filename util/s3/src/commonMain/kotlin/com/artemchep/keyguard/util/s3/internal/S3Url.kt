@@ -179,9 +179,9 @@ internal class S3Addressing(
     }
 }
 
-private val IPV4_HOST_REGEX = Regex("^\\d{1,3}(\\.\\d{1,3}){3}$")
+private val IPV4_HOST_REGEX = Regex("""^\d{1,3}(\.\d{1,3}){3}$""")
 private val AWS_S3_HOST_REGEX = Regex(
-    "^s3(?:\\.[a-z0-9-]+|-[a-z]{2}-[a-z0-9-]+-\\d+|-external-1)?\\.amazonaws\\.com(?:\\.cn)?$",
+    """^s3(?:\.[a-z0-9-]+|-[a-z]{2}-[a-z0-9-]+-\d+|-external-1)?\.amazonaws\.com(?:\.cn)?$""",
 )
 
 internal fun requireValidObjectKey(

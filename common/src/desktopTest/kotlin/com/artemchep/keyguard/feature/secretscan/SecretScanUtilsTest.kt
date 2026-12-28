@@ -27,14 +27,14 @@ class SecretScanUtilsTest {
     @Test
     fun `an ssh key is named after its file`() {
         assertEquals("id_ed25519", secretScanFileName("/home/me/.ssh/id_ed25519"))
-        assertEquals("id_rsa", secretScanFileName("C:\\Users\\me\\.ssh\\id_rsa"))
+        assertEquals("id_rsa", secretScanFileName("""C:\Users\me\.ssh\id_rsa"""))
     }
 
     @Test
     fun `an env file is named after its folder`() {
         assertEquals("my-api", secretScanDotEnvName("/home/me/my-api/.env"))
         assertEquals("my-api (.env.production)", secretScanDotEnvName("/home/me/my-api/.env.production"))
-        assertEquals("app", secretScanDotEnvName("C:\\work\\app\\.env"))
+        assertEquals("app", secretScanDotEnvName("""C:\work\app\.env"""))
         assertEquals(".env", secretScanDotEnvName("/.env"))
     }
 
@@ -51,7 +51,14 @@ class SecretScanUtilsTest {
     fun `the literal digest ignores order, unset values and comments`() {
         val crypto = CryptoGeneratorJvm()
         val a = EnvironmentDotenv.parse("A=1\nB=2\n").secretScanLiteralDigest(crypto)
-        val b = EnvironmentDotenv.parse("# x\nB=2\nEMPTY=\nA=1\n").secretScanLiteralDigest(crypto)
+        val b = EnvironmentDotenv.parse(
+            """
+                # x
+                B=2
+                EMPTY=
+                A=1
+            """.trimIndent() + "\n",
+        ).secretScanLiteralDigest(crypto)
         val c = EnvironmentDotenv.parse("A=1\nB=3\n").secretScanLiteralDigest(crypto)
         assertEquals(a, b)
         assertNotEquals(a, c)

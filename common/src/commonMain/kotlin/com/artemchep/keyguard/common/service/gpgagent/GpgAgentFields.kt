@@ -197,6 +197,12 @@ val GpgAgentKeyMetadata.hasStoredSecretMaterial: Boolean
         certificate.components.any { it.storedSecretMaterial }
     }
 
+/** Whether the secret of the primary key is stored. `gpg --export-secret-subkeys` leaves it out. */
+val GpgAgentCertificateMetadata.hasStoredPrimarySecret: Boolean
+    get() = components.any { component ->
+        component.role == GpgAgentKeyComponentRole.PRIMARY && component.storedSecretMaterial
+    }
+
 val GpgAgentKeyMetadataKey.isUsableAgentKey: Boolean
     get() = keygrip.isNotBlank() && (canSign || canDecrypt)
 

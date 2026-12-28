@@ -38,7 +38,8 @@ internal data class TextDiffModel(
             hunk.lines.forEach { line ->
                 append(line.kind.prefix).append(line.source.text)
                 if (line.source.ending == DiffLineEnding.NONE) {
-                    append("\n\\ No newline at end of file\n")
+                    appendLine()
+                    appendLine("""\ No newline at end of file""")
                 } else {
                     append(line.source.ending.value)
                 }

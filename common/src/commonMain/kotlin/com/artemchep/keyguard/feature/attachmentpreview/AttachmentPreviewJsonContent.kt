@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.ContentCopy
@@ -38,8 +37,8 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.artemchep.keyguard.common.model.getShapeState
 import com.artemchep.keyguard.feature.home.vault.component.FlatItemLayoutExpressive
+import com.artemchep.keyguard.feature.home.vault.component.itemGroup
 import com.artemchep.keyguard.feature.localization.TextHolder
 import com.artemchep.keyguard.feature.localization.wrap
 import com.artemchep.keyguard.res.*
@@ -164,15 +163,14 @@ private fun AttachmentPreviewJsonTreeContent(
         state = state.treeScrollState,
         contentPadding = PaddingValues(bottom = 8.dp),
     ) {
-        itemsIndexed(
+        itemGroup(
             items = rows,
-            key = { _, node -> node.id },
-            contentType = { _, node -> node.expandable },
-        ) { index, node ->
+            key = { it.id },
+            contentType = { it.expandable },
+        ) { node ->
             AttachmentPreviewJsonRow(
                 node = node,
                 expanded = node.id in expandedIds,
-                shapeState = getShapeState(rows, index) { _, _ -> true },
                 onToggle = { state.toggle(node.id) },
                 onCopy = { onCopyNode(node.id) },
             )
@@ -188,7 +186,6 @@ private fun AttachmentPreviewJsonTreeContent(
 private fun AttachmentPreviewJsonRow(
     node: AttachmentPreviewJsonNode,
     expanded: Boolean,
-    shapeState: Int,
     onToggle: () -> Unit,
     onCopy: () -> Unit,
 ) {
@@ -219,7 +216,6 @@ private fun AttachmentPreviewJsonRow(
                 true
             }
         },
-        shapeState = shapeState,
         content = {
             FlatItemTextContent(
                 title = {

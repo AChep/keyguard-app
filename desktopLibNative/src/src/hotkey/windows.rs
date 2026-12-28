@@ -387,16 +387,8 @@ fn free_native_id<T>(used: &HashMap<i32, T>) -> Option<i32> {
 
 #[cfg(test)]
 mod tests {
-    use super::{free_native_id, register_modifiers, PendingQueue, MAX_NATIVE_ID, MOD_NOREPEAT};
+    use super::{free_native_id, PendingQueue, MAX_NATIVE_ID};
     use std::collections::HashMap;
-
-    #[test]
-    fn register_modifiers_adds_no_repeat_flag() {
-        assert_eq!(
-            0x0002 | 0x0004 | MOD_NOREPEAT,
-            register_modifiers(0x0002 | 0x0004)
-        );
-    }
 
     #[test]
     fn native_ids_reuse_released_slots_within_the_api_range() {

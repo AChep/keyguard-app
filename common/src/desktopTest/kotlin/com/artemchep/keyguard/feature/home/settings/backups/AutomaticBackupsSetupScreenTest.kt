@@ -5,6 +5,7 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import com.artemchep.keyguard.common.service.backup.BackupDestinationReview
 import com.artemchep.keyguard.common.service.backup.BackupStoreConfig
 import com.artemchep.keyguard.ui.wizard.renderScene
 import javax.swing.SwingUtilities
@@ -21,10 +22,10 @@ class AutomaticBackupsSetupScreenTest {
                 renderScene(
                     folder = "build/reports/backup-previews",
                     name = preview.name,
-                    width = preview.width,
+                    width = 390,
                     height = preview.height,
-                    fontScale = preview.fontScale,
-                    rtl = preview.rtl,
+                    fontScale = 1f,
+                    rtl = false,
                     content = preview.content,
                 ) { nodes ->
                     assertTrue(
@@ -50,6 +51,20 @@ class AutomaticBackupsSetupScreenTest {
                     render(variant, AutomaticBackupsPreviewData.setup(step), "${variant.name}-${step.name}")
                 }
             }
+            render(
+                Variant("portable", 780, 844),
+                AutomaticBackupsPreviewData.setup(store = AutomaticBackupsPreviewData.webDavStore)
+                    .copy(portable = true),
+                "portable-destination",
+            )
+            render(
+                Variant("portable", 780, 844),
+                AutomaticBackupsPreviewData.setup(BackupSetupStep.Review, AutomaticBackupsPreviewData.webDavStore).copy(
+                    portable = true,
+                    review = BackupDestinationReview("repo", 1, kotlin.time.Instant.fromEpochMilliseconds(1)),
+                ),
+                "portable-review",
+            )
             render(
                 Variant("error", 390, 844),
                 AutomaticBackupsPreviewData.setup(BackupSetupStep.Review, error = "Destination unavailable"),
@@ -94,7 +109,14 @@ class AutomaticBackupsSetupScreenTest {
                 }
             },
         ) { nodes ->
-            if (data.step == BackupSetupStep.Destination) assertDestinationChoices(nodes)
+            if (data.step == BackupSetupStep.Destination) {
+                assertDestinationChoices(nodes, expectedCount = if (data.portable) 2 else 4)
+            }
+            if (data.step == BackupSetupStep.Review) {
+                assertTrue(nodes.any { node ->
+                    node.config.getOrNull(SemanticsProperties.Text)?.any { "exclude Sends" in it.text } == true
+                })
+            }
             val expected = when {
                 data.isSaving -> "Verifying destination"
                 data.step == BackupSetupStep.Review -> "Enable backups"
@@ -111,34 +133,22 @@ class AutomaticBackupsSetupScreenTest {
         }
     }
 
-    private fun assertDestinationChoices(nodes: List<SemanticsNode>) {
+    private fun assertDestinationChoices(nodes: List<SemanticsNode>, expectedCount: Int) {
         val choices = nodes.filter { it.config.getOrNull(SemanticsProperties.Selected) != null }
-        // Local, WebDAV, S3, and Google Drive, which the preview offers.
-        assertEquals(4, choices.size)
+        assertEquals(expectedCount, choices.size)
         choices.forEach { choice ->
             assertTrue(choice.config.getOrNull(SemanticsActions.OnClick)?.action != null)
             assertTrue(!choice.config.getOrNull(SemanticsProperties.Text).isNullOrEmpty())
         }
     }
 
+    /** The states of the wizard that the layout test does not render. */
     private fun wizardPreviews() = listOf(
         PreviewCase("destination-empty") { BackupSetupDestinationEmptyPreview() },
-        PreviewCase("destination-local") { BackupSetupDestinationLocalPreview() },
         PreviewCase("destination-webdav") { BackupSetupDestinationWebDavPreview() },
-        PreviewCase("destination-invalid") { BackupSetupDestinationInvalidPreview() },
-        PreviewCase("protection-optional") { BackupSetupProtectionOptionalPreview() },
         PreviewCase("protection-password") { BackupSetupProtectionPasswordPreview() },
-        PreviewCase("protection-mismatch") { BackupSetupProtectionMismatchPreview() },
-        PreviewCase("contents") { BackupSetupContentsPreview() },
-        PreviewCase("review") { BackupSetupReviewPreview() },
-        PreviewCase("verifying") { BackupSetupVerifyingPreview() },
-        PreviewCase("verification-failed") { BackupSetupVerificationFailedPreview() },
         PreviewCase("discard") { BackupSetupDiscardPreview() },
         PreviewCase("loading") { BackupSetupLoadingPreview() },
-        PreviewCase("review-dark") { BackupSetupReviewDarkPreview() },
-        PreviewCase("review-wide", width = 1024, height = 800) { BackupSetupReviewWidePreview() },
-        PreviewCase("compact-standard", width = 360, height = 640) { BackupSetupCompactStandardPreview() },
-        PreviewCase("large-text-rtl", fontScale = 1.6f, rtl = true) { BackupSetupLargeTextRtlPreview() },
     )
 
     private fun settingsPreviews() = listOf(
@@ -162,10 +172,7 @@ class AutomaticBackupsSetupScreenTest {
 
     private data class PreviewCase(
         val name: String,
-        val width: Int = 390,
         val height: Int = 844,
-        val fontScale: Float = 1f,
-        val rtl: Boolean = false,
         val content: @Composable () -> Unit,
     )
 

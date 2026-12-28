@@ -10,6 +10,7 @@ import com.artemchep.keyguard.common.model.DFilter
 import com.artemchep.keyguard.common.model.DOrganization
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.TotpToken
+import com.artemchep.keyguard.common.model.filterCiphers
 import com.artemchep.keyguard.common.service.deeplink.DeeplinkService
 import com.artemchep.keyguard.common.service.filter.AddCipherFilter
 import com.artemchep.keyguard.common.service.filter.GetCipherFilters
@@ -1356,13 +1357,7 @@ private fun createAppleVaultUniverseHandle(
             bridge.commit()
 
             // Apply the base filter to each item.
-            val rows = if (args.filter != null) {
-                val ciphers = result.rows.map { it.item.source }
-                val predicate = args.filter.prepare(filterContext, ciphers)
-                result.rows.filter { predicate(it.item.source) }
-            } else {
-                result.rows
-            }
+            val rows = args.filter.filterCiphers(filterContext, result.rows) { it.item.source }
             AppleVaultUniverse(
                 rows = rows,
                 rowsBySecretId = rows.associateBy { it.item.source.id },

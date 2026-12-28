@@ -4,6 +4,7 @@ import app.keemobile.kotpass.cryptography.EncryptedValue
 import app.keemobile.kotpass.database.header.DatabaseHeader
 import app.keemobile.kotpass.database.header.KdfParameters
 import app.keemobile.kotpass.database.modifiers.modifyBinaries
+import app.keemobile.kotpass.errors.CryptoError
 import app.keemobile.kotpass.models.BinaryData
 import app.keemobile.kotpass.models.Meta
 import okio.Buffer
@@ -13,6 +14,7 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFails
+import kotlin.test.assertFailsWith
 import kotlinx.io.Buffer as KotlinxBuffer
 
 class KdbxBinaryContentVisitorTest {
@@ -106,11 +108,11 @@ class KdbxBinaryContentVisitorTest {
             EncryptedValue.fromString("wrong-password"),
         )
 
-        assertFails {
+        assertFailsWith<CryptoError.InvalidKey> {
             KeePassDatabase.visitBinaryContents(
                 source = KotlinxBuffer().apply { write(encoded) },
                 credentials = wrongCredentials,
-                visitor = KdbxBinaryContentVisitor { source, _ -> source.drain() },
+                visitor = KdbxBinaryContentVisitor { _, _ -> error("must not be visited") },
             )
         }
     }

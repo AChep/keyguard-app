@@ -16,6 +16,30 @@ import kotlin.time.Instant
 
 class CipherUrlBroadCheckImplTest {
     @Test
+    fun `a vault with a single match mode needs no domain lookups`() = runTest {
+        val lookups = mutableListOf<String>()
+        val broadCheck = CipherUrlBroadCheckImpl(object : TldService by BroadHostOnlyTldService {
+            override fun getDomainName(host: String): IO<String> {
+                lookups += host
+                return BroadHostOnlyTldService.getDomainName(host)
+            }
+        })
+        for (mode in listOf(DSecret.Uri.MatchType.Domain, DSecret.Uri.MatchType.Host)) {
+            val result = broadCheck(
+                ciphers = listOf(
+                    secret(id = "default", uris = listOf(DSecret.Uri("https://example.com"))),
+                    secret(id = "explicit", uris = listOf(DSecret.Uri("example.net", mode))),
+                ),
+                defaultMatchDetection = mode,
+                equivalentDomainsBuilder = equivalentDomainsBuilder(),
+            ).bind()
+
+            assertTrue(result.isEmpty())
+        }
+        assertTrue(lookups.isEmpty())
+    }
+
+    @Test
     fun `domain uri is broad when equivalent host detection uri exists`() = runTest {
         val broadCheck = CipherUrlBroadCheckImpl(BroadHostOnlyTldService)
 
@@ -63,22 +87,31 @@ class CipherUrlBroadCheckImplTest {
     fun `app protocol uris are ignored for broad detection`() = runTest {
         val broadCheck = CipherUrlBroadCheckImpl(BroadHostOnlyTldService)
 
-        val result = broadCheck(
-            ciphers = listOf(
-                secret(
-                    id = "host-cipher",
-                    uris = listOf(DSecret.Uri("androidapp://com.example", DSecret.Uri.MatchType.Host)),
+        // The host of the app is the domain of the website, so
+        // that only the protocol keeps them apart.
+        listOf(
+            "androidapp://example.com" to "example.com",
+            "iosapp://example.com" to "example.com",
+            "example.com" to "androidapp://example.com",
+            "example.com" to "iosapp://example.com",
+        ).forEach { (hostUri, domainUri) ->
+            val result = broadCheck(
+                ciphers = listOf(
+                    secret(
+                        id = "host-cipher",
+                        uris = listOf(DSecret.Uri(hostUri, DSecret.Uri.MatchType.Host)),
+                    ),
+                    secret(
+                        id = "domain-cipher",
+                        uris = listOf(DSecret.Uri(domainUri, DSecret.Uri.MatchType.Domain)),
+                    ),
                 ),
-                secret(
-                    id = "domain-cipher",
-                    uris = listOf(DSecret.Uri("example.com", DSecret.Uri.MatchType.Domain)),
-                ),
-            ),
-            defaultMatchDetection = DSecret.Uri.MatchType.Domain,
-            equivalentDomainsBuilder = equivalentDomainsBuilder(),
-        ).bind()
+                defaultMatchDetection = DSecret.Uri.MatchType.Domain,
+                equivalentDomainsBuilder = equivalentDomainsBuilder(),
+            ).bind()
 
-        assertTrue(result.isEmpty())
+            assertTrue(result.isEmpty(), "$hostUri, $domainUri")
+        }
     }
 
     @Test

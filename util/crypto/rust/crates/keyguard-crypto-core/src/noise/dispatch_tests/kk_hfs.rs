@@ -16,32 +16,11 @@ fn kk(initiator: bool, keys: &Keys, remote: &[u8]) -> u64 {
 }
 
 #[test]
-fn kk_round_trips_between_pinned_keys() {
-    let (alice, bob) = (keys(), keys());
-    let initiator = kk(true, &alice, &bob.public);
-    let responder = kk(false, &bob, &alice.public);
-    assert_eq!(status(initiator).unwrap().remote_static_key, bob.public);
-
-    assert_eq!(
-        read(responder, &write(initiator, b"one").unwrap()).unwrap(),
-        b"one"
-    );
-    assert_eq!(
-        read(initiator, &write(responder, b"two").unwrap()).unwrap(),
-        b"two"
-    );
-
-    let (initiator, responder) = into_transports(initiator, responder);
-    assert_transports_talk(initiator, responder);
-    close(initiator);
-    close(responder);
-}
-
-#[test]
 fn kk_hfs_carries_an_ml_kem_key_and_ciphertext() {
     let (alice, bob) = (keys(), keys());
     let initiator = kk(true, &alice, &bob.public);
     let responder = kk(false, &bob, &alice.public);
+    assert_eq!(status(initiator).unwrap().remote_static_key, bob.public);
     // An ephemeral key, an encrypted ML-KEM-1024 key or ciphertext, and the
     // tag of the empty payload.
     let expected = KEY_BYTES + crate::ml_kem::PUBLIC_KEY_BYTES + TAG_BYTES + TAG_BYTES;

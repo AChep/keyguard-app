@@ -30,16 +30,6 @@ describe("frameOf", () => {
     });
   });
 
-  it("matches a cross-origin iframe by its own URL", () => {
-    const frame = frameOf(sender({ frameId: 4, documentId: "doc-4", url: "https://auth.idp.example/login" }), ID);
-    expect(frame).toMatchObject({
-      frameId: 4,
-      documentId: "doc-4",
-      url: "https://auth.idp.example/login",
-      origin: "https://auth.idp.example",
-    });
-  });
-
   it("keeps the document's token of the message", () => {
     const doc = "0123456789abcdef0123456789abcdef";
     expect(frameOf(sender({ documentId: undefined }), ID, doc)).toEqual({

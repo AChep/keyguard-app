@@ -130,13 +130,12 @@ class BrowserCancelTest {
         val gate = CompletableDeferred<Unit>()
         client.pipe.writeGate = gate
         client.send("""{"id":10,"type":"unlock"}""")
-        // Long enough for the app to start writing its answer.
-        delay(500)
+        client.pipe.awaitHeldWrite()
         // Its handling ends at once; its answer waits.
         client.send("""{"id":11,"type":"unlock"}""")
-        delay(500)
+        client.pipe.awaitTaken()
         client.send(cancel(12, target = 11))
-        delay(500)
+        client.pipe.awaitTaken()
         gate.complete(Unit)
         val responses = client.responses(10, 11, 12)
         assertEquals("unlocked", responses.getValue(10).string("vault"))
@@ -156,11 +155,11 @@ class BrowserCancelTest {
         try {
             // A malformed resume holds the writer while the valid one waits behind it.
             client.send("""{"id":10,"type":"authorize","token":"!"}""")
-            delay(500)
+            client.pipe.awaitHeldWrite()
             client.send("""{"id":11,"type":"authorize","token":"$token"}""")
-            delay(500)
+            client.pipe.awaitTaken()
             client.send(cancel(12, target = 11))
-            delay(500)
+            client.pipe.awaitTaken()
         } finally {
             gate.complete(Unit)
         }
@@ -213,7 +212,7 @@ class BrowserCancelTest {
         }
         // A request sent meanwhile is dropped.
         client.send(fill(13, handle))
-        delay(500)
+        client.pipe.awaitAccepted()
         assertTrue(fixture.service.approvals.value.isEmpty())
 
         gate.complete(Unit)

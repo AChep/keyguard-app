@@ -26,16 +26,16 @@ class NativeCryptoPrimitivesInputTest {
 
     @Test
     fun rejectsSignedValuesBeforeEncodingUnsignedProtocolFields() {
-        assertFailsWith<IllegalArgumentException> {
+        assertInvalidInput {
             NativeCryptoPrimitives.hkdfSha256(ByteArray(0), length = -1)
         }
-        assertFailsWith<IllegalArgumentException> {
+        assertInvalidInput {
             NativeCryptoPrimitives.pbkdf2Sha256(ByteArray(0), ByteArray(0), iterations = -1)
         }
-        assertFailsWith<IllegalArgumentException> {
+        assertInvalidInput {
             NativeCryptoPrimitives.pbkdf2Sha256(ByteArray(0), ByteArray(0), length = -1)
         }
-        assertFailsWith<IllegalArgumentException> {
+        assertInvalidInput {
             NativeCryptoPrimitives.argon2(
                 mode = NativeArgon2Mode.ARGON2_ID,
                 seed = ByteArray(0),
@@ -45,7 +45,7 @@ class NativeCryptoPrimitivesInputTest {
                 parallelism = 1,
             )
         }
-        assertFailsWith<IllegalArgumentException> {
+        assertInvalidInput {
             NativeCryptoPrimitives.argon2(
                 mode = NativeArgon2Mode.ARGON2_ID,
                 seed = ByteArray(0),
@@ -55,7 +55,7 @@ class NativeCryptoPrimitivesInputTest {
                 parallelism = 1,
             )
         }
-        assertFailsWith<IllegalArgumentException> {
+        assertInvalidInput {
             NativeCryptoPrimitives.argon2(
                 mode = NativeArgon2Mode.ARGON2_ID,
                 seed = ByteArray(0),
@@ -66,7 +66,7 @@ class NativeCryptoPrimitivesInputTest {
                 length = 3,
             )
         }
-        assertFailsWith<IllegalArgumentException> {
+        assertInvalidInput {
             NativeCryptoPrimitives.randomBytes(-1)
         }
     }
@@ -85,7 +85,7 @@ class NativeCryptoPrimitivesInputTest {
 
     @Test
     fun rejectsInvalidKdbxCipherParametersBeforeCallingNativeCode() {
-        assertFailsWith<IllegalArgumentException> {
+        assertInvalidInput {
             NativeCryptoPrimitives.streamCipherXorAtOffset(
                 algorithm = NativeStreamCipherAlgorithm.SALSA20,
                 key = ByteArray(31),
@@ -94,7 +94,7 @@ class NativeCryptoPrimitivesInputTest {
                 data = ByteArray(0),
             )
         }
-        assertFailsWith<IllegalArgumentException> {
+        assertInvalidInput {
             NativeCryptoPrimitives.streamCipherXorAtOffset(
                 algorithm = NativeStreamCipherAlgorithm.CHACHA20,
                 key = ByteArray(32),
@@ -103,7 +103,7 @@ class NativeCryptoPrimitivesInputTest {
                 data = ByteArray(0),
             )
         }
-        assertFailsWith<IllegalArgumentException> {
+        assertInvalidInput {
             NativeCryptoPrimitives.streamCipherXorAtOffset(
                 algorithm = NativeStreamCipherAlgorithm.SALSA20,
                 key = ByteArray(32),
@@ -112,7 +112,7 @@ class NativeCryptoPrimitivesInputTest {
                 data = ByteArray(0),
             )
         }
-        assertFailsWith<IllegalArgumentException> {
+        assertInvalidInput {
             NativeCryptoPrimitives.streamCipherXorAtOffset(
                 algorithm = NativeStreamCipherAlgorithm.SALSA20,
                 key = ByteArray(32),
@@ -121,13 +121,13 @@ class NativeCryptoPrimitivesInputTest {
                 data = ByteArray(1),
             )
         }
-        assertFailsWith<IllegalArgumentException> {
+        assertInvalidInput {
             NativeCryptoPrimitives.createTwofishCbcPkcs7Encryptor(
                 key = ByteArray(15),
                 iv = ByteArray(16),
             )
         }
-        assertFailsWith<IllegalArgumentException> {
+        assertInvalidInput {
             NativeCryptoPrimitives.createTwofishCbcPkcs7Decryptor(
                 key = ByteArray(16),
                 iv = ByteArray(15),
@@ -137,33 +137,33 @@ class NativeCryptoPrimitivesInputTest {
 
     @Test
     fun rejectsInvalidParametersBeforeCallingNativeCode() {
-        assertFailsWith<IllegalArgumentException> {
+        assertInvalidInput {
             NativeCryptoPrimitives.createAesCbcPkcs7Encryptor(
                 key = ByteArray(15),
                 iv = ByteArray(16),
             )
         }
-        assertFailsWith<IllegalArgumentException> {
+        assertInvalidInput {
             NativeCryptoPrimitives.createAesCbcPkcs7Decryptor(
                 key = ByteArray(32),
                 iv = ByteArray(15),
             )
         }
-        assertFailsWith<IllegalArgumentException> {
+        assertInvalidInput {
             NativeCryptoPrimitives.rsaOaepEncrypt(
                 publicKeySpki = ByteArray(0),
                 plaintext = ByteArray(0),
                 hash = NativeRsaOaepHash.SHA_256,
             )
         }
-        assertFailsWith<IllegalArgumentException> {
+        assertInvalidInput {
             NativeCryptoPrimitives.rsaOaepDecrypt(
                 privateKeyPkcs8 = ByteArray(0),
                 ciphertext = ByteArray(0),
                 hash = NativeRsaOaepHash.SHA_1,
             )
         }
-        assertFailsWith<IllegalArgumentException> {
+        assertInvalidInput {
             NativeCryptoPrimitives.rsaPublicKeySpkiFromPkcs8(ByteArray(0))
         }
     }
@@ -174,7 +174,7 @@ class NativeCryptoPrimitivesInputTest {
         val nonce = ByteArray(12)
         val header = ByteArray(18)
 
-        assertFailsWith<IllegalArgumentException> {
+        assertInvalidInput {
             NativeCryptoPrimitives.sshAgentTcpChaCha20Poly1305Encrypt(
                 key = ByteArray(31),
                 nonce = nonce,
@@ -182,7 +182,7 @@ class NativeCryptoPrimitivesInputTest {
                 payload = ByteArray(0),
             )
         }
-        assertFailsWith<IllegalArgumentException> {
+        assertInvalidInput {
             NativeCryptoPrimitives.sshAgentTcpChaCha20Poly1305Encrypt(
                 key = key,
                 nonce = ByteArray(11),
@@ -190,7 +190,7 @@ class NativeCryptoPrimitivesInputTest {
                 payload = ByteArray(0),
             )
         }
-        assertFailsWith<IllegalArgumentException> {
+        assertInvalidInput {
             NativeCryptoPrimitives.sshAgentTcpChaCha20Poly1305Encrypt(
                 key = key,
                 nonce = nonce,
@@ -207,7 +207,7 @@ class NativeCryptoPrimitivesInputTest {
             )
         }
         assertEquals(NativeCryptoErrorCode.RESOURCE_LIMIT, encryptLimitError.code)
-        assertFailsWith<IllegalArgumentException> {
+        assertInvalidInput {
             NativeCryptoPrimitives.sshAgentTcpChaCha20Poly1305Decrypt(
                 key = key,
                 nonce = nonce,
@@ -228,26 +228,26 @@ class NativeCryptoPrimitivesInputTest {
 
     @Test
     fun rejectsInvalidSshKeyParametersBeforeCallingNativeCode() {
-        assertFailsWith<IllegalArgumentException> {
+        assertInvalidInput {
             NativeCrypto.ssh.generate(NativeSshKeyType.RSA, rsaBits = 1024)
         }
-        assertFailsWith<IllegalArgumentException> {
+        assertInvalidInput {
             NativeCrypto.ssh.generate(NativeSshKeyType.RSA, rsaBits = 1536)
         }
-        assertFailsWith<IllegalArgumentException> {
+        assertInvalidInput {
             NativeCrypto.ssh.generate(NativeSshKeyType.ED25519, rsaBits = 2048)
         }
-        assertFailsWith<IllegalArgumentException> {
+        assertInvalidInput {
             NativeCrypto.ssh.parse(privateKeyPem = "", publicKeyOpenSsh = "ssh-rsa value")
         }
-        assertFailsWith<IllegalArgumentException> {
+        assertInvalidInput {
             NativeCrypto.ssh.describe(
                 type = NativeSshKeyType.RSA,
                 privateKey = ByteArray(0),
                 publicKey = byteArrayOf(1),
             )
         }
-        assertFailsWith<IllegalArgumentException> {
+        assertInvalidInput {
             NativeCrypto.ssh.sign(
                 privateKeyPem = "key",
                 publicKeyOpenSsh = null,
@@ -259,20 +259,20 @@ class NativeCryptoPrimitivesInputTest {
 
     @Test
     fun rejectsNegativeOpenPgpReferenceTimesBeforeCallingNativeCode() {
-        assertFailsWith<IllegalArgumentException> {
+        assertInvalidInput {
             NativeCrypto.openPgp.parsePublicKeys(
                 keyData = byteArrayOf(1),
                 referenceTimeEpochSeconds = -1L,
             )
         }
-        assertFailsWith<IllegalArgumentException> {
+        assertInvalidInput {
             NativeCrypto.openPgp.verifyClearSigned(
                 signedDocument = byteArrayOf(1),
                 publicKeys = emptyList(),
                 referenceTimeEpochSeconds = -1L,
             )
         }
-        assertFailsWith<IllegalArgumentException> {
+        assertInvalidInput {
             NativeCrypto.openPgp.verifyDetached(
                 content = byteArrayOf(1),
                 signature = byteArrayOf(2),
@@ -280,21 +280,21 @@ class NativeCryptoPrimitivesInputTest {
                 referenceTimeEpochSeconds = -1L,
             )
         }
-        assertFailsWith<IllegalArgumentException> {
+        assertInvalidInput {
             NativeCrypto.openPgp.openDetachedVerification(
                 signature = byteArrayOf(1),
                 publicKeys = emptyList(),
                 referenceTimeEpochSeconds = -1L,
             )
         }
-        assertFailsWith<IllegalArgumentException> {
+        assertInvalidInput {
             NativeCrypto.openPgp.resolveMetadata(
                 privateKeyData = null,
                 publicKeyData = byteArrayOf(1),
                 referenceTimeEpochSeconds = -1L,
             )
         }
-        assertFailsWith<IllegalArgumentException> {
+        assertInvalidInput {
             NativeCrypto.openPgp.evaluateUserIdCertifications(
                 publicKey = byteArrayOf(1),
                 authorities = emptyList(),
@@ -305,13 +305,13 @@ class NativeCryptoPrimitivesInputTest {
 
     @Test
     fun rejectsInvalidOpenPgpCertificationAuthorityInputsBeforeCallingNativeCode() {
-        assertFailsWith<IllegalArgumentException> {
+        assertInvalidInput {
             NativeCrypto.openPgp.evaluateUserIdCertifications(
                 publicKey = byteArrayOf(),
                 authorities = emptyList(),
             )
         }
-        assertFailsWith<IllegalArgumentException> {
+        assertInvalidInput {
             NativeCrypto.openPgp.evaluateUserIdCertifications(
                 publicKey = byteArrayOf(1),
                 authorities = listOf(
@@ -322,7 +322,7 @@ class NativeCryptoPrimitivesInputTest {
                 ),
             )
         }
-        assertFailsWith<IllegalArgumentException> {
+        assertInvalidInput {
             NativeCrypto.openPgp.evaluateUserIdCertifications(
                 publicKey = byteArrayOf(1),
                 authorities = listOf(
@@ -333,7 +333,7 @@ class NativeCryptoPrimitivesInputTest {
                 ),
             )
         }
-        assertFailsWith<IllegalArgumentException> {
+        assertInvalidInput {
             NativeCrypto.openPgp.evaluateUserIdCertifications(
                 publicKey = byteArrayOf(1),
                 authorities = List(NativeCryptoOpenPgp.MAX_KEY_DOCUMENTS_PER_REQUEST) {

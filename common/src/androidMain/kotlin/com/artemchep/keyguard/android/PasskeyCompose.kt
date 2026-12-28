@@ -379,12 +379,7 @@ suspend fun getCredentialErrorUiState(
                     // reflect the actual change, so when we retry the action it uses the
                     // updated list.
                     val completion = getPrivilegedApps()
-                        .filter { apps ->
-                            apps.any { app ->
-                                app.packageName == request.packageName &&
-                                        app.certFingerprintSha256 == request.certFingerprintSha256
-                            }
-                        }
+                        .filter { apps -> request.missingCertFingerprints(apps).isEmpty() }
                         .toIO()
                         .timeout(2000L)
 

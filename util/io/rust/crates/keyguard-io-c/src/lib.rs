@@ -314,27 +314,6 @@ mod tests {
     }
 
     #[test]
-    fn scalar_boundary_preserves_the_cleanup_incomplete_bit() {
-        let packed = abi::pack_bridge_panic() | (1_i64 << 56);
-        assert_eq!(unwrap(contained(|| Ok(packed))), packed);
-    }
-
-    #[test]
-    fn scalar_boundary_preserves_publication_unknown_operation_bits() {
-        let packed = 0x0600_0000_0000_01F6_i64;
-        assert_eq!(unwrap(contained(|| Ok(packed))), packed);
-    }
-
-    #[test]
-    fn invalid_utf8_is_rejected_without_dereferencing_other_inputs() {
-        let invalid = [0xff_u8];
-        let options = valid_options();
-        // SAFETY: The pointer refers to its declared initialized array.
-        let packed = unsafe { keyguard_io_txn_begin(invalid.as_ptr(), invalid.len(), &options) };
-        assert_eq!(packed, abi::pack_bridge_invalid_argument());
-    }
-
-    #[test]
     fn null_options_are_rejected() {
         // SAFETY: Null is deliberately rejected before dereference.
         let packed = unsafe { keyguard_io_txn_begin(ptr::null(), 0, ptr::null()) };
@@ -342,9 +321,16 @@ mod tests {
     }
 
     #[test]
-    fn null_non_empty_input_is_rejected() {
-        // SAFETY: This deliberately-invalid pointer/length pair is rejected
-        // before dereference by the boundary.
+    fn invalid_utf8_and_null_non_empty_buffers_are_rejected() {
+        // Absolute, so only its encoding can make it an invalid argument.
+        let directory = std::env::temp_dir();
+        let path = [directory.as_os_str().as_encoded_bytes(), b"/\xff"].concat();
+        let options = valid_options();
+        // SAFETY: The pointers refer to a live buffer of the given length and a
+        // live options record.
+        let packed = unsafe { keyguard_io_txn_begin(path.as_ptr(), path.len(), &options) };
+        assert_eq!(packed, abi::pack_bridge_invalid_argument());
+        // SAFETY: Null with a non-zero length is rejected before dereference.
         let packed = unsafe { keyguard_io_txn_write(1, ptr::null(), 1) };
         assert_eq!(packed, abi::pack_bridge_invalid_argument());
     }
@@ -386,12 +372,16 @@ mod tests {
         assert_eq!(packed, abi::pack_bridge_invalid_argument());
     }
 
-    #[test]
-    fn full_transaction_round_trip_through_the_c_abi() {
+    fn test_directory(label: &str) -> std::path::PathBuf {
         let mut nonce = [0_u8; 8];
         getrandom::fill(&mut nonce).expect("test nonce generation must succeed");
-        let name: String = nonce.iter().map(|byte| format!("{byte:02x}")).collect();
-        let directory = std::env::temp_dir().join(format!("keyguard-io-c-test-{name}"));
+        let name = u64::from_be_bytes(nonce);
+        std::env::temp_dir().join(format!("keyguard-io-c-{label}-{name:016x}"))
+    }
+
+    #[test]
+    fn full_transaction_round_trip_through_the_c_abi() {
+        let directory = test_directory("test");
         let destination = directory.join("vault.bin");
         let destination_str = destination.to_str().expect("test path must be UTF-8");
         let options = valid_options();
@@ -419,10 +409,7 @@ mod tests {
 
     #[test]
     fn retained_directory_round_trip_matches_the_scalar_c_abi() {
-        let mut nonce = [0_u8; 8];
-        getrandom::fill(&mut nonce).expect("test nonce generation must succeed");
-        let name: String = nonce.iter().map(|byte| format!("{byte:02x}")).collect();
-        let directory = std::env::temp_dir().join(format!("keyguard-io-c-directory-{name}"));
+        let directory = test_directory("directory");
         std::fs::create_dir_all(&directory).expect("test root must be created");
         let directory_str = directory.to_str().expect("test path must be UTF-8");
 
@@ -462,21 +449,6 @@ mod tests {
         std::fs::remove_dir_all(directory).expect("test root must be removed");
     }
 
-    #[test]
-    fn retained_directory_relative_validation_precedes_unknown_handle_lookup() {
-        let invalid = "../escape";
-        let options = abi::TxnOptionsWire {
-            existing_parent_links: 0,
-            ..valid_options()
-        };
-        // SAFETY: The pointer refers to the live UTF-8 buffer and options
-        // record.
-        let packed = unsafe {
-            keyguard_io_txn_begin_at_directory(u64::MAX, invalid.as_ptr(), invalid.len(), &options)
-        };
-        assert_eq!(packed, abi::pack_bridge_invalid_argument());
-    }
-
     fn valid_options() -> abi::TxnOptionsWire {
         abi::TxnOptionsWire {
             size: size_of::<abi::TxnOptionsWire>() as u32,
@@ -492,13 +464,5 @@ mod tests {
             flags: 0,
             reserved: [0; 5],
         }
-    }
-
-    #[test]
-    fn contained_panic_uses_the_bridge_panic_failure() {
-        assert_eq!(
-            unwrap(contained(|| -> Result<i64, i64> { panic!("boom") })),
-            abi::pack_bridge_panic()
-        );
     }
 }

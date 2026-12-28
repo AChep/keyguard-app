@@ -248,7 +248,11 @@ class VaultDatabaseManagerImpl(
      */
     override fun changePassword(newMasterKey: MasterKey) = dbIo
         .effectMap(mutationDispatcher) { db ->
-            mutex.withLock { db.changePassword(newMasterKey).bind() }
+            mutex.withLock {
+                // A model upgrade may have released the lock to read the old vault.
+                db.database.nativeUpgradeGuardQueries.invalidateAll()
+                db.changePassword(newMasterKey).bind()
+            }
         }
 }
 
@@ -272,7 +276,7 @@ private class BitwardenFolderToStringAdapter(
     private val json: Json,
 ) : ColumnAdapter<BitwardenFolder, String> by ObjectToStringAdapter(json)
 
-private class BitwardenMetaToStringAdapter(
+internal class BitwardenMetaToStringAdapter(
     private val json: Json,
 ) : ColumnAdapter<BitwardenMeta, String> by ObjectToStringAdapter(json)
 

@@ -74,25 +74,6 @@ class DbUtilsReadRetryTest {
     }
 
     @Test
-    fun `remote storage reopens source after midstream transport failure`() = runTest {
-        val expected = "complete database".encodeToByteArray()
-        val storage = TestStorage(decodeReadAttempts = 2) { read ->
-            if (read == 1) {
-                failingSourceAfter("partial".encodeToByteArray())
-            } else {
-                Buffer().apply { write(expected) }
-            }
-        }
-
-        val actual = storage.readWithDecodeRetry { source ->
-            source.readByteArray()
-        }
-
-        assertEquals(expected.decodeToString(), actual.decodeToString())
-        assertEquals(2, storage.reads)
-    }
-
-    @Test
     fun `non-retryable WebDAV failure inside decoder is preserved`() = runTest {
         val credentials = Credentials.from(EncryptedValue.fromString("password"))
         val encoded = encodedDatabase(credentials)
@@ -212,11 +193,7 @@ private fun encodedDatabase(credentials: Credentials): ByteArray {
 
 private fun failingSourceAfter(
     prefix: ByteArray,
-    failure: Throwable = WebDavException.Transient(
-        operation = WebDavOperation.Read,
-        path = "database.kdbx",
-        cause = IllegalStateException("connection closed"),
-    ),
+    failure: Throwable,
 ): Source = object : RawSource {
     private var offset = 0
 

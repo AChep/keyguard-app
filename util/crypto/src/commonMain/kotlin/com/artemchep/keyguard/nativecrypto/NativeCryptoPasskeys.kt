@@ -18,12 +18,6 @@ public enum class NativePasskeyAlgorithm(
 private const val P256_COORDINATE_BYTES = 32
 private const val P384_COORDINATE_BYTES = 48
 
-// FIPS 204 table 2.
-private const val ML_DSA_44_PUBLIC_KEY_BYTES = 1312
-internal const val ML_DSA_44_SIGNATURE_BYTES = 2420
-private const val ML_DSA_65_PUBLIC_KEY_BYTES = 1952
-private const val ML_DSA_65_SIGNATURE_BYTES = 3309
-
 public enum class NativePasskeyKeyProfile(
     internal val coordinateBytes: Int = 0,
     internal val rawPublicKeyBytes: Int = 0,

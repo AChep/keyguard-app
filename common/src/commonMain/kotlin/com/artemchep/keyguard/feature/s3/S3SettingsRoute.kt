@@ -19,6 +19,8 @@ data class S3SettingsRoute(
         val pathStyle: Boolean = true,
         val purpose: Purpose = Purpose.Prefix,
         val keePassMode: KeePassMode = KeePassMode.Open,
+        /** Defer write probes until the repository has been confirmed. */
+        val forBackupEnrollment: Boolean = false,
     )
 
     enum class Purpose {

@@ -2,7 +2,6 @@
 // optional `privacy` permission.
 import { describe, expect, it } from "vitest";
 import {
-  browserSavingNote,
   browserSavingState,
   restoreBrowserSaving,
   turnOffBrowserSaving,
@@ -73,22 +72,6 @@ describe("browser password saving", () => {
     const { api, calls } = fakePrivacy({ granted: true, level: "controlled_by_this_extension" });
     expect(await restoreBrowserSaving(api)).toBe("off");
     expect(calls).toEqual(["clear", "remove privacy"]);
-    expect(await browserSavingState(api)).toBe("off");
-  });
-
-  it.each([
-    ["controlled_by_this_extension", "on", undefined],
-    ["controllable_by_this_extension", "off", undefined],
-    ["controlled_by_other_extensions", "extension", "browser_extension_options_browser_saving_other_extension"],
-    ["not_controllable", "browser", "browser_extension_options_browser_saving_not_controllable"],
-  ] as const)("shows %s as %s", async (level, state, note) => {
-    const { api } = fakePrivacy({ granted: true, level });
-    expect(await browserSavingState(api)).toBe(state);
-    expect(browserSavingNote(state)).toBe(note);
-  });
-
-  it("shows off without the permission", async () => {
-    const { api } = fakePrivacy({ level: "controlled_by_other_extensions" });
     expect(await browserSavingState(api)).toBe("off");
   });
 

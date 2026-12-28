@@ -2,13 +2,13 @@
 // util/crypto/schema/native_crypto.proto, which is what NativeCrypto.kt's
 // kotlinx.serialization encoder writes for the same requests.
 import { create, fromBinary, toBinary, type MessageInitShape } from "@bufbuild/protobuf";
+import * as wasm from "keyguard-crypto-wasm";
 import { describe, expect, it } from "vitest";
 import {
   NativeErrorCode,
   NativeRequestSchema,
   NativeResponseSchema,
   NativeStatusSchema,
-  NativeStreamOpenRequestSchema,
   NoiseHandshakeStreamOpenRequestSchema,
   NoiseHandshakeWriteRequestSchema,
   NoiseKeyPairRequestSchema,
@@ -67,27 +67,6 @@ describe("request encoding", () => {
     expect(decoded.operation.value).toMatchObject({ handle: large });
     expect(write(large).length).toBe(2 + 2 + 1 + 11);
   });
-
-  it("decodes what it encodes", () => {
-    const bytes = encodeStreamOpenRequest({
-      case: "noiseHandshake",
-      value: create(NoiseHandshakeStreamOpenRequestSchema, {
-        pattern: NoisePattern.XX,
-        initiator: false,
-        localPrivateKey: new Uint8Array(32).fill(7),
-        prologue: new Uint8Array([1, 2, 3]),
-      }),
-    });
-    const decoded = fromBinary(NativeStreamOpenRequestSchema, bytes);
-    expect(decoded.protocolVersion).toBe(3);
-    expect(decoded.operation.case).toBe("noiseHandshake");
-    expect(decoded.operation.value).toMatchObject({
-      pattern: NoisePattern.XX,
-      initiator: false,
-      localPrivateKey: new Uint8Array(32).fill(7),
-      prologue: new Uint8Array([1, 2, 3]),
-    });
-  });
 });
 
 function response(init: MessageInitShape<typeof NativeResponseSchema>): Uint8Array {
@@ -99,7 +78,7 @@ const OK = create(NativeStatusSchema, { code: NativeErrorCode.OK });
 function bridge(overrides: Partial<NativeCryptoBridge>): NativeCryptoBridge {
   return {
     abiVersion: () => 1,
-    capabilities: () => Int32Array.of(0, 1 << 8),
+    capabilities: () => Int32Array.of(0, (1 << 8) | (1 << 25)),
     call: () => response({ protocolVersion: 3, status: OK, result: { case: "bytesValue", value: Uint8Array.of(1) } }),
     streamOpen: () => response({ protocolVersion: 3, status: OK, result: { case: "uint64Value", value: 9n } }),
     streamClose: () => response({ protocolVersion: 3, status: OK }),
@@ -119,6 +98,11 @@ function failure(block: () => unknown): NativeCryptoError {
   }
   throw new Error("Expected a failure");
 }
+
+it("packages only Noise and browser identity in the extension Wasm", async () => {
+  await wasm.initialize();
+  expect(wasm.capabilities()).toEqual(Int32Array.of(0, (1 << 8) | (1 << 25)));
+});
 
 describe("NativeCryptoClient", () => {
   it("returns bytes, handles and wipes the envelopes", () => {
@@ -157,10 +141,12 @@ describe("NativeCryptoClient", () => {
     expect(request).toEqual(new Uint8Array(encodeStreamOpenRequest(open).length));
   });
 
-  it("checks the ABI version and the Noise capability first", () => {
+  it("checks the ABI version and both browser capabilities first", () => {
     expect(failure(() => new NativeCryptoClient(bridge({ abiVersion: () => 2 })).callBytes("x", keyPair)).code).toBe(
       "ABI_MISMATCH",
     );
+    const legacy = new NativeCryptoClient(bridge({ capabilities: () => Int32Array.of(0, 1 << 8) }));
+    expect(failure(() => legacy.ensureReady()).code).toBe("MISSING_CAPABILITY");
     const noNoise = new NativeCryptoClient(bridge({ capabilities: () => Int32Array.of(-1, ~(1 << 8)) }));
     expect(failure(() => noNoise.callBytes("x", keyPair)).code).toBe("MISSING_CAPABILITY");
   });

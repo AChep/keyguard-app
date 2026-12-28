@@ -17,7 +17,13 @@ class TextDiffBuilderTest {
         assertEquals("@@ -0,0 +1,2 @@", created.hunks.single().header)
         assertTrue(created.hunks.single().lines.all { it.kind == DiffLineKind.ADDED })
         assertEquals(
-            "--- /dev/null\n+++ config\n@@ -0,0 +1,2 @@\n+Host *\n+  IdentityAgent keyguard\n",
+            """
+                --- /dev/null
+                +++ config
+                @@ -0,0 +1,2 @@
+                +Host *
+                +  IdentityAgent keyguard
+            """.trimIndent() + "\n",
             created.patch("config"),
         )
         val removed = buildTextDiff("one\ntwo\n", null)
@@ -34,14 +40,16 @@ class TextDiffBuilderTest {
 
     @Test
     fun `replacement preserves whitespace and emits removals before additions`() = runTest {
-        val before = "# profile\n\texport OLD=1  \n# end\n"
-        val after = "# profile\n\texport NEW=2\n# end\n"
+        val before = listOf("# profile", "\texport OLD=1  ", "# end").joinToString("\n", postfix = "\n")
+        val after = listOf("# profile", "\texport NEW=2", "# end").joinToString("\n", postfix = "\n")
         val diff = buildTextDiff(before, after)
         assertEquals(
             listOf(DiffLineKind.CONTEXT, DiffLineKind.REMOVED, DiffLineKind.ADDED, DiffLineKind.CONTEXT),
             diff.hunks.single().lines.map { it.kind },
         )
-        assertTrue(diff.patch("profile").contains("-\texport OLD=1  \n+\texport NEW=2\n"))
+        val replacement = listOf("-\texport OLD=1  ", "+\texport NEW=2")
+            .joinToString("\n", postfix = "\n")
+        assertTrue(diff.patch("profile").contains(replacement))
         assertEquals(after, applyHunks(before, diff))
     }
 
@@ -64,7 +72,8 @@ class TextDiffBuilderTest {
         val diff = buildTextDiff(before, after)
         assertEquals(listOf("@@ -1,3 +1,4 @@", "@@ -22,7 +23,6 @@"), diff.hunks.map { it.header })
         assertEquals(after, applyHunks(before, diff))
-        val noContext = buildTextDiff("a\nb\n", "a\nx\nb\n", contextLines = 0)
+        val inserted = listOf("a", "x", "b").joinToString("\n", postfix = "\n")
+        val noContext = buildTextDiff("a\nb\n", inserted, contextLines = 0)
         assertEquals("@@ -1,0 +2,1 @@", noContext.hunks.single().header)
     }
 
@@ -72,11 +81,18 @@ class TextDiffBuilderTest {
     fun `CRLF and final newline changes remain visible and copy exactly`() = runTest {
         val diff = buildTextDiff("a\r\nb\r\n", "a\nb\r\n")
         assertTrue(diff.showLineEndings)
-        assertTrue(diff.patch("file").contains("-a\r\n+a\n b\r\n"))
+        assertTrue(diff.patch("file").contains(listOf("-a\r", "+a", " b\r").joinToString("\n", postfix = "\n")))
         assertEquals("a\nb\r\n", applyHunks("a\r\nb\r\n", diff))
         val eof = buildTextDiff("last", "last\n")
         assertEquals(
-            "--- file\n+++ file\n@@ -1,1 +1,1 @@\n-last\n\\ No newline at end of file\n+last\n",
+            """
+                --- file
+                +++ file
+                @@ -1,1 +1,1 @@
+                -last
+                \ No newline at end of file
+                +last
+            """.trimIndent() + "\n",
             eof.patch("file"),
         )
         assertEquals("last", applyHunks("last\n", buildTextDiff("last\n", "last")))
@@ -84,8 +100,8 @@ class TextDiffBuilderTest {
 
     @Test
     fun `budget exhaustion keeps a complete correct block replacement`() = runTest {
-        val before = "prefix\nold\nkept\nend\n"
-        val after = "prefix\nnew\nkept\nmore\nend\n"
+        val before = listOf("prefix", "old", "kept", "end").joinToString("\n", postfix = "\n")
+        val after = listOf("prefix", "new", "kept", "more", "end").joinToString("\n", postfix = "\n")
         val diff = buildTextDiff(before, after, workLimit = 0)
         assertTrue(diff.simplified)
         assertEquals(after, applyHunks(before, diff))
@@ -123,15 +139,19 @@ class TextDiffBuilderTest {
         }
         job.join()
         assertTrue(cancelled)
-        assertTrue(buildTextDiff(null, "value\n").patch("a\nb\t\"c").startsWith(
-            "--- /dev/null\n+++ \"a\\nb\\t\\\"c\"\n",
+        val path = listOf("a", "b\t\"c").joinToString("\n")
+        assertTrue(buildTextDiff(null, "value\n").patch(path).startsWith(
+            """
+                --- /dev/null
+                +++ "a\nb\t\"c"
+            """.trimIndent() + "\n",
         ))
     }
 }
 
 /** Apply hunks using their original positions, checking every context/removal against the input. */
 private fun applyHunks(before: String, diff: TextDiffModel): String {
-    val original = Regex("[^\\n]*\\n|[^\\n]+$").findAll(before).map { it.value }.toList()
+    val original = Regex("""[^\n]*\n|[^\n]+$""").findAll(before).map { it.value }.toList()
     var cursor = 0
     return buildString {
         diff.hunks.forEach { hunk ->

@@ -170,9 +170,7 @@ mod tests {
     fn retained_directory_opens_through_search_only_ancestor() {
         use std::os::unix::fs::PermissionsExt;
 
-        let mut nonce = [0_u8; 8];
-        getrandom::fill(&mut nonce).expect("test nonce generation must succeed");
-        let nonce: String = nonce.iter().map(|byte| format!("{byte:02x}")).collect();
+        let nonce = crate::test_nonce();
         let base = std::env::temp_dir().join(format!("keyguard-directory-{nonce}"));
         let ancestor = base.join("search-only");
         let selected = ancestor.join("selected");

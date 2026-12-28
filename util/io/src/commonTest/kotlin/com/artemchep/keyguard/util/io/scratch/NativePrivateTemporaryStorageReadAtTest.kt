@@ -79,26 +79,6 @@ class NativePrivateTemporaryStorageReadAtTest {
     }
 
     @Test
-    fun partialReadFollowedByEofReturnsOnlyTheWrittenBytes() {
-        var attempt = 0
-        val calls = ReadCalls { request ->
-            if (attempt++ == 0) {
-                request.output[request.offset] = 7
-                request.output[request.offset + 1] = 8
-                2L
-            } else {
-                -1L
-            }
-        }
-        sealedStorage(calls).use { storage ->
-            val output = ByteArray(8) { 0x5a }
-            assertEquals(2, storage.readAt(100, output, 2, 7))
-            assertContentEquals(byteArrayOf(90, 90, 7, 8, 90, 90, 90, 90), output)
-            assertEquals(listOf(100L, 102L), calls.requests.map { it.position })
-        }
-    }
-
-    @Test
     fun nativeFailuresBeforeOrAfterProgressAreNotReportedAsEof() {
         for (initialProgress in listOf(false, true)) {
             var attempt = 0

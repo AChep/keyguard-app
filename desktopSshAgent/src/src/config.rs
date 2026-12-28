@@ -118,24 +118,39 @@ mod tests {
         );
     }
 
+    /// Users copy this path to `SSH_AUTH_SOCK` or `IdentityAgent`: a new one
+    /// breaks their setup.
     #[test]
-    fn default_socket_path_is_not_empty() {
-        let path = default_ssh_agent_socket_path();
-        assert!(
-            path.to_str().is_some_and(|s| !s.is_empty()),
-            "Default socket path should be non-empty"
-        );
-    }
+    fn default_socket_path_is_the_documented_one() {
+        #[cfg(target_os = "linux")]
+        {
+            // The path depends on the environment, so set it for a child.
+            const CHILD: &str = "KEYGUARD_TEST_DEFAULT_SOCKET_PATH";
+            if std::env::var_os(CHILD).is_none() {
+                let child = std::process::Command::new(std::env::current_exe().unwrap())
+                    .args([
+                        "--exact",
+                        "config::tests::default_socket_path_is_the_documented_one",
+                    ])
+                    .env(CHILD, "1")
+                    .env("XDG_RUNTIME_DIR", "/run/user/1000")
+                    .env_remove("container")
+                    .output()
+                    .unwrap();
+                let output = String::from_utf8_lossy(&child.stdout);
+                assert!(child.status.success(), "{output}");
+                assert!(output.contains("1 passed"), "{output}");
+                return;
+            }
+        }
 
-    #[test]
-    fn default_socket_path_contains_keyguard() {
-        let path = default_ssh_agent_socket_path();
-        let path_str = path.to_string_lossy();
-        assert!(
-            path_str.contains("keyguard"),
-            "Default socket path should contain 'keyguard', got: {}",
-            path_str
-        );
+        #[cfg(target_os = "macos")]
+        let documented = dirs::home_dir().unwrap().join(".keyguard/ssh-agent.sock");
+        #[cfg(target_os = "linux")]
+        let documented = PathBuf::from("/run/user/1000/keyguard-ssh-agent.sock");
+        #[cfg(target_os = "windows")]
+        let documented = PathBuf::from(r"\\.\pipe\keyguard-ssh-agent");
+        assert_eq!(default_ssh_agent_socket_path(), documented);
     }
 
     #[cfg(target_os = "macos")]
@@ -147,30 +162,6 @@ mod tests {
             macos_ssh_agent_socket_path(&dirs::home_dir().expect("home directory"))
         );
         assert!(path.ends_with(".keyguard/ssh-agent.sock"));
-    }
-
-    #[cfg(target_os = "macos")]
-    #[test]
-    fn macos_dev_fallback_path_matches_layout() {
-        // SAFETY: `getuid` has no preconditions and only reads the real
-        // user ID maintained by the operating system for this process.
-        let uid = unsafe { libc::getuid() };
-        assert_eq!(
-            linux_fallback_ssh_agent_socket_path(uid),
-            PathBuf::from(format!("/tmp/keyguard-{uid}/ssh-agent.sock"))
-        );
-    }
-
-    #[cfg(target_os = "linux")]
-    #[test]
-    fn linux_path_ends_with_sock() {
-        let path = default_ssh_agent_socket_path();
-        let path_str = path.to_string_lossy();
-        assert!(
-            path_str.ends_with(".sock"),
-            "Linux socket path should end with .sock, got: {}",
-            path_str
-        );
     }
 
     #[cfg(target_os = "linux")]

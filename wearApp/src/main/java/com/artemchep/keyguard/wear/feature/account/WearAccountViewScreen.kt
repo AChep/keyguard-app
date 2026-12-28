@@ -4,7 +4,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,7 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
@@ -33,17 +31,16 @@ import androidx.wear.compose.material3.lazy.transformedHeight
 import com.artemchep.keyguard.common.model.AccountId
 import com.artemchep.keyguard.feature.auth.AccountViewState
 import com.artemchep.keyguard.feature.auth.accountState
-import com.artemchep.keyguard.feature.auth.actions
+import com.artemchep.keyguard.feature.auth.betaLabel
 import com.artemchep.keyguard.feature.auth.content
 import com.artemchep.keyguard.feature.auth.data
-import com.artemchep.keyguard.feature.auth.items
 import com.artemchep.keyguard.feature.auth.primaryAction
 import com.artemchep.keyguard.feature.auth.rememberAccountViewFabState
 import com.artemchep.keyguard.feature.auth.toAccountViewHeaderState
+import com.artemchep.keyguard.res.Res
+import com.artemchep.keyguard.res.account_not_found_title
 import com.artemchep.keyguard.ui.Avatar
-import com.artemchep.keyguard.ui.BetaBadge
 import com.artemchep.keyguard.ui.DisabledEmphasisAlpha
-import com.artemchep.keyguard.ui.MediumEmphasisAlpha
 import com.artemchep.keyguard.ui.OptionallyKeepScreenOnEffect
 import com.artemchep.keyguard.ui.shimmer.shimmer
 import com.artemchep.keyguard.ui.theme.combineAlpha
@@ -52,7 +49,9 @@ import com.artemchep.keyguard.wear.ui.DefaultEdgeButton
 import com.artemchep.keyguard.wear.ui.WearContextAction
 import com.artemchep.keyguard.wear.ui.WearDotsDivider
 import com.artemchep.keyguard.wear.ui.WearScaffoldScreen
+import com.artemchep.keyguard.wear.ui.wearViewLoadingSkeletonItems
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun AccountViewScreen(
@@ -73,9 +72,11 @@ fun AccountViewScreen(
 fun AccountViewScaffold(
     state: AccountViewState,
 ) {
+    val content = state.content as? AccountViewState.Content.Data
+    val betaLabel = content?.betaLabel()
     WearScaffoldScreen(
         header = { transformationSpec ->
-            WearVaultViewHeader(
+            WearAccountViewHeader(
                 modifier = Modifier
                     .transformedHeight(this, transformationSpec),
                 state = state,
@@ -101,9 +102,10 @@ fun AccountViewScaffold(
             )
         },
     ) { transformationSpec ->
-        val items = AccountViewState.content.data.items
-            .getOrNull(state)
-            .orEmpty()
+        if (state.content is AccountViewState.Content.Skeleton) {
+            wearViewLoadingSkeletonItems(transformationSpec)
+        }
+        val items = content?.itemsWithName.orEmpty()
         items(
             items,
             key = { it.id },
@@ -116,9 +118,7 @@ fun AccountViewScaffold(
             )
         }
 
-        val actions = AccountViewState.content.data.actions
-            .getOrNull(state)
-            .orEmpty()
+        val actions = content?.actions.orEmpty()
         if (actions.isNotEmpty()) {
             item("action.section") {
                 WearDotsDivider(
@@ -140,11 +140,20 @@ fun AccountViewScaffold(
                 transformation = SurfaceTransformation(transformationSpec),
             )
         }
+        if (betaLabel != null) {
+            item(betaLabel.id) {
+                WearVaultViewItem(
+                    modifier = Modifier.transformedHeight(this, transformationSpec),
+                    item = betaLabel,
+                    transformation = SurfaceTransformation(transformationSpec),
+                )
+            }
+        }
     }
 }
 
 @Composable
-fun WearVaultViewHeader(
+fun WearAccountViewHeader(
     modifier: Modifier = Modifier,
     state: AccountViewState,
     transformation: SurfaceTransformation? = null,
@@ -153,6 +162,10 @@ fun WearVaultViewHeader(
         modifier = modifier,
         transformation = transformation,
     ) {
+        if (state.content is AccountViewState.Content.NotFound) {
+            Text(stringResource(Res.string.account_not_found_title), textAlign = TextAlign.Center)
+            return@ListHeader
+        }
         val header = state.toAccountViewHeaderState()
         val shimmerColor = LocalContentColor.current
             .combineAlpha(DisabledEmphasisAlpha)
@@ -230,40 +243,27 @@ fun WearVaultViewHeader(
                         .fillMaxWidth()
                         .heightIn(min = 24.dp),
                 ) {
-                    Text(
-                        text = header.host.orEmpty(),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = LocalContentColor.current
-                            .combineAlpha(MediumEmphasisAlpha),
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Start,
-                        maxLines = 2,
-                    )
-                    Row(
-                        modifier = Modifier
-                            .padding(top = 2.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
+                    header.host?.let { host ->
                         Text(
-                            text = header.name.orEmpty(),
+                            text = host,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             overflow = TextOverflow.Ellipsis,
                             textAlign = TextAlign.Start,
                             maxLines = 1,
                         )
-                        if (header.beta) {
-                            Spacer(
-                                modifier = Modifier
-                                    .width(4.dp),
-                            )
-                            BetaBadge()
-                        }
                     }
+                    Text(
+                        modifier = Modifier.padding(top = 2.dp),
+                        text = header.name.orEmpty(),
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Start,
+                        maxLines = 2,
+                    )
                 }
             }
 
-            AccountViewState.Content.NotFound -> {
-                // Keep the header minimal when the account does not exist.
-            }
+            AccountViewState.Content.NotFound -> Unit
         }
     }
 }

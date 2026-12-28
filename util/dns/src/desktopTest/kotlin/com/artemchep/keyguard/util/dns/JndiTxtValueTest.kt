@@ -16,8 +16,8 @@ class JndiTxtValueTest {
 
     @Test
     fun `unescapes quotes and backslashes`() {
-        assertEquals("x\"y", decodeJndiTxtValue("\"x\\\"y\""))
-        assertEquals("x\\y", decodeJndiTxtValue("\"x\\\\y\""))
+        assertEquals("x\"y", decodeJndiTxtValue(""""x\"y""""))
+        assertEquals("x\\y", decodeJndiTxtValue(""""x\\y""""))
     }
 
     @Test

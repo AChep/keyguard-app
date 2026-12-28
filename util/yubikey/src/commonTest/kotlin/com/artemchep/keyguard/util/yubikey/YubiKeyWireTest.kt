@@ -23,9 +23,15 @@ class YubiKeyWireTest {
 
     @Test
     fun invalidInputIsRejectedBeforeNativeCall() {
-        assertFailsWith<IllegalArgumentException> { YubiKeyOperation.Inspect(0) }
+        for (slot in listOf(0, 3)) {
+            assertFailsWith<IllegalArgumentException> { YubiKeyOperation.Inspect(slot) }
+        }
         assertFailsWith<IllegalArgumentException> { YubiKeyOperation.ChallengeResponse(2, ByteArray(65)) }
-        assertFailsWith<IllegalArgumentException> { YubiKeyOperation.Provision(2, byteArrayOf(), ByteArray(19), false) }
+        for (secretLength in listOf(19, 21)) {
+            assertFailsWith<IllegalArgumentException> {
+                YubiKeyOperation.Provision(2, byteArrayOf(9), ByteArray(secretLength), false)
+            }
+        }
     }
 
     @Test

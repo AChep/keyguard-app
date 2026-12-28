@@ -155,7 +155,7 @@ private fun ColumnScope.FolderSection(
     section: OrganizationConfirmationState.Content.Section?,
 ) {
     ExpandedIfNotEmpty(
-        valueOrNull = section?.takeUnless { it.items.isEmpty() },
+        valueOrNull = section?.takeUnless { it.items.isEmpty() && it.note == null },
     ) { l ->
         Column {
             Section(text = title)
@@ -191,6 +191,18 @@ private fun ColumnScope.FolderSection(
                         .padding(top = 8.dp),
                     text = text,
                     style = MaterialTheme.typography.labelMedium,
+                )
+            }
+            ExpandedIfNotEmpty(
+                valueOrNull = l.note,
+            ) { note ->
+                Text(
+                    modifier = Modifier
+                        .padding(horizontal = Dimens.horizontalPadding)
+                        .padding(top = 12.dp),
+                    text = note,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }

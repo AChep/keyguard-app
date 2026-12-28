@@ -298,11 +298,12 @@ class OpenPgpReadBouncyCastleDifferentialTest {
                 bindingWithoutCrossCertification,
             )
         val nonCrossCertifiedRing = PGPPublicKeyRing.insertPublicKey(victimRing, replacementSubkey)
+        val nonCrossCertifiedSecret = PGPSecretKeyRing.replacePublicKeys(victimSecret, nonCrossCertifiedRing)
 
         assertParserParity("signing subkey without cross-certification", nonCrossCertifiedRing.armored())
         assertMetadataParity(
             context = "signing subkey without cross-certification",
-            privateKeyArmored = null,
+            privateKeyArmored = nonCrossCertifiedSecret.armored(),
             publicKeyArmored = nonCrossCertifiedRing.armored(),
             fingerprint = victimPrimary.fingerprintHex(),
         )
@@ -317,15 +318,18 @@ class OpenPgpReadBouncyCastleDifferentialTest {
         val metadata =
             assertNotNull(
                 nativeMetadataResolver.resolve(
-                    privateKeyArmored = null,
+                    privateKeyArmored = nonCrossCertifiedSecret.armored(),
                     publicKeyArmored = nonCrossCertifiedRing.armored(),
                     fingerprint = victimPrimary.fingerprintHex(),
                 ),
             )
-        assertFalse(
-            metadata.authorizedAgentKeys.any { key ->
-                key.fingerprint == signingSubkey.fingerprintHex()
-            },
+        val encryptionSubkey =
+            inspected.subkeys
+                .single { subkey -> subkey.publicKey.keyID != signingSubkey.keyID }
+                .publicKey
+        assertEquals(
+            listOf(encryptionSubkey.fingerprintHex()),
+            metadata.authorizedAgentKeys.map { key -> key.fingerprint },
         )
     }
 
@@ -370,6 +374,7 @@ class OpenPgpReadBouncyCastleDifferentialTest {
                 authorization,
             )
         val revokedRing = PGPPublicKeyRing.insertPublicKey(victimRing, revokedPrimary)
+        val revokedSecret = PGPSecretKeyRing.replacePublicKeys(secretRing(fixture.victim), revokedRing)
         val armoredCollection = armoredCollection(revokedRing, publicRing(fixture.revoker))
 
         // BC 1.84 getKeyRings() iterates HashMap values, so generated key IDs make its
@@ -382,7 +387,7 @@ class OpenPgpReadBouncyCastleDifferentialTest {
         )
         assertMetadataParity(
             context = "designated primary revocation",
-            privateKeyArmored = null,
+            privateKeyArmored = revokedSecret.armored(),
             publicKeyArmored = revokedRing.armored(),
             fingerprint = victimPrimary.fingerprintHex(),
             candidateRevocationKeys = listOf(GpgOpenPgpPublicKey(fixture.revoker.publicKeyArmored)),

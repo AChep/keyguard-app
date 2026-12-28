@@ -3,6 +3,7 @@ package com.artemchep.keyguard.common.service.environment
 import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.canEdit
+import com.artemchep.keyguard.common.model.create.CipherVersion
 import com.artemchep.keyguard.common.model.create.CreateRequest
 import com.artemchep.keyguard.feature.environments.EnvironmentDefinition
 import com.artemchep.keyguard.feature.environments.EnvironmentFolder
@@ -198,4 +199,5 @@ private fun createEnvironmentRequest(
         }
     }.toPersistentList(),
     type = DSecret.Type.Environment, environment = environment, now = Clock.System.now(),
+    expectedVersion = old?.let { CipherVersion(it.accountId, it.id, it.revision) },
 )

@@ -7,6 +7,7 @@ import com.artemchep.keyguard.common.util.flow.EventFlow
 import com.artemchep.keyguard.feature.filepicker.FilePickerIntent
 import com.artemchep.keyguard.feature.home.settings.backups.pickBackupLocation
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
+import com.artemchep.keyguard.platform.isPortable
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -82,12 +83,12 @@ internal fun RememberStateFlowScope.openConfiguredBackup(
     steps.set(loading)
     screenScope.launch {
         val config = backupConfigRepository.getConfig().first()
-        if (!config.store.isConfigured) {
+        if (!config.store.isConfigured || (isPortable && !config.canRun())) {
             steps.move(loading, Step.Start)
             return@launch
         }
         sourceFlow.open(
-            ref = ImportSourceRef.Backup(config.store),
+            ref = ImportSourceRef.Backup(config.store, config.expectedRepoId),
             password = config.password,
             retry = Retry.ConfiguredBackup,
             expectedStep = loading,

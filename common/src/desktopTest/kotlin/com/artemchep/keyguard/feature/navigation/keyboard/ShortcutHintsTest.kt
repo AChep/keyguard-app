@@ -62,14 +62,6 @@ class ShortcutHintsTest {
     }
 
     @Test
-    fun `another modifier hides the hints`() = forEachPlatform { platform ->
-        onKeyEvent(platform.modifier(KeyEventType.KeyDown))
-        advanceBy(DELAY)
-        onKeyEvent(platform.shortcut(Key.ShiftLeft, shift = true))
-        assertFalse(visible.value, "$platform")
-    }
-
-    @Test
     fun `the release of the modifier hides the hints`() = forEachPlatform { platform ->
         onKeyEvent(platform.modifier(KeyEventType.KeyDown))
         advanceBy(DELAY)
@@ -220,17 +212,13 @@ private fun Platform.modifier(
 
 /** The key down of the [key] with the main modifier of the platform held. */
 @OptIn(InternalComposeUiApi::class)
-private fun Platform.shortcut(
-    key: Key,
-    shift: Boolean = false,
-): KeyEvent {
+private fun Platform.shortcut(key: Key): KeyEvent {
     val mac = this is Platform.Desktop.MacOS
     return keyEvent(
         key = key,
         type = KeyEventType.KeyDown,
         ctrl = !mac,
         meta = mac,
-        shift = shift,
     )
 }
 

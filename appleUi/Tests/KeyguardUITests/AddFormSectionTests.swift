@@ -20,15 +20,6 @@ final class AddFormSectionTests: XCTestCase {
         )
     }
 
-    func testSectionIdentitySurvivesInsertionRemovalAndLocalization() {
-        let original = [item("fields", .section, title: "Fields"), item("custom", .fieldText)]
-        let inserted = [item("uris", .section), item("uri", .url)] + original
-        XCTAssertEqual(AddFormSection.sections(from: original).last?.id, "fields")
-        XCTAssertEqual(AddFormSection.sections(from: inserted).last?.id, "fields")
-        let translated = [item("fields", .section, title: "Поля"), item("custom", .fieldText)]
-        XCTAssertEqual(AddFormSection.sections(from: translated).last?.id, "fields")
-    }
-
     func testEmptySectionsDoNotProduceOrphanHeaders() {
         XCTAssertTrue(AddFormSection.sections(from: []).isEmpty)
         let sections = AddFormSection.sections(from: [

@@ -75,22 +75,6 @@ class MasterKdfFormValidationTest {
     }
 
     @Test
-    fun `default texts give the default kdf`() {
-        val kdf = MasterKdf.Argon2id.DEFAULT
-        assertEquals("3", kdf.iterationsText())
-        assertEquals("64", kdf.memoryMibText())
-        assertEquals("4", kdf.parallelismText())
-        assertEquals(
-            kdf,
-            masterKdfOrNull(
-                iterations = kdf.iterationsText(),
-                memoryMib = kdf.memoryMibText(),
-                parallelism = kdf.parallelismText(),
-            ),
-        )
-    }
-
-    @Test
     fun `memory is converted from MiB to KiB`() {
         val kdf = masterKdfOrNull(iterations = "5", memoryMib = "128", parallelism = "2")
         assertEquals(

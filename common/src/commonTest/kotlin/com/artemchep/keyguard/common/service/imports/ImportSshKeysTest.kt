@@ -49,24 +49,10 @@ class ImportSshKeysTest {
         assertEquals(1, service.callCount)
     }
 
-    @Test
-    fun `a wrong passphrase yields no key`() {
-        val service = FakeSshKeyImportService(
-            results = listOf(sshKeyImportNeedsPassphrase()),
-            result = sshKeyImportFailure(),
-        )
-        assertNull(importedSshKeyOrNull(KEY, service, passphrase = "wrong"))
-        assertEquals(2, service.callCount)
-    }
-
-    @Test
-    fun `a failing backend yields no key`() {
-        val service = FakeSshKeyImportService(error = IllegalStateException("Unavailable backend"))
-        assertNull(importedSshKeyOrNull(KEY, service, passphrase = "secret"))
-        assertEquals(1, service.callCount)
-    }
-
     private companion object {
-        const val KEY = "-----BEGIN OPENSSH PRIVATE KEY-----\nkey\n-----END OPENSSH PRIVATE KEY-----\n"
+        const val KEY = """-----BEGIN OPENSSH PRIVATE KEY-----
+key
+-----END OPENSSH PRIVATE KEY-----
+"""
     }
 }

@@ -73,6 +73,8 @@ fun FilterScreen(
         // The scroll container's own focus target.
         columnModifier = Modifier
             .saveFocusedChildOnExit(),
+        // The filters are chips with their own 8 dp gutters.
+        expressive = false,
         topAppBarScrollBehavior = scrollBehavior,
         floatingActionState = rememberUpdatedState(
             newValue = onClear?.let { FabState(onClick = it, model = null) },

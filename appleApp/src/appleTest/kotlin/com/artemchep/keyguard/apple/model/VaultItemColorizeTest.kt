@@ -3,9 +3,7 @@ package com.artemchep.keyguard.apple.model
 import androidx.compose.ui.text.AnnotatedString
 import com.artemchep.keyguard.feature.home.vault.model.VaultViewItem
 import com.artemchep.keyguard.feature.home.vault.model.Visibility
-import com.artemchep.keyguard.feature.localization.TextHolder
 import com.artemchep.keyguard.platform.LeContext
-import com.artemchep.keyguard.ui.FlatItemAction
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -14,37 +12,6 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class VaultItemColorizeTest {
-    @Test
-    fun copyKeepsTheOriginalValueAndHandler() = runTest {
-        val original = "e\u0301•9!🔐"
-        var copied: String? = null
-        val handlers = mutableMapOf<String, () -> Unit>()
-        val snapshots = buildVaultItemSnapshots(
-            items = listOf(
-                VaultViewItem.Value(
-                    id = "password",
-                    title = "Password",
-                    value = original,
-                    colorize = true,
-                    dropdown = listOf(
-                        FlatItemAction(
-                            title = TextHolder.Value("Copy password"),
-                            type = FlatItemAction.Type.COPY,
-                            onClick = { copied = original },
-                        ),
-                    ),
-                ),
-            ),
-            leContext = LeContext(),
-            actionHandlers = handlers,
-        )
-        val action = snapshots.single().actions.single()
-        assertTrue(action.isCopy)
-        assertNull(copied)
-        handlers.getValue(action.id).invoke()
-        assertEquals(original, copied)
-    }
-
     @Test
     fun valuesUseProducerFlagRatherThanTitleOrFont() = runTest {
         val items = listOf(

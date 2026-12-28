@@ -13,8 +13,8 @@ interface Props extends HTMLAttributes<'a'> {
   visual?: Pick<FeatureVisual, 'chip' | 'ink'>;
 }
 const { title, slug, href, large = false, visual, class: className, ...attrs } = Astro.props;
-const v = visual ?? ((slug && FEATURE_VISUALS[slug]) || DEFAULT_VISUAL);
-const icon = (slug && FEATURE_VISUALS[slug]?.icon) || DEFAULT_VISUAL.icon;
+const feature = (slug && FEATURE_VISUALS[slug]) || DEFAULT_VISUAL;
+const v = visual ?? (Astro.slots.has('icon') ? undefined : feature);
 const iconClass = large ? 'h-6 w-6' : 'h-5 w-5';
 const Tag = href ? 'a' : 'div';
 ---
@@ -32,14 +32,15 @@ const Tag = href ? 'a' : 'div';
     class:list={[
       'flex items-center justify-center rounded-xl',
       large ? 'mb-4 h-12 w-12' : 'mb-2.5 h-10 w-10',
-      v.chip,
-      v.ink,
+      v?.chip,
+      v?.ink,
     ]}
   >
-    {Astro.slots.has('icon') ? <slot name="icon" /> : <Icon name={icon} class={iconClass} />}
+    <slot name="icon"><Icon name={feature.icon} class={iconClass} /></slot>
   </div>
   <h3 class:list={['opsz-text mb-1.5 font-semibold text-on-surface', large ? 'text-xl' : 'text-base']}>{title}</h3>
   <p class:list={['leading-relaxed text-on-surface-variant', large ? 'text-base' : 'text-sm']}>
     <slot />
   </p>
+  <slot name="footer" />
 </Tag>

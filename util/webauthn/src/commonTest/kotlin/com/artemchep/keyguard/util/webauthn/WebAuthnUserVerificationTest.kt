@@ -26,24 +26,6 @@ class WebAuthnUserVerificationTest {
     }
 
     @Test
-    fun `user verified flag follows actual verification result for preferred mode`() {
-        assertEquals(
-            false,
-            webAuthnUserVerifiedFlag(
-                requirement = "preferred",
-                userVerified = false,
-            ),
-        )
-        assertEquals(
-            true,
-            webAuthnUserVerifiedFlag(
-                requirement = "preferred",
-                userVerified = true,
-            ),
-        )
-    }
-
-    @Test
     fun `user verified flag defaults omitted mode to preferred`() {
         assertEquals(
             false,

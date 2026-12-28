@@ -94,13 +94,18 @@ internal class CipherUrlCheckBenchmarkFixtures(
             true,
             useDefault = true,
         ),
-        operation("https://login\\.example\\.net/path\\?q=1", "https://login.example.com/path?q=1", Regex, true),
+        operation("""https://login\.example\.net/path\?q=1""", "https://login.example.com/path?q=1", Regex, true),
         operation("https://login\\.example\\.net/admin.*", "https://login.example.com/path?q=1", Regex, false),
         operation("https://(login|auth)\\.example\\.com/.*", "https://auth.example.com/session/42", Regex, true),
         operation("login\\.example\\.com", "https://login.example.com/path", Regex, false),
-        operation("https?://127\\.0\\.0\\.1:8080/.*", "http://127.0.0.1:8080/app", Regex, true, noEquivalentDomains),
+        operation("""https?://127\.0\.0\.1:8080/.*""", "http://127.0.0.1:8080/app", Regex, true, noEquivalentDomains),
         operation("androidapp://com\\.example", "androidapp://com.example", Regex, true, noEquivalentDomains),
-        operation("https://portal\\.acme\\.com/login\\?next=.*", "https://portal.acme.co.uk/login?next=home", Regex, true),
+        operation(
+            """https://portal\.acme\.com/login\?next=.*""",
+            "https://portal.acme.co.uk/login?next=home",
+            Regex,
+            true,
+        ),
         operation("https://example\\.com/path/[0-9]+", "https://example.com/path/not-a-number", Regex, false),
     )
 

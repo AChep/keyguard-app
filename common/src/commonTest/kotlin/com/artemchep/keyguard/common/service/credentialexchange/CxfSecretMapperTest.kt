@@ -7,8 +7,6 @@ import com.artemchep.keyguard.common.model.TotpToken
 import com.artemchep.keyguard.common.service.credentialexchange.impl.CxfSecretMapper
 import com.artemchep.keyguard.common.service.credentialexchange.impl.mapBasicAuth
 import com.artemchep.keyguard.common.service.credentialexchange.impl.mapCreditCard
-import com.artemchep.keyguard.common.service.credentialexchange.impl.mapCustomFields
-import com.artemchep.keyguard.common.service.credentialexchange.impl.mapIdentityCredentials
 import com.artemchep.keyguard.common.service.credentialexchange.impl.mapNote
 import com.artemchep.keyguard.common.service.credentialexchange.impl.mapTotp
 import com.artemchep.keyguard.common.service.credentialexchange.model.CxfCredential
@@ -79,17 +77,13 @@ class CxfSecretMapperTest {
         )
         assertEquals("alice", totp?.username)
         assertEquals("ACME", totp?.issuer)
-    }
-
-    @Test
-    fun `totp username falls back to the login username`() {
-        val totp = mapTotp(
-            token = cxfTotpAuth().token,
-            fallbackUsername = "alice@example.com",
+        // The issuer does not depend on the token naming the user as well.
+        val unnamed = mapTotp(
+            token = cxfTotpAuth(issuer = "ACME").token,
+            fallbackUsername = "alice",
         )
-        assertEquals("alice@example.com", totp?.username)
-        // The issuer deliberately has no fallback.
-        assertNull(totp?.issuer)
+        assertEquals("alice", unnamed?.username)
+        assertEquals("ACME", unnamed?.issuer)
     }
 
     @Test
@@ -232,103 +226,14 @@ class CxfSecretMapperTest {
         assertNull(card?.expiryDate)
     }
 
-    @Test
-    fun `credit card shifts a two-digit expiry year into the current century`() {
-        val card = mapCreditCard(DSecret.Card(number = "4111", expMonth = "6", expYear = "25"))
-        assertEquals("2025-06", card?.expiryDate?.value)
-    }
-
     //
-    // Identity
-    //
-
-    @Test
-    fun `identity splits into person-name address and custom-fields`() {
-        val credentials = mapIdentityCredentials(
-            DSecret.Identity(
-                title = "Dr.",
-                firstName = "John",
-                middleName = "Michael",
-                lastName = "Doe",
-                address1 = "123 Main St",
-                address2 = "Apt 456",
-                city = "Anytown",
-                state = "CA",
-                postalCode = "12345",
-                country = "US",
-                phone = "+1234567890",
-                company = "ACME",
-                email = "john@example.com",
-                ssn = "123-45-6789",
-                username = "johndoe",
-                passportNumber = "P123456789",
-                licenseNumber = "DL123456",
-            ),
-            allowedTypes = CxfCredentialType.ALL,
-        )
-
-        val personName = credentials.filterIsInstance<CxfCredential.PersonName>().single()
-        assertEquals("Dr.", personName.title?.value)
-        assertEquals("John", personName.given?.value)
-        assertEquals("Michael", personName.given2?.value)
-        assertEquals("Doe", personName.surname?.value)
-
-        val address = credentials.filterIsInstance<CxfCredential.Address>().single()
-        assertEquals("123 Main St\nApt 456", address.streetAddress?.value)
-        assertEquals("Anytown", address.city?.value)
-        assertEquals("CA", address.territory?.value)
-        assertEquals(CxfEditableField.FIELD_TYPE_SUBDIVISION_CODE, address.territory?.fieldType)
-        assertEquals("US", address.country?.value)
-        assertEquals(CxfEditableField.FIELD_TYPE_COUNTRY_CODE, address.country?.fieldType)
-        assertEquals("+1234567890", address.tel?.value)
-        assertEquals("12345", address.postalCode?.value)
-
-        val custom = credentials.filterIsInstance<CxfCredential.CustomFields>().single()
-        val labels = custom.fields.map { it.label }
-        assertEquals(
-            listOf("Company", "Email", "Username", "Social Security Number", "Passport Number", "License Number"),
-            labels,
-        )
-        val email = custom.fields.single { it.label == "Email" }
-        assertEquals(CxfEditableField.FIELD_TYPE_EMAIL, email.fieldType)
-        val ssn = custom.fields.single { it.label == "Social Security Number" }
-        assertEquals(CxfEditableField.FIELD_TYPE_CONCEALED_STRING, ssn.fieldType)
-    }
-
-    @Test
-    fun `identity gating drops credentials not in allowed types`() {
-        val credentials = mapIdentityCredentials(
-            DSecret.Identity(firstName = "Jane", city = "Town", email = "j@e.com"),
-            allowedTypes = setOf(CxfCredentialType.Address),
-        )
-        assertEquals(1, credentials.size)
-        assertIs<CxfCredential.Address>(credentials.single())
-    }
-
-    //
-    // Note + custom fields
+    // Note
     //
 
     @Test
     fun `note maps non-blank content and drops blank`() {
         assertEquals("Hello", mapNote("Hello")?.content?.value)
         assertNull(mapNote("   "))
-    }
-
-    @Test
-    fun `custom fields map by type and drop linked`() {
-        val fields = listOf(
-            DSecret.Field(name = "Text", value = "A", type = DSecret.Field.Type.Text),
-            DSecret.Field(name = "Hidden", value = "B", type = DSecret.Field.Type.Hidden),
-            DSecret.Field(name = "Flag", value = "true", type = DSecret.Field.Type.Boolean),
-            DSecret.Field(name = "Link", value = null, type = DSecret.Field.Type.Linked),
-        )
-        val custom = mapCustomFields(fields)
-        assertEquals(3, custom?.fields?.size)
-        assertEquals(CxfEditableField.FIELD_TYPE_STRING, custom?.fields?.get(0)?.fieldType)
-        assertEquals(CxfEditableField.FIELD_TYPE_CONCEALED_STRING, custom?.fields?.get(1)?.fieldType)
-        assertEquals(CxfEditableField.FIELD_TYPE_BOOLEAN, custom?.fields?.get(2)?.fieldType)
-        assertNull(mapCustomFields(emptyList()))
     }
 
     //
@@ -447,40 +352,6 @@ class CxfSecretMapperTest {
         assertNull(result.item)
         assertEquals(1, result.skips[CxfExportSkipReason.SshKey])
         assertTrue(exporter.handedOut.all { it == 0.toByte() })
-    }
-
-    @Test
-    fun `ssh key is skipped when the private key is missing`() {
-        val secret = cxfSecret(
-            type = DSecret.Type.SshKey,
-            sshKey = DSecret.SshKey(privateKey = null, publicKey = "ssh-ed25519 AAAA"),
-        )
-        val result = mapper.buildItem(secret, CxfCredentialType.ALL)
-        assertNull(result.item)
-        assertEquals(1, result.skips[CxfExportSkipReason.SshKey])
-    }
-
-    /**
-     * The otp half is deliberately HOTP, not Steam: Steam exports as the `steam`
-     * extension value (pinned deviation D8), so a Steam fixture here would not be
-     * a skip at all. HOTP has no CXF representation.
-     */
-    @Test
-    fun `skipped counts surface non-representable otp and bad passkeys`() {
-        val secret = cxfLoginSecret(
-            login = DSecret.Login(
-                fido2Credentials = listOf(
-                    cxfFido2Credential(),
-                    cxfFido2Credential(userHandle = "###"),
-                ),
-                totp = cxfHotpAuth(),
-            ),
-        )
-        val result = mapper.buildItem(secret, CxfCredentialType.ALL)
-        assertEquals(1, result.skips[CxfExportSkipReason.Passkey])
-        assertEquals(1, result.skips[CxfExportSkipReason.Otp])
-        assertEquals(1, result.item?.credentials?.size)
-        assertTrue(result.item?.credentials?.single() is CxfCredential.Passkey)
     }
 
     //

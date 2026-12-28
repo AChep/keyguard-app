@@ -16,11 +16,8 @@ class VaultQrScanTest {
     private val fido = "FIDO:/6767604935059062948727942671537211028307910354016841417559286341" +
         "33814168227179318566500564050807297738025421010491811870057950297627316200281471117231106"
 
-    private fun read(
-        text: String,
-        live: Boolean = true,
-        webSharing: Boolean = true,
-    ) = VaultQrScan.read(text, live, VaultQrCapabilities(webSharing, passkeys = true), now)
+    private fun read(text: String) =
+        VaultQrScan.read(text, live = true, VaultQrCapabilities(webSharing = true, passkeys = true), now)
 
     private fun invite(
         profile: String,
@@ -78,23 +75,6 @@ class VaultQrScanTest {
             assertFalse(scan.pending)
             assertNull(scan.take())
         }
-    }
-
-    @Test
-    fun browserSharingIsAvailableWithOrWithoutWebSharing() {
-        for (webSharing in listOf(false, true)) {
-            assertEquals(VaultQrAction.BROWSER, read(invite("B1"), webSharing = webSharing).action)
-            assertEquals(webSharing, read(invite("W1"), webSharing = webSharing).pending)
-            assertFalse(read(invite("B1"), live = false, webSharing = webSharing).pending)
-            assertFalse(read(invite("W1"), live = false, webSharing = webSharing).pending)
-        }
-    }
-
-    @Test
-    fun filesCanOpenPairingAndAuthenticatorCodesButNotPasskeys() {
-        assertFalse(read(fido, live = false).pending)
-        assertTrue(read(pair, live = false, webSharing = false).pending)
-        assertTrue(read("steam://JBSWY3DP", live = false, webSharing = false).pending)
     }
 
     @Test

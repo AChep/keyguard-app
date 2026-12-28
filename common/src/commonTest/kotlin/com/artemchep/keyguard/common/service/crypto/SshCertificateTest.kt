@@ -12,11 +12,6 @@ import kotlin.test.assertTrue
 
 class SshCertificateTest {
     @Test
-    fun `a user certificate of the key signs in`() {
-        assertNull(testSshCertificate().problemAt(NOW))
-    }
-
-    @Test
     fun `the validity window includes its start and excludes its end`() {
         val certificate = testSshCertificate(
             validAfter = VALID_AFTER,

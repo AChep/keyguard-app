@@ -3,7 +3,9 @@ package com.artemchep.keyguard.provider.bitwarden.usecase
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.model.CipherId
 import com.artemchep.keyguard.common.service.database.vault.VaultDatabaseManager
+import com.artemchep.keyguard.common.service.watchtower.recordWatchtowerReads
 import com.artemchep.keyguard.common.usecase.MarkWatchtowerAlertsAsRead
+import kotlin.time.Clock
 
 /**
  * @author Artem Chepurnyi
@@ -24,9 +26,9 @@ class MarkWatchtowerAlertsAsReadImpl(
         val queries = db.watchtowerThreatQueries
         queries.transaction {
             cipherIds.chunked(CIPHER_IDS_BATCH_SIZE).forEach { batch ->
-                queries.markAsReadByCipherIds(
-                    cipherIds = batch.map { it.id },
-                )
+                val ids = batch.map { it.id }
+                queries.markAsReadByCipherIds(cipherIds = ids)
+                db.recordWatchtowerReads(ids, Clock.System.now().toEpochMilliseconds())
             }
         }
     }

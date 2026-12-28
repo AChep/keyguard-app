@@ -9,17 +9,6 @@ import kotlin.test.assertNotEquals
 
 class LoginRequestsTest {
     @Test
-    fun ordinaryLoginDoesNotConsumeReloginCredentials() {
-        val requests = LoginRequests()
-        val request = LoginRequest.Form(
-            BitwardenLoginRoute.Args(accountId = "account", email = "first@example.test", emailEditable = false),
-        )
-        val id = requests.put(request)
-        assertEquals(LoginRequest.Form(), requests.request(null))
-        assertEquals(request, requests.request(id))
-    }
-
-    @Test
     fun closingOneRequestPreservesTheOtherAndClearsOnlyItsOwnCredentials() {
         val requests = LoginRequests()
         val first = LoginRequest.Form(BitwardenLoginRoute.Args(accountId = "first", email = "first@example.test"))
@@ -31,6 +20,8 @@ class LoginRequestsTest {
         assertNotEquals(firstId, secondId)
         assertEquals(first, requests.request(firstId))
         assertEquals(second, requests.request(secondId))
+        // An ordinary login has no request and must not get a stored one.
+        assertEquals(LoginRequest.Form(), requests.request(null))
         requests.remove(firstId)
         requests.remove(firstId)
         assertEquals(LoginRequest.Form(), requests.request(firstId))

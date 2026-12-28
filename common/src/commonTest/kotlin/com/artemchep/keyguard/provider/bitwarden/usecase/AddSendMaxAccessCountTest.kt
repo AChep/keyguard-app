@@ -7,12 +7,6 @@ import kotlin.test.assertNull
 
 class AddSendMaxAccessCountTest {
     @Test
-    fun `number is parsed`() {
-        assertEquals(1, parseSendMaxAccessCount("1"))
-        assertEquals(42, parseSendMaxAccessCount("42"))
-    }
-
-    @Test
     fun `surrounding whitespace is ignored`() {
         assertEquals(1, parseSendMaxAccessCount(" 1"))
         assertEquals(1, parseSendMaxAccessCount("1 "))

@@ -76,13 +76,16 @@ import kotlin.time.Instant
  */
 // A holder of what pairing needs.
 @Suppress("LongParameterList")
-class KeyguardEnrollmentCoordinator(
+class KeyguardEnrollmentCoordinator internal constructor(
     private val roomConnector: KeyguardRoomConnector,
     private val vault: KeyguardEnrollmentVault,
     private val appLink: AppLinkService,
     private val crypto: P2pCrypto,
     private val timings: EnrollmentTimings = DEFAULT_TIMINGS,
     private val now: () -> Instant = { Clock.System.now() },
+    /** How long a finished enrollment stays connected so its last frames arrive. */
+    private val lingerMs: Long = LINGER_MS,
+    private val tickMs: Long = KeyguardPeerSession.TICK_MS,
 ) {
     companion object {
         /** How long the devices may take to connect and finish the handshake. */
@@ -93,6 +96,8 @@ class KeyguardEnrollmentCoordinator(
 
         /** How long one frame may wait to leave: a peer that stops reading fails the pairing. */
         const val WRITE_TIMEOUT_MS: Long = 30_000L
+
+        internal const val LINGER_MS: Long = 1_000L
     }
 
     /**
@@ -353,7 +358,7 @@ class KeyguardEnrollmentCoordinator(
                     launch { drive() }
                     finished.await()
                     // Let the last frames, such as an acknowledgement, reach the other device.
-                    delay(LINGER_MS)
+                    delay(lingerMs)
                     coroutineContext.cancelChildren()
                 }
             } finally {
@@ -403,7 +408,7 @@ class KeyguardEnrollmentCoordinator(
 
         private suspend fun tick() {
             while (true) {
-                delay(KeyguardPeerSession.TICK_MS)
+                delay(tickMs)
                 event(EnrollmentEvent.Tick(nowMs()))
             }
         }
@@ -731,9 +736,6 @@ class KeyguardEnrollment internal constructor(
 /** `true` once the enrollment succeeded or failed. */
 private val EnrollmentStep.isFinal: Boolean
     get() = this is EnrollmentStep.Done || this is EnrollmentStep.Failed
-
-/** How long a finished enrollment stays connected so its last frames arrive. */
-private const val LINGER_MS: Long = 1_000L
 
 private fun EnrollmentFailure.toPairingError(rejection: KeyguardPairingError): KeyguardPairingError = when (this) {
     EnrollmentFailure.EXPIRED -> KeyguardPairingError.EXPIRED

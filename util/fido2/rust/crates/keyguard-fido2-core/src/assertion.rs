@@ -150,8 +150,7 @@ mod tests {
         }
     }
 
-    fn wire() -> Vec<u8> {
-        let a = request();
+    fn wire(a: &AssertionRequest, pin: &str) -> Vec<u8> {
         let mut bytes = vec![];
         bytes.extend_from_slice(&a.verification.to_be_bytes());
         bytes.extend_from_slice(&60_000_u32.to_be_bytes());
@@ -164,17 +163,20 @@ mod tests {
             bytes.extend_from_slice(&(value.len() as u32).to_be_bytes());
             bytes.extend_from_slice(value);
         }
-        bytes.extend_from_slice(&1_u32.to_be_bytes());
-        bytes.extend_from_slice(&2_u32.to_be_bytes());
-        bytes.extend_from_slice(&[1, 2]);
-        bytes.extend_from_slice(&1_u32.to_be_bytes());
-        bytes.extend_from_slice(&0_u32.to_be_bytes());
+        bytes.extend_from_slice(&(a.credentials.len() as u32).to_be_bytes());
+        for (id, transports) in &a.credentials {
+            bytes.extend_from_slice(&(id.len() as u32).to_be_bytes());
+            bytes.extend_from_slice(id);
+            bytes.extend_from_slice(&transports.to_be_bytes());
+        }
+        bytes.extend_from_slice(&(pin.len() as u32).to_be_bytes());
+        bytes.extend_from_slice(pin.as_bytes());
         bytes
     }
 
     #[test]
     fn rejects_truncated_oversized_and_trailing_requests() {
-        let bytes = wire();
+        let bytes = wire(&request(), "");
         assert!(parse(&bytes).is_ok());
         for length in 0..bytes.len() {
             assert!(parse(&bytes[..length]).is_err());
@@ -185,6 +187,35 @@ mod tests {
         let mut oversized = bytes;
         oversized[8..12].copy_from_slice(&u32::MAX.to_be_bytes());
         assert!(parse(&oversized).is_err());
+    }
+
+    /// Every request is complete, so only the limit itself can refuse it.
+    #[test]
+    fn accepts_every_field_up_to_its_limit_only() {
+        type Fill = fn(&mut AssertionRequest, usize);
+        let fields: [(&str, usize, Fill); 6] = [
+            ("rp_id", 253, |a, size| a.rp_id = "a".repeat(size)),
+            ("origin", 2048, |a, size| a.origin = "a".repeat(size)),
+            ("client_data", 8192, |a, size| a.client_data = vec![1; size]),
+            ("app_id", 2048, |a, size| a.app_id = Some("a".repeat(size))),
+            ("credential", 1024, |a, size| {
+                a.credentials = vec![(vec![1; size], 1)];
+            }),
+            ("credentials", 64, |a, size| {
+                a.credentials = vec![(vec![1, 2], 1); size];
+            }),
+        ];
+        for (name, limit, fill) in fields {
+            let mut a = request();
+            fill(&mut a, limit);
+            assert!(parse(&wire(&a, "")).is_ok(), "{name}");
+            fill(&mut a, limit + 1);
+            let error = parse(&wire(&a, "")).err();
+            assert_eq!(error, Some(Error::InvalidArgument), "{name}");
+        }
+        assert!(parse(&wire(&request(), &"1".repeat(63))).is_ok());
+        let error = parse(&wire(&request(), &"1".repeat(64))).err();
+        assert_eq!(error, Some(Error::InvalidArgument), "pin");
     }
 
     #[test]

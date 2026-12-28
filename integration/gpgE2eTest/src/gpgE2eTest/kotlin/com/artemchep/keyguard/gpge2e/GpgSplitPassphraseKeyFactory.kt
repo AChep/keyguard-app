@@ -53,7 +53,12 @@ object GpgSplitPassphraseKeyFactory {
         // The minimum S2K count keeps each passphrase derivation fast.
         GpgKeyFactory.prepareHome(
             home = home,
-            agentConfig = "allow-loopback-pinentry\ndefault-cache-ttl 0\nmax-cache-ttl 0\ns2k-count 65536\n",
+            agentConfig = """
+                allow-loopback-pinentry
+                default-cache-ttl 0
+                max-cache-ttl 0
+                s2k-count 65536
+            """.trimIndent() + "\n",
         )
         val gpg = GpgCli(home)
         val email = "split-passphrase@keyguard.test.invalid"

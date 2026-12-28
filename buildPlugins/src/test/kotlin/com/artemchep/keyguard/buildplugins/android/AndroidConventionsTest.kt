@@ -38,23 +38,23 @@ class AndroidConventionsTest {
             }
             """.trimIndent(),
         )
-        projectDir.resolve("gradle.properties").writeText("org.gradle.jvmargs=-Xmx1536m\n")
-        writeModule(projectDir, "phone", productionApplication("phone", minSdk = 26, releaseSigning = true))
-        writeModule(projectDir, "wear", productionApplication("wear", minSdk = 30, releaseSigning = false))
+        writeModule(projectDir, "phone/build.gradle.kts", productionApplication())
+        writeModule(projectDir, "wear/build.gradle.kts", productionApplication())
         writeSigningProperties(projectDir, "phone", "qa")
         writeSigningProperties(projectDir, "phone", "release")
         writeSigningProperties(projectDir, "wear", "qa")
-        writeModule(projectDir, "library", library())
-        writeModule(projectDir, "benchmark", benchmark())
-        writeModule(projectDir, "client", client())
+        // In Groovy, which compiles in a fraction of the time that Kotlin takes.
+        writeModule(projectDir, "library/build.gradle", library())
+        writeModule(projectDir, "benchmark/build.gradle", benchmark())
+        writeModule(projectDir, "client/build.gradle", client())
         val result = fixtureGradleRunner(projectDir, "verifyConventions").build()
         listOf("phone", "wear", "library", "benchmark", "client").forEach { module ->
             assertEquals(TaskOutcome.SUCCESS, result.task(":$module:verifyConventions")?.outcome)
         }
     }
 
-    private fun writeModule(root: File, name: String, script: String) {
-        root.resolve(name).apply { mkdirs() }.resolve("build.gradle.kts").writeText(script)
+    private fun writeModule(root: File, path: String, script: String) {
+        root.resolve(path).apply { parentFile.mkdirs() }.writeText(script)
     }
 
     private fun writeSigningProperties(root: File, module: String, signing: String) {
@@ -67,11 +67,12 @@ class AndroidConventionsTest {
         )
     }
 
-    private fun productionApplication(name: String, minSdk: Int, releaseSigning: Boolean): String {
-        val releaseAlias = if (releaseSigning) "\"$name-release-alias\"" else "null"
-        val releaseKeyPassword = if (releaseSigning) "\"$name-release-key-password\"" else "null"
-        val releaseStorePassword = if (releaseSigning) "\"$name-release-store-password\"" else "null"
-        val jvmChecks = jvmAssertions(minSdk)
+    /**
+     * The phone and the Wear application, word for word the same, so Gradle compiles the script once.
+     * The Wear one overrides the minimum SDK and has no release signing.
+     */
+    private fun productionApplication(): String {
+        val jvmChecks = jvmAssertions(minSdk = "if (wear) 30 else 26")
         return """
         import com.android.build.api.variant.Variant
         import com.artemchep.keyguard.buildplugins.android.configureKeyguardApplication
@@ -79,12 +80,14 @@ class AndroidConventionsTest {
         plugins {
             id("keyguard.android-application")
         }
+        val module = project.name
+        val wear = module == "wear"
         android {
             configureKeyguardApplication(project)
-            namespace = "test.$name"
+            namespace = "test." + module
             defaultConfig {
-                applicationId = "test.$name"
-                minSdk = $minSdk
+                applicationId = "test." + module
+                minSdk = if (wear) 30 else 26
                 versionCode = 42
                 versionName = "1.2.3"
             }
@@ -95,10 +98,9 @@ class AndroidConventionsTest {
             doLast {
                 $jvmChecks
                 check(android.defaultConfig.targetSdk == 37)
-                check(android.defaultConfig.applicationId == "test.$name")
+                check(android.defaultConfig.applicationId == "test." + module)
                 check(android.defaultConfig.versionCode == 42)
                 check(android.defaultConfig.versionName == "1.2.3")
-                check(android.defaultConfig.testInstrumentationRunner == "androidx.test.runner.AndroidJUnitRunner")
                 check(android.defaultConfig.testInstrumentationRunnerArguments["clearPackageData"] == "true")
                 check(android.testOptions.execution == "androidx_test_orchestrator")
                 check(android.defaultConfig.vectorDrawables.useSupportLibrary == true)
@@ -118,14 +120,14 @@ class AndroidConventionsTest {
                 }
                 val debugSigning = android.signingConfigs.getByName("debug")
                 check(debugSigning.storeFile == file("keyguard-qa.keystore"))
-                check(debugSigning.keyAlias == "$name-qa-alias")
-                check(debugSigning.keyPassword == "$name-qa-key-password")
-                check(debugSigning.storePassword == "$name-qa-store-password")
+                check(debugSigning.keyAlias == module + "-qa-alias")
+                check(debugSigning.keyPassword == module + "-qa-key-password")
+                check(debugSigning.storePassword == module + "-qa-store-password")
                 val releaseSigning = android.signingConfigs.getByName("release")
                 check(releaseSigning.storeFile == file("keyguard-release.keystore"))
-                check(releaseSigning.keyAlias == $releaseAlias)
-                check(releaseSigning.keyPassword == $releaseKeyPassword)
-                check(releaseSigning.storePassword == $releaseStorePassword)
+                check(releaseSigning.keyAlias == (if (wear) null else module + "-release-alias"))
+                check(releaseSigning.keyPassword == (if (wear) null else module + "-release-key-password"))
+                check(releaseSigning.storePassword == (if (wear) null else module + "-release-store-password"))
                 val release = android.buildTypes.getByName("release")
                 check(release.signingConfig == releaseSigning)
                 check(release.isMinifyEnabled && release.isShrinkResources)
@@ -136,7 +138,6 @@ class AndroidConventionsTest {
                 ))
                 check(android.buildTypes.getByName("debug").applicationIdSuffix == ".debug")
                 check(android.testBuildType == "debug")
-                println("Verified $name")
             }
         }
         """.trimIndent()
@@ -145,25 +146,25 @@ class AndroidConventionsTest {
     private fun library(): String {
         val jvmChecks = jvmAssertions()
         return """
-        import com.artemchep.keyguard.buildplugins.android.accountManagementFlavors
+        import com.artemchep.keyguard.buildplugins.android.AndroidApplicationDefaultsKt
         plugins {
-            id("keyguard.android-library")
+            id 'keyguard.android-library'
         }
         android {
-            namespace = "test.library"
+            namespace = 'test.library'
             testOptions.targetSdk = 37
-            accountManagementFlavors()
         }
-        tasks.register("verifyConventions") {
+        AndroidApplicationDefaultsKt.accountManagementFlavors(android, false)
+        def check(condition) { assert condition }
+        tasks.register('verifyConventions') {
             doLast {
                 $jvmChecks
                 check(android.testOptions.targetSdk == 37)
-                check(android.productFlavors.names == setOf("none", "playStore"))
+                check(android.productFlavors.names == ['none', 'playStore'] as Set)
                 check(android.buildFeatures.buildConfig != true)
-                check(android.buildTypes.names == setOf("debug", "release"))
-                check(!android.compileOptions.isCoreLibraryDesugaringEnabled)
-                check(android.signingConfigs.findByName("release") == null)
-                println("Verified library")
+                check(android.buildTypes.names == ['debug', 'release'] as Set)
+                check(!android.compileOptions.coreLibraryDesugaringEnabled)
+                check(android.signingConfigs.findByName('release') == null)
             }
         }
         """.trimIndent()
@@ -172,68 +173,69 @@ class AndroidConventionsTest {
     private fun benchmark(): String {
         val jvmChecks = jvmAssertions()
         return """
-        import com.artemchep.keyguard.buildplugins.android.accountManagementFlavors
+        import com.artemchep.keyguard.buildplugins.android.AndroidApplicationDefaultsKt
         plugins {
-            id("keyguard.android-test")
+            id 'keyguard.android-test'
         }
         android {
-            namespace = "test.benchmark"
-            targetProjectPath = ":phone"
-            accountManagementFlavors()
+            namespace = 'test.benchmark'
+            targetProjectPath = ':phone'
         }
-        tasks.register("verifyConventions") {
+        AndroidApplicationDefaultsKt.accountManagementFlavors(android, false)
+        def check(condition) { assert condition }
+        tasks.register('verifyConventions') {
             doLast {
                 $jvmChecks
                 check(android.defaultConfig.targetSdk == 37)
-                check(android.targetProjectPath == ":phone")
-                check(android.productFlavors.names == setOf("none", "playStore"))
+                check(android.targetProjectPath == ':phone')
+                check(android.productFlavors.names == ['none', 'playStore'] as Set)
                 check(android.buildFeatures.buildConfig != true)
-                check(!android.compileOptions.isCoreLibraryDesugaringEnabled)
-                println("Verified benchmark")
+                check(!android.compileOptions.coreLibraryDesugaringEnabled)
             }
         }
         """.trimIndent()
     }
 
     private fun client(): String {
-        val jvmChecks = jvmAssertions(minSdk = 30)
+        val jvmChecks = jvmAssertions(minSdk = "30")
         return """
-        import com.artemchep.keyguard.buildplugins.android.enableCoreLibraryDesugaring
+        import com.artemchep.keyguard.buildplugins.android.AndroidApplicationDefaultsKt
         plugins {
-            id("keyguard.android-application")
+            id 'keyguard.android-application'
         }
-        check(!android.compileOptions.isCoreLibraryDesugaringEnabled)
+        def check(condition) { assert condition }
+        check(!android.compileOptions.coreLibraryDesugaringEnabled)
         android {
-            namespace = "test.client"
+            namespace = 'test.client'
             defaultConfig {
-                applicationId = "test.client"
+                applicationId = 'test.client'
                 minSdk = 30
-                testInstrumentationRunnerArguments["notAnnotation"] = "test.SlowTest"
+                testInstrumentationRunnerArguments['notAnnotation'] = 'test.SlowTest'
             }
-            enableCoreLibraryDesugaring(project)
         }
-        tasks.register("verifyConventions") {
+        AndroidApplicationDefaultsKt.enableCoreLibraryDesugaring(android, project)
+        tasks.register('verifyConventions') {
             doLast {
                 $jvmChecks
                 check(android.defaultConfig.targetSdk == 37)
                 check(android.productFlavors.isEmpty())
-                check(android.defaultConfig.testInstrumentationRunnerArguments == mapOf("notAnnotation" to "test.SlowTest"))
+                check(android.defaultConfig.testInstrumentationRunnerArguments == [notAnnotation: 'test.SlowTest'])
                 check(android.buildFeatures.buildConfig != true)
-                check(android.signingConfigs.findByName("release") == null)
-                check(!android.buildTypes.getByName("release").isMinifyEnabled)
-                check(android.compileOptions.isCoreLibraryDesugaringEnabled)
-                check(configurations.getByName("androidTestUtil").dependencies.isEmpty())
-                println("Verified client")
+                check(android.signingConfigs.findByName('release') == null)
+                check(!android.buildTypes.getByName('release').minifyEnabled)
+                check(android.compileOptions.coreLibraryDesugaringEnabled)
+                check(configurations.getByName('androidTestUtil').dependencies.isEmpty())
             }
         }
         """.trimIndent()
     }
 
-    private fun jvmAssertions(minSdk: Int = 26): String =
+    /** Checks that read the same in Kotlin and in Groovy. */
+    private fun jvmAssertions(minSdk: String = "26"): String =
         """
         check(android.compileSdk == 37)
         check(android.compileSdkMinor == 1)
-        check(android.defaultConfig.minSdk == $minSdk)
+        check(android.defaultConfig.minSdk == ($minSdk))
         check(android.defaultConfig.testInstrumentationRunner == "androidx.test.runner.AndroidJUnitRunner")
         check(android.compileOptions.sourceCompatibility.toString() == "21")
         check(android.compileOptions.targetCompatibility.toString() == "21")

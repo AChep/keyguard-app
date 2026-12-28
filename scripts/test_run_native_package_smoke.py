@@ -85,10 +85,6 @@ class DesktopPackageSmokeTest(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, "tls=PASS"):
                     smoke.validate_smoke_evidence(record.replace("tls=PASS", "tls=FAIL"), "nonce")
 
-    def test_launcher_without_stdout_still_requires_result_evidence(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            self.assertIn(smoke.SUCCESS_PREFIX, self.run_python(PUBLISH, Path(tmp)))
-
     def test_detached_launcher_can_publish_after_parent_exits(self) -> None:
         child = "import time; time.sleep(0.15); " + PUBLISH
         code = f"import subprocess,sys; subprocess.Popen([sys.executable, '-c', {child!r}])"

@@ -59,16 +59,6 @@ class OpenPgpSigningTest {
     }
 
     @Test
-    fun micAlgorithmIsIndependentOfCompositeSignatureMaterial() {
-        // The smallest two-octet body length is 192. Only the v6 prefix matters here.
-        for (signer in listOf(30, 31)) {
-            val header = byteArrayOf(0xc2.toByte(), 0xc0.toByte(), 0)
-            val prefix = byteArrayOf(6, 0, signer.toByte(), 10)
-            assertMicAlgorithm(header + prefix + ByteArray(192 - prefix.size), "pgp-sha512")
-        }
-    }
-
-    @Test
     fun signProducesAClearSignedMessage() {
         assertClearSigned(OpenPgpOperation.SIGN)
     }

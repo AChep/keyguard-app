@@ -60,48 +60,16 @@ final class GeneratorAdaptationTests: XCTestCase {
         XCTAssertEqual(edits.count, 2, "Authoritative restores must not be echoed as edits")
     }
 
-    func testIPadLayoutsRenderAtCommonSizesAndLargeText() async throws {
-        let editing = GeneratorEditingState()
-        var invocations: [String] = []
-        let actions = actions(edit: { invocations.append($0) }, invoke: { invocations.append($0) })
-        let host = UIHostingController(rootView: content(width: 1_194, editing: editing, actions: actions))
-        let window = makeWindow(host: host)
-        defer { window.isHidden = true }
-
-        for (width, height): (CGFloat, CGFloat) in [
-            (744, 1_133), (1_133, 744), (834, 1_194), (1_194, 834), (1_032, 1_376), (1_376, 1_032), (390, 700),
-        ] {
-            editing.prepareForRemount()
-            window.frame.size = CGSize(width: width, height: height)
-            host.rootView = content(width: width, editing: editing, actions: actions)
-            await settle(host.view)
-            let scrollViews = descendants(host.view).compactMap { $0 as? UIScrollView }
-                .filter { $0.bounds.width > 100 && $0.bounds.height > 100 }
-            XCTAssertEqual(scrollViews.count, width >= 840 ? 2 : 1)
-            XCTAssertTrue(invocations.isEmpty)
-            attach(host.view, name: "Generator \(Int(width))x\(Int(height))")
-        }
-
-        editing.prepareForRemount()
-        window.frame.size = CGSize(width: 1_376, height: 1_032)
-        host.rootView = content(width: 1_376, editing: editing, actions: actions, accessible: true)
-        host.overrideUserInterfaceStyle = .dark
-        await settle(host.view)
-        XCTAssertTrue(invocations.isEmpty)
-        attach(host.view, name: "Generator accessible RTL dark")
-    }
-
     private func content(
         width: CGFloat, editing: GeneratorEditingState, actions: GeneratorActions,
-        loading: Bool = false, error: String? = nil, revision: Int32 = 0, accessible: Bool = false
+        loading: Bool = false, error: String? = nil, revision: Int32 = 0
     ) -> some View {
         GeneratorContentView(
             generator: snapshot(loading: loading, error: error, revision: revision), actions: actions, editing: editing,
             layout: GeneratorWorkspaceLayout(
-                width: width, isPad: true, isRegular: width >= 600, isAccessibilitySize: accessible)
+                width: width, isPad: true, isRegular: width >= 600, isAccessibilitySize: false)
         )
-        .environment(\.dynamicTypeSize, accessible ? .accessibility3 : .large)
-        .environment(\.layoutDirection, accessible ? .rightToLeft : .leftToRight)
+        .environment(\.dynamicTypeSize, .large)
     }
 
     private func snapshot(loading: Bool, error: String?, revision: Int32) -> GeneratorSnapshot {
@@ -168,16 +136,6 @@ final class GeneratorAdaptationTests: XCTestCase {
 
     private func descendants(_ view: UIView) -> [UIView] {
         view.subviews.flatMap { [$0] + descendants($0) }
-    }
-
-    private func attach(_ view: UIView, name: String) {
-        let image = UIGraphicsImageRenderer(bounds: view.bounds).image { _ in
-            view.drawHierarchy(in: view.bounds, afterScreenUpdates: true)
-        }
-        let attachment = XCTAttachment(image: image)
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
     }
 }
 #endif

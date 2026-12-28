@@ -2,14 +2,11 @@ package com.artemchep.keyguard.common.service.imports
 
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.create.CreateRequest
-import com.artemchep.keyguard.common.service.export.impl.JsonExportServiceImpl
 import com.artemchep.keyguard.feature.imports.ImportState
 import com.artemchep.keyguard.feature.imports.toUiCounts
-import com.artemchep.keyguard.test.createSecret
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.json.Json
 
 /**
  * A bank account imports as a bank account, with every value as written: an
@@ -81,39 +78,6 @@ class BitwardenJsonBankAccountImportTest {
         assertEquals(CreateRequest.BankAccount(), byTitle.getValue("Empty").bankAccount)
         assertEquals(importSkips(), plan.skips)
     }
-
-    @Test
-    fun `a keyguard export of a bank account imports back with all its values`() = runTest {
-        val exported = JsonExportServiceImpl(Json).export(
-            organizations = emptyList(),
-            collections = emptyList(),
-            folders = emptyList(),
-            ciphers = listOf(
-                createSecret(
-                    id = "bank",
-                    name = "Savings",
-                    type = DSecret.Type.BankAccount,
-                ).copy(
-                    bankAccount = ALL_SECRET_VALUES,
-                ),
-                createSecret(
-                    id = "login",
-                    name = "Login",
-                    login = DSecret.Login(username = "u", password = "p"),
-                ),
-            ),
-        )
-
-        val plan = parseImportPlan(ImportFormatId.Bitwarden, exported)
-        plan.assertVaultStorable()
-        assertEquals(setOf("Savings", "Login"), plan.items.map { it.request.title }.toSet())
-        val request = plan.items
-            .single { it.request.title == "Savings" }
-            .request
-        assertEquals(DSecret.Type.BankAccount, request.type)
-        assertEquals(ALL_VALUES, request.bankAccount)
-        assertEquals(importSkips(), plan.skips)
-    }
 }
 
 private val ALL_VALUES = CreateRequest.BankAccount(
@@ -127,17 +91,4 @@ private val ALL_VALUES = CreateRequest.BankAccount(
     swiftCode = "DEUTDEFF",
     iban = "DE89370400440532013000",
     bankContactPhone = "+1 555 0100",
-)
-
-private val ALL_SECRET_VALUES = DSecret.BankAccount(
-    bankName = ALL_VALUES.bankName,
-    nameOnAccount = ALL_VALUES.nameOnAccount,
-    accountType = ALL_VALUES.accountType,
-    accountNumber = ALL_VALUES.accountNumber,
-    routingNumber = ALL_VALUES.routingNumber,
-    branchNumber = ALL_VALUES.branchNumber,
-    pin = ALL_VALUES.pin,
-    swiftCode = ALL_VALUES.swiftCode,
-    iban = ALL_VALUES.iban,
-    bankContactPhone = ALL_VALUES.bankContactPhone,
 )

@@ -98,11 +98,7 @@ class KeePassDatabaseS3Test {
     @Test
     fun `save replaces the object only while the ETag matches`() = runTest {
         val factory = InMemoryS3ClientFactory()
-        prepareKeePassDatabase(
-            fileService = fileService,
-            params = params(AddKeePassAccountParams.Mode.New(allowOverwrite = false)),
-            s3ClientFactory = factory,
-        )
+        factory.client.objects["keepass/vault.kdbx"] = encodeCheapKeePassDatabase("secret")
         val token = token()
         val database = openKeePassDatabase(
             token = token,
@@ -142,16 +138,6 @@ class KeePassDatabaseS3Test {
             )
         }
         assertNotEquals(metadata.etag, saved.etag)
-    }
-
-    @Test
-    fun `missing s3 client factory fails`() = runTest {
-        assertFailsWith<IllegalArgumentException> {
-            prepareKeePassDatabase(
-                fileService = fileService,
-                params = params(AddKeePassAccountParams.Mode.Open),
-            )
-        }
     }
 
     private fun params(

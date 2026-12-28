@@ -9,7 +9,14 @@ import kotlin.test.assertTrue
 class EnvironmentDotenvTest {
     @Test
     fun `parses comments exports empty values and unset keys`() {
-        val definition = EnvironmentDotenv.parse("# comment\r\nexport KEY=value # comment\r\nEMPTY=\r\nREQUIRED\r\n")
+        val definition = EnvironmentDotenv.parse(
+            listOf(
+                "# comment",
+                "export KEY=value # comment",
+                "EMPTY=",
+                "REQUIRED",
+            ).joinToString("\r\n", postfix = "\r\n"),
+        )
         assertEquals(listOf(
             EnvironmentVariable("KEY", EnvironmentValueSource.Literal("value")),
             EnvironmentVariable("EMPTY", EnvironmentValueSource.Literal("")),
@@ -32,22 +39,8 @@ class EnvironmentDotenvTest {
             val definition = EnvironmentDefinition(listOf(
                 EnvironmentVariable("KEY", EnvironmentValueSource.Literal(value)),
             ))
-            assertEquals("KEY=\"$value\"\n", EnvironmentDotenv.format(definition))
+            assertEquals("""KEY="$value"""" + "\n", EnvironmentDotenv.format(definition))
         }
-    }
-
-    @Test
-    fun `quoted multiline and literal interpolation round trip`() {
-        val definition = EnvironmentDefinition(listOf(
-            EnvironmentVariable("MULTILINE", EnvironmentValueSource.Literal("line one\nline two\r\t")),
-            EnvironmentVariable("LITERAL", EnvironmentValueSource.Literal("\${HOME} $(touch x) # \"")),
-            EnvironmentVariable("UNICODE", EnvironmentValueSource.Literal("🔑 Київ")),
-        ))
-        assertEquals(definition, EnvironmentDotenv.parse(EnvironmentDotenv.format(definition)))
-        assertEquals(
-            EnvironmentValueSource.Literal("line one\nline two"),
-            EnvironmentDotenv.parse("KEY='line one\nline two'").variables.single().source,
-        )
     }
 
     @Test

@@ -4,6 +4,7 @@ import com.artemchep.keyguard.common.io.throwIfFatalOrCancellation
 import com.artemchep.keyguard.common.model.Password
 import com.artemchep.keyguard.crypto.PrivateTemporaryDirProvider
 import com.artemchep.keyguard.util.age.AgeIdentity
+import com.artemchep.keyguard.util.age.AgeSecret
 import com.artemchep.keyguard.util.zip.ZipArchiveError
 import com.artemchep.keyguard.util.zip.ZipArchiveException
 import com.artemchep.keyguard.util.zip.ZipService
@@ -82,6 +83,9 @@ internal class BackupAgeMigration(
     private val json: Json,
     private val zipService: ZipService,
     private val temporaryDirProvider: PrivateTemporaryDirProvider,
+    private val ageSecretOf: (Password?) -> AgeSecret?,
+    private val maxMetadataBytes: Long,
+    private val expectedRepoId: String?,
     /** Replaces `repo.zip` with the verified marker of the given age metadata. */
     private val replaceLegacyWithMarker: suspend (BackupObjectStore, BackupRepositoryMetadata) -> Unit,
 ) {
@@ -90,7 +94,7 @@ internal class BackupAgeMigration(
         val journal = openJournal(store, password) ?: return
         require(journal.version == JOURNAL_VERSION) { "Unsupported backup upgrade journal version." }
         val oldMetadata = json.decodeFromString<BackupRepositoryMetadata>(journal.repositoryJson)
-        validateBackupRepositoryFormat(oldMetadata)
+        validateSource(oldMetadata)
         require(oldMetadata.isUpgradeable)
         val metadata = oldMetadata.withAgeEncryption(journal.indexKey)
         validateBackupRepositoryFormat(metadata)
@@ -149,14 +153,14 @@ internal class BackupAgeMigration(
             // Authenticating it with the password proves the upgrade
             // committed, and it holds everything the journal did.
             val metadata = readAgeMetadata(store, password)
-            validateBackupRepositoryFormat(metadata)
+            validateSource(metadata)
             require(metadata.isAge)
             finishCommitted(store, metadata, journalExists)
             return null
         }
         val original = read(store, BACKUP_REPO_FILE, password, BACKUP_REPO_ENTRY)
         val metadata = json.decodeFromString<BackupRepositoryMetadata>(original)
-        validateBackupRepositoryFormat(metadata)
+        validateSource(metadata)
         require(metadata.isUpgradeable) {
             "Only password-protected backups can be upgraded."
         }
@@ -168,6 +172,13 @@ internal class BackupAgeMigration(
         val published = read(store, BACKUP_AGE_MIGRATION_FILE, password, JOURNAL_ENTRY)
         check(json.decodeFromString<AgeUpgradeJournal>(published) == journal)
         return journal
+    }
+
+    // A resumed upgrade can have a partial repo.zip.age. Check the authenticated
+    // source used by each recovery path before publishing or repairing anything.
+    private fun validateSource(metadata: BackupRepositoryMetadata) {
+        validateBackupRepositoryFormat(metadata)
+        if (expectedRepoId != null) metadata.requireRepositoryId(expectedRepoId)
     }
 
     private suspend fun readAgeMetadata(store: BackupObjectStore, password: Password) =
@@ -199,7 +210,8 @@ internal class BackupAgeMigration(
             source = store.read(key),
             password = password,
             temporaryDirProvider = temporaryDirProvider,
-            maxEntryBytes = BACKUP_METADATA_MAX_BYTES,
+            ageSecret = ageSecretOf(password),
+            maxEntryBytes = maxMetadataBytes,
         ).use {
             val member = requireNotNull(it.nextEntry()) { "Backup metadata is missing." }
             require(member.name == entry) { "Unexpected backup metadata entry." }
@@ -217,7 +229,14 @@ internal class BackupAgeMigration(
         text: String,
         mode: BackupWriteMode = BackupWriteMode.CreateOrReplace,
     ) {
-        store.writeBackupArchive(zipService, BackupObjectKey(path), mode, password, listOf(metadataEntry(entry, text)))
+        store.writeBackupArchive(
+            zipService = zipService,
+            key = BackupObjectKey(path),
+            mode = mode,
+            password = password,
+            entries = listOf(metadataEntry(entry, text, maxMetadataBytes)),
+            ageSecret = ageSecretOf(password),
+        )
     }
 
     private suspend fun exists(store: BackupObjectStore, path: String) = store.stat(BackupObjectKey(path)) != null

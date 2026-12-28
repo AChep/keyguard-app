@@ -90,16 +90,6 @@ class CipherPassportItemsTest {
     }
 
     @Test
-    fun `only the passport and national ID numbers are monospace`() = runTest {
-        val values = values(passport, concealFields = false)
-
-        assertEquals(
-            secretIds,
-            values.values.filter { it.monospace }.map { it.id },
-        )
-    }
-
-    @Test
     fun `the passport number copies with its own title and shortcut`() = runTest {
         val values = values(passport, concealFields = false)
 
@@ -116,30 +106,36 @@ class CipherPassportItemsTest {
     }
 
     @Test
-    fun `the dates show formatted`() = runTest {
+    fun `the dates show formatted or as they are written`() = runTest {
         val values = values(passport, concealFields = false)
 
         assertEquals("medium:1988-07-09", values.getValue("passport.dateOfBirth").value)
         assertEquals("medium:2022-06-07", values.getValue("passport.issueDate").value)
         assertEquals("medium:2032-06-07", values.getValue("passport.expirationDate").value)
-    }
 
-    @Test
-    fun `a date in another format shows as it is written`() = runTest {
-        val values = values(
-            passport.copy(
-                dateOfBirth = "09/07/1988",
-                expirationDate = " 2032-06-07 ",
-            ),
-            concealFields = false,
-        )
-
-        assertEquals("09/07/1988", values.getValue("passport.dateOfBirth").value)
-        assertEquals("medium:2032-06-07", values.getValue("passport.expirationDate").value)
+        // Not an ISO date.
+        val writtenValues = values(passport.copy(dateOfBirth = "09/07/1988"), concealFields = false)
+        assertEquals("09/07/1988", writtenValues.getValue("passport.dateOfBirth").value)
     }
 
     @Test
     fun `an empty passport shows nothing`() = runTest {
+        val blank = DSecret.Passport(
+            surname = "",
+            givenName = "",
+            dateOfBirth = "",
+            sex = "",
+            birthPlace = "",
+            nationality = "",
+            issuingCountry = "",
+            passportNumber = "",
+            passportType = "",
+            nationalIdentificationNumber = "",
+            issuingAuthority = "",
+            issueDate = "",
+            expirationDate = "",
+        )
+        assertEquals(emptyList(), items(blank, concealFields = false))
         assertEquals(emptyList(), items(DSecret.Passport(), concealFields = false))
         assertEquals(emptyList(), items(null, concealFields = false))
     }

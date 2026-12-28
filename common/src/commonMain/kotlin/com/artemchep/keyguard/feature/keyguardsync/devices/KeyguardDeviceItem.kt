@@ -5,9 +5,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -21,8 +25,8 @@ import com.artemchep.keyguard.feature.auth.keyguard.pairing.keyguardPlatformIcon
 import com.artemchep.keyguard.feature.home.vault.component.FlatDropdownSimpleExpressive
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.app_link_device_last_seen
+import com.artemchep.keyguard.res.app_link_device_last_seen_at
 import com.artemchep.keyguard.res.app_link_this_device
-import com.artemchep.keyguard.ui.FlatItemTextContent
 import com.artemchep.keyguard.ui.theme.monoFontFamily
 import com.artemchep.keyguard.ui.theme.ok
 import com.artemchep.keyguard.ui.theme.warning
@@ -51,46 +55,52 @@ internal fun KeyguardDevicesState.Health.color(): Color = when (this) {
 @Composable
 internal fun KeyguardDeviceItem(
     device: KeyguardDevicesState.Device,
-    shapeState: Int,
+    showThisDeviceBadge: Boolean = device.isThisDevice,
+    reserveMenuSpace: Boolean = false,
 ) {
+    val health = device.health
+    val hasMenu = device.dropdown.isNotEmpty()
+    val menuSlot = hasMenu || reserveMenuSpace
     FlatDropdownSimpleExpressive(
         elevation = 1.dp,
-        shapeState = shapeState,
         leading = {
             Icon(
                 imageVector = keyguardPlatformIcon(device.platform),
                 contentDescription = null,
             )
         },
-        content = {
-            FlatItemTextContent(
-                title = {
-                    KeyguardDeviceTitle(
-                        device = device,
-                    )
-                },
-                text = {
-                    KeyguardDeviceText(
-                        device = device,
-                    )
-                },
+        title = {
+            KeyguardDeviceTitle(device.label, showThisDeviceBadge)
+        },
+        text = {
+            KeyguardDeviceText(
+                device = device,
             )
         },
-        trailing = {
-            val health = device.health
-            if (health != null) {
-                KeyguardStatusDot(
-                    color = health.color(),
-                )
+        trailing = if (health != null || menuSlot) {
+            {
+                if (health != null) KeyguardStatusDot(color = health.color())
+                if (health != null && menuSlot) Spacer(Modifier.width(8.dp))
+                if (hasMenu) {
+                    Icon(Icons.Filled.MoreVert, contentDescription = null)
+                } else if (reserveMenuSpace) {
+                    // Keep names and status dots in place while actions are unavailable.
+                    Spacer(Modifier.width(24.dp))
+                }
             }
+        } else {
+            null
         },
         dropdown = device.dropdown,
+        // The status is still relevant when there are no actions.
+        enabled = true,
     )
 }
 
 @Composable
 private fun KeyguardDeviceTitle(
-    device: KeyguardDevicesState.Device,
+    label: String,
+    showThisDeviceBadge: Boolean,
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -99,46 +109,67 @@ private fun KeyguardDeviceTitle(
         Text(
             modifier = Modifier
                 .weight(1f, fill = false),
-            text = device.label,
-            maxLines = 1,
+            text = label,
+            maxLines = 4,
             overflow = TextOverflow.Ellipsis,
         )
-        if (device.isThisDevice) {
-            Text(
-                modifier = Modifier
-                    .background(
-                        MaterialTheme.colorScheme.secondaryContainer,
-                        MaterialTheme.shapes.small,
-                    )
-                    .padding(
-                        horizontal = 6.dp,
-                        vertical = 2.dp,
-                    ),
+        if (showThisDeviceBadge) {
+            KeyguardDeviceBadge(
                 text = stringResource(Res.string.app_link_this_device),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                maxLines = 1,
             )
         }
     }
+}
+
+/** A small chip after a title, such as "This device". */
+@Composable
+internal fun KeyguardDeviceBadge(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        modifier = modifier
+            .background(
+                MaterialTheme.colorScheme.secondaryContainer,
+                MaterialTheme.shapes.small,
+            )
+            .padding(
+                horizontal = 6.dp,
+                vertical = 2.dp,
+            ),
+        text = text,
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSecondaryContainer,
+        maxLines = 1,
+    )
 }
 
 @Composable
 private fun KeyguardDeviceText(
     device: KeyguardDevicesState.Device,
 ) {
+    val secondary = MaterialTheme.colorScheme.onSurfaceVariant
     Column {
-        Text(
-            text = device.fingerprint,
-            fontFamily = monoFontFamily,
-        )
-        Text(
-            text = device.addedText,
-        )
+        val fingerprint = device.fingerprint
+        if (fingerprint != null) {
+            Text(
+                text = fingerprint,
+                color = secondary,
+                fontFamily = monoFontFamily,
+            )
+        }
         val statusText = keyguardDeviceStatusText(device)
         if (statusText != null) {
             Text(
                 text = statusText,
+                color = secondary,
+            )
+        }
+        val addedText = device.addedText
+        if (addedText != null) {
+            Text(
+                text = addedText,
+                color = secondary,
             )
         }
     }
@@ -148,11 +179,14 @@ private fun KeyguardDeviceText(
 @Composable
 internal fun keyguardDeviceStatusText(
     device: KeyguardDevicesState.Device,
-): String? = device.statusText
-    ?: device.lastSeen?.let { lastSeen ->
-        stringResource(
-            Res.string.app_link_device_last_seen,
-            rememberLocalizedRelativeTime(lastSeen.at),
-            lastSeen.transportText,
-        )
+): String? {
+    val lastSeen = device.lastSeen ?: return device.statusText
+    val time = rememberLocalizedRelativeTime(lastSeen.at)
+    val transportText = lastSeen.transportText
+    val seen = if (transportText != null) {
+        stringResource(Res.string.app_link_device_last_seen, time, transportText)
+    } else {
+        stringResource(Res.string.app_link_device_last_seen_at, time)
     }
+    return listOfNotNull(device.statusText, seen).joinToString("\n")
+}

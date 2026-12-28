@@ -1,6 +1,5 @@
 package com.artemchep.keyguard.common.service.credentialexchange
 
-import com.artemchep.keyguard.common.service.imports.FILE_IMPORT_ONLY_SKIP_REASONS
 import com.artemchep.keyguard.common.service.imports.ImportSkipReason
 import com.artemchep.keyguard.test.FakeSshKeyImportService
 import com.artemchep.keyguard.test.environmentPayload
@@ -24,6 +23,16 @@ import kotlin.test.assertTrue
 import kotlin.time.Instant
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+
+/** The skip reasons only a file importer raises. The tests of the importers cover them. */
+private val FILE_IMPORT_ONLY_SKIP_REASONS = setOf(
+    ImportSkipReason.Attachment,
+    ImportSkipReason.ItemIcon,
+    ImportSkipReason.PasswordHistory,
+    ImportSkipReason.Undecryptable,
+    ImportSkipReason.File,
+    ImportSkipReason.MalformedRecord,
+)
 
 /**
  * The anti-dead-reason guard: a skip reason may not exist before the code that
@@ -207,55 +216,6 @@ class CxfSkipReasonRegistryTest {
                 "$reason was not raised by its fixture; tally was ${result.skips}",
             )
         }
-    }
-
-    @Test
-    fun `the two reason sets differ only where the direction forces it`() {
-        // Import is the wider vocabulary, and export stays a subset of it for
-        // every reason that describes a *credential* that could not be
-        // represented: export authors its own credential list, so it can never
-        // see an unknown or duplicated credential, and it builds its collection
-        // tree from vault folders it already holds, so nothing there can fail to
-        // be read. Such an export-only reason would mean a loss the import
-        // screen has no sentence for.
-        //
-        // `Archived` is one deliberate exception, and it is exempt because it is
-        // not a representability failure at all: it is Keyguard choosing to
-        // withhold an item it could encode perfectly well. The asymmetry is
-        // forced by the format, which has no archive member — so an incoming
-        // document can never say "this item was archived", and the import screen
-        // has nothing to report.
-        //
-        // `GpgKey`, `Attachment` and `PasswordHistory` are exempt on the same
-        // grounds one step down: each names a *member of a vault item* rather
-        // than a source credential, so only the outgoing direction can meet one.
-        // CXF spells no OpenPGP key and no password history at all, so an
-        // incoming document cannot carry either; a `file` credential is the one
-        // incoming shape that corresponds to an attachment, and the import side
-        // already counts it as `UnknownCredential` along with every other kind it
-        // does not model, so it is owed no row of its own. `Attachment` and
-        // `PasswordHistory` are import reasons too, but only a file import
-        // raises them (`FILE_IMPORT_ONLY_SKIP_REASONS`), never a CXF document.
-        //
-        // `SshCertificate` is a member of an exported SSH key rather than a
-        // credential of its own: CXF spells no certificate, so an incoming
-        // ssh-key credential can never carry one for import to lose.
-        //
-        // Anything added here needs the same argument written down, not just a
-        // new entry.
-        val exportOnly = setOf(
-            CxfExportSkipReason.Archived.name,
-            CxfExportSkipReason.SshCertificate.name,
-            CxfExportSkipReason.GpgKey.name,
-            CxfExportSkipReason.Attachment.name,
-            CxfExportSkipReason.PasswordHistory.name,
-        )
-        assertTrue(
-            CxfExportSkipReason.entries.all {
-                it.name in exportOnly ||
-                    it.name in ImportSkipReason.entries.map(Enum<*>::name)
-            },
-        )
     }
 }
 

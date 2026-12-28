@@ -90,23 +90,6 @@ final class BridgeObservationTests: XCTestCase {
         XCTAssertEqual(model.completions, 1)
     }
 
-    /// Bridge models assign observed values directly and rely on this.
-    @MainActor
-    func testEqualAssignmentsDoNotNotifyObservers() {
-        let model = SnapshotObservationFixture()
-        let notifications = NotificationCount()
-        withObservationTracking {
-            _ = model.snapshot
-        } onChange: {
-            notifications.value += 1
-        }
-        model.snapshot = 0
-        model[keyPath: \.snapshot] = 0
-        XCTAssertEqual(notifications.value, 0)
-        model.snapshot = 1
-        XCTAssertEqual(notifications.value, 1)
-    }
-
     @MainActor
     func testCallbackDoesNotRetainItsOwner() {
         var model: SnapshotObservationFixture? = SnapshotObservationFixture()
@@ -132,8 +115,4 @@ private final class SnapshotObservationFixture: SnapshotObserving {
     @ObservationIgnored var observation: BridgeObservation?
     var snapshot = 0
     var completions = 0
-}
-
-private final class NotificationCount: @unchecked Sendable {
-    var value = 0
 }

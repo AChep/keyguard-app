@@ -19,6 +19,8 @@ import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.provider.bitwarden.entity.HibpBreachGroup
 import com.artemchep.keyguard.provider.bitwarden.entity.HibpBreachResponse
 import com.artemchep.keyguard.provider.bitwarden.usecase.CipherBreachCheckImpl
+import com.artemchep.keyguard.provider.bitwarden.usecase.CipherIncompleteCheckImpl
+import com.artemchep.keyguard.provider.bitwarden.usecase.CipherUnsecureUrlCheckImpl
 import com.artemchep.keyguard.test.TestGetCheckPinPasswords
 import com.artemchep.keyguard.test.withTempDirectory
 import kotlinx.coroutines.CompletableDeferred
@@ -119,13 +121,116 @@ class WatchtowerLocalEditDuringScanTest {
                 val alert = queries.getThreats().executeAsOne()
                 assertEquals(item.cipherId, alert.cipherId)
                 assertEquals(WATCHTOWER_TEST_ACCOUNT.id, alert.accountId)
-                assertEquals(2, fixture.writeStatements)
+                assertEquals(1, fixture.writeStatements)
 
                 fixture.edit(item.copy(login = login.copy(uris = listOf(uri))))
                 advanceUntilIdle()
 
                 assertTrue(queries.getThreats().executeAsList().isEmpty())
-                assertEquals(3, fixture.writeStatements)
+                assertEquals(2, fixture.writeStatements)
+            } finally {
+                fixture.close()
+            }
+        }
+    }
+
+    @Test
+    fun `removing the last URI clears both clean and flagged scan records`() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val processor = WatchtowerUnsecureWebsite(CipherUnsecureUrlCheckImpl())
+        withTempDirectory("watchtower-removed-uris") { path ->
+            val fixture = WatchtowerFileBackedFixture(path.resolve("vault.db").toFile(), this, dispatcher, dispatcher)
+            try {
+                fixture.seed(logins = 3)
+                val items = List(3, ::watchtowerLogin)
+                val urls = listOf("http://example.com", "http://localhost:8080/home", "https://example.com")
+                items.forEachIndexed { i, item ->
+                    val url = urls[i]
+                    val login = checkNotNull(item.login).copy(uris = listOf(BitwardenCipher.Login.Uri(uri = url)))
+                    fixture.edit(item.copy(login = login))
+                }
+                fixture.start(listOf(processor))
+                advanceUntilIdle()
+
+                val queries = fixture.database().watchtowerThreatQueries
+                fun rows() = queries.getScanRows(
+                    listOf("login-0", "login-1", "login-2"),
+                    listOf(processor.type),
+                ).executeAsList()
+                assertEquals(setOf("login-0", "login-1"), rows().map { it.cipherId }.toSet())
+                assertEquals("login-0", queries.getThreats().executeAsOne().cipherId)
+                assertEquals(
+                    "Uri(uri=http://example.com, match=null, signatures=[], elementId=)",
+                    queries.getAlertsByType(processor.type).executeAsOne().alertValue,
+                )
+
+                items.forEach { fixture.edit(it) }
+                advanceUntilIdle()
+                assertTrue(rows().isEmpty())
+                assertTrue(queries.getThreats().executeAsList().isEmpty())
+            } finally {
+                fixture.close()
+            }
+        }
+    }
+
+    @Test
+    fun `only incomplete logins retain a report when adding a username or ignoring the check`() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val processor = WatchtowerIncomplete(CipherIncompleteCheckImpl())
+        withTempDirectory("watchtower-incomplete-logins") { path ->
+            val fixture = WatchtowerFileBackedFixture(path.resolve("vault.db").toFile(), this, dispatcher, dispatcher)
+            try {
+                fixture.seed(logins = 2)
+                val login = watchtowerLogin(0)
+                val complete = login.copy(login = checkNotNull(login.login).copy(username = "user"))
+                fixture.edit(complete)
+                fixture.start(listOf(processor))
+                advanceUntilIdle()
+                val queries = fixture.database().watchtowerThreatQueries
+                val reports = queries.getScanRows(listOf("login-0", "login-1"), listOf(processor.type))
+                assertEquals("login-1", reports.executeAsOne().cipherId)
+                assertEquals("login-1", queries.getThreats().executeAsOne().cipherId)
+
+                val ignore = BitwardenCipher.IgnoreAlertType.INCOMPLETE to
+                    BitwardenCipher.IgnoreAlertData(WATCHTOWER_TEST_DAY)
+                fixture.edit(login)
+                fixture.edit(watchtowerLogin(1).copy(ignoredAlerts = mapOf(ignore)))
+                advanceUntilIdle()
+                assertEquals("login-0", reports.executeAsOne().cipherId)
+                assertEquals("login-0", queries.getThreats().executeAsOne().cipherId)
+
+                fixture.edit(complete)
+                advanceUntilIdle()
+                assertTrue(reports.executeAsList().isEmpty())
+                assertTrue(queries.getThreats().executeAsList().isEmpty())
+            } finally {
+                fixture.close()
+            }
+        }
+    }
+
+    @Test
+    fun `adding a card number removes the incomplete report`() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val processor = WatchtowerIncomplete(CipherIncompleteCheckImpl())
+        withTempDirectory("watchtower-incomplete-card") { path ->
+            val fixture = WatchtowerFileBackedFixture(path.resolve("vault.db").toFile(), this, dispatcher, dispatcher)
+            try {
+                val card = watchtowerCipher("card").copy(
+                    type = BitwardenCipher.Type.Card,
+                    secureNote = null,
+                    card = BitwardenCipher.Card(),
+                )
+                fixture.seed(logins = 0, card = card)
+                fixture.start(listOf(processor))
+                advanceUntilIdle()
+                val queries = fixture.database().watchtowerThreatQueries
+                assertEquals(card.cipherId, queries.getThreats().executeAsOne().cipherId)
+                fixture.edit(card.copy(card = BitwardenCipher.Card(number = "1234")))
+                advanceUntilIdle()
+                val rows = queries.getScanRows(listOf(card.cipherId), listOf(processor.type))
+                assertTrue(rows.executeAsList().isEmpty())
             } finally {
                 fixture.close()
             }

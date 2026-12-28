@@ -43,6 +43,7 @@ fun BitwardenProfile.toDomain(
         privateKeyBase64 = privateKeyBase64,
         accentColor = accentColor,
         accountHost = accountHost,
+        accountIcons = accountIcons,
         name = name,
         description = description.orEmpty(),
         premium = premium,

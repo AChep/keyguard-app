@@ -38,7 +38,7 @@ import kotlinx.coroutines.Dispatchers
 // The scene starts in keyboard input mode; a mouse press switches it
 // to touch mode.
 
-private const val FRAME_NANOS = 16_000_000L
+private const val FRAME_MILLIS = 16L
 
 private class SceneState(
     /** Like a desktop window's `onKeyEvent`: gets the key events the content did not consume. */
@@ -132,14 +132,25 @@ internal fun ImageComposeScene.draw() {
 }
 
 /** Renders frames until the frame time has moved by [millis], so animations run. */
-internal fun ImageComposeScene.advanceTimeBy(millis: Long) {
+internal fun ImageComposeScene.advanceTimeBy(
+    millis: Long,
+    frameMillis: Long = FRAME_MILLIS,
+) {
     val state = state
     val end = state.frameTimeNanos + millis * 1_000_000L
     while (state.frameTimeNanos < end) {
-        state.frameTimeNanos = minOf(end, state.frameTimeNanos + FRAME_NANOS)
+        state.frameTimeNanos = minOf(end, state.frameTimeNanos + frameMillis * 1_000_000L)
         render(state.frameTimeNanos).close()
     }
     draw()
+}
+
+/**
+ * Runs the animations to their end in a few long frames. Rendering is slow, so
+ * prefer it to [advanceTimeBy] when only the settled state matters.
+ */
+internal fun ImageComposeScene.settle() {
+    advanceTimeBy(1_200L, frameMillis = 200L)
 }
 
 /** Presses and releases [key]. Like a desktop window, an unconsumed Escape goes Back. */
@@ -201,22 +212,19 @@ internal fun ImageComposeScene.sendClick(position: Offset) {
 }
 
 /**
- * Turns the mouse wheel down by [steps] at [position], with time for
- * each step's scroll animation, and for the last one to settle.
+ * Turns the mouse wheel down by [steps] at once at [position], with time
+ * for the scroll animation to settle.
  */
 internal fun ImageComposeScene.wheelScrollDown(
     position: Offset,
     steps: Int,
 ) {
-    repeat(steps) {
-        sendPointerEvent(
-            eventType = PointerEventType.Scroll,
-            position = position,
-            scrollDelta = Offset(0f, 8f),
-        )
-        advanceTimeBy(100L)
-    }
-    advanceTimeBy(300L)
+    sendPointerEvent(
+        eventType = PointerEventType.Scroll,
+        position = position,
+        scrollDelta = Offset(0f, 8f * steps),
+    )
+    advanceTimeBy(400L)
 }
 
 internal fun ImageComposeScene.enterText(text: String) {

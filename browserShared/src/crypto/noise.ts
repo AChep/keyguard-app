@@ -30,6 +30,9 @@ export { NoisePattern, NativeCryptoError };
 export const KEY_SIZE = 32;
 /** Length of a handshake hash. */
 export const HASH_SIZE = 32;
+/** Raw ML-DSA-87 sizes for browser identity proofs. */
+export const IDENTITY_KEY_SIZE = 2592;
+export const IDENTITY_SIGNATURE_SIZE = 4627;
 /** Largest Noise message. */
 export const MAX_MESSAGE_SIZE = 65_535;
 /** Largest payload of one transport message. */
@@ -65,29 +68,29 @@ export class NativeCryptoNoise {
       ...it,
       publicKey: it.publicKey.slice(),
     })).publicKey;
-    if (result.length !== 2592) throw new NativeCryptoError(op, "MALFORMED_RESPONSE");
+    if (result.length !== IDENTITY_KEY_SIZE) throw new NativeCryptoError(op, "MALFORMED_RESPONSE");
     return result;
   }
 
-  signIdentity(seed: Uint8Array, message: Uint8Array): Uint8Array {
+  signExtensionProof(seed: Uint8Array, transcript: Uint8Array): Uint8Array {
     const op = "browser_identity_sign";
     const payload = this.client.callBytes(op, {
       case: "browserIdentitySign",
-      value: create(MlDsaSignRequestSchema, { seed, message }),
+      value: create(MlDsaSignRequestSchema, { seed, message: transcript }),
     });
     const result = decodePayload(op, MlDsaSignResultSchema, payload, (it) => ({
       ...it,
       signature: it.signature.slice(),
     })).signature;
-    if (result.length !== 4627) throw new NativeCryptoError(op, "MALFORMED_RESPONSE");
+    if (result.length !== IDENTITY_SIGNATURE_SIZE) throw new NativeCryptoError(op, "MALFORMED_RESPONSE");
     return result;
   }
 
-  verifyIdentity(publicKey: Uint8Array, message: Uint8Array, signature: Uint8Array): boolean {
+  verifyAppProof(publicKey: Uint8Array, transcript: Uint8Array, signature: Uint8Array): boolean {
     const op = "browser_identity_verify";
     const payload = this.client.callBytes(op, {
       case: "browserIdentityVerify",
-      value: create(MlDsaVerifyRequestSchema, { publicKey, message, signature }),
+      value: create(MlDsaVerifyRequestSchema, { publicKey, message: transcript, signature }),
     });
     return decodePayload(op, MlDsaVerifyResultSchema, payload, (it) => it).valid;
   }

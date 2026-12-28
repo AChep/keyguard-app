@@ -105,9 +105,10 @@ internal fun p2pScenario(
     turn: RelayServer.Turn? = null,
     storage: RelayServer.Storage? = null,
     timeout: Duration = SCENARIO_TIMEOUT,
+    requireToken: Boolean = true,
     block: suspend CoroutineScope.(P2pTestbed) -> Unit,
 ) {
-    RelayServer.start(turn, storage).use { relay ->
+    RelayServer.start(turn, storage, requireToken).use { relay ->
         P2pTestbed(relay).use { testbed ->
             runCatching {
                 runBlocking(Dispatchers.Default) {

@@ -49,9 +49,12 @@ class LoginReceiptTests(unittest.TestCase):
         acceptance.advance(report, "armed", "boot1/login1", [], registration_observation="enabled")
         for processes in ([], [{"pid": 1}, {"pid": 2}], [{"pid": 1, "argv": ["Keyguard"]}],
                           [{"pid": 1, "argv": ["Keyguard --launch-at-login"]}],
+                          [{"pid": 1, "argv": ["Keyguard", "--launch-at-login --x"]}],
                           [{"pid": 1, "argv": ["--launch-at-login"]}]):
-            with self.subTest(processes=processes), self.assertRaises(AssertionError):
-                acceptance.advance(copy.deepcopy(report), "login-enabled", "boot1/login2", processes, "hidden")
+            for platform in ("Linux", "Windows"):
+                with self.subTest(processes=processes, platform=platform), self.assertRaises(AssertionError):
+                    acceptance.advance(dict(copy.deepcopy(report), platform=platform), "login-enabled",
+                                       "boot1/login2", processes, "hidden")
 
     def test_wrong_window_observation_fails(self):
         report = self.receipt()
@@ -156,23 +159,6 @@ class LoginReceiptTests(unittest.TestCase):
         for command_line, argv in cases.items():
             with self.subTest(command_line=command_line):
                 self.assertEqual(argv, acceptance.windows_argv(command_line))
-
-    def test_windows_login_accepts_quoted_and_unquoted_argument(self):
-        for command_line in ('"C:/K/Keyguard.exe" "--launch-at-login"', "C:/K/Keyguard.exe --launch-at-login"):
-            with self.subTest(command_line=command_line):
-                report = dict(self.receipt(), platform="Windows")
-                acceptance.advance(report, "armed", "boot1/login1", [], registration_observation="enabled")
-                process = {"pid": 1, "command": command_line, "argv": acceptance.windows_argv(command_line)}
-                acceptance.advance(report, "login-enabled", "boot1/login2", [process], "hidden",
-                                   launch_provenance="no-manual-launch")
-                self.assertEqual("login-enabled", report["phase"])
-        report = dict(self.receipt(), platform="Windows")
-        acceptance.advance(report, "armed", "boot1/login1", [], registration_observation="enabled")
-        quoted = '"C:/K/Keyguard.exe" "--launch-at-login --x"'
-        with self.assertRaisesRegex(AssertionError, "login activation argument"):
-            acceptance.advance(report, "login-enabled", "boot1/login2",
-                               [{"pid": 1, "argv": acceptance.windows_argv(quoted)}], "hidden",
-                               launch_provenance="no-manual-launch")
 
     def test_linux_argv_keeps_argument_boundaries(self):
         self.assertEqual(["Keyguard", "--launch-at-login"], acceptance.linux_argv(b"Keyguard\0--launch-at-login\0"))

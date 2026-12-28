@@ -37,6 +37,9 @@ sealed interface PairingStep {
         val onCopy: () -> Unit,
     ) : PairingStep {
         val expired: Boolean get() = error != null
+
+        /** The code holds its secret: it is left out. */
+        override fun toString(): String = "ShowCode(expiresAt=$expiresAt, error=$error)"
     }
 
     /**
@@ -94,14 +97,20 @@ sealed interface PairingStep {
         val confirmed: Boolean = false,
         /** `true` if this device showed the code, so its user typed the digits. */
         val entered: Boolean = false,
+        /**
+         * `true` where both devices show the digits, and the user of each confirms that the
+         * other shows the same: nothing is entered on either.
+         */
+        val bothShow: Boolean = false,
     ) : PairingStep
 
     /** Moving the group to the joining device. */
     data object Transferring : PairingStep
 
-    /** The devices are paired with the device [peerLabel]. */
+    /** The devices are paired with the device [peerLabel]; a [notice] says what to add, if anything. */
     data class Done(
         val peerLabel: String?,
+        val notice: String? = null,
     ) : PairingStep
 
     /** The pairing ended for [error]. */

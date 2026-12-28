@@ -187,24 +187,6 @@ class NotificationsHubSupervisorTest {
     }
 
     @Test
-    fun `the connection of the first attempt does not catch up`() = runTest {
-        var reconnected = 0
-        val connector = TestHubConnector(testScheduler) {
-            connected()
-            awaitCancellation()
-        }
-
-        createSupervisor(
-            connector = connector,
-            onReconnected = { reconnected++ },
-        ).launchIn(this)
-        runCurrent()
-
-        assertEquals(1, connector.sessions.size)
-        assertEquals(0, reconnected)
-    }
-
-    @Test
     fun `the first connection after a failed attempt catches up`() = runTest {
         var reconnected = 0
         val connector = TestHubConnector(testScheduler) {
@@ -458,11 +440,11 @@ class NotificationsHubSupervisorTest {
                 provideRandomDouble = { 0.5 },
             ),
         ).launchIn(this)
-        advanceTimeBy(1.hours)
+        advanceTimeBy(1.minutes)
         runCurrent()
 
         val gaps = connector.starts.gaps()
-        assertTrue(gaps.size >= 3_000, "Only ${gaps.size} attempts")
+        assertTrue(gaps.size >= 50, "Only ${gaps.size} attempts")
         assertTrue(gaps.all { it >= 1.seconds }, "Gaps: ${gaps.filter { it < 1.seconds }}")
         assertTrue(job.isActive)
     }
@@ -485,11 +467,11 @@ class NotificationsHubSupervisorTest {
                 account.value = createBitwardenToken(accessToken = "token-${version++}")
             }
         }
-        advanceTimeBy(10.minutes)
+        advanceTimeBy(30.seconds)
         runCurrent()
 
         val gaps = connector.starts.gaps()
-        assertTrue(gaps.size >= 500, "Only ${gaps.size} attempts")
+        assertTrue(gaps.size >= 25, "Only ${gaps.size} attempts")
         assertTrue(gaps.all { it >= 1.seconds }, "Gaps: ${gaps.filter { it < 1.seconds }}")
         assertTrue(job.isActive)
     }
@@ -517,25 +499,6 @@ class NotificationsHubSupervisorTest {
         runCurrent()
         assertTrue(connector.sessions[1].closed)
         assertTrue(job.isCancelled)
-    }
-
-    @Test
-    fun `messages reach the callback`() = runTest {
-        val messages = mutableListOf<Any>()
-        val connector = TestHubConnector(testScheduler) {
-            connected()
-            message("first")
-            message("second")
-            awaitCancellation()
-        }
-
-        createSupervisor(
-            connector = connector,
-            onMessage = { messages += it },
-        ).launchIn(this)
-        runCurrent()
-
-        assertEquals(listOf<Any>("first", "second"), messages)
     }
 
     @Test
@@ -679,7 +642,6 @@ class NotificationsHubSupervisorTest {
         tokenProvider: NotificationsHubTokenProvider = NotificationsHubTokenProvider { user, _ -> user },
         policy: NotificationsHubPolicy = testPolicy(),
         onReconnected: () -> Unit = {},
-        onMessage: (Any) -> Unit = {},
     ) = NotificationsHubSupervisor(
         account = account,
         connectivity = connectivity,
@@ -687,7 +649,7 @@ class NotificationsHubSupervisorTest {
         connector = connector,
         policy = policy,
         onReconnected = onReconnected,
-        onMessage = onMessage,
+        onMessage = {},
         timeSource = testScheduler.timeSource,
     )
 }

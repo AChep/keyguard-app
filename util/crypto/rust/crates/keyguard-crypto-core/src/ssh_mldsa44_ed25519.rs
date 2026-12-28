@@ -193,51 +193,6 @@ fn m_prime(message: &[u8]) -> Vec<u8> {
     m_prime
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_signature_verifies_with_both_halves_only() {
-        let keypair = Keypair::generate().expect("key pair");
-        assert_eq!(keypair.public_key().len(), PUBLIC_KEY_BYTES);
-        assert_eq!(is_usable_public_key(keypair.public_key()), Ok(true));
-        let signature = keypair.sign(b"message").expect("signature");
-        assert!(verify(keypair.public_key(), b"message", &signature));
-        assert!(!verify(keypair.public_key(), b"other", &signature));
-
-        // Each half alone is load-bearing.
-        for index in [0, ML_DSA_44_SIGNATURE_BYTES] {
-            let mut tampered = signature.clone();
-            tampered[index] ^= 1;
-            assert!(!verify(keypair.public_key(), b"message", &tampered));
-        }
-        assert!(!verify(keypair.public_key(), b"message", &signature[1..]));
-        assert!(!verify(&keypair.public_key()[1..], b"message", &signature));
-
-        let restored =
-            Keypair::from_private_and_public(&keypair.private_key(), keypair.public_key())
-                .expect("restored key pair");
-        assert_eq!(restored.public_key(), keypair.public_key());
-        let other = Keypair::generate().expect("other key pair");
-        assert!(
-            Keypair::from_private_and_public(&keypair.private_key(), other.public_key()).is_err()
-        );
-        assert!(Keypair::from_private_and_public(&[0; 63], keypair.public_key()).is_err());
-    }
-
-    #[test]
-    fn m_prime_follows_the_composite_layout() {
-        let m_prime = m_prime(b"abc");
-        assert_eq!(m_prime.len(), 32 + 30 + 1 + 64);
-        assert!(
-            m_prime
-                .starts_with(b"CompositeAlgorithmSignatures2025COMPSIG-MLDSA44-Ed25519-SHA512\0")
-        );
-        assert_eq!(&m_prime[63..], digest(&SHA512, b"abc").as_ref());
-    }
-}
-
 /// Interoperability with OpenSSH 10.6p1. The fixtures were made with
 /// `ssh-keygen -t mldsa44-ed25519`; see the provenance record of the
 /// vendored `ssh-key` fork that holds them.

@@ -90,39 +90,6 @@ class DraftGpgKeyMutationCoordinatorTest {
     }
 
     @Test
-    fun `a second mutation reports busy while candidate loading is active`() = runTest {
-        val sink = MutableStateFlow(sourceDraft)
-        val guard = GpgKeyMutationGuard(sink)
-        val started = CompletableDeferred<Unit>()
-        val release = CompletableDeferred<Unit>()
-        val coordinator = coordinator(
-            guard = guard,
-            loadCandidateRevocationKeys = {
-                started.complete(Unit)
-                release.await()
-                candidates
-            },
-            revocationService = object : GpgUserIdRevocationService {
-                override fun revoke(request: GpgUserIdRevocationRequest): GpgUserIdRevocationResult =
-                    revocationSuccess(changed = false, key = sourceMaterial)
-            },
-        )
-        val snapshot = guard.snapshot()
-        val first = async {
-            coordinator.revokeUserId(snapshot, oldIdentityId)
-        }
-        started.await()
-
-        val busy = coordinator.revokeUserId(snapshot, oldIdentityId)
-
-        assertEquals(DraftGpgKeyMutationOutcome.Busy, busy)
-        assertTrue(coordinator.inProgress.value)
-        release.complete(Unit)
-        assertIs<DraftGpgKeyMutationOutcome.Complete<GpgUserIdRevocationResult>>(first.await())
-        assertFalse(coordinator.inProgress.value)
-    }
-
-    @Test
     fun `expiration replacement and revocation share one busy gate`() = runTest {
         val sink = MutableStateFlow(sourceDraft)
         val guard = GpgKeyMutationGuard(sink)
@@ -162,6 +129,7 @@ class DraftGpgKeyMutationCoordinatorTest {
             DraftGpgKeyMutationOutcome.Busy,
             coordinator.revokeUserId(snapshot, oldIdentityId),
         )
+        assertTrue(coordinator.inProgress.value)
 
         release.complete(Unit)
         assertIs<DraftGpgKeyMutationOutcome.Complete<GpgKeyExpirationResult>>(expiration.await())

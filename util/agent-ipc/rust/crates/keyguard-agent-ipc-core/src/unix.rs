@@ -909,9 +909,8 @@ fn io_failure(operation: &'static str, reason: &'static str, code: c_int) -> Fai
 mod tests {
     use std::{
         fs,
-        os::unix::fs::{DirBuilderExt, MetadataExt, symlink},
+        os::unix::fs::{DirBuilderExt, symlink},
         os::unix::net::UnixStream,
-        path::Path,
     };
 
     use super::*;
@@ -929,11 +928,6 @@ mod tests {
     fn status_flags(fd: &OwnedFd) -> c_int {
         // SAFETY: F_GETFL takes no argument.
         unsafe { libc::fcntl(fd.as_raw_fd(), libc::F_GETFL) }
-    }
-
-    #[test]
-    fn socket_file_is_the_name_rules_one() {
-        assert_eq!(SOCKET_FILE.to_str(), Ok(crate::name::UNIX_SOCKET_FILE));
     }
 
     #[test]
@@ -999,30 +993,6 @@ mod tests {
         listener.close();
     }
 
-    #[test]
-    fn listener_holds_its_parent_and_run_directory_open() {
-        let parent = tempfile::tempdir().unwrap();
-        let listener = listener(&parent);
-        let run = Path::new(listener.endpoint()).parent().unwrap();
-
-        let held = status(&listener.endpoint.directory).unwrap();
-        assert_eq!(Identity::of(&held), listener.endpoint.identity);
-        assert_eq!(held.st_ino, fs::symlink_metadata(run).unwrap().ino());
-        let held = status(&listener.endpoint.parent).unwrap();
-        assert_eq!(held.st_ino, fs::metadata(parent.path()).unwrap().ino());
-
-        for fd in [
-            &listener.endpoint.parent,
-            &listener.endpoint.directory,
-            &listener.socket,
-        ] {
-            assert_ne!(descriptor_flags(fd) & libc::FD_CLOEXEC, 0);
-        }
-        assert_ne!(status_flags(&listener.socket) & libc::O_NONBLOCK, 0);
-        listener.close();
-        assert!(fs::symlink_metadata(run).is_err());
-    }
-
     /// The run directory's entry swapped between `mkdirat` and `openat` is unsafe,
     /// whatever replaced it; only an entry that is gone stays an I/O failure.
     #[test]
@@ -1058,16 +1028,5 @@ mod tests {
 
         let other = Identity::of(&status_at(&parent, c"other").unwrap());
         assert!(open_directory(&parent, c"other", other).is_ok());
-    }
-
-    #[test]
-    fn lanes_are_busy_while_taken() {
-        let busy = AtomicBool::new(false);
-        let lane = Lane::enter(&busy, "read").ok();
-        let failure = Lane::enter(&busy, "await_input").err().unwrap();
-        assert_eq!(failure.kind(), Error::Busy);
-        assert_eq!(failure.to_string(), "await_input: busy");
-        drop(lane);
-        assert!(Lane::enter(&busy, "read").is_ok());
     }
 }

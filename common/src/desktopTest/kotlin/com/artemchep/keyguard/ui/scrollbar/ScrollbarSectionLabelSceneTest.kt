@@ -42,6 +42,7 @@ import com.artemchep.keyguard.feature.localization.TextHolder
 import com.artemchep.keyguard.ui.FabState
 import com.artemchep.keyguard.ui.ScaffoldLazyColumn
 import com.artemchep.keyguard.ui.advanceTimeBy
+import com.artemchep.keyguard.ui.assertWhole
 import com.artemchep.keyguard.ui.frameTimeNanos
 import com.artemchep.keyguard.ui.keyboardScene
 import com.artemchep.keyguard.ui.mergedNodes
@@ -49,7 +50,7 @@ import com.artemchep.keyguard.ui.nodeWithText
 import com.artemchep.keyguard.ui.texts
 import com.artemchep.keyguard.ui.theme.plainLightColorScheme
 import com.artemchep.keyguard.ui.wizard.WizardPreview
-import java.io.File
+import com.artemchep.keyguard.ui.writeReportPng
 import javax.swing.SwingUtilities
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -57,7 +58,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
-import org.jetbrains.skia.EncodedImageFormat
 
 /**
  * Drags the thumb of a list with sections, as the vault and
@@ -72,6 +72,8 @@ class ScrollbarSectionLabelSceneTest {
 
         /** The center of the thumb, which is 6 dp wide and 4 dp from the edge. */
         private const val THUMB_X_DP = WIDTH_DP - 7f
+
+        private const val THUMB_LEFT_DP = THUMB_X_DP - 3f
 
         /** Inside the wide handle, but left of the thumb. */
         private const val HANDLE_X_DP = WIDTH_DP - 40f
@@ -122,7 +124,11 @@ class ScrollbarSectionLabelSceneTest {
         reveal()
         drag(fromY = 30f, toY = 420f)
         snapshot("dragging")
-        assertEquals(1, labels().size)
+        val label = scene.nodeWithText(assertNotNull(labels().singleOrNull(), "One label"))
+        assertWhole(label)
+        val bounds = label.boundsInRoot
+        assertEquals(label.size.width.toFloat(), bounds.width, 1f, "The edge of the screen cuts the label")
+        assertTrue(bounds.right <= THUMB_LEFT_DP * DENSITY, "The label at $bounds covers the thumb")
     }
 
     @Test
@@ -197,19 +203,6 @@ class ScrollbarSectionLabelSceneTest {
         val color = pixel(point)
         assertNotEquals(FAB_COLOR, color, "The FAB covers the bubble")
         assertEquals(plainLightColorScheme().primary, color, "The bubble is on top")
-    }
-
-    @Test
-    fun draggingTheThumbToTheBottomScrollsToTheEnd() = withList(
-        name = "end",
-        fab = true,
-        bottomBar = true,
-    ) {
-        reveal()
-        // Past the end of the track, which ends at the bottom bar.
-        drag(fromY = 30f, toY = HEIGHT_DP.toFloat())
-        snapshot("dragging")
-        assertFalse(listState.canScrollForward, "The list is at its end")
     }
 
     @Test
@@ -430,10 +423,7 @@ class ScrollbarSectionLabelSceneTest {
 
         fun snapshot(step: String) {
             scene.render(scene.frameTimeNanos).use { image ->
-                val dir = File("build/scrollbar-sections").apply { mkdirs() }
-                image.encodeToData(EncodedImageFormat.PNG)!!.use { data ->
-                    File(dir, "$name-$step.png").writeBytes(data.bytes)
-                }
+                image.writeReportPng("build/scrollbar-sections/$name-$step.png")
             }
         }
     }

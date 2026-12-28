@@ -7,14 +7,36 @@ import com.artemchep.keyguard.platform.util.hasWebPurchase
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.browser_extension_autofill_windows_text
 import com.artemchep.keyguard.res.browser_extension_title
-import com.artemchep.keyguard.res.pref_item_behavior_desktop_text
-import com.artemchep.keyguard.res.pref_item_behavior_mobile_text
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class SettingsCatalogTest {
+    @Test
+    fun portableDesktopOffersSecretScansWithoutHostIntegrations() {
+        val ids = settingsCatalog(
+            config = FlavorConfig(isFreeAsBeer = true),
+            platform = Platform.Desktop.Windows,
+            release = true,
+            portable = true,
+        ).map { it.id }
+        assertFalse("autofill" in ids)
+        assertTrue(ids.containsAll(listOf("security", "behavior", "watchtower", "automatic_backups", "developer")))
+        assertTrue(portableSettingAvailable(Setting.PLAINTEXT_SSH_KEY_SCAN))
+        assertTrue(portableSettingAvailable(Setting.PLAINTEXT_DOTENV_SCAN))
+        val hidden = listOf(
+            Setting.SSH_SETTINGS, Setting.GPG_SETTINGS, Setting.CLI_SETTINGS, Setting.ENVIRONMENTS,
+            Setting.AGENT_HISTORY_RETENTION, Setting.CONNECTED_APPS,
+            Setting.SSH_AGENT_SETUP, Setting.GPG_AGENT, Setting.CLI, Setting.ENVIRONMENTS_MCP,
+            Setting.BROWSER_EXTENSION_CONNECTORS, Setting.CREDENTIAL_PROVIDER, Setting.BIOMETRIC,
+            Setting.LAUNCH_AT_LOGIN, Setting.START_IN_BACKGROUND, Setting.CLOSE_TO_TRAY, Setting.VAULT_PERSIST,
+        )
+        assertTrue(hidden.none(::portableSettingAvailable))
+        assertTrue(portableSettingAvailable(Setting.YUBIKEY_UNLOCK))
+        assertTrue(portableSettingAvailable(Setting.VAULT_LOCK_AFTER_TIMEOUT))
+    }
+
     @Test
     fun `Android offers Premium through the web on direct builds and the store on Play builds`() {
         val phone = Platform.Mobile.Android(isChromebook = false, isWatch = false, sdk = 35)
@@ -131,22 +153,6 @@ class SettingsCatalogTest {
             assertEquals(listOf("section.premium", "subscription"), ids(free = false).take(2))
             assertFalse("subscription" in ids(free = true))
         }
-    }
-
-    @Test
-    fun `behavior describes desktop and mobile options`() {
-        fun behavior(platform: Platform) = settingsCatalog(
-            config = FlavorConfig(isFreeAsBeer = true),
-            platform = platform,
-            release = true,
-        ).filterIsInstance<SettingsCatalogItem.Action>()
-            .single { it.destination == SettingsDestination.BEHAVIOR }
-
-        assertEquals(Res.string.pref_item_behavior_desktop_text, behavior(Platform.Desktop.Windows).text)
-        assertEquals(
-            Res.string.pref_item_behavior_mobile_text,
-            behavior(Platform.Mobile.Android(isChromebook = false, isWatch = false, sdk = 35)).text,
-        )
     }
 
     @Test

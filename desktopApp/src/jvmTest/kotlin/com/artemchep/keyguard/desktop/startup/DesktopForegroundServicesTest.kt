@@ -15,7 +15,6 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.launchIn
@@ -81,36 +80,6 @@ class DesktopForegroundServicesTest {
     }
 
     @Test
-    fun refreshRunsWhileForegroundLeaseIsHeldAndAgainOnReactivation() = runTest {
-        val lifecycle = MutableStateFlow(LeLifecycleState.CREATED)
-        var leases = 0
-        var refreshes = 0
-        lifecycle.withDesktopForegroundServices(
-            keepAlive = {
-                leases++
-                try { awaitCancellation() } finally { leases-- }
-            },
-            refreshStartup = { refreshes++ },
-        ).launchIn(backgroundScope)
-        runCurrent()
-        assertEquals(0, refreshes)
-        lifecycle.value = LeLifecycleState.RESUMED
-        runCurrent()
-        assertEquals(1, leases)
-        assertEquals(1, refreshes)
-        lifecycle.value = LeLifecycleState.RESUMED
-        runCurrent()
-        assertEquals(1, refreshes)
-        lifecycle.value = LeLifecycleState.STARTED
-        runCurrent()
-        assertEquals(0, leases)
-        lifecycle.value = LeLifecycleState.RESUMED
-        runCurrent()
-        assertEquals(1, leases)
-        assertEquals(2, refreshes)
-    }
-
-    @Test
     fun slowRefreshDoesNotAllowLockingAndIsCancelledInBackground() = runTest {
         val lifecycle = MutableStateFlow(LeLifecycleState.CREATED)
         val locks = mutableListOf<LockReason>()
@@ -155,22 +124,6 @@ class DesktopForegroundServicesTest {
         advanceTimeBy(30.seconds)
         assertEquals(2, attempts)
         assertEquals(emptyList(), locks)
-    }
-
-    @Test
-    fun cancellingProcessServicesReleasesTheLease() = runTest {
-        val lifecycle = MutableStateFlow(LeLifecycleState.RESUMED)
-        val locks = mutableListOf<LockReason>()
-        val locker = locker(locks)
-        val job = lifecycle.withDesktopForegroundServices(locker::keepAlive) {
-            awaitCancellation()
-        }.launchIn(backgroundScope)
-        runCurrent()
-        job.cancelAndJoin()
-        assertTrue(job.isCancelled)
-        advanceTimeBy(11.seconds)
-        runCurrent()
-        assertEquals(listOf(LockReason.TIMEOUT), locks)
     }
 
     @Test

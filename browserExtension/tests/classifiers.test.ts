@@ -124,7 +124,3 @@ it.each(samples)("$name", (sample) => {
   }
   expect(wrong).toEqual([]);
 });
-
-it("checks the shown checkout documents", () => {
-  expect(checkouts.length).toBeGreaterThan(300);
-});

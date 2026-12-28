@@ -27,6 +27,7 @@ private fun DSecret.mergeOrigin(original: DSecret) = MergeOrigin(
     content = copy(
         // Acknowledgements, analysis and key rotations do not change the proposed merge.
         revisionDate = original.revisionDate,
+        revision = original.revision,
         service = original.service,
         synced = original.synced,
         ignoredAlerts = original.ignoredAlerts,

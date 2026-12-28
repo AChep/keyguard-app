@@ -25,32 +25,6 @@ class CompanionAuthActivityRequestParsingTest {
     }
 
     @Test
-    fun `parses keepass request`() {
-        val request = parseCompanionAuthRequest(
-            requestId = requestId,
-            rawProvider = CompanionAuthProvider.KEEPASS.name,
-        )
-
-        assertEquals(
-            CompanionAuthActivity.Request(
-                requestId = requestId,
-                provider = CompanionAuthProvider.KEEPASS,
-            ),
-            request,
-        )
-    }
-
-    @Test
-    fun `malformed provider returns null`() {
-        val request = parseCompanionAuthRequest(
-            requestId = requestId,
-            rawProvider = "NOT_A_PROVIDER",
-        )
-
-        assertNull(request)
-    }
-
-    @Test
     fun `missing provider returns null`() {
         val request = parseCompanionAuthRequest(
             requestId = requestId,

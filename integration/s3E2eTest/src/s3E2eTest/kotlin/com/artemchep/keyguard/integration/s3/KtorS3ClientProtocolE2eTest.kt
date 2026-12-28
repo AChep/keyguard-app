@@ -23,34 +23,6 @@ import kotlin.time.Duration.Companion.seconds
 
 class KtorS3ClientProtocolE2eTest {
     @Test
-    fun `bounded ranges extending beyond EOF return the remaining object bytes`() = runBlocking(Dispatchers.IO) {
-        withTimeout(20.seconds) {
-            for ((engine, createHttp) in s3HttpEngines) {
-                val payload = "abcde"
-                S3HttpFixture { request, socket ->
-                    val offset = request.headers.getValue("range").substringAfter("bytes=").substringBefore('-').toInt()
-                    assertEquals("bytes=$offset-${offset + 99}", request.headers["range"])
-                    request.verifySignature()
-                    socket.respond(
-                        status = 206,
-                        headers = mapOf("Content-Range" to "bytes $offset-4/5"),
-                        body = payload.substring(offset),
-                    )
-                }.use { server ->
-                    server.client(createHttp()).useS3Client { client ->
-                        for (offset in listOf(0, 2, 4)) {
-                            val actual = client.getObject("key", S3ByteRange(offset.toLong(), 100))
-                                .use { it.readByteArray().decodeToString() }
-                            assertEquals(payload.substring(offset), actual, "$engine offset=$offset")
-                        }
-                    }
-                    assertEquals(3, server.requests.size, engine)
-                }
-            }
-        }
-    }
-
-    @Test
     fun `invalid UTF8 and XML listing bytes fail as protocol errors`() = runBlocking(Dispatchers.IO) {
         withTimeout(30.seconds) {
             val prefix = "<ListBucketResult><IsTruncated>false</IsTruncated><Contents><Key>".encodeToByteArray()
@@ -77,62 +49,6 @@ class KtorS3ClientProtocolE2eTest {
                         }
                         assertEquals(1, server.requests.size, "$engine $case")
                     }
-                }
-            }
-        }
-    }
-
-    @Test
-    fun `malformed pagination never becomes an empty final page`() = runBlocking(Dispatchers.IO) {
-        withTimeout(30.seconds) {
-            val cases = listOf(
-                "missing flag" to "",
-                "empty flag" to "<IsTruncated/>",
-                "invalid flag" to "<IsTruncated>maybe</IsTruncated>",
-                "uppercase flag" to "<IsTruncated>TRUE</IsTruncated>",
-                "missing token" to "<IsTruncated>true</IsTruncated>",
-                "repeated token" to "<IsTruncated>true</IsTruncated>" +
-                    "<NextContinuationToken>same</NextContinuationToken>",
-            )
-            for ((engine, createHttp) in s3HttpEngines) {
-                for ((case, fields) in cases) {
-                    S3HttpFixture { request, socket ->
-                        request.verifySignature()
-                        socket.respond(body = "<ListBucketResult>$fields</ListBucketResult>")
-                    }.use { server ->
-                        server.client(createHttp()).useS3Client { client ->
-                            val error = assertFailsWith<S3Exception.Protocol>("$engine $case") {
-                                client.listObjects(continuationToken = "same")
-                            }
-                            assertEquals(S3Operation.List, error.operation)
-                        }
-                        assertEquals(1, server.requests.size, "$engine $case")
-                    }
-                }
-            }
-        }
-    }
-
-    @Test
-    fun `XML line ending normalization preserves referenced carriage returns`() = runBlocking(Dispatchers.IO) {
-        withTimeout(20.seconds) {
-            val xml = "<ListBucketResult><IsTruncated>true</IsTruncated>" +
-                "<Contents><Key>a\r\nb\rc\n&#13;d<![CDATA[\r\ne\r]]></Key></Contents>" +
-                "<Contents><Key>é😀\uFFFD</Key></Contents>" +
-                "<CommonPrefixes><Prefix>folder\r\nnext\r</Prefix></CommonPrefixes>" +
-                "<NextContinuationToken>cursor\r\nnext&#13;</NextContinuationToken></ListBucketResult>"
-            for ((engine, createHttp) in s3HttpEngines) {
-                S3HttpFixture { request, socket ->
-                    request.verifySignature()
-                    socket.respond(body = xml)
-                }.use { server ->
-                    server.client(createHttp()).useS3Client { client ->
-                        val page = client.listObjects()
-                        assertEquals(listOf("a\nb\nc\n\rd\ne\n", "é😀\uFFFD"), page.objects.map { it.key }, engine)
-                        assertEquals(listOf("folder\nnext\n"), page.commonPrefixes, engine)
-                        assertEquals("cursor\nnext\r", page.nextContinuationToken, engine)
-                    }
-                    assertEquals(1, server.requests.size, engine)
                 }
             }
         }

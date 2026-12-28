@@ -37,13 +37,13 @@ esac
 GNUPGHOME="$(printf '%s' "$GNUPGHOME" | tr -s '/')"
 export GNUPGHOME"""
 private const val GPG_AGENT_SETUP_WINDOWS_RELEASE_HOME =
-    "\$env:LOCALAPPDATA\\ArtemChepurnyi\\keyguard\\gnupg"
+    $$"""$env:LOCALAPPDATA\ArtemChepurnyi\keyguard\gnupg"""
 private const val GPG_AGENT_SETUP_WINDOWS_DEV_HOME =
-    "\$env:LOCALAPPDATA\\ArtemChepurnyi\\keyguard-dev\\gnupg"
+    $$"""$env:LOCALAPPDATA\ArtemChepurnyi\keyguard-dev\gnupg"""
 private const val GPG_AGENT_SETUP_IMPORT_CMD =
     "gpg --import /path/to/keyguard-public-key.asc"
 private const val GPG_AGENT_SETUP_WINDOWS_IMPORT_CMD =
-    "gpg --import \"C:\\path\\to\\keyguard-public-key.asc\""
+    """gpg --import "C:\path\to\keyguard-public-key.asc""""
 internal const val GPG_AGENT_SETUP_LIST_KEYS_CMD =
     "gpg --no-autostart --list-secret-keys --with-keygrip --keyid-format=long"
 private const val GPG_AGENT_SETUP_VERIFY_CMD_LIST =

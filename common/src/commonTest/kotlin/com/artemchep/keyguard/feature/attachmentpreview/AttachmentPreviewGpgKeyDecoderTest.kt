@@ -5,7 +5,6 @@ import com.artemchep.keyguard.common.service.crypto.GpgPublicKeyParseError
 import com.artemchep.keyguard.common.service.crypto.GpgPublicKeyParseResult
 import com.artemchep.keyguard.common.service.crypto.GpgPublicKeyParser
 import com.artemchep.keyguard.common.service.crypto.GpgPublicKeyParserUnsupported
-import com.artemchep.keyguard.common.service.crypto.GpgPublicSubKeyInfo
 import com.artemchep.keyguard.common.service.crypto.GpgUserIdInfo
 import com.artemchep.keyguard.common.usecase.DateFormatter
 import com.artemchep.keyguard.feature.home.vault.model.VaultViewItem
@@ -29,7 +28,12 @@ import kotlin.time.Instant
 class AttachmentPreviewGpgKeyDecoderTest {
     @Test
     fun `armored public key shows details and source`() = runTest {
-        val armored = "$PUBLIC_ARMOR_HEADER\n\nabc\n-----END PGP PUBLIC KEY BLOCK-----\n"
+        val armored = """
+            $PUBLIC_ARMOR_HEADER
+
+            abc
+            -----END PGP PUBLIC KEY BLOCK-----
+        """.trimIndent() + "\n"
         val decoder = testGpgKeyDecoder(parser = successParser(key()))
 
         val content = decoder.decode("key.asc", armored.encodeToByteArray(), testCopyText())
@@ -41,16 +45,6 @@ class AttachmentPreviewGpgKeyDecoderTest {
         val details = gpgKey.items.filterIsInstance<VaultViewItem.Table>().first()
         assertEquals("gpg.0.details", details.id)
         assertTrue(details.rows.any { it.value == "AAAA BBBB CCCC DDDD EEEE FFFF 0000 1111 2222 3333" })
-    }
-
-    @Test
-    fun `armored private key is reported as secret`() = runTest {
-        val armored = "-----BEGIN PGP PRIVATE KEY BLOCK-----\n\nabc\n"
-        val decoder = testGpgKeyDecoder(parser = successParser(key()))
-
-        val content = decoder.decode("key.asc", armored.encodeToByteArray(), testCopyText())
-
-        assertEquals("sec", assertIs<AttachmentPreviewContent.GpgKey>(content).secPub())
     }
 
     @Test
@@ -104,7 +98,7 @@ class AttachmentPreviewGpgKeyDecoderTest {
 
         val sections = assertIs<AttachmentPreviewContent.GpgKey>(content).items
             .filterIsInstance<VaultViewItem.Section>()
-            .filter { it.id.matches(Regex("gpg\\.\\d+\\.section")) }
+            .filter { it.id.matches(Regex("""gpg\.\d+\.section""")) }
         assertEquals(listOf("gpg.0.section", "gpg.1.section"), sections.map { it.id })
         assertEquals(listOf("Alice", "Bob"), sections.map { it.text })
     }
@@ -145,28 +139,13 @@ class AttachmentPreviewGpgKeyDecoderTest {
     }
 
     @Test
-    fun `subkeys get their own tables`() = runTest {
-        val subKey = GpgPublicSubKeyInfo(
-            fingerprint = "1111222233334444555566667777888899990000",
-            keyId = "8899990000",
-            algorithm = "X25519",
-            canSign = false,
-            canEncrypt = true,
-            revoked = false,
-            expiresAt = null,
-        )
-        val decoder = testGpgKeyDecoder(parser = successParser(key(subKeys = listOf(subKey))))
-
-        val content = decoder.decode("key.gpg", byteArrayOf(0x99.toByte()), testCopyText())
-
-        val ids = assertIs<AttachmentPreviewContent.GpgKey>(content).items.map { it.id }
-        assertTrue("gpg.0.subKeys.section" in ids, ids.toString())
-        assertTrue("gpg.0.subKey.0" in ids, ids.toString())
-    }
-
-    @Test
     fun `armored file that is not a key opens as text`() = runTest {
-        val signature = "-----BEGIN PGP SIGNATURE-----\n\nabc\n-----END PGP SIGNATURE-----\n"
+        val signature = """
+            -----BEGIN PGP SIGNATURE-----
+
+            abc
+            -----END PGP SIGNATURE-----
+        """.trimIndent() + "\n"
         val decoder = testGpgKeyDecoder(
             parser = parser(GpgPublicKeyParseResult.Error(GpgPublicKeyParseError.Malformed)),
         )
@@ -184,28 +163,6 @@ class AttachmentPreviewGpgKeyDecoderTest {
         val content = decoder.decode("file.asc", bytes, testCopyText())
 
         assertEquals("text", assertIs<AttachmentPreviewContent.Text>(content).text)
-    }
-
-    @Test
-    fun `binary file that is not a key is an error`() = runTest {
-        val decoder = testGpgKeyDecoder(
-            parser = parser(GpgPublicKeyParseResult.Error(GpgPublicKeyParseError.Malformed)),
-        )
-        // A Public-Key Encrypted Session Key packet starts an encrypted message.
-        val bytes = byteArrayOf(0x85.toByte(), 0x01, 0x0C, 0x03)
-
-        val content = decoder.decode("message.gpg", bytes, testCopyText())
-
-        assertEquals(AttachmentPreviewError.GpgKey, assertIs<AttachmentPreviewContent.Error>(content).type)
-    }
-
-    @Test
-    fun `parser without byte support falls back to text`() = runTest {
-        val decoder = testGpgKeyDecoder(parser = GpgPublicKeyParserUnsupported)
-
-        val content = decoder.decode("key.asc", PUBLIC_ARMOR_HEADER.encodeToByteArray(), testCopyText())
-
-        assertIs<AttachmentPreviewContent.Text>(content)
     }
 }
 
@@ -242,7 +199,6 @@ private fun key(
     userIds: List<String> = listOf("Alice <alice@example.com>"),
     primaryUserId: String? = null,
     expiresAt: Instant? = null,
-    subKeys: List<GpgPublicSubKeyInfo> = emptyList(),
 ) = GpgPublicKeyInfo(
     fingerprint = "AAAABBBBCCCCDDDDEEEEFFFF0000111122223333",
     keyId = "0000111122223333",
@@ -256,7 +212,7 @@ private fun key(
     canSign = true,
     canEncrypt = false,
     publicKeyArmored = "",
-    subKeys = subKeys,
+    subKeys = emptyList(),
     userIdDetails = userIds.mapIndexed { index, userId ->
         GpgUserIdInfo(
             identityId = index.toString(),

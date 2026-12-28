@@ -9,7 +9,6 @@ import com.artemchep.keyguard.platform.LeContext
  */
 internal fun importStageActions(
     onImport: (LeContext) -> Unit = {},
-    onLearnMore: () -> Unit = {},
     onPickFile: (ImportFormat) -> Unit = {},
     onPickBackup: (BackupStoreConfig) -> Unit = {},
     onOpenConfiguredBackup: () -> Unit = {},
@@ -19,7 +18,7 @@ internal fun importStageActions(
     onItemSelectionChange: (Step.Review, Int, Boolean) -> Unit = { _, _, _ -> },
 ) = ImportStageActions(
     onImport = onImport,
-    onLearnMore = onLearnMore,
+    onLearnMore = {},
     onPickFile = onPickFile,
     onPickBackup = onPickBackup,
     onOpenConfiguredBackup = onOpenConfiguredBackup,

@@ -8,6 +8,14 @@ class GpgIdentifiersTest {
     private val fingerprint = "ABCDEF0123456789ABCDEF0123456789ABCDEF01"
 
     @Test
+    fun `normalization preserves canonical fingerprints and normalizes other spellings`() {
+        assertEquals(fingerprint, fingerprint.normalizeGpgFingerprint())
+        assertEquals(fingerprint, fingerprint.lowercase().chunkedGpgFingerprint().normalizeGpgFingerprint())
+        assertEquals("A2B", "a:2-b".normalizeGpgFingerprint())
+        assertEquals("", " ".normalizeGpgFingerprint())
+    }
+
+    @Test
     fun `fingerprint URI is upper-case with no separators`() {
         listOf(
             "abcd ef01 2345 6789 abcd ef01 2345 6789 abcd ef01",
@@ -24,12 +32,9 @@ class GpgIdentifiersTest {
     }
 
     @Test
-    fun `fingerprint URI round-trips`() {
-        assertEquals(fingerprint, fingerprint.toGpgFingerprintUriOrNull()?.parseGpgFingerprintUriOrNull())
-    }
-
-    @Test
     fun `parse accepts any scheme case and drops parameters`() {
+        // Parameters are optional: Keyguard's own QR codes have none.
+        assertEquals(fingerprint, "OPENPGP4FPR:$fingerprint".parseGpgFingerprintUriOrNull())
         assertEquals(
             fingerprint,
             " openpgp4fpr:${fingerprint.lowercase()}#a=alice%40example.com&n=Alice ".parseGpgFingerprintUriOrNull(),

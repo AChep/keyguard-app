@@ -62,6 +62,6 @@ $payload
 
     private fun File.md5(): String {
         val md = MessageDigest.getInstance("MD5")
-        return md.digest(readBytes()).joinToString("") { "%02x".format(it) }
+        return md.digest(readBytes()).toHexString()
     }
 }

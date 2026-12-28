@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.provider.keyguard.applink
 
+import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.io.launchIn
 import com.artemchep.keyguard.common.model.P2pGroupId
 import com.artemchep.keyguard.provider.keyguard.session.KeyguardSessionLauncher
@@ -34,6 +35,11 @@ class AppLinkWorker(
                 coroutineScope {
                     appLinkLauncher.queueSync()
                         .launchIn(this)
+                    launch {
+                        appLinkLauncher.pendingReads().collect { pending ->
+                            if (pending) appLinkLauncher.queueSync().bind()
+                        }
+                    }
                     sessionLauncher.hold(GROUP_ID, membership)
                 }
             }

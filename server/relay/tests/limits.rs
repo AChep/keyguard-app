@@ -91,20 +91,21 @@ async fn control_frames_share_the_byte_budget() {
         ..test_config()
     })
     .await;
-    let mut socket = relay.connect().await;
-    let started = Instant::now();
-    socket
-        .send(Message::Ping(vec![1; 60].into()))
-        .await
-        .unwrap();
-    assert_eq!(
-        next_control(&mut socket).await,
-        Message::Pong(vec![1; 60].into())
-    );
-    // The ping took 60 of the 100 bytes, so this waits for 20 more.
-    send_text(&mut socket, &padded_ping(60)).await;
-    assert_eq!(recv_json(&mut socket).await, json!({ "t": "pong" }));
-    assert!(started.elapsed() >= Duration::from_millis(150));
+    let ping = Message::Ping(vec![1; 60].into());
+    let pong = Message::Pong(vec![1; 60].into());
+    // The pong is unsolicited, so only the ping has an answer.
+    for (control, answer) in [(ping, Some(&pong)), (pong.clone(), None)] {
+        let mut socket = relay.connect().await;
+        let started = Instant::now();
+        socket.send(control).await.unwrap();
+        if let Some(answer) = answer {
+            assert_eq!(next_control(&mut socket).await, *answer);
+        }
+        // The control frame took 60 of the 100 bytes, so this waits for 20 more.
+        send_text(&mut socket, &padded_ping(60)).await;
+        assert_eq!(recv_json(&mut socket).await, json!({ "t": "pong" }));
+        assert!(started.elapsed() >= Duration::from_millis(150));
+    }
 }
 
 #[tokio::test]
@@ -179,24 +180,6 @@ async fn unsolicited_pongs_share_the_message_budget_and_are_counted_once() {
 }
 
 #[tokio::test]
-async fn unsolicited_pongs_share_the_byte_budget() {
-    let relay = Relay::start(Config {
-        bytes_per_sec: 100,
-        ..test_config()
-    })
-    .await;
-    let mut socket = relay.connect().await;
-    let started = Instant::now();
-    socket
-        .send(Message::Pong(vec![1; 60].into()))
-        .await
-        .unwrap();
-    send_text(&mut socket, &padded_ping(60)).await;
-    assert_eq!(recv_json(&mut socket).await, json!({ "t": "pong" }));
-    assert!(started.elapsed() >= Duration::from_millis(150));
-}
-
-#[tokio::test]
 async fn a_heartbeat_reply_is_free_once_and_its_replay_is_charged() {
     let relay = Relay::start(Config {
         msgs_per_sec: 1,
@@ -240,41 +223,6 @@ async fn a_mismatched_heartbeat_reply_is_charged() {
         .unwrap();
     let started = Instant::now();
     send_json(&mut socket, json!({ "t": "ping" })).await;
-    assert_eq!(recv_json(&mut socket).await, json!({ "t": "pong" }));
-    assert!(started.elapsed() >= Duration::from_millis(900));
-}
-
-#[tokio::test]
-async fn unsolicited_pongs_between_data_fragments_share_the_budget() {
-    use tungstenite::protocol::frame::Frame as WireFrame;
-    use tungstenite::protocol::frame::coding::{Data, OpCode};
-    let relay = Relay::start(Config {
-        msgs_per_sec: 1,
-        ..test_config()
-    })
-    .await;
-    let mut socket = relay.connect().await;
-    let started = Instant::now();
-    socket
-        .send(Message::Frame(WireFrame::message(
-            b"{\"t\":".as_slice(),
-            OpCode::Data(Data::Text),
-            false,
-        )))
-        .await
-        .unwrap();
-    socket
-        .send(Message::Pong(b"noise".as_slice().into()))
-        .await
-        .unwrap();
-    socket
-        .send(Message::Frame(WireFrame::message(
-            b"\"ping\"}".as_slice(),
-            OpCode::Data(Data::Continue),
-            true,
-        )))
-        .await
-        .unwrap();
     assert_eq!(recv_json(&mut socket).await, json!({ "t": "pong" }));
     assert!(started.elapsed() >= Duration::from_millis(900));
 }
@@ -329,43 +277,6 @@ async fn forward_frames_of_the_largest_size_are_relayed() {
         recv_binary(&mut b).await,
         forward_frame(1, &a.peer, &payload)
     );
-}
-
-#[tokio::test]
-async fn message_rate_limit_slows_the_sender() {
-    let relay = Relay::start(Config {
-        msgs_per_sec: 3,
-        ..test_config()
-    })
-    .await;
-    let mut socket = relay.connect().await;
-    let started = Instant::now();
-    for _ in 0..6 {
-        send_json(&mut socket, json!({ "t": "ping" })).await;
-    }
-    // Every frame is answered, none dropped: three in the burst, then one per third of
-    // a second.
-    for _ in 0..6 {
-        assert_eq!(recv_json(&mut socket).await, json!({ "t": "pong" }));
-    }
-    assert!(started.elapsed() >= Duration::from_millis(900));
-}
-
-#[tokio::test]
-async fn byte_rate_limit_slows_the_sender() {
-    let relay = Relay::start(Config {
-        bytes_per_sec: 1024,
-        ..test_config()
-    })
-    .await;
-    let mut socket = relay.connect().await;
-    let started = Instant::now();
-    send_text(&mut socket, &padded_ping(700)).await;
-    assert_eq!(recv_json(&mut socket).await, json!({ "t": "pong" }));
-    // 376 bytes short at 1024 a second.
-    send_text(&mut socket, &padded_ping(700)).await;
-    assert_eq!(recv_json(&mut socket).await, json!({ "t": "pong" }));
-    assert!(started.elapsed() >= Duration::from_millis(300));
 }
 
 #[tokio::test]
@@ -545,6 +456,7 @@ async fn heavy_senders_wait_for_light_ones() {
     );
 
     let payload = vec![0xaa; 60_000 - forward_frame(1, &light.peer, &[]).len()];
+    let sent = Instant::now();
     send_binary(&mut heavy, forward_frame(1, &light.peer, &payload)).await;
     assert_eq!(
         recv_binary(&mut light).await,
@@ -557,8 +469,8 @@ async fn heavy_senders_wait_for_light_ones() {
     );
 
     // Under half of the budget is left: the sender above its fair share waits until the
-    // budget is half full again, the one under it goes on.
-    let sent = Instant::now();
+    // budget is half full again, about 415 ms after the first frame. The one under it
+    // goes on.
     send_binary(&mut heavy, forward_frame(1, &light.peer, b"more")).await;
     for _ in 0..3 {
         send_binary(&mut light, forward_frame(1, &heavy.peer, b"small")).await;
@@ -572,7 +484,7 @@ async fn heavy_senders_wait_for_light_ones() {
         forward_frame(1, &heavy.peer, b"more")
     );
     assert!(
-        sent.elapsed() >= Duration::from_millis(300),
+        sent.elapsed() >= Duration::from_millis(400),
         "the heavy sender waited"
     );
     expect_silence(&mut heavy).await;

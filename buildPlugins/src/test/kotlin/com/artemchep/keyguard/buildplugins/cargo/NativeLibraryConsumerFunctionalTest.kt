@@ -1,6 +1,7 @@
 package com.artemchep.keyguard.buildplugins.cargo
 
 import com.artemchep.keyguard.buildplugins.fixtureGradleRunner
+import org.gradle.testkit.runner.BuildResult
 import org.gradle.testkit.runner.TaskOutcome
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -25,10 +26,8 @@ class NativeLibraryConsumerFunctionalTest {
             include(":consumer", ":util:crypto", ":util:io", ":util:zxcvbn")
             """.trimIndent(),
         )
-        val assertions = modules.joinToString("\n") { module ->
-            val suffix = module.replaceFirstChar(Char::uppercaseChar)
-            val cargoTaskName = "cargoBuildNative" + suffix + "Desktop"
-            val compileTaskName = "compileNative" + suffix + "Desktop"
+        val libraries = modules.associate { module ->
+            // Word for word the same in every module, so Gradle compiles it once.
             writeFile(
                 root,
                 "util/$module/build.gradle.kts",
@@ -37,31 +36,26 @@ class NativeLibraryConsumerFunctionalTest {
                 import com.artemchep.keyguard.buildplugins.cargo.SignAndCopyBinaryTask
 
                 plugins { id("keyguard.cargo-common") }
+                val module = project.name
+                val suffix = module.replaceFirstChar(Char::uppercaseChar)
                 keyguardCargo {
-                    register("$compileTaskName", "$cargoTaskName")
+                    register("compileNative" + suffix + "Desktop", "cargoBuildNative" + suffix + "Desktop")
                     rustTarget.set("fixture-target")
-                    cargoBinaryName.set("fixture-$module.bin")
+                    cargoBinaryName.set("fixture-" + module + ".bin")
                 }
                 layout.buildDirectory.set(layout.projectDirectory.dir("relocated-output"))
                 tasks.withType<CargoBuildTask>().configureEach { enabled = false }
                 tasks.withType<SignAndCopyBinaryTask>().configureEach { enabled = false }
                 """.trimIndent(),
             )
-            val prebuiltPath = writeFile(
+            val library = writeFile(
                 root,
                 "util/$module/relocated-output/cargo-target/fixture-target/release/fixture-$module.bin",
                 "native:$module",
-            ).invariantSeparatorsPath
-            """
-            String ${module}Property = System.getProperty("keyguard.native$suffix.libraryPath");
-            assertNotNull("Missing native library system property for $module", ${module}Property);
-            Path $module = Path.of(${module}Property);
-            assertEquals("Unexpected producer artifact for $module", Path.of("$prebuiltPath").toRealPath(), $module.toRealPath());
-            assertEquals("Unexpected producer artifact content for $module", "native:$module", Files.readString($module));
-            """.trimIndent()
+            )
+            "keyguard.native${module.replaceFirstChar(Char::uppercaseChar)}.libraryPath" to library.canonicalFile
         }
-        val junitPath = File(org.junit.Test::class.java.protectionDomain.codeSource.location.toURI()).invariantSeparatorsPath
-        val hamcrestPath = File(org.hamcrest.SelfDescribing::class.java.protectionDomain.codeSource.location.toURI()).invariantSeparatorsPath
+        // Prints what the test task passes to its JVM, once the tasks it depends on ran.
         writeFile(
             root,
             "consumer/build.gradle.kts",
@@ -72,35 +66,21 @@ class NativeLibraryConsumerFunctionalTest {
                 id("keyguard.native-io-consumer")
                 id("keyguard.native-zxcvbn-consumer")
             }
-            dependencies {
-                testImplementation(files("$junitPath", "$hamcrestPath"))
-            }
-            tasks.test {
-                testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
-            }
-            """.trimIndent(),
-        )
-        writeFile(
-            root,
-            "consumer/src/test/java/NativePathsTest.java",
-            """
-            import org.junit.Test;
-            import java.nio.file.Files;
-            import java.nio.file.Path;
-            import static org.junit.Assert.assertEquals;
-            import static org.junit.Assert.assertNotNull;
-
-            public class NativePathsTest {
-                @Test public void loadsPathsFromProducerArtifacts() throws Exception {
-                    $assertions
+            tasks.register("printTestArguments") {
+                val test = tasks.test.get()
+                dependsOn(test.taskDependencies)
+                val providers = test.jvmArgumentProviders.toList()
+                doLast {
+                    providers.flatMap { it.asArguments() }.forEach { println(it) }
                 }
             }
             """.trimIndent(),
         )
-        val runner = fixtureGradleRunner(root, ":consumer:test", "--configuration-cache")
+        val runner = fixtureGradleRunner(root, ":consumer:printTestArguments", "--configuration-cache")
 
         val first = runner.build()
-        assertEquals(TaskOutcome.SUCCESS, first.task(":consumer:test")?.outcome)
+        assertEquals(TaskOutcome.SUCCESS, first.task(":consumer:printTestArguments")?.outcome)
+        assertEquals(libraries, libraryPaths(first))
         modules.forEach { module ->
             val suffix = module.replaceFirstChar(Char::uppercaseChar)
             assertEquals(TaskOutcome.SKIPPED, first.task(":util:$module:cargoBuildNative" + suffix + "Desktop")?.outcome)
@@ -108,8 +88,16 @@ class NativeLibraryConsumerFunctionalTest {
         }
         val second = runner.build()
         assertTrue(second.output.contains("Reusing configuration cache."))
-        assertEquals(TaskOutcome.UP_TO_DATE, second.task(":consumer:test")?.outcome)
+        assertEquals(libraries, libraryPaths(second))
     }
+
+    /** The libraries in the printed `-Dkeyguard.<name>.libraryPath=<path>` arguments, by property. */
+    private fun libraryPaths(result: BuildResult): Map<String, File> = result.output
+        .lineSequence()
+        .filter { it.startsWith("-Dkeyguard.") }
+        .associate { line ->
+            line.removePrefix("-D").substringBefore('=') to File(line.substringAfter('=')).canonicalFile
+        }
 
     private fun writeFile(root: File, path: String, content: String): File = File(root, path).apply {
         parentFile.mkdirs()

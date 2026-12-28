@@ -18,6 +18,7 @@ import com.artemchep.keyguard.common.service.sshagent.bookmarks.withSshBookmarkF
 import com.artemchep.keyguard.common.service.cipherlink.canonicalizeCipherLinkIds
 import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
 import com.artemchep.keyguard.common.service.crypto.GpgKeyMetadataResolver
+import com.artemchep.keyguard.common.service.file.FileService
 import com.artemchep.keyguard.common.service.text.Base64Service
 import com.artemchep.keyguard.common.usecase.AddCipher
 import com.artemchep.keyguard.common.usecase.AddFolder
@@ -43,6 +44,10 @@ import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadFile
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadTarget
 import com.artemchep.keyguard.provider.bitwarden.upload.deleteBestEffort
 import com.artemchep.keyguard.provider.bitwarden.usecase.util.ModifyDatabase
+import com.artemchep.keyguard.provider.nativeaccount.blob.NativeBlobStore
+import com.artemchep.keyguard.provider.nativeaccount.save.NativeAccountSave
+import com.artemchep.keyguard.provider.nativeaccount.save.nativeAccountIds
+import com.artemchep.keyguard.data.bitwarden.Cipher
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.withContext
@@ -61,6 +66,9 @@ class AddCipherImpl(
     private val gpgKeyMetadataResolver: GpgKeyMetadataResolver?,
     private val base64Service: Base64Service,
     private val pendingUploadCoordinator: PendingUploadCoordinator,
+    private val nativeSave: NativeAccountSave,
+    private val nativeBlobs: NativeBlobStore,
+    private val fileService: FileService,
 ) : AddCipher {
     companion object {
         private const val TAG = "AddCipher.bitwarden"
@@ -68,6 +76,11 @@ class AddCipherImpl(
 
     override fun invoke(
         cipherIdsToRequests: Map<String?, CreateRequest>,
+    ): IO<List<String>> = createBatch(cipherIdsToRequests, null)
+
+    override fun createBatch(
+        cipherIdsToRequests: Map<String?, CreateRequest>,
+        onItemFailure: ((Int) -> Unit)?,
     ): IO<List<String>> = ioEffect {
         val unsaved = UnsavedPendingUploads(
             pendingUploadCoordinator = pendingUploadCoordinator,
@@ -77,14 +90,27 @@ class AddCipherImpl(
                     .map { it.file }
             },
         )
+        val sealed = NativeSealedFiles(nativeBlobs)
         unsaved.discardOnFailure {
-            save(cipherIdsToRequests, unsaved).bind()
+            sealed.discardUnreleased {
+                // A native account's files are sealed outside the lock and before the save,
+                // and before a folder is made for them.
+                val native = modifyDatabase
+                    .read { database -> cipherIdsToRequests.nativeAccountsOf(database) }
+                    .bind()
+                native.forEach { (cipherId, accountId) ->
+                    sealed.seal(cipherId, accountId, cipherIdsToRequests.getValue(cipherId), fileService)
+                }
+                save(cipherIdsToRequests, unsaved, sealed, onItemFailure).bind()
+            }
         }
     }
 
     private fun save(
         cipherIdsToRequests: Map<String?, CreateRequest>,
         unsaved: UnsavedPendingUploads,
+        sealed: NativeSealedFiles,
+        onItemFailure: ((Int) -> Unit)?,
     ): IO<List<String>> = ioEffect {
         val requestContext = currentCoroutineContext()
         val requests = cipherIdsToRequests
@@ -110,13 +136,7 @@ class AddCipherImpl(
 
                     is FolderInfo.Id -> folder.id
                 }
-                val own = CreateRequest.Ownership(
-                    accountId = value.accountId,
-                    folderId = folderId,
-                    organizationId = value.organizationId,
-                    collectionIds = value.collectionIds,
-                )
-                request.copy(ownership = own)
+                request.copy(ownership = value.resolve(folderId))
             }
         requestContext to requests
     }.flatMap { (requestContext, map) ->
@@ -135,6 +155,29 @@ class AddCipherImpl(
                         .executeAsOneOrNull()
                 }
                 .associateBy { it.cipherId }
+            // A native account is known by its token, read under the lock: its rows
+            // are written by its save, never here.
+            val nativeAccountIds = database.nativeAccountIds(
+                map.values.mapNotNull { it.ownership?.accountId } +
+                        oldCiphersMap.values.map { it.accountId } +
+                        map.values.flatMap { request -> request.merge?.sources.orEmpty().map { it.value.accountId } },
+            )
+            val nativeSaves = NativeCipherSaves(nativeSave)
+            // A source of a merge in a native account gives an item of another account none
+            // of its earlier passwords.
+            val requests = map.mapValues { (_, request) -> request.withoutEarlierPasswordsLeaving(nativeAccountIds) }
+            val build: CipherBuilder = { request, old ->
+                BitwardenCipher.of(
+                    cryptoGenerator = cryptoGenerator,
+                    base64Service = base64Service,
+                    getPasswordStrength = getPasswordStrength,
+                    gpgKeyMetadataResolver = gpgKeyMetadataResolver,
+                    now = now,
+                    request = request,
+                    old = old,
+                )
+            }
+            val cipherIds = mutableListOf<String>()
 
             map.forEach { (cipherId, request) ->
                 database.verifyDeletedCopy(cipherId, request)
@@ -146,18 +189,19 @@ class AddCipherImpl(
 
             val merges = map.values.mapNotNull { it.merge }
             database.verifyMergeSources(merges, map.keys)
-            val models = map
-                .map { (cipherId, request) ->
-                    val old = oldCiphersMap[cipherId]?.data_
-                    val cipher = BitwardenCipher.of(
-                        cryptoGenerator = cryptoGenerator,
-                        base64Service = base64Service,
-                        getPasswordStrength = getPasswordStrength,
-                        gpgKeyMetadataResolver = gpgKeyMetadataResolver,
-                        now = now,
-                        request = request,
-                        old = old,
-                    )
+            val models = requests.entries.mapIndexedNotNull { index, (cipherId, request) ->
+                withItemFailure(index, onItemFailure) {
+                    val oldRow = oldCiphersMap[cipherId]
+                    val native = request.ownership?.accountId in nativeAccountIds ||
+                            oldRow?.accountId in nativeAccountIds
+                    if (native) {
+                        val files = sealed.of(cipherId)
+                        val nativeBuild: CipherBuilder = { built, old -> build(built, old).withSealedFiles(files) }
+                        cipherIds += saveNative(nativeSaves, oldRow, request, nativeBuild)
+                        return@withItemFailure null
+                    }
+                    val old = oldRow?.data_
+                    val cipher = build(request, old)
                     prepareCipherPendingUploads(
                         request = request,
                         old = old,
@@ -166,9 +210,11 @@ class AddCipherImpl(
                         pendingUploadCoordinator = pendingUploadCoordinator,
                     ).also { prepared ->
                         unsaved += prepared.createdPendingUploads
+                        cipherIds += prepared.cipher.cipherId
                     }
                 }
-            if (models.isEmpty()) {
+            }
+            if (models.isEmpty() && nativeSaves.isEmpty()) {
                 return@modifyDatabase ModifyDatabase.Result(
                     changedAccountIds = emptySet(),
                     value = emptyList(),
@@ -196,32 +242,78 @@ class AddCipherImpl(
                         }
                         request.draftLease?.let { database.editorDraftQueries.remove(it) }
                     }
-                    val changed = database.applyMergeActions(merges, map.keys, now)
-                    models.forEach { prepared ->
-                        val cipher = prepared.cipher
-                        dao.insert(
-                            cipherId = cipher.cipherId,
-                            accountId = cipher.accountId,
-                            folderId = cipher.folderId,
-                            data = cipher,
-                            updatedAt = cipher.revisionDate,
-                        )
+                    val changed = database.applyMergeActions(merges, map.keys, now) { row, action ->
+                        if (row.accountId !in nativeAccountIds) return@applyMergeActions false
+                        nativeSaves.moveSource(row, action, now)
+                        true
                     }
+                    models.forEachIndexed { index, prepared ->
+                        withItemFailure(index, onItemFailure) {
+                            val cipher = prepared.cipher
+                            dao.insert(
+                                cipherId = cipher.cipherId,
+                                accountId = cipher.accountId,
+                                folderId = cipher.folderId,
+                                data = cipher,
+                                updatedAt = cipher.revisionDate,
+                            )
+                        }
+                    }
+                    // All of the call, or none: a native save that is not
+                    // saved throws, which rolls back the rows of every account.
+                    nativeSaves.saveIn(database, onItemFailure)
                     changed
                 }
             }
+            // The save that lists the sealed files is written: they are the account's now.
+            sealed.release()
 
             val changedAccountIds = models
                 .map { AccountId(it.cipher.accountId) }
-                .toSet() + originalAccounts
+                .toSet() + originalAccounts + nativeSaves.accountIds.map(::AccountId)
             ModifyDatabase.Result(
                 changedAccountIds = changedAccountIds,
-                value = models
-                    .map { it.cipher.cipherId },
+                value = cipherIds,
             )
         }
     }
+
+    /**
+     * The request [request] of a native account as a change of its save: an edit of [oldRow],
+     * or else a new item. A request that edits an item, naming the revision it read, whose row
+     * is gone fails: nothing is written.
+     *
+     * @return the id of the item it writes.
+     */
+    private suspend fun saveNative(
+        nativeSaves: NativeCipherSaves,
+        oldRow: Cipher?,
+        request: CreateRequest,
+        build: CipherBuilder,
+    ): String {
+        if (oldRow != null) {
+            val (change, read) = nativeEdit(
+                old = oldRow,
+                request = request,
+                getPasswordStrength = getPasswordStrength,
+                build = build,
+            )
+            nativeSaves.add(oldRow.accountId, change, read, row = change.after)
+            return oldRow.cipherId
+        }
+        val accountId = requireNotNull(request.ownership?.accountId) { "Cipher must have an account!" }
+        val change = nativeNewItem(request, build)
+        nativeSaves.add(accountId, change, row = change.row)
+        return change.row.cipherId
+    }
 }
+
+internal fun CreateRequest.Ownership2.resolve(folderId: String?) = CreateRequest.Ownership(
+    accountId = accountId,
+    folderId = folderId,
+    organizationId = organizationId,
+    collectionIds = collectionIds,
+)
 
 internal data class PreparedCipher(
     val cipher: BitwardenCipher,
@@ -245,20 +337,13 @@ internal suspend fun prepareCipherPendingUploads(
         .filterIsInstance<CreateRequest.Attachment.Staged>()
         .map { it.id }
         .toSet()
-    val oldLocalAttachmentsById = old?.attachments
+    val oldLocalAttachments = old?.attachments
         .orEmpty()
         .filterIsInstance<BitwardenCipher.Attachment.Local>()
-        .associateBy { it.id }
-    val oldPendingUploadsByPath = old?.attachments
-        .orEmpty()
-        .asSequence()
-        .filterIsInstance<BitwardenCipher.Attachment.Local>()
-        .mapNotNull { attachment ->
-            attachment.pendingUpload?.let { pendingUpload ->
-                pendingUpload.path to pendingUpload
-            }
-        }
-        .toMap()
+    val oldLocalAttachmentsById = oldLocalAttachments.associateBy { it.id }
+    val oldPendingUploadsByRef = oldLocalAttachments.asSequence()
+        .mapNotNull { it.pendingUpload }
+        .associateBy { it.ref }
 
     val createdPendingUploads = mutableListOf<PendingUploadFile>()
     val attachments = try {
@@ -272,7 +357,7 @@ internal suspend fun prepareCipherPendingUploads(
                         // same: no saved state points at it if the save fails.
                         // Unless the saved cipher does, which keeps it.
                         if (attachment.id in stagedRequestAttachmentIds &&
-                            pendingUpload.path !in oldPendingUploadsByPath
+                            pendingUpload.ref !in oldPendingUploadsByRef
                         ) {
                             createdPendingUploads += pendingUpload
                         }
@@ -313,6 +398,7 @@ internal suspend fun prepareCipherPendingUploads(
                     createdPendingUploads += stagedPendingUpload
                     attachment.copy(
                         size = attachment.size ?: stagedPendingUpload.plainSize,
+                        url = stagedPendingUpload.ref.managedUri ?: attachment.url,
                         pendingUpload = stagedPendingUpload,
                     )
                 }
@@ -326,15 +412,13 @@ internal suspend fun prepareCipherPendingUploads(
         throw e
     }
 
-    val currentPendingUploadPaths = attachments
+    val currentPendingUploadRefs = attachments
         .asSequence()
         .filterIsInstance<BitwardenCipher.Attachment.Local>()
-        .mapNotNull { it.pendingUpload?.path }
+        .mapNotNull { it.pendingUpload?.ref }
         .toSet()
-    val removedPendingUploads = oldPendingUploadsByPath
-        .filterKeys { path -> path !in currentPendingUploadPaths }
-        .values
-        .toList()
+    val removedPendingUploads = oldPendingUploadsByRef.values
+        .filterNot { it.ref in currentPendingUploadRefs }
 
     return PreparedCipher(
         cipher = cipher.copy(
@@ -357,13 +441,33 @@ internal fun CreateRequest.Attachment.Local.toBitwardenLocalAttachment(
             .let(base64Service::encodeToString)
     return BitwardenCipher.Attachment.Local(
         id = id,
-        url = uri.toString(),
+        url = existingAttachment?.pendingUpload?.ref?.managedUri ?: uri.toString(),
         fileName = name,
         size = size,
         keyBase64 = attachmentKeyBase64,
         pendingUpload = existingAttachment?.pendingUpload,
     )
 }
+
+/** The row [request] makes of the row [old], as `AddCipher` makes it; null [old] for a new item. */
+@Suppress("LongParameterList") // What `AddCipher` builds a row with.
+internal suspend fun buildCipher(
+    cryptoGenerator: CryptoGenerator,
+    base64Service: Base64Service,
+    getPasswordStrength: GetPasswordStrength,
+    gpgKeyMetadataResolver: GpgKeyMetadataResolver?,
+    request: CreateRequest,
+    now: Instant,
+    old: BitwardenCipher?,
+): BitwardenCipher = BitwardenCipher.of(
+    cryptoGenerator = cryptoGenerator,
+    base64Service = base64Service,
+    getPasswordStrength = getPasswordStrength,
+    gpgKeyMetadataResolver = gpgKeyMetadataResolver,
+    request = request,
+    now = now,
+    old = old,
+)
 
 private suspend fun BitwardenCipher.Companion.of(
     cryptoGenerator: CryptoGenerator,

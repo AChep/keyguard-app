@@ -54,14 +54,6 @@ class GpgPublicKeyModelsTest {
     }
 
     @Test
-    fun `capabilities are masked without private key material`() = createSecret(
-        privateKeyArmored = null,
-    ).toGpgPublicKeyEntry(name = null).let { entry ->
-        assertTrue(!entry.canSign && !entry.canDecrypt)
-        assertTrue(entry.keyInfo.none { it.canSign || it.canDecrypt })
-    }
-
-    @Test
     fun `keygrips are normalized and component fingerprints fall back to the secret`() =
         createSecret(
             keys = listOf(

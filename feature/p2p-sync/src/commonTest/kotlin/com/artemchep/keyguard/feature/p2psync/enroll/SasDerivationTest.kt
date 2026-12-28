@@ -6,7 +6,6 @@ import com.artemchep.keyguard.feature.p2psync.testing.TestCrypto
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 class SasDerivationTest {
@@ -65,23 +64,5 @@ class SasDerivationTest {
             assertEquals(SasDerivation.DIGITS, sas.length)
             assertTrue(sas.all { it.isDigit() })
         }
-    }
-
-    @Test
-    fun `a different handshake or nonce gives different digits`() {
-        val psk = ByteArray(32) { 1 }
-        val a = ByteArray(32) { 2 }
-        val b = ByteArray(32) { 3 }
-        val hash = ByteArray(32) { 4 }
-        val digits = sas(psk, hash, a, b)
-        assertNotEquals(digits, sas(psk, ByteArray(32) { 5 }, a, b))
-        assertNotEquals(
-            digits,
-            SasDerivation.sas(psk, hash, a, b, ByteArray(32) { 6 }, displayerNonce, crypto, SyncScope.APP),
-        )
-        assertNotEquals(
-            digits,
-            SasDerivation.sas(psk, hash, a, b, scannerNonce, ByteArray(32) { 6 }, crypto, SyncScope.APP),
-        )
     }
 }

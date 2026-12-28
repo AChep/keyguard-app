@@ -57,9 +57,9 @@ internal fun windowsConnectorStatuses() = BrowserConnectorBrowser.entries
             BrowserConnectorStatus.State.MISSING,
             detected = false,
             installable = true,
-            manifest = "C:\\Users\\user\\AppData\\Local\\Keyguard\\NativeMessagingHosts\\" +
-                vendor + "\\com.artemchep.keyguard.json",
-            registryKey = "HKEY_CURRENT_USER\\Software\\$vendor\\NativeMessagingHosts\\com.artemchep.keyguard",
+            manifest = """C:\Users\user\AppData\Local\Keyguard\NativeMessagingHosts\""" +
+                """$vendor\com.artemchep.keyguard.json""",
+            registryKey = """HKEY_CURRENT_USER\Software\$vendor\NativeMessagingHosts\com.artemchep.keyguard""",
         )
     }
 

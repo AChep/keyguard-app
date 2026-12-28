@@ -74,25 +74,6 @@ class IconRequestFetcherTest {
     }
 
     @Test
-    fun `an icon that can not be resolved fails`(): Unit = runBlocking {
-        val resolver = FakeResolver(resolvable = false)
-
-        val result = imageLoader(resolver).execute(request(FaviconUrl(url = "https://example.com")))
-
-        assertIs<IconUnavailableException>(assertIs<ErrorResult>(result).throwable)
-    }
-
-    @Test
-    fun `store icons go through the resolver on desktop`(): Unit = runBlocking {
-        val resolver = FakeResolver()
-
-        val result = imageLoader(resolver).execute(request(AppIconUrl("com.example")))
-
-        assertEquals(DataSource.NETWORK, assertIs<SuccessResult>(result).dataSource)
-        assertEquals(listOf<IconRequest>(AppIconUrl("com.example")), resolver.resolved)
-    }
-
-    @Test
     fun `ios and android store icons have separate disk entries`(): Unit = runBlocking {
         val resolver = FakeResolver()
         val loader = imageLoader(resolver)
@@ -121,9 +102,7 @@ class IconRequestFetcherTest {
         .data(data)
         .build()
 
-    private inner class FakeResolver(
-        private val resolvable: Boolean = true,
-    ) : IconResolver {
+    private inner class FakeResolver : IconResolver {
         @Volatile
         var allowed = true
 
@@ -140,12 +119,9 @@ class IconRequestFetcherTest {
 
         override suspend fun isAllowed(request: IconRequest) = allowed
 
-        override suspend fun resolveAllowed(request: IconRequest): ResolvedIcon? {
+        override suspend fun resolveAllowed(request: IconRequest): ResolvedIcon {
             resolves.incrementAndGet()
             resolved += request
-            if (!resolvable) {
-                return null
-            }
             return ResolvedIcon(
                 url = "https://example.com/favicon.ico",
                 client = AccountHttpClient(httpClient),

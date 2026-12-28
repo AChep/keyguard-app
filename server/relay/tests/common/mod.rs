@@ -63,6 +63,11 @@ impl DerefMut for Client {
     }
 }
 
+/// Lowercase hex for the expected storage identifiers.
+pub fn lower_hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
 /// Whether `text` is `len` bytes in lowercase hex.
 pub fn is_lower_hex(text: &str, len: usize) -> bool {
     text.len() == len * 2 && text.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))

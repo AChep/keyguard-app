@@ -6,6 +6,8 @@ import com.artemchep.keyguard.common.usecase.UnarchiveCipherById
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.core.store.bitwarden.archivedDate
 import com.artemchep.keyguard.provider.bitwarden.usecase.util.ModifyCipherById
+import com.artemchep.keyguard.provider.bitwarden.usecase.util.CipherPart
+import com.artemchep.keyguard.provider.bitwarden.usecase.util.CipherParts
 
 /**
  * @author Artem Chepurnyi
@@ -27,6 +29,7 @@ class UnarchiveCipherByIdImpl(
         cipherIds: Set<String>,
     ) = modifyCipherById(
         cipherIds,
+        parts = CipherParts.Of(CipherPart.ArchivedDate),
     ) { model ->
         var new = model
         // Un-archive the model.

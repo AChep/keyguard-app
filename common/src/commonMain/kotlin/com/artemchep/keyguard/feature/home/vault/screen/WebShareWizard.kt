@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -23,7 +22,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.common.model.NavAnimation
-import com.artemchep.keyguard.common.model.getShapeState
 import com.artemchep.keyguard.common.service.browser.WebRow
 import com.artemchep.keyguard.common.service.browser.WebSelection
 import com.artemchep.keyguard.common.service.browser.WebStage
@@ -31,6 +29,7 @@ import com.artemchep.keyguard.common.service.browser.WebView
 import com.artemchep.keyguard.common.usecase.GetNavAnimation
 import com.artemchep.keyguard.feature.home.vault.component.SearchTextField
 import com.artemchep.keyguard.feature.home.vault.component.Section
+import com.artemchep.keyguard.feature.home.vault.component.itemGroup
 import com.artemchep.keyguard.feature.navigation.NavigationAnimation
 import com.artemchep.keyguard.feature.navigation.NavigationAnimationType
 import com.artemchep.keyguard.feature.navigation.transform
@@ -220,11 +219,10 @@ private fun LazyListScope.webPicker(
         )
     }
     if (matches.isEmpty()) item("empty") { ShareNoMatches() }
-    itemsIndexed(matches, key = { _, row -> row.index }) { index, (original, row) ->
+    itemGroup(matches, key = { it.index }) { (original, row) ->
         ShareRow(
             title = row.label,
             detail = row.detail,
-            shape = getShapeState(matches, index) { _, _ -> true },
             leading = { WebItemAvatar(row, picker = true) },
         ) {
             view.submit(indices = listOf(original))
@@ -294,11 +292,10 @@ private fun LazyListScope.webParts(
 ) {
     if (rows.isEmpty()) return
     item(key) { Section(text = stringResource(heading)) }
-    itemsIndexed(rows, key = { _, row -> row.index }) { index, (original, row) ->
+    itemGroup(rows, key = { it.index }) { (original, row) ->
         ShareRow(
             title = row.label,
             detail = row.sizeLabel ?: row.detail,
-            shape = getShapeState(rows, index) { _, _ -> true },
             leading = if (row.bytes != null) icon<RowScope>(Icons.Outlined.KeyguardAttachment) else null,
             checked = if (toggle == null) null else original in selected,
             onClick = toggle?.let { { it(original) } },

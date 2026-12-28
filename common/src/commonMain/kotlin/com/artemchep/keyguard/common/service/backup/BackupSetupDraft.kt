@@ -10,6 +10,18 @@ class BackupSetupDraft(initial: BackupConfig) {
     private var savedConfig = initial
     private var stores = BackupStoreDrafts()
 
+    /** A different destination must never inherit the previous repository's identity. */
+    val candidate: BackupConfig
+        get() {
+            val current = config.sanitized()
+            return current.copy(
+                enabled = true,
+                expectedRepoId = savedConfig.expectedRepoId?.takeIf {
+                    savedConfig.store == current.store && savedConfig.password == current.password
+                },
+            )
+        }
+
     fun reset(saved: BackupConfig) {
         savedConfig = saved
         config = saved

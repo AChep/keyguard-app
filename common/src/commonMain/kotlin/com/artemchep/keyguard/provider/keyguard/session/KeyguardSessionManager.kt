@@ -94,7 +94,7 @@ import kotlin.time.Instant
  */
 // A holder of the shared dependencies.
 @Suppress("LongParameterList")
-class KeyguardSessionDependencies(
+class KeyguardSessionDependencies internal constructor(
     val roomConnector: KeyguardRoomConnector,
     val store: KeyguardSessionStore,
     val compressor: Compressor,
@@ -109,6 +109,32 @@ class KeyguardSessionDependencies(
     val mailboxTimings: KeyguardMailboxTimings = KeyguardMailboxTimings(),
     val relayStorageUse: KeyguardRelayStorageUse = KeyguardRelayStorageUse.inMemory(),
     val objectDownloads: KeyguardObjectDownloads = KeyguardObjectDownloads(),
+    internal val managerTimings: KeyguardSessionManagerTimings = KeyguardSessionManagerTimings(),
+)
+
+/**
+ * The waits of a [KeyguardSessionManager] and of the sessions it runs.
+ *
+ * @property changeDebounceMs see [KeyguardSessionManager.CHANGE_DEBOUNCE_MS].
+ * @property presenceGraceMs see [KeyguardSessionManager.PRESENCE_GRACE_MS].
+ * @property initiatorRetryMs the first pause between two dials of the initiator; the next ones grow.
+ * @property responderRetryMs see [KeyguardSessionManager.RESPONDER_RETRY_MS].
+ * @property replacementHelloTimeoutMs see [KeyguardSessionManager.REPLACEMENT_HELLO_TIMEOUT_MS].
+ * @property revokedGraceMs see [KeyguardRevokedPeers.SESSION_GRACE_MS].
+ * @property revokedRetryMs the first pause between two attempts to tell a removed device; the next ones grow.
+ * @property tickMs see [KeyguardPeerSession.TICK_MS].
+ * @property byeLingerMs see [KeyguardPeerSession.BYE_LINGER_MS].
+ */
+internal data class KeyguardSessionManagerTimings(
+    val changeDebounceMs: Long = KeyguardSessionManager.CHANGE_DEBOUNCE_MS,
+    val presenceGraceMs: Long = KeyguardSessionManager.PRESENCE_GRACE_MS,
+    val initiatorRetryMs: Long = ReconnectBackoff.DEFAULT_BASE_DELAY_MS,
+    val responderRetryMs: Long = KeyguardSessionManager.RESPONDER_RETRY_MS,
+    val replacementHelloTimeoutMs: Long = KeyguardSessionManager.REPLACEMENT_HELLO_TIMEOUT_MS,
+    val revokedGraceMs: Long = KeyguardRevokedPeers.SESSION_GRACE_MS,
+    val revokedRetryMs: Long = ReconnectBackoff.DEFAULT_BASE_DELAY_MS,
+    val tickMs: Long = KeyguardPeerSession.TICK_MS,
+    val byeLingerMs: Long = KeyguardPeerSession.BYE_LINGER_MS,
 )
 
 /**
@@ -178,10 +204,7 @@ class KeyguardSessionManager internal constructor(
         private const val INITIATOR_MAX_RETRY_MS: Long = 15_000L
 
         /** The responder listens again soon after a failed attempt. */
-        private const val RESPONDER_RETRY_MS: Long = 1_000L
-
-        /** A revoked peer gets this long to receive the roster that says so. */
-        private const val REVOKED_GRACE_MS: Long = KeyguardRevokedPeers.SESSION_GRACE_MS
+        internal const val RESPONDER_RETRY_MS: Long = 1_000L
 
         /**
          * How long a newer connection of a peer gets to deliver its HELLO before it may
@@ -193,6 +216,8 @@ class KeyguardSessionManager internal constructor(
     private val store get() = dependencies.store
 
     private val crypto get() = dependencies.crypto
+
+    private val timings get() = dependencies.managerTimings
 
     /** A monotonic clock in milliseconds, for the sessions and the relay storage. */
     private val clock = monotonicMs()
@@ -228,7 +253,7 @@ class KeyguardSessionManager internal constructor(
      */
     private val peerStreams = PeerStreams<AcceptedStream>(
         close = { it.stream.close() },
-        retryPause = { delay(RESPONDER_RETRY_MS) },
+        retryPause = { delay(timings.responderRetryMs) },
         closing = running.closing,
     )
 
@@ -333,7 +358,7 @@ class KeyguardSessionManager internal constructor(
      * its first round, within [KeyguardMailboxTimings.settleMs]: the peers that are offline
      * get the local state, and this device theirs, see [KeyguardMailbox].
      */
-    suspend fun awaitSettled(presenceGraceMs: Long = PRESENCE_GRACE_MS) {
+    suspend fun awaitSettled(presenceGraceMs: Long = timings.presenceGraceMs) {
         val local = localEnvelope.filterNotNull().first()
         val peers = activePeers(local.roster)
         if (peers.isNullOrEmpty() && revokedPeers.of(local.roster).isEmpty()) return
@@ -500,6 +525,7 @@ class KeyguardSessionManager internal constructor(
                 .takeIf { errors -> errors.isNotEmpty() && errors.all { it != null } }
                 .orEmpty()
             val error = errors.firstOrNull { it == RelayError.Incompatible } ?: errors.firstNotNullOfOrNull { it }
+            if (error == RelayError.Incompatible) dependencies.objectDownloads.discardPartial(groupId)
             statusSink.update { status ->
                 when {
                     states.isEmpty() -> status.copy(relay = DKeyguardRelayStatus.State.OFFLINE)
@@ -541,7 +567,7 @@ class KeyguardSessionManager internal constructor(
     private suspend fun watchLocalChanges() {
         store
             .changes(groupId)
-            .debounce(CHANGE_DEBOUNCE_MS)
+            .debounce(timings.changeDebounceMs)
             .collect {
                 attempt { refreshLocalEnvelope() }
             }
@@ -593,7 +619,7 @@ class KeyguardSessionManager internal constructor(
                 dialedIds.first { peer.id !in it }
                 // Let the session finish writing its roster and BYE before cancelling
                 // its dialer. The timeout bounds a stalled or failed transport.
-                withTimeoutOrNull(REVOKED_GRACE_MS) { running.awaitEnded(peer.id) }
+                withTimeoutOrNull(timings.revokedGraceMs) { running.awaitEnded(peer.id) }
                 dialer.cancelAndJoin()
                 // What this device left on the relay for the removed peer goes too.
                 mailbox.awaitRetired(storage)
@@ -637,7 +663,7 @@ class KeyguardSessionManager internal constructor(
     /** Connects to [peer] whenever it is in the room, for as long as it is active. */
     private suspend fun dial(room: KeyguardRoom, peer: RosterDevice) {
         val initiator = membership.device.deviceId < peer.id
-        val backoff = ReconnectBackoff(maxDelayMs = INITIATOR_MAX_RETRY_MS)
+        val backoff = ReconnectBackoff(baseDelayMs = timings.initiatorRetryMs, maxDelayMs = INITIATOR_MAX_RETRY_MS)
         while (true) {
             awaitDialable(room, peer)
             val end = attempt { session(room, peer, initiator) }
@@ -649,7 +675,7 @@ class KeyguardSessionManager internal constructor(
             )
             onSessionEnd(peer, end)
             if (end?.established == true) backoff.reset()
-            if (!reconnect) delay(if (initiator) backoff.nextDelayMs() else RESPONDER_RETRY_MS)
+            if (!reconnect) delay(if (initiator) backoff.nextDelayMs() else timings.responderRetryMs)
         }
     }
 
@@ -765,7 +791,7 @@ class KeyguardSessionManager internal constructor(
         val visit = room.signaling.relayPeerOf(peer.id)
         val selected = room.connect(peer.id, ConnectRole.RESPONDER)
         val stream = handshake(selected.stream, peer, initiator = false)
-        return confirmedByFirstMessage(stream, REPLACEMENT_HELLO_TIMEOUT_MS)
+        return confirmedByFirstMessage(stream, timings.replacementHelloTimeoutMs)
             ?.let { AcceptedStream(selected.kind, it, selected.path, selected.iceServers, visit) }
     }
 
@@ -810,6 +836,8 @@ class KeyguardSessionManager internal constructor(
                         clock = clock,
                     )
                 },
+                tickMs = timings.tickMs,
+                byeLingerMs = timings.byeLingerMs,
             )
             val reason = try {
                 // Closed first if the sessions close already.

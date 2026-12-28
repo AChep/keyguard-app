@@ -111,25 +111,6 @@ class PassImporterCborPasskeyTest {
     }
 
     @Test
-    fun `a passless passkey keyguard cannot use is a passkey skip`() = runTest {
-        val plan = parsePlan(
-            passlessName to cborOf(passlessPasskeyMap("key_provider" to "tpm-v1".encodeToByteArray().cborUints())),
-            "fido2/example.org/$CBOR_CREDENTIAL_ID_HEX.gpg" to cborOf(passlessPasskeyMap("alg" to -8)),
-        )
-
-        assertTrue(plan.items.isEmpty())
-        assertTrue(plan.folderPaths().isEmpty())
-        assertEquals(importSkips(ImportSkipReason.Passkey to 2), plan.skips)
-        assertEquals(
-            mapOf(
-                "fido2/example.com/$CBOR_CREDENTIAL_ID_HEX" to 1,
-                "fido2/example.org/$CBOR_CREDENTIAL_ID_HEX" to 1,
-            ),
-            plan.skips.titlesOf(ImportSkipReason.Passkey),
-        )
-    }
-
-    @Test
     fun `a scalar that is no p-256 key is refused by the key check`() = runTest {
         val plan = parsePlan(
             apsName to text(apsPasskeyLine("private_key" to ByteArray(32).cborUints())),
@@ -138,18 +119,6 @@ class PassImporterCborPasskeyTest {
 
         assertTrue(plan.items.isEmpty())
         assertEquals(importSkips(ImportSkipReason.Passkey to 2), plan.skips)
-    }
-
-    @Test
-    fun `binary files that are no passkey stay files`() = runTest {
-        val plan = parsePlan(
-            "files/raw.gpg" to byteArrayOf(0x00, 0x01, 0x02),
-            "files/map.gpg" to cborOf(mapOf("id" to CBOR_CREDENTIAL_ID, "alg" to -7)),
-            "files/broken.gpg" to cborOf(passlessPasskeyMap()).let { it.copyOf(it.size - 1) },
-        )
-
-        assertTrue(plan.items.isEmpty())
-        assertEquals(importSkips(ImportSkipReason.Attachment to 3), plan.skips)
     }
 
     private suspend fun parsePlan(

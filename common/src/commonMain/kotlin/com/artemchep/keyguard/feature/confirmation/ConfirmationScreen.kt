@@ -12,6 +12,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AttachFile
@@ -32,6 +35,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -95,8 +100,9 @@ internal fun ConfirmationDialog(
     args: ConfirmationRoute.Args,
     state: ConfirmationState,
 ) {
-    val showContent = args.message != null || args.items.isNotEmpty()
+    val showContent = args.message != null || state.formError != null || args.items.isNotEmpty()
     Dialog(
+        contentScrollable = !args.lazyItems,
         icon = args.icon,
         title = if (args.title != null) {
             // composable
@@ -135,7 +141,15 @@ internal fun ConfirmationDialog(
                         }
                     }
 
-                    ConfirmationForm(items, state.onConfirm)
+                    state.formError?.let { error ->
+                        Text(
+                            modifier = Modifier.padding(horizontal = Dimens.horizontalPadding).padding(bottom = 8.dp),
+                            text = error,
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                    ConfirmationForm(items, state.onConfirm, args.lazyItems)
 
                     if (state.items is Loadable.Loading) {
                         SkeletonItem()
@@ -187,7 +201,7 @@ internal fun ConfirmationDialog(
                     updatedOnConfirm?.invoke()
                 },
             ) {
-                Text(stringResource(Res.string.ok))
+                Text(args.confirmLabel ?: stringResource(Res.string.ok))
             }
         },
     )
@@ -197,33 +211,57 @@ internal fun ConfirmationDialog(
 internal fun ConfirmationForm(
     items: List<ConfirmationState.Item>,
     onConfirm: (() -> Unit)?,
+    lazyItems: Boolean = false,
 ) {
+    val list = if (lazyItems) rememberLazyListState() else null
     val keyboard = rememberDialogFormKeyboard(
         keys = items.filter { it.enabled }.map { it.key },
         initialEditor = items.initialEditorKey,
         onDone = onConfirm,
+        showItem = { key ->
+            val index = items.indexOfFirst { it.key == key }
+            if (index >= 0) list?.scrollToItem(index)
+        },
     )
-    Column(
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        items.forEach { item ->
-            key(item.key) {
-                val itemModifier = if (item.enabled) {
-                    Modifier
-                } else {
-                    Modifier
-                        .alpha(DisabledEmphasisAlpha)
-                }
-                ConfirmationItemContent(
-                    renderers = commonConfirmationItemRenderers,
-                    keyboard = keyboard,
-                    modifier = itemModifier,
-                    item = item,
-                )
+    if (list != null) {
+        LazyColumn(state = list) {
+            itemsIndexed(items, key = { _, item -> item.key }) { index, item ->
+                FormItem(item, keyboard, items.getOrNull(index - 1), index == items.lastIndex)
+            }
+        }
+    } else {
+        Column {
+            items.forEachIndexed { index, item ->
+                key(item.key) { FormItem(item, keyboard, items.getOrNull(index - 1), index == items.lastIndex) }
             }
         }
     }
 }
+
+@Composable
+private fun FormItem(
+    item: ConfirmationState.Item,
+    keyboard: DialogFormKeyboard,
+    previous: ConfirmationState.Item?,
+    last: Boolean,
+) {
+    val separateGroup = item is ConfirmationState.Item.EnumItem && item.menu == null && item.title != null && !last
+    // Rows that open a menu read as one list.
+    val joined = previous == null || (previous.isMenu && item.isMenu)
+    val modifier = if (item.enabled) Modifier else Modifier.alpha(DisabledEmphasisAlpha)
+    ConfirmationItemContent(
+        renderers = commonConfirmationItemRenderers,
+        keyboard = keyboard,
+        modifier = modifier.padding(
+            top = if (joined) 0.dp else 8.dp,
+            bottom = if (separateGroup) 8.dp else 0.dp,
+        ),
+        item = item,
+    )
+}
+
+private val ConfirmationState.Item.isMenu: Boolean
+    get() = this is ConfirmationState.Item.EnumItem && menu != null
 
 /**
  * Only a text field takes the initial focus: Enter or Space on a focused
@@ -247,10 +285,19 @@ private val commonConfirmationItemRenderers = ConfirmationItemRenderers(
         )
     },
     enumItem = { modifier, item ->
-        ConfirmationEnumItem(
-            modifier = modifier,
-            item = item,
-        )
+        val menu = item.menu
+        if (menu != null) {
+            ConfirmationMenuItem(
+                modifier = modifier,
+                item = item,
+                menu = menu,
+            )
+        } else {
+            ConfirmationEnumItem(
+                modifier = modifier,
+                item = item,
+            )
+        }
     },
     fileItem = { modifier, item ->
         ConfirmationFileItemDropTarget(
@@ -308,6 +355,7 @@ private fun ConfirmationStringItem(
     item: ConfirmationState.Item.StringItem,
     keyboard: DialogFormKeyboard,
 ) {
+    val supportingError = item.state.error?.takeIf { item.password && item.ephemeral }
     val visibilityState = remember(item.sensitive) {
         VisibilityState(
             isVisible = !item.sensitive,
@@ -320,7 +368,9 @@ private fun ConfirmationStringItem(
             modifier = Modifier
                 .padding(horizontal = Dimens.horizontalPadding),
             fieldModifier = keyboard.target(item.key)
-                .dialogEditorTabTraversal(singleLine = item.singleLine),
+                .dialogEditorTabTraversal(singleLine = item.singleLine)
+                .semantics { supportingError?.let { error(it) } },
+            showErrorBadge = supportingError == null,
             label = item.title,
             value = item.state,
             textStyle = when {
@@ -350,29 +400,7 @@ private fun ConfirmationStringItem(
             singleLine = item.singleLine,
             maxLines = if (item.singleLine) 1 else 8,
             trailing = {
-                ExpandedIfNotEmptyForRow(
-                    Unit.takeIf { item.sensitive && item.enabled },
-                ) {
-                    VisibilityToggle(
-                        visibilityState = visibilityState,
-                    )
-                }
-                ExpandedIfNotEmptyForRow(
-                    item.generator,
-                ) { generator ->
-                    val key = when (generator) {
-                        ConfirmationState.Item.StringItem.Generator.Username -> "username"
-                        ConfirmationState.Item.StringItem.Generator.Password -> "password"
-                    }
-                    AutofillButton(
-                        key = key,
-                        username = generator == ConfirmationState.Item.StringItem.Generator.Username,
-                        password = generator == ConfirmationState.Item.StringItem.Generator.Password,
-                        // A programmatic insert: the command path bumps the
-                        // text revision so the field's edit buffer adopts it.
-                        onValueChange = item.state.onSetText,
-                    )
-                }
+                ConfirmationStringActions(item, visibilityState)
             },
             content = {
                 ExpandedIfNotEmpty(
@@ -394,6 +422,16 @@ private fun ConfirmationStringItem(
                 }
             },
         )
+        if (supportingError != null) {
+            Text(
+                modifier = Modifier
+                    .padding(horizontal = Dimens.textHorizontalPadding)
+                    .padding(top = 4.dp),
+                text = supportingError,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
         if (item.description != null) {
             Text(
                 modifier = Modifier
@@ -410,6 +448,36 @@ private fun ConfirmationStringItem(
     }
 }
 
+@Composable
+private fun ConfirmationStringActions(
+    item: ConfirmationState.Item.StringItem,
+    visibilityState: VisibilityState,
+) {
+    ExpandedIfNotEmptyForRow(
+        Unit.takeIf { item.sensitive && item.enabled },
+    ) {
+        VisibilityToggle(
+            visibilityState = visibilityState,
+        )
+    }
+    ExpandedIfNotEmptyForRow(
+        item.generator,
+    ) { generator ->
+        val key = when (generator) {
+            ConfirmationState.Item.StringItem.Generator.Username -> "username"
+            ConfirmationState.Item.StringItem.Generator.Password -> "password"
+        }
+        AutofillButton(
+            key = key,
+            username = generator == ConfirmationState.Item.StringItem.Generator.Username,
+            password = generator == ConfirmationState.Item.StringItem.Generator.Password,
+            // A programmatic insert: the command path bumps the
+            // text revision so the field's edit buffer adopts it.
+            onValueChange = item.state.onSetText,
+        )
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ConfirmationEnumItem(
@@ -420,13 +488,14 @@ private fun ConfirmationEnumItem(
         modifier = modifier,
     ) {
         if (item.title != null) {
-            Text(
-                modifier = Modifier
-                    .padding(horizontal = 16.dp)
-                    .padding(bottom = 8.dp),
-                text = item.title,
-                style = MaterialTheme.typography.bodyMedium,
-            )
+            Row(
+                modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp),
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                item.leading?.invoke()
+                Text(text = item.title, style = MaterialTheme.typography.bodyMedium)
+            }
         }
         FlowRow(
             modifier = Modifier
@@ -442,6 +511,14 @@ private fun ConfirmationEnumItem(
                     )
                 }
             }
+        }
+        if (item.description != null) {
+            Text(
+                modifier = Modifier.padding(horizontal = Dimens.fieldHorizontalPadding).padding(top = 8.dp),
+                text = item.description,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
         ExpandedIfNotEmpty(
             valueOrNull = item.doc,

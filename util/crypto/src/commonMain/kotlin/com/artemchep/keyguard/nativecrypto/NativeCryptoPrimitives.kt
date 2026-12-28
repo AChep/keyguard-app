@@ -332,10 +332,10 @@ public object NativeCryptoPrimitives {
         }
         return try {
             collectNativeStreamToExpectedSize(
-                session = openHmacSession(proto, streamKey),
                 input = data,
-                expectedOutputSize = expectedOutputSize,
                 operation = "hmac",
+                destination = ByteArray(expectedOutputSize),
+                openSession = { openHmacSession(proto, streamKey) },
             )
         } finally {
             if (streamKey !== key) streamKey.fill(0)
@@ -352,11 +352,11 @@ public object NativeCryptoPrimitives {
             key
         }
         return try {
-            openHmacSession(algorithm.toProto(), streamKey)
-                .withExpectedFinalOutputSize(
-                    operation = "hmac.stream_finish",
-                    expectedSize = algorithm.outputSizeBytes(),
-                )
+            ExpectedFinalOutputSizeSession(
+                operation = "hmac.stream_finish",
+                expectedSize = algorithm.outputSizeBytes(),
+                openSession = { openHmacSession(algorithm.toProto(), streamKey) },
+            )
         } finally {
             if (streamKey !== key) streamKey.fill(0)
         }
@@ -373,12 +373,11 @@ public object NativeCryptoPrimitives {
      */
     public fun createDigest(
         algorithm: NativeHashAlgorithm,
-    ): NativeCryptoSession =
-        openDigestSession(algorithm.toProto())
-            .withExpectedFinalOutputSize(
-                operation = "digest.stream_finish",
-                expectedSize = algorithm.outputSizeBytes(),
-            )
+    ): NativeCryptoSession = ExpectedFinalOutputSizeSession(
+        operation = "digest.stream_finish",
+        expectedSize = algorithm.outputSizeBytes(),
+        openSession = { openDigestSession(algorithm.toProto()) },
+    )
 
     public fun createSha256(): NativeCryptoSession =
         createDigest(NativeHashAlgorithm.SHA_256)
@@ -386,6 +385,22 @@ public object NativeCryptoPrimitives {
     public fun sha1(data: ByteArray): ByteArray = digest(NativeHashAlgorithm.SHA_1, data)
 
     public fun sha256(data: ByteArray): ByteArray = digest(NativeHashAlgorithm.SHA_256, data)
+
+    /**
+     * SHA-256 of `prefix ‖ data`. Where the platform hashes the two inputs in one call they are
+     * not joined; else the joined input is hashed as [sha256] hashes it, and wiped after.
+     */
+    public fun sha256(
+        prefix: ByteArray,
+        data: ByteArray,
+    ): ByteArray = NativeCrypto.sha256PrefixedFast(prefix, data) ?: run {
+        val joined = prefix + data
+        try {
+            sha256(joined)
+        } finally {
+            joined.fill(0)
+        }
+    }
 
     public fun sha512(data: ByteArray): ByteArray = digest(NativeHashAlgorithm.SHA_512, data)
 
@@ -933,63 +948,24 @@ public object NativeCryptoPrimitives {
         )
     }
 
-    /**
-     * The ML-DSA-87 public key that FIPS 204 `KeyGen_internal(xi)` makes of a 32-byte [seed],
-     * `xi`. The private key never leaves the native library.
-     */
-    public fun mlDsa87PublicKeyFromSeed(seed: ByteArray): ByteArray {
-        val payload = NativeCrypto.call(
-            operationName = ML_DSA_PUBLIC_KEY_FROM_SEED_OPERATION,
-            operation = MlDsaPublicKeyFromSeedOperationProto(MlDsaPublicKeyFromSeedRequestProto(seed)),
-        ).requireBytes(ML_DSA_PUBLIC_KEY_FROM_SEED_OPERATION)
-        return decodeNativeCryptoPayload<MlDsaPublicKeyFromSeedResultProto>(
-            operation = ML_DSA_PUBLIC_KEY_FROM_SEED_OPERATION,
-            payload = payload,
-        ).publicKey
-            .requireNativeCryptoOutputSize(ML_DSA_PUBLIC_KEY_FROM_SEED_OPERATION, ML_DSA_87_PUBLIC_KEY_BYTES)
-    }
+    public val mlDsa65: NativeMlDsa = NativeMlDsa(
+        publicKeyBytes = ML_DSA_65_PUBLIC_KEY_BYTES,
+        signatureBytes = ML_DSA_65_SIGNATURE_BYTES,
+        operationPrefix = "ml_dsa_65",
+        deriveOperation = ::MlDsa65PublicKeyFromSeedOperationProto,
+        signOperation = ::MlDsa65SignOperationProto,
+        verifyOperation = ::MlDsa65VerifyOperationProto,
+    )
 
-    /**
-     * The ML-DSA-87 signature, 4,627 bytes, of [message] by the key pair FIPS 204
-     * `KeyGen_internal(xi)` makes of a 32-byte [seed], `xi`: pure ML-DSA with an empty context,
-     * hedged, so two signatures of one message differ. The private key never leaves the native
-     * library.
-     */
-    public fun mlDsa87Sign(
-        seed: ByteArray,
-        message: ByteArray,
-    ): ByteArray {
-        val payload = NativeCrypto.call(
-            operationName = ML_DSA_SIGN_OPERATION,
-            operation = MlDsaSignOperationProto(MlDsaSignRequestProto(seed = seed, message = message)),
-        ).requireBytes(ML_DSA_SIGN_OPERATION)
-        return decodeNativeCryptoPayload<MlDsaSignResultProto>(ML_DSA_SIGN_OPERATION, payload)
-            .signature
-            .requireNativeCryptoOutputSize(ML_DSA_SIGN_OPERATION, ML_DSA_87_SIGNATURE_BYTES)
-    }
-
-    /**
-     * `true` if [signature] is a valid ML-DSA-87 signature of [message], with an empty context,
-     * under a 2,592-byte [publicKey]; `false` for one that does not verify, including a key or a
-     * signature of another size, as [ed25519Verify] does.
-     */
-    public fun mlDsa87Verify(
-        publicKey: ByteArray,
-        message: ByteArray,
-        signature: ByteArray,
-    ): Boolean {
-        // Answered here, so that bytes of any size never reach the native envelope's limit.
-        if (publicKey.size != ML_DSA_87_PUBLIC_KEY_BYTES || signature.size != ML_DSA_87_SIGNATURE_BYTES) {
-            return false
-        }
-        val payload = NativeCrypto.call(
-            operationName = ML_DSA_VERIFY_OPERATION,
-            operation = MlDsaVerifyOperationProto(
-                MlDsaVerifyRequestProto(publicKey = publicKey, message = message, signature = signature),
-            ),
-        ).requireBytes(ML_DSA_VERIFY_OPERATION)
-        return decodeNativeCryptoPayload<MlDsaVerifyResultProto>(ML_DSA_VERIFY_OPERATION, payload).valid
-    }
+    // The original wire names and request numbers 97–99 always mean ML-DSA-87.
+    public val mlDsa87: NativeMlDsa = NativeMlDsa(
+        publicKeyBytes = ML_DSA_87_PUBLIC_KEY_BYTES,
+        signatureBytes = ML_DSA_87_SIGNATURE_BYTES,
+        operationPrefix = "ml_dsa",
+        deriveOperation = ::MlDsaPublicKeyFromSeedOperationProto,
+        signOperation = ::MlDsaSignOperationProto,
+        verifyOperation = ::MlDsaVerifyOperationProto,
+    )
 
     /** Whether [publicKey] is a usable key of the [kind]; a key of the wrong size is not. */
     public fun isUsablePublicKey(
@@ -1270,10 +1246,10 @@ public object NativeCryptoPrimitives {
                 .requireNativeCryptoOutputSize("digest", expectedOutputSize)
         } else {
             collectNativeStreamToExpectedSize(
-                session = openDigestSession(proto),
                 input = data,
-                expectedOutputSize = expectedOutputSize,
                 operation = "digest",
+                destination = ByteArray(expectedOutputSize),
+                openSession = { openDigestSession(proto) },
             )
         }
     }
@@ -1415,15 +1391,15 @@ public object NativeCryptoPrimitives {
             ).requireBytes(AES_CBC_OPERATION)
         } else if (direction == CipherDirectionProto.ENCRYPT) {
             collectNativeStreamToExpectedSize(
-                session = openAesCbcPkcs7(direction, key, iv),
                 input = data,
-                expectedOutputSize = aesCbcEncryptedSize(data.size),
                 operation = AES_CBC_OPERATION,
+                destination = ByteArray(aesCbcEncryptedSize(data.size)),
+                openSession = { openAesCbcPkcs7(direction, key, iv) },
             )
         } else {
             collectNativeStream(
-                session = openAesCbcPkcs7(direction, key, iv),
                 input = data,
+                openSession = { openAesCbcPkcs7(direction, key, iv) },
             )
         }
         return output.requireNativeCryptoCbcOutputShape(
@@ -1543,7 +1519,7 @@ public object NativeCryptoPrimitives {
         ) { "$algorithm key must contain 16, 24, or 32 bytes" }
     }
 
-    private fun aesCbcEncryptedSize(inputSize: Int): Int =
+    internal fun aesCbcEncryptedSize(inputSize: Int): Int =
         cbcEncryptedSize(inputSize, AES_CBC_OPERATION)
 
     private fun aesCbcHmacEncryptedSize(inputSize: Int): Int =
@@ -1594,8 +1570,6 @@ public object NativeCryptoPrimitives {
     private const val X25519_PUBLIC_KEY_BYTES: Int = 32
     private const val ML_KEM_PRIVATE_KEY_BYTES: Int = 3168
     private const val ML_KEM_PUBLIC_KEY_BYTES: Int = 1568
-    private const val ML_DSA_87_PUBLIC_KEY_BYTES: Int = 2592
-    private const val ML_DSA_87_SIGNATURE_BYTES: Int = 4627
     private const val ML_KEM_CIPHERTEXT_BYTES: Int = 1568
     private const val ML_KEM_SHARED_SECRET_BYTES: Int = 32
     private const val CHACHA20_POLY1305_KEY_BYTES: Int = 32
@@ -1625,9 +1599,6 @@ public object NativeCryptoPrimitives {
     private const val XCHACHA20_POLY1305_OPERATION: String = "xchacha20_poly1305"
     private const val ED25519_PUBLIC_KEY_OPERATION: String = "ed25519_public_key"
     private const val ML_KEM_KEY_FROM_SEED_OPERATION: String = "ml_kem_key_from_seed"
-    private const val ML_DSA_PUBLIC_KEY_FROM_SEED_OPERATION: String = "ml_dsa_public_key_from_seed"
-    private const val ML_DSA_SIGN_OPERATION: String = "ml_dsa_sign"
-    private const val ML_DSA_VERIFY_OPERATION: String = "ml_dsa_verify"
     private const val PUBLIC_KEY_CHECK_OPERATION: String = "public_key_check"
     private const val X25519_ML_KEM_SEAL_OPERATION: String = "x25519_ml_kem_seal"
     private const val X25519_ML_KEM_OPEN_OPERATION: String = "x25519_ml_kem_open"

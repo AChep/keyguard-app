@@ -3,6 +3,7 @@ package com.artemchep.keyguard.util.io
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
+import kotlinx.io.files.SystemPathSeparator
 import kotlinx.io.files.SystemTemporaryDirectory
 import kotlinx.io.writeString
 import kotlin.random.Random
@@ -32,6 +33,10 @@ class FileRevisionTest {
             val second = assertNotNull(path.fileRevisionOrNull())
             assertNotEquals(first, second)
             assertEquals(5L, second.size)
+            // Tells the files apart even when the modification times are equal. Windows has no identity.
+            if (SystemPathSeparator != '\\') {
+                assertNotEquals(assertNotNull(first.identity), second.identity)
+            }
         } finally {
             SystemFileSystem.delete(file, mustExist = false)
             SystemFileSystem.delete(temp, mustExist = false)

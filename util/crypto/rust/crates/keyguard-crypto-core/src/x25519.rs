@@ -78,6 +78,7 @@ pub(crate) fn agree(private_key: Vec<u8>, public_key: Vec<u8>) -> Result<Vec<u8>
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_support::hex;
     use crate::{
         PROTOCOL_VERSION, call,
         protocol::{
@@ -95,14 +96,6 @@ mod tests {
         "5dab087e624a8a4b79e17f8b83800ee66f3bb1292618b6fd1c2f8b27ff88e0eb";
     const BOB_PUBLIC_KEY: &str = "de9edb7d7b7dc1b4d35b61c2ece435373f8343c85b78674dadfc7e146f882b4f";
     const SHARED_SECRET: &str = "4a5d9d5ba4ce2de1728e3bf480350f25e07e21c947d19e3376f09b3c1e161742";
-
-    fn hex(value: &str) -> Vec<u8> {
-        assert_eq!(value.len() % 2, 0, "test hex must have an even length");
-        (0..value.len())
-            .step_by(2)
-            .map(|index| u8::from_str_radix(&value[index..index + 2], 16).expect("test hex"))
-            .collect()
-    }
 
     fn shared_secret(private_key: Vec<u8>, public_key: Vec<u8>) -> Vec<u8> {
         let encoded = agree(private_key, public_key).expect("agree");

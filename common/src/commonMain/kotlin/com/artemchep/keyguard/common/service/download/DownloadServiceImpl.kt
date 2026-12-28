@@ -56,6 +56,12 @@ class DownloadServiceImpl(
                     attachmentId = request.attachmentId,
                 ),
             )
+
+            // The journal keeps the blob's id and the name, as for the others; never its key.
+            is DownloadAttachmentRequestData.NativeSource -> DownloadQueueRequest.Source.Native(
+                url = source.url,
+                expectedSize = source.expectedSize,
+            )
         }
         downloadManager.queue(
             DownloadQueueRequest(

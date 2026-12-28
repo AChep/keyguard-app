@@ -3,7 +3,6 @@ package com.artemchep.keyguard.feature.gpgagent.tools
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -24,6 +23,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.feature.filepicker.FileDropTargetBox
 import com.artemchep.keyguard.feature.filepicker.FilePickerResult
@@ -57,11 +57,8 @@ import com.artemchep.keyguard.ui.Avatar
 import com.artemchep.keyguard.ui.MediumEmphasisAlpha
 import com.artemchep.keyguard.ui.ScaffoldLazyColumn
 import com.artemchep.keyguard.ui.grid.GridCard
-import com.artemchep.keyguard.ui.grid.GridCardMinCellWidth
-import com.artemchep.keyguard.ui.grid.GridCardSpacing
-import com.artemchep.keyguard.ui.grid.SimpleGridLayout
+import com.artemchep.keyguard.ui.grid.ItemGrid
 import com.artemchep.keyguard.ui.icons.KeyguardGpgSearch
-import com.artemchep.keyguard.ui.theme.Dimens
 import com.artemchep.keyguard.ui.theme.combineAlpha
 import com.artemchep.keyguard.ui.theme.onSelectedContainer
 import com.artemchep.keyguard.ui.theme.selectedContainer
@@ -128,6 +125,8 @@ private fun GpgToolsPickerScreen(
         modifier = Modifier
             .nestedScroll(scrollBehavior.nestedScrollConnection),
         expressive = true,
+        // The grid of operations adds columns.
+        maxContentWidth = Dp.Unspecified,
         topAppBarScrollBehavior = scrollBehavior,
         topBar = {
             LargeToolbar(
@@ -157,14 +156,7 @@ private fun GpgToolsPickerScreen(
         },
     ) {
         item("operations") {
-            SimpleGridLayout(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = Dimens.contentPadding),
-                mainAxisSpacing = GridCardSpacing,
-                crossAxisSpacing = GridCardSpacing,
-                minCellWidth = GridCardMinCellWidth,
-            ) {
+            ItemGrid {
                 operations.forEach { operation ->
                     GpgOperationCard(
                         operation = operation,
@@ -184,9 +176,13 @@ private fun GpgToolsPickerScreen(
             )
         }
         item("keyserver_search") {
-            GpgKeyserverSearchCard(
-                onClick = onKeyserverSearchClick,
-            )
+            ItemGrid(
+                maxColumns = 1,
+            ) {
+                GpgKeyserverSearchCard(
+                    onClick = onKeyserverSearchClick,
+                )
+            }
         }
         item("bottom_spacer") {
             Spacer(
@@ -207,7 +203,6 @@ private fun GpgKeyserverSearchCard(
         matchesRoute = { route ->
             route === GpgKeyserverSearchRoute
         },
-        horizontalPadding = true,
         onClick = onClick,
     )
 }
@@ -244,7 +239,6 @@ private fun GpgToolsCard(
     title: String,
     text: String,
     matchesRoute: (Route) -> Boolean,
-    horizontalPadding: Boolean = false,
     onClick: () -> Unit,
 ) {
     val selected = LocalHasDetailPane.current &&
@@ -261,14 +255,6 @@ private fun GpgToolsCard(
     }
     GridCard(
         modifier = Modifier
-            .fillMaxWidth()
-            .then(
-                if (horizontalPadding) {
-                    Modifier.padding(horizontal = Dimens.contentPadding)
-                } else {
-                    Modifier
-                },
-            )
             .heightIn(min = 136.dp),
         backgroundColor = backgroundColor,
         contentColor = contentColor,

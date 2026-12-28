@@ -196,16 +196,16 @@ mod tests {
     }
 
     #[test]
+    fn describes_a_host_certificate() {
+        let description = describe_example("ed25519-host-forever-cert.pub", None);
+        assert_eq!(description.r#type, SshCertificateType::Host as i32);
+    }
+
+    #[test]
     fn describes_an_rsa_certificate() {
         let description = describe_example("rsa-user-forever-cert.pub", Some("id_rsa_3072.pub"));
         assert_eq!(description.r#type, SshCertificateType::User as i32);
         assert!(description.public_key_matches);
-    }
-
-    #[test]
-    fn describes_a_host_certificate() {
-        let description = describe_example("ed25519-host-forever-cert.pub", None);
-        assert_eq!(description.r#type, SshCertificateType::Host as i32);
     }
 
     #[test]

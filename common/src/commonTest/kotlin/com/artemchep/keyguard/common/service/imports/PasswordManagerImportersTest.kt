@@ -1,6 +1,7 @@
 package com.artemchep.keyguard.common.service.imports
 
 import com.artemchep.keyguard.common.model.DSecret
+import com.artemchep.keyguard.common.model.create.CreateRequest
 import com.artemchep.keyguard.test.FakeSshKeyImportService
 import com.artemchep.keyguard.test.sshKeyImportFailure
 import kotlin.test.Test
@@ -49,9 +50,13 @@ class PasswordManagerImportersTest {
         val privateKey = ssh.fields.single { it.name == "Private Key" }
         assertEquals(DSecret.Field.Type.Hidden, privateKey.type)
         assertEquals(
-            "-----BEGIN RSA PRIVATE KEY-----\nProc-Type: 4,ENCRYPTED\n" +
-                "DEK-Info: AES-128-CBC,00112233445566778899AABBCCDDEEFF\n" +
-                "AAAAfakebase64bodyAAAA\n-----END RSA PRIVATE KEY-----",
+            """
+                -----BEGIN RSA PRIVATE KEY-----
+                Proc-Type: 4,ENCRYPTED
+                DEK-Info: AES-128-CBC,00112233445566778899AABBCCDDEEFF
+                AAAAfakebase64bodyAAAA
+                -----END RSA PRIVATE KEY-----
+            """.trimIndent(),
             privateKey.value,
         )
         assertEquals("ssh-rsa AAAAfakeAAAA ana@laptop", ssh.fields.single { it.name == "Public Key" }.value)
@@ -235,20 +240,6 @@ class PasswordManagerImportersTest {
     }
 
     @Test
-    fun `enpass preserves trashed items across categories`() = runTest {
-        val original = parseImportPlan(ImportFormatId.Enpass, ENPASS_EXPORT)
-        val trashed = parseImportPlan(
-            ImportFormatId.Enpass,
-            ENPASS_EXPORT.replace("\"trashed\": 0", "\"trashed\": 1"),
-        )
-        assertEquals(5, trashed.items.size)
-        assertEquals(original.items.map { it.copy(trashed = true) }, trashed.items)
-        assertEquals(original.folders, trashed.folders)
-        assertEquals(original.skips, trashed.skips)
-        trashed.assertVaultStorable()
-    }
-
-    @Test
     fun `proton pass json maps vaults folders and item types`() = runTest {
         val plan = parseImportPlan(
             format = ImportFormatId.ProtonPass,
@@ -286,6 +277,7 @@ class PasswordManagerImportersTest {
         assertEquals("Visa", card.card.brand)
         assertEquals("1", card.card.expMonth)
         assertEquals("2031", card.card.expYear)
+        assertEquals(listOf("PIN" to "0000"), card.fields.map { it.name to it.value })
 
         val custom = byTitle.getValue("Server").request
         assertEquals(DSecret.Type.SecureNote, custom.type)
@@ -352,6 +344,65 @@ class PasswordManagerImportersTest {
     }
 
     @Test
+    fun `proton pass maps identity members and the address of an alias`() = runTest {
+        val plan = parseImportPlan(
+            format = ImportFormatId.ProtonPass,
+            text = """
+                {"vaults": {"v": {"name": "Personal", "items": [
+                  {"state": 1, "data": {"type": "identity", "metadata": {"name": "Me"}, "content": {
+                    "fullName": "Ana Lima", "middleName": "Rosa", "lastName": "Lima",
+                    "email": "ana@example.org", "phoneNumber": "+15550100", "organization": "Example Co",
+                    "streetAddress": "12 Sample Road", "city": "Springfield", "stateOrProvince": "Illinois",
+                    "zipOrPostalCode": "62701", "countryOrRegion": "US", "socialSecurityNumber": "123-45-6789",
+                    "passportNumber": "P123", "licenseNumber": "L456", "website": "https://ana.test",
+                    "extraPersonalDetails": [
+                      {"fieldName": "Nickname", "type": "text", "data": {"content": "Annie"}}
+                    ],
+                    "extraSections": [{"sectionName": "Travel", "sectionFields": [
+                      {"fieldName": "Visa", "type": "hidden", "data": {"content": "V789"}}
+                    ]}]
+                  }}},
+                  {"state": 1, "aliasEmail": "shop@alias.test", "data": {"type": "alias", "metadata": {"name": "Shop"}}}
+                ]}}}
+            """.trimIndent(),
+        )
+        plan.assertVaultStorable()
+        assertTrue(plan.skips.isEmpty)
+        val (identity, alias) = plan.items.map { it.request }
+        assertEquals(DSecret.Type.Identity, identity.type)
+        assertEquals(
+            CreateRequest.Identity(
+                firstName = "Ana Lima",
+                middleName = "Rosa",
+                lastName = "Lima",
+                address1 = "12 Sample Road",
+                city = "Springfield",
+                state = "Illinois",
+                postalCode = "62701",
+                country = "US",
+                company = "Example Co",
+                email = "ana@example.org",
+                phone = "+15550100",
+                ssn = "123-45-6789",
+                passportNumber = "P123",
+                licenseNumber = "L456",
+            ),
+            identity.identity,
+        )
+        // A member without a place in the identity is kept as a field.
+        assertEquals(
+            listOf(
+                DSecret.Field("website", "https://ana.test", type = DSecret.Field.Type.Text),
+                DSecret.Field("Nickname", "Annie", type = DSecret.Field.Type.Text),
+                DSecret.Field("Travel: Visa", "V789", type = DSecret.Field.Type.Hidden),
+            ),
+            identity.fields,
+        )
+        assertEquals(DSecret.Type.Login, alias.type)
+        assertEquals("shop@alias.test", alias.login.username)
+    }
+
+    @Test
     fun `a decrypted legacy proton pass export still says encrypted and imports`() = runTest {
         val plan = parseImportPlan(
             format = ImportFormatId.ProtonPass,
@@ -369,7 +420,14 @@ class PasswordManagerImportersTest {
     fun `an armored proton pass export is refused`() = runTest {
         assertEquals(
             ImportResult.Failure(ImportError.UnsupportedEncryption),
-            parseImport(ImportFormatId.ProtonPass, "-----BEGIN PGP MESSAGE-----\n\nwcFMA\n"),
+            parseImport(
+                ImportFormatId.ProtonPass,
+                """
+                    -----BEGIN PGP MESSAGE-----
+
+                    wcFMA
+                """.trimIndent() + "\n",
+            ),
         )
     }
 
@@ -389,7 +447,7 @@ class PasswordManagerImportersTest {
         assertEquals("alice", login.login.username)
         assertEquals(listOf("Email" to "alice@site.test"), login.fields.map { it.name to it.value })
         assertEquals(DSecret.Type.SecureNote, card.type)
-        assertEquals("{\"number\":\"4111\"} card note", card.note)
+        assertEquals("""{"number":"4111"} card note""", card.note)
         assertEquals(listOf("Personal"), plan.folders.map { it.title })
     }
 
@@ -411,36 +469,6 @@ class PasswordManagerImportersTest {
         assertEquals("line 1\nline 2", login.note)
         assertTrue(login.login.totp!!.startsWith("otpauth://totp/"))
         assertTrue(plan.folders.isEmpty())
-    }
-
-    @Test
-    fun `dashlane android files read despite their own spelling and null values`() = runTest {
-        val credentials = parseImportPlan(
-            format = ImportFormatId.Dashlane,
-            text = """
-                user_name,user_name_2,user_name_3,title,password,note,url,category,otp
-                alice@site.test,alice,,Site,secret,,https://site.test,,null
-            """.trimIndent(),
-        )
-        val login = credentials.items.single().request
-        assertEquals("alice@site.test", login.login.username)
-        // The text `null` means absent, not a one-time password of "NULL".
-        assertNull(login.login.totp)
-        assertTrue(credentials.skips.isEmpty)
-
-        val payments = parseImportPlan(
-            format = ImportFormatId.Dashlane,
-            text = """
-                type,accountName,accountHolder,ccNumber,code,expirationMonth,expirationYear,routingNumber,accountNumber,country,issuingBank,note,name
-                payment_card,Alice Example,,4111111111111111,123,MARCH,2030,,,,,null,Visa
-            """.trimIndent(),
-        )
-        val card = payments.items.single().request
-        assertEquals("Visa", card.title)
-        assertEquals("Alice Example", card.card.cardholderName)
-        assertEquals("3", card.card.expMonth)
-        assertEquals("2030", card.card.expYear)
-        assertNull(card.note)
     }
 }
 

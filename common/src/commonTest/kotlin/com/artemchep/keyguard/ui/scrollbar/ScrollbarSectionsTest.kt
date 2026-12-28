@@ -18,13 +18,9 @@ class ScrollbarSectionsTest {
     private fun sectionsOf(vararg items: String) = scrollbarSectionsOf(items.toList())
 
     @Test
-    fun noSectionsGiveNothing() {
+    fun fewerThanTwoSectionsGiveNothing() {
         assertNull(sectionsOf())
         assertNull(sectionsOf("a", "b"))
-    }
-
-    @Test
-    fun oneSectionGivesNothing() {
         assertNull(sectionsOf("#A", "a", "b"))
     }
 
@@ -32,6 +28,10 @@ class ScrollbarSectionsTest {
     fun itemsBeforeTheFirstSectionHaveNoLabel() {
         val sections = assertNotNull(sectionsOf("fav", "#A", "a", "#B", "b"))
         assertNull(sections.labelAt(0))
+
+        // Even if a section starts at the first item.
+        val sectionsFromStart = assertNotNull(sectionsOf("#A", "a", "#B", "b"))
+        assertNull(sectionsFromStart.labelAt(-1))
     }
 
     @Test
@@ -42,17 +42,5 @@ class ScrollbarSectionsTest {
         assertEquals(TextHolder.Value("A"), sections.labelAt(3))
         assertEquals(TextHolder.Value("B"), sections.labelAt(4))
         assertEquals(TextHolder.Value("B"), sections.labelAt(5))
-    }
-
-    @Test
-    fun indicesPastTheEndTakeTheLastLabel() {
-        val sections = assertNotNull(sectionsOf("#A", "a", "#B", "b"))
-        assertEquals(TextHolder.Value("B"), sections.labelAt(100))
-    }
-
-    @Test
-    fun negativeIndicesHaveNoLabel() {
-        val sections = assertNotNull(sectionsOf("#A", "a", "#B", "b"))
-        assertNull(sections.labelAt(-1))
     }
 }

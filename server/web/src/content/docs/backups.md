@@ -5,7 +5,7 @@ section: backup
 type: feature
 order: 40
 platforms: all
-related: [export, migrating]
+related: [export, migrating, peer-to-peer/recover-from-a-lost-device]
 ---
 
 Keyguard keeps versioned snapshots of your whole vault in a folder, on a WebDAV
@@ -23,8 +23,18 @@ vault changes.
 6. Select **Continue**.
 7. Choose **Include attachments** and **Keep snapshots**.
 8. Select **Continue**.
-9. Review the setup, then select **Enable backups**. Keyguard checks that it
-   can read and write the destination.
+9. Review the setup. In the portable app, select **Check destination**.
+   Check the snapshot history before accepting an existing repository.
+10. Select **Enable backups**. Keyguard checks that it
+    can read and write the destination.
+
+The portable app supports automatic backups to WebDAV and S3. Choose an
+existing WebDAV folder or an S3 prefix. Keyguard remembers the repository
+it verified. At the start of each backup, Keyguard stops if the repository
+is missing or has a different ID.
+Reconnect the original destination and
+select **Run backup now**, or turn off backups and set them up again.
+You can still import from a local folder.
 
 ## Run a backup now
 
@@ -44,8 +54,8 @@ Keyguard imports a snapshot of a backup into one account.
 1. Start the import:
    - For the backup set up on this device, in **Settings > Backups**, select
      **Import from backup**. With several accounts, select the account.
-   - For any other backup, on the screen of the account the items go to,
-     select **Import from another app**. Under **Keyguard backup**, select
+   - For any other backup, open the destination account. From the toolbar
+     menu, select **Import from another app**. Under **Keyguard backup**, select
      where the backup is, then select its folder or enter its server.
 2. If the backup has a password, enter it.
 3. Select the snapshot. The newest one is selected.
@@ -55,6 +65,11 @@ A snapshot holds every account, and all its items go to the one account.
 Items in the trash return to the trash. An environment's references to other
 items are unset; set them again after the import.
 Password history is not restored.
+
+For a peer-to-peer account, check the attachment and collection limits in
+[Import from another password manager](/docs/migrating/). To regain
+access to the original shared vault, see
+[Recover from a lost device](/docs/peer-to-peer/recover-from-a-lost-device/).
 
 To read the files by hand, decrypt `.zip.age` files with [age](https://age-encryption.org/), then extract the ZIP.
 Use an AES-256 ZIP tool for snapshots, attachments and older `.zip` files.
@@ -113,7 +128,7 @@ that Google Drive for desktop syncs.
 
 ## Encryption
 
-The backup password is optional.
+The backup password is optional. If you set one, store it separately from the device.
 
 - New password-protected repositories encrypt metadata with age, using scrypt and the backup password.
   Indexes use age with a random key stored in that metadata, so a backup derives a key from the password once.
@@ -152,6 +167,10 @@ encrypted and unencrypted, start over with a new backup location.
 **Keep snapshots** sets how many snapshots Keyguard keeps. The default is 30.
 Zero or **Never clear** keeps all snapshots. Keyguard prunes older snapshots beyond
 the limit, and removes attachments that no kept snapshot uses.
+
+If several devices or copies of Keyguard write to the same repository, each
+one can delete older snapshots created by the others. Use separate folders
+or prefixes to keep their histories independent.
 
 Each backup keeps the snapshot it creates, even if the device clock moves
 back or two snapshots have the same timestamp. Keyguard spreads the remaining

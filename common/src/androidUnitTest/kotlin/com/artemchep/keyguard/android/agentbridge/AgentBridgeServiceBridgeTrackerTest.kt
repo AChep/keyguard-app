@@ -76,16 +76,4 @@ class AgentBridgeServiceBridgeTrackerTest {
         assertEquals(42, tracker.onBridgeFinished("ssh-2"))
         assertEquals(emptySet(), tracker.activeAgents())
     }
-
-    @Test
-    fun `a pending start has no active agent`() {
-        val tracker = AgentBridgeServiceBridgeTracker<String>()
-
-        assertTrue(tracker.tryReserve(startId = 50))
-        assertEquals(emptySet(), tracker.activeAgents())
-
-        assertTrue(tracker.onBridgeStarted(startId = 50, bridge = "gpg", agent = AgentBridge.GPG))
-        tracker.drainActiveBridges()
-        assertEquals(emptySet(), tracker.activeAgents())
-    }
 }

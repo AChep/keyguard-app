@@ -720,6 +720,9 @@ if (hostPlatform.isWindows) {
         ),
     )
 
+    // The Store needs a HeadlessAppBypass waiver for the hidden CLI application (#1692).
+    val cliApplication = providers.fileContents(layout.projectDirectory.file("msix/KeyguardCli.xml.in")).asText
+
     fun registerMsixTasks(
         buildType: String,
         binariesDirName: String,
@@ -750,7 +753,9 @@ if (hostPlatform.isWindows) {
                     "VERSION" to msixVersion,
                     "PASSKEY_CLSID" to passkeyClsid,
                 ).mapValues { (_, value) -> XmlUtil.escapeXml(value) }
-                inputs.property("manifestTokens", manifestTokens)
+                // Insert the trusted XML fragment after escaping the manifest's property values.
+                val tokens = manifestTokens + ("CLI_APPLICATION" to if (isStore) "" else cliApplication.get().trimEnd())
+                inputs.property("manifestTokens", tokens)
                 dependsOn("create${buildType}Distributable")
                 onlyIf { isConfigured }
                 filteringCharset = "UTF-8"
@@ -772,7 +777,7 @@ if (hostPlatform.isWindows) {
                     into("Assets")
                 }
                 from(project.file("msix/AppxManifest.xml")) {
-                    filter { line -> replaceMsixTokens(line, manifestTokens) }
+                    filter { line -> replaceMsixTokens(line, tokens) }
                 }
                 from(project.file("msix/keyguard-passkeys.json")) {
                     filter { line -> replaceMsixTokens(line, mapOf("PASSKEY_CLSID" to passkeyClsid)) }

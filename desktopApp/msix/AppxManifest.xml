@@ -81,20 +81,7 @@
         </uap3:Extension>
       </Extensions>
     </Application>
-    <!-- Each application can declare one alias extension, so the CLI has its own entry. -->
-    <Application Id="KeyguardCli" Executable="app\resources\keyguard.exe" EntryPoint="Windows.FullTrustApplication"
-      desktop4:Subsystem="console" desktop4:SupportsMultipleInstances="true">
-      <uap:VisualElements AppListEntry="none" DisplayName="Keyguard CLI"
-        Description="Keyguard command-line tool" BackgroundColor="transparent"
-        Square150x150Logo="Assets\Square150x150Logo.png" Square44x44Logo="Assets\Square44x44Logo.png" />
-      <Extensions>
-        <uap5:Extension Category="windows.appExecutionAlias">
-          <uap5:AppExecutionAlias desktop4:Subsystem="console">
-            <uap5:ExecutionAlias Alias="keyguard.exe" />
-          </uap5:AppExecutionAlias>
-        </uap5:Extension>
-      </Extensions>
-    </Application>
+@CLI_APPLICATION@
   </Applications>
 
   <Capabilities>

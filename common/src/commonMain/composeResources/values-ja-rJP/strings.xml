@@ -6,10 +6,12 @@
     <string name="quit">終了</string>
     <string name="yes">はい</string>
     <string name="no">いいえ</string>
+    <!-- Main window title for the portable edition of Keyguard -->
+    <string name="portable_window_title">Keyguard Portable</string>
     <!-- On click brings Keyguard app to the front -->
     <string name="show_keyguard">Keyguard を表示</string>
     <!-- On click closes the Keyguard app -->
-    <string name="quit_keyguard">Quit Keyguard</string>
+    <string name="quit_keyguard">Keyguard を終了</string>
     <string name="loading">読み込み中…</string>
     <string name="select">選択</string>
     <string name="open_action">開く</string>
@@ -22,7 +24,7 @@
     <string name="server">サーバー</string>
     <string name="confirm">確認</string>
     <!-- Returns to the previous step -->
-    <string name="back">Back</string>
+    <string name="back">戻る</string>
     <string name="change">変更</string>
     <string name="website">ウェブサイト</string>
     <string name="phone">電話番号</string>
@@ -39,6 +41,10 @@
     <string name="instance_service_stopped_text">インスタンスサービスが停止し、復旧できませんでした。編集中の内容を確定してから、Keyguard を終了して開き直してください。再起動するまでは、Keyguard を再度起動してもこのウィンドウをアクティブにできません。</string>
     <!-- A name of a thing, such as an account -->
     <string name="generic_name">名前</string>
+    <!-- Two independent details shown on one line, for example a label and a short ID. -->
+    <string name="generic_detail_pair"><xliff:g id="first" example="Private vault">%1$s</xliff:g> · <xliff:g id="second" example="3 devices">%2$s</xliff:g></string>
+    <!-- Punctuation and spacing between names in a compact list. -->
+    <string name="generic_list_separator">、</string>
     <string name="description">説明</string>
     <string name="result">結果</string>
     <!-- Text input -->
@@ -72,10 +78,10 @@
     <string name="file_status_downloading_failed">ダウンロードに失敗しました</string>
     <string name="file_status_download_failed_auto_resuming">ダウンロードに失敗しました。自動で再開します</string>
     <string name="file_status_downloaded">ダウンロード済み</string>
-    <string name="file_status_available_offline">Available offline</string>
-    <string name="file_status_saving_offline">Saving for offline use</string>
-    <string name="file_status_saving_offline_failed">Couldn't save for offline use</string>
-    <string name="file_status_waiting_for_unmetered_network">Waiting for an unmetered network</string>
+    <string name="file_status_available_offline">オフラインで利用可能</string>
+    <string name="file_status_saving_offline">オフライン用に保存中</string>
+    <string name="file_status_saving_offline_failed">オフライン用に保存できませんでした</string>
+    <string name="file_status_waiting_for_unmetered_network">従量制でないネットワークを待っています</string>
     <string name="email">メールアドレス</string>
     <string name="email_verified">確認済み</string>
     <string name="email_not_verified">未確認</string>
@@ -100,6 +106,7 @@
     <string name="status_starting">起動中</string>
     <string name="status_ready">準備完了</string>
     <string name="ready_status_beta">ベータ版</string>
+    <string name="ready_status_beta_text">この機能はベータ版です。現在、積極的に改善を進めています。</string>
     <string name="ready_status_alpha">アルファ版</string>
     <string name="learn_more">もっと詳しく</string>
     <string name="phone_number">電話番号</string>
@@ -113,6 +120,8 @@
     <string name="card_cvv_short_label">CVV</string>
     <string name="card_valid_from">有効開始</string>
     <string name="card_valid_to">有効期限</string>
+    <string name="card_valid_from_month">有効開始月</string>
+    <string name="card_valid_from_year">有効開始年</string>
     <string name="card_expiry_month">有効期限月</string>
     <string name="card_expiry_year">有効期限年</string>
     <string name="cardholder_name">カードの名義人名</string>
@@ -120,7 +129,7 @@
     <string name="bank_account_name_on_account">口座名義人</string>
     <string name="bank_account_type">口座種別</string>
     <string name="bank_account_number">口座番号</string>
-    <!-- The number that identifies a bank, such as the ABA routing number in the US -->
+    <!-- Use the local domestic bank code, such as sort code in the UK. Branch number has a separate field. -->
     <string name="bank_account_routing_number">金融機関コード</string>
     <string name="bank_account_branch_number">支店番号</string>
     <!-- Personal identification number of a bank account -->
@@ -131,7 +140,7 @@
     <string name="bank_account_iban">IBAN</string>
     <!-- The phone number to contact the bank -->
     <string name="bank_account_phone">金融機関の電話番号</string>
-    <!-- A type of a bank account -->
+    <!-- Use the local term for an everyday payment account, such as current account in the UK. -->
     <string name="bank_account_type_checking">普通預金</string>
     <!-- A type of a bank account -->
     <string name="bank_account_type_savings">貯蓄預金</string>
@@ -177,9 +186,10 @@
     <string name="visible">表示</string>
     <!-- Shows up instead of a value if a value is an empty text -->
     <string name="empty_value">なし</string>
-    <!-- Social Security Number -->
+    <!-- Personal ID number. Use the local name, such as BSN in the Netherlands or CPR-nummer in Denmark. -->
     <string name="ssn">マイナンバー</string>
     <string name="city">市町村</string>
+    <!-- Use the local address term for a state, province, county or region. -->
     <string name="state">都道府県</string>
     <string name="info">情報</string>
     <string name="info_dialog_empty_text">追加情報はありません</string>
@@ -209,9 +219,9 @@
     <string name="item_incomplete_title">不完全なデータ</string>
     <string name="item_incomplete_text">このアイテムは重要な情報の一部が欠けています。</string>
     <string name="item_content_missing_text">サーバーからこのアイテムの内容が送られませんでした。Keyguard は現在のコピーを保持します。</string>
-    <string name="item_totp_unsupported_title">Unsupported one-time password</string>
-    <string name="item_totp_unsupported_text">Keyguard can't generate codes from this one-time password. The value is kept as is.</string>
-    <string name="item_totp_unsupported_badge">Unsupported</string>
+    <string name="item_totp_unsupported_title">非対応のワンタイムパスワード</string>
+    <string name="item_totp_unsupported_text">Keyguard はこのワンタイムパスワードからコードを生成できません。値はそのまま保持されます。</string>
+    <string name="item_totp_unsupported_badge">非対応</string>
     <string name="item">アイテム</string>
     <string name="items">アイテム</string>
     <string name="items_n"><xliff:g id="size" example="15">%1$s</xliff:g> アイテム</string>
@@ -254,6 +264,10 @@
     <string name="add">追加</string>
     <string name="add_integration">統合を追加</string>
     <string name="account">アカウント</string>
+    <!-- Peer-to-peer account types. Only the owner of a shared vault can invite guests. -->
+    <string name="account_private_vault">個人用保管庫</string>
+    <!-- Peer-to-peer account type. The owner shares collections with invited people. -->
+    <string name="account_shared_vault">共有保管庫</string>
     <string name="accounts">アカウント</string>
     <string name="accounts_empty_label">アカウントなし</string>
     <string name="account_none">アカウントがありません</string>
@@ -264,7 +278,7 @@
     <string name="length">長さ</string>
     <string name="security">セキュリティ</string>
     <string name="contact_info">連絡先情報</string>
-    <string name="identity_title">タイトル</string>
+    <string name="identity_title">敬称</string>
     <string name="identity_first_name">名</string>
     <string name="identity_middle_name">ミドルネーム</string>
     <string name="identity_last_name">姓</string>
@@ -283,8 +297,8 @@
     <string name="select_linked_type">タイプを選択</string>
     <string name="select_file">ファイルを選択</string>
     <string name="additem_attachments_drop_here">ここにファイルをドロップして添付ファイルとして追加</string>
-    <string name="file_drop_single_file_only">Drop one file at a time</string>
-    <string name="file_drop_here">Drop a file here</string>
+    <string name="file_drop_single_file_only">ファイルは一つずつドロップしてください</string>
+    <string name="file_drop_here">ここにファイルをドロップ</string>
     <string name="addsend_drop_file_to_replace">ファイルをドロップして選択したファイルを置換</string>
     <string name="autofill">自動入力</string>
     <string name="autofill_and_save_uri">アプリまたはウェブサイトの情報を自動入力して保存</string>
@@ -314,7 +328,7 @@
     <string name="passkey_discoverable">検出可能</string>
     <string name="passkey_user_username">ユーザー名</string>
     <string name="passkey_user_display_name">表示名</string>
-    <string name="passkey_unknown_username">Unknown username</string>
+    <string name="passkey_unknown_username">不明なユーザー名</string>
     <string name="ignored_alerts">無視したアラート</string>
     <string name="api_key">API キー</string>
     <string name="api_token">API トークン</string>
@@ -322,7 +336,7 @@
     <string name="destination_email">転送先メールアドレス</string>
     <string name="domain">ドメイン</string>
     <string name="add_to_home_screen">ホーム画面に追加</string>
-    <string name="favorite">Favorite</string>
+    <string name="favorite">お気に入り</string>
     <string name="edit">編集</string>
     <string name="delete">削除</string>
     <string name="remove">削除</string>
@@ -340,7 +354,7 @@
     <string name="passkey_available">パスキーが利用可能です</string>
     <string name="passkey_credential_load_failed_title">パスキーを読み込めませんでした</string>
     <string name="passkey_credential_id_label">認証情報 ID</string>
-    <string name="passkey_approval_sign_in_message">Sign in to <xliff:g id="site" example="example.com">%1$s</xliff:g> with a passkey:</string>
+    <string name="passkey_approval_sign_in_message">パスキーで <xliff:g id="site" example="example.com">%1$s</xliff:g> にログイン：</string>
     <string name="twofa_available">2段階認証が利用可能です</string>
     <string name="custom">カスタム</string>
     <string name="grant_permission">権限を許可</string>
@@ -374,7 +388,7 @@
     <string name="encryption_hash">ハッシュ</string>
     <string name="encryption_salt">ソルト</string>
     <!-- A key that encrypts another key, such as the key of the vault -->
-    <string name="encryption_key_encryption_key">Key-encryption key</string>
+    <string name="encryption_key_encryption_key">キー暗号化キー</string>
     <string name="encryption_algorithm_256bit_aes">256-bit AES</string>
     <string name="encryption_random_bits_data">ランダムな<xliff:g id="length" example="64">%1$d</xliff:g>ビットのデータ</string>
     <string name="none">なし</string>
@@ -408,25 +422,26 @@
     <string name="filter_auth_reprompt_items">認証の再要求</string>
     <string name="filter_pending_items">保留中のアイテム</string>
     <string name="filter_failed_items">失敗</string>
-    <string name="storage_title">Storage</string>
-    <string name="account_storage_personal">Personal files</string>
-    <string name="account_storage_unique">Unique files</string>
-    <string name="account_storage_kdbx">KDBX file</string>
-    <string name="account_storage_at_sync">Size at last sync</string>
-    <string name="account_storage_organization">Organization files</string>
-    <string name="account_storage_sends">File Sends</string>
-    <string name="account_storage_largest">Largest files</string>
-    <string name="account_storage_unknown_size">Size unknown</string>
-    <string name="account_storage_minimum">At least <xliff:g id="size" example="10 MB">%1$s</xliff:g></string>
+    <string name="storage_title">ストレージ</string>
+    <string name="account_storage_personal">個人のファイル</string>
+    <string name="account_storage_unique">重複しないファイル</string>
+    <string name="account_storage_kdbx">KDBX ファイル</string>
+    <string name="account_storage_at_sync">前回の同期時のサイズ</string>
+    <string name="account_storage_organization">組織のファイル</string>
+    <string name="account_storage_sends">ファイル形式の Send</string>
+    <string name="account_storage_largest">サイズの大きいファイル</string>
+    <string name="account_storage_unknown_size">サイズ不明</string>
+    <string name="account_storage_minimum"><xliff:g id="size" example="10 MB">%1$s</xliff:g> 以上</string>
     <string name="account_storage_detail"><xliff:g id="first" example="Attachments">%1$s</xliff:g> · <xliff:g id="second" example="20">%2$s</xliff:g></string>
-    <string name="account_premium_organization">Through an organization</string>
-    <string name="account_premium_personal">Personal subscription</string>
-    <string name="account_created_date">Created on <xliff:g id="date" example="1 January 1970">%1$s</xliff:g></string>
+    <string name="account_premium_organization">組織経由</string>
+    <string name="account_premium_personal">個人サブスクリプション</string>
+    <string name="account_created_date">作成日：<xliff:g id="date" example="1 January 1970">%1$s</xliff:g></string>
     <string name="bitwarden_premium">Bitwarden プレミアム</string>
     <string name="bitwarden_premium_required">Bitwarden プレミアムが必要です</string>
     <string name="bitwarden_unofficial_server">非公式 Bitwarden サーバー</string>
     <string name="server_version">サーバーのバージョン <xliff:g id="version" example="1.0.0">%1$s</xliff:g></string>
     <string name="database_version">データベースのバージョン <xliff:g id="version" example="1.0.0">%1$s</xliff:g></string>
+    <string name="account_kdbx_version">KDBX <xliff:g id="version" example="4.1">%1$s</xliff:g></string>
     <string name="clear_file">選択を解除</string>
     <string name="replace_key_file">キーファイルを変更</string>
     <string name="select_key_file">キーファイルを選択</string>
@@ -436,6 +451,25 @@
     <string name="database_location_local">ローカルファイル</string>
     <string name="open_database">データベースを開く</string>
     <string name="create_database">データベースを作成</string>
+    <string name="keepass_database_access">データベースへのアクセス</string>
+    <string name="keepass_restore_access">アクセスを復元</string>
+    <string name="keepass_access_busy">同期が完了するまで待ってから、もう一度お試しください。</string>
+    <string name="keepass_access_select"><xliff:g id="file" example="Vault.kdbx">%1$s</xliff:g> をもう一度選択して、Keyguard に読み取りと書き込みのアクセス権を付与してください。</string>
+    <string name="keepass_access_folder">同期アプリがファイルを置き換える場合は、そのフォルダーを選択するとアクセスを維持できます。Keyguard はフォルダー内のすべてのファイルとサブフォルダーにアクセスできるようになります。</string>
+    <string name="keepass_access_wrong_file">元の場所にある元のデータベースを選択してください。</string>
+    <string name="keepass_access_wrong_folder">データベースが直接入っているフォルダーを選択してください。</string>
+    <string name="keepass_access_read_only">Keyguard には、データベースへの永続的な読み取りと書き込みのアクセス権が必要です。</string>
+    <string name="keepass_access_invalid">Keyguard はこのデータベースを開けませんでした。ファイルを確認して、もう一度お試しください。</string>
+    <!-- Shown when the user picks another database while restoring access. The storage account is the Google Drive account, WebDAV server or S3 bucket that holds the database. -->
+    <string name="keepass_access_wrong_target">同じストレージアカウントの同じ場所にある、元のデータベースを使用してください。</string>
+    <string name="keepass_access_unavailable">このデータベースを検証できませんでした。変更は保存されていません。</string>
+    <string name="keepass_confirm_original">これは元のデータベースですか？</string>
+    <string name="keepass_confirm_original_message">同期すると、保留中の変更がこのデータベースに書き込まれる場合があります。</string>
+    <string name="keepass_credentials_update">データベースの認証情報を更新</string>
+    <string name="keepass_credentials_update_message">パスワードを入力するか、キーファイルを選択するか、その両方を行ってください。データベースのパスワードやキーファイル自体は変更されません。</string>
+    <string name="keepass_credentials_keep_key_file">保存済みのキーファイルを使用</string>
+    <string name="keepass_credentials_no_key_file">キーファイルなし</string>
+    <string name="keepass_key_file_too_large"><xliff:g id="size" example="4 MiB">%1$s</xliff:g> 以下のキーファイルを選択してください。</string>
     <string name="addaccount_method_header_title">アカウントを追加</string>
     <string name="addaccount_method_manual_title">手動でログイン</string>
     <string name="addaccount_method_manual_text">このウォッチで認証情報を入力</string>
@@ -466,8 +500,21 @@
     <string name="pro_tip">ヒント: <xliff:g id="tip" example="Wake up early and work a lot!">%1$s</xliff:g></string>
     <string name="pro_tip_generate_email_relay_title">プライバシーを保護するために、一意のメールアドレスを生成しましょう。</string>
     <string name="account_last_synced_at">最終同期時刻: <xliff:g id="date" example="1 January 1970 12:30">%1$s</xliff:g></string>
+    <string name="account_sync_sign_in_required">ログインが必要</string>
+    <string name="account_sync_failed_at">同期失敗: <xliff:g id="date" example="1 January 1970 12:30">%1$s</xliff:g></string>
     <string name="account_action_change_name_title">名前の変更</string>
     <string name="account_action_change_color_title">色の変更</string>
+    <string name="account_action_change_icon_title">アイコンの変更</string>
+    <string name="native_icon_personal">自分のアイコン</string>
+    <string name="native_icon_personal_hint">このアイコンを受け取るのは、この保管庫にある自分のデバイスだけです。</string>
+    <string name="native_icon_shared">共有保管庫のアイコン</string>
+    <string name="native_icon_shared_hint">共有保管庫のアイコンは、この保管庫の全員に表示されます。各自のアイコンが優先されます。</string>
+    <string name="native_icon_shared_missing">共有保管庫のアイコンは、まだこのデバイスに同期されていません。</string>
+    <string name="native_icon_publish">共有保管庫のアイコンを設定</string>
+    <string name="native_icon_remove_shared">共有保管庫のアイコンを削除</string>
+    <string name="native_icon_using_personal">自分のアイコンを使用中</string>
+    <string name="native_icon_using_shared">共有保管庫のアイコンを使用中</string>
+    <string name="native_icon_using_default">デフォルトのアイコンを使用中</string>
     <string name="account_action_change_master_password_hint_title">マスターパスワードのヒントの変更</string>
     <string name="account_action_sign_out_title">ログアウト</string>
     <string name="account_action_sign_in_title">ログイン</string>
@@ -485,6 +532,10 @@
     <string name="account_action_tfa_active_status">アクティブ</string>
     <string name="account_action_items_title">アイテム</string>
     <string name="account_action_log_out_title">ログアウト</string>
+    <string name="account_sign_in_error_no_verified_profile">Keyguard はこのアカウントを検証できません。ログアウトすると、同期されていない変更は削除されます。ログアウトしてアカウントを追加し直す前に、変更を保存してください。</string>
+    <string name="account_changed_retry">アカウントが変更されました。開き直して、もう一度お試しください。</string>
+    <string name="account_updated">アカウントを更新しました</string>
+    <string name="account_updated_without_sync">アカウントを更新しました。変更を確認するには、手動で同期してください。</string>
     <string name="account_log_out_confirmation_title">ログアウトしますか？</string>
     <string name="account_log_out_confirmation_text">同期されていない変更はすべて失われます！</string>
     <string name="folder_action_change_name_title">名前の変更</string>
@@ -525,10 +576,10 @@
     <string name="ciphers_action_change_passwords_title">パスワードの変更</string>
     <string name="ciphers_action_view_password_history_title">パスワードの履歴を表示</string>
     <string name="ciphers_action_view_ssh_agent_history_title">SSH エージェントの履歴を表示</string>
-    <string name="ciphers_action_view_request_log_title">View request log</string>
+    <string name="ciphers_action_view_request_log_title">リクエストログを表示</string>
     <string name="ciphers_action_upload_gpg_public_key_title">GPG 公開鍵をアップロード</string>
     <string name="ciphers_action_upload_gpg_public_key_confirmation_title">キーサーバーに公開鍵をアップロードしますか？</string>
-    <string name="ciphers_action_upload_gpg_public_key_confirmation_text">Keyguard は、このアイテムの ASCII アーマー形式の GPG 公開鍵を、設定されたキーサーバーへ送信します。公開鍵には、フィンガープリント、名前やメールアドレスなどのユーザー ID、サブキー、日付、失効状態が含まれる場合があります。キーサーバーはこの公開データを保存し再配布することがあります。このアップロードでは確認メールを要求しません。</string>
+    <string name="ciphers_action_upload_gpg_public_key_confirmation_text">Keyguard は、このアイテムの ASCII アーマー形式の GPG 公開鍵を、設定されたキーサーバーへ送信します。公開鍵には、フィンガープリント、名前やメールアドレスなどのユーザー ID、サブキー、日付、失効状態が含まれる場合があります。キーサーバーはこの公開データを保存し再配布することがあります。</string>
     <string name="ciphers_action_upload_gpg_public_key_confirmation_verify_text">キーサーバーからの確認メールを受信するメールアドレスを選択してください。アドレスの確認が完了するまで、そのアドレスでキーを検索することはできません。</string>
     <string name="ciphers_action_refresh_gpg_public_key_title">GPG 公開鍵を更新</string>
     <string name="ciphers_action_refresh_gpg_public_key_confirmation_title">キーサーバーから公開鍵を更新しますか？</string>
@@ -578,10 +629,10 @@
     <string name="file_action_open_in_file_manager_title">ファイルマネージャーで開く</string>
     <string name="file_action_delete_local_title">ローカルのファイルを削除</string>
     <string name="file_action_delete_local_many_title">ローカルのファイルを削除</string>
-    <string name="file_action_make_available_offline_title">Make available offline</string>
-    <string name="file_action_remove_offline_copy_title">Remove offline copy</string>
+    <string name="file_action_make_available_offline_title">オフラインで利用可能にする</string>
+    <string name="file_action_remove_offline_copy_title">オフラインコピーを削除</string>
     <string name="file_action_view_cipher_title">親アイテムを表示</string>
-    <string name="file_action_reveal_title">マスクを外す</string>
+    <string name="file_action_reveal_title">表示</string>
     <string name="attachment_preview_error_unsupported_file">この種類のファイルはプレビューできません。</string>
     <string name="attachment_preview_error_unsupported_platform">このプラットフォームでは添付ファイルのプレビューに対応していません。</string>
     <string name="attachment_preview_error_size_limit">この添付ファイルは、プレビュー上限の<xliff:g id="size_limit" example="8.0 MiB">%1$s</xliff:g>を超えています。</string>
@@ -683,12 +734,14 @@
     <string name="field_linked_to_identity_address2"><xliff:g id="name" example="usernameField">%1$s</xliff:g> が住所行 (2) にリンクされています</string>
     <string name="field_linked_to_identity_address3"><xliff:g id="name" example="usernameField">%1$s</xliff:g> が住所行 (3) にリンクされています</string>
     <string name="field_linked_to_identity_city"><xliff:g id="name" example="usernameField">%1$s</xliff:g> が都市にリンクされています</string>
+    <!-- Match the local address label in state. -->
     <string name="field_linked_to_identity_state"><xliff:g id="name" example="usernameField">%1$s</xliff:g> が都道府県にリンクされています</string>
     <string name="field_linked_to_identity_postalcode"><xliff:g id="name" example="usernameField">%1$s</xliff:g> が郵便番号にリンクされています</string>
     <string name="field_linked_to_identity_country"><xliff:g id="name" example="usernameField">%1$s</xliff:g> が国にリンクされています</string>
     <string name="field_linked_to_identity_company"><xliff:g id="name" example="usernameField">%1$s</xliff:g> が会社名にリンクされています</string>
     <string name="field_linked_to_identity_email"><xliff:g id="name" example="usernameField">%1$s</xliff:g> のメールアドレスがリンクされています</string>
     <string name="field_linked_to_identity_phone"><xliff:g id="name" example="usernameField">%1$s</xliff:g> の電話番号がリンクされています</string>
+    <!-- Match the local personal ID label in ssn. -->
     <string name="field_linked_to_identity_ssn"><xliff:g id="name" example="usernameField">%1$s</xliff:g> がマイナンバーにリンクされています</string>
     <string name="field_linked_to_identity_username"><xliff:g id="name" example="usernameField">%1$s</xliff:g> がユーザー名にリンクされています</string>
     <string name="field_linked_to_identity_passportnumber"><xliff:g id="name" example="usernameField">%1$s</xliff:g> がパスポート番号にリンクされています</string>
@@ -729,10 +782,10 @@
     <string name="gpg_key_import_error_reconcile">GPG キーを安全に統合できませんでした。</string>
     <string name="key_import_passphrase_hint"><xliff:g id="protocol" example="SSH">%1$s</xliff:g> キーのパスフレーズを入力</string>
     <string name="gpg_key_import_passphrase_dialog_message">この <xliff:g id="format_label" example="OpenPGP">%1$s</xliff:g> 秘密鍵は暗号化されています。Keyguard はインポート後、キーのパスフレーズなしで保存します。</string>
-    <string name="gpg_key_import_component_passphrases_title">Enter subkey passphrases</string>
-    <string name="gpg_key_import_component_passphrases_dialog_message">These parts of the key use a different passphrase than the one you entered.</string>
-    <string name="gpg_key_import_component_primary_key">Primary key <xliff:g id="key_id" example="1A2B3C4D">%1$s</xliff:g></string>
-    <string name="gpg_key_import_component_passphrase_invalid">Invalid passphrase</string>
+    <string name="gpg_key_import_component_passphrases_title">サブキーのパスフレーズを入力</string>
+    <string name="gpg_key_import_component_passphrases_dialog_message">これらの鍵の構成要素には、入力したものとは異なるパスフレーズが設定されています。</string>
+    <string name="gpg_key_import_component_primary_key">プライマリキー <xliff:g id="key_id" example="1A2B3C4D">%1$s</xliff:g></string>
+    <string name="gpg_key_import_component_passphrase_invalid">パスフレーズが無効です</string>
     <string name="gpg_key_expiry_title">有効期限</string>
     <string name="gpg_key_expiry_never">なし</string>
     <string name="gpg_key_expiry_same_as_primary">プライマリキーと同じ (<xliff:g id="expiry" example="Jan 1, 2030">%1$s</xliff:g>)</string>
@@ -784,7 +837,7 @@
     <string name="gpg_user_id_mutation_key_revoked_message">失効した GPG キーは変更できません。</string>
     <string name="ssh_key_import_drop_here">ファイルをドロップして SSH キーまたは証明書をインポート</string>
     <string name="ssh_key_import_error_unsupported_format">この SSH 秘密鍵の形式はサポートされていません。</string>
-    <string name="ssh_key_import_error_unsupported_algorithm">対応している SSH キーは RSA、Ed25519、ML-DSA-44 + Ed25519 のみです。</string>
+    <string name="ssh_key_import_error_unsupported_algorithm">対応している SSH キーは RSA、Ed25519、ECDSA (P-256、P-384、P-521)、ML-DSA-44 + Ed25519 のみです。</string>
     <string name="key_import_error_read">選択したファイルを読み取れません。</string>
     <string name="key_import_passphrase_title">パスフレーズ</string>
     <string name="ssh_key_import_passphrase_dialog_message">この <xliff:g id="format_label" example="OpenSSH">%1$s</xliff:g> キーは暗号化されています。</string>
@@ -803,21 +856,21 @@
     <string name="ssh_certificate_problem_key_mismatch">この証明書は別のキーのものです。</string>
     <string name="ssh_certificate_problem_not_yet_valid">この証明書は <xliff:g id="date" example="Jan 1, 2027">%1$s</xliff:g> から有効になります。</string>
     <string name="ssh_certificate_problem_expired">この証明書は <xliff:g id="date" example="Jan 1, 2026">%1$s</xliff:g> に有効期限が切れました。</string>
-    <string name="ssh_bookmark">SSH bookmark</string>
-    <string name="ssh_bookmarks">SSH bookmarks</string>
-    <string name="ssh_bookmark_invalid">Not a valid SSH bookmark</string>
+    <string name="ssh_bookmark">SSH ブックマーク</string>
+    <string name="ssh_bookmarks">SSH ブックマーク</string>
+    <string name="ssh_bookmark_invalid">有効な SSH ブックマークではありません</string>
     <string name="ssh_bookmark_placeholder">ssh://user@host:port</string>
-    <string name="ssh_bookmark_copy_command">Copy SSH command</string>
-    <string name="ssh_bookmark_connect">Connect</string>
+    <string name="ssh_bookmark_copy_command">SSH コマンドをコピー</string>
+    <string name="ssh_bookmark_connect">接続</string>
     <string name="selection_n_selected"><xliff:g id="size" example="15">%1$d</xliff:g> 個選択中</string>
     <string name="selection_clear_action">選択を解除</string>
-    <string name="selection_deselect_action">Deselect</string>
+    <string name="selection_deselect_action">選択から外す</string>
     <string name="selection_select_all_action">すべて選択</string>
     <string name="selection_actions_title">選択したアイテムの操作</string>
     <string name="copy">コピー</string>
     <string name="copy_value">値をコピー</string>
-    <string name="copy_all">Copy all</string>
-    <string name="copy_json">Copy JSON</string>
+    <string name="copy_all">すべてコピー</string>
+    <string name="copy_json">JSON をコピー</string>
     <string name="copy_url">URL をコピー</string>
     <string name="copy_uri">URI をコピー</string>
     <string name="copy_send">Send にコピー</string>
@@ -833,13 +886,14 @@
     <string name="copy_card_number">カード番号をコピー</string>
     <string name="copy_cardholder_name">カードの名義人名をコピー</string>
     <string name="copy_account_number">口座番号をコピー</string>
+    <!-- Match the local bank code label in bank_account_routing_number. -->
     <string name="copy_routing_number">金融機関コードをコピー</string>
     <string name="copy_iban">IBAN をコピー</string>
     <string name="copy_expiration_year">有効期限年をコピー</string>
     <string name="copy_expiration_month">有効期限月をコピー</string>
     <string name="copy_cvv_code">CVV コードをコピー</string>
     <string name="copy_otp_code">ワンタイムパスワードをコピー</string>
-    <string name="copy_otp_secret_code">秘密鍵をコピー</string>
+    <string name="copy_otp_secret_code">認証アプリの設定キーをコピー</string>
     <string name="copy_unencrypted_private_key">暗号化されていない秘密鍵をコピー</string>
     <string name="copy_public_key">公開鍵をコピー</string>
     <string name="copy_fingerprint">フィンガープリントをコピー</string>
@@ -863,13 +917,13 @@
     <string name="copied_expiration_month">有効期限月をコピーしました</string>
     <string name="copied_cvv_code">セキュリティコードをコピーしました</string>
     <string name="copied_otp_code">ワンタイムパスワードをコピーしました</string>
-    <string name="copied_otp_secret_code">秘密鍵をコピーしました</string>
+    <string name="copied_otp_secret_code">認証アプリの設定キーをコピーしました</string>
     <string name="found_otp_code">ワンタイムパスワードが見つかりました</string>
     <string name="found_value">値が見つかりました</string>
     <string name="autofill_unlock_keyguard">Keyguard のロック解除</string>
-    <string name="autofill_unlock_subtitle">選択したログイン情報を自動入力するには、マスターパスワードを入力してください。</string>
+    <string name="autofill_unlock_subtitle">選択したログイン情報を自動入力するには、アプリのパスワードを入力してください。</string>
     <!-- Shown in the iOS AutoFill extension when the key derivation of the vault needs more memory than iOS gives the extension -->
-    <string name="autofill_unlock_password_out_of_memory">AutoFill does not have enough memory to unlock with the master password. Unlock with Face ID or Touch ID, or open Keyguard.</string>
+    <string name="autofill_unlock_password_out_of_memory">自動入力でアプリのパスワードを使ってロックを解除するには、メモリが不足しています。Face ID または Touch ID でロックを解除するか、Keyguard を開いてください。</string>
     <string name="autofill_open_keyguard">Keyguard を開く</string>
     <!--
         Shows up as an entry in the system credential picker when the app
@@ -990,9 +1044,14 @@
     <string name="error_s3_access_key_id_invalid">有効なアクセスキー ID を入力してください</string>
     <string name="error_s3_secret_access_key_required">シークレットアクセスキーは必須です</string>
     <string name="error_s3_conditional_writes_unsupported">S3 サーバーが条件付き書き込みを無視しています</string>
+    <string name="error_backup_destination_changed">バックアップリポジトリが変更されました。バックアップを再度設定する前に、保存先を確認してください。</string>
+    <string name="error_backup_destination_missing">バックアップリポジトリが見つかりません。元の保存先に再接続して、もう一度お試しください。</string>
+    <string name="error_backup_destination_not_empty">空のフォルダーまたはプレフィックス、あるいは既存の Keyguard バックアップを選択してください。</string>
+    <string name="error_backup_destination_upgrade">暗号化のアップグレードを開始したアプリでアップグレードを完了するか、別の保存先を選択してください。</string>
+    <string name="error_backup_destination_verify">バックアップを検証できませんでした。接続、認証情報、バックアップのパスワードを確認してください。</string>
+    <string name="error_backup_webdav_folder_missing">WebDAV フォルダーが見つかりませんでした。アドレスを確認するか、サーバー上にフォルダーを作成してください。</string>
     <string name="error_backup_storage_full">バックアップ先の空き容量が不足しています。容量を空けるか、別の保存先を選んでください。</string>
     <string name="error_google_drive_reauthorize">Google Drive へのアクセスが期限切れになったか、削除されました。Google Drive に再度ログインしてください。</string>
-    <string name="error_google_drive_reauthorize_keepass">Google Drive へのアクセスが期限切れになったか、削除されました。データベースをもう一度追加して再接続してください。</string>
     <string name="error_google_drive_unavailable">このビルドの Keyguard は Google Drive に対応していません</string>
     <string name="error_google_drive_scope_denied">Keyguard が Google Drive 内に作成するファイルへのアクセス権限が必要です。もう一度ログインして許可してください。</string>
     <string name="error_google_drive_sign_in_failed">Google へのログインを完了できませんでした。もう一度お試しください。</string>
@@ -1021,6 +1080,7 @@
     <string name="error_failed_use_password">リクエストを承認できませんでした</string>
     <string name="error_failed_open_uri">URI が開けませんでした</string>
     <string name="error_failed_open_file">このファイルを開けませんでした</string>
+    <string name="error_file_access_unavailable">選択したファイルまたはフォルダーにアクセスできませんでした。権限を確認して、もう一度お試しください。</string>
     <string name="error_failed_format_placeholder">プレースホルダーのフォーマットに失敗しました</string>
     <string name="error_failed_open_app_for">インストールされているアプリはこのリクエストを処理できません</string>
     <string name="error_failed_open_link">このリンクを開けませんでした</string>
@@ -1055,6 +1115,27 @@
     <string name="scanqr_load_from_image_note">画像ファイルから QR コードを読み込んで解析します。</string>
     <string name="scanqr_camera_permission_required_text">QR コードのスキャンにはカメラの権限の許可が必要です。</string>
     <string name="scanqr_camera_unavailable_text">このデバイスではカメラでスキャンできません。</string>
+    <!-- Vault QR scanner. Check the source of the code before continuing a sharing session. -->
+    <string name="scanqr_supported_title">スキャンできるもの</string>
+    <string name="scanqr_passkey_text">近くのデバイスでログインするか、パスキーを作成します。</string>
+    <string name="scanqr_browser_text">Keyguard ブラウザー拡張機能でログイン情報を入力します。</string>
+    <string name="scanqr_web_text">選択したフィールドと添付ファイルをブラウザーに送信します。</string>
+    <string name="scanqr_link_text">Keyguard を実行している別のデバイスとアプリの設定を同期します。</string>
+    <string name="scanqr_authenticator_text">新規または既存のログイン情報にワンタイムパスワードを追加します。</string>
+    <string name="scanqr_migration_text">エクスポート用の QR コードからアカウントをインポートします。</string>
+    <string name="scanqr_file_support_note">デバイスのリンク用コード、認証アプリの設定キー、Google Authenticator のエクスポートは画像から読み込むこともできます。</string>
+    <string name="scanqr_unsupported_error">この QR コードは無効か期限切れ、またはここではサポートされていません。</string>
+    <string name="scanqr_ios_passkey_camera_note">近くのデバイスでパスキーを使うには、iPhone のカメラ App でこのコードをスキャンしてください。</string>
+    <string name="scanqr_confirm_browser_text">信頼できるコンピューターの Keyguard 拡張機能でスマートフォン接続を開始した場合のみ、続行してください。</string>
+    <string name="scanqr_confirm_web_text">信頼できるコンピューターで <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> を開いた場合のみ、続行してください。</string>
+    <!-- An authenticator key is the setup secret used to generate one-time passwords. -->
+    <string name="scanqr_authenticator_title">認証アプリの設定キーを追加</string>
+    <string name="scanqr_authenticator_suggested_logins">候補のログイン情報</string>
+    <string name="scanqr_authenticator_replace_button">認証アプリの設定キーを置き換え</string>
+    <string name="scanqr_authenticator_replace_warning">既存の認証アプリの設定キーが置き換えられます。引き続きログインできることを確認してください。</string>
+    <string name="scanqr_authenticator_saved_title">認証アプリの設定キーを保存しました</string>
+    <string name="scanqr_authenticator_error">認証アプリの設定キーを追加できませんでした。コード、ログイン情報、保管庫へのアクセスを確認してください。</string>
+    <string name="scanqr_authenticator_partial_warning">このコードに含まれるアカウントのうち、サポートされているものだけが表示されています。追加のエクスポートコードは 1 つずつスキャンしてください。</string>
     <string name="post_notifications_permission_banner_title">通知が無効化されています</string>
     <string name="post_notifications_permission_banner_text">通知の許可を付与することで Keyguard が自動入力時にワンタイムパスワードを表示するなどの機能を利用できるようにします。</string>
     <string name="local_network_permission_banner_title">ローカルネットワークへのアクセスを許可</string>
@@ -1162,9 +1243,9 @@
     <string name="emailrelay_base_env_note">セルフホスト型のインストールのベース URL を指定してください。</string>
     <string name="emailrelay_addyio_recipient_id_label">受信者 ID (任意)</string>
     <string name="emailrelay_addyio_recipient_id_note">確認済みの addy.io 受信者の ID です。空欄にすると、既定の受信者を使用します。</string>
-    <string name="emailrelay_stalwart_api_key_note">Use an API key with only the authenticate and sysMaskedEmailCreate permissions.</string>
-    <string name="emailrelay_stalwart_domain_label">Domain (optional)</string>
-    <string name="emailrelay_stalwart_domain_note">Choose a domain where you have an address. Leave blank to use your account domain.</string>
+    <string name="emailrelay_stalwart_api_key_note">authenticate と sysMaskedEmailCreate の権限のみを持つ API キーを使用してください。</string>
+    <string name="emailrelay_stalwart_domain_label">ドメイン (任意)</string>
+    <string name="emailrelay_stalwart_domain_note">アドレスを持っているドメインを選択してください。空欄にするとアカウントのドメインを使用します。</string>
     <string name="emailrelay_add_action">メール転送を追加</string>
     <string name="emailrelay_edit_action">メール転送を編集</string>
     <string name="emailrelay_documentation_title">ドキュメント</string>
@@ -1178,17 +1259,17 @@
     <string name="wordlist_add_wordlist_title">ワードリストを追加</string>
     <string name="wordlist_add_wordlist_via_file_title">ファイルから読み込む</string>
     <string name="wordlist_add_wordlist_via_url_title">URL から読み込む</string>
-    <string name="wordlist_drop_file_here">Drop a file to add a wordlist</string>
+    <string name="wordlist_drop_file_here">ファイルをドロップしてワードリストを追加</string>
     <string name="wordlist_empty_label">ワードリストはありません</string>
     <string name="wordlist_word_search_placeholder">ワードを検索</string>
     <string name="wordlist_rename_action">ワードリストの名前を変更</string>
     <string name="wordlist_words_empty_label">このワードリストは空です</string>
-    <string name="wordlist_word">Word</string>
-    <string name="wordlist_words">Words</string>
-    <string name="wordlist_add_words_title">Add words</string>
-    <string name="wordlist_add_words_description">One word per line. Lines that start with #, ;, - or / are skipped.</string>
-    <string name="wordlist_edit_word_title">Edit a word</string>
-    <string name="wordlist_delete_word_confirmation_title">Delete the word?</string>
+    <string name="wordlist_word">単語</string>
+    <string name="wordlist_words">単語</string>
+    <string name="wordlist_add_words_title">単語を追加</string>
+    <string name="wordlist_add_words_description">一行に一語ずつ入力してください。#、;、- または / で始まる行は無視されます。</string>
+    <string name="wordlist_edit_word_title">単語を編集</string>
+    <string name="wordlist_delete_word_confirmation_title">この単語を削除しますか？</string>
     <string name="urloverride_header_title">URL の上書き</string>
     <string name="urloverride_list_header_title">URL の上書き</string>
     <string name="urloverride_list_section_title">URL の上書き</string>
@@ -1206,10 +1287,10 @@
     <string name="urlblock_expose_title">保管庫のロック解除前に、自動入力フレームワークにデータを公開</string>
     <string name="urlblock_expose_text">有効にすると、この項目を保管庫の外に保存します。保管庫がロックされていても、自動入力の候補を完全に非表示にできます</string>
     <!-- Blocked URIs: what a rule blocks -->
-    <string name="urlblock_scope_title">Block</string>
-    <string name="urlblock_scope_all">Autofill and saving</string>
+    <string name="urlblock_scope_title">ブロック</string>
+    <string name="urlblock_scope_all">自動入力と保存</string>
     <!-- Blocked URIs: the rule keeps autofill and only stops offers to save logins -->
-    <string name="urlblock_scope_save">Saving only</string>
+    <string name="urlblock_scope_save">保存のみ</string>
     <string name="urlrule_global_label">グローバル</string>
     <string name="urlrule_excluded_label">除外済み</string>
     <string name="privilegedapps_header_title">特権アプリ</string>
@@ -1226,7 +1307,7 @@
     <string name="setup_biometric_auth_confirm_title">保管庫の作成</string>
     <string name="setup_button_send_crash_reports">クラッシュレポートを送信</string>
     <string name="setup_button_create_vault">保管庫を作成</string>
-    <string name="setup_kdf_invalid_text">The advanced settings are not valid.</string>
+    <string name="setup_kdf_invalid_text">詳細設定が正しくありません。</string>
     <string name="setup_action_erase_data_title">アプリデータを消去</string>
     <string name="setup_action_erase_data_text">アプリを閉じて、ローカルのアプリデータをすべて消去します</string>
     <string name="setup_erase_vault_confirmation_text">このデバイス上のローカル保管庫を完全に削除します。この操作は取り消せません。</string>
@@ -1247,7 +1328,7 @@
     <string name="masterkdf_summary_memory"><xliff:g id="memory" example="64">%1$s</xliff:g> MiB</string>
     <!-- The key derivation of a vault created by an older version of the app -->
     <string name="masterkdf_summary_pbkdf2_legacy">PBKDF2（旧形式）</string>
-    <string name="changekdf_changed_successfully">Key derivation changed</string>
+    <string name="changekdf_changed_successfully">キー導出を変更しました</string>
     <string name="unlock_header_text">保管庫がロックされています。続行するには、アプリのパスワードを入力してください。</string>
     <string name="unlock_button_unlock">ロック解除</string>
     <!-- A title of the system popup that asks a user to use his biometric to unlock a vault. -->
@@ -1264,7 +1345,7 @@
     <string name="confirm_biometric_face_id_title">Face ID で確認</string>
     <string name="confirm_biometric_title">生体認証で確認</string>
     <string name="unlock_biometric_auth_failed">生体認証に失敗しました</string>
-    <string name="unlock_biometric_key_unavailable">生体認証によるロック解除を利用できません。保管庫のパスワードでロックを解除し、設定で生体認証によるロック解除を再度有効にしてください。</string>
+    <string name="unlock_biometric_key_unavailable">生体認証によるロック解除を利用できません。アプリのパスワードでロックを解除し、設定で生体認証によるロック解除を再度有効にしてください。</string>
     <string name="userverification_header_text">ユーザー認証が必要です。続行するには、アプリのパスワードを入力してください。</string>
     <string name="userverification_button_go">認証</string>
     <string name="syncstatus_header_title">同期ステータス</string>
@@ -1274,17 +1355,116 @@
     <string name="syncstatus_status_failed">同期失敗</string>
     <string name="syncstatus_status_signed_out">ログアウト済み</string>
     <string name="syncstatus_last_synced">最終同期: <xliff:g id="time" example="2m ago">%1$s</xliff:g></string>
+    <string name="syncstatus_last_synced_just_now">最終同期: たった今</string>
     <string name="syncstatus_never_synced">まだ同期されていません</string>
     <string name="syncstatus_sync_now">今すぐ同期</string>
     <string name="syncstatus_upload_progress"><xliff:g id="uploaded" example="3">%1$d</xliff:g>/<xliff:g id="total" example="8">%2$d</xliff:g> 件アップロード済み</string>
     <string name="syncstatus_needs_attention">要対応</string>
     <string name="syncstatus_issue_sign_in_title"><xliff:g id="account" example="me@example.com">%1$s</xliff:g> にログイン</string>
-    <string name="syncstatus_issue_sign_in_text">セッションの有効期限が切れました。ログインして同期を再開してください。</string>
+    <string name="syncstatus_issue_sign_in_required_text">同期を再開するには、もう一度ログインしてください。</string>
     <string name="syncstatus_issue_sync_failed_title"><xliff:g id="account" example="me@example.com">%1$s</xliff:g> を同期できませんでした</string>
-    <string name="syncstatus_issue_sync_failed_text">Keyguard が自動的に再試行します。</string>
+    <string name="syncstatus_issue_retry_text">もう一度同期してください。問題が解決しない場合は、アカウントの設定を確認してください。</string>
+    <string name="syncstatus_issue_unknown_text">Keyguard はこの同期の問題を認識できません。アップデートを確認してください。</string>
+    <string name="syncstatus_issue_untrusted_profile_text">Keyguard はアカウントの ID またはセキュリティ設定を検証できませんでした。もう一度試す前に、サーバーとアカウントを確認してください。</string>
+    <string name="syncstatus_issue_file_changed_text">Keyguard はデータベースのバージョンを検証できませんでした。ファイルが変更されていないか確認してください。</string>
+    <string name="syncstatus_issue_file_denied_text">アクセスを復元するには、元のデータベースをもう一度選択してください。</string>
+    <string name="syncstatus_issue_file_missing_text">データベースが元の場所にあることを確認して、もう一度選択してください。</string>
+    <string name="syncstatus_issue_wrong_file_text">元のデータベースが元の場所にあることを確認してください。</string>
+    <string name="syncstatus_issue_storage_missing_text">データベースが見つかりません。場所を確認して、もう一度お試しください。</string>
+    <string name="syncstatus_issue_storage_denied_text">データベースへのアクセスが拒否されました。読み取りと書き込みの権限を確認してください。</string>
+    <string name="syncstatus_issue_storage_full_text">データベースの保存場所の空き容量を増やして、もう一度お試しください。</string>
+    <string name="syncstatus_issue_clock_skew_text">デバイスとサーバーの時刻が異なります。両方の時刻を確認してください。</string>
+    <string name="syncstatus_issue_drive_authorization_text">同じ Google アカウントでログインし、元のデータベースを選択してください。</string>
+    <string name="syncstatus_issue_webdav_authorization_text">WebDAV がログインを拒否しました。サーバーの認証情報を確認してください。</string>
+    <string name="syncstatus_issue_s3_authorization_text">S3 が認証情報を拒否しました。アクセスキー ID とシークレットアクセスキーを確認してください。</string>
+    <string name="syncstatus_issue_s3_region_text">選択したリージョンがバケットのリージョンと一致していることを確認してください。</string>
+    <string name="syncstatus_issue_s3_access_denied_text">S3 がデータベースへのアクセスを拒否しました。オブジェクトの権限を確認してください。</string>
     <string name="syncstatus_action_review">確認</string>
+    <string name="syncstatus_action_reconnect_drive">Google Drive に再接続</string>
+    <string name="syncstatus_action_edit_webdav">WebDAV の設定を編集</string>
+    <string name="syncstatus_action_edit_s3">S3 の設定を編集</string>
     <string name="syncstatus_action_allow">許可</string>
     <string name="syncstatus_action_update">アップデート</string>
+    <string name="entry_icon_choose">アイコンを選択</string>
+    <string name="entry_icon_choose_image">画像を選択…</string>
+    <string name="entry_icon_images">カスタムアイコン</string>
+    <string name="entry_icon_image">カスタムアイコン %1$d</string>
+    <string name="entry_icon_invalid_image">8 MiB 以下、1600 万画素以下の PNG、JPEG、WebP 画像を選択してください。</string>
+    <string name="entry_icon_conflict">カスタム画像を選択する前に、既存の keyguard.icon.png フィールドの名前を変更してください。</string>
+    <string name="entry_icon_automatic">自動</string>
+    <string name="entry_icon_category_accounts">アカウントとセキュリティ</string>
+    <string name="entry_icon_category_internet">インターネットと通信</string>
+    <string name="entry_icon_category_devices">デバイス &amp; ソフトウェア</string>
+    <string name="entry_icon_category_files">ファイルとドキュメント</string>
+    <string name="entry_icon_category_other">その他</string>
+    <string name="entry_icon_world">地球</string>
+    <string name="entry_icon_warning">警告</string>
+    <string name="entry_icon_network_server">サーバー</string>
+    <string name="entry_icon_marked_directory">マーク付きフォルダー</string>
+    <string name="entry_icon_user_communication">コミュニケーション</string>
+    <string name="entry_icon_parts">ブロック</string>
+    <string name="entry_icon_notepad">メモ帳</string>
+    <string name="entry_icon_world_socket">ネットワーク</string>
+    <string name="entry_icon_identity">身分証明書</string>
+    <string name="entry_icon_paper_ready">アドレス帳</string>
+    <string name="entry_icon_digicam">カメラ</string>
+    <string name="entry_icon_ircommunication">ワイヤレス</string>
+    <string name="entry_icon_multi_keys">鍵</string>
+    <string name="entry_icon_energy">エネルギー</string>
+    <string name="entry_icon_scanner">スキャナー</string>
+    <string name="entry_icon_world_star">ブックマーク</string>
+    <string name="entry_icon_cdrom">光ディスク</string>
+    <string name="entry_icon_monitor">モニター</string>
+    <string name="entry_icon_email">メール</string>
+    <string name="entry_icon_configuration">構成</string>
+    <string name="entry_icon_clipboard_ready">クリップボード</string>
+    <string name="entry_icon_paper_new">新規書類</string>
+    <string name="entry_icon_screen">デスクトップ</string>
+    <string name="entry_icon_energy_careful">高電圧</string>
+    <string name="entry_icon_email_box">メールボックス</string>
+    <string name="entry_icon_disk">ディスク</string>
+    <string name="entry_icon_drive">ドライブ</string>
+    <string name="entry_icon_paper_q">質問</string>
+    <string name="entry_icon_terminal_encrypted">暗号化ターミナル</string>
+    <string name="entry_icon_console">ターミナル</string>
+    <string name="entry_icon_printer">プリンター</string>
+    <string name="entry_icon_program_icons">アプリ</string>
+    <string name="entry_icon_run">実行</string>
+    <string name="entry_icon_settings">設定</string>
+    <string name="entry_icon_world_computer">コンピューター</string>
+    <string name="entry_icon_archive">アーカイブ</string>
+    <string name="entry_icon_home_banking">銀行</string>
+    <string name="entry_icon_drive_windows">Windows</string>
+    <string name="entry_icon_clock">時計</string>
+    <string name="entry_icon_email_search">メール検索</string>
+    <string name="entry_icon_paper_flag">フラグ</string>
+    <string name="entry_icon_memory">メモリ</string>
+    <string name="entry_icon_trash_bin">ごみ箱</string>
+    <string name="entry_icon_note">メモ</string>
+    <string name="entry_icon_expired">期限切れ</string>
+    <string name="entry_icon_info">情報</string>
+    <string name="entry_icon_package">パッケージ</string>
+    <string name="entry_icon_folder">フォルダー</string>
+    <string name="entry_icon_folder_open">開いたフォルダー</string>
+    <string name="entry_icon_folder_package">圧縮フォルダー</string>
+    <string name="entry_icon_lock_open">ロック解除済み</string>
+    <string name="entry_icon_paper_locked">ロック中</string>
+    <string name="entry_icon_checked">チェック済み</string>
+    <string name="entry_icon_pen">ペン</string>
+    <string name="entry_icon_thumbnail">画像</string>
+    <string name="entry_icon_book">本</string>
+    <string name="entry_icon_list">リスト</string>
+    <string name="entry_icon_user_key">アカウント</string>
+    <string name="entry_icon_tool">ツール</string>
+    <string name="entry_icon_home">ホーム</string>
+    <string name="entry_icon_star">星</string>
+    <string name="entry_icon_tux">Linux</string>
+    <string name="entry_icon_feather">羽根</string>
+    <string name="entry_icon_apple">Apple</string>
+    <string name="entry_icon_wiki">Wiki</string>
+    <string name="entry_icon_money">お金</string>
+    <string name="entry_icon_certificate">証明書</string>
+    <string name="entry_icon_black_berry">BlackBerry</string>
     <string name="additem_header_new_title">新しいアイテム</string>
     <string name="additem_header_edit_title">アイテムの編集</string>
     <string name="additem_header_merge_title">アイテムを統合</string>
@@ -1319,8 +1499,11 @@
     <string name="addaccount_promo_title">保管庫は空です。アカウントを接続して始めましょう：</string>
     <string name="addaccount_promo_title_no_direct_action">保管庫は空です。設定を開き、アカウントを追加してください。</string>
     <string name="addaccount_promo_features">アプリの機能を最大限に活用したいですか？以下に主な機能をまとめましたので、どのように役立つかご覧ください。</string>
-    <string name="addaccount_description_short_bitwarden_text">暗号化された保管庫をクラウドに保存します。</string>
-    <string name="addaccount_description_short_keepass_text">暗号化された保管庫を KDBX ファイル形式でローカルに保存します。</string>
+    <string name="addaccount_description_short_bitwarden_text">Bitwarden クラウドまたはセルフホストのサーバー。</string>
+    <string name="addaccount_description_short_keepass_text">ローカルまたはリモートの KDBX ファイル。</string>
+    <string name="addaccount_description_short_private_vault_text">ピアツーピア同期、自分専用。</string>
+    <string name="addaccount_description_short_shared_vault_text">ピアツーピア同期、他の人と共有。</string>
+    <string name="addaccount_vaults_sync_text">個人用保管庫と共有保管庫は、デバイス間で直接同期します。直接接続できない場合は、リレーが暗号化されたデータを転送します。</string>
     <string name="addaccount_header_title">Bitwarden アカウントを追加</string>
     <string name="addaccount_disclaimer_bitwarden_label">私たちは、Bitwarden, Inc. またはその子会社および関連会社と、いかなる形においても、提携、承認、支持、または公式な関係はありません。</string>
     <!--
@@ -1388,6 +1571,438 @@
     <string name="addkeepass_header_title">KeePass アカウントを追加</string>
     <string name="addkeepass_header_body">すべてのパスワードを強力に暗号化された1つのKDBXファイルに保存し、デバイス上に直接保管します。データはあなた自身が完全に管理できます。コンピュータやUSBドライブに保存したり、Syncthing、Google ドライブ、Dropboxなどのサービスを使用して自分で同期したりできます。</string>
     <string name="addkeepass_use_at_your_own_risk_beta_text">KeePassの実装はまだベータ版であり、標準のKeePassクライアントと完全に互換性がない場合があります。自己責任でご使用ください。続行する前に、検証済みのデータベースのバックアップがあることを確認してください。</string>
+    <!-- Create a private or shared vault -->
+    <string name="addnative_private_header_title">新しい個人用保管庫</string>
+    <string name="addnative_shared_header_title">新しい共有保管庫</string>
+    <string name="addnative_private_text">この保管庫を開けるのはあなただけです。後から共有することはできません。</string>
+    <string name="addnative_shared_text">あなたがこの保管庫のオーナーとなり、各コレクションを閲覧・編集できるメンバーを選択します。</string>
+    <string name="addnative_guide_action">仕組み</string>
+    <string name="addnative_copy_relay">Copy settings from Linked devices</string>
+    <string name="addnative_relay_token_requires_server">Enter a custom relay URL to use an access token.</string>
+    <!-- Shown in the portable app, which people can copy with its data -->
+    <string name="addnative_portable_copy_title">ポータブル版アプリのコピーを 2 つ使用しないでください</string>
+    <string name="addnative_portable_copy_text">ポータブル版アプリは、データを専用のフォルダーに保存します。そのフォルダーのコピーは 1 台のデバイスとして扱われ、互いに同期されません。この保管庫を別のコンピューターで使用するには、そのコンピューターに新しいデバイスとして追加してください。</string>
+    <string name="addnative_relay_storage_text">両方のデバイスでリレーストレージがオンの場合、リレーは暗号化された変更を最大 <xliff:g id="retention" example="7 days">%1$s</xliff:g> 保持できます。それ以外の場合、同期するには両方のデバイスがオンラインである必要があります。新しいデバイスはこの設定を引き継ぎます。</string>
+    <!-- Pairing, invitations and recovery -->
+    <string name="native_pair_premium_required">This vault uses Keyguard’s relay server. Pairing requires a Premium purchase on both devices. To use your own relay, open Sync → Relay server on the device showing the code.</string>
+    <string name="native_relay_guide_action">How to host a relay server</string>
+    <string name="native_pair_add_title">このアカウントを別のデバイスに追加</string>
+    <string name="native_pair_join_title">別のデバイスから追加</string>
+    <!-- Names the other side of a pairing, on its own line under the pairing titles. Here: the user’s other device. -->
+    <string name="native_pair_peer_label">自分の別のデバイス</string>
+    <string name="native_pair_invite_title">メンバーを招待</string>
+    <!-- Names the other side of a pairing, on its own line under the pairing titles. Here: the person being invited. -->
+    <string name="native_pair_invitee_label">招待する相手</string>
+    <string name="native_pair_invited_title">招待を承諾</string>
+    <!-- Names the other side of a pairing, on its own line under the pairing titles. Here: the vault owner’s device that sent the invitation. -->
+    <string name="native_pair_host_label">招待を送信したデバイス</string>
+    <string name="native_pair_recover_help_title">メンバーの復旧を手伝う</string>
+    <string name="native_pair_recover_title">リカバリーコードを使用</string>
+    <!-- Names the other side of a pairing, on its own line under the pairing titles. Here: the new device that recovers access. -->
+    <string name="native_pair_recover_peer_label">新しいデバイス</string>
+    <!-- Names the other side of a pairing, on its own line under the pairing titles. Here: the device that helps the new device recover. -->
+    <string name="native_pair_recover_helper_label">復旧を手伝っているデバイス</string>
+    <string name="native_removal_pending">アクセス権が削除されました。このデバイスにはアカウント履歴の一部がありません。影響を受けるアイテムは非表示になっています。</string>
+    <string name="native_pair_awaiting_confirmation_text">別のデバイスがこのデバイスを確認するのを待っています。両方のデバイスをオンラインにして同期してください。もう一方のデバイスで失敗が報告された場合は、このデバイスからこのアカウントを削除して参加または復旧をやり直す前に、同期されていない変更がないかここで確認してください。</string>
+    <!-- Pairing limits and account compatibility -->
+    <string name="native_pair_private_history_near_limit_text">このデバイスのアカウント履歴がペアリングの上限に近づいています。別のデバイスが必要な場合は、早めに追加してください。</string>
+    <string name="native_pair_private_history_over_limit_text">このデバイスのアカウント履歴が大きすぎるため、ペアリングできません。履歴が少ない別のデバイスでお試しください。</string>
+    <string name="native_pair_shared_history_near_limit_text">このデバイスのアカウント履歴が、ペアリングと復旧の手伝いの上限に近づいています。別のデバイスが必要な場合は、早めに追加してください。</string>
+    <string name="native_pair_shared_history_over_limit_text">このデバイスのアカウント履歴が大きすぎるため、ペアリングや復旧の手伝いができません。履歴が少ない別のデバイスなら、まだ可能な場合があります。</string>
+    <string name="native_pair_recovery_data_near_limit_text">このデバイスは復旧用データの送信上限に近づいています。まもなく復旧を手伝えなくなる可能性があります。</string>
+    <string name="native_pair_recovery_data_over_limit_text">このデバイスは送信する復旧用データが多すぎます。暗号化されたキーの一致するコピーを持つ別のデバイスでお試しください。</string>
+    <string name="native_account_reader_required">この Keyguard のバージョンでは、このデバイスに保存されている保管庫の形式を読み取れません。開くには Keyguard を更新してください。</string>
+    <string name="native_account_too_old">この保管庫を編集するには Keyguard を更新してください。このデバイス上のデータは引き続き閲覧できます。</string>
+    <!-- Pairing errors -->
+    <string name="native_pair_done_history_full">ペアリングが完了しました。このデバイスはアカウント履歴が多くなったため、これ以上デバイスをペアリングできません。同期は引き続き機能します。</string>
+    <string name="native_pair_done_unconfirmed_history_full">このデバイスに追加しました。最初の同期で接続が確認されるまで、両方のデバイスをオンラインのままにしてください。このデバイスはアカウント履歴が多くなったため、これ以上デバイスをペアリングできません。</string>
+    <string name="error_native_pair_history_full">このデバイスはアカウント履歴が多すぎるため、ペアリングできません。履歴が少ない別のデバイスでお試しください。</string>
+    <string name="error_native_pair_history_incomplete">アクセス権の削除に関する記録の一部がありません。ペアリングする前に、別のアクティブなデバイスと同期してください。</string>
+    <string name="error_native_pair_cleanup_pending">このデバイスは、以前追加したこのアカウントのデータをまだ削除しています。削除が完了するのを待ってから、もう一度ペアリングしてください。</string>
+    <string name="error_native_pair_password_timeout">パスワードの確認がタイムアウトしました。ペアリングをやり直してください。</string>
+    <string name="error_native_pair_changed">ペアリング中にアカウントが変更されました。新しいコードを表示してください。</string>
+    <string name="error_native_pair_refused">このデバイスは、もう一方のデバイスからのペアリングデータを受け入れられませんでした。</string>
+    <string name="error_native_pair_account_unavailable">このデバイスでは、このアカウントをペアリングに使用できません。</string>
+    <string name="error_native_pair_removed">ペアリング中に、新しいデバイスが保管庫から削除されました。</string>
+    <string name="error_native_pair_not_host">メンバーを招待できるのは、共有保管庫のオーナーだけです。</string>
+    <string name="error_native_pair_person_removed">招待されたメンバーまたは招待元のデバイスが削除されたため、招待は終了しました。</string>
+    <string name="error_native_pair_recovery_code_invalid">リカバリーコードを確認して、もう一度お試しください。</string>
+    <string name="error_native_pair_recovery_code_unmatched">このコードは、もう一方のデバイス上のどの復旧用データとも一致しません。</string>
+    <string name="error_native_pair_recovery_private_vault">個人用保管庫はリカバリーコードに対応していません。</string>
+    <!-- Collections and saving -->
+    <string name="native_sharing_title">共有</string>
+    <string name="native_collection_new_title">新しいコレクション</string>
+    <string name="native_collections_empty_text">共有保管庫のアイテムはコレクションに保存されます。各コレクションを閲覧できるメンバーは、あなたが選択します。</string>
+    <string name="native_collections_none">コレクションはまだありません。</string>
+    <string name="native_collections_none_shared">あなたと共有されているコレクションはまだありません。</string>
+    <string name="native_collections_show_all">すべて表示</string>
+    <!-- Section title in the owner’s list of collections: collections shared with other people. The other section is “Only you”. -->
+    <string name="native_collections_shared_section_title">共有中</string>
+    <!-- Who can access a collection: only the user. Used as a row text and as a section title. -->
+    <string name="native_collection_only_you">自分のみ</string>
+    <string name="native_collection_only_you_title">自分のみアクセス可能</string>
+    <string name="native_collection_not_on_device">まだこのデバイスにありません</string>
+    <string name="native_collection_readers_text">ここに表示されているメンバーは全員、このコレクション内のすべてのアイテムを閲覧でき、ほかに誰がアクセスできるかも確認できます。</string>
+    <string name="native_collection_access_ended">このコレクションへのアクセス権がなくなりました。</string>
+    <string name="native_collection_deleted">このコレクションは削除されました。</string>
+    <string name="native_collection_save_none">この保管庫にはまだコレクションがありません。アカウント画面で作成してください。</string>
+    <string name="native_collection_save_view_only">これらのコレクションは閲覧のみ可能です。オーナーに編集権限を依頼してください。</string>
+    <string name="native_collection_save_syncing">このコレクションに保存する前に、このデバイスを同期してください。</string>
+    <string name="native_collection_save_choose">コレクションを選択してください。</string>
+    <!-- Collection deletion -->
+    <string name="native_collection_delete_title"><xliff:g id="collection" example="Family">%1$s</xliff:g> を削除</string>
+    <!-- Shown before deleting a collection. Lists the people who had access to it. -->
+    <string name="native_collection_delete_may_keep">読み取り専用のコピーを保持する可能性があるメンバー: <xliff:g id="people" example="Ann, Ben">%1$s</xliff:g>。</string>
+    <string name="native_collection_delete_irreversible_text">この操作は取り消せません。</string>
+    <!-- People and person details -->
+    <string name="native_people_title">メンバー</string>
+    <!-- Shown instead of the user’s own name in lists of people. -->
+    <string name="native_people_you">自分</string>
+    <string name="native_people_invite_text">コレクションを他の人と共有します。ここにコードを表示してください。相手は自分のデバイスでアカウントを追加し、「<xliff:g id="type" example="Shared vault">%1$s</xliff:g>」、「<xliff:g id="option" example="Accept an invitation">%2$s</xliff:g>」の順に選択します。</string>
+    <string name="native_people_removed_section_title">削除されたメンバー</string>
+    <string name="native_people_how_remove_title">アクセスの取り消しとメンバーの削除</string>
+    <string name="native_people_how_remove_text">1 つのコレクションの共有を停止するには、アクセスを取り消します。すべてのコレクションの共有を停止し、そのメンバーのデバイスの同期を止めるには、メンバーを削除します。相手には、閲覧できていた内容のコピーが残ります。</string>
+    <string name="native_people_how_cut_text">ゲストがデバイスの紛失を報告した後や、デバイスを削除した後でも、以降の編集をブロックできます。ゲストが別のデバイスを追加できないようにするには、ゲストを保管庫から削除してください。</string>
+    <string name="native_person_unnamed">名前のないメンバー</string>
+    <!-- Role of the person who owns the shared vault. -->
+    <string name="native_person_owner">オーナー</string>
+    <!-- Status of a person who has been removed from a shared vault. -->
+    <string name="native_person_removed">削除済み</string>
+    <string name="native_person_access_view"><xliff:g id="collection" example="Family">%1$s</xliff:g>: 閲覧可能</string>
+    <string name="native_person_access_edit"><xliff:g id="collection" example="Family">%1$s</xliff:g>: 編集可能</string>
+    <string name="native_person_no_access">アクセス権なし</string>
+    <string name="native_person_access_all">すべてのコレクション</string>
+    <string name="native_person_rename">メンバーの名前を変更</string>
+    <string name="native_person_rename_self">自分の名前を変更</string>
+    <string name="native_person_rename_self_text">この保管庫の全員にあなたの名前が表示されます。この名前は共有保管庫の名前としても表示されます。</string>
+    <string name="native_person_rename_text">この名前は、あなたと、このメンバーとコレクションを共有している全員に表示されます。</string>
+    <string name="native_person_rename_confirm">「<xliff:g id="current_name" example="Ann">%1$s</xliff:g>」を「<xliff:g id="new_name" example="Anna">%2$s</xliff:g>」に変更しますか？</string>
+    <string name="native_person_name_changed">別のデバイスがこの名前を「<xliff:g id="current_name" example="Ann">%1$s</xliff:g>」に変更しました。続行する前に、編集内容を確認してください。</string>
+    <string name="error_native_person_name_too_long">名前を短くしてください。上限は UTF-8 で 256 バイトです。</string>
+    <string name="native_person_remove_title">保管庫から削除</string>
+    <string name="native_person_remove_named_title"><xliff:g id="name" example="Ann">%1$s</xliff:g> を保管庫から削除</string>
+    <!-- Access and sharing -->
+    <string name="native_grant_title">アクセス権を付与</string>
+    <string name="native_grant_named_title"><xliff:g id="collection" example="Family">%1$s</xliff:g> へのアクセス権を付与</string>
+    <!-- Access level of a person to a collection. Also a section title in a guest’s list of collections. -->
+    <string name="native_grant_level_view">閲覧可能</string>
+    <!-- Access level of a person to a collection. Also a section title in a guest’s list of collections. -->
+    <string name="native_grant_level_edit">編集可能</string>
+    <string name="native_revoke_title">アクセスを取り消す</string>
+    <string name="native_revoke_named_title"><xliff:g id="person" example="Ann">%2$s</xliff:g> の <xliff:g id="collection" example="Family">%1$s</xliff:g> へのアクセスを取り消す</string>
+    <string name="native_access_change_action">アクセス権を変更</string>
+    <string name="native_access_change_title"><xliff:g id="person" example="Ann">%2$s</xliff:g> の <xliff:g id="collection" example="Family">%1$s</xliff:g> へのアクセス権を変更</string>
+    <string name="native_access_change_levels">「<xliff:g id="previous_level" example="Can edit">%1$s</xliff:g>」から「<xliff:g id="new_level" example="Can view">%2$s</xliff:g>」に変更します。</string>
+    <string name="native_share_collection_limit_reached">このアカウントはコレクション数の上限に達しました。</string>
+    <string name="native_share_selection_changed">アクセス権が変更されました。選択内容をもう一度確認してください。</string>
+    <string name="native_share_already_can_edit_all">このメンバーは、すでにすべてのコレクションの編集権限を持っています。</string>
+    <string name="native_share_choose_collection">コレクションを 1 つ以上選択してください。</string>
+    <string name="native_share_choose_person">メンバーを 1 人以上選択してください。</string>
+    <string name="native_share_everyone">すでに全員がアクセスできます。</string>
+    <!-- Owner action errors -->
+    <string name="error_native_host_owner_required">この操作は、保管庫のオーナーのアクティブなデバイスでのみ実行できます。</string>
+    <string name="error_native_host_private">個人用保管庫は共有できません。</string>
+    <string name="error_native_host_no_such_collection">このコレクションはもう存在しません。</string>
+    <string name="error_native_host_no_such_person">このメンバーは保管庫にいません。</string>
+    <string name="error_native_host_is_host">オーナーはすべてのコレクションにアクセスできます。</string>
+    <string name="error_native_host_access_target_removed">メンバーが削除されたか、コレクションが削除されました。</string>
+    <string name="error_native_host_person_key_unknown">このデバイスには、このメンバーのキーがありません。</string>
+    <string name="error_native_host_signer_not_host">このデバイスの署名キーがオーナーのキーと一致しません。</string>
+    <string name="error_native_host_unusable_key">この変更に必要なキーを利用できません。</string>
+    <string name="error_native_host_action_unavailable">この操作は現在利用できません。</string>
+    <string name="error_native_host_cuts_itself">このデバイスは自身を遮断できません。代わりに、自分のデバイスの一覧から削除してください。</string>
+    <string name="error_native_host_plan_changed">アカウントが変更されました。もう一度お試しください。</string>
+    <string name="error_native_host_no_such_device">対象のデバイスは、保管庫でアクティブではありません。</string>
+    <string name="error_native_host_lost_on_itself">このデバイスは自身の紛失を報告できません。</string>
+    <string name="error_native_host_access_revoked">アクセスはすでに取り消されています。</string>
+    <!-- Devices -->
+    <string name="native_devices_title">自分のデバイス</string>
+    <string name="native_devices_removed_section_title">削除されたデバイス</string>
+    <string name="native_devices_alone_title">このデバイスのみ</string>
+    <string name="native_devices_alone_text">この保管庫を別のデバイスに追加すると、両方のデバイスを同期した状態に保てます。</string>
+    <string name="native_devices_add_text">ここにコードを表示してください。もう一方のデバイスでアカウントを追加し、「<xliff:g id="type" example="Private vault">%1$s</xliff:g>」、「<xliff:g id="option" example="Add from another device">%2$s</xliff:g>」の順に選択します。</string>
+    <string name="native_devices_how_remove_title">交換または紛失</string>
+    <string name="native_devices_how_remove_text">デバイスを交換済みとして削除すると、そのデバイスの同期が停止します。紛失を報告すると、保管庫のオーナーであれば、そのデバイスからの以降の編集もブロックされます。ゲストの場合は、オーナーにデバイスの遮断を依頼してください。</string>
+    <string name="native_devices_how_sync_text">自分のデバイスは、可能な場合は直接同期します。それ以外の場合は、リレーが暗号化された変更を転送します。両方のデバイスでリレーストレージがオンの場合、一方がオフラインの間もリレーが変更を保持できます。</string>
+    <string name="native_device_label">デバイス <xliff:g id="device_id" example="1a2b3c4d">%1$s</xliff:g></string>
+    <string name="native_device_named"><xliff:g id="device_name" example="Pixel 9">%1$s</xliff:g> (<xliff:g id="device_id" example="1a2b3c4d">%2$s</xliff:g>)</string>
+    <string name="native_device_of_person"><xliff:g id="name" example="Ann">%1$s</xliff:g> の <xliff:g id="device" example="Pixel 9">%2$s</xliff:g></string>
+    <!-- Menu action on a device: remove it because a new device replaced it. -->
+    <string name="native_device_remove_replaced">交換済みとして削除</string>
+    <!-- Menu action on a device. -->
+    <string name="native_device_report_lost">紛失を報告</string>
+    <!-- Menu action on a guest’s device: block further edits from it. -->
+    <string name="native_device_cut_off">遮断</string>
+    <string name="native_device_remove_title">デバイスを削除</string>
+    <string name="native_device_report_lost_text"><xliff:g id="device" example="Pixel 9 (1a2b3c4d)">%1$s</xliff:g> はこの保管庫の同期を停止します。以降の編集をブロックするには、オーナーにデバイスの遮断を依頼してください。</string>
+    <string name="native_device_remove_text"><xliff:g id="device" example="Pixel 9 (1a2b3c4d)">%1$s</xliff:g> はこの保管庫の同期を停止します。</string>
+    <string name="native_device_remove_self_title">このデバイスを保管庫から削除</string>
+    <string name="native_device_remove_self_text">このデバイス上の保管庫は読み取り専用になります。他のデバイスには通知されません。</string>
+    <string name="native_device_remove_self_summary">このデバイスに読み取り専用のコピーを残します。</string>
+    <string name="native_device_details">Device details</string>
+    <string name="native_device_details_failed">Couldn’t load device details</string>
+    <string name="native_device_unavailable">This device is no longer available in this vault.</string>
+    <string name="native_device_id">Device ID</string>
+    <string name="native_device_first_seen">First seen on this device</string>
+    <string name="native_device_last_contact">Last contact</string>
+    <string name="native_device_removal_received">Removal received</string>
+    <string name="native_device_compatibility">Compatibility</string>
+    <string name="native_device_formats">Vault format versions</string>
+    <string name="native_device_profiles">Session profile IDs</string>
+    <string name="native_device_profile_floor">Minimum session profile</string>
+    <string name="native_device_reported_at">Last reported</string>
+    <string name="native_device_not_reported">No compatibility information received yet</string>
+    <string name="native_device_connected">接続済み</string>
+    <!-- Status of a device that has been removed from a vault. -->
+    <string name="native_device_removed">同期対象から削除済み</string>
+    <!-- Status of a device that was reported lost. -->
+    <string name="native_device_reported_lost">紛失報告済み</string>
+    <string name="native_device_already_cut">このデバイスはすでに遮断されています。</string>
+    <string name="native_device_cut_pending">遮断済み · 遮断の詳細を待機中</string>
+    <!-- Status of a device that was cut off. -->
+    <string name="native_device_cut_status">遮断済み</string>
+    <string name="native_device_this_removed_text">このデバイスは保管庫から削除されました。保管庫は読み取り専用です。</string>
+    <string name="native_device_cut_text">このデバイスからの以降の編集をブロックします。まだ届いていない編集は失われる可能性があります。</string>
+    <string name="native_device_cut_title">デバイスを遮断</string>
+    <string name="native_device_lost_title">デバイスの紛失を報告</string>
+    <!-- Removal previews -->
+    <string name="native_removal_newest"><xliff:g id="device" example="Ann, Pixel 9">%1$s</xliff:g> からの最新の変更は <xliff:g id="date" example="24 Nov 2026">%2$s</xliff:g> に届きました。</string>
+    <string name="native_removal_none_held">このデバイスは、<xliff:g id="device" example="Ann, Pixel 9">%1$s</xliff:g> からの変更をまだ受信していません。</string>
+    <!-- Shown when reviewing a removal or an access change. “They” is the person or device losing access. The placeholder lists collection names. -->
+    <string name="native_removal_may_keep">相手側に <xliff:g id="collections" example="Family, Work">%1$s</xliff:g> のコピーが残る可能性があります。</string>
+    <!-- Shown when revoking or changing a person’s access to one collection. “They” is that person. -->
+    <string name="native_removal_may_keep_titled">相手側に読み取り専用のコピーが残る可能性があります。</string>
+    <!-- Shown when reviewing the removal of a device from a private vault. “They” is the device being removed, or whoever holds it. -->
+    <string name="native_removal_may_keep_vault">相手側にこの保管庫のコピーが残る可能性があります。</string>
+    <!-- Shown when reviewing a removal or an access change. Lists the people who keep access to the collection. -->
+    <string name="native_removal_readers_after"><xliff:g id="collection" example="Family">%1$s</xliff:g> に引き続きアクセスできるメンバー: <xliff:g id="people" example="Ann, Ben">%2$s</xliff:g>。</string>
+    <string name="native_removal_readers_after_titled">引き続きアクセスできるメンバー: <xliff:g id="people" example="Ann, Ben">%1$s</xliff:g>。</string>
+    <!-- Shown when reviewing a removal or an access change. Later changes give everyone else new keys, so the removed side can’t read new data. -->
+    <string name="native_removal_rekeys">後続の変更で暗号化キーが置き換えられます。</string>
+    <!-- Shown when reviewing a removal or an access change. A removal can carry only a limited number of the removed side’s changes. The rest are dropped. -->
+    <string name="native_removal_left_out_changes">このメンバーまたはデバイスからの一部の変更は、1 回の操作で扱える上限を超えるため、適用されなくなります。</string>
+    <!-- Shown when reviewing a removal or an access change. New keys that don’t fit in the removal are sent in later changes. -->
+    <string name="native_removal_left_out_keys">一部の新しいキーはこの変更に収まらないため、後続の変更で送られます。</string>
+    <string name="native_removal_enrols_another">このメンバーは他のデバイスで引き続きアクセスでき、新しいデバイスを追加することもできます。これを防ぐには、このメンバーを保管庫から削除してください。</string>
+    <!-- Sync status and relay -->
+    <string name="native_sync_add_device">デバイスを追加</string>
+    <!-- Shown instead of the list of other devices when the vault is only on this device. -->
+    <string name="native_sync_no_other_device">他のデバイスはありません</string>
+    <!-- Status: the last sync with other devices finished. -->
+    <string name="native_sync_last_done">前回の同期は完了しました</string>
+    <string name="native_sync_no_exchange">前回の同期ではデータ交換が完了しませんでした</string>
+    <string name="native_sync_in_sync">同期済み</string>
+    <string name="native_sync_paused">同期は一時停止中</string>
+    <string name="native_sync_connecting">接続中…</string>
+    <string name="native_sync_paused_text">Keyguard は、開いていてロックが解除されている間に同期します。</string>
+    <string name="native_sync_removed">このデバイスは保管庫から削除されました</string>
+    <string name="native_sync_read_only">このデバイスでは、保管庫は読み取り専用です。</string>
+    <string name="native_sync_too_old">この保管庫を同期するには Keyguard を更新してください</string>
+    <string name="native_sync_relay_error_network">接続を確認してください。Keyguard はリレーへの再接続を試みます。</string>
+    <string name="native_sync_relay_error_refused">リレーが接続を拒否しました。</string>
+    <string name="error_native_pair_relay_token">The relay requires a valid access token. Check this vault’s Relay server settings.</string>
+    <string name="native_relay_token_prompt">Enter the access token for this relay only if you recognize its address.</string>
+    <string name="native_relay_token_rejected">The relay rejected the access token. Check the address and try again.</string>
+    <string name="native_sync_relay_error_busy">リレーが混雑しています。Keyguard は再接続を試みます。</string>
+    <string name="native_sync_relay_error_other">リレーが接続を閉じました。Keyguard は再接続を試みます。</string>
+    <!-- The peer may be a device name or the name of another person. -->
+    <string name="native_sync_peer_connected"><xliff:g id="peer" example="Pixel 9">%1$s</xliff:g> に接続済み</string>
+    <string name="native_sync_last_exchange">最終データ交換: <xliff:g id="time" example="5m ago">%1$s</xliff:g></string>
+    <string name="native_sync_last_exchange_just_now">最終データ交換: たった今</string>
+    <string name="native_sync_relay_hint">Use the same relay URL on every device in this vault. Changes apply only to this device. Leave the URL empty to use Keyguard’s relay.</string>
+    <string name="native_sync_relay_storage_text">両方のデバイスでリレーストレージがオンの場合、リレーは暗号化された変更を最大 <xliff:g id="retention" example="7 days">%1$s</xliff:g> 保持できます。両方のデバイスがオンラインのときだけ同期するには、オフにしてください。この設定はこのデバイスに適用されます。</string>
+    <!-- Activity and waiting changes -->
+    <string name="native_sync_activity_title">アクティビティ</string>
+    <string name="native_sync_sending_section_title">送信待ち</string>
+    <string name="native_sync_waiting_section_title">このデバイスで待機中</string>
+    <string name="native_sync_nothing_waiting">保留中の変更はありません</string>
+    <string name="native_sync_oldest">最も古い変更: <xliff:g id="time" example="3h ago">%1$s</xliff:g></string>
+    <string name="native_sync_oldest_just_now">最も古い変更: たった今</string>
+    <string name="native_sync_waiting_key_title">キーを待機中</string>
+    <string name="native_sync_waiting_key_text">キーが届くと、Keyguard は変更を適用できます。</string>
+    <string name="native_sync_waiting_removal_title">アクセス権削除の記録を待機中</string>
+    <string name="native_sync_waiting_removal_text">このデバイスは、アクセス権の削除に関する詳細をまだ受信していません。</string>
+    <string name="native_sync_waiting_earlier_changes_title">以前の変更を待機中</string>
+    <string name="native_sync_waiting_earlier_changes_text">先に以前の変更が届く必要があります。</string>
+    <string name="native_sync_waiting_next_sync_title">次回の同期を待機中</string>
+    <string name="native_sync_waiting_next_sync_text">Keyguard は次回の同期時にもう一度確認します。</string>
+    <!-- Title of a row in the list of changes waiting on this device. The placeholder is a person or device name. -->
+    <string name="native_sync_over_limit"><xliff:g id="sender" example="Ann">%1$s</xliff:g> からの変更が 1 日の上限に達しました</string>
+    <string name="native_sync_over_limit_text">Keyguard は残りの変更を明日処理します。</string>
+    <string name="native_sync_how_sending_text">別のデバイスに届くのを待っている変更です。両方のデバイスでリレーストレージを使用している場合は、もう一方のデバイスがオンラインになるまで、リレーが暗号化された変更を保持できます。</string>
+    <string name="native_sync_how_waiting_text">不足しているデータをこのデバイスが受信すると、これらの変更が表示されます。</string>
+    <!-- Mailbox -->
+    <!-- The mailbox is the relay storage that holds encrypted changes for this device while it is offline. -->
+    <string name="native_sync_mailbox_section_title">前回の受信ボックス確認</string>
+    <string name="native_sync_mailbox_nothing">新着なし</string>
+    <!-- Result of the last mailbox check. -->
+    <string name="native_sync_mailbox_retry">リレーから待機を求められました</string>
+    <!-- Result of the last mailbox check. -->
+    <string name="native_sync_mailbox_ticket">Keyguard は再接続後にもう一度確認します</string>
+    <string name="native_sync_mailbox_unsupported">このリレーはオフラインのデバイス向けの変更を保存しません</string>
+    <string name="native_sync_mailbox_limited">一部のメッセージがこのリレーの受信ボックスのサイズ上限を超えています</string>
+    <string name="native_sync_mailbox_incomplete">受信ボックスの確認が未完了</string>
+    <string name="native_sync_mailbox_failed">確認に失敗</string>
+    <string name="native_sync_mailbox_not_yet">まだ確認していません</string>
+    <!-- Storage -->
+    <string name="native_storage_manage">Manage storage</string>
+    <string name="native_storage_unavailable">Storage details are unavailable for this vault.</string>
+    <string name="native_storage_failed">Couldn’t load storage details</string>
+    <string name="native_storage_file_options">Options for <xliff:g id="file" example="Trip.zip">%1$s</xliff:g></string>
+    <string name="native_storage_files_more">Show more files</string>
+    <string name="native_storage_files_title">Files on this device</string>
+    <string name="native_storage_files_empty">No attachment files stored on this device</string>
+    <string name="native_storage_file">Attachment <xliff:g id="id" example="1a2b3c4d">%1$s</xliff:g></string>
+    <string name="native_storage_original">Added on this device</string>
+    <string name="native_storage_automatic">Kept by sync</string>
+    <string name="native_storage_offline">Kept for offline use</string>
+    <string name="native_storage_history">Item history</string>
+    <string name="native_storage_cache">Temporary copy</string>
+    <string name="native_storage_cache_used">Last used <xliff:g id="date" example="Nov 15, 2026">%1$s</xliff:g></string>
+    <string name="native_storage_clear">Clear cache</string>
+    <string name="native_storage_clear_file">Clear temporary copy</string>
+    <string name="native_storage_cache_empty">No temporary files to clear</string>
+    <string name="native_storage_cache_help">Only temporary downloads are removed.</string>
+    <string name="native_storage_clear_text">Remove <xliff:g id="files_and_size" example="3 files · 15 MB">%1$s</xliff:g> from this device? The attachments stay listed in the vault. To open them again, you’ll need another device that still has the files.</string>
+    <string name="native_storage_skipped">Some files are in use or no longer eligible. Keyguard kept them.</string>
+    <string name="native_storage_section_title">このデバイス上</string>
+    <string name="native_attachment_download_title">添付ファイルを自動ダウンロード</string>
+    <string name="native_attachment_download_on_demand">必要なときのみ</string>
+    <string name="native_attachment_download_up_to">Up to <xliff:g id="size" example="4 MiB">%1$s</xliff:g></string>
+    <string name="native_attachment_download_all">すべての添付ファイル</string>
+    <string name="native_attachment_download_note">このデバイス上のこの保管庫に適用されます。上限を下げても、既存のファイルは保持されます。設定にある添付ファイルのオフライン設定によって、さらにファイルがダウンロードされる場合があります。</string>
+    <string name="native_storage_on_device">このデバイスで <xliff:g id="size" example="61 MB">%1$s</xliff:g> 使用</string>
+    <!-- Storage used by items and their change history. -->
+    <string name="native_storage_items">アイテム &amp; 履歴</string>
+    <string name="native_storage_files">ファイル</string>
+    <string name="native_storage_waiting">保留中の変更</string>
+    <!-- Review fields and conflicts -->
+    <string name="native_change_review_required_text">詳細が変更されました。もう一度確認してください。</string>
+    <string name="native_review_password_modified">パスワードの最終更新日時</string>
+    <string name="native_review_icon">カスタムアイコン</string>
+    <string name="native_review_deleted_date">削除日時</string>
+    <string name="native_review_archived_date">アーカイブ日時</string>
+    <string name="native_review_moved_from">移動元</string>
+    <!-- Field label in the change review: the copies of this item in other collections. -->
+    <string name="native_review_copies">アイテムのコピー</string>
+    <string name="native_review_no_preview">このフィールドのプレビューはありません。</string>
+    <string name="native_review_failed">これらの変更を確認できませんでした。もう一度お試しください。</string>
+    <string name="native_conflicts_title">競合を確認</string>
+    <string name="native_conflicts_empty">このデバイスには競合する値はありません。</string>
+    <string name="native_conflicts_help">これらのフィールドは別々のデバイスで変更されました。フィールドを展開すると、バージョンを比較できます。</string>
+    <string name="native_conflicts_read_only">このアイテムは読み取り専用です。バージョンを比較することはできますが、選択するには編集権限が必要です。</string>
+    <string name="native_conflicts_current">現在の値</string>
+    <string name="native_conflicts_other">別の値</string>
+    <string name="native_conflicts_unavailable">値を受信していません。バージョンを選択する前に同期してください。</string>
+    <string name="native_conflicts_deleted">フィールドは削除済み</string>
+    <!-- Button: keep this version of a conflicting field. -->
+    <string name="native_conflicts_use">このバージョンを保持</string>
+    <string name="native_conflicts_confirm">このバージョンを新しい変更として保存しますか？他のデバイスは同期時にこの変更を受信します。</string>
+    <string name="native_conflicts_show">バージョンを表示</string>
+    <string name="native_conflicts_author"><xliff:g id="author" example="Ann">%1$s</xliff:g> · <xliff:g id="device" example="Pixel 9">%2$s</xliff:g> · <xliff:g id="time" example="12:30">%3$s</xliff:g></string>
+    <!-- Kept copies and excluded changes -->
+    <!-- Label of a read-only copy of a collection that this device kept after losing access. -->
+    <string name="native_kept_copy_title">保持コピー</string>
+    <string name="native_kept_copy_text">この読み取り専用のコピーは同期されなくなりました。内容が古い可能性があります。</string>
+    <string name="native_kept_title">保持コピー</string>
+    <string name="native_kept_help">保持コピーは読み取り専用で、同期されません。一部の編集はこのデバイスにしか存在しない可能性があります。コピーを破棄する前に、除外された変更を確認してください。</string>
+    <string name="native_kept_review_action">除外された変更を確認</string>
+    <string name="native_kept_discard_title">コピーを破棄</string>
+    <string name="native_kept_discard_text">このデバイス上の <xliff:g id="collection" example="Family">%1$s</xliff:g> のコピーを削除します。ここにしかない除外された編集も削除されます。破棄する前に確認してください。この操作は取り消せません。</string>
+    <string name="native_excluded_title">除外された自分の変更</string>
+    <string name="native_excluded_help">これらは、アクセス権を失ったことをこのデバイスが認識する前に行った変更です。同期されません。</string>
+    <string name="native_excluded_item">アイテム <xliff:g id="item" example="1a2b3c4d">%1$s</xliff:g> · デバイス <xliff:g id="device" example="5a6b7c8d">%2$s</xliff:g> · <xliff:g id="time" example="12:30">%3$s</xliff:g></string>
+    <string name="native_excluded_show">変更を表示</string>
+    <string name="native_excluded_unavailable">このコピーでは値を利用できません。</string>
+    <string name="native_excluded_empty">このコピーには、除外された自分の変更はありません。</string>
+    <!-- Recovery code -->
+    <string name="native_recovery_code_title">リカバリーコード</string>
+    <string name="native_recovery_code_text">このコードは安全な場所に保管し、他人に教えないでください。この保管庫へのアクセスを復旧するには、あなたのキーの暗号化されたコピーを持つアクティブなデバイスも必要です。</string>
+    <string name="native_recovery_code_saved">保存しました</string>
+    <string name="native_recovery_code_discard">コードを破棄</string>
+    <string name="native_recovery_code_discard_title">リカバリーコードを破棄しますか？</string>
+    <string name="native_recovery_code_discard_text">Keyguard はこのコードを再表示できません。コードがないと、この保管庫へのアクセスを復旧できません。</string>
+    <string name="error_native_recovery_code_unavailable">このデバイスには表示できるリカバリーコードがありません。</string>
+    <string name="native_recovery_code_not_saved">未保存</string>
+    <string name="native_recovery_code_saved_on">保存日: <xliff:g id="date" example="24 Nov 2026">%1$s</xliff:g></string>
+    <!-- Native account activity -->
+    <string name="native_activity_title">Activity log</string>
+    <string name="native_activity_more">Show earlier activity</string>
+    <string name="native_activity_help">Times show when this device received each change. Names are current.</string>
+    <string name="native_activity_empty">No activity on this device</string>
+    <string name="native_activity_failed">Couldn’t load the activity log</string>
+    <string name="native_activity_created">Created the vault</string>
+    <string name="native_activity_invited">Invited <xliff:g id="person" example="Ann">%1$s</xliff:g></string>
+    <string name="native_activity_removed">Removed <xliff:g id="person" example="Ann">%1$s</xliff:g> from the vault</string>
+    <string name="native_activity_renamed">Changed the name of <xliff:g id="person" example="Ann">%1$s</xliff:g></string>
+    <string name="native_activity_added_device">Added <xliff:g id="device" example="Pixel 9">%1$s</xliff:g></string>
+    <string name="native_activity_removed_device">Removed <xliff:g id="device" example="Pixel 9">%1$s</xliff:g></string>
+    <string name="native_activity_lost_device">Reported <xliff:g id="device" example="Pixel 9">%1$s</xliff:g> as lost</string>
+    <string name="native_activity_cut_device">Cut off <xliff:g id="device" example="Pixel 9">%1$s</xliff:g></string>
+    <string name="native_activity_grant_edit">Gave <xliff:g id="person" example="Ann">%1$s</xliff:g> edit access to <xliff:g id="collection" example="Family">%2$s</xliff:g></string>
+    <string name="native_activity_grant_view">Gave <xliff:g id="person" example="Ann">%1$s</xliff:g> view access to <xliff:g id="collection" example="Family">%2$s</xliff:g></string>
+    <string name="native_activity_revoke_edit">Revoked edit access for <xliff:g id="person" example="Ann">%1$s</xliff:g> in <xliff:g id="collection" example="Family">%2$s</xliff:g></string>
+    <string name="native_activity_revoke_view">Revoked view access for <xliff:g id="person" example="Ann">%1$s</xliff:g> in <xliff:g id="collection" example="Family">%2$s</xliff:g></string>
+    <string name="native_activity_collection_created">Created collection “<xliff:g id="collection" example="Family">%1$s</xliff:g>”</string>
+    <string name="native_activity_collection_deleted">Deleted collection “<xliff:g id="collection" example="Family">%1$s</xliff:g>”</string>
+    <string name="native_activity_icon_changed">Changed the shared vault icon</string>
+    <string name="native_activity_icon_removed">Removed the shared vault icon</string>
+    <string name="native_activity_minimum">Set the minimum vault version to <xliff:g id="version" example="2">%1$s</xliff:g></string>
+    <string name="native_activity_keys">Updated collection keys</string>
+    <!-- Vault fingerprint, separate from the temporary pairing digits. -->
+    <!-- The first digit groups of a security code, shortened. -->
+    <string name="native_fingerprint_short"><xliff:g id="digits" example="48210 93755 62118">%1$s</xliff:g> …</string>
+    <string name="native_fingerprint_text">すべての数字のグループを、対面または通話でもう一方のデバイスと比較してください。すべて一致すれば、両方のデバイスは同じ保管庫を持っています。</string>
+    <!-- Key protection and app password -->
+    <string name="native_key_protection_title">キーの保護</string>
+    <string name="native_key_protection_signing_key">署名キー</string>
+    <string name="native_key_protection_derived">アプリのパスワードから導出したキーで暗号化</string>
+    <string name="native_key_protection_hardware">アプリのパスワードとハードウェアのシークレットから導出したキーで暗号化</string>
+    <!-- Row label. Its value is “App password” or “App password or biometrics”. -->
+    <string name="native_key_protection_approval">変更の承認方法</string>
+    <string name="native_password_finishing">次回保管庫を開いたときに、Keyguard がキーの保護の更新を完了します。</string>
+    <string name="native_password_repair">キーの保護を更新</string>
+    <string name="native_password_earlier">以前のアプリのパスワード</string>
+    <string name="native_key_protection_repair_signing_key_text">署名キーには、まだ以前のアプリのパスワードが使用されています。</string>
+    <string name="native_key_protection_repair_recovery_code_text">リカバリーコードには、まだ以前のアプリのパスワードが使用されています。</string>
+    <!-- Biometric approvals -->
+    <string name="native_approve_methods">アプリのパスワードまたは生体認証</string>
+    <string name="native_approve_biometric">生体認証で変更を承認</string>
+    <string name="native_approve_enable_text">このデバイスで生体認証を通過できる人は誰でも、デバイスの追加を含め、このアカウントへの変更を承認できます。</string>
+    <string name="native_approve_password">アプリのパスワードを使用</string>
+    <string name="native_approve_disable">生体認証による承認をオフにする</string>
+    <string name="native_approve_disable_all">このデバイスのすべてのアカウントで生体認証による承認をオフにする</string>
+    <string name="native_approve_unavailable">生体認証による承認は利用できません。アプリのパスワードを使用してください。</string>
+    <string name="native_approve_independent">生体認証によるロック解除をオフにしても、ピアツーピアアカウントの生体認証による承認はオンのままです。</string>
+    <!-- Saving vault items -->
+    <string name="error_native_item_changed">アイテムが変更されました。もう一度開いてください。</string>
+    <string name="error_native_item_conflict">このフィールドを編集する前に、アイテムを開いて「<xliff:g id="action" example="Review conflicts">%1$s</xliff:g>」を選択し、競合する変更を解決してください。</string>
+    <string name="error_native_not_supported">この保管庫は、まだこの操作に対応していません。</string>
+    <string name="error_native_move_not_supported">この保管庫は、まだコレクション間のアイテムの移動に対応していません。</string>
+    <string name="error_native_purge_refused">このデバイスでは、これらのアイテムを削除できません。</string>
+    <!-- Reasons a change could not be saved. -->
+    <string name="error_native_refused_no_account">このアカウントはこのデバイス上にありません。</string>
+    <string name="error_native_refused_not_enrolled">このデバイスは保管庫に追加されていません。</string>
+    <string name="error_native_refused_stopped">このデバイスでは、保管庫を変更できなくなりました。</string>
+    <string name="error_native_refused_too_old">この Keyguard のバージョンは古すぎるため、このアカウントを変更できません。Keyguard を更新してください。</string>
+    <string name="error_native_refused_no_edit">このコレクションは閲覧のみ可能です。</string>
+    <string name="error_native_refused_no_key">このデバイスには、このコレクションのキーがありません。</string>
+    <string name="error_native_refused_item_missing">このアイテムはもう存在しません。</string>
+    <string name="error_native_refused_item_exists">この ID のアイテムはすでに存在します。</string>
+    <string name="error_native_refused_invalid_id">ID が無効です。</string>
+    <string name="error_native_refused_unknown_field">このアイテムには、変更しようとしているフィールドがありません。</string>
+    <string name="error_native_refused_duplicate_field">この変更には同じフィールドが 2 回含まれています。</string>
+    <string name="error_native_refused_value_not_received">アイテムの一部がまだこのデバイスに届いていません。</string>
+    <string name="error_native_refused_value_too_large">値が大きすぎます。</string>
+    <string name="error_native_refused_change_too_large">変更が大きすぎます。</string>
+    <string name="error_native_refused_attachment_wrong_item">この添付ファイルは別のアイテムに属しています。</string>
+    <string name="error_native_refused_attachment_not_encrypted">添付ファイルはまだ暗号化されていません。</string>
+    <string name="error_native_refused_unsupported_type">この保管庫は、この種類のアイテムまたは値にまだ対応していません。</string>
+    <!-- Attachments on this device and on other devices. -->
+    <string name="error_native_attachment_unreadable">添付ファイルを開けません。</string>
+    <string name="error_native_attachment_elsewhere">このファイルは別のデバイスにあります。ファイルを持つデバイスがオンラインのときに、もう一度お試しください。</string>
+    <string name="error_native_copy_file_elsewhere">このアイテムのファイルの 1 つが別のデバイスにあります。ファイルを開いてダウンロードしてから、アイテムをコピーしてください。</string>
+    <string name="error_native_file_unreadable">ファイルを読み取れません。</string>
     <string name="provider_2fa_authenticator">認証アプリ</string>
     <string name="provider_2fa_duo_organization">Duo (組織)</string>
     <string name="provider_2fa_fido2_webauthn">FIDO2 ウェブ認証</string>
@@ -1399,7 +2014,7 @@
     <string name="yubikey_nfc_text">NFC の対応が必要です。</string>
     <string name="yubikey_error_failed_to_read">YubiKey の読み取りに失敗しました</string>
     <string name="yubikey_unlock_error_unsupported_title">YubiKeyによるロック解除はサポートされていません</string>
-    <string name="yubikey_unlock_error_unsupported_text">このYubiKeyまたは接続タイプは、チャレンジ・レスポンスによるロック解除をサポートしていません。</string>
+    <string name="yubikey_unlock_error_unsupported_text">このYubiKeyまたは接続タイプは、チャレンジレスポンスによるロック解除をサポートしていません。</string>
     <string name="yubikey_unlock_error_failed_title">YubiKeyの操作に失敗しました</string>
     <string name="yubikey_unlock_error_failed_text">YubiKey の操作を再試行するか、パスワードで保管庫のロックを解除してください。</string>
     <string name="yubikey_slot_picker_title">YubiKey のどのスロットを使用しますか？</string>
@@ -1408,7 +2023,7 @@
     <string name="yubikey_slot_configured_warning">スロット %1$d はすでに設定されています</string>
     <string name="yubikey_slot_use_existing_action">既存の設定を使用</string>
     <string name="yubikey_slot_overwrite_action">スロットを上書き</string>
-    <string name="yubikey_slot_overwrite_warning">スロットに設定済みのチャレンジ・レスポンスのシークレットを使用するか、新しいシークレットで上書きします。上書きすると、スロットに保存されていた情報（既存の OTP 認証情報など）が完全に消去されます。</string>
+    <string name="yubikey_slot_overwrite_warning">スロットに設定済みのチャレンジレスポンスのシークレットを使用するか、新しいシークレットで上書きします。上書きすると、スロットに保存されていた情報（既存の OTP 認証情報など）が完全に消去されます。</string>
     <string name="fido2webauthn_bitwarden_web_vault_version_warning_note">FIDO2 WebAuthn を使用するには、Butwarden ウェブ保管庫バージョン <xliff:g id="version" example="2023.7.1 ">%1$s</xliff:g> 以上を使用する必要があります。古いバージョンでは、認証の結果が誤って公式の Bitwarden アプリに転送されます。</string>
     <string name="elevatedaccess_header_title">アクセスの確認</string>
     <string name="elevatedaccess_header_text">このデータは保護されています。続行するには、アプリのパスワードを入力してください。</string>
@@ -1464,9 +2079,9 @@
     <string name="password_strength_fair_label">普通</string>
     <string name="password_strength_weak_label">弱い</string>
     <!-- Shown next to a focused password field. -->
-    <string name="password_keyboard_hint_caps_lock">Caps Lock is on</string>
+    <string name="password_keyboard_hint_caps_lock">Caps Lock がオンです</string>
     <!-- Shown next to a focused password field, if the keyboard language is not English. -->
-    <string name="password_keyboard_hint_language">Keyboard language: <xliff:g id="language" example="RU">%1$s</xliff:g></string>
+    <string name="password_keyboard_hint_language">キーボードの言語：<xliff:g id="language" example="RU">%1$s</xliff:g></string>
     <string name="passwords_very_strong_label">非常に強いパスワード</string>
     <string name="passwords_strong_label">強いパスワード</string>
     <string name="passwords_good_label">良いパスワード</string>
@@ -1773,20 +2388,23 @@
     <string name="generator_gpg_key_email_title">メールアドレス</string>
     <string name="generator_gpg_key_modern_note">Ed25519 の署名・証明キーと X25519 の暗号化サブキーを持つ OpenPGP キーを作成します。</string>
     <string name="generator_gpg_key_rsa_note">RSA の証明キーと、署名用・暗号化用の個別の RSA サブキーを持つ OpenPGP キーを作成します。</string>
-    <string name="generator_gpg_key_rfc9980_note">Creates a v6 OpenPGP key with <xliff:g id="signing_algorithm" example="ML-DSA-65+Ed25519">%1$s</xliff:g> signing/certification keys and an <xliff:g id="encryption_algorithm" example="ML-KEM-768+X25519">%2$s</xliff:g> encryption subkey (RFC 9980). Stays secure unless both the post-quantum and the classical algorithm are broken. GnuPG can't use it yet, and the GPG agent doesn't offer it.</string>
+    <string name="generator_gpg_key_rfc9980_note">v6 OpenPGP キーを作成します。署名・証明キーは <xliff:g id="signing_algorithm" example="ML-DSA-65+Ed25519">%1$s</xliff:g>、暗号化サブキーは <xliff:g id="encryption_algorithm" example="ML-KEM-768+X25519">%2$s</xliff:g> です（RFC 9980）。ポスト量子と従来のアルゴリズムのどちらか一方が破られていなければ安全です。GnuPG ではまだ使用できず、GPG エージェントも対応していません。</string>
     <string name="gpg_key_version_title">証明書のバージョン</string>
     <string name="gpg_key_version_v4_note">GnuPG および旧バージョンの OpenPGP クライアントと互換性があります。</string>
     <string name="gpg_key_version_v6_note">RFC 9580 を使用します。v6 証明書に対応したクライアントが必要です。</string>
     <string name="generator_gpg_key_modern_text">最新の OpenPGP キー構成</string>
-    <string name="generator_gpg_key_post_quantum_text">Post-quantum, needs a client that supports RFC 9980</string>
+    <string name="generator_gpg_key_post_quantum_text">ポスト量子、RFC 9980 に対応したクライアントが必要</string>
     <string name="generator_key_length_title">長さ</string>
+    <string name="generator_key_curve_title">曲線</string>
     <string name="generator_key_length_item"><xliff:g id="length" example="1024">%1$s</xliff:g> ビット</string>
-    <string name="generator_key_rsa_note">すべての SSH クライアントはこのアルゴリズムをサポートしています。RSA には少なくとも 2048 ビットの鍵のサイズが推奨され、4096 ビットがより優れています。RSA アルゴリズムは近い将来、実際に破られる可能性は十分に考えられます。</string>
-    <string name="generator_key_rsa_text">すべての SSH サーバーと互換性があります</string>
-    <string name="generator_key_ed25519_note">これは高速かつ最も現代的でスタンダードです。SSH クライアントでのサポートはまだ普及していません。</string>
+    <string name="generator_key_rsa_note">古いものを含め、すべての SSH クライアントとサーバーで動作します。キーと署名が大きく、署名に時間がかかります。3072 ビット以上を使用してください。</string>
+    <string name="generator_key_rsa_text">すべてのサーバーで動作、キーが大きい</string>
+    <string name="generator_key_ed25519_note">高速で、キーと署名が短いアルゴリズムです。OpenSSH は 2014 年から対応しています。一部の古いデバイスや FIPS モードのシステムでは拒否されます。</string>
     <string name="generator_key_ed25519_text">高速かつ最も現代的でスタンダード</string>
-    <string name="generator_key_mldsa44_ed25519_note">Combines post-quantum ML-DSA-44 with Ed25519. A signature stays secure unless both algorithms are broken. Both the client and the server must support it; OpenSSH needs version 10.6 or later.</string>
-    <string name="generator_key_mldsa44_ed25519_text">Post-quantum, needs OpenSSH 10.6 or later on both ends</string>
+    <string name="generator_key_mldsa44_ed25519_note">ポスト量子の ML-DSA-44 と Ed25519 を組み合わせます。どちらか一方のアルゴリズムが破られていなければ、署名の安全性は保たれます。クライアントとサーバーの両方が対応している必要があり、OpenSSH はバージョン 10.6 以降が必要です。</string>
+    <string name="generator_key_mldsa44_ed25519_text">ポスト量子、両端で OpenSSH 10.6 以降が必要</string>
+    <string name="generator_key_ecdsa_note">NIST の楕円曲線で署名します。OpenSSH は 2011 年からサポートしており、FIPS モードのシステムでも使用できます。曲線が大きいほど強力ですが、低速になります。ほとんどの用途には P-384 が適しています。</string>
+    <string name="generator_key_ecdsa_text">NIST 曲線、FIPS モードのシステムで動作</string>
     <string name="generator_create_item_with_password_title">このパスワードで新しいログインを作成</string>
     <string name="generator_create_item_with_username_title">このユーザー名で新しいログインを作成</string>
     <string name="generator_create_item_with_ssh_key_title">新規 SSH キーアイテムを作成</string>
@@ -1838,8 +2456,8 @@
     <string name="watchtower_item_unsecure_websites_text">HTTP プロトコルを使用している URL を、より高度な暗号化を利用した HTTPS プロトコルを使用するように変更します。</string>
     <string name="watchtower_item_inactive_2fa_title">非アクティブな 2 段階認証</string>
     <string name="watchtower_item_inactive_2fa_text">2 段階認証が利用できるサイトですが、まだ設定していません。</string>
-    <string name="watchtower_item_unusable_2fa_title">Unusable two-factor authentication</string>
-    <string name="watchtower_item_unusable_2fa_text">Items with a one-time password that Keyguard can't generate codes from.</string>
+    <string name="watchtower_item_unusable_2fa_title">使用できない 2段階認証</string>
+    <string name="watchtower_item_unusable_2fa_text">Keyguard がコードを生成できないワンタイムパスワードを持つアイテム。</string>
     <string name="watchtower_item_inactive_passkey_title">パスキーが利用可能</string>
     <string name="watchtower_item_inactive_passkey_text">パスキーを設定可能なサイトですが、まだ設定していません。パスキーはパスワードよりも簡単で安全です。</string>
     <string name="watchtower_item_incomplete_items_title">不完全なアイテム</string>
@@ -1859,32 +2477,39 @@
     <string name="watchtower_item_compromised_accounts_title">漏洩したアカウント</string>
     <string name="watchtower_item_compromised_accounts_text">ユーザー名またはメールアドレスでデータ漏洩をチェックします。</string>
     <string name="watchtower_notification_new_alerts_title">監視塔の新しいアラート</string>
-    <string name="update_available_title">Update available</string>
+    <string name="update_available_title">アップデートがあります</string>
     <!-- Describes a new release of the app: the text of the notification and of the "Update available" item at the top of Settings. The placeholder is the version, e.g. 3.8.2. -->
     <string name="update_available_version_text">Keyguard %1$s</string>
-    <string name="notification_app_update_channel_name">App updates</string>
+    <string name="notification_app_update_channel_name">アプリのアップデート</string>
     <string name="watchtower_alerts_header_title">新しい監視塔の警告</string>
     <string name="watchtower_alerts_new_title">新しいアラート</string>
     <string name="watchtower_alerts_empty_title">新しいアラートはありません</string>
     <string name="watchtower_alerts_empty_text">保管庫のアイテムに関するセキュリティアラートがここに表示されます。</string>
     <string name="watchtower_alerts_unread_label">未読</string>
     <string name="watchtower_mark_all_as_read_title">すべて既読にする</string>
+    <!-- Android foreground notification for both sharing flows. Do not include vault or website details. -->
+    <string name="notification_vault_share_channel_name">ブラウザーとの共有</string>
+    <string name="notification_vault_share_title">ブラウザーと共有中</string>
+    <string name="notification_vault_share_connected">接続済み · 残り <xliff:g id="time" example="4:59">%1$s</xliff:g></string>
+    <string name="notification_vault_share_requested">入力リクエストを確認 · 残り <xliff:g id="time" example="0:59">%1$s</xliff:g></string>
+    <string name="notification_vault_share_review">確認</string>
+    <string name="notification_vault_share_stop">停止</string>
     <string name="notification_vault_backup_title">保管庫をバックアップ中</string>
     <string name="changepassword_header_title">アプリパスワードの変更</string>
     <string name="changepassword_change_password_button">パスワードの変更</string>
     <string name="changepassword_disclaimer_local_note">アプリのパスワードは、デバイスに保存されることも、ネットワーク経由で送信されることもありません。ローカルデータを暗号化するために使用される秘密鍵を生成するために使用されます。</string>
     <string name="changepassword_disclaimer_abuse_note">不正アクセスが疑われる場合やデバイスにマルウェアを発見した場合を除いて、強力で一意のパスワードであれば、変更する必要はありません。</string>
     <string name="changepassword_password_changed_successfully">パスワードは正常に変更されました</string>
-    <string name="changepassword_master_password_title">マスターパスワードを変更</string>
+    <string name="changepassword_master_password_title">アプリのパスワードを変更</string>
     <string name="exportaccount_header_title">アイテムをエクスポート</string>
     <string name="exportaccount_password_label">アーカイブのパスワード</string>
     <string name="exportaccount_format_note">暗号化された ZIP アーカイブとして保管庫をエクスポートします。</string>
-    <string name="exportaccount_bitwarden_compatibility">Bitwarden compatibility</string>
-    <string name="exportaccount_bitwarden_compatibility_note">Improves compatibility with Bitwarden imports. Some data may be changed or lost in the export.</string>
+    <string name="exportaccount_bitwarden_compatibility">Bitwarden 互換性</string>
+    <string name="exportaccount_bitwarden_compatibility_note">Bitwarden へのインポートとの互換性を高めます。エクスポート時に一部のデータが変更または失われる場合があります。</string>
     <string name="exportaccount_format_title">形式</string>
     <string name="exportaccount_format_zip">ZIP アーカイブ</string>
-    <string name="exportaccount_format_zip_age">ZIP archive + age</string>
-    <string name="exportaccount_format_zip_age_note">Export vault as a ZIP archive encrypted with age. Import it into Keyguard, or decrypt it with age and extract the ZIP.</string>
+    <string name="exportaccount_format_zip_age">ZIP アーカイブ + age</string>
+    <string name="exportaccount_format_zip_age_note">保管庫を age で暗号化した ZIP アーカイブとしてエクスポートします。Keyguard にインポートするか、age で復号して ZIP を展開してください。</string>
     <string name="exportaccount_format_kdbx">KeePass データベース（KDBX）</string>
     <string name="exportaccount_kdbx_password_label">データベースのパスワード</string>
     <string name="exportaccount_format_kdbx_note">保管庫を KeePass データベースとしてエクスポートします。フォルダーはグループに変換されます。組織とコレクションはエクスポートされません。</string>
@@ -1919,8 +2544,8 @@
     <string name="credential_exchange_export_credential_note">メモ</string>
     <string name="credential_exchange_export_credential_fields">カスタムフィールド</string>
     <string name="credential_exchange_export_credential_ssh_key">SSH キー</string>
-    <string name="credential_exchange_export_credential_gpg_key">GPG key</string>
-    <string name="credential_exchange_export_credential_environment">Environment</string>
+    <string name="credential_exchange_export_credential_gpg_key">GPG キー</string>
+    <string name="credential_exchange_export_credential_environment">環境</string>
     <string name="credential_exchange_export_export_button">転送</string>
     <string name="credential_exchange_export_error_unknown">アイテムの準備中にエラーが発生しました。</string>
     <string name="credential_exchange_import_review_all_items_section">すべてのアイテム</string>
@@ -1938,9 +2563,15 @@
     <string name="credential_exchange_import_error_no_providers">インストールされているアプリの中に、この方法で認証情報を共有できるものがありません。</string>
     <string name="credential_exchange_import_error_parse">受信したデータを読み取れませんでした。</string>
     <string name="credential_exchange_import_error_unknown">アイテムのインポート中にエラーが発生しました。</string>
-    <string name="import_error_save">認証情報をインポートできませんでした。</string>
+    <string name="import_error_review_item">確認リストの <xliff:g id="position" example="12">%1$d</xliff:g> 番目のアイテム</string>
+    <string name="import_error_prepare_item">Keyguard はこのアイテムを準備できませんでした。何もインポートされていません。このアイテムの選択を解除して、もう一度お試しください。</string>
+    <string name="import_error_start">インポートを開始できませんでした。アカウントに戻って、もう一度お試しください。</string>
+    <string name="import_error_destination">Keyguard はインポート先のアカウントを確認できませんでした。何もインポートされていません。アカウントを編集できることを確認して、もう一度お試しください。</string>
+    <string name="import_error_prepare">Keyguard は選択したアイテムを準備できませんでした。何もインポートされていません。一度にインポートするアイテムの数を減らしてお試しください。</string>
+    <string name="import_error_folders">Keyguard はフォルダーの作成を完了できませんでした。アイテムは保存されていません。もう一度試す前に、インポート先のアカウントに新しいフォルダーがないか確認してください。</string>
+    <string name="import_error_save_unconfirmed">Keyguard はインポートが保存されたことを確認できませんでした。重複を避けるため、もう一度試す前にインポート先のアカウントを確認してください。</string>
     <string name="import_success_title">インポートが完了しました</string>
-    <string name="untitled">Untitled</string>
+    <string name="untitled">無題</string>
     <string name="import_header_text">他のパスワードマネージャーからアイテムを移行します。アイテムを確認してインポートを確定するまで、何も保存されません。</string>
     <string name="import_source_device_section">このデバイス上の他のアプリ</string>
     <string name="import_source_credential_exchange_title">Credential Exchange</string>
@@ -1950,6 +2581,7 @@
     <string name="import_error_parse">このファイルは <xliff:g id="format" example="Chrome">%1$s</xliff:g> のエクスポートではありません。</string>
     <string name="import_error_too_large">ファイルが大きすぎるためインポートできません。</string>
     <string name="import_error_attachment_too_large">添付ファイルが大きすぎるためインポートできません。</string>
+    <string name="import_error_attachment_unreadable">Keyguard は添付ファイルを読み取れなかったか、保存できませんでした。何もインポートされていません。インポート元と空き容量を確認するか、アイテムの選択を解除して、もう一度お試しください。</string>
     <string name="import_error_unreadable">ファイルを読み取れませんでした。</string>
     <string name="import_error_premium">アイテムをインポートするには Keyguard Premium が必要です。</string>
     <string name="import_error_wrong_password">パスワードが正しくありません</string>
@@ -1960,14 +2592,14 @@
     <string name="import_source_backup_section">Keyguard バックアップ</string>
     <string name="import_key_file_password_text"><xliff:g id="format" example="KeePass">%1$s</xliff:g> データベースはロックされています。パスワードを入力するか、キーファイルを選択するか、その両方を使用してください。</string>
     <string name="import_error_wrong_password_or_key_file">パスワードまたはキーファイルが正しくありません</string>
-    <string name="import_backup_password_text">The backup is encrypted. Enter the backup password.</string>
-    <string name="import_backup_snapshots_text">Choose the snapshot to import.</string>
-    <string name="import_backup_empty_label">The snapshot has no items that can be imported.</string>
-    <string name="import_backup_error_not_found">This location has no Keyguard backup.</string>
-    <string name="import_backup_error_access_denied">The location rejected the credentials or denied access.</string>
-    <string name="import_backup_error_unreachable">The location couldn't be reached.</string>
-    <string name="import_backup_error_unreadable">The backup couldn't be read. It may be damaged, or made by a newer version of Keyguard.</string>
-    <string name="import_backup_error_empty">The backup has no snapshots.</string>
+    <string name="import_backup_password_text">バックアップは暗号化されています。バックアップのパスワードを入力してください。</string>
+    <string name="import_backup_snapshots_text">インポートするスナップショットを選択してください。</string>
+    <string name="import_backup_empty_label">スナップショットにインポートできるアイテムがありません。</string>
+    <string name="import_backup_error_not_found">この保存先には Keyguard のバックアップがありません。</string>
+    <string name="import_backup_error_access_denied">保存先で認証情報が受け付けられなかったか、アクセスが拒否されました。</string>
+    <string name="import_backup_error_unreachable">保存先に接続できませんでした。</string>
+    <string name="import_backup_error_unreadable">バックアップを読み取れませんでした。破損しているか、より新しいバージョンの Keyguard で作成された可能性があります。</string>
+    <string name="import_backup_error_empty">バックアップにスナップショットがありません。</string>
     <string name="import_source_authenticator_section">認証アプリ</string>
     <string name="import_source_google_authenticator_text">エクスポートで作成された QR コードをスキャンします。</string>
     <string name="otp_migration_header_text"><xliff:g id="app" example="Google Authenticator">%1$s</xliff:g> でアカウントをエクスポートし、表示されるすべての QR コードをスキャンしてください。インポートするまで何も保存されません。</string>
@@ -2017,12 +2649,12 @@
     <string name="settingssearch_backup_location_keywords">保存先 フォルダー サーバー WebDAV S3 バケット</string>
     <string name="settingssearch_backup_password_keywords">暗号化 パスワード 設定済み</string>
     <string name="settingssearch_build_ref_keywords">リビジョン コミット ソース ビルド 参照 revision commit</string>
-    <string name="settingssearch_app_update_level_keywords">update release new version notification</string>
-    <string name="settingssearch_app_update_delay_keywords">update release new version delay</string>
+    <string name="settingssearch_app_update_level_keywords">更新 アップデート リリース 新バージョン 通知</string>
+    <string name="settingssearch_app_update_delay_keywords">更新 アップデート リリース 新バージョン 遅延</string>
     <string name="settingssearch_license_keywords">利用権コード ライセンス 利用資格 トークン license licence entitlement token</string>
     <string name="settingssearch_search_placeholder">設定を検索</string>
     <string name="settings_appearance_header_title">外観</string>
-    <string name="settings_behavior_header_title">Behavior</string>
+    <string name="settings_behavior_header_title">動作</string>
     <string name="settings_autofill_header_title">自動入力</string>
     <string name="settings_dev_header_title">開発</string>
     <string name="settings_experimental_header_title">実験的機能</string>
@@ -2064,7 +2696,7 @@
     <string name="pref_item_accounts_title">アカウント</string>
     <string name="pref_item_accounts_text">アカウントの追加と表示</string>
     <string name="pref_item_autofill_title">自動入力</string>
-    <string name="pref_item_autofill_text">Android の自動入力サービス</string>
+    <string name="pref_item_autofill_text">Android の自動入力サービスと認証情報サービス</string>
     <string name="pref_item_security_title">セキュリティ</string>
     <string name="pref_item_security_text">生体認証、パスワードの変更、保管庫のタイムアウト</string>
     <string name="pref_item_developer_title">開発者向け</string>
@@ -2084,6 +2716,7 @@
     <string name="pref_item_behavior_title">動作</string>
     <string name="pref_item_behavior_desktop_text">起動、ウィンドウ、ショートカット</string>
     <string name="pref_item_behavior_mobile_text">リンクと画面</string>
+    <string name="pref_item_behavior_portable_text">コピー時に最小化、キーボードショートカット、自動タイプ</string>
     <string name="pref_item_appearance_restart_note">Keyguard の再起動後に反映されます。</string>
     <string name="pref_item_dev_title">開発</string>
     <string name="pref_item_dev_text">開発用テスト設定</string>
@@ -2098,7 +2731,7 @@
     <string name="backup_step_with_progress"><xliff:g id="step" example="Backing up attachments">%1$s</xliff:g>：<xliff:g id="progress" example="3 MB / 10 MB">%2$s</xliff:g></string>
     <string name="backup_step_preparing">バックアップを準備中</string>
     <string name="backup_step_opening_repository">バックアップリポジトリを開いています</string>
-    <string name="backup_step_upgrading_encryption">Upgrading encryption</string>
+    <string name="backup_step_upgrading_encryption">暗号化をアップグレード中</string>
     <string name="backup_step_exporting_vault">保管庫のデータをエクスポート中</string>
     <string name="backup_step_scanning_attachments">添付ファイルをスキャン中</string>
     <string name="backup_step_backing_up_attachments">添付ファイルをバックアップ中</string>
@@ -2115,6 +2748,7 @@
     <string name="pref_item_automatic_backups_status_upgrade_pending_text">バックアップ暗号化のアップグレードが中断されました。もう一度実行して完了してください。</string>
     <string name="pref_item_automatic_backups_status_skipped_title">前回のバックアップをスキップしました</string>
     <string name="pref_item_automatic_backups_status_skipped_text">%1$s</string>
+    <string name="pref_item_automatic_backups_status_first_pending">最初のバックアップは保留中です。完了するまで、Keyguard を開いてロックを解除したままにしてください。</string>
     <string name="pref_item_automatic_backups_status_never_title">バックアップはまだありません</string>
     <string name="pref_item_automatic_backups_status_never_text">自動バックアップを設定し、最初のバックアップを手動で実行するか、保管庫が変更されるまでお待ちください。</string>
     <string name="pref_item_automatic_backups_status_reason_vault_locked">保管庫がロックされていました。</string>
@@ -2134,6 +2768,7 @@
     <string name="pref_item_automatic_backups_panel_blobs_label">添付ファイルのブロブ</string>
     <string name="pref_item_automatic_backups_panel_blobs_value">新規%1$d件、再利用%2$d件</string>
     <string name="pref_item_automatic_backups_panel_last_change_label">保管庫の最終変更日時</string>
+    <string name="pref_item_automatic_backups_panel_success_label">最後に成功したバックアップ</string>
     <string name="pref_item_automatic_backups_panel_pending_changes_label">未バックアップの変更</string>
     <string name="pref_item_automatic_backups_run_now_title">今すぐバックアップ</string>
     <string name="pref_item_automatic_backups_import_title">バックアップからインポート</string>
@@ -2150,7 +2785,7 @@
     <string name="pref_item_automatic_backups_details_repository_structure_title">リポジトリの構造</string>
     <string name="pref_item_automatic_backups_details_repository_structure_text">暗号化されたリポジトリでは、メタデータとインデックスにage、スナップショットとブロブにZIP AES-256を使用します。任意のageツールで、バックアップのパスワードを使ってrepo.zip.ageを復号し、展開してください。repo.jsonにはインデックスキーがkeys.indexとして保存されています。このキーで、最新のindexes/*.zip.ageを復号してください。インデックスは各snapshots/*.zipおよびblobs/**/*.zipアーカイブを参照し、それぞれのZIPパスワードをencryption.keyBase64として保存しています。repo.zipはキーを含まないマーカーです。古いリポジトリでは、すべてにZIP AES-256を使用します。バックアップのパスワードでrepo.zipとindexes/*.zipを開いてください。バックアップのパスワードを設定していない場合、これらのファイルは通常のZIPアーカイブです。</string>
     <string name="pref_item_automatic_backups_details_retention_title">スナップショットの保持</string>
-    <string name="pref_item_automatic_backups_details_retention_text">スナップショットは期間ごとに選んで保持するため、履歴には最新のものが順番に並ぶわけではありません。Keyguardは最新のスナップショットを保持したうえで、過去一週間の各日と過去一か月の各週のスナップショットを優先します。保持数に余裕があれば、残りは新しいものから順に保持します。</string>
+    <string name="pref_item_automatic_backups_details_retention_text">各バックアップでは、作成したスナップショットが保持されます。デバイスの時計が戻った場合も同様です。そのうえで Keyguard は、設定した保持数の範囲内で、過去 1 か月の週ごとのスナップショット、過去 1 週間の日ごとのスナップショット、そして収まる限りの最新のスナップショットを保持します。</string>
     <string name="pref_item_automatic_backups_details_sync_title">クラウド同期</string>
     <string name="pref_item_automatic_backups_details_sync_text">バックアップフォルダー全体を同期してください。暗号化されたアーカイブを読み取るすべての端末で、同じバックアップのパスワードを使用してください。</string>
     <string name="pref_item_automatic_backups_location_title">バックアップ先</string>
@@ -2192,10 +2827,10 @@
     <string name="pref_item_app_build_ref_title">アプリビルドを参照</string>
     <string name="pref_item_app_changelog_title">アプリの更新履歴</string>
     <string name="pref_item_app_update_level_title">アップデートの通知</string>
-    <string name="app_update_level_off">Off</string>
-    <string name="app_update_level_major">Major releases</string>
-    <string name="app_update_level_minor">Major and minor releases</string>
-    <string name="app_update_level_all">All releases</string>
+    <string name="app_update_level_off">オフ</string>
+    <string name="app_update_level_major">メジャーリリース</string>
+    <string name="app_update_level_minor">メジャーおよびマイナーリリース</string>
+    <string name="app_update_level_all">すべてのリリース</string>
     <!-- A title of the setting: how long a new release must be public before the app tells the user about it. -->
     <string name="pref_item_app_update_delay_title">リリース後の待機時間</string>
     <string name="pref_item_app_update_delay_immediately_text">すぐに</string>
@@ -2232,7 +2867,7 @@
     <string name="pref_item_ui_scale_preview_default">デフォルト</string>
     <string name="pref_item_ui_scale_preview_selected">選択中</string>
     <string name="pref_item_check_pwned_passwords_title">漏洩したパスワードをチェック</string>
-    <string name="pref_item_check_pwned_services_title">脆弱なアカウントをチェック</string>
+    <string name="pref_item_check_pwned_services_title">データ漏洩をチェック</string>
     <string name="pref_item_hibp_api_token_title">Have I Been Pwned API トークン</string>
     <string name="pref_item_hibp_api_token_text">Bitwarden のプレミアム会員向けプロキシを経由せず、HIBP を直接利用します。ローカルのみの保管庫で役立ちます。</string>
     <string name="pref_item_hibp_api_token_field_label">API トークン</string>
@@ -2259,7 +2894,7 @@
     <string name="pref_item_contact_us_title">お問い合わせ</string>
     <string name="pref_item_experimental_title">実験的機能</string>
     <string name="pref_item_change_app_password_title">アプリのパスワードを変更</string>
-    <string name="pref_item_change_master_password_action">マスターパスワードを変更…</string>
+    <string name="pref_item_change_master_password_action">アプリのパスワードを変更…</string>
     <string name="pref_item_require_app_password_title">アプリのパスワードの要求</string>
     <string name="pref_item_require_app_password_note">通常のセキュリティ設定に加えて、この期間の経過後または生体認証の設定が変更された場合は、アプリのパスワードが必要になります。</string>
     <string name="pref_item_require_app_password_immediately_text">即時</string>
@@ -2320,7 +2955,7 @@
     <string name="pref_item_network_proxy_host_label">ホスト</string>
     <string name="pref_item_network_proxy_port_label">ポート</string>
     <!-- The page of a two-factor method can not use the network proxy, for example a SOCKS5 proxy with a password. -->
-    <string name="network_proxy_webview_unsupported">This page can't load through the network proxy. Change the proxy in Settings &gt; Other, or use another method.</string>
+    <string name="network_proxy_webview_unsupported">このページはネットワークプロキシ経由で読み込めません。設定 &gt; その他でプロキシを変更するか、別の方法を使用してください。</string>
     <string name="pref_item_autotype_speed_title">自動入力の速度</string>
     <string name="pref_item_autotype_speed_fast">速い</string>
     <string name="pref_item_autotype_speed_normal">標準</string>
@@ -2374,7 +3009,7 @@
     <string name="pref_item_agent_filters_summary_active">フィルター有効</string>
     <string name="pref_item_agent_history_title">リクエストログ</string>
     <string name="pref_item_generator_history_retention_title">ジェネレーターの履歴を削除するまでの期間</string>
-    <string name="settingssearch_history_retention_keywords">retention cleanup</string>
+    <string name="settingssearch_history_retention_keywords">保持 クリーンアップ</string>
     <string name="pref_item_agent_history_retention_title">リクエストログを削除するまでの期間</string>
     <string name="pref_item_agent_history_retention_note">SSH エージェント、GPG エージェント、コマンドラインのリクエストログに適用されます。</string>
     <string name="pref_item_ssh_agent_enable_title">SSH エージェントを有効にする</string>
@@ -2431,8 +3066,8 @@
         A title of the system popup that asks a user to use his biometric to later
         be able to use it to unlock the vault. -->
     <string name="pref_item_biometric_unlock_confirm_title">生体認証によるロック解除</string>
-    <string name="pref_item_biometric_unlock_timeout_title">マスターパスワードを要求するまでの時間</string>
-    <string name="pref_item_biometric_unlock_description">マスターパスワードを入力する代わりに、生体認証で保管庫のロックを解除します。有効にするには生体認証が必要です。</string>
+    <string name="pref_item_biometric_unlock_timeout_title">アプリのパスワードを要求するまでの時間</string>
+    <string name="pref_item_biometric_unlock_description">アプリのパスワードを入力する代わりに、生体認証で保管庫のロックを解除します。有効にするには生体認証が必要です。</string>
     <string name="pref_item_keep_screen_on_title">アイテムの表示中は画面をオンのままにする</string>
     <string name="pref_item_autofill_service_title">自動入力サービス</string>
     <string name="pref_item_autofill_service_text">Android 自動入力フレームワークを使用して、デバイス上の他のアプリにログイン情報を入力します。</string>
@@ -2452,6 +3087,8 @@
     <string name="pref_item_autofill_auto_copy_otp_title">ワンタイムパスワードの自動コピー</string>
     <string name="pref_item_autofill_auto_copy_otp_text">ログイン情報を入力するときに、ワンタイムパスワードを自動的にコピーします。</string>
     <string name="pref_item_autofill_default_match_detection_title">デフォルトの一致検出</string>
+    <string name="pref_item_autofill_locked_suggestions_title">保管庫のロック中にログインアイテムの候補を表示</string>
+    <string name="pref_item_autofill_locked_suggestions_text">ログインアイテムの名前、一部を伏せたユーザー名、お気に入り登録の有無、およびアプリやウェブサイトとの照合に使うデータを、このデバイス上で保管庫の外に保存します。自動入力するには保管庫のロックを解除してください。</string>
     <string name="pref_item_autofill_inline_suggestions_title">インライン自動入力の候補</string>
     <string name="pref_item_autofill_inline_suggestions_text">互換性のあるキーボードに自動入力の候補を表示します。</string>
     <!-- Keyguard keyboard, Android: the name of Keyguard's fill keyboard, a panel without letters that fills logins into the focused field. Titles its settings switch -->
@@ -2497,7 +3134,7 @@
     <string name="pref_item_premium_membership_benefit_support_development">独立したアプリ開発を支援</string>
     <string name="pref_item_premium_membership_footer">サブスクリプションまたは買い切りの購入で、すべての機能を利用できます。永久ライセンスのお支払いは一度のみです。</string>
     <string name="pref_item_premium_membership_direct_note">このビルドには、すべてのプレミアム機能が含まれています。</string>
-    <string name="pref_item_premium_membership_included_note">これまでの経緯により、このビルドにはすべてのプレミアム機能が含まれています。</string>
+    <string name="pref_item_premium_membership_included_note">これまでの経緯により、このビルドには一部のプレミアム機能が含まれています。</string>
     <string name="pref_item_premium_membership_relay_note">保管庫の編集と複数アカウントが含まれます。Keyguard のリレー経由でデバイスをリンクするには、ライセンスを購入するか、既存の利用権コードをリンクしてください。</string>
     <string name="pref_item_premium_membership_buy_license_title">ライセンスを購入</string>
     <string name="pref_item_premium_status_active">アクティブ</string>
@@ -2583,7 +3220,7 @@
     <string name="feat_item_show_barcode_title">バーコードとして表示</string>
     <string name="feat_item_show_barcode_text">テキストをバーコードとしてエンコードします。</string>
     <string name="feat_item_generator_title">パスワード生成</string>
-    <string name="feat_item_generator_text">パスワードまたはユーザー名を生成します。</string>
+    <string name="feat_item_generator_text">パスワード、ユーザー名、メールアドレス、キーを生成します。</string>
     <string name="feat_item_export_title">エクスポート</string>
     <string name="feat_item_export_text">添付ファイルを含む保管庫のデータをエクスポートします。</string>
     <string name="datasafety_header_title">データセーフティ</string>
@@ -2594,16 +3231,16 @@
     <string name="datasafety_local_settings_note">ユーザー設定はデバイス固有のキーを使用して暗号化されます。</string>
     <string name="datasafety_local_settings_no_app_encryption_note">ユーザー設定は、アプリによる暗号化を行わずにローカルに保存されます。</string>
     <string name="datasafety_local_vault_section">保管庫</string>
-    <string name="datasafety_local_encryption_algorithm_intro_v2">The Vault is encrypted with a random Key. The App password protects that Key:</string>
-    <string name="datasafety_local_encryption_algorithm_outro_v2">The Salt and the Key, encrypted with the Key-encryption key, are then stored locally on a device. Unlocking derives the Key-encryption key again to decrypt the Key.</string>
+    <string name="datasafety_local_encryption_algorithm_intro_v2">保管庫はランダムなキーで暗号化され、アプリのパスワードがそのキーを保護します：</string>
+    <string name="datasafety_local_encryption_algorithm_outro_v2">ソルトと、キー暗号化キーで暗号化されたキーは、デバイスにローカル保存されます。ロック解除時にキー暗号化キーを再び導出し、キーを復号します。</string>
     <string name="datasafety_local_unlocking_vault">保管庫のロック解除とは、デバイスの RAM に正しいキーを保存し、暗号化された保管庫を読み書きできるようになることを意味します。</string>
     <string name="datasafety_local_stored_on_device_text">ローカルデータには、このデバイスに保存されたダウンロード、ユーザー設定、保管庫が含まれます。</string>
-    <string name="datasafety_local_kdf_versions_note">鍵導出（KDF）には、バージョン 1 では Argon2id、旧バージョン 0 では PBKDF2 を使用します。</string>
+    <string name="datasafety_local_kdf_versions_note">鍵導出（KDF）には、アプリで設定したパラメーターの Argon2id を使用します。古い保管庫は、以下のようにアプリのパスワードからキーを直接導出します：バージョン 1 は既定のパラメーターの Argon2id、旧バージョン 0 は PBKDF2 を使用します。次にアプリのパスワードまたは鍵導出を変更すると、キーはそのまま維持され、上記のとおり保護されます。</string>
     <string name="datasafety_remote_section">リモートデータ</string>
     <string name="datasafety_remote_text">リモートデータは、ゼロ知識暗号化を使用して Bitwarden のサーバー上に保存されます。</string>
     <string name="webdav_settings_header_title">WebDAV サーバーの設定</string>
     <string name="webdav_settings_url_title">WebDAV の URL</string>
-    <string name="webdav_settings_auth_note">WebDAV サーバーで認証が必要な場合は、サーバーの認証情報をここに入力してください。マスターパスワードは入力しないでください。</string>
+    <string name="webdav_settings_auth_note">WebDAV サーバーで認証が必要な場合は、サーバーの認証情報をここに入力してください。アプリのパスワードやデータベースのパスワードは入力しないでください。</string>
     <string name="webdav_settings_test_title">接続をテスト</string>
     <string name="webdav_settings_test_text">小さなテストファイルを書き込んで削除し、サーバーへのアクセスを確認します。</string>
     <string name="webdav_settings_test_text_read_only">リソースを読み取ってサーバーへのアクセスを確認します。</string>
@@ -2708,6 +3345,7 @@
     <string name="gpg_tools_public_key_invalid">有効な ASCII アーマー形式の公開証明書を貼り付けてください。未対応または不完全な入力は追加できません。</string>
     <string name="gpg_tools_public_key_private">公開証明書のみを貼り付けてください。ここでは秘密鍵を追加できません。</string>
     <string name="gpg_tools_public_key_not_encryptable">すべての受信者に、現在使用可能な暗号化キーが必要です。</string>
+    <string name="gpg_encryption_recipient_limit">一度に暗号化の対象にできる受信者のキーは <xliff:g id="limit" example="64">%1$d</xliff:g> 個までです。</string>
     <string name="gpg_tools_export_failed">結果を保存できませんでした。別の保存先をお試しください。</string>
     <string name="gpg_tools_importing">ファイルをインポート中…</string>
     <string name="gpg_tools_exporting">ファイルを保存中…</string>
@@ -2732,10 +3370,10 @@
     <string name="gpg_tools_operation_decrypt_text">保存済みの秘密鍵でテキストまたはファイルを復号します</string>
     <string name="gpg_tools_operation_sign_text">保存済みの秘密鍵でテキストまたはファイルに署名します</string>
     <string name="gpg_tools_operation_verify_text">インラインまたは分離署名を検証します</string>
-    <string name="gpg_tools_drop_file_to_encrypt">Drop a file to encrypt it</string>
-    <string name="gpg_tools_drop_file_to_decrypt">Drop a file to decrypt it</string>
-    <string name="gpg_tools_drop_file_to_sign">Drop a file to sign it</string>
-    <string name="gpg_tools_drop_file_to_verify">Drop a file to verify it</string>
+    <string name="gpg_tools_drop_file_to_encrypt">ファイルをドロップして暗号化</string>
+    <string name="gpg_tools_drop_file_to_decrypt">ファイルをドロップして復号</string>
+    <string name="gpg_tools_drop_file_to_sign">ファイルをドロップして署名</string>
+    <string name="gpg_tools_drop_file_to_verify">ファイルをドロップして署名を検証</string>
     <string name="gpg_tools_mode_cleartext">クリアテキスト</string>
     <string name="gpg_tools_mode_inline">インライン</string>
     <string name="gpg_tools_mode_detached">分離</string>
@@ -2850,6 +3488,14 @@
     <string name="pref_item_automatic_backups_not_configured">未設定</string>
     <string name="pref_item_automatic_backups_choose_folder_action">フォルダを選択…</string>
     <string name="pref_item_automatic_backups_save_verify_action">保存して検証</string>
+    <string name="pref_item_automatic_backups_wizard_destination_portable_detail">既存の WebDAV フォルダーまたは S3 プレフィックスを選択してください。</string>
+    <string name="pref_item_automatic_backups_check_destination">保存先を確認</string>
+    <string name="pref_item_automatic_backups_create_repository">この保存先は空です。バックアップを有効にすると、ここにリポジトリが作成されます。</string>
+    <string name="pref_item_automatic_backups_adopt_empty">このリポジトリにはスナップショットがありません。使用するにはバックアップを有効にしてください。</string>
+    <plurals name="pref_item_automatic_backups_adopt_repository">
+        <item quantity="other">This repository has %1$d snapshots. The latest is from %2$s. Your retention setting may delete older snapshots.</item>
+    </plurals>
+    <string name="pref_item_automatic_backups_setup_again">書き込む前に保存先を検証するため、バックアップを再度設定してください。</string>
     <string name="pref_item_automatic_backups_wizard_title">バックアップを設定</string>
     <string name="pref_item_automatic_backups_wizard_destination_title">保存先を選択</string>
     <string name="pref_item_automatic_backups_wizard_destination_detail">バックアップをフォルダ、WebDAV サーバー、または S3 互換ストレージに保存します。</string>
@@ -2857,8 +3503,10 @@
     <string name="pref_item_automatic_backups_wizard_protection_detail">パスワードを設定してバックアップファイルを暗号化します。復元時に必要になるため、パスワードは安全な場所に保管してください。</string>
     <string name="pref_item_automatic_backups_wizard_contents_title">保持する内容を選択</string>
     <string name="pref_item_automatic_backups_wizard_contents_detail">添付ファイルを含めるかどうかと、保持するスナップショット数を選択します。</string>
+    <string name="pref_item_automatic_backups_wizard_shared_retention">複数のデバイスでバックアップ先を共有している場合、各デバイスは自身の保持数に従って、他のデバイスの古いスナップショットを削除することがあります。</string>
     <string name="pref_item_automatic_backups_wizard_review_title">設定内容を確認</string>
     <string name="pref_item_automatic_backups_wizard_review_detail">Keyguard は設定を保存する前に、保存先でファイルの読み書きができるか確認します。</string>
+    <string name="pref_item_automatic_backups_wizard_exclusions">Send とアップロード待ちの添付ファイルは、バックアップに含まれません。</string>
     <string name="pref_item_automatic_backups_wizard_step_label">ステップ %1$d / %2$d</string>
     <string name="pref_item_automatic_backups_wizard_folder_detail">このデバイス、または接続されたストレージプロバイダーのフォルダを選択してください。</string>
     <string name="pref_item_automatic_backups_wizard_webdav_detail">ご自身の WebDAV サーバーにバックアップを保存します。</string>
@@ -2921,6 +3569,7 @@
     <string name="storage_missing_configuration">このビルドには共有ストレージの設定がありません。続けるには、正しく設定されたビルドをインストールしてください。</string>
     <string name="storage_unavailable">Keyguard がストレージコンテナにアクセスできません。もう一度お試しください。問題が続く場合は、アプリの署名と App Group の設定を確認してください。</string>
     <string name="storage_unwritable">Keyguard がストレージコンテナに書き込めません。空き容量とストレージへのアクセス権を確認し、もう一度お試しください。</string>
+    <string name="portable_data_error_text">Keyguard はポータブル版のデータフォルダーを開けません。ファイルの権限に対応したローカルドライブ上の、書き込み可能なフォルダーからアプリを実行してください。データフォルダーがすでに存在する場合は、それを作成したユーザーアカウントを使用してください。</string>
     <string name="sso_login">SSO でログイン</string>
     <string name="sso_unlock">続ける</string>
     <string name="sso_unlock_note">アカウントを復号するには、Bitwarden のマスターパスワードを入力してください。</string>
@@ -2979,6 +3628,7 @@
     <string name="gpg_user_ids_empty">有効なユーザー ID がありません</string>
     <string name="gpg_user_ids_retry_at">キーの署名時刻により、この変更は実行できません。%1$s 以降にもう一度お試しください。各デバイスの時計が正しいことを確認してください。</string>
     <string name="gpg_user_ids_time_conflict">キーの署名時刻により、この変更は実行できません。各デバイスの時計が正しいことを確認してください。</string>
+    <!-- Vault item picker title shared by field linking and Send to web. -->
     <string name="cipher_field_picker_items_title">アイテムを選択</string>
     <string name="cipher_field_picker_fields_title">フィールドを選択</string>
     <string name="cipher_field_picker_items_empty">パスワードまたはカスタムフィールドを持つアイテムがありません</string>
@@ -3155,10 +3805,10 @@
     <string name="text_diff_removed_line">削除された行</string>
     <string name="text_diff_original_line">変更前の <xliff:g id="number" example="12">%1$d</xliff:g> 行目</string>
     <string name="text_diff_new_line">変更後の <xliff:g id="number" example="12">%1$d</xliff:g> 行目</string>
-    <string name="attachment_drag_preparing">Preparing file. Keep holding to drag.</string>
-    <string name="attachment_drag_hint">Drag attachment to another app</string>
-    <string name="attachment_drag_error">Could not prepare the attachment for dragging</string>
-    <string name="drag_out_error">Could not start dragging</string>
+    <string name="attachment_drag_preparing">ファイルを準備中です。ドラッグするには押し続けてください。</string>
+    <string name="attachment_drag_hint">添付ファイルを別のアプリにドラッグ</string>
+    <string name="attachment_drag_error">添付ファイルをドラッグ用に準備できませんでした</string>
+    <string name="drag_out_error">ドラッグを開始できませんでした</string>
     <string name="client_certificate">クライアント証明書</string>
     <string name="client_certificate_not_configured">未設定</string>
     <string name="client_certificate_add">証明書を追加</string>
@@ -3249,6 +3899,8 @@
     <string name="app_link_link_device_text">ここにコードを表示するか、他のデバイスのコードをスキャンします。</string>
     <string name="app_link_link_another_device">別のデバイスをリンク</string>
     <string name="app_link_sync_section_title">このデバイスでの同期</string>
+    <!-- A kind of data that linked devices sync: which Watchtower alerts were marked as read. -->
+    <string name="app_link_sync_watchtower_read_title">Watchtower アラートの既読状態</string>
     <string name="app_link_other_devices_section_title">他のデバイス</string>
     <string name="app_link_this_device">このデバイス</string>
     <string name="app_link_device_name_label">デバイス名</string>
@@ -3262,7 +3914,10 @@
     <string name="app_link_device_added_on">追加日: <xliff:g id="date" example="Oct 29, 2026">%1$s</xliff:g></string>
     <string name="app_link_device_added_by">追加日: <xliff:g id="date" example="Oct 29, 2026">%1$s</xliff:g>、追加したデバイス: <xliff:g id="device" example="Work laptop">%2$s</xliff:g></string>
     <string name="app_link_device_last_seen">最終接続: <xliff:g id="time" example="5m ago">%1$s</xliff:g>（<xliff:g id="transport" example="relay">%2$s</xliff:g>経由）</string>
+    <string name="app_link_device_last_seen_at">最終接続: <xliff:g id="time" example="5m ago">%1$s</xliff:g></string>
     <string name="app_link_device_connected_via">接続方法: <xliff:g id="transport" example="relay">%1$s</xliff:g></string>
+    <!-- The placeholder is a lowercase connection type, such as “relay” or “local network”. -->
+    <string name="app_link_device_behind_via">最新ではありません。接続方法: <xliff:g id="transport" example="relay">%1$s</xliff:g></string>
     <string name="app_link_device_never_seen">接続履歴なし</string>
     <string name="app_link_transport_lan">ローカルネットワーク</string>
     <string name="app_link_transport_stun">直接接続</string>
@@ -3275,9 +3930,8 @@
     <string name="app_link_unlink_title">このデバイスのリンクを解除</string>
     <string name="app_link_unlink_text">データはこのデバイスにのみ残します。</string>
     <string name="app_link_unlink_confirm_text">このデバイスはリンク済みデバイスとの同期を停止します。データはこのデバイスに残ります。</string>
-    <string name="app_link_removed_this_device_text">このデバイスは削除されました。別のデバイスから再度追加してください。</string>
+    <string name="app_link_removed_relink_text">このデバイスは削除されました。再接続するには、このデバイスのリンクを解除してから、もう一度リンクしてください。</string>
     <string name="app_link_authority_password_title">アプリのパスワードを入力</string>
-    <string name="app_link_authority_password_text">デバイスの追加、削除、リンク解除にはアプリのパスワードが必要です。</string>
     <string name="app_link_connection_title">リレーサーバー</string>
     <string name="app_link_connection_default_relay">Keyguard リレー</string>
     <string name="app_link_connection_lan_off">ローカルネットワークはオフ</string>
@@ -3329,6 +3983,7 @@
     <string name="app_link_pairing_connecting_text">もう一方のデバイスに接続中…</string>
     <string name="app_link_pairing_transferring_text">データをコピー中…</string>
     <string name="app_link_pairing_sas_title">もう一方のデバイスでこの数字を入力してください</string>
+    <string name="app_link_pairing_sas_compare_title">もう一方のデバイスに同じ数字が表示されていることを確認してください</string>
     <string name="app_link_pairing_sas_compare_text">もう一方のデバイスに同じ数字が表示されたら、「はい、一致しています」を選択します。</string>
     <string name="app_link_pairing_sas_match_yes">はい、一致しています</string>
     <string name="app_link_pairing_sas_enter_title">もう一方のデバイスに表示された数字を入力してください</string>
@@ -3338,6 +3993,7 @@
     <string name="app_link_pairing_sas_matched_text">次に、もう一方のデバイスで「はい、一致しています」を選択してください。</string>
     <string name="app_link_pairing_sas_waiting_text">もう一方のデバイスを待っています…</string>
     <string name="app_link_pairing_done_title">デバイスをリンクしました</string>
+    <string name="app_link_pairing_done_unconfirmed_text">このデバイスに追加しました。最初の同期で接続が確認されるまで、両方のデバイスをオンラインのままにしてください。</string>
     <string name="app_link_pairing_failed_title">デバイスをリンクできませんでした</string>
     <string name="app_link_pairing_error_expired">コードの有効期限が切れました。</string>
     <string name="app_link_pairing_error_rejected">もう一方のデバイスがペアリングを拒否しました。</string>
@@ -3361,8 +4017,130 @@
     <string name="app_link_alert_removed_this_by_former_text">リンクされていないデバイスがこのデバイスを削除しました。心当たりがない場合は、デバイスをもう一度リンクしてください。</string>
     <string name="app_link_alert_removed_with_text"><xliff:g id="device" example="Phone">%1$s</xliff:g> は、追加したデバイスとともに削除されました。</string>
     <string name="app_link_alert_left_text"><xliff:g id="device" example="Phone">%1$s</xliff:g> がリンクから抜けました。</string>
+    <!-- Temporary browser access and one-time web transfers. The phone displays the digits. -->
+    <string name="vault_share_password_safety_note">アプリのパスワードは、このデバイスの Keyguard 以外には入力しないでください。</string>
+    <string name="vault_share_confirm_button">はい、続行</string>
+    <string name="vault_share_cancel_button">いいえ、キャンセル</string>
+    <string name="vault_share_time_remaining">残り <xliff:g id="time" example="2:59">%1$s</xliff:g></string>
+    <string name="vault_share_encryption_title">エンドツーエンド暗号化</string>
+    <string name="vault_share_verify_step_title">接続を確認</string>
+    <string name="vault_share_relay_note">Keyguard リレー経由で接続します</string>
+    <!-- Share with a browser. The phone reviews each login request, even during timed access. -->
+    <string name="phone_share_title">ブラウザーと共有</string>
+    <string name="phone_share_scan_title">スマートフォンからログイン情報を入力</string>
+    <string name="phone_share_intro_text">Keyguard 拡張機能を一時的に接続します。入力のたびにスマートフォンで承認します。</string>
+    <string name="phone_share_scan_step_title">Keyguard 拡張機能を開く</string>
+    <string name="phone_share_scan_text">信頼できるコンピューターで「<xliff:g id="action" example="Use phone">%1$s</xliff:g>」を選択し、求められた場合は「<xliff:g id="show" example="Show QR code">%2$s</xliff:g>」を選択してください。</string>
+    <string name="phone_share_check_step_title">QR コードを確認</string>
+    <string name="phone_share_verify_step_text">QR コードをスキャンし、6 桁の数字を拡張機能に入力してから、スマートフォンで確認してください。</string>
+    <string name="phone_share_scanned_verify_step_text">6 桁の数字を拡張機能に入力してから、スマートフォンで確認してください。</string>
+    <string name="phone_share_fill_step_text">ログインページで入力をリクエストします。アドレスを確認して、スマートフォンでログイン情報を選択してください。</string>
+    <string name="phone_share_encryption_text">Keyguard リレーはログイン情報を読み取れません。アクセスの終了後も、ブラウザーにパスワードが残る場合があります。</string>
+    <string name="phone_share_scan_warning">Keyguard 拡張機能のコードだけをスキャンしてください。ウェブサイトやメッセージのコードは絶対に使用しないでください。</string>
+    <string name="phone_share_code_title">この数字を Keyguard 拡張機能に入力してください。</string>
+    <string name="phone_share_confirm_title">入力したコードは拡張機能で受け入れられましたか？</string>
+    <string name="phone_share_ready_title">リクエストの受付準備完了</string>
+    <string name="phone_share_ready_text">この画面を開いたままにしてください。ログインページで、スマートフォンからの入力を Keyguard 拡張機能に依頼してください。</string>
+    <string name="phone_share_ready_background_text">ログインページで、スマートフォンからの入力を Keyguard 拡張機能に依頼してください。各リクエストは通知をタップして確認します。保管庫をロックするとアクセスは終了します。</string>
+    <string name="phone_share_fill">スマートフォンから入力</string>
+    <string name="phone_share_origin_warning">ブラウザーのアドレスバーでアドレスを確認してください。拡張機能が報告したアドレスは、スマートフォンでは検証できません。</string>
+    <string name="phone_share_choose_login_title">ログイン情報を選択</string>
+    <string name="phone_share_duration_title">アクセス期間</string>
+    <string name="phone_share_duration_once">1 回だけ入力</string>
+    <string name="phone_share_scope_note">各リクエストをスマートフォンで承認します。</string>
+    <string name="phone_share_select_all_logins">このアカウントの対象となるログイン情報をすべて選択</string>
+    <string name="phone_share_password_retention_warning">アクセスの終了後も、ブラウザーにパスワードが残る場合があります。</string>
+    <string name="phone_share_approve_button">承認して入力</string>
+    <string name="phone_share_end_access_button">アクセスを終了</string>
+    <string name="phone_share_ended_title">アクセスを終了しました</string>
+    <string name="phone_share_empty_text">このアドレスに一致する対象のログイン情報がありません。</string>
+    <string name="phone_share_failed_title">リクエストを完了できませんでした</string>
+    <string name="phone_share_failed_text">リクエストが失敗したか、期限切れになりました。新しいコードでやり直してください。</string>
+    <!-- Send to web. Send is a one-time action here, separate from Bitwarden Send. -->
+    <string name="web_share_title">ウェブに送信</string>
+    <string name="web_share_scan_title">アイテムをブラウザーに送信</string>
+    <string name="web_share_intro_text">選択したフィールドと添付ファイルのコピーを 1 回だけ共有します。コンピューターに Keyguard をインストールする必要はありません。</string>
+    <string name="web_share_scan_step_title">受信ページを開く</string>
+    <string name="web_share_address_step_title">アドレスを確認</string>
+    <string name="web_share_verify_step_text">QR コードをスキャンし、スマートフォンに表示された 6 桁の数字をページに入力してから、スマートフォンで確認してください。</string>
+    <string name="web_share_scanned_verify_step_text">スマートフォンに表示された 6 桁の数字をページに入力してから、スマートフォンで確認してください。</string>
+    <string name="web_share_send_step_title">確認して送信</string>
+    <string name="web_share_send_step_text">アイテムを 1 つ選択し、共有するフィールドと添付ファイルを確認してから、「1 回だけ送信」をタップしてください。</string>
+    <string name="web_share_selected_step_text">選択内容を確認して、「1 回だけ送信」をタップしてください。</string>
+    <string name="web_share_encryption_text">選択内容はスマートフォンで暗号化され、ブラウザーのタブで復号されます。Keyguard リレーはその内容を読み取れません。</string>
+    <string name="web_share_scan_text">信頼できるコンピューターで <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> を開き、QR コードを表示してください。</string>
+    <string name="web_share_code_title"><xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> でこの 6 桁の数字を入力してください。</string>
+    <string name="web_share_confirm_title"><xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> のページはコードを受け入れましたか？</string>
+    <string name="web_share_pick_text">アイテムを 1 つ選択してください。送信するフィールドと添付ファイルは次に選択します。</string>
+    <string name="web_share_search_placeholder">アイテムを検索</string>
+    <string name="web_share_unlock_text">このアイテムから共有する内容を選択するには、本人確認を行ってください。</string>
+    <string name="web_share_select_title">送信する内容を選択</string>
+    <string name="web_share_connect_button">ブラウザーに接続</string>
+    <string name="web_share_end_title">転送を終了しますか？</string>
+    <string name="web_share_end_text">やり直すには、新しい QR コードをスキャンする必要があります。</string>
+    <string name="web_share_end_button">転送を終了</string>
+    <!-- The field and attachment arguments are independently pluralized counts, including their nouns. -->
+    <string name="web_share_limits_title">転送の上限</string>
+    <string name="web_share_limits_note">1 回の転送で送信できるのは、最大 <xliff:g id="fields" example="512 fields">%1$s</xliff:g> と <xliff:g id="attachments" example="5 attachments">%2$s</xliff:g>（合計 <xliff:g id="size" example="10 MiB">%3$s</xliff:g>）です。送信できるのは同期済みの添付ファイルのみです。</string>
+    <string name="web_share_empty_note">フィールドまたは添付ファイルを 1 つ以上選択してください。</string>
+    <string name="web_share_selection_summary"><xliff:g id="fields" example="2 fields">%1$s</xliff:g> · <xliff:g id="attachments" example="1 attachment">%2$s</xliff:g></string>
+    <string name="web_share_size_estimate">推定ファイルサイズ · <xliff:g id="size" example="2.5 MiB">%1$s</xliff:g></string>
+    <string name="web_share_size_warning">ファイルが <xliff:g id="size" example="10 MiB">%1$s</xliff:g> を超える可能性があります。Keyguard は送信前に実際のサイズを確認します。</string>
+    <string name="web_share_review_title">選択内容を確認</string>
+    <string name="web_share_review_warning">アドレスバーに <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> と表示されていることを確認してください。</string>
+    <string name="web_share_copy_note">送信したものはすべて、ブラウザーにコピーが残る場合があります。</string>
+    <string name="web_share_send_button">1 回だけ送信</string>
+    <string name="web_share_background_button">バックグラウンドで続行</string>
+    <string name="web_share_keep_open_note">転送が完了するまで、この画面を開いたままにしてください。</string>
+    <string name="web_share_preparing_title">選択内容を準備中…</string>
+    <string name="web_share_sending_title">送信中 · <xliff:g id="percent" example="42%">%1$s</xliff:g></string>
+    <!-- A transfer can reach 100% before the browser acknowledges receipt. -->
+    <string name="web_share_waiting_for_receipt">受信の確認を待っています…</string>
+    <string name="web_share_received_title">ブラウザーが受信しました</string>
+    <string name="web_share_data_sent">送信したデータ · <xliff:g id="size" example="2.5 MiB">%1$s</xliff:g></string>
+    <string name="web_share_closing_in"><xliff:g id="time" example="0:10">%1$s</xliff:g> 後に閉じます</string>
+    <string name="web_share_canceled_title">転送をキャンセルしました</string>
+    <string name="web_share_failed_title">このアイテムを送信できませんでした</string>
+    <string name="web_share_failed_text">選択内容、ファイルサイズ、接続を確認してから、新しいコードでもう一度お試しください。</string>
+    <string name="web_share_uncertain_title">受信を確認できません</string>
+    <string name="web_share_uncertain_text">アイテムは届いている可能性があります。再試行する前にブラウザーを確認してください。</string>
     <!-- Browser extension: the name and description in the browser's extension list -->
+    <!-- Only the desktop app can fill one-time passwords and payment cards. -->
     <string name="browser_extension_description">Keyguard デスクトップアプリから、ログイン情報、ワンタイムパスワード、支払いカードを入力します。</string>
+    <!-- Browser extension. The toolbar popup, form suggestions and setup tab connect to a phone temporarily. -->
+    <string name="browser_extension_phone_setup_title">このブラウザーで Keyguard を使用</string>
+    <string name="browser_extension_phone_setup_text">デスクトップアプリとペアリングするか、Keyguard リレー経由でスマートフォンを一時的に接続します。</string>
+    <string name="browser_extension_phone_use_button">スマートフォンを使用</string>
+    <string name="browser_extension_phone_show_qr_button">QR コードを表示</string>
+    <string name="browser_extension_phone_inline_setup_text">Keyguard のタブが開きます。スマートフォンでその QR コードをスキャンしてから、このページに戻ってください。</string>
+    <string name="browser_extension_phone_connecting_title">スマートフォンに接続中…</string>
+    <string name="browser_extension_phone_scan_title">スマートフォンでスキャン</string>
+    <string name="browser_extension_phone_scan_text">スマートフォンの Keyguard で保管庫の QR スキャナーを開き、このコードをスキャンしてください。</string>
+    <string name="browser_extension_phone_scan_warning">Keyguard 拡張機能は、信頼できるコンピューターでのみ使用してください。ウェブサイトやメッセージのコードは絶対にスキャンしないでください。アクセスの終了後も、ブラウザーにパスワードが残る場合があります。</string>
+    <string name="browser_extension_phone_code_title">スマートフォンに表示された 6 桁の数字を入力してください。</string>
+    <string name="browser_extension_phone_confirm_title">スマートフォンで接続を確認してください。</string>
+    <string name="browser_extension_phone_confirm_text">コードが受け入れられました。スマートフォンの Keyguard で接続を確認してください。</string>
+    <string name="browser_extension_phone_connected_title">スマートフォンに接続しました</string>
+    <string name="browser_extension_phone_connected_text">ログインページに戻ってください。候補または Keyguard のツールバーポップアップで、スマートフォンからの入力を選択してください。</string>
+    <string name="browser_extension_phone_close_tab_note">スマートフォンで Keyguard を開いたままにしてください。このタブを閉じても接続は維持されます。</string>
+    <string name="browser_extension_phone_close_tab_button">タブを閉じる</string>
+    <string name="browser_extension_phone_url_note">入力をリクエストすると、ページの完全なアドレスがスマートフォンに送信されます。</string>
+    <string name="browser_extension_phone_fill_site_text"><xliff:g id="site" example="https://example.com">%1$s</xliff:g> でログイン情報を入力</string>
+    <string name="browser_extension_phone_no_page_text">スマートフォンから入力するには、通常のタブで HTTPS のログインページを開いてください。</string>
+    <string name="browser_extension_phone_pending_title">スマートフォンを確認してください</string>
+    <string name="browser_extension_phone_pending_text">スマートフォンでログイン情報を選択してください。</string>
+    <string name="browser_extension_phone_waiting_label">待機中…</string>
+    <string name="browser_extension_phone_back_to_logins_button">ログイン情報に戻る</string>
+    <string name="browser_extension_phone_filled_title">ログイン情報を入力しました</string>
+    <string name="browser_extension_phone_fill_error">このページに入力できませんでした。</string>
+    <string name="browser_extension_phone_failed_title">接続に失敗しました</string>
+    <string name="browser_extension_phone_disconnected_text">再接続するには、ブラウザーのツールバーから Keyguard 拡張機能を開き、もう一度スマートフォンの使用を選択してください。</string>
+    <string name="browser_extension_phone_new_code_button">新しいコード</string>
+    <!-- These countdowns describe different deadlines. The time is formatted as minutes and seconds. -->
+    <string name="browser_extension_phone_code_timer">コードの有効期限まであと <xliff:g id="time" example="1:30">%1$s</xliff:g></string>
+    <string name="browser_extension_phone_setup_timer">セットアップの有効期限まであと <xliff:g id="time" example="1:30">%1$s</xliff:g></string>
+    <string name="browser_extension_phone_review_timer"><xliff:g id="time" example="1:30">%1$s</xliff:g> 以内に確認してください</string>
+    <string name="browser_extension_phone_access_timer">アクセス終了まであと <xliff:g id="time" example="1:30">%1$s</xliff:g></string>
     <string name="browser_extension_connector_missing_title">コネクターが未インストール</string>
     <string name="browser_extension_connector_missing_text">Keyguard デスクトップアプリで、設定 → 自動入力 → ブラウザー拡張機能 をオンにしてください。</string>
     <string name="browser_extension_app_unavailable_title">Keyguard が起動していません</string>
@@ -3444,6 +4222,7 @@
     <string name="browser_extension_suggestions_shown">Keyguard の候補が表示されています。下矢印キーを押して閲覧します。</string>
     <string name="browser_extension_menu_available">Keyguard の自動入力が利用できます。下矢印キーを押してメニューを開きます。</string>
     <string name="browser_extension_menu_fill_totp">ワンタイムパスワードを入力</string>
+    <string name="browser_extension_menu_no_totp">一致するワンタイムパスワードがありません</string>
     <!-- Browser extension: the popup button and the inline menu row that open the app's window with a new login for the page -->
     <string name="browser_extension_new_login">新しいログイン情報</string>
     <!-- Browser extension: marks the login filled last on the tab, listed first on the next step of a sign-in -->
@@ -3458,9 +4237,13 @@
     <!-- Browser extension options: the menu that the extension shows next to login and payment fields -->
     <string name="browser_extension_options_inline_menu_title">フォーム欄に Keyguard アイコンを表示</string>
     <string name="browser_extension_options_auto_menu_title">フォーム欄にフォーカスしたとき自動入力の候補を表示</string>
+    <string name="browser_extension_options_filter_menu_title">入力に合わせて候補を絞り込む</string>
     <!-- Browser extension options: a sign-in that asks for the username on one page and for the password on the next -->
     <string name="browser_extension_options_password_step_title">パスワードのステップを入力</string>
     <string name="browser_extension_options_password_step_text">ユーザー名だけのページで入力した後、次のページでパスワードを入力します。</string>
+    <!-- Browser extension options: a sign-in that asks for an authenticator app code after the password -->
+    <string name="browser_extension_options_totp_step_title">ワンタイムパスワードのステップを入力</string>
+    <string name="browser_extension_options_totp_step_text">パスワードの後に認証アプリのコードを入力します。コードが入力されるとすぐにログインするサイトもあります。</string>
     <string name="browser_extension_options_submit_title">入力後にログイン</string>
     <!-- Browser extension options: the save bar after a form submit; "data" because it will save more than logins -->
     <string name="browser_extension_options_save_title">データの保存を提案</string>
@@ -3511,6 +4294,7 @@
     <string name="browser_extension_error_field_off_screen">欄が画面外にあります。そこまでスクロールしてから、もう一度お試しください。</string>
     <string name="browser_extension_error_field_covered">ページ上の何かが欄を覆っているため、Keyguard は入力しませんでした。</string>
     <string name="browser_extension_error_popup_covered">ページが Keyguard を覆っています。ページ上で開いているものを閉じてから、もう一度お試しください。</string>
+    <string name="browser_extension_error_popup_unavailable">ブラウザーのツールバーまたは拡張機能メニューから Keyguard を開いてください。</string>
     <string name="browser_extension_error_frame_hidden">ページが、この欄のあるフレームを非表示にしているか、覆っています。</string>
     <string name="browser_extension_error_frame_unchecked">Keyguard はこのフレーム周辺のページを確認できなかったため、入力しませんでした。</string>
     <string name="browser_extension_error_page_changed">ページが変更されました。もう一度お試しください。</string>
@@ -3519,6 +4303,7 @@
     <string name="cli_agent_history_request_browser_pair">ブラウザーをペアリング</string>
     <string name="cli_agent_history_request_browser_authorize">ブラウザーを確認</string>
     <string name="cli_agent_history_request_browser_unlock">保管庫のロックを解除</string>
+    <string name="cli_agent_history_request_browser_fill_identity">個人情報を入力</string>
     <string name="cli_agent_history_request_browser_fill_card">支払いカード情報を入力</string>
     <string name="cli_agent_history_request_browser_fill_key">公開鍵を入力</string>
     <string name="cli_agent_history_request_browser_fill">ログイン情報を入力</string>
@@ -3553,12 +4338,22 @@
     <string name="browser_extension_approval_unidentified_extension">Keyguard は拡張機能を識別できません。</string>
     <string name="browser_extension_approval_origin">拡張機能: <xliff:g id="origin" example="chrome-extension://abcdefghijklmnop/">%1$s</xliff:g></string>
     <string name="browser_extension_approval_fill_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> が <xliff:g id="site" example="https://example.com">%2$s</xliff:g> のログイン情報を入力しようとしています:</string>
+    <string name="browser_extension_approval_identity_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> wants to fill an identity on <xliff:g id="site" example="https://example.com">%2$s</xliff:g>.</string>
+    <string name="browser_extension_approval_identity_shipping">配送先情報</string>
+    <string name="browser_extension_approval_identity_billing">請求先情報</string>
+    <string name="browser_extension_approval_identity_fields">個人情報</string>
     <string name="browser_extension_approval_card_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> が <xliff:g id="site" example="https://example.com">%2$s</xliff:g> の支払いカードを入力しようとしています:</string>
     <string name="browser_extension_approval_ssh_key_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> が <xliff:g id="site" example="https://example.com">%2$s</xliff:g> の SSH 公開キーを入力しようとしています:</string>
     <string name="browser_extension_approval_gpg_key_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> が <xliff:g id="site" example="https://example.com">%2$s</xliff:g> の GPG 公開キーを入力しようとしています:</string>
     <string name="browser_extension_logins">ログイン情報</string>
     <string name="browser_extension_more_cards">さらにカードを表示</string>
-    <string name="browser_extension_vault_search_empty">一致するカードやログイン情報がありません</string>
+    <string name="browser_extension_vault_search_empty">一致するアイテムがありません</string>
+    <string name="browser_extension_identities">Identities</string>
+    <string name="browser_extension_identities_text">HTTPS ページで氏名、連絡先、住所を入力します。入力のたびに Keyguard で承認します。</string>
+    <string name="browser_extension_identities_empty">No identities available for this form.</string>
+    <string name="browser_extension_more_identities">Show more identities</string>
+    <string name="browser_extension_identity_focus">入力したい住所または連絡先セクションの欄にフォーカスしてください。</string>
+    <string name="browser_extension_identity_incomplete">一部の個人情報を入力できませんでした。続行する前にフォームを確認してください。</string>
     <string name="browser_extension_cards">支払いカード</string>
     <string name="browser_extension_cards_empty">このフォームで使えるカードはありません。</string>
     <string name="browser_extension_ssh_keys_empty">使える SSH キーがありません。</string>
@@ -3567,7 +4362,7 @@
     <string name="browser_extension_approval_totp_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> が <xliff:g id="site" example="https://example.com">%2$s</xliff:g> のワンタイムパスワードを求めています:</string>
     <string name="browser_extension_approval_remember_note">Keyguard はこのアイテムとサイトに対するこの承認を記憶します: <xliff:g id="duration" example="1 hour">%1$s</xliff:g>。</string>
     <string name="browser_extension_approval_always_ask_note">Keyguard は毎回確認します。</string>
-    <string name="browser_extension_approval_reprompt_note">This item asks for your master password every time.</string>
+    <string name="browser_extension_approval_reprompt_note">このアイテムを使うには、毎回本人確認が必要です。</string>
     <string name="browser_extension_approval_top_site_note">このサイトは <xliff:g id="site" example="https://example.net">%1$s</xliff:g> のページに埋め込まれています。</string>
     <!-- Browser extension: the page that asks, when its host isn't the site that the prompt names -->
     <string name="browser_extension_approval_origin_note">リクエスト元: <xliff:g id="origin" example="https://login.example.com">%1$s</xliff:g>。</string>
@@ -3637,6 +4432,9 @@
     <string name="secret_scan_dotenv_intro">このコンピューター上の .env ファイルを検索し、保管庫にインポートします。</string>
     <!-- The list of folders is comma-separated, for example "~, /work" -->
     <string name="secret_scan_intro_where"><xliff:g id="folders" example="~, /work">%1$s</xliff:g> を検索します。</string>
+    <!-- One folder in the list inserted into “Searches {folders}.” It starts lowercase because it sits mid-sentence. -->
+    <string name="secret_scan_portable_home_folder">このコンピューターのホームフォルダー（~）</string>
+    <string name="secret_scan_portable_intro_import">スキャンはローカルで実行され、ファイルはそのまま残ります。インポートしたアイテムは、アカウントと同期される場合があります。</string>
     <string name="secret_scan_ssh_intro_import">データがこのデバイスの外に出ることはなく、ファイルはそのまま残ります。SSH エージェントの設定が完了したら、ファイルを削除できます。</string>
     <string name="secret_scan_dotenv_intro_import">データがこのデバイスの外に出ることはなく、ファイルはそのまま残ります。</string>
     <string name="secret_scan_rescan">再スキャン</string>
@@ -3652,8 +4450,10 @@
     <string name="secret_scan_passphrase_message"><xliff:g id="path" example="~/.ssh/id_ed25519">%1$s</xliff:g> は暗号化されています。キャンセルすると、このキーをスキップします。</string>
     <string name="secret_scan_passphrase_wrong_message"><xliff:g id="path" example="~/.ssh/id_ed25519">%1$s</xliff:g> のパスフレーズが正しくありません。キャンセルすると、このキーをスキップします。</string>
     <string name="auth_request_title">アクセスリクエスト</string>
-    <string name="auth_requests_title">Pending access requests</string>
-    <string name="auth_requests_empty_label">No pending requests</string>
+    <string name="auth_requests_title">保留中のアクセスリクエスト</string>
+    <!-- Button: reload the list of login requests. -->
+    <string name="auth_requests_refresh">リクエストを更新</string>
+    <string name="auth_requests_empty_label">保留中のリクエストはありません</string>
     <string name="auth_request_device">デバイス</string>
     <string name="auth_request_ip_address">IP アドレス</string>
     <string name="auth_request_requested">リクエスト日時</string>
@@ -3667,4 +4467,51 @@
     <string name="auth_request_changed_note">このアクセスリクエストはサーバー上で変更されたため、承認できなくなりました。</string>
     <string name="auth_request_superseded_note">このデバイスからより新しいアクセスリクエストが送信されたため、このリクエストは置き換えられました。</string>
     <string name="auth_request_closed_note">このアクセスリクエストは保留中ではなくなりました。</string>
+    <string name="editor_discard_title">変更を破棄しますか？</string>
+    <string name="editor_discard_message">保存されていない変更は失われます。</string>
+    <string name="editor_discard_action">破棄</string>
+    <string name="editor_draft_title">下書きを復元しました</string>
+    <string name="editor_draft_updated">最終編集: %1$s</string>
+    <string name="editor_draft_discard">下書きを破棄</string>
+    <string name="editor_draft_discard_title">下書きを破棄しますか？</string>
+    <string name="editor_draft_discard_message">この下書きと新しい編集内容は失われます。</string>
+    <string name="editor_draft_discard_error">下書きを破棄できませんでした。変更内容はそのまま残っています。</string>
+    <string name="editor_draft_discarding">下書きを破棄中…</string>
+    <string name="editor_draft_reselect_files">新しく添付したファイルをもう一度選択してください。</string>
+    <string name="editor_unmatched_draft">保存された変更の一部を、このバージョンと照合できませんでした。最新バージョンを使用すると、それらの変更は破棄されます。</string>
+    <string name="editor_draft_occupied">このアカウントには、この種類の下書きがすでにあります。ここでの変更は自動保存されません。</string>
+    <string name="editor_draft_error">保存済みの下書きにアクセスできませんでした。アプリが終了すると、変更内容が失われる可能性があります。</string>
+    <string name="editor_changed">このアイテムは別の場所で変更されました。保存する前に変更内容を確認してください。</string>
+    <string name="editor_review">変更を確認</string>
+    <string name="editor_review_count">変更を確認（%1$d）</string>
+    <string name="editor_review_hint">残す変更を選択してください。保存する前に結果を編集できます。</string>
+    <string name="editor_apply_choices">選択を適用</string>
+    <string name="editor_review_updated">再び変更されました。もう一度選択してください。</string>
+    <string name="editor_review_empty">空</string>
+    <string name="editor_review_hidden">非表示の値</string>
+    <string name="editor_review_details">保存済みの詳細を使用すると、このセクションで競合する変更は破棄されます。</string>
+    <string name="editor_review_access">アクセス方法、受信者、パスワードはまとめて確認されます。保存済みのパスワードは表示できません。</string>
+    <string name="editor_save_as_new">新規として保存</string>
+    <string name="editor_deleted">元のアイテムは削除されました。下書きを新しいアイテムとして保存できます。</string>
+    <string name="editor_copy_item">このアカウントに新しいアイテムを作成しますか？元のアイテムは削除されたままです。既存の添付ファイルとパスキーはコピーできません。新しく追加したファイルは含まれます。</string>
+    <string name="editor_copy_send">新しいリンクで新しい Send を作成しますか？パスワードやファイルのオプションを使用する場合、新しい Send には専用のパスワードまたはファイルが必要です。</string>
+    <string name="editor_send_file_restored">元の Send が再び利用できるようになりました。編集を続けるには、置き換え用のファイルをクリアしてください。</string>
+    <string name="editor_not_ready">変更は保存されませんでした。フォームを更新中です。変更内容を確認して、もう一度お試しください。</string>
+    <string name="editor_target_changed">アイテムが変更されました。現在の状態を確認してから、もう一度保存してください。</string>
+    <string name="editor_save_again">もう一度保存</string>
+    <string name="editor_save_interrupted">保存する前にアイテムが変更されました。編集内容はそのまま残っています。</string>
+    <string name="editor_already_current">変更内容はすでに保存済みのアイテムに反映されています。</string>
+    <string name="editor_validation_title">次のフィールドを確認してください</string>
+    <string name="editor_go_to_first_error">最初のエラーに移動</string>
+    <string name="editor_saving">保存中…</string>
+    <string name="editor_invalid_recipients">有効なメールアドレスをカンマ区切りで入力してください。</string>
+    <string name="editor_send_future_date">未来の日時を選択してください。</string>
+    <string name="editor_expiration_after_deletion">有効期限は削除日以前に設定してください。</string>
+    <string name="editor_merge_sources_changed">元のアイテムが変更されました。最新の値を確認するには、統合を更新してください。特に選択しない限り、元のアイテムは保持されます。</string>
+    <string name="editor_use_latest">最新を使用</string>
+    <string name="editor_keep_mine">自分の変更を残す</string>
+    <string name="editor_unavailable">このアイテムは編集できなくなりました。</string>
+    <string name="editor_read_error">変更を確認できませんでした。保存する前にもう一度お試しください。</string>
+    <string name="editor_reload">アイテムを再読み込み</string>
+    <string name="editor_item_details">アイテムの詳細</string>
 </resources>

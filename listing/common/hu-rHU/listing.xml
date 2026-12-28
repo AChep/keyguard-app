@@ -24,7 +24,7 @@
     <string name="listing_description_highlight_quick_search_desktop">Gyorskeresés: Elemek keresése és értékeik másolása bármely alkalmazásból, globális billentyűparanccsal.</string>
     <string name="listing_description_highlight_watchtower">Őrtorony: Kiszivárgott, újrahasznált és gyenge jelszavak, feltört fiókok, hiányzó kétfaktoros hitelesítés, nem biztonságos webhelyek, ismétlődő vagy lejáró elemek keresése.</string>
     <!-- A list item that starts with the name of the feature. The app password is the password that unlocks Keyguard -->
-    <string name="listing_description_highlight_unlock">Feloldás: Az alkalmazás jelszavával vagy gyorsabban, például biometrikus azonosítással, YubiKey vagy biztonsági kulcs használatával.</string>
+    <string name="listing_description_highlight_unlock">Feloldás: Az alkalmazásjelszóval vagy gyorsabban, például biometrikus azonosítással, YubiKey vagy biztonsági kulcs használatával.</string>
     <string name="listing_description_highlight_ssh_agent">SSH-ügynök: Hitelesítés szervereken és Git-tárhelyeken olyan SSH-kulcsokkal, amelyek soha nem hagyják el a széfet.</string>
     <string name="listing_description_highlight_gpg_agent">GPG-ügynök és eszközök: Aláírás és visszafejtés más alkalmazásokból vagy a Keyguardban, a széfet soha el nem hagyó GPG-kulcsokkal.</string>
     <!-- Desktop only. A list item that starts with the name of the feature. Coding agents are AI tools that write code -->

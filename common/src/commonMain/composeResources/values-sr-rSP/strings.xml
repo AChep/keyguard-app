@@ -6,10 +6,12 @@
     <string name="quit">Изађи</string>
     <string name="yes">Да</string>
     <string name="no">Не</string>
+    <!-- Main window title for the portable edition of Keyguard -->
+    <string name="portable_window_title">Keyguard Portable</string>
     <!-- On click brings Keyguard app to the front -->
     <string name="show_keyguard">Прикажи Keyguard</string>
     <!-- On click closes the Keyguard app -->
-    <string name="quit_keyguard">Quit Keyguard</string>
+    <string name="quit_keyguard">Изађи из Keyguard</string>
     <string name="loading">Учитавање…</string>
     <string name="select">Изабери</string>
     <string name="open_action">Отвори</string>
@@ -22,7 +24,7 @@
     <string name="server">Сервер</string>
     <string name="confirm">Потврди</string>
     <!-- Returns to the previous step -->
-    <string name="back">Back</string>
+    <string name="back">Назад</string>
     <string name="change">Промени</string>
     <string name="website">Веб-сајт</string>
     <string name="phone">Телефон</string>
@@ -39,6 +41,10 @@
     <string name="instance_service_stopped_text">Сервис инстанце је престао да ради и није успео да се опорави. Завршите измене, па затворите и поново отворите Keyguard. Наредна покретања не могу да активирају овај прозор док не покренете апликацију поново.</string>
     <!-- A name of a thing, such as an account -->
     <string name="generic_name">Назив</string>
+    <!-- Two independent details shown on one line, for example a label and a short ID. -->
+    <string name="generic_detail_pair"><xliff:g id="first" example="Private vault">%1$s</xliff:g> · <xliff:g id="second" example="3 devices">%2$s</xliff:g></string>
+    <!-- Punctuation and spacing between names in a compact list. -->
+    <string name="generic_list_separator">, </string>
     <string name="description">Опис</string>
     <string name="result">Резултат</string>
     <!-- Text input -->
@@ -72,10 +78,10 @@
     <string name="file_status_downloading_failed">Преузимање није успело</string>
     <string name="file_status_download_failed_auto_resuming">Преузимање није успело, аутоматски се наставља</string>
     <string name="file_status_downloaded">Преузето</string>
-    <string name="file_status_available_offline">Available offline</string>
-    <string name="file_status_saving_offline">Saving for offline use</string>
-    <string name="file_status_saving_offline_failed">Couldn't save for offline use</string>
-    <string name="file_status_waiting_for_unmetered_network">Waiting for an unmetered network</string>
+    <string name="file_status_available_offline">Доступно ван мреже</string>
+    <string name="file_status_saving_offline">Чување за коришћење ван мреже</string>
+    <string name="file_status_saving_offline_failed">Чување за коришћење ван мреже није успело</string>
+    <string name="file_status_waiting_for_unmetered_network">Чекање на мрежу без ограничења</string>
     <string name="email">Е-пошта</string>
     <string name="email_verified">Потврђена</string>
     <string name="email_not_verified">Није потврђена</string>
@@ -100,6 +106,7 @@
     <string name="status_starting">Покретање</string>
     <string name="status_ready">Спремно</string>
     <string name="ready_status_beta">Бета</string>
+    <string name="ready_status_beta_text">Ова функција је у бета фази. Активно је унапређујемо.</string>
     <string name="ready_status_alpha">Алфа</string>
     <string name="learn_more">Сазнај више</string>
     <string name="phone_number">Број телефона</string>
@@ -113,6 +120,8 @@
     <string name="card_cvv_short_label">CVV</string>
     <string name="card_valid_from">Важи од</string>
     <string name="card_valid_to">Важи до</string>
+    <string name="card_valid_from_month">Месец почетка важења</string>
+    <string name="card_valid_from_year">Година почетка важења</string>
     <string name="card_expiry_month">Месец истека картице</string>
     <string name="card_expiry_year">Година истека картице</string>
     <string name="cardholder_name">Име власника картице</string>
@@ -120,7 +129,7 @@
     <string name="bank_account_name_on_account">Име власника рачуна</string>
     <string name="bank_account_type">Врста рачуна</string>
     <string name="bank_account_number">Број рачуна</string>
-    <!-- The number that identifies a bank, such as the ABA routing number in the US -->
+    <!-- Use the local domestic bank code, such as sort code in the UK. Branch number has a separate field. -->
     <string name="bank_account_routing_number">Шифра банке</string>
     <string name="bank_account_branch_number">Број филијале</string>
     <!-- Personal identification number of a bank account -->
@@ -131,7 +140,7 @@
     <string name="bank_account_iban">IBAN</string>
     <!-- The phone number to contact the bank -->
     <string name="bank_account_phone">Телефон банке</string>
-    <!-- A type of a bank account -->
+    <!-- Use the local term for an everyday payment account, such as current account in the UK. -->
     <string name="bank_account_type_checking">Текући рачун</string>
     <!-- A type of a bank account -->
     <string name="bank_account_type_savings">Штедни рачун</string>
@@ -177,9 +186,10 @@
     <string name="visible">Видљиво</string>
     <!-- Shows up instead of a value if a value is an empty text -->
     <string name="empty_value">Празно</string>
-    <!-- Social Security Number -->
+    <!-- Personal ID number. Use the local name, such as BSN in the Netherlands or CPR-nummer in Denmark. -->
     <string name="ssn">ЈМБГ</string>
     <string name="city">Град</string>
+    <!-- Use the local address term for a state, province, county or region. -->
     <string name="state">Округ</string>
     <string name="info">Информације</string>
     <string name="info_dialog_empty_text">Нема додатних информација</string>
@@ -209,9 +219,9 @@
     <string name="item_incomplete_title">Непотпуни подаци</string>
     <string name="item_incomplete_text">Овој ставци недостају неки важни подаци.</string>
     <string name="item_content_missing_text">Сервер је послао ову ставку без садржаја. Keyguard задржава копију коју већ има.</string>
-    <string name="item_totp_unsupported_title">Unsupported one-time password</string>
-    <string name="item_totp_unsupported_text">Keyguard can't generate codes from this one-time password. The value is kept as is.</string>
-    <string name="item_totp_unsupported_badge">Unsupported</string>
+    <string name="item_totp_unsupported_title">Неподржана једнократна лозинка</string>
+    <string name="item_totp_unsupported_text">Keyguard не може да генерише кодове из ове једнократне лозинке. Вредност се чува онако како јесте.</string>
+    <string name="item_totp_unsupported_badge">Неподржано</string>
     <string name="item">Ставка</string>
     <string name="items">Ставке</string>
     <string name="items_n">Ставке: <xliff:g id="size" example="15">%1$s</xliff:g></string>
@@ -254,6 +264,10 @@
     <string name="add">Додај</string>
     <string name="add_integration">Додај интеграцију</string>
     <string name="account">Налог</string>
+    <!-- Peer-to-peer account types. Only the owner of a shared vault can invite guests. -->
+    <string name="account_private_vault">Приватни трезор</string>
+    <!-- Peer-to-peer account type. The owner shares collections with invited people. -->
+    <string name="account_shared_vault">Дељени трезор</string>
     <string name="accounts">Налози</string>
     <string name="accounts_empty_label">Нема налога</string>
     <string name="account_none">Без налога</string>
@@ -283,8 +297,8 @@
     <string name="select_linked_type">Изабери тип</string>
     <string name="select_file">Изабери датотеку</string>
     <string name="additem_attachments_drop_here">Отпустите датотеку овде да бисте је додали као прилог</string>
-    <string name="file_drop_single_file_only">Drop one file at a time</string>
-    <string name="file_drop_here">Drop a file here</string>
+    <string name="file_drop_single_file_only">Превуци само једну датотеку</string>
+    <string name="file_drop_here">Превуци датотеку овде</string>
     <string name="addsend_drop_file_to_replace">Отпустите датотеку да бисте заменили изабрану датотеку</string>
     <string name="autofill">Аутоматско попуњавање</string>
     <string name="autofill_and_save_uri">Аутоматски попуни и сачувај податке о апликацији или веб-сајту</string>
@@ -314,7 +328,7 @@
     <string name="passkey_discoverable">Може да се открије</string>
     <string name="passkey_user_username">Корисничко име</string>
     <string name="passkey_user_display_name">Име за приказ</string>
-    <string name="passkey_unknown_username">Unknown username</string>
+    <string name="passkey_unknown_username">Непознато корисничко име</string>
     <string name="ignored_alerts">Игнорисана упозорења</string>
     <string name="api_key">API кључ</string>
     <string name="api_token">API токен</string>
@@ -322,7 +336,7 @@
     <string name="destination_email">Одредишна адреса е-поште</string>
     <string name="domain">Домен</string>
     <string name="add_to_home_screen">Додај на почетни екран</string>
-    <string name="favorite">Favorite</string>
+    <string name="favorite">Омиљено</string>
     <string name="edit">Уреди</string>
     <string name="delete">Избриши</string>
     <string name="remove">Уклони</string>
@@ -333,14 +347,14 @@
     <string name="reused_password">Поново коришћена лозинка</string>
     <string name="reused_passwords">Поново коришћене лозинке</string>
     <string name="one_time_password">Једнократна лозинка</string>
-    <string name="one_time_password_authenticator_key">Кључ апликације за потврду идентитета</string>
+    <string name="one_time_password_authenticator_key">Кључ аутентификатора</string>
     <string name="passkey_use_short">Користи</string>
     <string name="password_save">Сачувај лозинку</string>
     <string name="passkey_save">Сачувај приступни кључ</string>
     <string name="passkey_available">Доступан је приступни кључ</string>
     <string name="passkey_credential_load_failed_title">Учитавање приступног кључа није успело</string>
     <string name="passkey_credential_id_label">ID акредитива</string>
-    <string name="passkey_approval_sign_in_message">Sign in to <xliff:g id="site" example="example.com">%1$s</xliff:g> with a passkey:</string>
+    <string name="passkey_approval_sign_in_message">Пријавите се на <xliff:g id="site" example="example.com">%1$s</xliff:g> помоћу приступног кључа:</string>
     <string name="twofa_available">Доступна је двофакторска аутентификација</string>
     <string name="custom">Прилагођено</string>
     <string name="grant_permission">Одобри дозволу</string>
@@ -374,7 +388,7 @@
     <string name="encryption_hash">Хеш</string>
     <string name="encryption_salt">Со</string>
     <!-- A key that encrypts another key, such as the key of the vault -->
-    <string name="encryption_key_encryption_key">Key-encryption key</string>
+    <string name="encryption_key_encryption_key">Кључ за шифровање кључа</string>
     <string name="encryption_algorithm_256bit_aes">256-битни AES</string>
     <string name="encryption_random_bits_data">Насумични подаци дужине <xliff:g id="length" example="64">%1$d</xliff:g> бита</string>
     <string name="none">Нема</string>
@@ -408,25 +422,26 @@
     <string name="filter_auth_reprompt_items">Поновна потврда идентитета</string>
     <string name="filter_pending_items">На чекању</string>
     <string name="filter_failed_items">Неуспешно</string>
-    <string name="storage_title">Storage</string>
-    <string name="account_storage_personal">Personal files</string>
-    <string name="account_storage_unique">Unique files</string>
-    <string name="account_storage_kdbx">KDBX file</string>
-    <string name="account_storage_at_sync">Size at last sync</string>
-    <string name="account_storage_organization">Organization files</string>
-    <string name="account_storage_sends">File Sends</string>
-    <string name="account_storage_largest">Largest files</string>
-    <string name="account_storage_unknown_size">Size unknown</string>
-    <string name="account_storage_minimum">At least <xliff:g id="size" example="10 MB">%1$s</xliff:g></string>
+    <string name="storage_title">Складиште</string>
+    <string name="account_storage_personal">Личне датотеке</string>
+    <string name="account_storage_unique">Јединствене датотеке</string>
+    <string name="account_storage_kdbx">KDBX датотека</string>
+    <string name="account_storage_at_sync">Величина при последњој синхронизацији</string>
+    <string name="account_storage_organization">Датотеке организације</string>
+    <string name="account_storage_sends">Send датотеке</string>
+    <string name="account_storage_largest">Највеће датотеке</string>
+    <string name="account_storage_unknown_size">Величина непозната</string>
+    <string name="account_storage_minimum">Најмање <xliff:g id="size" example="10 MB">%1$s</xliff:g></string>
     <string name="account_storage_detail"><xliff:g id="first" example="Attachments">%1$s</xliff:g> · <xliff:g id="second" example="20">%2$s</xliff:g></string>
-    <string name="account_premium_organization">Through an organization</string>
-    <string name="account_premium_personal">Personal subscription</string>
-    <string name="account_created_date">Created on <xliff:g id="date" example="1 January 1970">%1$s</xliff:g></string>
+    <string name="account_premium_organization">Преко организације</string>
+    <string name="account_premium_personal">Лична претплата</string>
+    <string name="account_created_date">Креиран <xliff:g id="date" example="1 January 1970">%1$s</xliff:g></string>
     <string name="bitwarden_premium">Bitwarden Premium</string>
     <string name="bitwarden_premium_required">Потребан је Bitwarden Premium</string>
     <string name="bitwarden_unofficial_server">Незванични Bitwarden сервер</string>
     <string name="server_version">Верзија сервера <xliff:g id="version" example="1.0.0">%1$s</xliff:g></string>
     <string name="database_version">Верзија базе података <xliff:g id="version" example="1.0.0">%1$s</xliff:g></string>
+    <string name="account_kdbx_version">KDBX <xliff:g id="version" example="4.1">%1$s</xliff:g></string>
     <string name="clear_file">Очисти</string>
     <string name="replace_key_file">Замени датотеку кључа</string>
     <string name="select_key_file">Изабери датотеку кључа</string>
@@ -436,6 +451,25 @@
     <string name="database_location_local">Локална датотека</string>
     <string name="open_database">Отвори базу података</string>
     <string name="create_database">Направи базу података</string>
+    <string name="keepass_database_access">Приступ бази података</string>
+    <string name="keepass_restore_access">Врати приступ</string>
+    <string name="keepass_access_busy">Сачекајте да се синхронизација заврши и покушајте поново.</string>
+    <string name="keepass_access_select">Поново изаберите датотеку <xliff:g id="file" example="Vault.kdbx">%1$s</xliff:g> да бисте апликацији Keyguard дали приступ за читање и упис.</string>
+    <string name="keepass_access_folder">Ако апликација за синхронизацију замењује датотеку, изаберите њену фасциклу да бисте задржали приступ. Keyguard ће имати приступ свим датотекама и потфасциклама у њој.</string>
+    <string name="keepass_access_wrong_file">Изаберите оригиналну базу података на њеној оригиналној локацији.</string>
+    <string name="keepass_access_wrong_folder">Изаберите фасциклу која директно садржи базу података.</string>
+    <string name="keepass_access_read_only">Апликацији Keyguard је потребан трајан приступ бази података за читање и упис.</string>
+    <string name="keepass_access_invalid">Keyguard није могао да отвори ову базу података. Проверите датотеку и покушајте поново.</string>
+    <!-- Shown when the user picks another database while restoring access. The storage account is the Google Drive account, WebDAV server or S3 bucket that holds the database. -->
+    <string name="keepass_access_wrong_target">Користите оригиналну базу података, у истом налогу услуге складиштења и на истој локацији.</string>
+    <string name="keepass_access_unavailable">Провера ове базе података није успела. Ниједна промена није сачувана.</string>
+    <string name="keepass_confirm_original">Да ли је ово оригинална база података?</string>
+    <string name="keepass_confirm_original_message">Синхронизација може да упише ваше промене на чекању у ову базу података.</string>
+    <string name="keepass_credentials_update">Ажурирај акредитиве базе података</string>
+    <string name="keepass_credentials_update_message">Унесите лозинку, изаберите кључ-датотеку или обоје. Лозинка и кључ-датотека саме базе података неће се променити.</string>
+    <string name="keepass_credentials_keep_key_file">Користи сачувану кључ-датотеку</string>
+    <string name="keepass_credentials_no_key_file">Без кључ-датотеке</string>
+    <string name="keepass_key_file_too_large">Изаберите кључ-датотеку величине највише <xliff:g id="size" example="4 MiB">%1$s</xliff:g>.</string>
     <string name="addaccount_method_header_title">Додај налог</string>
     <string name="addaccount_method_manual_title">Ручна пријава</string>
     <string name="addaccount_method_manual_text">Унесите акредитиве на овом сату</string>
@@ -466,8 +500,21 @@
     <string name="pro_tip">Савет: <xliff:g id="tip" example="Wake up early and work a lot!">%1$s</xliff:g></string>
     <string name="pro_tip_generate_email_relay_title">Генеришите јединствене адресе е-поште за бољу приватност.</string>
     <string name="account_last_synced_at">Последња синхронизација: <xliff:g id="date" example="1 January 1970 12:30">%1$s</xliff:g></string>
+    <string name="account_sync_sign_in_required">Потребна је пријава</string>
+    <string name="account_sync_failed_at">Синхронизација није успела: <xliff:g id="date" example="1 January 1970 12:30">%1$s</xliff:g></string>
     <string name="account_action_change_name_title">Промени име</string>
     <string name="account_action_change_color_title">Промени боју</string>
+    <string name="account_action_change_icon_title">Промени икону</string>
+    <string name="native_icon_personal">Моја икона</string>
+    <string name="native_icon_personal_hint">Ову икону добијају само ваши уређаји у овом трезору.</string>
+    <string name="native_icon_shared">Икона дељеног трезора</string>
+    <string name="native_icon_shared_hint">Дељену икону виде сви у овом трезору. Личне иконе имају предност.</string>
+    <string name="native_icon_shared_missing">Дељена икона још није синхронизована на овај уређај.</string>
+    <string name="native_icon_publish">Постави икону дељеног трезора</string>
+    <string name="native_icon_remove_shared">Уклони икону дељеног трезора</string>
+    <string name="native_icon_using_personal">Користи се моја икона</string>
+    <string name="native_icon_using_shared">Користи се икона дељеног трезора</string>
+    <string name="native_icon_using_default">Користи се подразумевана икона</string>
     <string name="account_action_change_master_password_hint_title">Промени подсетник за главну лозинку</string>
     <string name="account_action_sign_out_title">Одјави се</string>
     <string name="account_action_sign_in_title">Пријави се</string>
@@ -485,6 +532,10 @@
     <string name="account_action_tfa_active_status">Активно</string>
     <string name="account_action_items_title">Ставке</string>
     <string name="account_action_log_out_title">Одјави се</string>
+    <string name="account_sign_in_error_no_verified_profile">Keyguard не може да верификује овај налог. Одјављивањем се бришу несинхронизоване промене. Сачувајте их пре него што се одјавите и поново додате налог.</string>
+    <string name="account_changed_retry">Налог се променио. Отворите га опет и покушајте поново.</string>
+    <string name="account_updated">Налог је ажуриран</string>
+    <string name="account_updated_without_sync">Налог је ажуриран. Синхронизујте га ручно да бисте проверили промене.</string>
     <string name="account_log_out_confirmation_title">Одјавити се?</string>
     <string name="account_log_out_confirmation_text">Све несинхронизоване измене ће бити изгубљене!</string>
     <string name="folder_action_change_name_title">Промени назив</string>
@@ -525,10 +576,10 @@
     <string name="ciphers_action_change_passwords_title">Промени лозинке</string>
     <string name="ciphers_action_view_password_history_title">Прикажи историју лозинки</string>
     <string name="ciphers_action_view_ssh_agent_history_title">Прикажи историју SSH агента</string>
-    <string name="ciphers_action_view_request_log_title">View request log</string>
+    <string name="ciphers_action_view_request_log_title">Прикажи дневник захтева</string>
     <string name="ciphers_action_upload_gpg_public_key_title">Отпреми GPG јавни кључ</string>
     <string name="ciphers_action_upload_gpg_public_key_confirmation_title">Отпремити јавни кључ на сервер кључева?</string>
-    <string name="ciphers_action_upload_gpg_public_key_confirmation_text">Keyguard ће послати оклопљени GPG јавни кључ ове ставке на ваш подешени сервер кључева. Јавни кључ може садржати отиске, корисничке ИД-ове као што су имена и адресе е-поште, подкључеве, датуме и статус опозива. Сервер кључева може чувати и даље дистрибуирати ове јавне податке. Ово отпремање не тражи верификационе поруке е-поште.</string>
+    <string name="ciphers_action_upload_gpg_public_key_confirmation_text">Keyguard ће послати оклопљени GPG јавни кључ ове ставке на ваш подешени сервер кључева. Јавни кључ може садржати отиске, корисничке ИД-ове као што су имена и адресе е-поште, подкључеве, датуме и статус опозива. Сервер кључева може чувати и даље дистрибуирати ове јавне податке.</string>
     <string name="ciphers_action_upload_gpg_public_key_confirmation_verify_text">Изаберите адресе е-поште које треба да добију е-пошту за верификацију са сервера кључева. Док се адреса не верификује, кључ се не може пронаћи по тој адреси.</string>
     <string name="ciphers_action_refresh_gpg_public_key_title">Освежи GPG јавни кључ</string>
     <string name="ciphers_action_refresh_gpg_public_key_confirmation_title">Освежити јавни кључ са сервера кључева?</string>
@@ -578,8 +629,8 @@
     <string name="file_action_open_in_file_manager_title">Отвори у менаџеру датотека</string>
     <string name="file_action_delete_local_title">Избриши локалну датотеку</string>
     <string name="file_action_delete_local_many_title">Избриши локалне датотеке</string>
-    <string name="file_action_make_available_offline_title">Make available offline</string>
-    <string name="file_action_remove_offline_copy_title">Remove offline copy</string>
+    <string name="file_action_make_available_offline_title">Учини доступним ван мреже</string>
+    <string name="file_action_remove_offline_copy_title">Уклони копију ван мреже</string>
     <string name="file_action_view_cipher_title">Прикажи надређену ставку</string>
     <string name="file_action_reveal_title">Прикажи</string>
     <string name="attachment_preview_error_unsupported_file">Преглед ове врсте датотеке није могућ.</string>
@@ -683,12 +734,14 @@
     <string name="field_linked_to_identity_address2">Поље <xliff:g id="name" example="usernameField">%1$s</xliff:g> је повезано са редом адресе (2)</string>
     <string name="field_linked_to_identity_address3">Поље <xliff:g id="name" example="usernameField">%1$s</xliff:g> је повезано са редом адресе (3)</string>
     <string name="field_linked_to_identity_city">Поље <xliff:g id="name" example="usernameField">%1$s</xliff:g> је повезано са градом</string>
+    <!-- Match the local address label in state. -->
     <string name="field_linked_to_identity_state">Поље <xliff:g id="name" example="usernameField">%1$s</xliff:g> је повезано са савезном државом</string>
     <string name="field_linked_to_identity_postalcode">Поље <xliff:g id="name" example="usernameField">%1$s</xliff:g> је повезано са поштанским бројем</string>
     <string name="field_linked_to_identity_country">Поље <xliff:g id="name" example="usernameField">%1$s</xliff:g> је повезано са земљом</string>
     <string name="field_linked_to_identity_company">Поље <xliff:g id="name" example="usernameField">%1$s</xliff:g> је повезано са компанијом</string>
     <string name="field_linked_to_identity_email">Поље <xliff:g id="name" example="usernameField">%1$s</xliff:g> је повезано са е-поштом</string>
     <string name="field_linked_to_identity_phone">Поље <xliff:g id="name" example="usernameField">%1$s</xliff:g> је повезано са бројем телефона</string>
+    <!-- Match the local personal ID label in ssn. -->
     <string name="field_linked_to_identity_ssn">Поље <xliff:g id="name" example="usernameField">%1$s</xliff:g> је повезано са ЈМБГ</string>
     <string name="field_linked_to_identity_username">Поље <xliff:g id="name" example="usernameField">%1$s</xliff:g> је повезано са корисничким именом</string>
     <string name="field_linked_to_identity_passportnumber">Поље <xliff:g id="name" example="usernameField">%1$s</xliff:g> је повезано са бројем пасоша</string>
@@ -717,22 +770,22 @@
     <string name="gpg_key_import_error_empty">Датотека GPG кључа је празна.</string>
     <string name="gpg_key_import_error_unsupported_format">Неподржан формат GPG кључа.</string>
     <string name="gpg_key_import_error_unsupported_platform">Увоз GPG кључа није подржан на овој платформи.</string>
-    <string name="key_import_error_invalid_passphrase">Приступна фраза за <xliff:g id="protocol" example="SSH">%1$s</xliff:g> кључ није исправна.</string>
+    <string name="key_import_error_invalid_passphrase">Лозинка за <xliff:g id="protocol" example="SSH">%1$s</xliff:g> кључ није исправна.</string>
     <string name="key_import_error_malformed_key">Датотека <xliff:g id="protocol" example="SSH">%1$s</xliff:g> кључа није у исправном формату.</string>
     <string name="gpg_key_import_error_multiple_keys">Датотека садржи више од једног GPG кључа. Извозите и увозите кључеве један по један.</string>
-    <string name="key_import_error_passphrase_required">За откључавање овог <xliff:g id="protocol" example="SSH">%1$s</xliff:g> кључа потребна је приступна фраза.</string>
+    <string name="key_import_error_passphrase_required">За откључавање овог <xliff:g id="protocol" example="SSH">%1$s</xliff:g> кључа потребна је лозинка кључа.</string>
     <string name="gpg_key_import_error_key_changed">GPG кључ се променио док је увоз био у току. Покушајте да га увезете поново.</string>
     <string name="gpg_key_import_error_mismatched_key">Увезени кључ се не подудара са GPG кључем у овој ставци.</string>
     <string name="gpg_key_import_error_existing_malformed">GPG кључ сачуван у овој ставци је неисправан и не може се спојити.</string>
     <string name="gpg_key_import_error_secret_conflict">Увезени материјал тајног кључа је у сукобу са тајним кључем сачуваним у овој ставци.</string>
     <string name="gpg_key_import_error_resource_limit">GPG кључ је превелик или превише сложен за увоз.</string>
     <string name="gpg_key_import_error_reconcile">GPG кључ није могао бити безбедно спојен.</string>
-    <string name="key_import_passphrase_hint">Унесите приступну фразу за <xliff:g id="protocol" example="SSH">%1$s</xliff:g> кључ</string>
+    <string name="key_import_passphrase_hint">Унесите лозинку за <xliff:g id="protocol" example="SSH">%1$s</xliff:g> кључ</string>
     <string name="gpg_key_import_passphrase_dialog_message">Овај <xliff:g id="format_label" example="OpenPGP">%1$s</xliff:g> приватни кључ је шифрован. Keyguard ће га сачувати без приступне фразе кључа након увоза.</string>
-    <string name="gpg_key_import_component_passphrases_title">Enter subkey passphrases</string>
-    <string name="gpg_key_import_component_passphrases_dialog_message">These parts of the key use a different passphrase than the one you entered.</string>
-    <string name="gpg_key_import_component_primary_key">Primary key <xliff:g id="key_id" example="1A2B3C4D">%1$s</xliff:g></string>
-    <string name="gpg_key_import_component_passphrase_invalid">Invalid passphrase</string>
+    <string name="gpg_key_import_component_passphrases_title">Унесите лозинке подкључева</string>
+    <string name="gpg_key_import_component_passphrases_dialog_message">Ови делови кључа користе другу лозинку кључа од оне коју сте унели.</string>
+    <string name="gpg_key_import_component_primary_key">Примарни кључ <xliff:g id="key_id" example="1A2B3C4D">%1$s</xliff:g></string>
+    <string name="gpg_key_import_component_passphrase_invalid">Неважећа лозинка кључа</string>
     <string name="gpg_key_expiry_title">Истек</string>
     <string name="gpg_key_expiry_never">Никад</string>
     <string name="gpg_key_expiry_same_as_primary">Исто као примарни кључ (<xliff:g id="expiry" example="Jan 1, 2030">%1$s</xliff:g>)</string>
@@ -784,15 +837,15 @@
     <string name="gpg_user_id_mutation_key_revoked_message">Опозвани GPG кључ се не може мењати.</string>
     <string name="ssh_key_import_drop_here">Отпустите датотеку да бисте увезли SSH кључ или сертификат</string>
     <string name="ssh_key_import_error_unsupported_format">Неподржан формат SSH приватног кључа.</string>
-    <string name="ssh_key_import_error_unsupported_algorithm">Подржани су само SSH кључеви типа RSA, Ed25519 и ML-DSA-44 + Ed25519.</string>
+    <string name="ssh_key_import_error_unsupported_algorithm">Подржани су само SSH кључеви типа RSA, Ed25519, ECDSA (P-256, P-384 или P-521) и ML-DSA-44 + Ed25519.</string>
     <string name="key_import_error_read">Није могуће прочитати изабрану датотеку.</string>
-    <string name="key_import_passphrase_title">Приступна фраза</string>
+    <string name="key_import_passphrase_title">Лозинка кључа</string>
     <string name="ssh_key_import_passphrase_dialog_message">Овај <xliff:g id="format_label" example="OpenSSH">%1$s</xliff:g> кључ је шифрован.</string>
     <string name="ssh_certificate_import_success_title">SSH сертификат је увезен</string>
     <!-- An OpenSSH certificate: a CA signature over an SSH public key -->
     <string name="ssh_certificate">Сертификат</string>
-    <string name="ssh_certificate_note">Садржај датотеке кључа <xliff:g id="suffix" example="-cert.pub">%1$s</xliff:g>, који је потписало ваше сертификационо тело.</string>
-    <string name="ssh_certificate_principals">Идентитети</string>
+    <string name="ssh_certificate_note">Садржај датотеке сертификата са наставком <xliff:g id="suffix" example="-cert.pub">%1$s</xliff:g> који је потписало ваше сертификационо тело.</string>
+    <string name="ssh_certificate_principals">Принципали</string>
     <!-- The serial number of an SSH certificate -->
     <string name="ssh_certificate_serial">Серијски број</string>
     <string name="ssh_certificate_authority">Сертификационо тело</string>
@@ -803,21 +856,21 @@
     <string name="ssh_certificate_problem_key_mismatch">Овај сертификат је за други кључ.</string>
     <string name="ssh_certificate_problem_not_yet_valid">Овај сертификат важи од <xliff:g id="date" example="Jan 1, 2027">%1$s</xliff:g>.</string>
     <string name="ssh_certificate_problem_expired">Овај сертификат је истекао <xliff:g id="date" example="Jan 1, 2026">%1$s</xliff:g>.</string>
-    <string name="ssh_bookmark">SSH bookmark</string>
-    <string name="ssh_bookmarks">SSH bookmarks</string>
-    <string name="ssh_bookmark_invalid">Not a valid SSH bookmark</string>
+    <string name="ssh_bookmark">SSH обележивач</string>
+    <string name="ssh_bookmarks">SSH обележивачи</string>
+    <string name="ssh_bookmark_invalid">Неисправан SSH обележивач</string>
     <string name="ssh_bookmark_placeholder">ssh://user@host:port</string>
-    <string name="ssh_bookmark_copy_command">Copy SSH command</string>
-    <string name="ssh_bookmark_connect">Connect</string>
+    <string name="ssh_bookmark_copy_command">Копирај SSH команду</string>
+    <string name="ssh_bookmark_connect">Повежи се</string>
     <string name="selection_n_selected">Изабрано: <xliff:g id="size" example="15">%1$d</xliff:g></string>
     <string name="selection_clear_action">Поништи избор</string>
-    <string name="selection_deselect_action">Deselect</string>
+    <string name="selection_deselect_action">Опозови избор</string>
     <string name="selection_select_all_action">Изабери све</string>
     <string name="selection_actions_title">Радње са изабраним ставкама</string>
     <string name="copy">Копирај</string>
     <string name="copy_value">Копирај вредност</string>
-    <string name="copy_all">Copy all</string>
-    <string name="copy_json">Copy JSON</string>
+    <string name="copy_all">Копирај све</string>
+    <string name="copy_json">Копирај JSON</string>
     <string name="copy_url">Копирај URL</string>
     <string name="copy_uri">Копирај URI</string>
     <string name="copy_send">Копирај Send ставку</string>
@@ -833,6 +886,7 @@
     <string name="copy_card_number">Копирај број картице</string>
     <string name="copy_cardholder_name">Копирај име власника картице</string>
     <string name="copy_account_number">Копирај број рачуна</string>
+    <!-- Match the local bank code label in bank_account_routing_number. -->
     <string name="copy_routing_number">Копирај шифру банке</string>
     <string name="copy_iban">Копирај IBAN</string>
     <string name="copy_expiration_year">Копирај годину истека</string>
@@ -867,9 +921,9 @@
     <string name="found_otp_code">Пронађена је једнократна лозинка</string>
     <string name="found_value">Пронађена је вредност</string>
     <string name="autofill_unlock_keyguard">Откључај Keyguard</string>
-    <string name="autofill_unlock_subtitle">Унесите главну лозинку да бисте попунили изабрану пријаву.</string>
+    <string name="autofill_unlock_subtitle">Унесите лозинку апликације да бисте попунили изабрану пријаву.</string>
     <!-- Shown in the iOS AutoFill extension when the key derivation of the vault needs more memory than iOS gives the extension -->
-    <string name="autofill_unlock_password_out_of_memory">AutoFill does not have enough memory to unlock with the master password. Unlock with Face ID or Touch ID, or open Keyguard.</string>
+    <string name="autofill_unlock_password_out_of_memory">Аутоматско попуњавање нема довољно меморије за откључавање лозинком апликације. Откључајте помоћу функције Face ID или Touch ID или отворите Keyguard.</string>
     <string name="autofill_open_keyguard">Отвори Keyguard</string>
     <!--
         Shows up as an entry in the system credential picker when the app
@@ -990,9 +1044,14 @@
     <string name="error_s3_access_key_id_invalid">Унесите исправан ID приступног кључа</string>
     <string name="error_s3_secret_access_key_required">Тајни приступни кључ је обавезан</string>
     <string name="error_s3_conditional_writes_unsupported">S3 сервер занемарује условне уписе</string>
+    <string name="error_backup_destination_changed">Репозиторијум резервних копија се променио. Проверите одредиште пре него што поново подесите резервне копије.</string>
+    <string name="error_backup_destination_missing">Репозиторијум резервних копија недостаје. Поново повежите оригинално одредиште и покушајте поново.</string>
+    <string name="error_backup_destination_not_empty">Изаберите празну фасциклу или префикс, или постојећу Keyguard резервну копију.</string>
+    <string name="error_backup_destination_upgrade">Завршите надоградњу шифровања у апликацији која ју је започела или изаберите друго одредиште.</string>
+    <string name="error_backup_destination_verify">Провера резервне копије није успела. Проверите везу, акредитиве и лозинку резервне копије.</string>
+    <string name="error_backup_webdav_folder_missing">WebDAV фасцикла није пронађена. Проверите адресу или направите фасциклу на серверу.</string>
     <string name="error_backup_storage_full">На локацији резервне копије нема слободног простора. Ослободите простор или изаберите другу локацију.</string>
     <string name="error_google_drive_reauthorize">Приступ услузи Google Drive је истекао или је уклоњен. Пријавите се поново у Google Drive.</string>
-    <string name="error_google_drive_reauthorize_keepass">Приступ услузи Google Drive је истекао или је уклоњен. Поново додајте базу података да бисте поново успоставили везу.</string>
     <string name="error_google_drive_unavailable">Ова верзија апликације Keyguard не подржава Google Drive</string>
     <string name="error_google_drive_scope_denied">Keyguard-у је потребан приступ датотекама које креира у услузи Google Drive. Пријавите се поново и дозволите приступ.</string>
     <string name="error_google_drive_sign_in_failed">Пријава преко Google налога није завршена. Покушајте поново.</string>
@@ -1021,6 +1080,7 @@
     <string name="error_failed_use_password">Одобравање захтева није успело</string>
     <string name="error_failed_open_uri">Отварање URI-ја није успело</string>
     <string name="error_failed_open_file">Отварање ове датотеке није успело</string>
+    <string name="error_file_access_unavailable">Приступ изабраној датотеци или фасцикли није успео. Проверите дозволе и покушајте поново.</string>
     <string name="error_failed_format_placeholder">Форматирање чувара места није успело</string>
     <string name="error_failed_open_app_for">Ниједна инсталирана апликација не може да обради овај захтев</string>
     <string name="error_failed_open_link">Отварање ове везе није успело</string>
@@ -1055,6 +1115,27 @@
     <string name="scanqr_load_from_image_note">Учитајте и прочитајте QR код из датотеке слике.</string>
     <string name="scanqr_camera_permission_required_text">За скенирање QR кодова потребна је дозвола за камеру.</string>
     <string name="scanqr_camera_unavailable_text">Скенирање камером није доступно на овом уређају.</string>
+    <!-- Vault QR scanner. Check the source of the code before continuing a sharing session. -->
+    <string name="scanqr_supported_title">Шта можете да скенирате</string>
+    <string name="scanqr_passkey_text">Пријавите се или направите приступни кључ на уређају у близини.</string>
+    <string name="scanqr_browser_text">Попуните пријаву у Keyguard проширењу за прегледач.</string>
+    <string name="scanqr_web_text">Пошаљите изабрана поља и прилоге у прегледач.</string>
+    <string name="scanqr_link_text">Синхронизујте подешавања апликације са другим уређајем на коме ради Keyguard.</string>
+    <string name="scanqr_authenticator_text">Додајте једнократну лозинку новој или постојећој пријави.</string>
+    <string name="scanqr_migration_text">Увезите налоге из QR кода за извоз.</string>
+    <string name="scanqr_file_support_note">Из слике можете да учитате и линкове за повезивање уређаја, кључеве аутентификатора и извозе из апликације Google Authenticator.</string>
+    <string name="scanqr_unsupported_error">Овај QR код је неважећи, истекао је или овде није подржан.</string>
+    <string name="scanqr_ios_passkey_camera_note">Скенирајте овај код апликацијом Камера на iPhone уређају да бисте користили приступни кључ са уређаја у близини.</string>
+    <string name="scanqr_confirm_browser_text">Наставите само ако сте покренули повезивање телефона у Keyguard проширењу на рачунару коме верујете.</string>
+    <string name="scanqr_confirm_web_text">Наставите само ако сте отворили <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> на рачунару коме верујете.</string>
+    <!-- An authenticator key is the setup secret used to generate one-time passwords. -->
+    <string name="scanqr_authenticator_title">Додај кључ аутентификатора</string>
+    <string name="scanqr_authenticator_suggested_logins">Предложене пријаве</string>
+    <string name="scanqr_authenticator_replace_button">Замени кључ аутентификатора</string>
+    <string name="scanqr_authenticator_replace_warning">Ово ће заменити постојећи кључ аутентификатора. Уверите се да и даље можете да се пријавите.</string>
+    <string name="scanqr_authenticator_saved_title">Кључ аутентификатора је сачуван</string>
+    <string name="scanqr_authenticator_error">Додавање кључа аутентификатора није успело. Проверите код, пријаву и свој приступ трезору.</string>
+    <string name="scanqr_authenticator_partial_warning">Приказани су само подржани налози из овог кода. Сваки додатни код за извоз скенирајте засебно.</string>
     <string name="post_notifications_permission_banner_title">Обавештења су искључена</string>
     <string name="post_notifications_permission_banner_text">Дајте дозволу за обавештења да би Keyguard могао да приказује једнократне лозинке при аутоматском попуњавању &amp; још много тога.</string>
     <string name="local_network_permission_banner_title">Дозволи приступ локалној мрежи</string>
@@ -1162,9 +1243,9 @@
     <string name="emailrelay_base_env_note">Наведите основни URL своје инсталације на сопственом серверу.</string>
     <string name="emailrelay_addyio_recipient_id_label">ИД примаоца (опционо)</string>
     <string name="emailrelay_addyio_recipient_id_note">ИД потврђеног примаоца на addy.io. Оставите празно да бисте користили подразумеваног примаоца.</string>
-    <string name="emailrelay_stalwart_api_key_note">Use an API key with only the authenticate and sysMaskedEmailCreate permissions.</string>
-    <string name="emailrelay_stalwart_domain_label">Domain (optional)</string>
-    <string name="emailrelay_stalwart_domain_note">Choose a domain where you have an address. Leave blank to use your account domain.</string>
+    <string name="emailrelay_stalwart_api_key_note">Користите API кључ само са дозволама authenticate и sysMaskedEmailCreate.</string>
+    <string name="emailrelay_stalwart_domain_label">Домен (опционо)</string>
+    <string name="emailrelay_stalwart_domain_note">Изаберите домен на коме имате адресу. Оставите празно да бисте користили домен свог налога.</string>
     <string name="emailrelay_add_action">Додај прослеђивач е-поште</string>
     <string name="emailrelay_edit_action">Уреди прослеђивач е-поште</string>
     <string name="emailrelay_documentation_title">Документација</string>
@@ -1178,17 +1259,17 @@
     <string name="wordlist_add_wordlist_title">Додај листу речи</string>
     <string name="wordlist_add_wordlist_via_file_title">Учитај из датотеке</string>
     <string name="wordlist_add_wordlist_via_url_title">Учитај са URL адресе</string>
-    <string name="wordlist_drop_file_here">Drop a file to add a wordlist</string>
+    <string name="wordlist_drop_file_here">Превуци датотеку да додаш листу речи</string>
     <string name="wordlist_empty_label">Нема листа речи</string>
     <string name="wordlist_word_search_placeholder">Претражи речи</string>
     <string name="wordlist_rename_action">Преименуј листу речи</string>
     <string name="wordlist_words_empty_label">Ова листа речи је празна</string>
-    <string name="wordlist_word">Word</string>
-    <string name="wordlist_words">Words</string>
-    <string name="wordlist_add_words_title">Add words</string>
-    <string name="wordlist_add_words_description">One word per line. Lines that start with #, ;, - or / are skipped.</string>
-    <string name="wordlist_edit_word_title">Edit a word</string>
-    <string name="wordlist_delete_word_confirmation_title">Delete the word?</string>
+    <string name="wordlist_word">Реч</string>
+    <string name="wordlist_words">Речи</string>
+    <string name="wordlist_add_words_title">Додај речи</string>
+    <string name="wordlist_add_words_description">Једна реч по реду. Редови који почињу са #, ;, - или / се прескачу.</string>
+    <string name="wordlist_edit_word_title">Измени реч</string>
+    <string name="wordlist_delete_word_confirmation_title">Обрисати реч?</string>
     <string name="urloverride_header_title">Замена URL адресе</string>
     <string name="urloverride_list_header_title">Замене URL адреса</string>
     <string name="urloverride_list_section_title">Замене URL адреса</string>
@@ -1206,10 +1287,10 @@
     <string name="urlblock_expose_title">Учини податке доступним систему за аутоматско попуњавање пре откључавања трезора</string>
     <string name="urlblock_expose_text">Када је ова опција укључена, ставка се чува изван трезора, што омогућава потпуно скривање предлога за аутоматско попуњавање чак и када је трезор закључан</string>
     <!-- Blocked URIs: what a rule blocks -->
-    <string name="urlblock_scope_title">Block</string>
-    <string name="urlblock_scope_all">Autofill and saving</string>
+    <string name="urlblock_scope_title">Блокирај</string>
+    <string name="urlblock_scope_all">Аутоматско попуњавање и чување</string>
     <!-- Blocked URIs: the rule keeps autofill and only stops offers to save logins -->
-    <string name="urlblock_scope_save">Saving only</string>
+    <string name="urlblock_scope_save">Само чување</string>
     <string name="urlrule_global_label">Глобално</string>
     <string name="urlrule_excluded_label">Искључено</string>
     <string name="privilegedapps_header_title">Привилеговане апликације</string>
@@ -1226,7 +1307,7 @@
     <string name="setup_biometric_auth_confirm_title">Направи трезор</string>
     <string name="setup_button_send_crash_reports">Шаљи извештаје о паду апликације</string>
     <string name="setup_button_create_vault">Направи трезор</string>
-    <string name="setup_kdf_invalid_text">The advanced settings are not valid.</string>
+    <string name="setup_kdf_invalid_text">Напредна подешавања нису исправна.</string>
     <string name="setup_action_erase_data_title">Избриши податке апликације</string>
     <string name="setup_action_erase_data_text">Затворите апликацију и избришите све њене локалне податке</string>
     <string name="setup_erase_vault_confirmation_text">Овим се трајно брише локални трезор на овом уређају. Ова радња се не може опозвати.</string>
@@ -1247,7 +1328,7 @@
     <string name="masterkdf_summary_memory"><xliff:g id="memory" example="64">%1$s</xliff:g> MiB</string>
     <!-- The key derivation of a vault created by an older version of the app -->
     <string name="masterkdf_summary_pbkdf2_legacy">PBKDF2 (старији формат)</string>
-    <string name="changekdf_changed_successfully">Key derivation changed</string>
+    <string name="changekdf_changed_successfully">Извођење кључа је промењено</string>
     <string name="unlock_header_text">Трезор је закључан. Унесите лозинку апликације да бисте наставили.</string>
     <string name="unlock_button_unlock">Откључај</string>
     <!-- A title of the system popup that asks a user to use his biometric to unlock a vault. -->
@@ -1264,7 +1345,7 @@
     <string name="confirm_biometric_face_id_title">Потврди помоћу Face ID</string>
     <string name="confirm_biometric_title">Потврди помоћу биометрије</string>
     <string name="unlock_biometric_auth_failed">Биометријска аутентификација није успела</string>
-    <string name="unlock_biometric_key_unavailable">Биометријско откључавање није доступно. Откључајте трезор лозинком и поново омогућите биометријско откључавање у Подешавањима.</string>
+    <string name="unlock_biometric_key_unavailable">Биометријско откључавање није доступно. Откључајте трезор лозинком апликације и поново омогућите биометријско откључавање у Подешавањима.</string>
     <string name="userverification_header_text">Потребна је провера корисника. Унесите лозинку апликације да бисте наставили.</string>
     <string name="userverification_button_go">Провери</string>
     <string name="syncstatus_header_title">Статус синхронизације</string>
@@ -1274,17 +1355,116 @@
     <string name="syncstatus_status_failed">Синхронизација није успела</string>
     <string name="syncstatus_status_signed_out">Одјављено</string>
     <string name="syncstatus_last_synced">Последња синхронизација: <xliff:g id="time" example="2m ago">%1$s</xliff:g></string>
+    <string name="syncstatus_last_synced_just_now">Последња синхронизација: управо сада</string>
     <string name="syncstatus_never_synced">Још није синхронизовано</string>
     <string name="syncstatus_sync_now">Синхронизуј сада</string>
     <string name="syncstatus_upload_progress">Отпремљено: <xliff:g id="uploaded" example="3">%1$d</xliff:g> од <xliff:g id="total" example="8">%2$d</xliff:g></string>
     <string name="syncstatus_needs_attention">Захтева пажњу</string>
     <string name="syncstatus_issue_sign_in_title">Пријавите се на налог <xliff:g id="account" example="me@example.com">%1$s</xliff:g></string>
-    <string name="syncstatus_issue_sign_in_text">Сесија је истекла. Пријавите се да бисте наставили синхронизацију.</string>
+    <string name="syncstatus_issue_sign_in_required_text">Пријавите се поново да бисте наставили синхронизацију.</string>
     <string name="syncstatus_issue_sync_failed_title">Синхронизација налога <xliff:g id="account" example="me@example.com">%1$s</xliff:g> није успела</string>
-    <string name="syncstatus_issue_sync_failed_text">Keyguard аутоматски покушава поново.</string>
+    <string name="syncstatus_issue_retry_text">Покушајте поново да синхронизујете. Ако се проблем настави, проверите подешавања налога.</string>
+    <string name="syncstatus_issue_unknown_text">Keyguard не препознаје овај проблем са синхронизацијом. Проверите да ли постоји ажурирање.</string>
+    <string name="syncstatus_issue_untrusted_profile_text">Keyguard није могао да провери идентитет налога или безбедносна подешавања. Проверите сервер и налог пре него што покушате поново.</string>
+    <string name="syncstatus_issue_file_changed_text">Keyguard није могао да провери верзију базе података. Проверите да ли се датотека променила.</string>
+    <string name="syncstatus_issue_file_denied_text">Поново изаберите оригиналну базу података да бисте вратили приступ.</string>
+    <string name="syncstatus_issue_file_missing_text">Проверите да ли је база података на оригиналној локацији и поново је изаберите.</string>
+    <string name="syncstatus_issue_wrong_file_text">Проверите да ли је оригинална база података на својој оригиналној локацији.</string>
+    <string name="syncstatus_issue_storage_missing_text">База података није пронађена. Проверите њену локацију и покушајте поново.</string>
+    <string name="syncstatus_issue_storage_denied_text">Приступ бази података је одбијен. Проверите дозволе за читање и упис.</string>
+    <string name="syncstatus_issue_storage_full_text">Ослободите простор тамо где се чува база података и покушајте поново.</string>
+    <string name="syncstatus_issue_clock_skew_text">Сатови уређаја и сервера се разликују. Проверите време на оба.</string>
+    <string name="syncstatus_issue_drive_authorization_text">Пријавите се истим Google налогом и изаберите оригиналну базу података.</string>
+    <string name="syncstatus_issue_webdav_authorization_text">WebDAV је одбио пријаву. Проверите акредитиве сервера.</string>
+    <string name="syncstatus_issue_s3_authorization_text">S3 је одбио акредитиве. Проверите ID приступног кључа и тајни приступни кључ.</string>
+    <string name="syncstatus_issue_s3_region_text">Проверите да ли се изабрани регион поклапа са регионом контејнера.</string>
+    <string name="syncstatus_issue_s3_access_denied_text">S3 је одбио приступ бази података. Проверите дозволе објекта.</string>
     <string name="syncstatus_action_review">Прегледај</string>
+    <string name="syncstatus_action_reconnect_drive">Поново повежи Google Drive</string>
+    <string name="syncstatus_action_edit_webdav">Измени WebDAV подешавања</string>
+    <string name="syncstatus_action_edit_s3">Измени S3 подешавања</string>
     <string name="syncstatus_action_allow">Дозволи</string>
     <string name="syncstatus_action_update">Ажурирај</string>
+    <string name="entry_icon_choose">Изабери икону</string>
+    <string name="entry_icon_choose_image">Изабери слику…</string>
+    <string name="entry_icon_images">Прилагођене иконе</string>
+    <string name="entry_icon_image">Прилагођена икона %1$d</string>
+    <string name="entry_icon_invalid_image">Изаберите PNG, JPEG или WebP слику величине до 8 MiB и резолуције до 16 мегапиксела.</string>
+    <string name="entry_icon_conflict">Пре избора прилагођене слике преименујте постојеће поље keyguard.icon.png.</string>
+    <string name="entry_icon_automatic">Аутоматски</string>
+    <string name="entry_icon_category_accounts">Налози и безбедност</string>
+    <string name="entry_icon_category_internet">Интернет и комуникација</string>
+    <string name="entry_icon_category_devices">Уређаји и софтвер</string>
+    <string name="entry_icon_category_files">Датотеке и документи</string>
+    <string name="entry_icon_category_other">Остало</string>
+    <string name="entry_icon_world">Свет</string>
+    <string name="entry_icon_warning">Упозорење</string>
+    <string name="entry_icon_network_server">Сервер</string>
+    <string name="entry_icon_marked_directory">Означена фасцикла</string>
+    <string name="entry_icon_user_communication">Комуникација</string>
+    <string name="entry_icon_parts">Блокови</string>
+    <string name="entry_icon_notepad">Бележница</string>
+    <string name="entry_icon_world_socket">Мрежа</string>
+    <string name="entry_icon_identity">Идентитет</string>
+    <string name="entry_icon_paper_ready">Адресар</string>
+    <string name="entry_icon_digicam">Камера</string>
+    <string name="entry_icon_ircommunication">Бежична веза</string>
+    <string name="entry_icon_multi_keys">Кључеви</string>
+    <string name="entry_icon_energy">Енергија</string>
+    <string name="entry_icon_scanner">Скенер</string>
+    <string name="entry_icon_world_star">Обележивач</string>
+    <string name="entry_icon_cdrom">Оптички диск</string>
+    <string name="entry_icon_monitor">Монитор</string>
+    <string name="entry_icon_email">Е-пошта</string>
+    <string name="entry_icon_configuration">Конфигурација</string>
+    <string name="entry_icon_clipboard_ready">Привремена меморија</string>
+    <string name="entry_icon_paper_new">Нови документ</string>
+    <string name="entry_icon_screen">Стони рачунар</string>
+    <string name="entry_icon_energy_careful">Висок напон</string>
+    <string name="entry_icon_email_box">Поштанско сандуче</string>
+    <string name="entry_icon_disk">Диск</string>
+    <string name="entry_icon_drive">Диск јединица</string>
+    <string name="entry_icon_paper_q">Питање</string>
+    <string name="entry_icon_terminal_encrypted">Шифровани терминал</string>
+    <string name="entry_icon_console">Терминал</string>
+    <string name="entry_icon_printer">Штампач</string>
+    <string name="entry_icon_program_icons">Апликације</string>
+    <string name="entry_icon_run">Покретање</string>
+    <string name="entry_icon_settings">Подешавања</string>
+    <string name="entry_icon_world_computer">Рачунар</string>
+    <string name="entry_icon_archive">Архива</string>
+    <string name="entry_icon_home_banking">Банка</string>
+    <string name="entry_icon_drive_windows">Windows</string>
+    <string name="entry_icon_clock">Сат</string>
+    <string name="entry_icon_email_search">Претрага поште</string>
+    <string name="entry_icon_paper_flag">Заставица</string>
+    <string name="entry_icon_memory">Меморија</string>
+    <string name="entry_icon_trash_bin">Корпа</string>
+    <string name="entry_icon_note">Белешка</string>
+    <string name="entry_icon_expired">Истекло</string>
+    <string name="entry_icon_info">Информације</string>
+    <string name="entry_icon_package">Пакет</string>
+    <string name="entry_icon_folder">Фасцикла</string>
+    <string name="entry_icon_folder_open">Отворена фасцикла</string>
+    <string name="entry_icon_folder_package">Компримована фасцикла</string>
+    <string name="entry_icon_lock_open">Откључано</string>
+    <string name="entry_icon_paper_locked">Закључано</string>
+    <string name="entry_icon_checked">Означено</string>
+    <string name="entry_icon_pen">Оловка</string>
+    <string name="entry_icon_thumbnail">Слика</string>
+    <string name="entry_icon_book">Књига</string>
+    <string name="entry_icon_list">Листа</string>
+    <string name="entry_icon_user_key">Налог</string>
+    <string name="entry_icon_tool">Алат</string>
+    <string name="entry_icon_home">Кућа</string>
+    <string name="entry_icon_star">Звезда</string>
+    <string name="entry_icon_tux">Linux</string>
+    <string name="entry_icon_feather">Перо</string>
+    <string name="entry_icon_apple">Apple</string>
+    <string name="entry_icon_wiki">Вики</string>
+    <string name="entry_icon_money">Новац</string>
+    <string name="entry_icon_certificate">Сертификат</string>
+    <string name="entry_icon_black_berry">BlackBerry</string>
     <string name="additem_header_new_title">Нова ставка</string>
     <string name="additem_header_edit_title">Уреди ставку</string>
     <string name="additem_header_merge_title">Споји ставке</string>
@@ -1319,8 +1499,11 @@
     <string name="addaccount_promo_title">Ваш трезор је празан. Повежите налог да бисте почели:</string>
     <string name="addaccount_promo_title_no_direct_action">Ваш трезор је празан. Отворите Подешавања и додајте налог да бисте почели.</string>
     <string name="addaccount_promo_features">Желите да искористите све могућности апликације? У наставку смо издвојили све њене главне функције. Погледајте како вам могу користити.</string>
-    <string name="addaccount_description_short_bitwarden_text">Чувајте шифровани трезор у облаку.</string>
-    <string name="addaccount_description_short_keepass_text">Чувајте шифровани трезор локално у формату датотеке KDBX.</string>
+    <string name="addaccount_description_short_bitwarden_text">Bitwarden облак или сопствени сервер.</string>
+    <string name="addaccount_description_short_keepass_text">KDBX датотека, локална или удаљена.</string>
+    <string name="addaccount_description_short_private_vault_text">P2P синхронизација, само за вас.</string>
+    <string name="addaccount_description_short_shared_vault_text">P2P синхронизација, дељена са другима.</string>
+    <string name="addaccount_vaults_sync_text">Приватни и дељени трезори се синхронизују директно између уређаја. Ако уређаји не могу директно да се повежу, релеј прослеђује шифроване податке.</string>
     <string name="addaccount_header_title">Додај Bitwarden налог</string>
     <string name="addaccount_disclaimer_bitwarden_label">Нисмо придружени нити повезани са компанијом Bitwarden, Inc., њеним подружницама или повезаним друштвима, немамо њихово овлашћење ни подршку, нити смо на било који начин званично повезани с њима.</string>
     <!--
@@ -1388,6 +1571,438 @@
     <string name="addkeepass_header_title">Додај KeePass налог</string>
     <string name="addkeepass_header_body">Сачувајте све своје лозинке у једној, снажно шифрованој KDBX датотеци директно на свом уређају. Имате потпуну контролу над својим подацима. Чувајте је на рачунару, USB меморији или је сами синхронизујте помоћу услуга као што су Syncthing, Google Drive или Dropbox.</string>
     <string name="addkeepass_use_at_your_own_risk_beta_text">Подршка за KeePass је у бета фази и још није потпуно компатибилна са стандардним KeePass клијентима. Користите је на сопствену одговорност. Пре него што наставите, уверите се да имате проверену резервну копију базе података.</string>
+    <!-- Create a private or shared vault -->
+    <string name="addnative_private_header_title">Нови приватни трезор</string>
+    <string name="addnative_shared_header_title">Нови дељени трезор</string>
+    <string name="addnative_private_text">Само ви можете да отворите овај трезор. Касније не можете да га делите.</string>
+    <string name="addnative_shared_text">Ви сте власник овог трезора и бирате ко може да прегледа или уређује сваку колекцију.</string>
+    <string name="addnative_guide_action">Како функционише</string>
+    <string name="addnative_copy_relay">Copy settings from Linked devices</string>
+    <string name="addnative_relay_token_requires_server">Enter a custom relay URL to use an access token.</string>
+    <!-- Shown in the portable app, which people can copy with its data -->
+    <string name="addnative_portable_copy_title">Не користите две копије преносиве верзије</string>
+    <string name="addnative_portable_copy_text">Преносива верзија чува податке у сопственој фасцикли. Копије те фасцикле се рачунају као један уређај и не синхронизују се међусобно. Да бисте користили овај трезор на другом рачунару, додајте га тамо као нови уређај.</string>
+    <string name="addnative_relay_storage_text">Када је релејно складиште укључено на оба уређаја, релеј може да чува шифроване промене најдуже <xliff:g id="retention" example="7 days">%1$s</xliff:g>. У супротном, оба уређаја морају бити на мрежи ради синхронизације. Нови уређаји наслеђују ово подешавање.</string>
+    <!-- Pairing, invitations and recovery -->
+    <string name="native_pair_premium_required">This vault uses Keyguard’s relay server. Pairing requires a Premium purchase on both devices. To use your own relay, open Sync → Relay server on the device showing the code.</string>
+    <string name="native_relay_guide_action">How to host a relay server</string>
+    <string name="native_pair_add_title">Додај овај налог на други уређај</string>
+    <string name="native_pair_join_title">Додај са другог уређаја</string>
+    <!-- Names the other side of a pairing, on its own line under the pairing titles. Here: the user’s other device. -->
+    <string name="native_pair_peer_label">Ваш други уређај</string>
+    <string name="native_pair_invite_title">Позови особу</string>
+    <!-- Names the other side of a pairing, on its own line under the pairing titles. Here: the person being invited. -->
+    <string name="native_pair_invitee_label">Особа коју позивате</string>
+    <string name="native_pair_invited_title">Прихвати позивницу</string>
+    <!-- Names the other side of a pairing, on its own line under the pairing titles. Here: the vault owner’s device that sent the invitation. -->
+    <string name="native_pair_host_label">Уређај који је послао позивницу</string>
+    <string name="native_pair_recover_help_title">Помози у опоравку</string>
+    <string name="native_pair_recover_title">Користи код за опоравак</string>
+    <!-- Names the other side of a pairing, on its own line under the pairing titles. Here: the new device that recovers access. -->
+    <string name="native_pair_recover_peer_label">Нови уређај</string>
+    <!-- Names the other side of a pairing, on its own line under the pairing titles. Here: the device that helps the new device recover. -->
+    <string name="native_pair_recover_helper_label">Уређај који вам помаже у опоравку</string>
+    <string name="native_removal_pending">Приступ је укинут. Овом уређају недостаје део историје налога. Погођене ставке су сакривене.</string>
+    <string name="native_pair_awaiting_confirmation_text">Чека се да други уређај потврди овај. Повежите оба уређаја на мрежу и синхронизујте их. Ако је други уређај пријавио грешку, проверите овде несинхронизоване промене пре него што уклоните овај налог и поново се придружите или опоравите приступ.</string>
+    <!-- Pairing limits and account compatibility -->
+    <string name="native_pair_private_history_near_limit_text">Историја налога на овом уређају је близу ограничења за упаривање. Ако вам треба још један уређај, додајте га ускоро.</string>
+    <string name="native_pair_private_history_over_limit_text">Историја налога на овом уређају је превелика за упаривање. Пробајте други уређај са мањом историјом.</string>
+    <string name="native_pair_shared_history_near_limit_text">Историја налога на овом уређају је близу ограничења за упаривање и помоћ у опоравку. Ако вам треба још један уређај, додајте га ускоро.</string>
+    <string name="native_pair_shared_history_over_limit_text">Историја налога на овом уређају је превелика за упаривање или помоћ у опоравку. Други уређај са мањом историјом можда ће радити.</string>
+    <string name="native_pair_recovery_data_near_limit_text">Овај уређај је близу ограничења за слање података за опоравак. Ускоро можда неће моћи да помаже у опоравку.</string>
+    <string name="native_pair_recovery_data_over_limit_text">Овај уређај има превише података за опоравак да би их послао. Пробајте други уређај са одговарајућом копијом ваших шифрованих кључева.</string>
+    <string name="native_account_reader_required">Ова верзија апликације Keyguard не може да прочита формат трезора сачуван на овом уређају. Ажурирајте Keyguard да бисте га отворили.</string>
+    <string name="native_account_too_old">Ажурирајте Keyguard да бисте уређивали овај трезор. Податке на овом уређају и даље можете да прегледате.</string>
+    <!-- Pairing errors -->
+    <string name="native_pair_done_history_full">Упаривање је успело. Историја налога на овом уређају сада је превелика за упаривање још једног уређаја. Синхронизација и даље ради.</string>
+    <string name="native_pair_done_unconfirmed_history_full">Додато на овом уређају. Држите оба уређаја на мрежи док прва синхронизација не потврди везу. Историја налога на овом уређају сада је превелика за упаривање још једног уређаја.</string>
+    <string name="error_native_pair_history_full">Историја налога на овом уређају је превелика за упаривање. Пробајте други уређај са мањом историјом.</string>
+    <string name="error_native_pair_history_incomplete">Недостају неки подаци о уклањању. Пре упаривања синхронизујте са другим активним уређајем.</string>
+    <string name="error_native_pair_cleanup_pending">Овај уређај још брише податке претходне инсталације овог налога. Сачекајте да се брисање заврши, па поново упарите.</string>
+    <string name="error_native_pair_password_timeout">Време за потврду лозинке је истекло. Поново започните упаривање.</string>
+    <string name="error_native_pair_changed">Налог се променио током упаривања. Прикажите нови код.</string>
+    <string name="error_native_pair_refused">Овај уређај није могао да прихвати податке за упаривање са другог уређаја.</string>
+    <string name="error_native_pair_account_unavailable">Овај налог није доступан за упаривање на овом уређају.</string>
+    <string name="error_native_pair_removed">Нови уређај је уклоњен из трезора током упаривања.</string>
+    <string name="error_native_pair_not_host">Само власник дељеног трезора може да позива особе.</string>
+    <string name="error_native_pair_person_removed">Позивница више не важи јер је позвана особа или уређај који ју је послао уклоњен из трезора.</string>
+    <string name="error_native_pair_recovery_code_invalid">Проверите код за опоравак и покушајте поново.</string>
+    <string name="error_native_pair_recovery_code_unmatched">Овај код не одговара подацима за опоравак на другом уређају.</string>
+    <string name="error_native_pair_recovery_private_vault">Приватни трезори не подржавају кодове за опоравак.</string>
+    <!-- Collections and saving -->
+    <string name="native_sharing_title">Дељење</string>
+    <string name="native_collection_new_title">Нова колекција</string>
+    <string name="native_collections_empty_text">Ставке у дељеном трезору чувају се у колекцијама. Ви бирате ко може да чита сваку од њих.</string>
+    <string name="native_collections_none">Још нема колекција.</string>
+    <string name="native_collections_none_shared">Са вама још није подељена ниједна колекција.</string>
+    <string name="native_collections_show_all">Прикажи све</string>
+    <!-- Section title in the owner’s list of collections: collections shared with other people. The other section is “Only you”. -->
+    <string name="native_collections_shared_section_title">Дељене</string>
+    <!-- Who can access a collection: only the user. Used as a row text and as a section title. -->
+    <string name="native_collection_only_you">Само ви</string>
+    <string name="native_collection_only_you_title">Приступ имате само ви</string>
+    <string name="native_collection_not_on_device">Још није на овом уређају</string>
+    <string name="native_collection_readers_text">Сви наведени овде могу да читају све ставке у овој колекцији и да виде ко још има приступ.</string>
+    <string name="native_collection_access_ended">Више немате приступ овој колекцији.</string>
+    <string name="native_collection_deleted">Ова колекција је избрисана.</string>
+    <string name="native_collection_save_none">Овај трезор још нема колекције. Направите колекцију на екрану налога.</string>
+    <string name="native_collection_save_view_only">Ове колекције можете само да прегледате. Затражите од власника приступ за уређивање.</string>
+    <string name="native_collection_save_syncing">Синхронизујте овај уређај пре чувања у ову колекцију.</string>
+    <string name="native_collection_save_choose">Изаберите колекцију.</string>
+    <!-- Collection deletion -->
+    <string name="native_collection_delete_title">Избриши колекцију <xliff:g id="collection" example="Family">%1$s</xliff:g></string>
+    <!-- Shown before deleting a collection. Lists the people who had access to it. -->
+    <string name="native_collection_delete_may_keep">Особе које могу да задрже копију само за читање: <xliff:g id="people" example="Ann, Ben">%1$s</xliff:g>.</string>
+    <string name="native_collection_delete_irreversible_text">Ова радња се не може опозвати.</string>
+    <!-- People and person details -->
+    <string name="native_people_title">Особе</string>
+    <!-- Shown instead of the user’s own name in lists of people. -->
+    <string name="native_people_you">Ви</string>
+    <string name="native_people_invite_text">Делите колекције са неким. Прикажите код овде. Та особа на свом уређају додаје налог, бира „<xliff:g id="type" example="Shared vault">%1$s</xliff:g>“, а затим „<xliff:g id="option" example="Accept an invitation">%2$s</xliff:g>“.</string>
+    <string name="native_people_removed_section_title">Уклоњене особе</string>
+    <string name="native_people_how_remove_title">Опозови или уклони</string>
+    <string name="native_people_how_remove_text">Опозовите приступ да бисте престали да делите једну колекцију. Уклоните особу да бисте престали да делите све колекције и зауставили синхронизацију њених уређаја. Она задржава копију онога што је могла да чита.</string>
+    <string name="native_people_how_cut_text">Даље измене са уређаја можете да забраните чак и ако је гост пријавио губитак тог уређаја или га уклонио. Да гост не би могао да дода други уређај, уклоните га из трезора.</string>
+    <string name="native_person_unnamed">Особа без имена</string>
+    <!-- Role of the person who owns the shared vault. -->
+    <string name="native_person_owner">Власник</string>
+    <!-- Status of a person who has been removed from a shared vault. -->
+    <string name="native_person_removed">Уклоњено</string>
+    <string name="native_person_access_view"><xliff:g id="collection" example="Family">%1$s</xliff:g>: може се прегледати</string>
+    <string name="native_person_access_edit"><xliff:g id="collection" example="Family">%1$s</xliff:g>: може се уређивати</string>
+    <string name="native_person_no_access">Нема приступа</string>
+    <string name="native_person_access_all">Све колекције</string>
+    <string name="native_person_rename">Преименуј особу</string>
+    <string name="native_person_rename_self">Промени моје име</string>
+    <string name="native_person_rename_self_text">Ваше име виде сви у овом трезору. Приказује се и као назив дељеног трезора.</string>
+    <string name="native_person_rename_text">Ви и сви који са овом особом деле неку колекцију можете да видите њено име.</string>
+    <string name="native_person_rename_confirm">Променити „<xliff:g id="current_name" example="Ann">%1$s</xliff:g>“ у „<xliff:g id="new_name" example="Anna">%2$s</xliff:g>“?</string>
+    <string name="native_person_name_changed">Други уређај је променио ово име у „<xliff:g id="current_name" example="Ann">%1$s</xliff:g>“. Проверите своју измену пре него што наставите.</string>
+    <string name="error_native_person_name_too_long">Користите краће име. Ограничење је 256 бајтова у UTF-8 кодирању.</string>
+    <string name="native_person_remove_title">Уклони из трезора</string>
+    <string name="native_person_remove_named_title">Уклони из трезора: <xliff:g id="name" example="Ann">%1$s</xliff:g></string>
+    <!-- Access and sharing -->
+    <string name="native_grant_title">Дај приступ</string>
+    <string name="native_grant_named_title">Дај приступ колекцији <xliff:g id="collection" example="Family">%1$s</xliff:g></string>
+    <!-- Access level of a person to a collection. Also a section title in a guest’s list of collections. -->
+    <string name="native_grant_level_view">Може се прегледати</string>
+    <!-- Access level of a person to a collection. Also a section title in a guest’s list of collections. -->
+    <string name="native_grant_level_edit">Може се уређивати</string>
+    <string name="native_revoke_title">Опозови приступ</string>
+    <string name="native_revoke_named_title"><xliff:g id="person" example="Ann">%2$s</xliff:g>: опозови приступ колекцији <xliff:g id="collection" example="Family">%1$s</xliff:g></string>
+    <string name="native_access_change_action">Промени приступ</string>
+    <string name="native_access_change_title"><xliff:g id="person" example="Ann">%2$s</xliff:g>: промени приступ колекцији <xliff:g id="collection" example="Family">%1$s</xliff:g></string>
+    <string name="native_access_change_levels">Из „<xliff:g id="previous_level" example="Can edit">%1$s</xliff:g>“ у „<xliff:g id="new_level" example="Can view">%2$s</xliff:g>“.</string>
+    <string name="native_share_collection_limit_reached">Овај налог је достигао ограничење броја колекција.</string>
+    <string name="native_share_selection_changed">Приступ се променио. Поново прегледајте свој избор.</string>
+    <string name="native_share_already_can_edit_all">Ова особа већ има приступ за уређивање свих колекција.</string>
+    <string name="native_share_choose_collection">Изаберите бар једну колекцију.</string>
+    <string name="native_share_choose_person">Изаберите бар једну особу.</string>
+    <string name="native_share_everyone">Сви већ имају приступ.</string>
+    <!-- Owner action errors -->
+    <string name="error_native_host_owner_required">Ово може да уради само активан уређај власника трезора.</string>
+    <string name="error_native_host_private">Приватни трезор не може да се дели.</string>
+    <string name="error_native_host_no_such_collection">Колекција више не постоји.</string>
+    <string name="error_native_host_no_such_person">Особа није у трезору.</string>
+    <string name="error_native_host_is_host">Власник има приступ свим колекцијама.</string>
+    <string name="error_native_host_access_target_removed">Особа је уклоњена или је колекција избрисана.</string>
+    <string name="error_native_host_person_key_unknown">Овај уређај нема кључеве ове особе.</string>
+    <string name="error_native_host_signer_not_host">Кључ за потписивање овог уређаја се не поклапа са кључем власника.</string>
+    <string name="error_native_host_unusable_key">Кључ потребан за ову промену није доступан.</string>
+    <string name="error_native_host_action_unavailable">Ова радња тренутно није доступна.</string>
+    <string name="error_native_host_cuts_itself">Овај уређај не може сам себи да забрани измене. Уместо тога, уклоните га у одељку „Ваши уређаји“.</string>
+    <string name="error_native_host_plan_changed">Налог се променио. Покушајте поново.</string>
+    <string name="error_native_host_no_such_device">Уређај није активан у трезору.</string>
+    <string name="error_native_host_lost_on_itself">Овај уређај не може сам да пријави свој губитак.</string>
+    <string name="error_native_host_access_revoked">Приступ је већ опозван.</string>
+    <!-- Devices -->
+    <string name="native_devices_title">Ваши уређаји</string>
+    <string name="native_devices_removed_section_title">Уклоњени уређаји</string>
+    <string name="native_devices_alone_title">Само на овом уређају</string>
+    <string name="native_devices_alone_text">Додајте овај трезор на други уређај да би оба уређаја била синхронизована.</string>
+    <string name="native_devices_add_text">Прикажите код овде. На другом уређају додајте налог, изаберите „<xliff:g id="type" example="Private vault">%1$s</xliff:g>“, а затим „<xliff:g id="option" example="Add from another device">%2$s</xliff:g>“.</string>
+    <string name="native_devices_how_remove_title">Замена или губитак уређаја</string>
+    <string name="native_devices_how_remove_text">Замена уређаја зауставља синхронизацију. Ако сте власник трезора, пријава губитка такође забрањује даље измене са уређаја. Ако сте гост, затражите од власника да забрани измене са уређаја.</string>
+    <string name="native_devices_how_sync_text">Ваши уређаји се синхронизују директно када је то могуће. У супротном, релеј прослеђује шифроване промене. Када је релејно складиште укључено на оба уређаја, релеј може да чува промене док је један од њих ван мреже.</string>
+    <string name="native_device_label">Уређај <xliff:g id="device_id" example="1a2b3c4d">%1$s</xliff:g></string>
+    <string name="native_device_named"><xliff:g id="device_name" example="Pixel 9">%1$s</xliff:g> (<xliff:g id="device_id" example="1a2b3c4d">%2$s</xliff:g>)</string>
+    <string name="native_device_of_person"><xliff:g id="name" example="Ann">%1$s</xliff:g>, <xliff:g id="device" example="Pixel 9">%2$s</xliff:g></string>
+    <!-- Menu action on a device: remove it because a new device replaced it. -->
+    <string name="native_device_remove_replaced">Уклони као замењен</string>
+    <!-- Menu action on a device. -->
+    <string name="native_device_report_lost">Пријави губитак</string>
+    <!-- Menu action on a guest’s device: block further edits from it. -->
+    <string name="native_device_cut_off">Забрани измене</string>
+    <string name="native_device_remove_title">Уклони уређај</string>
+    <string name="native_device_report_lost_text">Уређај <xliff:g id="device" example="Pixel 9 (1a2b3c4d)">%1$s</xliff:g> ће престати да синхронизује овај трезор. Затражите од власника да забрани даље измене са тог уређаја.</string>
+    <string name="native_device_remove_text">Уређај <xliff:g id="device" example="Pixel 9 (1a2b3c4d)">%1$s</xliff:g> ће престати да синхронизује овај трезор.</string>
+    <string name="native_device_remove_self_title">Уклони овај уређај</string>
+    <string name="native_device_remove_self_text">Овај трезор ће на овом уређају бити само за читање. Ваши други уређаји неће добити обавештење.</string>
+    <string name="native_device_remove_self_summary">Задржи копију само за читање на овом уређају.</string>
+    <string name="native_device_details">Device details</string>
+    <string name="native_device_details_failed">Couldn’t load device details</string>
+    <string name="native_device_unavailable">This device is no longer available in this vault.</string>
+    <string name="native_device_id">Device ID</string>
+    <string name="native_device_first_seen">First seen on this device</string>
+    <string name="native_device_last_contact">Last contact</string>
+    <string name="native_device_removal_received">Removal received</string>
+    <string name="native_device_compatibility">Compatibility</string>
+    <string name="native_device_formats">Vault format versions</string>
+    <string name="native_device_profiles">Session profile IDs</string>
+    <string name="native_device_profile_floor">Minimum session profile</string>
+    <string name="native_device_reported_at">Last reported</string>
+    <string name="native_device_not_reported">No compatibility information received yet</string>
+    <string name="native_device_connected">Тренутно повезано</string>
+    <!-- Status of a device that has been removed from a vault. -->
+    <string name="native_device_removed">Уклоњено из синхронизације</string>
+    <!-- Status of a device that was reported lost. -->
+    <string name="native_device_reported_lost">Губитак пријављен</string>
+    <string name="native_device_already_cut">Измене са овог уређаја су већ забрањене.</string>
+    <string name="native_device_cut_pending">Измене забрањене · Чекају се подаци о уклањању</string>
+    <!-- Status of a device that was cut off. -->
+    <string name="native_device_cut_status">Измене забрањене</string>
+    <string name="native_device_this_removed_text">Овај уређај је уклоњен. Трезор је само за читање.</string>
+    <string name="native_device_cut_text">Ово забрањује даље измене са овог уређаја. Измене које до вас нису стигле могу да нестану.</string>
+    <string name="native_device_cut_title">Забрани измене са уређаја</string>
+    <string name="native_device_lost_title">Пријави губитак уређаја</string>
+    <!-- Removal previews -->
+    <string name="native_removal_newest">Последња промена са уређаја <xliff:g id="device" example="Ann, Pixel 9">%1$s</xliff:g> стигла је <xliff:g id="date" example="24 Nov 2026">%2$s</xliff:g>.</string>
+    <string name="native_removal_none_held">Овај уређај није примио ниједну промену са уређаја <xliff:g id="device" example="Ann, Pixel 9">%1$s</xliff:g>.</string>
+    <!-- Shown when reviewing a removal or an access change. “They” is the person or device losing access. The placeholder lists collection names. -->
+    <string name="native_removal_may_keep">Особа или уређај који губи приступ може да задржи копију колекција: <xliff:g id="collections" example="Family, Work">%1$s</xliff:g>.</string>
+    <!-- Shown when revoking or changing a person’s access to one collection. “They” is that person. -->
+    <string name="native_removal_may_keep_titled">Ова особа може да задржи копију само за читање.</string>
+    <!-- Shown when reviewing the removal of a device from a private vault. “They” is the device being removed, or whoever holds it. -->
+    <string name="native_removal_may_keep_vault">Уређај који уклањате може да задржи копију овог трезора.</string>
+    <!-- Shown when reviewing a removal or an access change. Lists the people who keep access to the collection. -->
+    <string name="native_removal_readers_after">Ко и даље има приступ колекцији <xliff:g id="collection" example="Family">%1$s</xliff:g>: <xliff:g id="people" example="Ann, Ben">%2$s</xliff:g>.</string>
+    <string name="native_removal_readers_after_titled">Ко и даље има приступ: <xliff:g id="people" example="Ann, Ben">%1$s</xliff:g>.</string>
+    <!-- Shown when reviewing a removal or an access change. Later changes give everyone else new keys, so the removed side can’t read new data. -->
+    <string name="native_removal_rekeys">Наредне промене ће заменити кључеве за шифровање.</string>
+    <!-- Shown when reviewing a removal or an access change. A removal can carry only a limited number of the removed side’s changes. The rest are dropped. -->
+    <string name="native_removal_left_out_changes">Неке промене ове особе или уређаја прелазе ограничење за једно уклањање и више се неће примењивати.</string>
+    <!-- Shown when reviewing a removal or an access change. New keys that don’t fit in the removal are sent in later changes. -->
+    <string name="native_removal_left_out_keys">Неки нови кључеви не стају у ову промену и биће послати у наредним променама.</string>
+    <string name="native_removal_enrols_another">Ова особа задржава приступ на својим другим уређајима и може да дода нови. Да бисте то спречили, уклоните је из трезора.</string>
+    <!-- Sync status and relay -->
+    <string name="native_sync_add_device">Додај уређај</string>
+    <!-- Shown instead of the list of other devices when the vault is only on this device. -->
+    <string name="native_sync_no_other_device">Нема других уређаја</string>
+    <!-- Status: the last sync with other devices finished. -->
+    <string name="native_sync_last_done">Последња синхронизација је завршена</string>
+    <string name="native_sync_no_exchange">Последња синхронизација није завршила размену података</string>
+    <string name="native_sync_in_sync">Синхронизовано</string>
+    <string name="native_sync_paused">Синхронизација је паузирана</string>
+    <string name="native_sync_connecting">Повезивање…</string>
+    <string name="native_sync_paused_text">Keyguard синхронизује док је отворен и откључан.</string>
+    <string name="native_sync_removed">Овај уређај је уклоњен</string>
+    <string name="native_sync_read_only">Трезор је на овом уређају само за читање.</string>
+    <string name="native_sync_too_old">Ажурирајте Keyguard да бисте синхронизовали овај трезор</string>
+    <string name="native_sync_relay_error_network">Проверите везу. Keyguard ће покушати поново да се повеже са релејем.</string>
+    <string name="native_sync_relay_error_refused">Релеј је одбио везу.</string>
+    <string name="error_native_pair_relay_token">The relay requires a valid access token. Check this vault’s Relay server settings.</string>
+    <string name="native_relay_token_prompt">Enter the access token for this relay only if you recognize its address.</string>
+    <string name="native_relay_token_rejected">The relay rejected the access token. Check the address and try again.</string>
+    <string name="native_sync_relay_error_busy">Релеј је заузет. Keyguard ће покушати поново да се повеже.</string>
+    <string name="native_sync_relay_error_other">Релеј је прекинуо везу. Keyguard ће покушати поново да се повеже.</string>
+    <!-- The peer may be a device name or the name of another person. -->
+    <string name="native_sync_peer_connected">Повезано: <xliff:g id="peer" example="Pixel 9">%1$s</xliff:g></string>
+    <string name="native_sync_last_exchange">Последња размена: <xliff:g id="time" example="5m ago">%1$s</xliff:g></string>
+    <string name="native_sync_last_exchange_just_now">Последња размена: управо сада</string>
+    <string name="native_sync_relay_hint">Use the same relay URL on every device in this vault. Changes apply only to this device. Leave the URL empty to use Keyguard’s relay.</string>
+    <string name="native_sync_relay_storage_text">Када је релејно складиште укључено на оба уређаја, релеј може да чува шифроване промене најдуже <xliff:g id="retention" example="7 days">%1$s</xliff:g>. Искључите га да бисте синхронизовали само када су оба уређаја на мрежи. Ово подешавање важи за овај уређај.</string>
+    <!-- Activity and waiting changes -->
+    <string name="native_sync_activity_title">Активност</string>
+    <string name="native_sync_sending_section_title">Чека на слање</string>
+    <string name="native_sync_waiting_section_title">Чека на овом уређају</string>
+    <string name="native_sync_nothing_waiting">Нема промена на чекању</string>
+    <string name="native_sync_oldest">Најстарија промена: <xliff:g id="time" example="3h ago">%1$s</xliff:g></string>
+    <string name="native_sync_oldest_just_now">Најстарија промена: управо сада</string>
+    <string name="native_sync_waiting_key_title">Чека се кључ</string>
+    <string name="native_sync_waiting_key_text">Keyguard може да примени промене када кључ стигне.</string>
+    <string name="native_sync_waiting_removal_title">Чекају се подаци о уклањању</string>
+    <string name="native_sync_waiting_removal_text">Овај уређај још није примио податке о уклањању.</string>
+    <string name="native_sync_waiting_earlier_changes_title">Чекају се раније промене</string>
+    <string name="native_sync_waiting_earlier_changes_text">Прво морају да стигну раније промене.</string>
+    <string name="native_sync_waiting_next_sync_title">Чека се следећа синхронизација</string>
+    <string name="native_sync_waiting_next_sync_text">Keyguard ће поново проверити при следећој синхронизацији.</string>
+    <!-- Title of a row in the list of changes waiting on this device. The placeholder is a person or device name. -->
+    <string name="native_sync_over_limit"><xliff:g id="sender" example="Ann">%1$s</xliff:g>: достигнуто дневно ограничење промена</string>
+    <string name="native_sync_over_limit_text">Keyguard ће преостале промене обрадити сутра.</string>
+    <string name="native_sync_how_sending_text">Промене које чекају да стигну на други уређај. Ако оба уређаја користе релејно складиште, релеј може да чува шифроване промене док други уређај не буде на мрежи.</string>
+    <string name="native_sync_how_waiting_text">Ове промене ће се појавити када овај уређај прими податке који недостају.</string>
+    <!-- Mailbox -->
+    <!-- The mailbox is the relay storage that holds encrypted changes for this device while it is offline. -->
+    <string name="native_sync_mailbox_section_title">Последња провера сандучета</string>
+    <string name="native_sync_mailbox_nothing">Ништа ново</string>
+    <!-- Result of the last mailbox check. -->
+    <string name="native_sync_mailbox_retry">Релеј је затражио од апликације Keyguard да сачека</string>
+    <!-- Result of the last mailbox check. -->
+    <string name="native_sync_mailbox_ticket">Keyguard ће поново проверити након поновног повезивања</string>
+    <string name="native_sync_mailbox_unsupported">Овај релеј не чува промене за уређаје ван мреже</string>
+    <string name="native_sync_mailbox_limited">Неке поруке прелазе ограничење величине сандучета на овом релеју</string>
+    <string name="native_sync_mailbox_incomplete">Провера сандучета није завршена</string>
+    <string name="native_sync_mailbox_failed">Провера није успела</string>
+    <string name="native_sync_mailbox_not_yet">Још није проверено</string>
+    <!-- Storage -->
+    <string name="native_storage_manage">Manage storage</string>
+    <string name="native_storage_unavailable">Storage details are unavailable for this vault.</string>
+    <string name="native_storage_failed">Couldn’t load storage details</string>
+    <string name="native_storage_file_options">Options for <xliff:g id="file" example="Trip.zip">%1$s</xliff:g></string>
+    <string name="native_storage_files_more">Show more files</string>
+    <string name="native_storage_files_title">Files on this device</string>
+    <string name="native_storage_files_empty">No attachment files stored on this device</string>
+    <string name="native_storage_file">Attachment <xliff:g id="id" example="1a2b3c4d">%1$s</xliff:g></string>
+    <string name="native_storage_original">Added on this device</string>
+    <string name="native_storage_automatic">Kept by sync</string>
+    <string name="native_storage_offline">Kept for offline use</string>
+    <string name="native_storage_history">Item history</string>
+    <string name="native_storage_cache">Temporary copy</string>
+    <string name="native_storage_cache_used">Last used <xliff:g id="date" example="Nov 15, 2026">%1$s</xliff:g></string>
+    <string name="native_storage_clear">Clear cache</string>
+    <string name="native_storage_clear_file">Clear temporary copy</string>
+    <string name="native_storage_cache_empty">No temporary files to clear</string>
+    <string name="native_storage_cache_help">Only temporary downloads are removed.</string>
+    <string name="native_storage_clear_text">Remove <xliff:g id="files_and_size" example="3 files · 15 MB">%1$s</xliff:g> from this device? The attachments stay listed in the vault. To open them again, you’ll need another device that still has the files.</string>
+    <string name="native_storage_skipped">Some files are in use or no longer eligible. Keyguard kept them.</string>
+    <string name="native_storage_section_title">На овом уређају</string>
+    <string name="native_attachment_download_title">Аутоматски преузимај прилоге</string>
+    <string name="native_attachment_download_on_demand">Само на захтев</string>
+    <string name="native_attachment_download_up_to">Up to <xliff:g id="size" example="4 MiB">%1$s</xliff:g></string>
+    <string name="native_attachment_download_all">Сви прилози</string>
+    <string name="native_attachment_download_note">Важи за овај трезор на овом уређају. Смањење ограничења задржава постојеће датотеке. Опције прилога доступних ван мреже у Подешавањима и даље могу да преузимају друге датотеке.</string>
+    <string name="native_storage_on_device"><xliff:g id="size" example="61 MB">%1$s</xliff:g> на овом уређају</string>
+    <!-- Storage used by items and their change history. -->
+    <string name="native_storage_items">Ставке &amp; историја</string>
+    <string name="native_storage_files">Датотеке</string>
+    <string name="native_storage_waiting">Промене на чекању</string>
+    <!-- Review fields and conflicts -->
+    <string name="native_change_review_required_text">Детаљи су се променили. Прегледајте их поново.</string>
+    <string name="native_review_password_modified">Последња измена лозинке</string>
+    <string name="native_review_icon">Прилагођена икона</string>
+    <string name="native_review_deleted_date">Датум брисања</string>
+    <string name="native_review_archived_date">Датум архивирања</string>
+    <string name="native_review_moved_from">Премештено из</string>
+    <!-- Field label in the change review: the copies of this item in other collections. -->
+    <string name="native_review_copies">Копије ставке</string>
+    <string name="native_review_no_preview">Нема прегледа за ово поље.</string>
+    <string name="native_review_failed">Ове промене није могуће учитати за преглед. Покушајте поново.</string>
+    <string name="native_conflicts_title">Прегледај конфликте</string>
+    <string name="native_conflicts_empty">На овом уређају нема конфликтних вредности.</string>
+    <string name="native_conflicts_help">Ова поља су промењена на различитим уређајима. Проширите поље да бисте упоредили верзије.</string>
+    <string name="native_conflicts_read_only">Ова ставка је само за читање. Можете да упоредите верзије, али за избор једне од њих потребан вам је приступ за уређивање.</string>
+    <string name="native_conflicts_current">Тренутна вредност</string>
+    <string name="native_conflicts_other">Друга вредност</string>
+    <string name="native_conflicts_unavailable">Вредност није примљена. Синхронизујте пре избора верзије.</string>
+    <string name="native_conflicts_deleted">Поље је избрисано</string>
+    <!-- Button: keep this version of a conflicting field. -->
+    <string name="native_conflicts_use">Задржи ову верзију</string>
+    <string name="native_conflicts_confirm">Сачувати ову верзију као нову промену? Други уређаји ће је добити приликом синхронизације.</string>
+    <string name="native_conflicts_show">Прикажи верзије</string>
+    <string name="native_conflicts_author"><xliff:g id="author" example="Ann">%1$s</xliff:g> · <xliff:g id="device" example="Pixel 9">%2$s</xliff:g> · <xliff:g id="time" example="12:30">%3$s</xliff:g></string>
+    <!-- Kept copies and excluded changes -->
+    <!-- Label of a read-only copy of a collection that this device kept after losing access. -->
+    <string name="native_kept_copy_title">Задржана копија</string>
+    <string name="native_kept_copy_text">Ова копија само за читање се више не синхронизује. Њен садржај може бити застарео.</string>
+    <string name="native_kept_title">Задржане копије</string>
+    <string name="native_kept_help">Задржане копије су само за читање и више се не синхронизују. Неке измене можда постоје само на овом уређају. Прегледајте изостављене промене пре него што избришете копију.</string>
+    <string name="native_kept_review_action">Прегледај изостављене промене</string>
+    <string name="native_kept_discard_title">Избриши копију</string>
+    <string name="native_kept_discard_text">Ово брише копију колекције <xliff:g id="collection" example="Family">%1$s</xliff:g> на овом уређају, укључујући све изостављене измене које постоје само овде. Прегледајте их пре брисања. Ова радња се не може опозвати.</string>
+    <string name="native_excluded_title">Ваше изостављене промене</string>
+    <string name="native_excluded_help">Ове промене сте направили пре него што је овај уређај сазнао да је изгубио приступ. Неће бити синхронизоване.</string>
+    <string name="native_excluded_item">Ставка <xliff:g id="item" example="1a2b3c4d">%1$s</xliff:g> · Уређај <xliff:g id="device" example="5a6b7c8d">%2$s</xliff:g> · <xliff:g id="time" example="12:30">%3$s</xliff:g></string>
+    <string name="native_excluded_show">Прикажи промене</string>
+    <string name="native_excluded_unavailable">Вредност није доступна у овој копији.</string>
+    <string name="native_excluded_empty">Ова копија не садржи ниједну вашу изостављену промену.</string>
+    <!-- Recovery code -->
+    <string name="native_recovery_code_title">Код за опоравак</string>
+    <string name="native_recovery_code_text">Сачувајте овај код на безбедном месту и никоме га не показујте. Да бисте вратили приступ овом трезору, биће вам потребан и активан уређај са шифрованом копијом ваших кључева.</string>
+    <string name="native_recovery_code_saved">Код је сачуван</string>
+    <string name="native_recovery_code_discard">Одбаци код</string>
+    <string name="native_recovery_code_discard_title">Одбацити код за опоравак?</string>
+    <string name="native_recovery_code_discard_text">Keyguard не може поново да прикаже овај код. Без њега не можете да вратите приступ овом трезору.</string>
+    <string name="error_native_recovery_code_unavailable">На овом уређају нема кода за опоравак који може да се прикаже.</string>
+    <string name="native_recovery_code_not_saved">Још није сачуван</string>
+    <string name="native_recovery_code_saved_on">Сачуван <xliff:g id="date" example="24 Nov 2026">%1$s</xliff:g></string>
+    <!-- Native account activity -->
+    <string name="native_activity_title">Activity log</string>
+    <string name="native_activity_more">Show earlier activity</string>
+    <string name="native_activity_help">Times show when this device received each change. Names are current.</string>
+    <string name="native_activity_empty">No activity on this device</string>
+    <string name="native_activity_failed">Couldn’t load the activity log</string>
+    <string name="native_activity_created">Created the vault</string>
+    <string name="native_activity_invited">Invited <xliff:g id="person" example="Ann">%1$s</xliff:g></string>
+    <string name="native_activity_removed">Removed <xliff:g id="person" example="Ann">%1$s</xliff:g> from the vault</string>
+    <string name="native_activity_renamed">Changed the name of <xliff:g id="person" example="Ann">%1$s</xliff:g></string>
+    <string name="native_activity_added_device">Added <xliff:g id="device" example="Pixel 9">%1$s</xliff:g></string>
+    <string name="native_activity_removed_device">Removed <xliff:g id="device" example="Pixel 9">%1$s</xliff:g></string>
+    <string name="native_activity_lost_device">Reported <xliff:g id="device" example="Pixel 9">%1$s</xliff:g> as lost</string>
+    <string name="native_activity_cut_device">Cut off <xliff:g id="device" example="Pixel 9">%1$s</xliff:g></string>
+    <string name="native_activity_grant_edit">Gave <xliff:g id="person" example="Ann">%1$s</xliff:g> edit access to <xliff:g id="collection" example="Family">%2$s</xliff:g></string>
+    <string name="native_activity_grant_view">Gave <xliff:g id="person" example="Ann">%1$s</xliff:g> view access to <xliff:g id="collection" example="Family">%2$s</xliff:g></string>
+    <string name="native_activity_revoke_edit">Revoked edit access for <xliff:g id="person" example="Ann">%1$s</xliff:g> in <xliff:g id="collection" example="Family">%2$s</xliff:g></string>
+    <string name="native_activity_revoke_view">Revoked view access for <xliff:g id="person" example="Ann">%1$s</xliff:g> in <xliff:g id="collection" example="Family">%2$s</xliff:g></string>
+    <string name="native_activity_collection_created">Created collection “<xliff:g id="collection" example="Family">%1$s</xliff:g>”</string>
+    <string name="native_activity_collection_deleted">Deleted collection “<xliff:g id="collection" example="Family">%1$s</xliff:g>”</string>
+    <string name="native_activity_icon_changed">Changed the shared vault icon</string>
+    <string name="native_activity_icon_removed">Removed the shared vault icon</string>
+    <string name="native_activity_minimum">Set the minimum vault version to <xliff:g id="version" example="2">%1$s</xliff:g></string>
+    <string name="native_activity_keys">Updated collection keys</string>
+    <!-- Vault fingerprint, separate from the temporary pairing digits. -->
+    <!-- The first digit groups of a security code, shortened. -->
+    <string name="native_fingerprint_short"><xliff:g id="digits" example="48210 93755 62118">%1$s</xliff:g> …</string>
+    <string name="native_fingerprint_text">Упоредите сваку групу цифара са другим уређајем уживо или током позива. Ако се све поклапају, оба уређаја имају исти трезор.</string>
+    <!-- Key protection and app password -->
+    <string name="native_key_protection_title">Заштита кључева</string>
+    <string name="native_key_protection_signing_key">Кључ за потписивање</string>
+    <string name="native_key_protection_derived">Шифровано кључем изведеним из ваше лозинке апликације</string>
+    <string name="native_key_protection_hardware">Шифровано кључем изведеним из ваше лозинке апликације и хардверске тајне</string>
+    <!-- Row label. Its value is “App password” or “App password or biometrics”. -->
+    <string name="native_key_protection_approval">Одобравање промена</string>
+    <string name="native_password_finishing">Keyguard ће завршити ажурирање заштите кључева када следећи пут отворите трезор.</string>
+    <string name="native_password_repair">Ажурирај заштиту кључева</string>
+    <string name="native_password_earlier">Ранија лозинка апликације</string>
+    <string name="native_key_protection_repair_signing_key_text">Ваш кључ за потписивање и даље користи ранију лозинку апликације.</string>
+    <string name="native_key_protection_repair_recovery_code_text">Ваш код за опоравак и даље користи ранију лозинку апликације.</string>
+    <!-- Biometric approvals -->
+    <string name="native_approve_methods">Лозинка апликације или биометрија</string>
+    <string name="native_approve_biometric">Одобравај промене помоћу биометрије</string>
+    <string name="native_approve_enable_text">Свако ко може да се потврди биометријом на овом уређају моћи ће да одобрава промене овог налога, укључујући додавање уређаја.</string>
+    <string name="native_approve_password">Користи лозинку апликације</string>
+    <string name="native_approve_disable">Искључи одобравање помоћу биометрије</string>
+    <string name="native_approve_disable_all">Искључи одобравање помоћу биометрије за све налоге на овом уређају</string>
+    <string name="native_approve_unavailable">Одобравање помоћу биометрије није доступно. Користите лозинку апликације.</string>
+    <string name="native_approve_independent">Искључивање биометријског откључавања не искључује одобравање помоћу биометрије за ваше P2P налоге.</string>
+    <!-- Saving vault items -->
+    <string name="error_native_item_changed">Ставка се променила. Отворите је поново.</string>
+    <string name="error_native_item_conflict">Пре уређивања овог поља отворите ставку и изаберите „<xliff:g id="action" example="Review conflicts">%1$s</xliff:g>“ да бисте решили конфликтне промене.</string>
+    <string name="error_native_not_supported">Овај трезор још не подржава ову радњу.</string>
+    <string name="error_native_move_not_supported">Овај трезор још не подржава премештање ставки између колекција.</string>
+    <string name="error_native_purge_refused">Овај уређај не може да избрише ове ставке.</string>
+    <!-- Reasons a change could not be saved. -->
+    <string name="error_native_refused_no_account">Налог није на овом уређају.</string>
+    <string name="error_native_refused_not_enrolled">Овај уређај није додат у трезор.</string>
+    <string name="error_native_refused_stopped">Овај уређај више не може да мења трезор.</string>
+    <string name="error_native_refused_too_old">Ова верзија апликације Keyguard је превише стара да би мењала овај налог. Ажурирајте Keyguard.</string>
+    <string name="error_native_refused_no_edit">Ову колекцију можете само да прегледате.</string>
+    <string name="error_native_refused_no_key">Овај уређај нема кључ за колекцију.</string>
+    <string name="error_native_refused_item_missing">Ставка више не постоји.</string>
+    <string name="error_native_refused_item_exists">Ставка са овим ID-ом већ постоји.</string>
+    <string name="error_native_refused_invalid_id">ID није важећи.</string>
+    <string name="error_native_refused_unknown_field">Ова ставка нема поље које покушавате да промените.</string>
+    <string name="error_native_refused_duplicate_field">Ова промена садржи исто поље два пута.</string>
+    <string name="error_native_refused_value_not_received">Део ставке још није стигао на овај уређај.</string>
+    <string name="error_native_refused_value_too_large">Вредност је превелика.</string>
+    <string name="error_native_refused_change_too_large">Промена је превелика.</string>
+    <string name="error_native_refused_attachment_wrong_item">Прилог припада другој ставци.</string>
+    <string name="error_native_refused_attachment_not_encrypted">Прилог још није шифрован.</string>
+    <string name="error_native_refused_unsupported_type">Овај трезор још не подржава овај тип ставке или вредности.</string>
+    <!-- Attachments on this device and on other devices. -->
+    <string name="error_native_attachment_unreadable">Прилог није могуће отворити.</string>
+    <string name="error_native_attachment_elsewhere">Ова датотека је на другом уређају. Покушајте поново када уређај са том датотеком буде на мрежи.</string>
+    <string name="error_native_copy_file_elsewhere">Једна од датотека ове ставке је на другом уређају. Отворите датотеку да бисте је преузели, па копирајте ставку.</string>
+    <string name="error_native_file_unreadable">Датотеку није могуће прочитати.</string>
     <string name="provider_2fa_authenticator">Апликација за потврду идентитета</string>
     <string name="provider_2fa_duo_organization">Duo (организација)</string>
     <string name="provider_2fa_fido2_webauthn">FIDO2 потврда идентитета на вебу</string>
@@ -1464,9 +2079,9 @@
     <string name="password_strength_fair_label">Осредња</string>
     <string name="password_strength_weak_label">Слаба</string>
     <!-- Shown next to a focused password field. -->
-    <string name="password_keyboard_hint_caps_lock">Caps Lock is on</string>
+    <string name="password_keyboard_hint_caps_lock">Caps Lock је укључен</string>
     <!-- Shown next to a focused password field, if the keyboard language is not English. -->
-    <string name="password_keyboard_hint_language">Keyboard language: <xliff:g id="language" example="RU">%1$s</xliff:g></string>
+    <string name="password_keyboard_hint_language">Језик тастатуре: <xliff:g id="language" example="RU">%1$s</xliff:g></string>
     <string name="passwords_very_strong_label">Веома јаке лозинке</string>
     <string name="passwords_strong_label">Јаке лозинке</string>
     <string name="passwords_good_label">Добре лозинке</string>
@@ -1773,20 +2388,23 @@
     <string name="generator_gpg_key_email_title">Е-пошта</string>
     <string name="generator_gpg_key_modern_note">Креира OpenPGP кључ са Ed25519 кључевима за потписивање/сертификацију и X25519 подкључем за шифровање.</string>
     <string name="generator_gpg_key_rsa_note">Креира OpenPGP кључ са RSA кључем за сертификацију и засебним RSA поткључевима за потписивање и шифровање.</string>
-    <string name="generator_gpg_key_rfc9980_note">Creates a v6 OpenPGP key with <xliff:g id="signing_algorithm" example="ML-DSA-65+Ed25519">%1$s</xliff:g> signing/certification keys and an <xliff:g id="encryption_algorithm" example="ML-KEM-768+X25519">%2$s</xliff:g> encryption subkey (RFC 9980). Stays secure unless both the post-quantum and the classical algorithm are broken. GnuPG can't use it yet, and the GPG agent doesn't offer it.</string>
+    <string name="generator_gpg_key_rfc9980_note">Креира OpenPGP v6 кључ са кључевима за потписивање и сертификацију <xliff:g id="signing_algorithm" example="ML-DSA-65+Ed25519">%1$s</xliff:g> и подкључем за шифровање <xliff:g id="encryption_algorithm" example="ML-KEM-768+X25519">%2$s</xliff:g> (RFC 9980). Остаје безбедан све док нису компромитована оба алгоритма, постквантни и класични. GnuPG га још не може користити, а GPG агент га не нуди.</string>
     <string name="gpg_key_version_title">Верзија сертификата</string>
     <string name="gpg_key_version_v4_note">Компатибилно са GnuPG-ом и старијим OpenPGP клијентима.</string>
     <string name="gpg_key_version_v6_note">Користи RFC 9580. Захтева клијент који подржава v6 сертификате.</string>
     <string name="generator_gpg_key_modern_text">Модеран облик OpenPGP кључа</string>
-    <string name="generator_gpg_key_post_quantum_text">Post-quantum, needs a client that supports RFC 9980</string>
+    <string name="generator_gpg_key_post_quantum_text">Постквантни, потребан је клијент који подржава RFC 9980</string>
     <string name="generator_key_length_title">Дужина</string>
+    <string name="generator_key_curve_title">Крива</string>
     <string name="generator_key_length_item"><xliff:g id="length" example="1024">%1$s</xliff:g> бита</string>
-    <string name="generator_key_rsa_note">Сви SSH клијенти подржавају овај алгоритам. За RSA се препоручује кључ од најмање 2048 бита; 4096 бита је боље. Сасвим је могуће да ће RSA алгоритам у догледној будућности постати практично пробојан.</string>
+    <string name="generator_key_rsa_note">Ради са свим SSH клијентима и серверима, укључујући и старе. Кључеви и потписи су велики, а потписивање је споро. Користите 3072 бита или више.</string>
     <string name="generator_key_rsa_text">Компатибилан са свим SSH серверима</string>
-    <string name="generator_key_ed25519_note">Ово је најбржи и најсавременији стандард. Још га не подржавају сви SSH клијенти.</string>
+    <string name="generator_key_ed25519_note">Брз, са кратким кључевима и потписима. OpenSSH га подржава од 2014. године. Неки старији уређаји и системи у FIPS режиму га одбијају.</string>
     <string name="generator_key_ed25519_text">Брз и најсавременији стандард</string>
-    <string name="generator_key_mldsa44_ed25519_note">Combines post-quantum ML-DSA-44 with Ed25519. A signature stays secure unless both algorithms are broken. Both the client and the server must support it; OpenSSH needs version 10.6 or later.</string>
-    <string name="generator_key_mldsa44_ed25519_text">Post-quantum, needs OpenSSH 10.6 or later on both ends</string>
+    <string name="generator_key_mldsa44_ed25519_note">Комбинује постквантни ML-DSA-44 са Ed25519. Потпис остаје безбедан све док нису компромитована оба алгоритма. Мора да га подржава и клијент и сервер; OpenSSH захтева верзију 10.6 или новију.</string>
+    <string name="generator_key_mldsa44_ed25519_text">Постквантни, потребан је OpenSSH 10.6 или новији на обе стране</string>
+    <string name="generator_key_ecdsa_note">Потписује помоћу NIST елиптичке криве. OpenSSH је подржава од 2011. године, а системи у FIPS режиму је прихватају. Већа крива је јача, али спорија; P-384 одговара већини намена.</string>
+    <string name="generator_key_ecdsa_text">NIST криве, ради на системима у FIPS режиму</string>
     <string name="generator_create_item_with_password_title">Направи нову пријаву са овом лозинком</string>
     <string name="generator_create_item_with_username_title">Направи нову пријаву са овим корисничким именом</string>
     <string name="generator_create_item_with_ssh_key_title">Направи нову ставку са SSH кључем</string>
@@ -1838,8 +2456,8 @@
     <string name="watchtower_item_unsecure_websites_text">Замените URL адресе које користе HTTP протокол адресама које користе HTTPS протокол, јер он користи најсавременије доступно шифровање.</string>
     <string name="watchtower_item_inactive_2fa_title">Неактивна двофакторска аутентификација</string>
     <string name="watchtower_item_inactive_2fa_text">Сајтови на којима је доступна двофакторска аутентификација, али је још нисте подесили.</string>
-    <string name="watchtower_item_unusable_2fa_title">Unusable two-factor authentication</string>
-    <string name="watchtower_item_unusable_2fa_text">Items with a one-time password that Keyguard can't generate codes from.</string>
+    <string name="watchtower_item_unusable_2fa_title">Неупотребљива двофакторска аутентификација</string>
+    <string name="watchtower_item_unusable_2fa_text">Ставке са једнократном лозинком из које Keyguard не може да генерише кодове.</string>
     <string name="watchtower_item_inactive_passkey_title">Доступни приступни кључеви</string>
     <string name="watchtower_item_inactive_passkey_text">Сајтови који подржавају приступне кључеве, али их још нисте подесили. Они су једноставнији и безбеднији од лозинке.</string>
     <string name="watchtower_item_incomplete_items_title">Непотпуне ставке</string>
@@ -1859,32 +2477,39 @@
     <string name="watchtower_item_compromised_accounts_title">Компромитовани налози</string>
     <string name="watchtower_item_compromised_accounts_text">Проверите цурења података помоћу корисничког имена или адресе е-поште.</string>
     <string name="watchtower_notification_new_alerts_title">Нова Watchtower упозорења</string>
-    <string name="update_available_title">Update available</string>
+    <string name="update_available_title">Доступно ажурирање</string>
     <!-- Describes a new release of the app: the text of the notification and of the "Update available" item at the top of Settings. The placeholder is the version, e.g. 3.8.2. -->
     <string name="update_available_version_text">Keyguard %1$s</string>
-    <string name="notification_app_update_channel_name">App updates</string>
+    <string name="notification_app_update_channel_name">Ажурирања апликације</string>
     <string name="watchtower_alerts_header_title">Нова Watchtower упозорења</string>
     <string name="watchtower_alerts_new_title">Нова упозорења</string>
     <string name="watchtower_alerts_empty_title">Нема нових упозорења</string>
     <string name="watchtower_alerts_empty_text">Безбедносна упозорења о ставкама у трезору појављују се овде.</string>
     <string name="watchtower_alerts_unread_label">Непрочитано</string>
     <string name="watchtower_mark_all_as_read_title">Означи све као прочитано</string>
+    <!-- Android foreground notification for both sharing flows. Do not include vault or website details. -->
+    <string name="notification_vault_share_channel_name">Дељење са прегледачем</string>
+    <string name="notification_vault_share_title">Дељење са прегледачем</string>
+    <string name="notification_vault_share_connected">Повезано · преостало <xliff:g id="time" example="4:59">%1$s</xliff:g></string>
+    <string name="notification_vault_share_requested">Прегледајте захтев за попуњавање · преостало <xliff:g id="time" example="0:59">%1$s</xliff:g></string>
+    <string name="notification_vault_share_review">Прегледај</string>
+    <string name="notification_vault_share_stop">Заустави</string>
     <string name="notification_vault_backup_title">Прављење резервне копије трезора</string>
     <string name="changepassword_header_title">Промени лозинку апликације</string>
     <string name="changepassword_change_password_button">Промени лозинку</string>
     <string name="changepassword_disclaimer_local_note">Лозинка апликације се никада не чува на уређају нити шаље преко мреже. Користи се за генерисање тајног кључа којим се шифрују локални подаци.</string>
     <string name="changepassword_disclaimer_abuse_note">Ако је лозинка јака и јединствена, нема потребе да је мењате, осим ако сумњате на неовлашћен приступ или откријете злонамерни софтвер на уређају.</string>
     <string name="changepassword_password_changed_successfully">Лозинка је успешно промењена</string>
-    <string name="changepassword_master_password_title">Промени главну лозинку</string>
+    <string name="changepassword_master_password_title">Промени лозинку апликације</string>
     <string name="exportaccount_header_title">Извоз ставки</string>
     <string name="exportaccount_password_label">Лозинка архиве</string>
     <string name="exportaccount_format_note">Извезите трезор као шифровану ZIP архиву.</string>
-    <string name="exportaccount_bitwarden_compatibility">Bitwarden compatibility</string>
-    <string name="exportaccount_bitwarden_compatibility_note">Improves compatibility with Bitwarden imports. Some data may be changed or lost in the export.</string>
+    <string name="exportaccount_bitwarden_compatibility">Компатибилност са Bitwarden-ом</string>
+    <string name="exportaccount_bitwarden_compatibility_note">Побољшава компатибилност са увозом у Bitwarden. Неки подаци могу бити промењени или изгубљени при извозу.</string>
     <string name="exportaccount_format_title">Формат</string>
     <string name="exportaccount_format_zip">ZIP архива</string>
-    <string name="exportaccount_format_zip_age">ZIP archive + age</string>
-    <string name="exportaccount_format_zip_age_note">Export vault as a ZIP archive encrypted with age. Import it into Keyguard, or decrypt it with age and extract the ZIP.</string>
+    <string name="exportaccount_format_zip_age">ZIP архива + age</string>
+    <string name="exportaccount_format_zip_age_note">Извезите трезор као ZIP архиву шифровану помоћу age. Увезите је у Keyguard или је дешифрујте помоћу age и распакујте ZIP.</string>
     <string name="exportaccount_format_kdbx">KeePass база података (KDBX)</string>
     <string name="exportaccount_kdbx_password_label">Лозинка базе података</string>
     <string name="exportaccount_format_kdbx_note">Извезите трезор као KeePass базу података. Фасцикле постају групе. Организације и колекције се не извозе.</string>
@@ -1919,8 +2544,8 @@
     <string name="credential_exchange_export_credential_note">Белешка</string>
     <string name="credential_exchange_export_credential_fields">Прилагођена поља</string>
     <string name="credential_exchange_export_credential_ssh_key">SSH кључ</string>
-    <string name="credential_exchange_export_credential_gpg_key">GPG key</string>
-    <string name="credential_exchange_export_credential_environment">Environment</string>
+    <string name="credential_exchange_export_credential_gpg_key">GPG кључ</string>
+    <string name="credential_exchange_export_credential_environment">Окружење</string>
     <string name="credential_exchange_export_export_button">Пренеси</string>
     <string name="credential_exchange_export_error_unknown">Дошло је до грешке приликом припреме ставки.</string>
     <string name="credential_exchange_import_review_all_items_section">Све ставке</string>
@@ -1938,9 +2563,15 @@
     <string name="credential_exchange_import_error_no_providers">Ниједна инсталирана апликација не може да дели акредитиве на овај начин.</string>
     <string name="credential_exchange_import_error_parse">Примљени подаци нису могли да се прочитају.</string>
     <string name="credential_exchange_import_error_unknown">Дошло је до грешке при увозу ставки.</string>
-    <string name="import_error_save">Увоз акредитива није успео.</string>
+    <string name="import_error_review_item">Ставка бр. <xliff:g id="position" example="12">%1$d</xliff:g> у прегледу увоза</string>
+    <string name="import_error_prepare_item">Keyguard није могао да припреми ову ставку. Ништа није увезено. Поништите њен избор и покушајте поново.</string>
+    <string name="import_error_start">Увоз није започет. Вратите се на налог и покушајте поново.</string>
+    <string name="import_error_destination">Keyguard није могао да провери одредишни налог. Ништа није увезено. Проверите да ли можете да уређујете налог и покушајте поново.</string>
+    <string name="import_error_prepare">Keyguard није могао да припреми изабране ставке. Ништа није увезено. Пробајте да увезете мање ставки одједном.</string>
+    <string name="import_error_folders">Keyguard није могао да заврши прављење фасцикли. Ниједна ставка није сачувана. Пре новог покушаја проверите да ли у одредишном налогу има нових фасцикли.</string>
+    <string name="import_error_save_unconfirmed">Keyguard није могао да потврди да је увоз сачуван. Да бисте избегли дупликате, проверите одредишни налог пре новог покушаја.</string>
     <string name="import_success_title">Увоз је завршен</string>
-    <string name="untitled">Untitled</string>
+    <string name="untitled">Без наслова</string>
     <string name="import_header_text">Пренесите ставке из другог менаџера лозинки. Ништа се не чува док не прегледате ставке и не потврдите увоз.</string>
     <string name="import_source_device_section">Друга апликација на овом уређају</string>
     <string name="import_source_credential_exchange_title">Credential Exchange</string>
@@ -1950,6 +2581,7 @@
     <string name="import_error_parse">Датотека није извоз у формату <xliff:g id="format" example="Chrome">%1$s</xliff:g>.</string>
     <string name="import_error_too_large">Датотека је превелика за увоз.</string>
     <string name="import_error_attachment_too_large">Прилог је превелик за увоз.</string>
+    <string name="import_error_attachment_unreadable">Keyguard није могао да прочита или сачува прилог. Ништа није увезено. Проверите извор и слободан простор или поништите избор ставке и покушајте поново.</string>
     <string name="import_error_unreadable">Датотеку није могуће прочитати.</string>
     <string name="import_error_premium">Увоз ставки захтева Keyguard Premium.</string>
     <string name="import_error_wrong_password">Погрешна лозинка</string>
@@ -1960,14 +2592,14 @@
     <string name="import_source_backup_section">Keyguard резервна копија</string>
     <string name="import_key_file_password_text">База података <xliff:g id="format" example="KeePass">%1$s</xliff:g> је закључана. Унесите њену лозинку, изаберите њену кључ-датотеку или обоје.</string>
     <string name="import_error_wrong_password_or_key_file">Погрешна лозинка или кључ-датотека</string>
-    <string name="import_backup_password_text">The backup is encrypted. Enter the backup password.</string>
-    <string name="import_backup_snapshots_text">Choose the snapshot to import.</string>
-    <string name="import_backup_empty_label">The snapshot has no items that can be imported.</string>
-    <string name="import_backup_error_not_found">This location has no Keyguard backup.</string>
-    <string name="import_backup_error_access_denied">The location rejected the credentials or denied access.</string>
-    <string name="import_backup_error_unreachable">The location couldn't be reached.</string>
-    <string name="import_backup_error_unreadable">The backup couldn't be read. It may be damaged, or made by a newer version of Keyguard.</string>
-    <string name="import_backup_error_empty">The backup has no snapshots.</string>
+    <string name="import_backup_password_text">Резервна копија је шифрована. Унесите лозинку за резервне копије.</string>
+    <string name="import_backup_snapshots_text">Изаберите снимак за увоз.</string>
+    <string name="import_backup_empty_label">Снимак нема ставки које се могу увести.</string>
+    <string name="import_backup_error_not_found">На овој локацији нема резервне копије Keyguard.</string>
+    <string name="import_backup_error_access_denied">Локација је одбила акредитиве или ускратила приступ.</string>
+    <string name="import_backup_error_unreachable">Није могуће приступити локацији.</string>
+    <string name="import_backup_error_unreadable">Резервну копију није могуће прочитати. Можда је оштећена или направљена новијом верзијом апликације Keyguard.</string>
+    <string name="import_backup_error_empty">Резервна копија нема снимака.</string>
     <string name="import_source_authenticator_section">Апликација за аутентификацију</string>
     <string name="import_source_google_authenticator_text">Скенирајте QR кодове из извоза.</string>
     <string name="otp_migration_header_text">У апликацији <xliff:g id="app" example="Google Authenticator">%1$s</xliff:g> извезите своје налоге и скенирајте сваки QR код који се прикаже. Ништа се не чува док не увезете.</string>
@@ -2017,12 +2649,12 @@
     <string name="settingssearch_backup_location_keywords">одредиште фасцикла сервер WebDAV S3 контејнер</string>
     <string name="settingssearch_backup_password_keywords">шифровање лозинка подешена</string>
     <string name="settingssearch_build_ref_keywords">ревизија комит изворни код верзија референца</string>
-    <string name="settingssearch_app_update_level_keywords">update release new version notification</string>
-    <string name="settingssearch_app_update_delay_keywords">update release new version delay</string>
+    <string name="settingssearch_app_update_level_keywords">ажурирање издање нова верзија обавештење</string>
+    <string name="settingssearch_app_update_delay_keywords">ажурирање издање нова верзија одлагање</string>
     <string name="settingssearch_license_keywords">лиценца право коришћења токен</string>
     <string name="settingssearch_search_placeholder">Претражи подешавања</string>
     <string name="settings_appearance_header_title">Изглед</string>
-    <string name="settings_behavior_header_title">Behavior</string>
+    <string name="settings_behavior_header_title">Понашање</string>
     <string name="settings_autofill_header_title">Аутоматско попуњавање</string>
     <string name="settings_dev_header_title">Развој</string>
     <string name="settings_experimental_header_title">Експерименталне функције</string>
@@ -2084,6 +2716,7 @@
     <string name="pref_item_behavior_title">Понашање</string>
     <string name="pref_item_behavior_desktop_text">Покретање, прозор и пречице</string>
     <string name="pref_item_behavior_mobile_text">Линкови и екран</string>
+    <string name="pref_item_behavior_portable_text">Умањивање при копирању, пречице на тастатури и аутоматско куцање</string>
     <string name="pref_item_appearance_restart_note">Примењује се након поновног покретања апликације Keyguard.</string>
     <string name="pref_item_dev_title">Развој</string>
     <string name="pref_item_dev_text">Пробна подешавања за развој</string>
@@ -2098,7 +2731,7 @@
     <string name="backup_step_with_progress"><xliff:g id="step" example="Backing up attachments">%1$s</xliff:g> — <xliff:g id="progress" example="3 MB / 10 MB">%2$s</xliff:g></string>
     <string name="backup_step_preparing">Припрема резервне копије</string>
     <string name="backup_step_opening_repository">Отварање репозиторијума резервних копија</string>
-    <string name="backup_step_upgrading_encryption">Upgrading encryption</string>
+    <string name="backup_step_upgrading_encryption">Ажурирање шифровања</string>
     <string name="backup_step_exporting_vault">Извоз података из трезора</string>
     <string name="backup_step_scanning_attachments">Прегледање прилога</string>
     <string name="backup_step_backing_up_attachments">Копирање прилога у резервну копију</string>
@@ -2115,6 +2748,7 @@
     <string name="pref_item_automatic_backups_status_upgrade_pending_text">Надоградња шифровања резервне копије је прекинута. Поново покрените надоградњу да бисте је завршили.</string>
     <string name="pref_item_automatic_backups_status_skipped_title">Последње прављење резервне копије је прескочено</string>
     <string name="pref_item_automatic_backups_status_skipped_text">%1$s</string>
+    <string name="pref_item_automatic_backups_status_first_pending">Прва резервна копија је на чекању. Држите Keyguard отворен и откључан док се не направи.</string>
     <string name="pref_item_automatic_backups_status_never_title">Још нема резервне копије</string>
     <string name="pref_item_automatic_backups_status_never_text">Подесите аутоматске резервне копије, па ручно направите прву резервну копију или сачекајте промене у трезору.</string>
     <string name="pref_item_automatic_backups_status_reason_vault_locked">Трезор је био закључан.</string>
@@ -2134,6 +2768,7 @@
     <string name="pref_item_automatic_backups_panel_blobs_label">Бинарни објекти прилога</string>
     <string name="pref_item_automatic_backups_panel_blobs_value">Нови: %1$d, поново коришћени: %2$d</string>
     <string name="pref_item_automatic_backups_panel_last_change_label">Последња промена у трезору</string>
+    <string name="pref_item_automatic_backups_panel_success_label">Последња успешна резервна копија</string>
     <string name="pref_item_automatic_backups_panel_pending_changes_label">Промене на чекању</string>
     <string name="pref_item_automatic_backups_run_now_title">Направи резервну копију сада</string>
     <string name="pref_item_automatic_backups_import_title">Увези из резервне копије</string>
@@ -2150,7 +2785,7 @@
     <string name="pref_item_automatic_backups_details_repository_structure_title">Структура репозиторијума</string>
     <string name="pref_item_automatic_backups_details_repository_structure_text">Шифровани репозиторијуми користе age за метаподатке и индексе, а ZIP AES-256 за снимке стања и бинарне објекте. Дешифрујте repo.zip.age лозинком за резервне копије помоћу било ког age алата, а затим га распакујте; repo.json чува кључ индекса као keys.index. Тим кључем дешифрујте најновији indexes/*.zip.age. Индекс упућује на сваку архиву snapshots/*.zip и blobs/**/*.zip и чува њену ZIP лозинку као encryption.keyBase64. repo.zip је маркер без кључева. Старији репозиторијуми користе ZIP AES-256 у потпуности: отворите repo.zip и indexes/*.zip лозинком за резервне копије. Ако лозинка за резервне копије није постављена, ове датотеке су обичне ZIP архиве.</string>
     <string name="pref_item_automatic_backups_details_retention_title">Чување снимака стања</string>
-    <string name="pref_item_automatic_backups_details_retention_text">Снимци стања се чувају по временским групама, па историја не садржи само последње снимке по редоследу. Keyguard чува најновији снимак стања, а затим даје предност дневним снимцима из последње недеље и недељним снимцима из последњег месеца; преостала места попуњава најновијим доступним снимцима.</string>
+    <string name="pref_item_automatic_backups_details_retention_text">Свако прављење резервне копије задржава снимак стања који том приликом настане, чак и ако се сат уређаја помери уназад. У оквиру вашег ограничења, Keyguard затим чува недељне снимке стања из последњег месеца, дневне снимке стања из последње недеље и онолико најновијих снимака стања колико стане.</string>
     <string name="pref_item_automatic_backups_details_sync_title">Синхронизација са облаком</string>
     <string name="pref_item_automatic_backups_details_sync_text">Синхронизујте целу фасциклу резервних копија. Користите исту лозинку за резервне копије на сваком уређају који чита шифроване архиве.</string>
     <string name="pref_item_automatic_backups_location_title">Локација резервних копија</string>
@@ -2192,10 +2827,10 @@
     <string name="pref_item_app_build_ref_title">Референца израде апликације</string>
     <string name="pref_item_app_changelog_title">Дневник измена апликације</string>
     <string name="pref_item_app_update_level_title">Обавести о ажурирањима</string>
-    <string name="app_update_level_off">Off</string>
-    <string name="app_update_level_major">Major releases</string>
-    <string name="app_update_level_minor">Major and minor releases</string>
-    <string name="app_update_level_all">All releases</string>
+    <string name="app_update_level_off">Искључено</string>
+    <string name="app_update_level_major">Главна издања</string>
+    <string name="app_update_level_minor">Главна и споредна издања</string>
+    <string name="app_update_level_all">Сва издања</string>
     <!-- A title of the setting: how long a new release must be public before the app tells the user about it. -->
     <string name="pref_item_app_update_delay_title">Сачекај после објављивања</string>
     <string name="pref_item_app_update_delay_immediately_text">Одмах</string>
@@ -2259,7 +2894,7 @@
     <string name="pref_item_contact_us_title">Контактирај нас</string>
     <string name="pref_item_experimental_title">Експерименталне функције</string>
     <string name="pref_item_change_app_password_title">Промени лозинку апликације</string>
-    <string name="pref_item_change_master_password_action">Промени главну лозинку…</string>
+    <string name="pref_item_change_master_password_action">Промени лозинку апликације…</string>
     <string name="pref_item_require_app_password_title">Захтевај лозинку апликације</string>
     <string name="pref_item_require_app_password_note">Поред уобичајених безбедносних подешавања, лозинка апликације биће потребна по истеку овог времена или када се промене биометријска подешавања</string>
     <string name="pref_item_require_app_password_immediately_text">Одмах</string>
@@ -2320,7 +2955,7 @@
     <string name="pref_item_network_proxy_host_label">Хост</string>
     <string name="pref_item_network_proxy_port_label">Порт</string>
     <!-- The page of a two-factor method can not use the network proxy, for example a SOCKS5 proxy with a password. -->
-    <string name="network_proxy_webview_unsupported">This page can't load through the network proxy. Change the proxy in Settings &gt; Other, or use another method.</string>
+    <string name="network_proxy_webview_unsupported">Ова страница не може да се учита преко мрежног проксија. Промените прокси у Подешавања &gt; Остало или користите други начин.</string>
     <string name="pref_item_autotype_speed_title">Брзина аутоматског куцања</string>
     <string name="pref_item_autotype_speed_fast">Брзо</string>
     <string name="pref_item_autotype_speed_normal">Уобичајено</string>
@@ -2374,7 +3009,7 @@
     <string name="pref_item_agent_filters_summary_active">Филтери су активни</string>
     <string name="pref_item_agent_history_title">Дневник захтева</string>
     <string name="pref_item_generator_history_retention_title">Обриши историју генератора после</string>
-    <string name="settingssearch_history_retention_keywords">retention cleanup</string>
+    <string name="settingssearch_history_retention_keywords">чување чишћење</string>
     <string name="pref_item_agent_history_retention_title">Обриши дневнике захтева после</string>
     <string name="pref_item_agent_history_retention_note">Односи се на дневнике захтева SSH агента, GPG агента и командне линије.</string>
     <string name="pref_item_ssh_agent_enable_title">Омогући SSH агент</string>
@@ -2431,8 +3066,8 @@
         A title of the system popup that asks a user to use his biometric to later
         be able to use it to unlock the vault. -->
     <string name="pref_item_biometric_unlock_confirm_title">Биометријско откључавање</string>
-    <string name="pref_item_biometric_unlock_timeout_title">Захтевај главну лозинку након</string>
-    <string name="pref_item_biometric_unlock_description">Откључавајте трезор биометријом уместо уноса главне лозинке. За укључивање је потребна биометријска аутентификација.</string>
+    <string name="pref_item_biometric_unlock_timeout_title">Захтевај лозинку апликације након</string>
+    <string name="pref_item_biometric_unlock_description">Откључавајте трезор биометријом уместо уноса лозинке апликације. За укључивање је потребна биометријска аутентификација.</string>
     <string name="pref_item_keep_screen_on_title">Држи екран укљученим током прегледа ставки</string>
     <string name="pref_item_autofill_service_title">Услуга аутоматског попуњавања</string>
     <string name="pref_item_autofill_service_text">Користи Android систем за аутоматско попуњавање да би олакшао унос података за пријављивање у другим апликацијама на уређају</string>
@@ -2452,6 +3087,8 @@
     <string name="pref_item_autofill_auto_copy_otp_title">Аутоматски копирај једнократне лозинке</string>
     <string name="pref_item_autofill_auto_copy_otp_text">Аутоматски копира једнократне лозинке при попуњавању података за пријављивање</string>
     <string name="pref_item_autofill_default_match_detection_title">Подразумевано препознавање подударања</string>
+    <string name="pref_item_autofill_locked_suggestions_title">Предлажи пријаве док је закључано</string>
+    <string name="pref_item_autofill_locked_suggestions_text">На овом уређају ван трезора чува називе пријава, маскирана корисничка имена, ознаку омиљеног и податке за препознавање апликација и сајтова. Откључајте да бисте попунили.</string>
     <string name="pref_item_autofill_inline_suggestions_title">Предлози у тастатури</string>
     <string name="pref_item_autofill_inline_suggestions_text">Приказује предлоге за аутоматско попуњавање директно у подржаним тастатурама</string>
     <!-- Keyguard keyboard, Android: the name of Keyguard's fill keyboard, a panel without letters that fills logins into the focused field. Titles its settings switch -->
@@ -2497,7 +3134,7 @@
     <string name="pref_item_premium_membership_benefit_support_development">Подржите независни развој</string>
     <string name="pref_item_premium_membership_footer">Претплата или једнократна куповина откључава све функције. Доживотна лиценца се плаћа једном.</string>
     <string name="pref_item_premium_membership_direct_note">Ово издање садржи све Premium функције.</string>
-    <string name="pref_item_premium_membership_included_note">Из историјских разлога, ово издање садржи све Premium функције.</string>
+    <string name="pref_item_premium_membership_included_note">Из историјских разлога, ово издање садржи неке Premium функције.</string>
     <string name="pref_item_premium_membership_relay_note">Уређивање сефа и више налога су укључени. Да бисте повезали уређаје преко Keyguard релеја, купите лиценцу или повежите постојећи код за потврду права.</string>
     <string name="pref_item_premium_membership_buy_license_title">Купи лиценцу</string>
     <string name="pref_item_premium_status_active">Активно</string>
@@ -2594,16 +3231,16 @@
     <string name="datasafety_local_settings_note">Корисничка подешавања се шифрују кључем јединственим за уређај.</string>
     <string name="datasafety_local_settings_no_app_encryption_note">Корисничка подешавања се чувају локално без шифровања на нивоу апликације.</string>
     <string name="datasafety_local_vault_section">Трезор</string>
-    <string name="datasafety_local_encryption_algorithm_intro_v2">The Vault is encrypted with a random Key. The App password protects that Key:</string>
-    <string name="datasafety_local_encryption_algorithm_outro_v2">The Salt and the Key, encrypted with the Key-encryption key, are then stored locally on a device. Unlocking derives the Key-encryption key again to decrypt the Key.</string>
+    <string name="datasafety_local_encryption_algorithm_intro_v2">Трезор је шифрован насумичним кључем. Лозинка апликације штити тај кључ:</string>
+    <string name="datasafety_local_encryption_algorithm_outro_v2">Со и кључ, шифрован кључем за шифровање кључа, затим се локално чувају на уређају. Откључавањем се кључ за шифровање кључа поново изводи да би се кључ дешифровао.</string>
     <string name="datasafety_local_unlocking_vault">Откључавање трезора подразумева чување исправног кључа у RAM меморији уређаја, чиме се омогућавају читање и измена шифрованог трезора.</string>
     <string name="datasafety_local_stored_on_device_text">Локални подаци обухватају преузимања, корисничка подешавања и трезор сачуван на овом уређају.</string>
-    <string name="datasafety_local_kdf_versions_note">За извођење кључа (KDF) користи се Argon2id у верзији 1, а PBKDF2 у старијој верзији 0.</string>
+    <string name="datasafety_local_kdf_versions_note">За извођење кључа (KDF) користи се Argon2id са параметрима подешеним у апликацији. Старији трезори изводе Кључ директно из лозинке апликације, као у наставку: верзија 1 са Argon2id и подразумеваним параметрима, застарела верзија 0 са PBKDF2. Следећа промена лозинке апликације или извођења кључа задржава њихов Кључ и штити га као што је описано изнад.</string>
     <string name="datasafety_remote_section">Удаљени подаци</string>
     <string name="datasafety_remote_text">Удаљени подаци се чувају на Bitwarden серверима уз шифровање са нултим знањем.</string>
     <string name="webdav_settings_header_title">Конфигурација WebDAV сервера</string>
     <string name="webdav_settings_url_title">WebDAV URL</string>
-    <string name="webdav_settings_auth_note">Ако ваш WebDAV сервер захтева аутентификацију, овде унесите акредитиве за сервер. Немојте уносити главну лозинку.</string>
+    <string name="webdav_settings_auth_note">Ако ваш WebDAV сервер захтева аутентификацију, овде унесите акредитиве за сервер. Немојте уносити лозинку апликације ни лозинку базе података.</string>
     <string name="webdav_settings_test_title">Тестирај везу</string>
     <string name="webdav_settings_test_text">Уписује и уклања малу пробну датотеку да би се верификовао приступ серверу.</string>
     <string name="webdav_settings_test_text_read_only">Чита ресурс да би се верификовао приступ серверу.</string>
@@ -2708,6 +3345,7 @@
     <string name="gpg_tools_public_key_invalid">Налепите исправне оклопљене јавне сертификате. Неподржан или непотпун унос не може да се дода.</string>
     <string name="gpg_tools_public_key_private">Налепите само јавне сертификате. Приватни кључеви се овде не могу додати.</string>
     <string name="gpg_tools_public_key_not_encryptable">Сваки прималац мора да има тренутно употребљив кључ за шифровање.</string>
+    <string name="gpg_encryption_recipient_limit">Највећи број кључева прималаца за једно шифровање: <xliff:g id="limit" example="64">%1$d</xliff:g>.</string>
     <string name="gpg_tools_export_failed">Није могуће сачувати резултат. Покушајте на другој локацији.</string>
     <string name="gpg_tools_importing">Увоз датотеке…</string>
     <string name="gpg_tools_exporting">Чување датотеке…</string>
@@ -2732,10 +3370,10 @@
     <string name="gpg_tools_operation_decrypt_text">Дешифрујте текст или датотеке помоћу сачуваних приватних кључева</string>
     <string name="gpg_tools_operation_sign_text">Потпишите текст или датотеке помоћу сачуваног приватног кључа</string>
     <string name="gpg_tools_operation_verify_text">Проверите уграђене или одвојене потписе</string>
-    <string name="gpg_tools_drop_file_to_encrypt">Drop a file to encrypt it</string>
-    <string name="gpg_tools_drop_file_to_decrypt">Drop a file to decrypt it</string>
-    <string name="gpg_tools_drop_file_to_sign">Drop a file to sign it</string>
-    <string name="gpg_tools_drop_file_to_verify">Drop a file to verify it</string>
+    <string name="gpg_tools_drop_file_to_encrypt">Отпустите датотеку за шифровање</string>
+    <string name="gpg_tools_drop_file_to_decrypt">Отпустите датотеку за дешифровање</string>
+    <string name="gpg_tools_drop_file_to_sign">Отпустите датотеку за потписивање</string>
+    <string name="gpg_tools_drop_file_to_verify">Отпустите датотеку за проверу потписа</string>
     <string name="gpg_tools_mode_cleartext">Отворени текст</string>
     <string name="gpg_tools_mode_inline">Уграђен</string>
     <string name="gpg_tools_mode_detached">Одвојен</string>
@@ -2850,6 +3488,16 @@
     <string name="pref_item_automatic_backups_not_configured">Није подешено</string>
     <string name="pref_item_automatic_backups_choose_folder_action">Изабери фасциклу…</string>
     <string name="pref_item_automatic_backups_save_verify_action">Сачувај и провери</string>
+    <string name="pref_item_automatic_backups_wizard_destination_portable_detail">Изаберите постојећу WebDAV фасциклу или S3 префикс.</string>
+    <string name="pref_item_automatic_backups_check_destination">Провери одредиште</string>
+    <string name="pref_item_automatic_backups_create_repository">Ово одредиште је празно. Укључивањем резервних копија овде ће се направити репозиторијум.</string>
+    <string name="pref_item_automatic_backups_adopt_empty">Овај репозиторијум нема снимака. Укључите резервне копије да бисте га користили.</string>
+    <plurals name="pref_item_automatic_backups_adopt_repository">
+        <item quantity="one">This repository has %1$d snapshot. The latest is from %2$s. Your retention setting may delete older snapshots.</item>
+        <item quantity="few">This repository has %1$d snapshots. The latest is from %2$s. Your retention setting may delete older snapshots.</item>
+        <item quantity="other">This repository has %1$d snapshots. The latest is from %2$s. Your retention setting may delete older snapshots.</item>
+    </plurals>
+    <string name="pref_item_automatic_backups_setup_again">Поново подесите резервне копије да би се одредиште проверило пре уписа.</string>
     <string name="pref_item_automatic_backups_wizard_title">Подеси резервне копије</string>
     <string name="pref_item_automatic_backups_wizard_destination_title">Изабери одредиште</string>
     <string name="pref_item_automatic_backups_wizard_destination_detail">Чувајте резервне копије у фасцикли, на WebDAV серверу или у складишту компатибилном са S3.</string>
@@ -2857,8 +3505,10 @@
     <string name="pref_item_automatic_backups_wizard_protection_detail">Додајте лозинку да бисте шифровали датотеке резервних копија. Чувајте је на безбедном месту; биће вам потребна за враћање података из њих.</string>
     <string name="pref_item_automatic_backups_wizard_contents_title">Изабери шта да чуваш</string>
     <string name="pref_item_automatic_backups_wizard_contents_detail">Укључите прилоге и изаберите колико снимака стања желите да задржите.</string>
+    <string name="pref_item_automatic_backups_wizard_shared_retention">Ако уређаји деле локацију резервних копија, сваки уређај може да брише старије снимке других уређаја према сопственом ограничењу.</string>
     <string name="pref_item_automatic_backups_wizard_review_title">Прегледај подешавања</string>
     <string name="pref_item_automatic_backups_wizard_review_detail">Пре чувања ове конфигурације, Keyguard ће проверити да ли је на одредишту могуће читати и уписивати датотеке.</string>
+    <string name="pref_item_automatic_backups_wizard_exclusions">Резервне копије не обухватају Send ставке ни прилоге који чекају на отпремање.</string>
     <string name="pref_item_automatic_backups_wizard_step_label">Корак %1$d од %2$d</string>
     <string name="pref_item_automatic_backups_wizard_folder_detail">Изаберите фасциклу на овом уређају или код повезаног добављача складишта.</string>
     <string name="pref_item_automatic_backups_wizard_webdav_detail">Чувајте резервне копије на сопственом WebDAV серверу.</string>
@@ -2921,6 +3571,7 @@
     <string name="storage_missing_configuration">Овој верзији недостаје конфигурација дељеног складишта. Инсталирајте исправно подешену верзију да бисте наставили.</string>
     <string name="storage_unavailable">Keyguard не може да приступи свом контејнеру за складиштење. Покушајте поново. Ако се проблем настави, проверите потписивање апликације и конфигурацију App Group.</string>
     <string name="storage_unwritable">Keyguard не може да пише у свој контејнер за складиштење. Проверите доступан простор и приступ складишту, па покушајте поново.</string>
+    <string name="portable_data_error_text">Keyguard не може да отвори фасциклу са подацима преносиве верзије. Покрените апликацију из фасцикле са дозволом за упис на локалном диску који подржава дозволе за датотеке. Ако фасцикла са подацима већ постоји, користите кориснички налог који ју је направио.</string>
     <string name="sso_login">Пријави се путем SSO-а</string>
     <string name="sso_unlock">Настави</string>
     <string name="sso_unlock_note">Унесите главну лозинку за Bitwarden да бисте дешифровали свој налог.</string>
@@ -2979,6 +3630,7 @@
     <string name="gpg_user_ids_empty">Нема активних корисничких ИД-ова</string>
     <string name="gpg_user_ids_retry_at">Времена потписивања кључа спречавају ову измену. Покушајте поново после %1$s. Проверите да ли су сатови на вашим уређајима тачно подешени.</string>
     <string name="gpg_user_ids_time_conflict">Времена потписивања кључа спречавају ову измену. Проверите да ли су сатови на вашим уређајима тачно подешени.</string>
+    <!-- Vault item picker title shared by field linking and Send to web. -->
     <string name="cipher_field_picker_items_title">Изабери ставку</string>
     <string name="cipher_field_picker_fields_title">Изабери поље</string>
     <string name="cipher_field_picker_items_empty">Нема ставки са лозинком или прилагођеним пољима</string>
@@ -3155,10 +3807,10 @@
     <string name="text_diff_removed_line">Уклоњен ред</string>
     <string name="text_diff_original_line">Изворни ред <xliff:g id="number" example="12">%1$d</xliff:g></string>
     <string name="text_diff_new_line">Нови ред <xliff:g id="number" example="12">%1$d</xliff:g></string>
-    <string name="attachment_drag_preparing">Preparing file. Keep holding to drag.</string>
-    <string name="attachment_drag_hint">Drag attachment to another app</string>
-    <string name="attachment_drag_error">Could not prepare the attachment for dragging</string>
-    <string name="drag_out_error">Could not start dragging</string>
+    <string name="attachment_drag_preparing">Припрема датотеке. Наставите да држите да бисте превукли.</string>
+    <string name="attachment_drag_hint">Превуците прилог у другу апликацију</string>
+    <string name="attachment_drag_error">Није могуће припремити прилог за превлачење</string>
+    <string name="drag_out_error">Није могуће започети превлачење</string>
     <string name="client_certificate">Клијентски сертификат</string>
     <string name="client_certificate_not_configured">Није подешено</string>
     <string name="client_certificate_add">Додај сертификат</string>
@@ -3249,6 +3901,8 @@
     <string name="app_link_link_device_text">Прикажите код овде или скенирајте код са другог уређаја.</string>
     <string name="app_link_link_another_device">Повежи други уређај</string>
     <string name="app_link_sync_section_title">Синхронизација на овом уређају</string>
+    <!-- A kind of data that linked devices sync: which Watchtower alerts were marked as read. -->
+    <string name="app_link_sync_watchtower_read_title">Статус прочитаних Watchtower упозорења</string>
     <string name="app_link_other_devices_section_title">Други уређаји</string>
     <string name="app_link_this_device">Овај уређај</string>
     <string name="app_link_device_name_label">Назив уређаја</string>
@@ -3262,7 +3916,10 @@
     <string name="app_link_device_added_on">Додато <xliff:g id="date" example="Oct 29, 2026">%1$s</xliff:g></string>
     <string name="app_link_device_added_by">Додато <xliff:g id="date" example="Oct 29, 2026">%1$s</xliff:g> са уређаја <xliff:g id="device" example="Work laptop">%2$s</xliff:g></string>
     <string name="app_link_device_last_seen">Последња веза: <xliff:g id="time" example="5m ago">%1$s</xliff:g>, преко <xliff:g id="transport" example="relay">%2$s</xliff:g></string>
+    <string name="app_link_device_last_seen_at">Последња веза: <xliff:g id="time" example="5m ago">%1$s</xliff:g></string>
     <string name="app_link_device_connected_via">Повезано преко <xliff:g id="transport" example="relay">%1$s</xliff:g></string>
+    <!-- The placeholder is a lowercase connection type, such as “relay” or “local network”. -->
+    <string name="app_link_device_behind_via">Није ажурно. Повезано преко <xliff:g id="transport" example="relay">%1$s</xliff:g></string>
     <string name="app_link_device_never_seen">Никада повезано</string>
     <string name="app_link_transport_lan">локалне мреже</string>
     <string name="app_link_transport_stun">директне везе</string>
@@ -3275,9 +3932,8 @@
     <string name="app_link_unlink_title">Прекини везу са овим уређајем</string>
     <string name="app_link_unlink_text">Задржите податке само на овом уређају.</string>
     <string name="app_link_unlink_confirm_text">Овај уређај престаје да се синхронизује са вашим повезаним уређајима. Његови подаци остају на њему.</string>
-    <string name="app_link_removed_this_device_text">Овај уређај је уклоњен. Поново га додајте са другог уређаја.</string>
+    <string name="app_link_removed_relink_text">Овај уређај је уклоњен. Да бисте се поново повезали, прекините везу са овим уређајем, па га поново повежите.</string>
     <string name="app_link_authority_password_title">Унесите лозинку апликације</string>
-    <string name="app_link_authority_password_text">За додавање, уклањање или прекидање везе са уређајем потребна је лозинка апликације.</string>
     <string name="app_link_connection_title">Релејни сервер</string>
     <string name="app_link_connection_default_relay">Keyguard релеј</string>
     <string name="app_link_connection_lan_off">Локална мрежа је искључена</string>
@@ -3329,6 +3985,7 @@
     <string name="app_link_pairing_connecting_text">Повезивање са другим уређајем…</string>
     <string name="app_link_pairing_transferring_text">Копирање података…</string>
     <string name="app_link_pairing_sas_title">Унесите ове цифре на другом уређају</string>
+    <string name="app_link_pairing_sas_compare_title">Проверите да ли други уређај приказује исте цифре</string>
     <string name="app_link_pairing_sas_compare_text">Када други уређај прикаже исте цифре, изаберите „Да, поклапају се“.</string>
     <string name="app_link_pairing_sas_match_yes">Да, поклапају се</string>
     <string name="app_link_pairing_sas_enter_title">Унесите цифре приказане на другом уређају</string>
@@ -3338,6 +3995,7 @@
     <string name="app_link_pairing_sas_matched_text">Сада на другом уређају изаберите „Да, поклапају се“.</string>
     <string name="app_link_pairing_sas_waiting_text">Чекање на други уређај…</string>
     <string name="app_link_pairing_done_title">Уређаји су повезани</string>
+    <string name="app_link_pairing_done_unconfirmed_text">Додато на овом уређају. Држите оба уређаја на мрежи док прва синхронизација не потврди везу.</string>
     <string name="app_link_pairing_failed_title">Повезивање уређаја није успело</string>
     <string name="app_link_pairing_error_expired">Код је истекао.</string>
     <string name="app_link_pairing_error_rejected">Други уређај је одбио упаривање.</string>
@@ -3361,8 +4019,130 @@
     <string name="app_link_alert_removed_this_by_former_text">Уређај који више није повезан уклонио је овај уређај. Ако то нисте урадили ви, поново повежите своје уређаје.</string>
     <string name="app_link_alert_removed_with_text">Уређај <xliff:g id="device" example="Phone">%1$s</xliff:g> је уклоњен заједно са уређајем који га је додао.</string>
     <string name="app_link_alert_left_text">Уређај <xliff:g id="device" example="Phone">%1$s</xliff:g> је прекинуо везу.</string>
+    <!-- Temporary browser access and one-time web transfers. The phone displays the digits. -->
+    <string name="vault_share_password_safety_note">Лозинку апликације уносите само у Keyguard-у на овом уређају.</string>
+    <string name="vault_share_confirm_button">Да, настави</string>
+    <string name="vault_share_cancel_button">Не, откажи</string>
+    <string name="vault_share_time_remaining">Преостало: <xliff:g id="time" example="2:59">%1$s</xliff:g></string>
+    <string name="vault_share_encryption_title">Шифровано од краја до краја</string>
+    <string name="vault_share_verify_step_title">Проверите везу</string>
+    <string name="vault_share_relay_note">Повезује се преко Keyguard релеја</string>
+    <!-- Share with a browser. The phone reviews each login request, even during timed access. -->
+    <string name="phone_share_title">Дели са прегледачем</string>
+    <string name="phone_share_scan_title">Попуни пријаву са телефона</string>
+    <string name="phone_share_intro_text">Привремено повежите Keyguard проширење. Свако попуњавање одобравате на телефону.</string>
+    <string name="phone_share_scan_step_title">Отворите Keyguard проширење</string>
+    <string name="phone_share_scan_text">На рачунару коме верујете изаберите „<xliff:g id="action" example="Use phone">%1$s</xliff:g>“, а затим „<xliff:g id="show" example="Show QR code">%2$s</xliff:g>“ ако се то затражи.</string>
+    <string name="phone_share_check_step_title">Проверите QR код</string>
+    <string name="phone_share_verify_step_text">Скенирајте QR код, унесите шест цифара у проширење, а затим потврдите на телефону.</string>
+    <string name="phone_share_scanned_verify_step_text">Унесите шест цифара у проширење, а затим потврдите на телефону.</string>
+    <string name="phone_share_fill_step_text">На страници за пријаву затражите попуњавање. Проверите адресу и изаберите пријаву на телефону.</string>
+    <string name="phone_share_encryption_text">Keyguard релеј не може да прочита вашу пријаву. Прегледач може да задржи вашу лозинку и након завршетка приступа.</string>
+    <string name="phone_share_scan_warning">Скенирајте само код из Keyguard проширења. Никада не користите код са сајта или из поруке.</string>
+    <string name="phone_share_code_title">Унесите ове цифре у Keyguard проширење.</string>
+    <string name="phone_share_confirm_title">Да ли је проширење прихватило код који сте унели?</string>
+    <string name="phone_share_ready_title">Спремно за захтеве</string>
+    <string name="phone_share_ready_text">Држите овај екран отвореним. На страници за пријаву затражите од Keyguard проширења да попуни податке са телефона.</string>
+    <string name="phone_share_ready_background_text">На страници за пријаву затражите од Keyguard проширења да попуни податке са телефона. Додирните обавештење да бисте прегледали сваки захтев. Закључавањем трезора приступ се завршава.</string>
+    <string name="phone_share_fill">Попуни са телефона</string>
+    <string name="phone_share_origin_warning">Проверите адресу у траци за адресу прегледача. Телефон не може да провери адресу коју пријављује проширење.</string>
+    <string name="phone_share_choose_login_title">Изаберите пријаву</string>
+    <string name="phone_share_duration_title">Трајање приступа</string>
+    <string name="phone_share_duration_once">Попуни једном</string>
+    <string name="phone_share_scope_note">Сваки захтев одобравате на телефону.</string>
+    <string name="phone_share_select_all_logins">Изабери све одговарајуће пријаве у овом налогу</string>
+    <string name="phone_share_password_retention_warning">Прегледач може да задржи вашу лозинку и након завршетка приступа.</string>
+    <string name="phone_share_approve_button">Одобри и попуни</string>
+    <string name="phone_share_end_access_button">Заврши приступ</string>
+    <string name="phone_share_ended_title">Приступ је завршен</string>
+    <string name="phone_share_empty_text">Нема одговарајућих пријава за ову адресу.</string>
+    <string name="phone_share_failed_title">Захтев није могао да се доврши</string>
+    <string name="phone_share_failed_text">Захтев није успео или је истекао. Почните поново са новим кодом.</string>
+    <!-- Send to web. Send is a one-time action here, separate from Bitwarden Send. -->
+    <string name="web_share_title">Пошаљи на веб</string>
+    <string name="web_share_scan_title">Пошаљите ставку у прегледач</string>
+    <string name="web_share_intro_text">Поделите једнократну копију изабраних поља и прилога. Keyguard не мора да буде инсталиран на рачунару.</string>
+    <string name="web_share_scan_step_title">Отворите страницу за пријем</string>
+    <string name="web_share_address_step_title">Проверите адресу</string>
+    <string name="web_share_verify_step_text">Скенирајте QR код, на страници унесите шест цифара са телефона, а затим потврдите на телефону.</string>
+    <string name="web_share_scanned_verify_step_text">На страници унесите шест цифара са телефона, а затим потврдите на телефону.</string>
+    <string name="web_share_send_step_title">Прегледајте и пошаљите</string>
+    <string name="web_share_send_step_text">Изаберите једну ставку, прегледајте поља и прилоге које желите да поделите, а затим додирните „Пошаљи једном“.</string>
+    <string name="web_share_selected_step_text">Прегледајте избор и додирните „Пошаљи једном“.</string>
+    <string name="web_share_encryption_text">Телефон шифрује ваш избор, а картица прегледача га дешифрује. Keyguard релеј не може да га прочита.</string>
+    <string name="web_share_scan_text">На рачунару коме верујете отворите <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> и прикажите QR код.</string>
+    <string name="web_share_code_title">Унесите ових шест цифара на страници <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g>.</string>
+    <string name="web_share_confirm_title">Да ли је страница <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> прихватила ваш код?</string>
+    <string name="web_share_pick_text">Изаберите једну ставку. У следећем кораку бирате која поља и прилоге шаљете.</string>
+    <string name="web_share_search_placeholder">Претражи ставке</string>
+    <string name="web_share_unlock_text">Потврдите свој идентитет да бисте изабрали шта да поделите из ове ставке.</string>
+    <string name="web_share_select_title">Изаберите шта шаљете</string>
+    <string name="web_share_connect_button">Повежи прегледач</string>
+    <string name="web_share_end_title">Завршити пренос?</string>
+    <string name="web_share_end_text">Мораћете да скенирате нови QR код да бисте почели поново.</string>
+    <string name="web_share_end_button">Заврши пренос</string>
+    <!-- The field and attachment arguments are independently pluralized counts, including their nouns. -->
+    <string name="web_share_limits_title">Ограничења преноса</string>
+    <string name="web_share_limits_note">Највише по преносу: <xliff:g id="fields" example="512 fields">%1$s</xliff:g> и <xliff:g id="attachments" example="5 attachments">%2$s</xliff:g> (укупно <xliff:g id="size" example="10 MiB">%3$s</xliff:g>). Могу да се пошаљу само синхронизовани прилози.</string>
+    <string name="web_share_empty_note">Изаберите бар једно поље или прилог.</string>
+    <string name="web_share_selection_summary"><xliff:g id="fields" example="2 fields">%1$s</xliff:g> · <xliff:g id="attachments" example="1 attachment">%2$s</xliff:g></string>
+    <string name="web_share_size_estimate">Процењена величина датотека · <xliff:g id="size" example="2.5 MiB">%1$s</xliff:g></string>
+    <string name="web_share_size_warning">Датотеке могу премашити <xliff:g id="size" example="10 MiB">%1$s</xliff:g>. Keyguard проверава стварну величину пре слања.</string>
+    <string name="web_share_review_title">Преглед избора</string>
+    <string name="web_share_review_warning">Проверите да ли трака за адресу приказује <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g>.</string>
+    <string name="web_share_copy_note">Прегледач може да задржи копију свега што пошаљете.</string>
+    <string name="web_share_send_button">Пошаљи једном</string>
+    <string name="web_share_background_button">Настави у позадини</string>
+    <string name="web_share_keep_open_note">Држите овај екран отвореним док се пренос не заврши.</string>
+    <string name="web_share_preparing_title">Припрема избора…</string>
+    <string name="web_share_sending_title">Слање · <xliff:g id="percent" example="42%">%1$s</xliff:g></string>
+    <!-- A transfer can reach 100% before the browser acknowledges receipt. -->
+    <string name="web_share_waiting_for_receipt">Чека се потврда пријема…</string>
+    <string name="web_share_received_title">Прегледач је примио податке</string>
+    <string name="web_share_data_sent">Послати подаци · <xliff:g id="size" example="2.5 MiB">%1$s</xliff:g></string>
+    <string name="web_share_closing_in">Затвара се за <xliff:g id="time" example="0:10">%1$s</xliff:g></string>
+    <string name="web_share_canceled_title">Пренос је отказан</string>
+    <string name="web_share_failed_title">Слање ове ставке није успело</string>
+    <string name="web_share_failed_text">Проверите избор, величине датотека и везу, па покушајте поново са новим кодом.</string>
+    <string name="web_share_uncertain_title">Испорука није потврђена</string>
+    <string name="web_share_uncertain_text">Ставка је можда стигла. Проверите прегледач пре новог покушаја.</string>
     <!-- Browser extension: the name and description in the browser's extension list -->
+    <!-- Only the desktop app can fill one-time passwords and payment cards. -->
     <string name="browser_extension_description">Попуњавајте пријаве, једнократне лозинке и платне картице из Keyguard апликације за рачунар.</string>
+    <!-- Browser extension. The toolbar popup, form suggestions and setup tab connect to a phone temporarily. -->
+    <string name="browser_extension_phone_setup_title">Користи Keyguard у овом прегледачу</string>
+    <string name="browser_extension_phone_setup_text">Упарите са апликацијом за рачунар или привремено повежите телефон преко Keyguard релеја.</string>
+    <string name="browser_extension_phone_use_button">Користи телефон</string>
+    <string name="browser_extension_phone_show_qr_button">Прикажи QR код</string>
+    <string name="browser_extension_phone_inline_setup_text">Отвориће се Keyguard картица. Скенирајте њен QR код телефоном, а затим се вратите на ову страницу.</string>
+    <string name="browser_extension_phone_connecting_title">Повезивање са телефоном…</string>
+    <string name="browser_extension_phone_scan_title">Скенирајте телефоном</string>
+    <string name="browser_extension_phone_scan_text">У Keyguard-у на телефону отворите QR скенер у трезору и скенирајте овај код.</string>
+    <string name="browser_extension_phone_scan_warning">Користите Keyguard проширење само на рачунару коме верујете. Никада не скенирајте код са сајта или из поруке. Прегледач може да задржи вашу лозинку и након завршетка приступа.</string>
+    <string name="browser_extension_phone_code_title">Унесите шест цифара приказаних на телефону.</string>
+    <string name="browser_extension_phone_confirm_title">Потврдите везу на телефону.</string>
+    <string name="browser_extension_phone_confirm_text">Код је прихваћен. Потврдите везу у Keyguard-у на телефону.</string>
+    <string name="browser_extension_phone_connected_title">Телефон је повезан</string>
+    <string name="browser_extension_phone_connected_text">Вратите се на страницу за пријаву. У предлозима или у искачућем прозору Keyguard-а на траци са алаткама изаберите попуњавање са телефона.</string>
+    <string name="browser_extension_phone_close_tab_note">Држите Keyguard отвореним на телефону. Затварање ове картице не прекида везу.</string>
+    <string name="browser_extension_phone_close_tab_button">Затвори картицу</string>
+    <string name="browser_extension_phone_url_note">Када затражите попуњавање, телефон добија пуну адресу странице.</string>
+    <string name="browser_extension_phone_fill_site_text">Попуни пријаву на <xliff:g id="site" example="https://example.com">%1$s</xliff:g></string>
+    <string name="browser_extension_phone_no_page_text">Отворите HTTPS страницу за пријаву у обичној картици да бисте попунили податке са телефона.</string>
+    <string name="browser_extension_phone_pending_title">Проверите телефон</string>
+    <string name="browser_extension_phone_pending_text">Изаберите пријаву на телефону.</string>
+    <string name="browser_extension_phone_waiting_label">Чекање…</string>
+    <string name="browser_extension_phone_back_to_logins_button">Назад на пријаве</string>
+    <string name="browser_extension_phone_filled_title">Пријава је попуњена</string>
+    <string name="browser_extension_phone_fill_error">Попуњавање ове странице није успело.</string>
+    <string name="browser_extension_phone_failed_title">Повезивање није успело</string>
+    <string name="browser_extension_phone_disconnected_text">Да бисте се поново повезали, отворите Keyguard проширење са траке са алаткама прегледача и поново изаберите коришћење телефона.</string>
+    <string name="browser_extension_phone_new_code_button">Нови код</string>
+    <!-- These countdowns describe different deadlines. The time is formatted as minutes and seconds. -->
+    <string name="browser_extension_phone_code_timer">Код истиче за <xliff:g id="time" example="1:30">%1$s</xliff:g></string>
+    <string name="browser_extension_phone_setup_timer">Време за подешавање истиче за <xliff:g id="time" example="1:30">%1$s</xliff:g></string>
+    <string name="browser_extension_phone_review_timer">Преостало време за преглед: <xliff:g id="time" example="1:30">%1$s</xliff:g></string>
+    <string name="browser_extension_phone_access_timer">Приступ се завршава за <xliff:g id="time" example="1:30">%1$s</xliff:g></string>
     <string name="browser_extension_connector_missing_title">Конектор није инсталиран</string>
     <string name="browser_extension_connector_missing_text">Укључите Подешавања → Аутоматско попуњавање → Проширење за прегледач у Keyguard апликацији за рачунар.</string>
     <string name="browser_extension_app_unavailable_title">Keyguard није покренут</string>
@@ -3444,6 +4224,7 @@
     <string name="browser_extension_suggestions_shown">Приказани су Keyguard предлози. Притисните стрелицу надоле за прегледање.</string>
     <string name="browser_extension_menu_available">Keyguard аутоматско попуњавање је доступно. Притисните стрелицу надоле да отворите мени.</string>
     <string name="browser_extension_menu_fill_totp">Попуни једнократну лозинку</string>
+    <string name="browser_extension_menu_no_totp">Нема одговарајућих једнократних лозинки</string>
     <!-- Browser extension: the popup button and the inline menu row that open the app's window with a new login for the page -->
     <string name="browser_extension_new_login">Нови подаци за пријаву</string>
     <!-- Browser extension: marks the login filled last on the tab, listed first on the next step of a sign-in -->
@@ -3458,9 +4239,13 @@
     <!-- Browser extension options: the menu that the extension shows next to login and payment fields -->
     <string name="browser_extension_options_inline_menu_title">Прикажи Keyguard икону у пољима обрасца</string>
     <string name="browser_extension_options_auto_menu_title">Прикажи предлоге за аутоматско попуњавање када је поље обрасца у фокусу</string>
+    <string name="browser_extension_options_filter_menu_title">Филтрирај предлоге током куцања</string>
     <!-- Browser extension options: a sign-in that asks for the username on one page and for the password on the next -->
     <string name="browser_extension_options_password_step_title">Попуни корак са лозинком</string>
     <string name="browser_extension_options_password_step_text">Након што попуните корисничко име на засебној страници, попуњава лозинку на следећој.</string>
+    <!-- Browser extension options: a sign-in that asks for an authenticator app code after the password -->
+    <string name="browser_extension_options_totp_step_title">Попуни корак са једнократном лозинком</string>
+    <string name="browser_extension_options_totp_step_text">После лозинке попуњава код из апликације за аутентификацију. Неки сајтови вас пријављују чим се код попуни.</string>
     <string name="browser_extension_options_submit_title">Пријави се након попуњавања</string>
     <!-- Browser extension options: the save bar after a form submit; "data" because it will save more than logins -->
     <string name="browser_extension_options_save_title">Понуди чување података</string>
@@ -3511,6 +4296,7 @@
     <string name="browser_extension_error_field_off_screen">Поље је ван екрана. Померите се до њега, па покушајте поново.</string>
     <string name="browser_extension_error_field_covered">Нешто на страници прекрива поље, па га Keyguard није попунио.</string>
     <string name="browser_extension_error_popup_covered">Страница прекрива Keyguard. Затворите све што је отворено на страници, па покушајте поново.</string>
+    <string name="browser_extension_error_popup_unavailable">Отворите Keyguard са траке са алаткама прегледача или из менија проширења.</string>
     <string name="browser_extension_error_frame_hidden">Страница сакрива или прекрива оквир са овим пољем.</string>
     <string name="browser_extension_error_frame_unchecked">Keyguard није могао да провери страницу око овог оквира, па га није попунио.</string>
     <string name="browser_extension_error_page_changed">Страница се променила. Покушајте поново.</string>
@@ -3519,6 +4305,7 @@
     <string name="cli_agent_history_request_browser_pair">Упаривање прегледача</string>
     <string name="cli_agent_history_request_browser_authorize">Потврда прегледача</string>
     <string name="cli_agent_history_request_browser_unlock">Откључавање трезора</string>
+    <string name="cli_agent_history_request_browser_fill_identity">Попуњавање идентитета</string>
     <string name="cli_agent_history_request_browser_fill_card">Попуњавање података о платној картици</string>
     <string name="cli_agent_history_request_browser_fill_key">Уметање јавног кључа</string>
     <string name="cli_agent_history_request_browser_fill">Попуњавање пријаве</string>
@@ -3553,12 +4340,22 @@
     <string name="browser_extension_approval_unidentified_extension">Keyguard не може да идентификује проширење.</string>
     <string name="browser_extension_approval_origin">Проширење: <xliff:g id="origin" example="chrome-extension://abcdefghijklmnop/">%1$s</xliff:g></string>
     <string name="browser_extension_approval_fill_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> жели да попуни пријаву на <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
+    <string name="browser_extension_approval_identity_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> жели да попуни идентитет на <xliff:g id="site" example="https://example.com">%2$s</xliff:g>.</string>
+    <string name="browser_extension_approval_identity_shipping">Подаци за испоруку</string>
+    <string name="browser_extension_approval_identity_billing">Подаци за наплату</string>
+    <string name="browser_extension_approval_identity_fields">Лични подаци</string>
     <string name="browser_extension_approval_card_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> жели да попуни платну картицу на <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
     <string name="browser_extension_approval_ssh_key_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> жели да попуни јавни SSH кључ на <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
     <string name="browser_extension_approval_gpg_key_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> жели да попуни јавни GPG кључ на <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
     <string name="browser_extension_logins">Пријаве</string>
     <string name="browser_extension_more_cards">Прикажи још картица</string>
-    <string name="browser_extension_vault_search_empty">Нема одговарајућих картица или пријава</string>
+    <string name="browser_extension_vault_search_empty">Нема одговарајућих ставки</string>
+    <string name="browser_extension_identities">Идентитети</string>
+    <string name="browser_extension_identities_text">Попуњава имена, контакт податке и адресе на HTTPS страницама. Свако попуњавање одобрите у Keyguard-у.</string>
+    <string name="browser_extension_identities_empty">Нема доступних идентитета за овај образац.</string>
+    <string name="browser_extension_more_identities">Прикажи још идентитета</string>
+    <string name="browser_extension_identity_focus">Поставите фокус на поље у одељку за адресу или контакт који желите да попуните.</string>
+    <string name="browser_extension_identity_incomplete">Неки лични подаци нису могли да се попуне. Проверите образац пре него што наставите.</string>
     <string name="browser_extension_cards">Платне картице</string>
     <string name="browser_extension_cards_empty">Нема доступних картица за овај образац.</string>
     <string name="browser_extension_ssh_keys_empty">Нема доступних SSH кључева.</string>
@@ -3567,7 +4364,7 @@
     <string name="browser_extension_approval_totp_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> тражи једнократну лозинку за <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
     <string name="browser_extension_approval_remember_note">Keyguard памти ово одобрење за ову ставку и сајт: <xliff:g id="duration" example="1 hour">%1$s</xliff:g>.</string>
     <string name="browser_extension_approval_always_ask_note">Keyguard пита сваки пут.</string>
-    <string name="browser_extension_approval_reprompt_note">This item asks for your master password every time.</string>
+    <string name="browser_extension_approval_reprompt_note">Ова ставка захтева да сваки пут потврдите свој идентитет.</string>
     <string name="browser_extension_approval_top_site_note">Сајт је уграђен у страницу сајта <xliff:g id="site" example="https://example.net">%1$s</xliff:g>.</string>
     <!-- Browser extension: the page that asks, when its host isn't the site that the prompt names -->
     <string name="browser_extension_approval_origin_note">Захтев потиче од <xliff:g id="origin" example="https://login.example.com">%1$s</xliff:g>.</string>
@@ -3637,6 +4434,9 @@
     <string name="secret_scan_dotenv_intro">Пронађите .env датотеке на овом рачунару и увезите их у трезор.</string>
     <!-- The list of folders is comma-separated, for example "~, /work" -->
     <string name="secret_scan_intro_where">Претражује се: <xliff:g id="folders" example="~, /work">%1$s</xliff:g>.</string>
+    <!-- One folder in the list inserted into “Searches {folders}.” It starts lowercase because it sits mid-sentence. -->
+    <string name="secret_scan_portable_home_folder">ваша почетна фасцикла на овом рачунару (~)</string>
+    <string name="secret_scan_portable_intro_import">Претрага се извршава локално, а датотеке остају где јесу. Увезене ставке могу да се синхронизују са вашим налогом.</string>
     <string name="secret_scan_ssh_intro_import">Ништа не напушта овај уређај, а датотеке остају где јесу. Када се SSH агент подеси, можете их обрисати.</string>
     <string name="secret_scan_dotenv_intro_import">Ништа не напушта овај уређај, а датотеке остају где јесу.</string>
     <string name="secret_scan_rescan">Поново скенирај</string>
@@ -3652,8 +4452,10 @@
     <string name="secret_scan_passphrase_message">Датотека <xliff:g id="path" example="~/.ssh/id_ed25519">%1$s</xliff:g> је шифрована. Притисните „Откажи“ да бисте прескочили овај кључ.</string>
     <string name="secret_scan_passphrase_wrong_message">Погрешна лозинка кључа за <xliff:g id="path" example="~/.ssh/id_ed25519">%1$s</xliff:g>. Притисните „Откажи“ да бисте прескочили овај кључ.</string>
     <string name="auth_request_title">Захтев за приступ</string>
-    <string name="auth_requests_title">Pending access requests</string>
-    <string name="auth_requests_empty_label">No pending requests</string>
+    <string name="auth_requests_title">Захтеви за приступ на чекању</string>
+    <!-- Button: reload the list of login requests. -->
+    <string name="auth_requests_refresh">Освежи захтеве</string>
+    <string name="auth_requests_empty_label">Нема захтева на чекању</string>
     <string name="auth_request_device">Уређај</string>
     <string name="auth_request_ip_address">IP адреса</string>
     <string name="auth_request_requested">Време захтева</string>
@@ -3667,4 +4469,51 @@
     <string name="auth_request_changed_note">Овај захтев за приступ је промењен на серверу и више се не може одобрити.</string>
     <string name="auth_request_superseded_note">Уређај је послао новији захтев за приступ, који замењује овај.</string>
     <string name="auth_request_closed_note">Овај захтев за приступ више није на чекању.</string>
+    <string name="editor_discard_title">Одбацити измене?</string>
+    <string name="editor_discard_message">Несачуване измене ће бити изгубљене.</string>
+    <string name="editor_discard_action">Одбаци</string>
+    <string name="editor_draft_title">Нацрт је враћен</string>
+    <string name="editor_draft_updated">Последња измена: %1$s</string>
+    <string name="editor_draft_discard">Одбаци нацрт</string>
+    <string name="editor_draft_discard_title">Одбацити нацрт?</string>
+    <string name="editor_draft_discard_message">Изгубићете овај нацрт и све нове измене.</string>
+    <string name="editor_draft_discard_error">Одбацивање нацрта није успело. Ваше измене су и даље овде.</string>
+    <string name="editor_draft_discarding">Одбацивање нацрта…</string>
+    <string name="editor_draft_reselect_files">Поново изаберите новоприложене датотеке.</string>
+    <string name="editor_unmatched_draft">Неке сачуване измене нису могле да се упаре са овом верзијом. Ако користите најновију верзију, те измене ће бити одбачене.</string>
+    <string name="editor_draft_occupied">Овај налог већ има нацрт овог типа. Измене овде се неће аутоматски чувати.</string>
+    <string name="editor_draft_error">Није могуће приступити сачуваном нацрту. Измене могу бити изгубљене ако се апликација затвори.</string>
+    <string name="editor_changed">Ова ставка је измењена на другом месту. Прегледајте своје измене пре чувања.</string>
+    <string name="editor_review">Прегледај измене</string>
+    <string name="editor_review_count">Прегледај измене (%1$d)</string>
+    <string name="editor_review_hint">Изаберите које измене желите да задржите. Резултат можете да уредите пре чувања.</string>
+    <string name="editor_apply_choices">Примени избор</string>
+    <string name="editor_review_updated">Подаци су се опет променили. Изаберите поново.</string>
+    <string name="editor_review_empty">Празно</string>
+    <string name="editor_review_hidden">Вредност је скривена</string>
+    <string name="editor_review_details">Ако користите сачуване податке, конфликтне измене у овом одељку биће одбачене.</string>
+    <string name="editor_review_access">Начин приступа, примаоци и лозинка прегледају се заједно. Сачуване лозинке не могу да се прикажу.</string>
+    <string name="editor_save_as_new">Сачувај као копију</string>
+    <string name="editor_deleted">Оригинал је избрисан. Нацрт можете да сачувате као нову ставку.</string>
+    <string name="editor_copy_item">Направити нову ставку у овом налогу? Оригинал ће остати избрисан. Постојећи прилози и приступни кључеви не могу да се копирају. Новододате датотеке биће укључене.</string>
+    <string name="editor_copy_send">Направити нову Send ставку са новим линком? Ако користите лозинку или датотеку, нова Send ставка захтева сопствену лозинку или датотеку.</string>
+    <string name="editor_send_file_restored">Оригинална Send ставка је поново доступна. Да бисте наставили да је уређујете, уклоните датотеку за замену.</string>
+    <string name="editor_not_ready">Ваше измене нису сачуване. Образац се ажурира. Проверите измене и покушајте поново.</string>
+    <string name="editor_target_changed">Ставка је измењена. Проверите тренутно стање пре поновног чувања.</string>
+    <string name="editor_save_again">Сачувај поново</string>
+    <string name="editor_save_interrupted">Ставка је измењена пре чувања. Ваше измене су и даље овде.</string>
+    <string name="editor_already_current">Ваше измене су већ у сачуваној ставци.</string>
+    <string name="editor_validation_title">Проверите ова поља</string>
+    <string name="editor_go_to_first_error">Иди на прву грешку</string>
+    <string name="editor_saving">Чување…</string>
+    <string name="editor_invalid_recipients">Унесите важеће адресе е-поште одвојене зарезима.</string>
+    <string name="editor_send_future_date">Изаберите датум и време у будућности.</string>
+    <string name="editor_expiration_after_deletion">Датум истека мора бити исти као датум брисања или пре њега.</string>
+    <string name="editor_merge_sources_changed">Једна од оригиналних ставки је измењена. Ажурирајте спајање да бисте прегледали најновије вредности. Оригинали ће бити задржани ако не изаберете другачије.</string>
+    <string name="editor_use_latest">Користи најновије</string>
+    <string name="editor_keep_mine">Задржи моју измену</string>
+    <string name="editor_unavailable">Ова ставка више није доступна за уређивање.</string>
+    <string name="editor_read_error">Провера измена није успела. Покушајте поново пре чувања.</string>
+    <string name="editor_reload">Поново учитај ставку</string>
+    <string name="editor_item_details">Детаљи ставке</string>
 </resources>

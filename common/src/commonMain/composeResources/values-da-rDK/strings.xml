@@ -6,10 +6,12 @@
     <string name="quit">Afslut</string>
     <string name="yes">Ja</string>
     <string name="no">Nej</string>
+    <!-- Main window title for the portable edition of Keyguard -->
+    <string name="portable_window_title">Keyguard Portable</string>
     <!-- On click brings Keyguard app to the front -->
     <string name="show_keyguard">Vis Keyguard</string>
     <!-- On click closes the Keyguard app -->
-    <string name="quit_keyguard">Quit Keyguard</string>
+    <string name="quit_keyguard">Afslut Keyguard</string>
     <string name="loading">Indlæser…</string>
     <string name="select">Vælg</string>
     <string name="open_action">Åbn</string>
@@ -22,7 +24,7 @@
     <string name="server">Server</string>
     <string name="confirm">Bekræft</string>
     <!-- Returns to the previous step -->
-    <string name="back">Back</string>
+    <string name="back">Tilbage</string>
     <string name="change">Skift</string>
     <string name="website">Websted</string>
     <string name="phone">Telefon</string>
@@ -39,6 +41,10 @@
     <string name="instance_service_stopped_text">Instanstjenesten stoppede og kunne ikke genoprettes. Færdiggør eventuelle ændringer, og afslut og genåbn derefter Keyguard. Nye opstarter kan ikke aktivere dette vindue, før du har genstartet.</string>
     <!-- A name of a thing, such as an account -->
     <string name="generic_name">Navn</string>
+    <!-- Two independent details shown on one line, for example a label and a short ID. -->
+    <string name="generic_detail_pair"><xliff:g id="first" example="Private vault">%1$s</xliff:g> · <xliff:g id="second" example="3 devices">%2$s</xliff:g></string>
+    <!-- Punctuation and spacing between names in a compact list. -->
+    <string name="generic_list_separator">, </string>
     <string name="description">Beskrivelse</string>
     <string name="result">Resultat</string>
     <!-- Text input -->
@@ -72,10 +78,10 @@
     <string name="file_status_downloading_failed">Download mislykkedes</string>
     <string name="file_status_download_failed_auto_resuming">Download mislykkedes, genoptages automatisk</string>
     <string name="file_status_downloaded">Downloadet</string>
-    <string name="file_status_available_offline">Available offline</string>
-    <string name="file_status_saving_offline">Saving for offline use</string>
-    <string name="file_status_saving_offline_failed">Couldn't save for offline use</string>
-    <string name="file_status_waiting_for_unmetered_network">Waiting for an unmetered network</string>
+    <string name="file_status_available_offline">Tilgængelig offline</string>
+    <string name="file_status_saving_offline">Gemmer til offlinebrug</string>
+    <string name="file_status_saving_offline_failed">Kunne ikke gemme til offlinebrug</string>
+    <string name="file_status_waiting_for_unmetered_network">Venter på netværk uden datagrænse</string>
     <string name="email">E-mail</string>
     <string name="email_verified">Bekræftet</string>
     <string name="email_not_verified">Ikke bekræftet</string>
@@ -100,6 +106,7 @@
     <string name="status_starting">Starter</string>
     <string name="status_ready">Klar</string>
     <string name="ready_status_beta">Bèta</string>
+    <string name="ready_status_beta_text">Denne funktion er i beta. Vi arbejder løbende på at forbedre den.</string>
     <string name="ready_status_alpha">Alfa</string>
     <string name="learn_more">Læs mere</string>
     <string name="phone_number">Telefonnummer</string>
@@ -113,6 +120,8 @@
     <string name="card_cvv_short_label">CVV</string>
     <string name="card_valid_from">Gyldigt fra</string>
     <string name="card_valid_to">Gyldigt til</string>
+    <string name="card_valid_from_month">Gyldigt fra (måned)</string>
+    <string name="card_valid_from_year">Gyldigt fra (år)</string>
     <string name="card_expiry_month">Kortudløbsmåned</string>
     <string name="card_expiry_year">Kortudløbsår</string>
     <string name="cardholder_name">Kortholders navn</string>
@@ -120,7 +129,7 @@
     <string name="bank_account_name_on_account">Kontohavers navn</string>
     <string name="bank_account_type">Kontotype</string>
     <string name="bank_account_number">Kontonummer</string>
-    <!-- The number that identifies a bank, such as the ABA routing number in the US -->
+    <!-- Use the local domestic bank code, such as sort code in the UK. Branch number has a separate field. -->
     <string name="bank_account_routing_number">Registreringsnummer</string>
     <string name="bank_account_branch_number">Filialnummer</string>
     <!-- Personal identification number of a bank account -->
@@ -131,7 +140,7 @@
     <string name="bank_account_iban">IBAN</string>
     <!-- The phone number to contact the bank -->
     <string name="bank_account_phone">Bankens telefonnummer</string>
-    <!-- A type of a bank account -->
+    <!-- Use the local term for an everyday payment account, such as current account in the UK. -->
     <string name="bank_account_type_checking">Lønkonto</string>
     <!-- A type of a bank account -->
     <string name="bank_account_type_savings">Opsparingskonto</string>
@@ -177,9 +186,10 @@
     <string name="visible">Synligt</string>
     <!-- Shows up instead of a value if a value is an empty text -->
     <string name="empty_value">Tomt</string>
-    <!-- Social Security Number -->
+    <!-- Personal ID number. Use the local name, such as BSN in the Netherlands or CPR-nummer in Denmark. -->
     <string name="ssn">CPR-nr.</string>
     <string name="city">By</string>
+    <!-- Use the local address term for a state, province, county or region. -->
     <string name="state">Stat</string>
     <string name="info">Info</string>
     <string name="info_dialog_empty_text">Ingen yderligere oplysninger</string>
@@ -209,9 +219,9 @@
     <string name="item_incomplete_title">Ufuldstændig data</string>
     <string name="item_incomplete_text">Dette emne mangler nogle af de vigtige oplysninger.</string>
     <string name="item_content_missing_text">Serveren sendte dette emne uden indhold. Keyguard beholder den kopi, den har.</string>
-    <string name="item_totp_unsupported_title">Unsupported one-time password</string>
-    <string name="item_totp_unsupported_text">Keyguard can't generate codes from this one-time password. The value is kept as is.</string>
-    <string name="item_totp_unsupported_badge">Unsupported</string>
+    <string name="item_totp_unsupported_title">Engangsadgangskode, der ikke understøttes</string>
+    <string name="item_totp_unsupported_text">Keyguard kan ikke generere koder fra denne engangsadgangskode. Værdien bevares uændret.</string>
+    <string name="item_totp_unsupported_badge">Ikke understøttet</string>
     <string name="item">Emne</string>
     <string name="items">Emner</string>
     <string name="items_n"><xliff:g id="size" example="15">%1$s</xliff:g> emner</string>
@@ -254,6 +264,10 @@
     <string name="add">Tilføj</string>
     <string name="add_integration">Tilføj integration</string>
     <string name="account">Konto</string>
+    <!-- Peer-to-peer account types. Only the owner of a shared vault can invite guests. -->
+    <string name="account_private_vault">Privat boks</string>
+    <!-- Peer-to-peer account type. The owner shares collections with invited people. -->
+    <string name="account_shared_vault">Delt boks</string>
     <string name="accounts">Konti</string>
     <string name="accounts_empty_label">Ingen konti</string>
     <string name="account_none">Ingen konto</string>
@@ -283,8 +297,8 @@
     <string name="select_linked_type">Vælg en type</string>
     <string name="select_file">Vælg en fil</string>
     <string name="additem_attachments_drop_here">Slip en fil her for at tilføje den som en vedhæftning</string>
-    <string name="file_drop_single_file_only">Drop one file at a time</string>
-    <string name="file_drop_here">Drop a file here</string>
+    <string name="file_drop_single_file_only">Slip kun én fil ad gangen</string>
+    <string name="file_drop_here">Slip en fil her</string>
     <string name="addsend_drop_file_to_replace">Slip en fil for at erstatte den valgte fil</string>
     <string name="autofill">Autofyld</string>
     <string name="autofill_and_save_uri">Autofyld og gem app- eller webstedsinfo</string>
@@ -301,7 +315,7 @@
         Signature counter is incremented each time a user uses a passkey. See:
         https://www.w3.org/TR/webauthn-2/#signature-counter
         -->
-    <string name="passkey_signature_counter">Handtekeningenteller</string>
+    <string name="passkey_signature_counter">Signaturtæller</string>
     <!--
         The entity whose web application utilizes the Web Authentication API
         to register and authenticate users. For example "Google" is a relying party.
@@ -314,7 +328,7 @@
     <string name="passkey_discoverable">Genfindbar</string>
     <string name="passkey_user_username">Brugernavn</string>
     <string name="passkey_user_display_name">Visningsnavn</string>
-    <string name="passkey_unknown_username">Unknown username</string>
+    <string name="passkey_unknown_username">Ukendt brugernavn</string>
     <string name="ignored_alerts">Ignorerede advarsler</string>
     <string name="api_key">API-nøgle</string>
     <string name="api_token">API-token</string>
@@ -322,7 +336,7 @@
     <string name="destination_email">Modtageradresse</string>
     <string name="domain">Domæne</string>
     <string name="add_to_home_screen">Føj til startskærm</string>
-    <string name="favorite">Favorite</string>
+    <string name="favorite">Favorit</string>
     <string name="edit">Redigér</string>
     <string name="delete">Slet</string>
     <string name="remove">Fjern</string>
@@ -340,7 +354,7 @@
     <string name="passkey_available">Adgangsnøgle tilgængelig</string>
     <string name="passkey_credential_load_failed_title">Adgangsnøglen kunne ikke indlæses</string>
     <string name="passkey_credential_id_label">Legitimationsoplysningens id</string>
-    <string name="passkey_approval_sign_in_message">Sign in to <xliff:g id="site" example="example.com">%1$s</xliff:g> with a passkey:</string>
+    <string name="passkey_approval_sign_in_message">Log ind på <xliff:g id="site" example="example.com">%1$s</xliff:g> med en adgangsnøgle:</string>
     <string name="twofa_available">Tofaktorgodkendelse tilgængelig</string>
     <string name="custom">Tilpasset</string>
     <string name="grant_permission">Tildel tilladelse</string>
@@ -374,7 +388,7 @@
     <string name="encryption_hash">Hash</string>
     <string name="encryption_salt">Salt</string>
     <!-- A key that encrypts another key, such as the key of the vault -->
-    <string name="encryption_key_encryption_key">Key-encryption key</string>
+    <string name="encryption_key_encryption_key">Nøglekrypteringsnøgle</string>
     <string name="encryption_algorithm_256bit_aes">256-bit AES</string>
     <string name="encryption_random_bits_data">Tilfældige <xliff:g id="length" example="64">%1$d</xliff:g>-bits data</string>
     <string name="none">Ingen</string>
@@ -408,25 +422,26 @@
     <string name="filter_auth_reprompt_items">Anmod om godkendelse igen</string>
     <string name="filter_pending_items">Afventende</string>
     <string name="filter_failed_items">Mislykkedes</string>
-    <string name="storage_title">Storage</string>
-    <string name="account_storage_personal">Personal files</string>
-    <string name="account_storage_unique">Unique files</string>
-    <string name="account_storage_kdbx">KDBX file</string>
-    <string name="account_storage_at_sync">Size at last sync</string>
-    <string name="account_storage_organization">Organization files</string>
-    <string name="account_storage_sends">File Sends</string>
-    <string name="account_storage_largest">Largest files</string>
-    <string name="account_storage_unknown_size">Size unknown</string>
-    <string name="account_storage_minimum">At least <xliff:g id="size" example="10 MB">%1$s</xliff:g></string>
+    <string name="storage_title">Lagerplads</string>
+    <string name="account_storage_personal">Personlige filer</string>
+    <string name="account_storage_unique">Unikke filer</string>
+    <string name="account_storage_kdbx">KDBX-fil</string>
+    <string name="account_storage_at_sync">Størrelse ved seneste synkronisering</string>
+    <string name="account_storage_organization">Organisationsfiler</string>
+    <string name="account_storage_sends">Send-filer</string>
+    <string name="account_storage_largest">Største filer</string>
+    <string name="account_storage_unknown_size">Ukendt størrelse</string>
+    <string name="account_storage_minimum">Mindst <xliff:g id="size" example="10 MB">%1$s</xliff:g></string>
     <string name="account_storage_detail"><xliff:g id="first" example="Attachments">%1$s</xliff:g> · <xliff:g id="second" example="20">%2$s</xliff:g></string>
-    <string name="account_premium_organization">Through an organization</string>
-    <string name="account_premium_personal">Personal subscription</string>
-    <string name="account_created_date">Created on <xliff:g id="date" example="1 January 1970">%1$s</xliff:g></string>
+    <string name="account_premium_organization">Via en organisation</string>
+    <string name="account_premium_personal">Personligt abonnement</string>
+    <string name="account_created_date">Oprettet den <xliff:g id="date" example="1 January 1970">%1$s</xliff:g></string>
     <string name="bitwarden_premium">Bitwarden Premium</string>
     <string name="bitwarden_premium_required">Kræver Bitwarden Premium</string>
     <string name="bitwarden_unofficial_server">Uofficiel Bitwarden-server</string>
     <string name="server_version">Serverversion <xliff:g id="version" example="1.0.0">%1$s</xliff:g></string>
     <string name="database_version">Databaseversion <xliff:g id="version" example="1.0.0">%1$s</xliff:g></string>
+    <string name="account_kdbx_version">KDBX <xliff:g id="version" example="4.1">%1$s</xliff:g></string>
     <string name="clear_file">Ryd</string>
     <string name="replace_key_file">Erstat en nøglefil</string>
     <string name="select_key_file">Vælg en nøglefil</string>
@@ -436,6 +451,25 @@
     <string name="database_location_local">Lokal fil</string>
     <string name="open_database">Åbn en database</string>
     <string name="create_database">Opret en database</string>
+    <string name="keepass_database_access">Adgang til databasen</string>
+    <string name="keepass_restore_access">Gendan adgang</string>
+    <string name="keepass_access_busy">Vent, til synkroniseringen er færdig, og prøv igen.</string>
+    <string name="keepass_access_select">Vælg <xliff:g id="file" example="Vault.kdbx">%1$s</xliff:g> igen for at give Keyguard læse- og skriveadgang.</string>
+    <string name="keepass_access_folder">Hvis en synkroniseringsapp erstatter filen, skal du vælge den mappe, filen ligger i, for at bevare adgangen. Keyguard får adgang til alle filer og undermapper i den.</string>
+    <string name="keepass_access_wrong_file">Vælg den oprindelige database på dens oprindelige placering.</string>
+    <string name="keepass_access_wrong_folder">Vælg den mappe, der direkte indeholder databasen.</string>
+    <string name="keepass_access_read_only">Keyguard skal have permanent læse- og skriveadgang til databasen.</string>
+    <string name="keepass_access_invalid">Keyguard kunne ikke åbne denne database. Tjek filen, og prøv igen.</string>
+    <!-- Shown when the user picks another database while restoring access. The storage account is the Google Drive account, WebDAV server or S3 bucket that holds the database. -->
+    <string name="keepass_access_wrong_target">Brug den oprindelige database på samme lagerkonto og placering.</string>
+    <string name="keepass_access_unavailable">Databasen kunne ikke verificeres. Ingen ændringer blev gemt.</string>
+    <string name="keepass_confirm_original">Er dette den oprindelige database?</string>
+    <string name="keepass_confirm_original_message">Synkroniseringen kan skrive dine afventende ændringer til denne database.</string>
+    <string name="keepass_credentials_update">Opdatér databasens legitimationsoplysninger</string>
+    <string name="keepass_credentials_update_message">Indtast adgangskoden, vælg en nøglefil, eller begge dele. Det ændrer ikke databasens adgangskode eller nøglefil.</string>
+    <string name="keepass_credentials_keep_key_file">Brug gemt nøglefil</string>
+    <string name="keepass_credentials_no_key_file">Ingen nøglefil</string>
+    <string name="keepass_key_file_too_large">Vælg en nøglefil på højst <xliff:g id="size" example="4 MiB">%1$s</xliff:g>.</string>
     <string name="addaccount_method_header_title">Tilføj konto</string>
     <string name="addaccount_method_manual_title">Log ind manuelt</string>
     <string name="addaccount_method_manual_text">Indtast legitimationsoplysninger på dette ur</string>
@@ -466,8 +500,21 @@
     <string name="pro_tip">Pro-tip: <xliff:g id="tip" example="Wake up early and work a lot!">%1$s</xliff:g></string>
     <string name="pro_tip_generate_email_relay_title">Generér unikke e-mails for bedre fortrolighed.</string>
     <string name="account_last_synced_at">Senest synket pr. <xliff:g id="date" example="1 January 1970 12:30">%1$s</xliff:g></string>
+    <string name="account_sync_sign_in_required">Login påkrævet</string>
+    <string name="account_sync_failed_at">Synkronisering mislykkedes <xliff:g id="date" example="1 January 1970 12:30">%1$s</xliff:g></string>
     <string name="account_action_change_name_title">Skift navn</string>
     <string name="account_action_change_color_title">Skift farve</string>
+    <string name="account_action_change_icon_title">Skift ikon</string>
+    <string name="native_icon_personal">Mit ikon</string>
+    <string name="native_icon_personal_hint">Kun dine enheder i denne boks modtager dette ikon.</string>
+    <string name="native_icon_shared">Ikon for delt boks</string>
+    <string name="native_icon_shared_hint">Alle i denne boks kan se det delte ikon. Personlige ikoner har forrang.</string>
+    <string name="native_icon_shared_missing">Det delte ikon er endnu ikke synkroniseret til denne enhed.</string>
+    <string name="native_icon_publish">Angiv ikon for delt boks</string>
+    <string name="native_icon_remove_shared">Fjern ikon for delt boks</string>
+    <string name="native_icon_using_personal">Bruger mit ikon</string>
+    <string name="native_icon_using_shared">Bruger ikonet for den delte boks</string>
+    <string name="native_icon_using_default">Bruger standardikonet</string>
     <string name="account_action_change_master_password_hint_title">Skift hovedadgangskodetip</string>
     <string name="account_action_sign_out_title">Log ud</string>
     <string name="account_action_sign_in_title">Log ind</string>
@@ -485,6 +532,10 @@
     <string name="account_action_tfa_active_status">Aktiv</string>
     <string name="account_action_items_title">Emner</string>
     <string name="account_action_log_out_title">Log ud</string>
+    <string name="account_sign_in_error_no_verified_profile">Keyguard kan ikke verificere denne konto. Hvis du logger ud, slettes ændringer, der ikke er synkroniseret. Gem dem, før du logger ud og tilføjer kontoen igen.</string>
+    <string name="account_changed_retry">Kontoen er ændret. Åbn den igen, og prøv igen.</string>
+    <string name="account_updated">Kontoen er opdateret</string>
+    <string name="account_updated_without_sync">Kontoen er opdateret. Synkronisér manuelt for at verificere ændringerne.</string>
     <string name="account_log_out_confirmation_title">Log ud?</string>
     <string name="account_log_out_confirmation_text">Alle ikke-synkroniserede ændringer vil gå tabt!</string>
     <string name="folder_action_change_name_title">Skift navn</string>
@@ -525,7 +576,7 @@
     <string name="ciphers_action_change_passwords_title">Skift adgangskoder</string>
     <string name="ciphers_action_view_password_history_title">Vis adgangskodehistorik</string>
     <string name="ciphers_action_view_ssh_agent_history_title">Vis SSH-agentens historik</string>
-    <string name="ciphers_action_view_request_log_title">View request log</string>
+    <string name="ciphers_action_view_request_log_title">Vis anmodningslog</string>
     <string name="ciphers_action_upload_gpg_public_key_title">Upload offentlig GPG-nøgle</string>
     <string name="ciphers_action_upload_gpg_public_key_confirmation_title">Upload offentlig nøgle til nøgleserver?</string>
     <string name="ciphers_action_upload_gpg_public_key_confirmation_text">Keyguard sender dette emnes ASCII-armerede offentlige GPG-nøgle til den konfigurerede nøgleserver. Den offentlige nøgle kan indeholde fingeraftryk, bruger-ID'er såsom navne og e-mailadresser, undernøgler, datoer og tilbagekaldelsesstatus. Nøgleserveren kan gemme og videredistribuere disse offentlige data.</string>
@@ -578,8 +629,8 @@
     <string name="file_action_open_in_file_manager_title">Åbn i en filhåndtering</string>
     <string name="file_action_delete_local_title">Slet lokal fil</string>
     <string name="file_action_delete_local_many_title">Slet lokale filer</string>
-    <string name="file_action_make_available_offline_title">Make available offline</string>
-    <string name="file_action_remove_offline_copy_title">Remove offline copy</string>
+    <string name="file_action_make_available_offline_title">Gør tilgængelig offline</string>
+    <string name="file_action_remove_offline_copy_title">Fjern offlinekopi</string>
     <string name="file_action_view_cipher_title">Vis overordnet emne</string>
     <string name="file_action_reveal_title">Vis</string>
     <string name="attachment_preview_error_unsupported_file">Denne filtype kan ikke forhåndsvises.</string>
@@ -683,12 +734,14 @@
     <string name="field_linked_to_identity_address2"><xliff:g id="name" example="usernameField">%1$s</xliff:g> linket til adresselinjen (2)</string>
     <string name="field_linked_to_identity_address3"><xliff:g id="name" example="usernameField">%1$s</xliff:g> linket til adresselinjen (3)</string>
     <string name="field_linked_to_identity_city"><xliff:g id="name" example="usernameField">%1$s</xliff:g> linket til byen</string>
+    <!-- Match the local address label in state. -->
     <string name="field_linked_to_identity_state"><xliff:g id="name" example="usernameField">%1$s</xliff:g> linket til staten</string>
     <string name="field_linked_to_identity_postalcode"><xliff:g id="name" example="usernameField">%1$s</xliff:g> linket til postnummeret</string>
     <string name="field_linked_to_identity_country"><xliff:g id="name" example="usernameField">%1$s</xliff:g> linket til landet</string>
     <string name="field_linked_to_identity_company"><xliff:g id="name" example="usernameField">%1$s</xliff:g> linket til virksomheden</string>
     <string name="field_linked_to_identity_email"><xliff:g id="name" example="usernameField">%1$s</xliff:g> linket til e-mailen</string>
     <string name="field_linked_to_identity_phone"><xliff:g id="name" example="usernameField">%1$s</xliff:g> linket til telefonnummeret</string>
+    <!-- Match the local personal ID label in ssn. -->
     <string name="field_linked_to_identity_ssn"><xliff:g id="name" example="usernameField">%1$s</xliff:g> linket til SSN</string>
     <string name="field_linked_to_identity_username"><xliff:g id="name" example="usernameField">%1$s</xliff:g> linket til brugernavnet</string>
     <string name="field_linked_to_identity_passportnumber"><xliff:g id="name" example="usernameField">%1$s</xliff:g> linket til pasnummeret</string>
@@ -729,20 +782,20 @@
     <string name="gpg_key_import_error_reconcile">GPG-nøglen kunne ikke flettes sikkert.</string>
     <string name="key_import_passphrase_hint">Indtast adgangssætningen til <xliff:g id="protocol" example="SSH">%1$s</xliff:g>-nøglen</string>
     <string name="gpg_key_import_passphrase_dialog_message">Denne private <xliff:g id="format_label" example="OpenPGP">%1$s</xliff:g>-nøgle er krypteret. Keyguard gemmer den uden nøglens adgangssætning efter importen.</string>
-    <string name="gpg_key_import_component_passphrases_title">Enter subkey passphrases</string>
-    <string name="gpg_key_import_component_passphrases_dialog_message">These parts of the key use a different passphrase than the one you entered.</string>
-    <string name="gpg_key_import_component_primary_key">Primary key <xliff:g id="key_id" example="1A2B3C4D">%1$s</xliff:g></string>
-    <string name="gpg_key_import_component_passphrase_invalid">Invalid passphrase</string>
+    <string name="gpg_key_import_component_passphrases_title">Indtast adgangssætninger til undernøgler</string>
+    <string name="gpg_key_import_component_passphrases_dialog_message">Disse dele af nøglen bruger en anden adgangssætning end den, du har indtastet.</string>
+    <string name="gpg_key_import_component_primary_key">Primærnøgle <xliff:g id="key_id" example="1A2B3C4D">%1$s</xliff:g></string>
+    <string name="gpg_key_import_component_passphrase_invalid">Ugyldig adgangssætning</string>
     <string name="gpg_key_expiry_title">Udløb</string>
     <string name="gpg_key_expiry_never">Aldrig</string>
-    <string name="gpg_key_expiry_same_as_primary">Samme som den primære nøgle (<xliff:g id="expiry" example="Jan 1, 2030">%1$s</xliff:g>)</string>
+    <string name="gpg_key_expiry_same_as_primary">Samme som primærnøglen (<xliff:g id="expiry" example="Jan 1, 2030">%1$s</xliff:g>)</string>
     <string name="gpg_key_expiry_unknown">Ukendt</string>
     <string name="gpg_key_expiry_private_key_required">Importér den private nøgle for at ændre dens udløbsdato.</string>
     <string name="gpg_key_expiry_unavailable">Denne platform understøtter ikke ændring af udløbsdato.</string>
     <string name="gpg_key_expiry_key_unreadable">Den offentlige nøgle eller dens fingeraftryk kunne ikke verificeres.</string>
     <string name="gpg_key_expiry_dialog_title">Ændr GPG-nøglens udløbsdato</string>
     <string name="gpg_key_expiry_dialog_message">Udløb kan ophæves og beskytter ikke en kompromitteret nøgle. Tilbagekald i stedet en kompromitteret nøgle.</string>
-    <string name="gpg_key_expiry_primary">Primær nøgle</string>
+    <string name="gpg_key_expiry_primary">Primærnøgle</string>
     <string name="gpg_key_expiry_subkey">Undernøgle <xliff:g id="key_id" example="0A1B2C3D">%1$s</xliff:g></string>
     <string name="gpg_key_expiry_subkey_capabilities">Funktioner: <xliff:g id="capabilities" example="sign, encrypt">%1$s</xliff:g>. Aktuelt udløb: <xliff:g id="expiry" example="Jan 1, 2030">%2$s</xliff:g></string>
     <string name="gpg_key_expiry_subkey_weak_self_signature_generic">Undernøglen har en selvsignatur med en svag algoritme. Når du fornyer den, signeres den igen med en moderne algoritme.</string>
@@ -784,7 +837,7 @@
     <string name="gpg_user_id_mutation_key_revoked_message">En tilbagekaldt GPG-nøgle kan ikke ændres.</string>
     <string name="ssh_key_import_drop_here">Slip en fil for at importere en SSH-nøgle eller et certifikat</string>
     <string name="ssh_key_import_error_unsupported_format">Formatet for den private SSH-nøgle understøttes ikke.</string>
-    <string name="ssh_key_import_error_unsupported_algorithm">Kun SSH-nøgler af typerne RSA, Ed25519 og ML-DSA-44 + Ed25519 understøttes.</string>
+    <string name="ssh_key_import_error_unsupported_algorithm">Kun SSH-nøgler af typerne RSA, Ed25519, ECDSA (P-256, P-384 eller P-521) og ML-DSA-44 + Ed25519 understøttes.</string>
     <string name="key_import_error_read">Den valgte fil kunne ikke læses.</string>
     <string name="key_import_passphrase_title">Adgangssætning</string>
     <string name="ssh_key_import_passphrase_dialog_message">Denne nøgle i <xliff:g id="format_label" example="OpenSSH">%1$s</xliff:g>-format er krypteret.</string>
@@ -792,7 +845,7 @@
     <!-- An OpenSSH certificate: a CA signature over an SSH public key -->
     <string name="ssh_certificate">Certifikat</string>
     <string name="ssh_certificate_note">Indholdet af nøglens <xliff:g id="suffix" example="-cert.pub">%1$s</xliff:g>-fil, signeret af din certifikatmyndighed.</string>
-    <string name="ssh_certificate_principals">Identiteter</string>
+    <string name="ssh_certificate_principals">Principals</string>
     <!-- The serial number of an SSH certificate -->
     <string name="ssh_certificate_serial">Serienummer</string>
     <string name="ssh_certificate_authority">Certifikatmyndighed</string>
@@ -803,21 +856,21 @@
     <string name="ssh_certificate_problem_key_mismatch">Dette certifikat hører til en anden nøgle.</string>
     <string name="ssh_certificate_problem_not_yet_valid">Dette certifikat er gyldigt fra <xliff:g id="date" example="Jan 1, 2027">%1$s</xliff:g>.</string>
     <string name="ssh_certificate_problem_expired">Dette certifikat udløb den <xliff:g id="date" example="Jan 1, 2026">%1$s</xliff:g>.</string>
-    <string name="ssh_bookmark">SSH bookmark</string>
-    <string name="ssh_bookmarks">SSH bookmarks</string>
-    <string name="ssh_bookmark_invalid">Not a valid SSH bookmark</string>
+    <string name="ssh_bookmark">SSH-bogmærke</string>
+    <string name="ssh_bookmarks">SSH-bogmærker</string>
+    <string name="ssh_bookmark_invalid">Ikke et gyldigt SSH-bogmærke</string>
     <string name="ssh_bookmark_placeholder">ssh://user@host:port</string>
-    <string name="ssh_bookmark_copy_command">Copy SSH command</string>
-    <string name="ssh_bookmark_connect">Connect</string>
+    <string name="ssh_bookmark_copy_command">Kopiér SSH-kommando</string>
+    <string name="ssh_bookmark_connect">Opret forbindelse</string>
     <string name="selection_n_selected"><xliff:g id="size" example="15">%1$d</xliff:g> valgt</string>
     <string name="selection_clear_action">Ryd markering</string>
-    <string name="selection_deselect_action">Deselect</string>
+    <string name="selection_deselect_action">Fravælg</string>
     <string name="selection_select_all_action">Vælg alle</string>
     <string name="selection_actions_title">Handlinger for valgte emner</string>
     <string name="copy">Kopiér</string>
     <string name="copy_value">Kopiér værdi</string>
-    <string name="copy_all">Copy all</string>
-    <string name="copy_json">Copy JSON</string>
+    <string name="copy_all">Kopiér alle</string>
+    <string name="copy_json">Kopiér JSON</string>
     <string name="copy_url">Kopiér URL</string>
     <string name="copy_uri">Kopiér URI</string>
     <string name="copy_send">Kopiér send</string>
@@ -833,6 +886,7 @@
     <string name="copy_card_number">Kopiér kortnummer</string>
     <string name="copy_cardholder_name">Kopiér kortholdernavn</string>
     <string name="copy_account_number">Kopiér kontonummer</string>
+    <!-- Match the local bank code label in bank_account_routing_number. -->
     <string name="copy_routing_number">Kopiér registreringsnummer</string>
     <string name="copy_iban">Kopiér IBAN</string>
     <string name="copy_expiration_year">Kopiér udløbsår</string>
@@ -867,9 +921,9 @@
     <string name="found_otp_code">Fandt en engangsadgangskode</string>
     <string name="found_value">Fandt en værdi</string>
     <string name="autofill_unlock_keyguard">Oplås Keyguard</string>
-    <string name="autofill_unlock_subtitle">Angiv din hovedadgangskode for at udfylde det valgte login.</string>
+    <string name="autofill_unlock_subtitle">Angiv din app-adgangskode for at udfylde det valgte login.</string>
     <!-- Shown in the iOS AutoFill extension when the key derivation of the vault needs more memory than iOS gives the extension -->
-    <string name="autofill_unlock_password_out_of_memory">AutoFill does not have enough memory to unlock with the master password. Unlock with Face ID or Touch ID, or open Keyguard.</string>
+    <string name="autofill_unlock_password_out_of_memory">Autofyld har ikke nok hukommelse til at låse op med din app-adgangskode. Lås op med Face ID eller Touch ID, eller åbn Keyguard.</string>
     <string name="autofill_open_keyguard">Åbn Keyguard</string>
     <!--
         Shows up as an entry in the system credential picker when the app
@@ -964,7 +1018,7 @@
         characters that are not allowed, e.g. "< > ( )" -->
     <string name="error_must_not_contain_chars">Må ikke indeholde <xliff:g id="chars" example="&lt; &gt; ( )">%1$s</xliff:g></string>
     <string name="error_must_have_at_least_n_symbols">Skal udgøre mindst <xliff:g id="length" example="15">%1$d</xliff:g> tegn</string>
-    <string name="error_must_have_exactly_n_symbols">Skal udgøre mindst <xliff:g id="length" example="15">%1$d</xliff:g> tegn</string>
+    <string name="error_must_have_exactly_n_symbols">Skal være på <xliff:g id="length" example="15">%1$d</xliff:g> tegn</string>
     <string name="error_invalid_domain">Ugyldigt domæne</string>
     <string name="error_invalid_email">Ugyldig e-mail</string>
     <string name="error_invalid_url">Ugyldig URL</string>
@@ -990,9 +1044,14 @@
     <string name="error_s3_access_key_id_invalid">Indtast et gyldigt adgangsnøgle-id</string>
     <string name="error_s3_secret_access_key_required">En hemmelig adgangsnøgle er påkrævet</string>
     <string name="error_s3_conditional_writes_unsupported">S3-serveren ignorerer betingede skrivninger</string>
+    <string name="error_backup_destination_changed">Sikkerhedskopilageret er ændret. Tjek destinationen, før du konfigurerer sikkerhedskopiering igen.</string>
+    <string name="error_backup_destination_missing">Sikkerhedskopilageret mangler. Forbind den oprindelige destination igen, og prøv igen.</string>
+    <string name="error_backup_destination_not_empty">Vælg en tom mappe, et tomt præfiks eller en eksisterende sikkerhedskopi fra Keyguard.</string>
+    <string name="error_backup_destination_upgrade">Gør krypteringsopgraderingen færdig i den app, der startede den, eller vælg en anden destination.</string>
+    <string name="error_backup_destination_verify">Sikkerhedskopien kunne ikke verificeres. Tjek din forbindelse, legitimationsoplysningerne og adgangskoden til sikkerhedskopier.</string>
+    <string name="error_backup_webdav_folder_missing">WebDAV-mappen blev ikke fundet. Tjek adressen, eller opret mappen på serveren.</string>
     <string name="error_backup_storage_full">Placeringen til sikkerhedskopier er løbet tør for plads. Frigør plads, eller vælg en anden placering.</string>
     <string name="error_google_drive_reauthorize">Adgangen til Google Drive er udløbet eller blevet fjernet. Log ind på Google Drive igen.</string>
-    <string name="error_google_drive_reauthorize_keepass">Adgangen til Google Drive er udløbet eller blevet fjernet. Tilføj databasen igen for at oprette forbindelse på ny.</string>
     <string name="error_google_drive_unavailable">Denne version af Keyguard understøtter ikke Google Drive</string>
     <string name="error_google_drive_scope_denied">Keyguard skal have adgang til de filer, appen opretter i Google Drive. Log ind igen, og giv tilladelse.</string>
     <string name="error_google_drive_sign_in_failed">Google-login kunne ikke fuldføres. Prøv igen.</string>
@@ -1021,6 +1080,7 @@
     <string name="error_failed_use_password">Mislykkedes at godkende en anmodning</string>
     <string name="error_failed_open_uri">Mislykkedes at åbne en URI</string>
     <string name="error_failed_open_file">Kunne ikke åbne denne fil</string>
+    <string name="error_file_access_unavailable">Der kunne ikke opnås adgang til den valgte fil eller mappe. Tjek dens tilladelser, og prøv igen.</string>
     <string name="error_failed_format_placeholder">Mislykkedes at formatere pladsholderen</string>
     <string name="error_failed_open_app_for">Ingen installeret app kan håndtere denne anmodning</string>
     <string name="error_failed_open_link">Kunne ikke åbne dette link</string>
@@ -1055,6 +1115,27 @@
     <string name="scanqr_load_from_image_note">Indlæs og fortolk QR-kode fra billedfil.</string>
     <string name="scanqr_camera_permission_required_text">Kamera-tilladelse kræves for at skanne QR-koderne.</string>
     <string name="scanqr_camera_unavailable_text">Kamerascanning er ikke tilgængelig på denne enhed.</string>
+    <!-- Vault QR scanner. Check the source of the code before continuing a sharing session. -->
+    <string name="scanqr_supported_title">Det kan du scanne</string>
+    <string name="scanqr_passkey_text">Log ind, eller opret en adgangsnøgle på en enhed i nærheden.</string>
+    <string name="scanqr_browser_text">Udfyld et login i Keyguards browserudvidelse.</string>
+    <string name="scanqr_web_text">Send valgte felter og vedhæftninger til en browser.</string>
+    <string name="scanqr_link_text">Synkronisér appindstillinger med en anden enhed, der kører Keyguard.</string>
+    <string name="scanqr_authenticator_text">Føj en engangsadgangskode til et nyt eller eksisterende login.</string>
+    <string name="scanqr_migration_text">Importér konti fra en eksport-QR-kode.</string>
+    <string name="scanqr_file_support_note">Du kan også indlæse enhedslinks, godkendelsesnøgler og eksporter fra Google Authenticator fra et billede.</string>
+    <string name="scanqr_unsupported_error">Denne QR-kode er ugyldig, udløbet eller understøttes ikke her.</string>
+    <string name="scanqr_ios_passkey_camera_note">Scan denne kode med appen Kamera på iPhone for at bruge en adgangsnøgle i nærheden.</string>
+    <string name="scanqr_confirm_browser_text">Fortsæt kun, hvis du har startet en telefonforbindelse i Keyguard-udvidelsen på en computer, du stoler på.</string>
+    <string name="scanqr_confirm_web_text">Fortsæt kun, hvis du har åbnet <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> på en computer, du stoler på.</string>
+    <!-- An authenticator key is the setup secret used to generate one-time passwords. -->
+    <string name="scanqr_authenticator_title">Tilføj godkendelsesnøgle</string>
+    <string name="scanqr_authenticator_suggested_logins">Foreslåede logins</string>
+    <string name="scanqr_authenticator_replace_button">Erstat godkendelsesnøgle</string>
+    <string name="scanqr_authenticator_replace_warning">Dette erstatter den eksisterende godkendelsesnøgle. Sørg for, at du stadig kan logge ind.</string>
+    <string name="scanqr_authenticator_saved_title">Godkendelsesnøgle gemt</string>
+    <string name="scanqr_authenticator_error">Kunne ikke tilføje godkendelsesnøglen. Tjek koden, det valgte login og din adgang til boksen.</string>
+    <string name="scanqr_authenticator_partial_warning">Kun understøttede konti i denne kode vises. Scan hver ekstra eksportkode separat.</string>
     <string name="post_notifications_permission_banner_title">Notifikationer er slået fra</string>
     <string name="post_notifications_permission_banner_text">Tildel notifikationstilladelse for at tillade Keyguard at vise engangskoder ved autofyldning mv.</string>
     <string name="local_network_permission_banner_title">Tillad adgang til det lokale netværk</string>
@@ -1162,33 +1243,33 @@
     <string name="emailrelay_base_env_note">Angiv basis-URL'en for den selv-hostede installation.</string>
     <string name="emailrelay_addyio_recipient_id_label">Modtager-id (valgfrit)</string>
     <string name="emailrelay_addyio_recipient_id_note">Id for en bekræftet addy.io-modtager. Lad feltet stå tomt for at bruge standardmodtageren.</string>
-    <string name="emailrelay_stalwart_api_key_note">Use an API key with only the authenticate and sysMaskedEmailCreate permissions.</string>
-    <string name="emailrelay_stalwart_domain_label">Domain (optional)</string>
-    <string name="emailrelay_stalwart_domain_note">Choose a domain where you have an address. Leave blank to use your account domain.</string>
+    <string name="emailrelay_stalwart_api_key_note">Brug en API-nøgle, der kun har tilladelserne authenticate og sysMaskedEmailCreate.</string>
+    <string name="emailrelay_stalwart_domain_label">Domæne (valgfrit)</string>
+    <string name="emailrelay_stalwart_domain_note">Vælg et domæne, hvor du har en adresse. Lad feltet stå tomt for at bruge din kontos domæne.</string>
     <string name="emailrelay_add_action">Tilføj e-mailvideresender</string>
     <string name="emailrelay_edit_action">Rediger e-mailvideresender</string>
     <string name="emailrelay_documentation_title">Dokumentation</string>
     <string name="wordlist_list_header_title">Ordlister</string>
     <string name="wordlist_list_section_title">Ordlister</string>
     <string name="wordlist_list_import_hint">Importér en ordliste fra en fil eller URL for at bruge den i generatoren til adgangssætninger.</string>
-    <string name="wordlist_delete_one_confirmation_title">Slet ordlisterne?</string>
+    <string name="wordlist_delete_one_confirmation_title">Slet ordlisten?</string>
     <string name="wordlist_delete_many_confirmation_title">Slet ordlisterne?</string>
     <string name="wordlist_delete_permanent_warning">%1$s fjernes permanent.</string>
     <string name="wordlist_edit_wordlist_title">Redigér en ordliste</string>
     <string name="wordlist_add_wordlist_title">Tilføj en ordliste</string>
     <string name="wordlist_add_wordlist_via_file_title">Indlæs fra en fil</string>
     <string name="wordlist_add_wordlist_via_url_title">Indlæs fra en URL</string>
-    <string name="wordlist_drop_file_here">Drop a file to add a wordlist</string>
+    <string name="wordlist_drop_file_here">Slip en fil for at tilføje en ordliste</string>
     <string name="wordlist_empty_label">Ingen ordlister</string>
     <string name="wordlist_word_search_placeholder">Søgeord</string>
     <string name="wordlist_rename_action">Omdøb ordliste</string>
     <string name="wordlist_words_empty_label">Denne ordliste er tom</string>
-    <string name="wordlist_word">Word</string>
-    <string name="wordlist_words">Words</string>
-    <string name="wordlist_add_words_title">Add words</string>
-    <string name="wordlist_add_words_description">One word per line. Lines that start with #, ;, - or / are skipped.</string>
-    <string name="wordlist_edit_word_title">Edit a word</string>
-    <string name="wordlist_delete_word_confirmation_title">Delete the word?</string>
+    <string name="wordlist_word">Ord</string>
+    <string name="wordlist_words">Ord</string>
+    <string name="wordlist_add_words_title">Tilføj ord</string>
+    <string name="wordlist_add_words_description">Ét ord pr. linje. Linjer, der starter med #, ;, - eller /, springes over.</string>
+    <string name="wordlist_edit_word_title">Redigér et ord</string>
+    <string name="wordlist_delete_word_confirmation_title">Slet ordet?</string>
     <string name="urloverride_header_title">URL-tilsidesættelse</string>
     <string name="urloverride_list_header_title">URL-tilsidesættelser</string>
     <string name="urloverride_list_section_title">URL-tilsidesættelser</string>
@@ -1206,10 +1287,10 @@
     <string name="urlblock_expose_title">Giv systemets funktion til autoudfyldning adgang til data, før boksen låses op</string>
     <string name="urlblock_expose_text">Når indstillingen er slået til, gemmes emnet uden for boksen. Det gør det muligt at skjule forslag til autoudfyldning helt, selv når boksen er låst.</string>
     <!-- Blocked URIs: what a rule blocks -->
-    <string name="urlblock_scope_title">Block</string>
-    <string name="urlblock_scope_all">Autofill and saving</string>
+    <string name="urlblock_scope_title">Blokering</string>
+    <string name="urlblock_scope_all">Autoudfyld og gemning</string>
     <!-- Blocked URIs: the rule keeps autofill and only stops offers to save logins -->
-    <string name="urlblock_scope_save">Saving only</string>
+    <string name="urlblock_scope_save">Kun gemning</string>
     <string name="urlrule_global_label">Global</string>
     <string name="urlrule_excluded_label">Udeladt</string>
     <string name="privilegedapps_header_title">Privilegerede apps</string>
@@ -1226,7 +1307,7 @@
     <string name="setup_biometric_auth_confirm_title">Opret en boks</string>
     <string name="setup_button_send_crash_reports">Indsend nedbrudsrapporter</string>
     <string name="setup_button_create_vault">Opret en boks</string>
-    <string name="setup_kdf_invalid_text">The advanced settings are not valid.</string>
+    <string name="setup_kdf_invalid_text">De avancerede indstillinger er ikke gyldige.</string>
     <string name="setup_action_erase_data_title">Slet app-data</string>
     <string name="setup_action_erase_data_text">Luk appen og slet alle lokale app-data</string>
     <string name="setup_erase_vault_confirmation_text">Dette sletter den lokale boks på denne enhed permanent. Det kan ikke fortrydes.</string>
@@ -1247,7 +1328,7 @@
     <string name="masterkdf_summary_memory"><xliff:g id="memory" example="64">%1$s</xliff:g> MiB</string>
     <!-- The key derivation of a vault created by an older version of the app -->
     <string name="masterkdf_summary_pbkdf2_legacy">PBKDF2 (ældre)</string>
-    <string name="changekdf_changed_successfully">Key derivation changed</string>
+    <string name="changekdf_changed_successfully">Nøgleafledning ændret</string>
     <string name="unlock_header_text">Boksen er låst. Angiv app-adgangskoden for at fortsætte.</string>
     <string name="unlock_button_unlock">Lås op</string>
     <!-- A title of the system popup that asks a user to use his biometric to unlock a vault. -->
@@ -1264,7 +1345,7 @@
     <string name="confirm_biometric_face_id_title">Bekræft med Face ID</string>
     <string name="confirm_biometric_title">Bekræft med biometri</string>
     <string name="unlock_biometric_auth_failed">Biometrisk godkendelse mislykkedes</string>
-    <string name="unlock_biometric_key_unavailable">Biometrisk oplåsning er ikke tilgængelig. Lås op med adgangskoden til din boks, og aktivér biometrisk oplåsning igen i Indstillinger.</string>
+    <string name="unlock_biometric_key_unavailable">Biometrisk oplåsning er ikke tilgængelig. Lås op med din app-adgangskode, og aktivér biometrisk oplåsning igen i Indstillinger.</string>
     <string name="userverification_header_text">Brugerbekræftelse kræves. Angiv app-adgangskoden for at fortsætte.</string>
     <string name="userverification_button_go">Bekræft</string>
     <string name="syncstatus_header_title">Synkstatus</string>
@@ -1274,17 +1355,116 @@
     <string name="syncstatus_status_failed">Synk mislykkedes</string>
     <string name="syncstatus_status_signed_out">Logget ud</string>
     <string name="syncstatus_last_synced">Senest synkroniseret <xliff:g id="time" example="2m ago">%1$s</xliff:g></string>
+    <string name="syncstatus_last_synced_just_now">Senest synkroniseret lige nu</string>
     <string name="syncstatus_never_synced">Endnu ikke synkroniseret</string>
     <string name="syncstatus_sync_now">Synkronisér nu</string>
     <string name="syncstatus_upload_progress">Uploadet: <xliff:g id="uploaded" example="3">%1$d</xliff:g> af <xliff:g id="total" example="8">%2$d</xliff:g></string>
     <string name="syncstatus_needs_attention">Kræver opmærksomhed</string>
     <string name="syncstatus_issue_sign_in_title">Log ind på <xliff:g id="account" example="me@example.com">%1$s</xliff:g></string>
-    <string name="syncstatus_issue_sign_in_text">Sessionen er udløbet. Log ind for at genoptage synkroniseringen.</string>
+    <string name="syncstatus_issue_sign_in_required_text">Log ind igen for at genoptage synkroniseringen.</string>
     <string name="syncstatus_issue_sync_failed_title">Kunne ikke synkronisere <xliff:g id="account" example="me@example.com">%1$s</xliff:g></string>
-    <string name="syncstatus_issue_sync_failed_text">Keyguard prøver igen automatisk.</string>
+    <string name="syncstatus_issue_retry_text">Prøv at synkronisere igen. Hvis problemet fortsætter, skal du tjekke kontoindstillingerne.</string>
+    <string name="syncstatus_issue_unknown_text">Keyguard genkender ikke dette synkroniseringsproblem. Tjek, om der er en opdatering.</string>
+    <string name="syncstatus_issue_untrusted_profile_text">Keyguard kunne ikke verificere kontoens identitet eller sikkerhedsindstillinger. Tjek serveren og kontoen, før du prøver igen.</string>
+    <string name="syncstatus_issue_file_changed_text">Keyguard kunne ikke verificere databasens version. Tjek filen for ændringer.</string>
+    <string name="syncstatus_issue_file_denied_text">Vælg den oprindelige database igen for at gendanne adgangen.</string>
+    <string name="syncstatus_issue_file_missing_text">Tjek, at databasen er på sin oprindelige placering, og vælg den igen.</string>
+    <string name="syncstatus_issue_wrong_file_text">Tjek, at den oprindelige database er på sin oprindelige placering.</string>
+    <string name="syncstatus_issue_storage_missing_text">Databasen blev ikke fundet. Tjek dens placering, og prøv igen.</string>
+    <string name="syncstatus_issue_storage_denied_text">Adgang til databasen nægtet. Tjek læse- og skrivetilladelserne.</string>
+    <string name="syncstatus_issue_storage_full_text">Frigør plads der, hvor databasen er gemt, og prøv igen.</string>
+    <string name="syncstatus_issue_clock_skew_text">Enhedens og serverens ure går forskelligt. Tjek klokkeslættet på begge.</string>
+    <string name="syncstatus_issue_drive_authorization_text">Log ind med den samme Google-konto, og vælg den oprindelige database.</string>
+    <string name="syncstatus_issue_webdav_authorization_text">WebDAV afviste loginet. Tjek serverens legitimationsoplysninger.</string>
+    <string name="syncstatus_issue_s3_authorization_text">S3 afviste legitimationsoplysningerne. Tjek adgangsnøgle-id'et og den hemmelige adgangsnøgle.</string>
+    <string name="syncstatus_issue_s3_region_text">Tjek, at den valgte region svarer til bucketens region.</string>
+    <string name="syncstatus_issue_s3_access_denied_text">S3 nægtede adgang til databasen. Tjek objekttilladelserne.</string>
     <string name="syncstatus_action_review">Gennemse</string>
+    <string name="syncstatus_action_reconnect_drive">Forbind Google Drive igen</string>
+    <string name="syncstatus_action_edit_webdav">Redigér WebDAV-indstillinger</string>
+    <string name="syncstatus_action_edit_s3">Redigér S3-indstillinger</string>
     <string name="syncstatus_action_allow">Tillad</string>
     <string name="syncstatus_action_update">Opdatér</string>
+    <string name="entry_icon_choose">Vælg ikon</string>
+    <string name="entry_icon_choose_image">Vælg billede…</string>
+    <string name="entry_icon_images">Brugerdefinerede ikoner</string>
+    <string name="entry_icon_image">Brugerdefineret ikon %1$d</string>
+    <string name="entry_icon_invalid_image">Vælg et PNG-, JPEG- eller WebP-billede på op til 8 MiB og med en opløsning på op til 16 megapixel.</string>
+    <string name="entry_icon_conflict">Omdøb det eksisterende felt keyguard.icon.png, før du vælger et brugerdefineret billede.</string>
+    <string name="entry_icon_automatic">Automatisk</string>
+    <string name="entry_icon_category_accounts">Konti og sikkerhed</string>
+    <string name="entry_icon_category_internet">Internet og kommunikation</string>
+    <string name="entry_icon_category_devices">Enheder og software</string>
+    <string name="entry_icon_category_files">Filer og dokumenter</string>
+    <string name="entry_icon_category_other">Andet</string>
+    <string name="entry_icon_world">Verden</string>
+    <string name="entry_icon_warning">Advarsel</string>
+    <string name="entry_icon_network_server">Server</string>
+    <string name="entry_icon_marked_directory">Markeret mappe</string>
+    <string name="entry_icon_user_communication">Kommunikation</string>
+    <string name="entry_icon_parts">Blokke</string>
+    <string name="entry_icon_notepad">Notesblok</string>
+    <string name="entry_icon_world_socket">Netværk</string>
+    <string name="entry_icon_identity">Identitet</string>
+    <string name="entry_icon_paper_ready">Adressebog</string>
+    <string name="entry_icon_digicam">Kamera</string>
+    <string name="entry_icon_ircommunication">Trådløs</string>
+    <string name="entry_icon_multi_keys">Nøgler</string>
+    <string name="entry_icon_energy">Energi</string>
+    <string name="entry_icon_scanner">Scanner</string>
+    <string name="entry_icon_world_star">Bogmærke</string>
+    <string name="entry_icon_cdrom">Optisk disk</string>
+    <string name="entry_icon_monitor">Skærm</string>
+    <string name="entry_icon_email">E-mail</string>
+    <string name="entry_icon_configuration">Konfiguration</string>
+    <string name="entry_icon_clipboard_ready">Udklipsholder</string>
+    <string name="entry_icon_paper_new">Nyt dokument</string>
+    <string name="entry_icon_screen">Skrivebord</string>
+    <string name="entry_icon_energy_careful">Højspænding</string>
+    <string name="entry_icon_email_box">Postkasse</string>
+    <string name="entry_icon_disk">Disk</string>
+    <string name="entry_icon_drive">Drev</string>
+    <string name="entry_icon_paper_q">Spørgsmål</string>
+    <string name="entry_icon_terminal_encrypted">Krypteret terminal</string>
+    <string name="entry_icon_console">Terminal</string>
+    <string name="entry_icon_printer">Printer</string>
+    <string name="entry_icon_program_icons">Apps</string>
+    <string name="entry_icon_run">Kør</string>
+    <string name="entry_icon_settings">Indstillinger</string>
+    <string name="entry_icon_world_computer">Computer</string>
+    <string name="entry_icon_archive">Arkiv</string>
+    <string name="entry_icon_home_banking">Bank</string>
+    <string name="entry_icon_drive_windows">Windows</string>
+    <string name="entry_icon_clock">Ur</string>
+    <string name="entry_icon_email_search">Søg i e-mail</string>
+    <string name="entry_icon_paper_flag">Flag</string>
+    <string name="entry_icon_memory">Hukommelse</string>
+    <string name="entry_icon_trash_bin">Papirkurv</string>
+    <string name="entry_icon_note">Notat</string>
+    <string name="entry_icon_expired">Udløbet</string>
+    <string name="entry_icon_info">Information</string>
+    <string name="entry_icon_package">Pakke</string>
+    <string name="entry_icon_folder">Mappe</string>
+    <string name="entry_icon_folder_open">Åben mappe</string>
+    <string name="entry_icon_folder_package">Komprimeret mappe</string>
+    <string name="entry_icon_lock_open">Ulåst</string>
+    <string name="entry_icon_paper_locked">Låst</string>
+    <string name="entry_icon_checked">Afkrydset</string>
+    <string name="entry_icon_pen">Kuglepen</string>
+    <string name="entry_icon_thumbnail">Billede</string>
+    <string name="entry_icon_book">Bog</string>
+    <string name="entry_icon_list">Liste</string>
+    <string name="entry_icon_user_key">Konto</string>
+    <string name="entry_icon_tool">Værktøj</string>
+    <string name="entry_icon_home">Hjem</string>
+    <string name="entry_icon_star">Stjerne</string>
+    <string name="entry_icon_tux">Linux</string>
+    <string name="entry_icon_feather">Fjer</string>
+    <string name="entry_icon_apple">Apple</string>
+    <string name="entry_icon_wiki">Wiki</string>
+    <string name="entry_icon_money">Penge</string>
+    <string name="entry_icon_certificate">Certifikat</string>
+    <string name="entry_icon_black_berry">BlackBerry</string>
     <string name="additem_header_new_title">Nyt emne</string>
     <string name="additem_header_edit_title">Redigér emne</string>
     <string name="additem_header_merge_title">Flet emner</string>
@@ -1298,7 +1478,7 @@
     <string name="additem_markdown_note_bold">fed</string>
     <string name="additem_markdown_render_preview">Gengiv forhåndsvisning</string>
     <string name="additem_auth_reprompt_title">Anmod om godkendelse igen</string>
-    <string name="additem_auth_reprompt_text">Bed om at godkende igen, når en chiffer vises eller autofyldes</string>
+    <string name="additem_auth_reprompt_text">Bed om at godkende igen, når et emne vises eller autofyldes</string>
     <string name="additem_type_secure_note_title">Sikkert notat</string>
     <string name="additem_login_totp_label">Engangsadgangskode (TOTP)</string>
     <string name="additem_login_uri_label">Websted (URI)</string>
@@ -1319,8 +1499,11 @@
     <string name="addaccount_promo_title">Din boks er tom. Forbind en konto for at komme i gang:</string>
     <string name="addaccount_promo_title_no_direct_action">Din boks er tom. Gå til Indstillinger, og tilføj en konto for at komme i gang.</string>
     <string name="addaccount_promo_features">Vil du have det maksimale ud af din oplevelse? Vi har ridset alle appens primære funktioner op for dig nedenfor. Tag et kig og se, hvordan den kan arbejde for dig.</string>
-    <string name="addaccount_description_short_bitwarden_text">Gem krypteret boks i skyen.</string>
-    <string name="addaccount_description_short_keepass_text">Gem krypteret boks lokalt ved hjælp af KDBX-filformatet.</string>
+    <string name="addaccount_description_short_bitwarden_text">Bitwarden-skyen eller en selvhostet server.</string>
+    <string name="addaccount_description_short_keepass_text">En KDBX-fil, lokalt eller online.</string>
+    <string name="addaccount_description_short_private_vault_text">Peer-to-peer-synkronisering, kun for dig.</string>
+    <string name="addaccount_description_short_shared_vault_text">Peer-to-peer-synkronisering, delt med andre.</string>
+    <string name="addaccount_vaults_sync_text">Private og delte bokse synkroniserer direkte mellem enheder. Hvis de ikke kan oprette direkte forbindelse, videresender en relay de krypterede data.</string>
     <string name="addaccount_header_title">Tilføj Bitwarden-konto</string>
     <string name="addaccount_disclaimer_bitwarden_label">Vi er ikke tilknyttet, associeret, godkendt af eller på nogen måde officielt forbundet med Bitwarden, Inc. eller et af dets datterselskaber eller dettes datterselskaber.</string>
     <!--
@@ -1388,6 +1571,438 @@
     <string name="addkeepass_header_title">Tilføj KeePass-konto</string>
     <string name="addkeepass_header_body">Gem alle dine adgangskoder i en enkelt, stærkt krypteret KDBX-fil, der lagres direkte på din enhed. Du har fuld kontrol over dine data. Gem den på din computer, et USB-stik, eller synkroniser den selv ved hjælp af en tjeneste som Syncthing, Google Drive eller Dropbox.</string>
     <string name="addkeepass_use_at_your_own_risk_beta_text">KeePass-implementeringen er i beta og er endnu ikke fuldt kompatibel med standard KeePass-klienter. Brug på eget ansvar. Sørg for at have en verificeret sikkerhedskopi af din database, før du fortsætter.</string>
+    <!-- Create a private or shared vault -->
+    <string name="addnative_private_header_title">Ny privat boks</string>
+    <string name="addnative_shared_header_title">Ny delt boks</string>
+    <string name="addnative_private_text">Kun du kan åbne denne boks. Du kan ikke dele den senere.</string>
+    <string name="addnative_shared_text">Du ejer denne boks og vælger, hvem der kan se eller redigere hver samling.</string>
+    <string name="addnative_guide_action">Sådan fungerer det</string>
+    <string name="addnative_copy_relay">Copy settings from Linked devices</string>
+    <string name="addnative_relay_token_requires_server">Enter a custom relay URL to use an access token.</string>
+    <!-- Shown in the portable app, which people can copy with its data -->
+    <string name="addnative_portable_copy_title">Brug ikke to kopier af den portable app</string>
+    <string name="addnative_portable_copy_text">Den portable app gemmer sine data i sin egen mappe. Kopier af den mappe tæller som én enhed og synkroniserer ikke med hinanden. Hvis du vil bruge denne boks på en anden computer, skal du tilføje den der som en ny enhed.</string>
+    <string name="addnative_relay_storage_text">Når relaylager er slået til på begge enheder, kan relayen opbevare krypterede ændringer i op til <xliff:g id="retention" example="7 days">%1$s</xliff:g>. Ellers skal begge enheder være online for at synkronisere. Nye enheder arver denne indstilling.</string>
+    <!-- Pairing, invitations and recovery -->
+    <string name="native_pair_premium_required">This vault uses Keyguard’s relay server. Pairing requires a Premium purchase on both devices. To use your own relay, open Sync → Relay server on the device showing the code.</string>
+    <string name="native_relay_guide_action">How to host a relay server</string>
+    <string name="native_pair_add_title">Føj denne konto til en anden enhed</string>
+    <string name="native_pair_join_title">Tilføj fra en anden enhed</string>
+    <!-- Names the other side of a pairing, on its own line under the pairing titles. Here: the user’s other device. -->
+    <string name="native_pair_peer_label">Din anden enhed</string>
+    <string name="native_pair_invite_title">Invitér en person</string>
+    <!-- Names the other side of a pairing, on its own line under the pairing titles. Here: the person being invited. -->
+    <string name="native_pair_invitee_label">Personen, du inviterer</string>
+    <string name="native_pair_invited_title">Acceptér en invitation</string>
+    <!-- Names the other side of a pairing, on its own line under the pairing titles. Here: the vault owner’s device that sent the invitation. -->
+    <string name="native_pair_host_label">Enheden, der sendte invitationen</string>
+    <string name="native_pair_recover_help_title">Hjælp en anden med gendannelse</string>
+    <string name="native_pair_recover_title">Brug en gendannelseskode</string>
+    <!-- Names the other side of a pairing, on its own line under the pairing titles. Here: the new device that recovers access. -->
+    <string name="native_pair_recover_peer_label">Den nye enhed</string>
+    <!-- Names the other side of a pairing, on its own line under the pairing titles. Here: the device that helps the new device recover. -->
+    <string name="native_pair_recover_helper_label">Enheden, der hjælper dig med gendannelse</string>
+    <string name="native_removal_pending">Adgangen blev fjernet. Denne enhed mangler en del af kontohistorikken. Berørte emner er skjult.</string>
+    <string name="native_pair_awaiting_confirmation_text">Venter på, at en anden enhed bekræfter denne. Sørg for, at begge enheder er online, og synkronisér. Hvis den anden enhed rapporterede en fejl, så tjek for ikke-synkroniserede ændringer her, før du fjerner denne konto og tilføjer den igen eller gendanner den.</string>
+    <!-- Pairing limits and account compatibility -->
+    <string name="native_pair_private_history_near_limit_text">Kontohistorikken på denne enhed er tæt på grænsen for parring. Tilføj snart en anden enhed, hvis du har brug for en.</string>
+    <string name="native_pair_private_history_over_limit_text">Kontohistorikken på denne enhed er for stor til parring. Prøv en anden enhed med mindre historik.</string>
+    <string name="native_pair_shared_history_near_limit_text">Kontohistorikken på denne enhed er tæt på grænsen for parring og hjælp med gendannelse. Tilføj snart en anden enhed, hvis du har brug for en.</string>
+    <string name="native_pair_shared_history_over_limit_text">Kontohistorikken på denne enhed er for stor til parring eller hjælp med gendannelse. En anden enhed med mindre historik kan stadig fungere.</string>
+    <string name="native_pair_recovery_data_near_limit_text">Denne enhed er tæt på grænsen for at sende gendannelsesdata. Den kan snart ikke længere hjælpe med gendannelse.</string>
+    <string name="native_pair_recovery_data_over_limit_text">Denne enhed har for mange gendannelsesdata at sende. Prøv en anden enhed med en matchende kopi af dine krypterede nøgler.</string>
+    <string name="native_account_reader_required">Denne version af Keyguard kan ikke læse det boksformat, der er gemt på denne enhed. Opdatér Keyguard for at åbne boksen.</string>
+    <string name="native_account_too_old">Opdatér Keyguard for at redigere denne boks. Du kan stadig se dataene på denne enhed.</string>
+    <!-- Pairing errors -->
+    <string name="native_pair_done_history_full">Parringen lykkedes. Denne enhed har nu for meget kontohistorik til at parre en anden enhed. Synkronisering fungerer stadig.</string>
+    <string name="native_pair_done_unconfirmed_history_full">Tilføjet på denne enhed. Hold begge enheder online, indtil den første synkronisering bekræfter forbindelsen. Denne enhed har nu for meget kontohistorik til at parre en anden enhed.</string>
+    <string name="error_native_pair_history_full">Denne enhed har for meget kontohistorik til parring. Prøv en anden enhed med mindre historik.</string>
+    <string name="error_native_pair_history_incomplete">Nogle oplysninger om fjernelser mangler. Synkronisér med en anden aktiv enhed før parring.</string>
+    <string name="error_native_pair_cleanup_pending">Denne enhed fjerner stadig data fra den tidligere installation af denne konto. Vent, til det er færdigt, og par derefter igen.</string>
+    <string name="error_native_pair_password_timeout">Tidsgrænsen for bekræftelse af adgangskoden blev overskredet. Start parringen igen.</string>
+    <string name="error_native_pair_changed">Kontoen blev ændret under parringen. Vis en ny kode.</string>
+    <string name="error_native_pair_refused">Denne enhed kunne ikke acceptere parringsdataene fra den anden enhed.</string>
+    <string name="error_native_pair_account_unavailable">Denne konto er ikke tilgængelig for parring på denne enhed.</string>
+    <string name="error_native_pair_removed">Den nye enhed blev fjernet fra boksen under parringen.</string>
+    <string name="error_native_pair_not_host">Kun ejeren af en delt boks kan invitere personer.</string>
+    <string name="error_native_pair_person_removed">Invitationen blev afsluttet, fordi personen eller den inviterende enhed blev fjernet.</string>
+    <string name="error_native_pair_recovery_code_invalid">Tjek din gendannelseskode, og prøv igen.</string>
+    <string name="error_native_pair_recovery_code_unmatched">Denne kode matcher ingen gendannelsesdata på den anden enhed.</string>
+    <string name="error_native_pair_recovery_private_vault">Private bokse understøtter ikke gendannelseskoder.</string>
+    <!-- Collections and saving -->
+    <string name="native_sharing_title">Deling</string>
+    <string name="native_collection_new_title">Ny samling</string>
+    <string name="native_collections_empty_text">Emner i en delt boks opbevares i samlinger. Du vælger, hvem der kan læse hver af dem.</string>
+    <string name="native_collections_none">Ingen samlinger endnu.</string>
+    <string name="native_collections_none_shared">Ingen samlinger er delt med dig endnu.</string>
+    <string name="native_collections_show_all">Vis alle</string>
+    <!-- Section title in the owner’s list of collections: collections shared with other people. The other section is “Only you”. -->
+    <string name="native_collections_shared_section_title">Delte</string>
+    <!-- Who can access a collection: only the user. Used as a row text and as a section title. -->
+    <string name="native_collection_only_you">Kun dig</string>
+    <string name="native_collection_only_you_title">Kun du har adgang</string>
+    <string name="native_collection_not_on_device">Ikke på denne enhed endnu</string>
+    <string name="native_collection_readers_text">Alle, der står her, kan læse alle emner i denne samling og se, hvem der ellers har adgang.</string>
+    <string name="native_collection_access_ended">Du har ikke længere adgang til denne samling.</string>
+    <string name="native_collection_deleted">Denne samling blev slettet.</string>
+    <string name="native_collection_save_none">Denne boks har ingen samlinger endnu. Opret en på boksens kontoskærm.</string>
+    <string name="native_collection_save_view_only">Du kan kun se disse samlinger. Bed ejeren om redigeringsadgang.</string>
+    <string name="native_collection_save_syncing">Synkronisér denne enhed, før du gemmer i denne samling.</string>
+    <string name="native_collection_save_choose">Vælg en samling.</string>
+    <!-- Collection deletion -->
+    <string name="native_collection_delete_title">Slet <xliff:g id="collection" example="Family">%1$s</xliff:g></string>
+    <!-- Shown before deleting a collection. Lists the people who had access to it. -->
+    <string name="native_collection_delete_may_keep">Personer, der kan beholde en skrivebeskyttet kopi: <xliff:g id="people" example="Ann, Ben">%1$s</xliff:g>.</string>
+    <string name="native_collection_delete_irreversible_text">Dette kan ikke fortrydes.</string>
+    <!-- People and person details -->
+    <string name="native_people_title">Personer</string>
+    <!-- Shown instead of the user’s own name in lists of people. -->
+    <string name="native_people_you">Dig</string>
+    <string name="native_people_invite_text">Del samlinger med en anden. Vis en kode her. På sin enhed tilføjer personen en konto, vælger »<xliff:g id="type" example="Shared vault">%1$s</xliff:g>« og derefter »<xliff:g id="option" example="Accept an invitation">%2$s</xliff:g>«.</string>
+    <string name="native_people_removed_section_title">Fjernede personer</string>
+    <string name="native_people_how_remove_title">Tilbagekald eller fjern</string>
+    <string name="native_people_how_remove_text">Tilbagekald adgang for at stoppe delingen af én samling. Fjern en person for at stoppe delingen af alle samlinger og forhindre personens enheder i at synkronisere. Personen beholder en kopi af det, vedkommende kunne læse.</string>
+    <string name="native_people_how_cut_text">Du kan blokere yderligere redigeringer, selv efter at en gæst har meldt en enhed som mistet eller fjernet den. Fjern gæsten fra boksen for at forhindre, at vedkommende tilføjer en anden enhed.</string>
+    <string name="native_person_unnamed">Unavngivet person</string>
+    <!-- Role of the person who owns the shared vault. -->
+    <string name="native_person_owner">Ejer</string>
+    <!-- Status of a person who has been removed from a shared vault. -->
+    <string name="native_person_removed">Fjernet</string>
+    <string name="native_person_access_view"><xliff:g id="collection" example="Family">%1$s</xliff:g>: kan se</string>
+    <string name="native_person_access_edit"><xliff:g id="collection" example="Family">%1$s</xliff:g>: kan redigere</string>
+    <string name="native_person_no_access">Ingen adgang</string>
+    <string name="native_person_access_all">Alle samlinger</string>
+    <string name="native_person_rename">Omdøb person</string>
+    <string name="native_person_rename_self">Skift mit navn</string>
+    <string name="native_person_rename_self_text">Alle i denne boks kan se dit navn. Det vises også som navnet på den delte boks.</string>
+    <string name="native_person_rename_text">Du og alle, der deler en samling med denne person, kan se personens navn.</string>
+    <string name="native_person_rename_confirm">Skift »<xliff:g id="current_name" example="Ann">%1$s</xliff:g>« til »<xliff:g id="new_name" example="Anna">%2$s</xliff:g>«?</string>
+    <string name="native_person_name_changed">En anden enhed har ændret dette navn til »<xliff:g id="current_name" example="Ann">%1$s</xliff:g>«. Tjek din redigering, før du fortsætter.</string>
+    <string name="error_native_person_name_too_long">Brug et kortere navn. Grænsen er 256 byte i UTF-8.</string>
+    <string name="native_person_remove_title">Fjern fra boksen</string>
+    <string name="native_person_remove_named_title">Fjern <xliff:g id="name" example="Ann">%1$s</xliff:g> fra boksen</string>
+    <!-- Access and sharing -->
+    <string name="native_grant_title">Giv adgang</string>
+    <string name="native_grant_named_title">Giv adgang til <xliff:g id="collection" example="Family">%1$s</xliff:g></string>
+    <!-- Access level of a person to a collection. Also a section title in a guest’s list of collections. -->
+    <string name="native_grant_level_view">Kan se</string>
+    <!-- Access level of a person to a collection. Also a section title in a guest’s list of collections. -->
+    <string name="native_grant_level_edit">Kan redigere</string>
+    <string name="native_revoke_title">Tilbagekald adgang</string>
+    <string name="native_revoke_named_title">Tilbagekald adgang til <xliff:g id="collection" example="Family">%1$s</xliff:g> for <xliff:g id="person" example="Ann">%2$s</xliff:g></string>
+    <string name="native_access_change_action">Ændr adgang</string>
+    <string name="native_access_change_title">Ændr adgang til <xliff:g id="collection" example="Family">%1$s</xliff:g> for <xliff:g id="person" example="Ann">%2$s</xliff:g></string>
+    <string name="native_access_change_levels">Fra »<xliff:g id="previous_level" example="Can edit">%1$s</xliff:g>« til »<xliff:g id="new_level" example="Can view">%2$s</xliff:g>«.</string>
+    <string name="native_share_collection_limit_reached">Denne konto har nået grænsen for antal samlinger.</string>
+    <string name="native_share_selection_changed">Adgangen er ændret. Gennemgå dit valg igen.</string>
+    <string name="native_share_already_can_edit_all">Denne person har allerede redigeringsadgang til alle samlinger.</string>
+    <string name="native_share_choose_collection">Vælg mindst én samling.</string>
+    <string name="native_share_choose_person">Vælg mindst én person.</string>
+    <string name="native_share_everyone">Alle har allerede adgang.</string>
+    <!-- Owner action errors -->
+    <string name="error_native_host_owner_required">Kun en aktiv enhed hos boksens ejer kan gøre dette.</string>
+    <string name="error_native_host_private">En privat boks kan ikke deles.</string>
+    <string name="error_native_host_no_such_collection">Samlingen findes ikke længere.</string>
+    <string name="error_native_host_no_such_person">Personen er ikke i boksen.</string>
+    <string name="error_native_host_is_host">Ejeren har adgang til alle samlinger.</string>
+    <string name="error_native_host_access_target_removed">Personen blev fjernet, eller samlingen blev slettet.</string>
+    <string name="error_native_host_person_key_unknown">Denne enhed har ikke personens nøgler.</string>
+    <string name="error_native_host_signer_not_host">Denne enheds signeringsnøgle matcher ikke ejerens nøgle.</string>
+    <string name="error_native_host_unusable_key">En nøgle, der kræves til denne ændring, er ikke tilgængelig.</string>
+    <string name="error_native_host_action_unavailable">Denne handling er ikke tilgængelig lige nu.</string>
+    <string name="error_native_host_cuts_itself">Denne enhed kan ikke blokere sig selv. Fjern den fra dine enheder i stedet.</string>
+    <string name="error_native_host_plan_changed">Kontoen er ændret. Prøv igen.</string>
+    <string name="error_native_host_no_such_device">Enheden er ikke aktiv i boksen.</string>
+    <string name="error_native_host_lost_on_itself">Denne enhed kan ikke melde sig selv som mistet.</string>
+    <string name="error_native_host_access_revoked">Adgangen er allerede tilbagekaldt.</string>
+    <!-- Devices -->
+    <string name="native_devices_title">Dine enheder</string>
+    <string name="native_devices_removed_section_title">Fjernede enheder</string>
+    <string name="native_devices_alone_title">Kun på denne enhed</string>
+    <string name="native_devices_alone_text">Føj denne boks til en anden enhed for at holde begge enheder synkroniseret.</string>
+    <string name="native_devices_add_text">Vis en kode her. Tilføj en konto på den anden enhed, vælg »<xliff:g id="type" example="Private vault">%1$s</xliff:g>« og derefter »<xliff:g id="option" example="Add from another device">%2$s</xliff:g>«.</string>
+    <string name="native_devices_how_remove_title">Erstattet eller mistet</string>
+    <string name="native_devices_how_remove_text">Når du erstatter en enhed, stopper synkroniseringen. Hvis du ejer boksen og melder enheden som mistet, blokeres yderligere redigeringer også. Hvis du er gæst, så bed ejeren om at blokere enheden.</string>
+    <string name="native_devices_how_sync_text">Dine enheder synkroniserer direkte, når det er muligt. Ellers videresender en relay krypterede ændringer. Når relaylager er slået til på begge enheder, kan relayen opbevare ændringer, mens den ene er offline.</string>
+    <string name="native_device_label">Enhed <xliff:g id="device_id" example="1a2b3c4d">%1$s</xliff:g></string>
+    <string name="native_device_named"><xliff:g id="device_name" example="Pixel 9">%1$s</xliff:g> (<xliff:g id="device_id" example="1a2b3c4d">%2$s</xliff:g>)</string>
+    <string name="native_device_of_person"><xliff:g id="name" example="Ann">%1$s</xliff:g>, <xliff:g id="device" example="Pixel 9">%2$s</xliff:g></string>
+    <!-- Menu action on a device: remove it because a new device replaced it. -->
+    <string name="native_device_remove_replaced">Fjern som erstattet</string>
+    <!-- Menu action on a device. -->
+    <string name="native_device_report_lost">Meld som mistet</string>
+    <!-- Menu action on a guest’s device: block further edits from it. -->
+    <string name="native_device_cut_off">Blokér</string>
+    <string name="native_device_remove_title">Fjern enheden</string>
+    <string name="native_device_report_lost_text"><xliff:g id="device" example="Pixel 9 (1a2b3c4d)">%1$s</xliff:g> holder op med at synkronisere denne boks. Bed ejeren om at blokere enheden for at forhindre yderligere redigeringer.</string>
+    <string name="native_device_remove_text"><xliff:g id="device" example="Pixel 9 (1a2b3c4d)">%1$s</xliff:g> holder op med at synkronisere denne boks.</string>
+    <string name="native_device_remove_self_title">Fjern denne enhed</string>
+    <string name="native_device_remove_self_text">Denne boks bliver skrivebeskyttet på denne enhed. Dine andre enheder får ikke besked.</string>
+    <string name="native_device_remove_self_summary">Behold en skrivebeskyttet kopi på denne enhed.</string>
+    <string name="native_device_details">Device details</string>
+    <string name="native_device_details_failed">Couldn’t load device details</string>
+    <string name="native_device_unavailable">This device is no longer available in this vault.</string>
+    <string name="native_device_id">Device ID</string>
+    <string name="native_device_first_seen">First seen on this device</string>
+    <string name="native_device_last_contact">Last contact</string>
+    <string name="native_device_removal_received">Removal received</string>
+    <string name="native_device_compatibility">Compatibility</string>
+    <string name="native_device_formats">Vault format versions</string>
+    <string name="native_device_profiles">Session profile IDs</string>
+    <string name="native_device_profile_floor">Minimum session profile</string>
+    <string name="native_device_reported_at">Last reported</string>
+    <string name="native_device_not_reported">No compatibility information received yet</string>
+    <string name="native_device_connected">Forbundet nu</string>
+    <!-- Status of a device that has been removed from a vault. -->
+    <string name="native_device_removed">Fjernet fra synkronisering</string>
+    <!-- Status of a device that was reported lost. -->
+    <string name="native_device_reported_lost">Meldt som mistet</string>
+    <string name="native_device_already_cut">Enheden er allerede blokeret.</string>
+    <string name="native_device_cut_pending">Blokeret · Venter på oplysninger om fjernelsen</string>
+    <!-- Status of a device that was cut off. -->
+    <string name="native_device_cut_status">Blokeret</string>
+    <string name="native_device_this_removed_text">Denne enhed blev fjernet. Boksen er skrivebeskyttet.</string>
+    <string name="native_device_cut_text">Dette blokerer yderligere redigeringer fra enheden. Redigeringer, der ikke er nået frem til dig, kan forsvinde.</string>
+    <string name="native_device_cut_title">Blokér en enhed</string>
+    <string name="native_device_lost_title">Meld enheden som mistet</string>
+    <!-- Removal previews -->
+    <string name="native_removal_newest">Den seneste ændring fra <xliff:g id="device" example="Ann, Pixel 9">%1$s</xliff:g> blev modtaget <xliff:g id="date" example="24 Nov 2026">%2$s</xliff:g>.</string>
+    <string name="native_removal_none_held">Denne enhed har ikke modtaget nogen ændringer fra <xliff:g id="device" example="Ann, Pixel 9">%1$s</xliff:g>.</string>
+    <!-- Shown when reviewing a removal or an access change. “They” is the person or device losing access. The placeholder lists collection names. -->
+    <string name="native_removal_may_keep">Den, der mister adgangen, kan beholde en kopi af <xliff:g id="collections" example="Family, Work">%1$s</xliff:g>.</string>
+    <!-- Shown when revoking or changing a person’s access to one collection. “They” is that person. -->
+    <string name="native_removal_may_keep_titled">Personen kan beholde en skrivebeskyttet kopi.</string>
+    <!-- Shown when reviewing the removal of a device from a private vault. “They” is the device being removed, or whoever holds it. -->
+    <string name="native_removal_may_keep_vault">Enheden kan beholde en kopi af denne boks.</string>
+    <!-- Shown when reviewing a removal or an access change. Lists the people who keep access to the collection. -->
+    <string name="native_removal_readers_after">Har stadig adgang til <xliff:g id="collection" example="Family">%1$s</xliff:g>: <xliff:g id="people" example="Ann, Ben">%2$s</xliff:g>.</string>
+    <string name="native_removal_readers_after_titled">Har stadig adgang: <xliff:g id="people" example="Ann, Ben">%1$s</xliff:g>.</string>
+    <!-- Shown when reviewing a removal or an access change. Later changes give everyone else new keys, so the removed side can’t read new data. -->
+    <string name="native_removal_rekeys">Efterfølgende ændringer udskifter krypteringsnøglerne.</string>
+    <!-- Shown when reviewing a removal or an access change. A removal can carry only a limited number of the removed side’s changes. The rest are dropped. -->
+    <string name="native_removal_left_out_changes">Nogle ændringer fra personen eller enheden overskrider grænsen for én fjernelse og bliver ikke længere anvendt.</string>
+    <!-- Shown when reviewing a removal or an access change. New keys that don’t fit in the removal are sent in later changes. -->
+    <string name="native_removal_left_out_keys">Nogle nye nøgler er der ikke plads til i denne ændring. De følger i senere ændringer.</string>
+    <string name="native_removal_enrols_another">Denne person beholder adgangen på sine andre enheder og kan tilføje en ny. Fjern personen fra boksen for at forhindre det.</string>
+    <!-- Sync status and relay -->
+    <string name="native_sync_add_device">Tilføj en enhed</string>
+    <!-- Shown instead of the list of other devices when the vault is only on this device. -->
+    <string name="native_sync_no_other_device">Ingen anden enhed</string>
+    <!-- Status: the last sync with other devices finished. -->
+    <string name="native_sync_last_done">Seneste synkronisering fuldført</string>
+    <string name="native_sync_no_exchange">Seneste synkronisering: udvekslingen blev ikke fuldført</string>
+    <string name="native_sync_in_sync">Synkroniseret</string>
+    <string name="native_sync_paused">Synkronisering sat på pause</string>
+    <string name="native_sync_connecting">Forbinder…</string>
+    <string name="native_sync_paused_text">Keyguard synkroniserer, mens appen er åben og låst op.</string>
+    <string name="native_sync_removed">Denne enhed blev fjernet</string>
+    <string name="native_sync_read_only">Boksen er skrivebeskyttet på denne enhed.</string>
+    <string name="native_sync_too_old">Opdatér Keyguard for at synkronisere denne boks</string>
+    <string name="native_sync_relay_error_network">Tjek din forbindelse. Keyguard prøver at oprette forbindelse til relayen igen.</string>
+    <string name="native_sync_relay_error_refused">Relayen afviste forbindelsen.</string>
+    <string name="error_native_pair_relay_token">The relay requires a valid access token. Check this vault’s Relay server settings.</string>
+    <string name="native_relay_token_prompt">Enter the access token for this relay only if you recognize its address.</string>
+    <string name="native_relay_token_rejected">The relay rejected the access token. Check the address and try again.</string>
+    <string name="native_sync_relay_error_busy">Relayen er optaget. Keyguard prøver at oprette forbindelse igen.</string>
+    <string name="native_sync_relay_error_other">Relayen lukkede forbindelsen. Keyguard prøver at oprette forbindelse igen.</string>
+    <!-- The peer may be a device name or the name of another person. -->
+    <string name="native_sync_peer_connected">Forbundet til <xliff:g id="peer" example="Pixel 9">%1$s</xliff:g></string>
+    <string name="native_sync_last_exchange">Seneste udveksling <xliff:g id="time" example="5m ago">%1$s</xliff:g></string>
+    <string name="native_sync_last_exchange_just_now">Seneste udveksling lige nu</string>
+    <string name="native_sync_relay_hint">Use the same relay URL on every device in this vault. Changes apply only to this device. Leave the URL empty to use Keyguard’s relay.</string>
+    <string name="native_sync_relay_storage_text">Når relaylager er slået til på begge enheder, kan relayen opbevare krypterede ændringer i op til <xliff:g id="retention" example="7 days">%1$s</xliff:g>. Slå det fra for kun at synkronisere, når begge enheder er online. Denne indstilling gælder for denne enhed.</string>
+    <!-- Activity and waiting changes -->
+    <string name="native_sync_activity_title">Aktivitet</string>
+    <string name="native_sync_sending_section_title">Venter på at blive sendt</string>
+    <string name="native_sync_waiting_section_title">Afventende på denne enhed</string>
+    <string name="native_sync_nothing_waiting">Ingen afventende ændringer</string>
+    <string name="native_sync_oldest">Ældste ændring <xliff:g id="time" example="3h ago">%1$s</xliff:g></string>
+    <string name="native_sync_oldest_just_now">Ældste ændring lige nu</string>
+    <string name="native_sync_waiting_key_title">Venter på en nøgle</string>
+    <string name="native_sync_waiting_key_text">Keyguard kan anvende ændringerne, når nøglen kommer frem.</string>
+    <string name="native_sync_waiting_removal_title">Venter på en fjernelse</string>
+    <string name="native_sync_waiting_removal_text">Denne enhed har endnu ikke modtaget oplysningerne om fjernelsen.</string>
+    <string name="native_sync_waiting_earlier_changes_title">Venter på tidligere ændringer</string>
+    <string name="native_sync_waiting_earlier_changes_text">Tidligere ændringer skal komme frem først.</string>
+    <string name="native_sync_waiting_next_sync_title">Venter på næste synkronisering</string>
+    <string name="native_sync_waiting_next_sync_text">Keyguard tjekker igen ved næste synkronisering.</string>
+    <!-- Title of a row in the list of changes waiting on this device. The placeholder is a person or device name. -->
+    <string name="native_sync_over_limit">Daglig grænse nået for ændringer fra <xliff:g id="sender" example="Ann">%1$s</xliff:g></string>
+    <string name="native_sync_over_limit_text">Keyguard behandler de resterende ændringer i morgen.</string>
+    <string name="native_sync_how_sending_text">Ændringer, der venter på at nå en anden enhed. Hvis begge enheder bruger relaylager, kan relayen opbevare krypterede ændringer, indtil den anden enhed er online.</string>
+    <string name="native_sync_how_waiting_text">Disse ændringer vises, når denne enhed modtager de manglende data.</string>
+    <!-- Mailbox -->
+    <!-- The mailbox is the relay storage that holds encrypted changes for this device while it is offline. -->
+    <string name="native_sync_mailbox_section_title">Seneste tjek af postboksen</string>
+    <string name="native_sync_mailbox_nothing">Intet nyt</string>
+    <!-- Result of the last mailbox check. -->
+    <string name="native_sync_mailbox_retry">Relayen bad Keyguard om at vente</string>
+    <!-- Result of the last mailbox check. -->
+    <string name="native_sync_mailbox_ticket">Keyguard tjekker igen, når forbindelsen er genoprettet</string>
+    <string name="native_sync_mailbox_unsupported">Denne relay gemmer ikke ændringer til offlineenheder</string>
+    <string name="native_sync_mailbox_limited">Nogle beskeder overskrider størrelsesgrænsen for denne relays postboks</string>
+    <string name="native_sync_mailbox_incomplete">Tjek af postboksen ufuldstændigt</string>
+    <string name="native_sync_mailbox_failed">Tjekket mislykkedes</string>
+    <string name="native_sync_mailbox_not_yet">Ikke tjekket endnu</string>
+    <!-- Storage -->
+    <string name="native_storage_manage">Manage storage</string>
+    <string name="native_storage_unavailable">Storage details are unavailable for this vault.</string>
+    <string name="native_storage_failed">Couldn’t load storage details</string>
+    <string name="native_storage_file_options">Options for <xliff:g id="file" example="Trip.zip">%1$s</xliff:g></string>
+    <string name="native_storage_files_more">Show more files</string>
+    <string name="native_storage_files_title">Files on this device</string>
+    <string name="native_storage_files_empty">No attachment files stored on this device</string>
+    <string name="native_storage_file">Attachment <xliff:g id="id" example="1a2b3c4d">%1$s</xliff:g></string>
+    <string name="native_storage_original">Added on this device</string>
+    <string name="native_storage_automatic">Kept by sync</string>
+    <string name="native_storage_offline">Kept for offline use</string>
+    <string name="native_storage_history">Item history</string>
+    <string name="native_storage_cache">Temporary copy</string>
+    <string name="native_storage_cache_used">Last used <xliff:g id="date" example="Nov 15, 2026">%1$s</xliff:g></string>
+    <string name="native_storage_clear">Clear cache</string>
+    <string name="native_storage_clear_file">Clear temporary copy</string>
+    <string name="native_storage_cache_empty">No temporary files to clear</string>
+    <string name="native_storage_cache_help">Only temporary downloads are removed.</string>
+    <string name="native_storage_clear_text">Remove <xliff:g id="files_and_size" example="3 files · 15 MB">%1$s</xliff:g> from this device? The attachments stay listed in the vault. To open them again, you’ll need another device that still has the files.</string>
+    <string name="native_storage_skipped">Some files are in use or no longer eligible. Keyguard kept them.</string>
+    <string name="native_storage_section_title">På denne enhed</string>
+    <string name="native_attachment_download_title">Download vedhæftninger automatisk</string>
+    <string name="native_attachment_download_on_demand">Kun efter behov</string>
+    <string name="native_attachment_download_up_to">Up to <xliff:g id="size" example="4 MiB">%1$s</xliff:g></string>
+    <string name="native_attachment_download_all">Alle vedhæftninger</string>
+    <string name="native_attachment_download_note">Gælder for denne boks på denne enhed. Hvis du sænker grænsen, beholdes eksisterende filer. Indstillingerne for offlinevedhæftninger i Indstillinger kan stadig downloade flere filer.</string>
+    <string name="native_storage_on_device"><xliff:g id="size" example="61 MB">%1$s</xliff:g> på denne enhed</string>
+    <!-- Storage used by items and their change history. -->
+    <string name="native_storage_items">Emner &amp; historik</string>
+    <string name="native_storage_files">Filer</string>
+    <string name="native_storage_waiting">Afventende ændringer</string>
+    <!-- Review fields and conflicts -->
+    <string name="native_change_review_required_text">Oplysningerne er ændret. Gennemgå dem igen.</string>
+    <string name="native_review_password_modified">Adgangskode senest ændret</string>
+    <string name="native_review_icon">Brugerdefineret ikon</string>
+    <string name="native_review_deleted_date">Sletningsdato</string>
+    <string name="native_review_archived_date">Arkiveringsdato</string>
+    <string name="native_review_moved_from">Flyttet fra</string>
+    <!-- Field label in the change review: the copies of this item in other collections. -->
+    <string name="native_review_copies">Kopier af emnet</string>
+    <string name="native_review_no_preview">Ingen forhåndsvisning af dette felt.</string>
+    <string name="native_review_failed">Ændringerne kunne ikke gennemgås. Prøv igen.</string>
+    <string name="native_conflicts_title">Gennemgå konflikter</string>
+    <string name="native_conflicts_empty">Ingen modstridende værdier på denne enhed.</string>
+    <string name="native_conflicts_help">Disse felter er ændret på forskellige enheder. Udvid et felt for at sammenligne versioner.</string>
+    <string name="native_conflicts_read_only">Dette emne er skrivebeskyttet. Du kan sammenligne versioner, men du skal have redigeringsadgang for at vælge en.</string>
+    <string name="native_conflicts_current">Nuværende værdi</string>
+    <string name="native_conflicts_other">Anden værdi</string>
+    <string name="native_conflicts_unavailable">Værdien er ikke modtaget. Synkronisér, før du vælger en version.</string>
+    <string name="native_conflicts_deleted">Feltet er slettet</string>
+    <!-- Button: keep this version of a conflicting field. -->
+    <string name="native_conflicts_use">Behold denne version</string>
+    <string name="native_conflicts_confirm">Gem denne version som en ny ændring? Andre enheder modtager den, når de synkroniserer.</string>
+    <string name="native_conflicts_show">Vis versioner</string>
+    <string name="native_conflicts_author"><xliff:g id="author" example="Ann">%1$s</xliff:g> · <xliff:g id="device" example="Pixel 9">%2$s</xliff:g> · <xliff:g id="time" example="12:30">%3$s</xliff:g></string>
+    <!-- Kept copies and excluded changes -->
+    <!-- Label of a read-only copy of a collection that this device kept after losing access. -->
+    <string name="native_kept_copy_title">Bevaret kopi</string>
+    <string name="native_kept_copy_text">Denne skrivebeskyttede kopi synkroniseres ikke længere. Indholdet kan være forældet.</string>
+    <string name="native_kept_title">Bevarede kopier</string>
+    <string name="native_kept_help">Bevarede kopier er skrivebeskyttede og synkroniseres ikke længere. Nogle redigeringer findes måske kun på denne enhed. Gennemgå udelukkede ændringer, før du kasserer en kopi.</string>
+    <string name="native_kept_review_action">Gennemgå udelukkede ændringer</string>
+    <string name="native_kept_discard_title">Kassér kopi</string>
+    <string name="native_kept_discard_text">Dette sletter kopien af <xliff:g id="collection" example="Family">%1$s</xliff:g> på denne enhed, inklusive udelukkede redigeringer, der kun findes her. Gennemgå dem, før du kasserer kopien. Dette kan ikke fortrydes.</string>
+    <string name="native_excluded_title">Dine udelukkede ændringer</string>
+    <string name="native_excluded_help">Du lavede disse ændringer, før denne enhed fandt ud af, at den havde mistet adgangen. De bliver ikke synkroniseret.</string>
+    <string name="native_excluded_item">Emne <xliff:g id="item" example="1a2b3c4d">%1$s</xliff:g> · Enhed <xliff:g id="device" example="5a6b7c8d">%2$s</xliff:g> · <xliff:g id="time" example="12:30">%3$s</xliff:g></string>
+    <string name="native_excluded_show">Vis ændringer</string>
+    <string name="native_excluded_unavailable">Værdien er ikke tilgængelig i denne kopi.</string>
+    <string name="native_excluded_empty">Denne kopi har ingen udelukkede ændringer fra dig.</string>
+    <!-- Recovery code -->
+    <string name="native_recovery_code_title">Gendannelseskode</string>
+    <string name="native_recovery_code_text">Opbevar denne kode et sikkert sted, og hold den privat. For at gendanne adgangen til denne boks skal du også bruge en aktiv enhed med en krypteret kopi af dine nøgler.</string>
+    <string name="native_recovery_code_saved">Jeg har gemt den</string>
+    <string name="native_recovery_code_discard">Kassér kode</string>
+    <string name="native_recovery_code_discard_title">Kassér gendannelseskoden?</string>
+    <string name="native_recovery_code_discard_text">Keyguard kan ikke vise denne kode igen. Uden den kan du ikke gendanne adgangen til denne boks.</string>
+    <string name="error_native_recovery_code_unavailable">Der er ingen gendannelseskode at vise på denne enhed.</string>
+    <string name="native_recovery_code_not_saved">Ikke gemt endnu</string>
+    <string name="native_recovery_code_saved_on">Gemt <xliff:g id="date" example="24 Nov 2026">%1$s</xliff:g></string>
+    <!-- Native account activity -->
+    <string name="native_activity_title">Activity log</string>
+    <string name="native_activity_more">Show earlier activity</string>
+    <string name="native_activity_help">Times show when this device received each change. Names are current.</string>
+    <string name="native_activity_empty">No activity on this device</string>
+    <string name="native_activity_failed">Couldn’t load the activity log</string>
+    <string name="native_activity_created">Created the vault</string>
+    <string name="native_activity_invited">Invited <xliff:g id="person" example="Ann">%1$s</xliff:g></string>
+    <string name="native_activity_removed">Removed <xliff:g id="person" example="Ann">%1$s</xliff:g> from the vault</string>
+    <string name="native_activity_renamed">Changed the name of <xliff:g id="person" example="Ann">%1$s</xliff:g></string>
+    <string name="native_activity_added_device">Added <xliff:g id="device" example="Pixel 9">%1$s</xliff:g></string>
+    <string name="native_activity_removed_device">Removed <xliff:g id="device" example="Pixel 9">%1$s</xliff:g></string>
+    <string name="native_activity_lost_device">Reported <xliff:g id="device" example="Pixel 9">%1$s</xliff:g> as lost</string>
+    <string name="native_activity_cut_device">Cut off <xliff:g id="device" example="Pixel 9">%1$s</xliff:g></string>
+    <string name="native_activity_grant_edit">Gave <xliff:g id="person" example="Ann">%1$s</xliff:g> edit access to <xliff:g id="collection" example="Family">%2$s</xliff:g></string>
+    <string name="native_activity_grant_view">Gave <xliff:g id="person" example="Ann">%1$s</xliff:g> view access to <xliff:g id="collection" example="Family">%2$s</xliff:g></string>
+    <string name="native_activity_revoke_edit">Revoked edit access for <xliff:g id="person" example="Ann">%1$s</xliff:g> in <xliff:g id="collection" example="Family">%2$s</xliff:g></string>
+    <string name="native_activity_revoke_view">Revoked view access for <xliff:g id="person" example="Ann">%1$s</xliff:g> in <xliff:g id="collection" example="Family">%2$s</xliff:g></string>
+    <string name="native_activity_collection_created">Created collection “<xliff:g id="collection" example="Family">%1$s</xliff:g>”</string>
+    <string name="native_activity_collection_deleted">Deleted collection “<xliff:g id="collection" example="Family">%1$s</xliff:g>”</string>
+    <string name="native_activity_icon_changed">Changed the shared vault icon</string>
+    <string name="native_activity_icon_removed">Removed the shared vault icon</string>
+    <string name="native_activity_minimum">Set the minimum vault version to <xliff:g id="version" example="2">%1$s</xliff:g></string>
+    <string name="native_activity_keys">Updated collection keys</string>
+    <!-- Vault fingerprint, separate from the temporary pairing digits. -->
+    <!-- The first digit groups of a security code, shortened. -->
+    <string name="native_fingerprint_short"><xliff:g id="digits" example="48210 93755 62118">%1$s</xliff:g> …</string>
+    <string name="native_fingerprint_text">Sammenlign hver gruppe af cifre med den anden enhed, enten ansigt til ansigt eller under et opkald. Hvis de alle stemmer overens, har begge enheder den samme boks.</string>
+    <!-- Key protection and app password -->
+    <string name="native_key_protection_title">Nøglebeskyttelse</string>
+    <string name="native_key_protection_signing_key">Signeringsnøgle</string>
+    <string name="native_key_protection_derived">Krypteret med en nøgle afledt af din app-adgangskode</string>
+    <string name="native_key_protection_hardware">Krypteret med en nøgle afledt af din app-adgangskode og en hardwarehemmelighed</string>
+    <!-- Row label. Its value is “App password” or “App password or biometrics”. -->
+    <string name="native_key_protection_approval">Godkendelse af ændringer</string>
+    <string name="native_password_finishing">Keyguard gør opdateringen af nøglebeskyttelsen færdig, næste gang du åbner boksen.</string>
+    <string name="native_password_repair">Opdatér nøglebeskyttelse</string>
+    <string name="native_password_earlier">Tidligere app-adgangskode</string>
+    <string name="native_key_protection_repair_signing_key_text">Din signeringsnøgle bruger stadig en tidligere app-adgangskode.</string>
+    <string name="native_key_protection_repair_recovery_code_text">Din gendannelseskode bruger stadig en tidligere app-adgangskode.</string>
+    <!-- Biometric approvals -->
+    <string name="native_approve_methods">App-adgangskode eller biometri</string>
+    <string name="native_approve_biometric">Godkend ændringer med biometri</string>
+    <string name="native_approve_enable_text">Alle, der kan identificere sig med biometri på denne enhed, kan godkende ændringer af denne konto, herunder tilføjelse af enheder.</string>
+    <string name="native_approve_password">Brug app-adgangskode</string>
+    <string name="native_approve_disable">Slå biometriske godkendelser fra</string>
+    <string name="native_approve_disable_all">Slå biometriske godkendelser fra for alle konti på denne enhed</string>
+    <string name="native_approve_unavailable">Biometrisk godkendelse er ikke tilgængelig. Brug din app-adgangskode.</string>
+    <string name="native_approve_independent">Hvis du slår biometrisk oplåsning fra, forbliver biometriske godkendelser slået til for dine peer-to-peer-konti.</string>
+    <!-- Saving vault items -->
+    <string name="error_native_item_changed">Emnet er ændret. Åbn det igen.</string>
+    <string name="error_native_item_conflict">Åbn emnet, og vælg »<xliff:g id="action" example="Review conflicts">%1$s</xliff:g>« for at løse modstridende ændringer, før du redigerer dette felt.</string>
+    <string name="error_native_not_supported">Denne boks understøtter endnu ikke denne handling.</string>
+    <string name="error_native_move_not_supported">Denne boks understøtter endnu ikke flytning af emner mellem samlinger.</string>
+    <string name="error_native_purge_refused">Denne enhed kan ikke slette disse emner.</string>
+    <!-- Reasons a change could not be saved. -->
+    <string name="error_native_refused_no_account">Kontoen findes ikke på denne enhed.</string>
+    <string name="error_native_refused_not_enrolled">Denne enhed er ikke føjet til boksen.</string>
+    <string name="error_native_refused_stopped">Denne enhed kan ikke længere foretage ændringer i boksen.</string>
+    <string name="error_native_refused_too_old">Denne version af Keyguard er for gammel til at ændre denne konto. Opdatér Keyguard.</string>
+    <string name="error_native_refused_no_edit">Du kan kun se denne samling.</string>
+    <string name="error_native_refused_no_key">Denne enhed har ingen nøgle til samlingen.</string>
+    <string name="error_native_refused_item_missing">Emnet findes ikke længere.</string>
+    <string name="error_native_refused_item_exists">Der findes allerede et emne med dette id.</string>
+    <string name="error_native_refused_invalid_id">Id'et er ikke gyldigt.</string>
+    <string name="error_native_refused_unknown_field">Dette emne har ikke det felt, du forsøger at ændre.</string>
+    <string name="error_native_refused_duplicate_field">Denne ændring indeholder det samme felt to gange.</string>
+    <string name="error_native_refused_value_not_received">En del af emnet er endnu ikke nået frem til denne enhed.</string>
+    <string name="error_native_refused_value_too_large">En værdi er for stor.</string>
+    <string name="error_native_refused_change_too_large">Ændringen er for stor.</string>
+    <string name="error_native_refused_attachment_wrong_item">Vedhæftningen tilhører et andet emne.</string>
+    <string name="error_native_refused_attachment_not_encrypted">Vedhæftningen er endnu ikke krypteret.</string>
+    <string name="error_native_refused_unsupported_type">Denne boks understøtter endnu ikke denne type emne eller værdi.</string>
+    <!-- Attachments on this device and on other devices. -->
+    <string name="error_native_attachment_unreadable">Vedhæftningen kan ikke åbnes.</string>
+    <string name="error_native_attachment_elsewhere">Denne fil ligger på en anden enhed. Prøv igen, når en enhed med filen er online.</string>
+    <string name="error_native_copy_file_elsewhere">En af dette emnes filer ligger på en anden enhed. Åbn filen for at downloade den, og kopiér derefter emnet.</string>
+    <string name="error_native_file_unreadable">Filen kan ikke læses.</string>
     <string name="provider_2fa_authenticator">Authenticator</string>
     <string name="provider_2fa_duo_organization">Duo (organisation)</string>
     <string name="provider_2fa_fido2_webauthn">FIDO2 Web Authentication</string>
@@ -1464,9 +2079,9 @@
     <string name="password_strength_fair_label">Rimelig</string>
     <string name="password_strength_weak_label">Svag</string>
     <!-- Shown next to a focused password field. -->
-    <string name="password_keyboard_hint_caps_lock">Caps Lock is on</string>
+    <string name="password_keyboard_hint_caps_lock">Caps Lock er slået til</string>
     <!-- Shown next to a focused password field, if the keyboard language is not English. -->
-    <string name="password_keyboard_hint_language">Keyboard language: <xliff:g id="language" example="RU">%1$s</xliff:g></string>
+    <string name="password_keyboard_hint_language">Tastatursprog: <xliff:g id="language" example="RU">%1$s</xliff:g></string>
     <string name="passwords_very_strong_label">Meget stærke adgangskoder</string>
     <string name="passwords_strong_label">Meget stærke adgangskoder</string>
     <string name="passwords_good_label">Gode adgangskoder</string>
@@ -1773,20 +2388,23 @@
     <string name="generator_gpg_key_email_title">E-mail</string>
     <string name="generator_gpg_key_modern_note">Opretter en OpenPGP-nøgle med Ed25519-nøgler til signering/certificering og en X25519-undernøgle til kryptering.</string>
     <string name="generator_gpg_key_rsa_note">Opretter en OpenPGP-nøgle med en RSA-nøgle til certificering og separate RSA-undernøgler til signering og kryptering.</string>
-    <string name="generator_gpg_key_rfc9980_note">Creates a v6 OpenPGP key with <xliff:g id="signing_algorithm" example="ML-DSA-65+Ed25519">%1$s</xliff:g> signing/certification keys and an <xliff:g id="encryption_algorithm" example="ML-KEM-768+X25519">%2$s</xliff:g> encryption subkey (RFC 9980). Stays secure unless both the post-quantum and the classical algorithm are broken. GnuPG can't use it yet, and the GPG agent doesn't offer it.</string>
+    <string name="generator_gpg_key_rfc9980_note">Opretter en v6 OpenPGP-nøgle med <xliff:g id="signing_algorithm" example="ML-DSA-65+Ed25519">%1$s</xliff:g>-nøgler til signering/certificering og en <xliff:g id="encryption_algorithm" example="ML-KEM-768+X25519">%2$s</xliff:g>-undernøgle til kryptering (RFC 9980). Forbliver sikker, medmindre både den postkvante og den klassiske algoritme brydes. GnuPG kan ikke bruge den endnu, og GPG-agenten tilbyder den ikke.</string>
     <string name="gpg_key_version_title">Certifikatversion</string>
     <string name="gpg_key_version_v4_note">Kompatibel med GnuPG og ældre OpenPGP-klienter.</string>
     <string name="gpg_key_version_v6_note">Bruger RFC 9580. Kræver en klient, der understøtter v6-certifikater.</string>
     <string name="generator_gpg_key_modern_text">Moderne OpenPGP-nøglestruktur</string>
-    <string name="generator_gpg_key_post_quantum_text">Post-quantum, needs a client that supports RFC 9980</string>
+    <string name="generator_gpg_key_post_quantum_text">Postkvante, kræver en klient, der understøtter RFC 9980</string>
     <string name="generator_key_length_title">Længde</string>
+    <string name="generator_key_curve_title">Kurve</string>
     <string name="generator_key_length_item"><xliff:g id="length" example="1024">%1$s</xliff:g>-bits</string>
-    <string name="generator_key_rsa_note">Alle SSH-klienter understøtter denne algoritme. En nøglestørrelse på mindst 2048 bits anbefales til RSA; 4096 bits er bedre. Det er meget muligt, at RSA-algoritmen vil kunne knækkes i praksis indenfor en overskuelig fremtid.</string>
-    <string name="generator_key_rsa_text">Kompatibel med alle SSH-servere</string>
-    <string name="generator_key_ed25519_note">Dette er den hurtigste og mest moderne standard. Understøttelsen i SSH-klienter er endnu ikke universel.</string>
+    <string name="generator_key_rsa_note">Fungerer med alle SSH-klienter og -servere, også gamle. Nøgler og signaturer er store, og signering er langsom. Brug 3072 bits eller mere.</string>
+    <string name="generator_key_rsa_text">Fungerer med alle servere, store nøgler</string>
+    <string name="generator_key_ed25519_note">Hurtig, med korte nøgler og signaturer. OpenSSH har understøttet den siden 2014. Nogle ældre enheder og systemer i FIPS-tilstand afviser den.</string>
     <string name="generator_key_ed25519_text">Hurtig, og mest moderne standard</string>
-    <string name="generator_key_mldsa44_ed25519_note">Combines post-quantum ML-DSA-44 with Ed25519. A signature stays secure unless both algorithms are broken. Both the client and the server must support it; OpenSSH needs version 10.6 or later.</string>
-    <string name="generator_key_mldsa44_ed25519_text">Post-quantum, needs OpenSSH 10.6 or later on both ends</string>
+    <string name="generator_key_mldsa44_ed25519_note">Kombinerer postkvante ML-DSA-44 med Ed25519. En signatur forbliver sikker, medmindre begge algoritmer brydes. Både klienten og serveren skal understøtte den. OpenSSH kræver version 10.6 eller nyere.</string>
+    <string name="generator_key_mldsa44_ed25519_text">Postkvante, kræver OpenSSH 10.6 eller nyere i begge ender</string>
+    <string name="generator_key_ecdsa_note">Signerer med en elliptisk NIST-kurve. OpenSSH har understøttet den siden 2011, og systemer i FIPS-tilstand accepterer den. En større kurve er stærkere, men langsommere; P-384 passer til de fleste formål.</string>
+    <string name="generator_key_ecdsa_text">NIST-kurver, fungerer på systemer i FIPS-tilstand</string>
     <string name="generator_create_item_with_password_title">Opret nyt login med adgangskoden</string>
     <string name="generator_create_item_with_username_title">Opret nyt login med brugernavnet</string>
     <string name="generator_create_item_with_ssh_key_title">Opret nyt SSH-nøgleemne</string>
@@ -1838,8 +2456,8 @@
     <string name="watchtower_item_unsecure_websites_text">Skift URL'er, som bruger HTTP-protokollen til at bruge HTTPS-protokollen, da sidstnævnte benytter den mest avancerede kryptering til rådighed.</string>
     <string name="watchtower_item_inactive_2fa_title">Inaktiv tofaktorgodkendelse</string>
     <string name="watchtower_item_inactive_2fa_text">Websteder, som understøtter tofaktorgodkendelse, men hvor man endnu ikke selv har oprettet den.</string>
-    <string name="watchtower_item_unusable_2fa_title">Unusable two-factor authentication</string>
-    <string name="watchtower_item_unusable_2fa_text">Items with a one-time password that Keyguard can't generate codes from.</string>
+    <string name="watchtower_item_unusable_2fa_title">Ubrugelig tofaktorgodkendelse</string>
+    <string name="watchtower_item_unusable_2fa_text">Emner med en engangsadgangskode, som Keyguard ikke kan generere koder fra.</string>
     <string name="watchtower_item_inactive_passkey_title">Tilgængelige adgangsnøgler</string>
     <string name="watchtower_item_inactive_passkey_text">Websteder, som understøtter adgangsnøgle, men hvor man endnu ikke selv har opsat én. Det er enklere og mere sikkert end en adgangskode.</string>
     <string name="watchtower_item_incomplete_items_title">Ufuldstændige emner</string>
@@ -1859,32 +2477,39 @@
     <string name="watchtower_item_compromised_accounts_title">Kompromitterede konti</string>
     <string name="watchtower_item_compromised_accounts_text">Tjek for databrud vha. et brugernavn eller en e-mailadresse.</string>
     <string name="watchtower_notification_new_alerts_title">Nye Watchtower-advarsler</string>
-    <string name="update_available_title">Update available</string>
+    <string name="update_available_title">Opdatering tilgængelig</string>
     <!-- Describes a new release of the app: the text of the notification and of the "Update available" item at the top of Settings. The placeholder is the version, e.g. 3.8.2. -->
     <string name="update_available_version_text">Keyguard %1$s</string>
-    <string name="notification_app_update_channel_name">App updates</string>
+    <string name="notification_app_update_channel_name">Appopdateringer</string>
     <string name="watchtower_alerts_header_title">Nye Watchtower-advarsler</string>
     <string name="watchtower_alerts_new_title">Nye advarsler</string>
     <string name="watchtower_alerts_empty_title">Ingen nye advarsler</string>
     <string name="watchtower_alerts_empty_text">Sikkerhedsadvarsler om emner i din boks vises her.</string>
     <string name="watchtower_alerts_unread_label">Ulæst</string>
     <string name="watchtower_mark_all_as_read_title">Markér alle som læst</string>
+    <!-- Android foreground notification for both sharing flows. Do not include vault or website details. -->
+    <string name="notification_vault_share_channel_name">Deling med browser</string>
+    <string name="notification_vault_share_title">Deler med en browser</string>
+    <string name="notification_vault_share_connected">Forbundet · <xliff:g id="time" example="4:59">%1$s</xliff:g> tilbage</string>
+    <string name="notification_vault_share_requested">Gennemse en anmodning om udfyldning · <xliff:g id="time" example="0:59">%1$s</xliff:g> tilbage</string>
+    <string name="notification_vault_share_review">Gennemse</string>
+    <string name="notification_vault_share_stop">Stop</string>
     <string name="notification_vault_backup_title">Sikkerhedskopierer boks</string>
     <string name="changepassword_header_title">Skift app-adgangskode</string>
     <string name="changepassword_change_password_button">Skift adgangskode</string>
     <string name="changepassword_disclaimer_local_note">App-adgangskoden gemmes aldrig på enheden eller sendes over netværket. Den bruges generering af en hemmelig nøgle til brug for kryptering af lokale data.</string>
     <string name="changepassword_disclaimer_abuse_note">Medmindre man mistænker uautoriseret adgang eller opdager en malware på enheden, er der ingen grund til at skifte adgangskoden, hvis den ellers er stærk og unik.</string>
     <string name="changepassword_password_changed_successfully">Adgangskode skiftet</string>
-    <string name="changepassword_master_password_title">Skift hovedadgangskode</string>
+    <string name="changepassword_master_password_title">Skift app-adgangskode</string>
     <string name="exportaccount_header_title">Eksportere emner</string>
     <string name="exportaccount_password_label">Arkivadgangskode</string>
     <string name="exportaccount_format_note">Eksportér boks som krypteret ZIP-arkiv.</string>
-    <string name="exportaccount_bitwarden_compatibility">Bitwarden compatibility</string>
-    <string name="exportaccount_bitwarden_compatibility_note">Improves compatibility with Bitwarden imports. Some data may be changed or lost in the export.</string>
+    <string name="exportaccount_bitwarden_compatibility">Bitwarden-kompatibilitet</string>
+    <string name="exportaccount_bitwarden_compatibility_note">Forbedrer kompatibiliteten med Bitwarden-importer. Nogle data kan blive ændret eller gå tabt under eksporten.</string>
     <string name="exportaccount_format_title">Format</string>
     <string name="exportaccount_format_zip">ZIP-arkiv</string>
-    <string name="exportaccount_format_zip_age">ZIP archive + age</string>
-    <string name="exportaccount_format_zip_age_note">Export vault as a ZIP archive encrypted with age. Import it into Keyguard, or decrypt it with age and extract the ZIP.</string>
+    <string name="exportaccount_format_zip_age">ZIP-arkiv + age</string>
+    <string name="exportaccount_format_zip_age_note">Eksportér boksen som et ZIP-arkiv krypteret med age. Importér det i Keyguard, eller dekryptér det med age og udpak ZIP-filen.</string>
     <string name="exportaccount_format_kdbx">KeePass-database (KDBX)</string>
     <string name="exportaccount_kdbx_password_label">Databaseadgangskode</string>
     <string name="exportaccount_format_kdbx_note">Eksportér boksen som en KeePass-database. Mapper bliver til grupper. Organisationer og samlinger eksporteres ikke.</string>
@@ -1919,8 +2544,8 @@
     <string name="credential_exchange_export_credential_note">Notat</string>
     <string name="credential_exchange_export_credential_fields">Tilpassede felter</string>
     <string name="credential_exchange_export_credential_ssh_key">SSH-nøgle</string>
-    <string name="credential_exchange_export_credential_gpg_key">GPG key</string>
-    <string name="credential_exchange_export_credential_environment">Environment</string>
+    <string name="credential_exchange_export_credential_gpg_key">GPG-nøgle</string>
+    <string name="credential_exchange_export_credential_environment">Miljø</string>
     <string name="credential_exchange_export_export_button">Overfør</string>
     <string name="credential_exchange_export_error_unknown">Noget gik galt under klargøringen af emnerne.</string>
     <string name="credential_exchange_import_review_all_items_section">Alle emner</string>
@@ -1938,9 +2563,15 @@
     <string name="credential_exchange_import_error_no_providers">Ingen af de installerede apps kan dele legitimationsoplysninger på denne måde.</string>
     <string name="credential_exchange_import_error_parse">De modtagne data kunne ikke læses.</string>
     <string name="credential_exchange_import_error_unknown">Noget gik galt under importen af emnerne.</string>
-    <string name="import_error_save">Legitimationsoplysningerne kunne ikke importeres.</string>
+    <string name="import_error_review_item">Emne <xliff:g id="position" example="12">%1$d</xliff:g> i gennemgangen</string>
+    <string name="import_error_prepare_item">Keyguard kunne ikke klargøre dette emne. Intet blev importeret. Fravælg det, og prøv igen.</string>
+    <string name="import_error_start">Importen startede ikke. Gå tilbage til kontoen, og prøv igen.</string>
+    <string name="import_error_destination">Keyguard kunne ikke tjekke destinationskontoen. Intet blev importeret. Sørg for, at du kan redigere kontoen, og prøv igen.</string>
+    <string name="import_error_prepare">Keyguard kunne ikke klargøre de valgte emner. Intet blev importeret. Prøv at importere færre emner ad gangen.</string>
+    <string name="import_error_folders">Keyguard kunne ikke oprette alle mapperne. Ingen emner blev gemt. Tjek, om der er nye mapper i destinationskontoen, før du prøver igen.</string>
+    <string name="import_error_save_unconfirmed">Keyguard kunne ikke bekræfte, at importen blev gemt. Tjek destinationskontoen, før du prøver igen, for at undgå dubletter.</string>
     <string name="import_success_title">Import fuldført</string>
-    <string name="untitled">Untitled</string>
+    <string name="untitled">Uden titel</string>
     <string name="import_header_text">Flyt emner fra en anden adgangskodeadministrator. Intet gemmes, før du har gennemgået emnerne og bekræftet importen.</string>
     <string name="import_source_device_section">En anden app på denne enhed</string>
     <string name="import_source_credential_exchange_title">Credential Exchange</string>
@@ -1950,6 +2581,7 @@
     <string name="import_error_parse">Filen er ikke en <xliff:g id="format" example="Chrome">%1$s</xliff:g>-eksport.</string>
     <string name="import_error_too_large">Filen er for stor til at blive importeret.</string>
     <string name="import_error_attachment_too_large">En vedhæftet fil er for stor til at blive importeret.</string>
+    <string name="import_error_attachment_unreadable">Keyguard kunne ikke læse eller gemme en vedhæftning. Intet blev importeret. Tjek kilden og den ledige lagerplads, eller fravælg emnet, og prøv igen.</string>
     <string name="import_error_unreadable">Filen kunne ikke læses.</string>
     <string name="import_error_premium">Import af emner kræver Keyguard Premium.</string>
     <string name="import_error_wrong_password">Forkert adgangskode</string>
@@ -1960,14 +2592,14 @@
     <string name="import_source_backup_section">Keyguard-sikkerhedskopi</string>
     <string name="import_key_file_password_text"><xliff:g id="format" example="KeePass">%1$s</xliff:g>-databasen er låst. Indtast dens adgangskode, vælg dens nøglefil eller begge dele.</string>
     <string name="import_error_wrong_password_or_key_file">Forkert adgangskode eller nøglefil</string>
-    <string name="import_backup_password_text">The backup is encrypted. Enter the backup password.</string>
-    <string name="import_backup_snapshots_text">Choose the snapshot to import.</string>
-    <string name="import_backup_empty_label">The snapshot has no items that can be imported.</string>
-    <string name="import_backup_error_not_found">This location has no Keyguard backup.</string>
-    <string name="import_backup_error_access_denied">The location rejected the credentials or denied access.</string>
-    <string name="import_backup_error_unreachable">The location couldn't be reached.</string>
-    <string name="import_backup_error_unreadable">The backup couldn't be read. It may be damaged, or made by a newer version of Keyguard.</string>
-    <string name="import_backup_error_empty">The backup has no snapshots.</string>
+    <string name="import_backup_password_text">Sikkerhedskopien er krypteret. Indtast adgangskoden til sikkerhedskopien.</string>
+    <string name="import_backup_snapshots_text">Vælg det øjebliksbillede, der skal importeres.</string>
+    <string name="import_backup_empty_label">Øjebliksbilledet har ingen emner, der kan importeres.</string>
+    <string name="import_backup_error_not_found">Der er ingen Keyguard-sikkerhedskopi på denne placering.</string>
+    <string name="import_backup_error_access_denied">Placeringen afviste legitimationsoplysningerne eller nægtede adgang.</string>
+    <string name="import_backup_error_unreachable">Placeringen kunne ikke nås.</string>
+    <string name="import_backup_error_unreadable">Sikkerhedskopien kunne ikke læses. Den kan være beskadiget eller oprettet med en nyere version af Keyguard.</string>
+    <string name="import_backup_error_empty">Sikkerhedskopien har ingen øjebliksbilleder.</string>
     <string name="import_source_authenticator_section">Authenticator-app</string>
     <string name="import_source_google_authenticator_text">Scan QR-koderne fra en eksport.</string>
     <string name="otp_migration_header_text">I <xliff:g id="app" example="Google Authenticator">%1$s</xliff:g>: eksportér dine konti, og scan hver QR-kode, den viser. Intet gemmes, før du importerer.</string>
@@ -2017,12 +2649,12 @@
     <string name="settingssearch_backup_location_keywords">destination mappe server WebDAV S3 bucket</string>
     <string name="settingssearch_backup_password_keywords">kryptering adgangskode konfigureret</string>
     <string name="settingssearch_build_ref_keywords">revision commit kildekode build reference</string>
-    <string name="settingssearch_app_update_level_keywords">update release new version notification</string>
-    <string name="settingssearch_app_update_delay_keywords">update release new version delay</string>
+    <string name="settingssearch_app_update_level_keywords">opdatering udgivelse ny version notifikation</string>
+    <string name="settingssearch_app_update_delay_keywords">opdatering udgivelse ny version forsinkelse</string>
     <string name="settingssearch_license_keywords">licens rettighed licenstoken token</string>
     <string name="settingssearch_search_placeholder">Søgeindstillinger</string>
     <string name="settings_appearance_header_title">Udseende</string>
-    <string name="settings_behavior_header_title">Behavior</string>
+    <string name="settings_behavior_header_title">Adfærd</string>
     <string name="settings_autofill_header_title">Autofyld</string>
     <string name="settings_dev_header_title">Udvikling</string>
     <string name="settings_experimental_header_title">Eksperimentel</string>
@@ -2084,6 +2716,7 @@
     <string name="pref_item_behavior_title">Adfærd</string>
     <string name="pref_item_behavior_desktop_text">Opstart, vindue og genveje</string>
     <string name="pref_item_behavior_mobile_text">Links og skærm</string>
+    <string name="pref_item_behavior_portable_text">Minimér ved kopiering, tastaturgenveje og automatisk indtastning</string>
     <string name="pref_item_appearance_restart_note">Træder i kraft, når Keyguard genstartes.</string>
     <string name="pref_item_dev_title">Udvikling</string>
     <string name="pref_item_dev_text">Testindstillinger til udvikling</string>
@@ -2098,7 +2731,7 @@
     <string name="backup_step_with_progress"><xliff:g id="step" example="Backing up attachments">%1$s</xliff:g> – <xliff:g id="progress" example="3 MB / 10 MB">%2$s</xliff:g></string>
     <string name="backup_step_preparing">Forbereder sikkerhedskopi</string>
     <string name="backup_step_opening_repository">Åbner sikkerhedskopilager</string>
-    <string name="backup_step_upgrading_encryption">Upgrading encryption</string>
+    <string name="backup_step_upgrading_encryption">Opgraderer kryptering</string>
     <string name="backup_step_exporting_vault">Eksporterer data fra boksen</string>
     <string name="backup_step_scanning_attachments">Gennemsøger vedhæftninger</string>
     <string name="backup_step_backing_up_attachments">Sikkerhedskopierer vedhæftninger</string>
@@ -2115,6 +2748,7 @@
     <string name="pref_item_automatic_backups_status_upgrade_pending_text">Opgraderingen af sikkerhedskopiernes kryptering blev afbrudt. Kør opgraderingen igen for at gøre den færdig.</string>
     <string name="pref_item_automatic_backups_status_skipped_title">Seneste sikkerhedskopiering sprunget over</string>
     <string name="pref_item_automatic_backups_status_skipped_text">%1$s</string>
+    <string name="pref_item_automatic_backups_status_first_pending">Den første sikkerhedskopiering afventer. Hold Keyguard åben og låst op, indtil den er færdig.</string>
     <string name="pref_item_automatic_backups_status_never_title">Ingen sikkerhedskopi endnu</string>
     <string name="pref_item_automatic_backups_status_never_text">Konfigurer automatiske sikkerhedskopier, og start derefter den første sikkerhedskopiering manuelt, eller vent på ændringer i boksen.</string>
     <string name="pref_item_automatic_backups_status_reason_vault_locked">Boksen var låst.</string>
@@ -2134,6 +2768,7 @@
     <string name="pref_item_automatic_backups_panel_blobs_label">Datablokke til vedhæftninger</string>
     <string name="pref_item_automatic_backups_panel_blobs_value">%1$d nye, %2$d genbrugte</string>
     <string name="pref_item_automatic_backups_panel_last_change_label">Seneste ændring i boksen</string>
+    <string name="pref_item_automatic_backups_panel_success_label">Seneste vellykkede sikkerhedskopi</string>
     <string name="pref_item_automatic_backups_panel_pending_changes_label">Afventende ændringer</string>
     <string name="pref_item_automatic_backups_run_now_title">Sikkerhedskopiér nu</string>
     <string name="pref_item_automatic_backups_import_title">Importér fra sikkerhedskopi</string>
@@ -2150,7 +2785,7 @@
     <string name="pref_item_automatic_backups_details_repository_structure_title">Sikkerhedskopilagerets struktur</string>
     <string name="pref_item_automatic_backups_details_repository_structure_text">Krypterede sikkerhedskopilagre bruger age til metadata og indekser og ZIP AES-256 til øjebliksbilleder og blobs. Dekryptér repo.zip.age med adgangskoden til sikkerhedskopien i et vilkårligt age-værktøj, og pak den derefter ud; repo.json gemmer indeksnøglen som keys.index. Dekryptér den nyeste fil, der matcher indexes/*.zip.age, med denne nøgle. Indekset henviser til hvert arkiv under snapshots/*.zip og blobs/**/*.zip og gemmer dets ZIP-adgangskode som encryption.keyBase64. repo.zip er en markør uden nøgler. Ældre lagre bruger ZIP AES-256 overalt: åbn repo.zip og indexes/*.zip med adgangskoden til sikkerhedskopien. Hvis der ikke er angivet en adgangskode til sikkerhedskopien, er disse filer almindelige ZIP-arkiver.</string>
     <string name="pref_item_automatic_backups_details_retention_title">Opbevaring af øjebliksbilleder</string>
-    <string name="pref_item_automatic_backups_details_retention_text">Øjebliksbilleder udvælges efter tidsintervaller, så historikken ikke blot består af de seneste øjebliksbilleder i rækkefølge. Keyguard bevarer det nyeste øjebliksbillede og prioriterer derefter daglige øjebliksbilleder fra den seneste uge og ugentlige øjebliksbilleder fra den seneste måned. Eventuelle ledige pladser udfyldes med de nyeste tilgængelige øjebliksbilleder.</string>
+    <string name="pref_item_automatic_backups_details_retention_text">Hver sikkerhedskopiering bevarer det øjebliksbillede, den opretter, også selvom enhedens ur stilles tilbage. Inden for din grænse bevarer Keyguard derefter ugentlige øjebliksbilleder fra den seneste måned, daglige øjebliksbilleder fra den seneste uge og så mange af de seneste øjebliksbilleder, som der er plads til.</string>
     <string name="pref_item_automatic_backups_details_sync_title">Synkronisering med skyen</string>
     <string name="pref_item_automatic_backups_details_sync_text">Synkroniser hele mappen med sikkerhedskopier. Brug samme adgangskode til sikkerhedskopier på alle enheder, der læser krypterede arkiver.</string>
     <string name="pref_item_automatic_backups_location_title">Placering af sikkerhedskopier</string>
@@ -2192,10 +2827,10 @@
     <string name="pref_item_app_build_ref_title">App build-ref</string>
     <string name="pref_item_app_changelog_title">App-ændringslog</string>
     <string name="pref_item_app_update_level_title">Giv besked om opdateringer</string>
-    <string name="app_update_level_off">Off</string>
-    <string name="app_update_level_major">Major releases</string>
-    <string name="app_update_level_minor">Major and minor releases</string>
-    <string name="app_update_level_all">All releases</string>
+    <string name="app_update_level_off">Fra</string>
+    <string name="app_update_level_major">Større udgivelser</string>
+    <string name="app_update_level_minor">Større og mindre udgivelser</string>
+    <string name="app_update_level_all">Alle udgivelser</string>
     <!-- A title of the setting: how long a new release must be public before the app tells the user about it. -->
     <string name="pref_item_app_update_delay_title">Vent efter en udgivelse</string>
     <string name="pref_item_app_update_delay_immediately_text">Med det samme</string>
@@ -2253,13 +2888,13 @@
         regular users. -->
     <string name="pref_item_crash_title">Nedbrud</string>
     <string name="pref_item_credential_provider_title">Legitimationsoplysningsleverandør</string>
-    <string name="pref_item_credential_provider_text">Adgangskodenøgler, adgangskoder og datatjenester</string>
+    <string name="pref_item_credential_provider_text">Adgangsnøgler, adgangskoder og datatjenester</string>
     <string name="pref_item_credential_provider_no_feature_note">Enheden understøtter ikke hentning af brugeroplysninger via integration med legitimationsoplysningsleverandører. Kontakt producenten for mere information.</string>
     <string name="pref_item_privacy_policy_title">Fortrolighedspolitik</string>
     <string name="pref_item_contact_us_title">Kontakt os</string>
     <string name="pref_item_experimental_title">Eksperimentel</string>
     <string name="pref_item_change_app_password_title">Skift app-adgangskode</string>
-    <string name="pref_item_change_master_password_action">Skift hovedadgangskode…</string>
+    <string name="pref_item_change_master_password_action">Skift app-adgangskode…</string>
     <string name="pref_item_require_app_password_title">Kræv app-adgangskode</string>
     <string name="pref_item_require_app_password_note">Ud over de almindelige sikkerhedsindstillinger kræves app-adgangskoden efter dette tidspunkt, eller når biometriindstillinger ændres</string>
     <string name="pref_item_require_app_password_immediately_text">Straks</string>
@@ -2320,7 +2955,7 @@
     <string name="pref_item_network_proxy_host_label">Vært</string>
     <string name="pref_item_network_proxy_port_label">Port</string>
     <!-- The page of a two-factor method can not use the network proxy, for example a SOCKS5 proxy with a password. -->
-    <string name="network_proxy_webview_unsupported">This page can't load through the network proxy. Change the proxy in Settings &gt; Other, or use another method.</string>
+    <string name="network_proxy_webview_unsupported">Denne side kan ikke indlæses via netværksproxyen. Skift proxyen under Indstillinger &gt; Andet, eller brug en anden metode.</string>
     <string name="pref_item_autotype_speed_title">Hastighed for automatisk indtastning</string>
     <string name="pref_item_autotype_speed_fast">Hurtig</string>
     <string name="pref_item_autotype_speed_normal">Normal</string>
@@ -2374,7 +3009,7 @@
     <string name="pref_item_agent_filters_summary_active">Filtre er aktive</string>
     <string name="pref_item_agent_history_title">Anmodningslog</string>
     <string name="pref_item_generator_history_retention_title">Slet generatorhistorik efter</string>
-    <string name="settingssearch_history_retention_keywords">retention cleanup</string>
+    <string name="settingssearch_history_retention_keywords">opbevaring oprydning</string>
     <string name="pref_item_agent_history_retention_title">Slet anmodningslogs efter</string>
     <string name="pref_item_agent_history_retention_note">Gælder for anmodningslogs fra SSH-agenten, GPG-agenten og kommandolinjen.</string>
     <string name="pref_item_ssh_agent_enable_title">Aktivér SSH-agent</string>
@@ -2431,8 +3066,8 @@
         A title of the system popup that asks a user to use his biometric to later
         be able to use it to unlock the vault. -->
     <string name="pref_item_biometric_unlock_confirm_title">Biometrisk oplåsning</string>
-    <string name="pref_item_biometric_unlock_timeout_title">Kræv hovedadgangskode efter</string>
-    <string name="pref_item_biometric_unlock_description">Lås boksen op med biometri i stedet for at indtaste hovedadgangskoden. Aktivering kræver biometrisk godkendelse.</string>
+    <string name="pref_item_biometric_unlock_timeout_title">Kræv app-adgangskode efter</string>
+    <string name="pref_item_biometric_unlock_description">Lås boksen op med biometri i stedet for at indtaste app-adgangskoden. Aktivering kræver biometrisk godkendelse.</string>
     <string name="pref_item_keep_screen_on_title">Hold skærmen tændt under visning af emner</string>
     <string name="pref_item_autofill_service_title">Autofyldtjeneste</string>
     <string name="pref_item_autofill_service_text">Brug Android Autofill Framework som hjælp til at udfylde login-oplysninger i andre apps på enheden</string>
@@ -2452,6 +3087,8 @@
     <string name="pref_item_autofill_auto_copy_otp_title">Auto-kopiér engangsadgangskode</string>
     <string name="pref_item_autofill_auto_copy_otp_text">Ved udfyldelse af en login-information, kopieres engangsadgangskoder automatisk</string>
     <string name="pref_item_autofill_default_match_detection_title">Standard matchdetektering</string>
+    <string name="pref_item_autofill_locked_suggestions_title">Foreslå logins, mens boksen er låst</string>
+    <string name="pref_item_autofill_locked_suggestions_text">Gemmer navne på logins, maskerede brugernavne, favoritstatus og data til matchning af apps og websteder uden for boksen på denne enhed. Lås op for at udfylde.</string>
     <string name="pref_item_autofill_inline_suggestions_title">Indlejrede forslag</string>
     <string name="pref_item_autofill_inline_suggestions_text">Indlejr autofyldforslag direkte i kompatible tastaturer</string>
     <!-- Keyguard keyboard, Android: the name of Keyguard's fill keyboard, a panel without letters that fills logins into the focused field. Titles its settings switch -->
@@ -2497,7 +3134,7 @@
     <string name="pref_item_premium_membership_benefit_support_development">Støt uafhængig udvikling</string>
     <string name="pref_item_premium_membership_footer">Et abonnement eller et engangskøb giver adgang til alle funktioner. Livstidsadgang kræver kun én betaling.</string>
     <string name="pref_item_premium_membership_direct_note">Denne version indeholder alle premiumfunktioner.</string>
-    <string name="pref_item_premium_membership_included_note">Af historiske årsager indeholder denne version alle premiumfunktioner.</string>
+    <string name="pref_item_premium_membership_included_note">Af historiske årsager indeholder denne version nogle premiumfunktioner.</string>
     <string name="pref_item_premium_membership_relay_note">Redigering af boksen og flere konti er inkluderet. For at tilknytte enheder via Keyguards relay skal du købe en licens eller tilknytte et eksisterende licenstoken.</string>
     <string name="pref_item_premium_membership_buy_license_title">Køb en licens</string>
     <string name="pref_item_premium_status_active">Aktiv</string>
@@ -2562,7 +3199,7 @@
     <string name="feat_item_multiple_keywords_text">Man kan f.eks. søge efter 'bitw test' for at finde sin 'Bitwarden-testkonto'.</string>
     <string name="feat_section_watchtower_title">Watchtower</string>
     <string name="feat_item_pwned_passwords_title">Kompromitterede adgangskoder</string>
-    <string name="feat_item_pwned_passwords_text">Find emner med afslørede adgangskoder i datalækadgangskoder.</string>
+    <string name="feat_item_pwned_passwords_text">Find emner med adgangskoder, der er eksponeret i datalæk.</string>
     <string name="feat_item_password_strength_title">Adgangskodestyrke</string>
     <string name="feat_item_password_strength_text">Find emner med svage adgangskoder.</string>
     <string name="feat_item_reused_passwords_title">Genbrugte adgangskoder</string>
@@ -2575,11 +3212,11 @@
     <string name="feat_item_incomplete_items_text">Find tomme emner, som måske behøver opdatering.</string>
     <string name="feat_item_expiring_items_title">Udløbende emner</string>
     <string name="feat_item_expiring_items_text">Find udløbne eller snart udløbne emner.</string>
-    <string name="feat_item_duplicate_items_title">Dublér emne</string>
+    <string name="feat_item_duplicate_items_title">Dubletemner</string>
     <string name="feat_item_duplicate_items_text">Find og flet dublerede emner.</string>
     <string name="feat_section_misc_title">Div.</string>
     <string name="feat_item_multi_selection_title">Multivalg</string>
-    <string name="feat_item_multi_selection_text">Flet chifre, fokusér på restruktureringen med masseoperationer.</string>
+    <string name="feat_item_multi_selection_text">Flet emner, eller brug massehandlinger til at organisere dem.</string>
     <string name="feat_item_show_barcode_title">Vis som stregkode</string>
     <string name="feat_item_show_barcode_text">Indkod en tekst som forskellige stregkoder.</string>
     <string name="feat_item_generator_title">Generator</string>
@@ -2594,16 +3231,16 @@
     <string name="datasafety_local_settings_note">Brugerindstillinger krypteres med en enhedsspecifik nøgle.</string>
     <string name="datasafety_local_settings_no_app_encryption_note">Brugerindstillinger gemmes lokalt uden kryptering på appniveau.</string>
     <string name="datasafety_local_vault_section">Boks</string>
-    <string name="datasafety_local_encryption_algorithm_intro_v2">The Vault is encrypted with a random Key. The App password protects that Key:</string>
-    <string name="datasafety_local_encryption_algorithm_outro_v2">The Salt and the Key, encrypted with the Key-encryption key, are then stored locally on a device. Unlocking derives the Key-encryption key again to decrypt the Key.</string>
+    <string name="datasafety_local_encryption_algorithm_intro_v2">Boksen krypteres med en tilfældig nøgle. App-adgangskoden beskytter nøglen:</string>
+    <string name="datasafety_local_encryption_algorithm_outro_v2">Saltet og nøglen, krypteret med nøglekrypteringsnøglen, gemmes derefter lokalt på en enhed. Ved oplåsning afledes nøglekrypteringsnøglen igen for at dekryptere nøglen.</string>
     <string name="datasafety_local_unlocking_vault">Oplåsning af en boks betyder lagring af en korrekt nøgle i en enheds RAM, og derved kunne læse og ændre en krypteret boks.</string>
     <string name="datasafety_local_stored_on_device_text">Lokale data omfatter downloads, brugerindstillinger og boksen, som er gemt på denne enhed.</string>
-    <string name="datasafety_local_kdf_versions_note">Nøgleafledning (KDF) bruger Argon2id i version 1 og PBKDF2 i den ældre version 0.</string>
+    <string name="datasafety_local_kdf_versions_note">Nøgleafledning (KDF) bruger Argon2id med de parametre, der er angivet i appen. Ældre bokse afleder nøglen direkte fra app-adgangskoden som nedenfor: version 1 med Argon2id og standardparametrene, den ældre version 0 med PBKDF2. Ved næste ændring af app-adgangskoden eller nøgleafledningen beholdes deres nøgle, og den beskyttes som ovenfor.</string>
     <string name="datasafety_remote_section">Fjerndata</string>
     <string name="datasafety_remote_text">Fjerndata gemmes på Bitwarden-servere med nul-viden kryptering.</string>
     <string name="webdav_settings_header_title">Konfiguration af WebDAV-server</string>
     <string name="webdav_settings_url_title">WebDAV-URL</string>
-    <string name="webdav_settings_auth_note">Hvis din WebDAV-server kræver godkendelse, skal du indtaste serverens legitimationsoplysninger her. Indtast ikke din hovedadgangskode.</string>
+    <string name="webdav_settings_auth_note">Hvis din WebDAV-server kræver godkendelse, skal du indtaste serverens legitimationsoplysninger her. Indtast ikke din app-adgangskode eller databaseadgangskode.</string>
     <string name="webdav_settings_test_title">Test forbindelse</string>
     <string name="webdav_settings_test_text">Skriver og sletter en lille testfil for at kontrollere adgangen til serveren.</string>
     <string name="webdav_settings_test_text_read_only">Læser ressourcen for at kontrollere adgangen til serveren.</string>
@@ -2708,6 +3345,7 @@
     <string name="gpg_tools_public_key_invalid">Indsæt gyldige ASCII-armerede offentlige certifikater. Input, der ikke understøttes eller er ufuldstændigt, kan ikke tilføjes.</string>
     <string name="gpg_tools_public_key_private">Indsæt kun offentlige certifikater. Private nøgler kan ikke tilføjes her.</string>
     <string name="gpg_tools_public_key_not_encryptable">Alle modtagere skal have en krypteringsnøgle, der kan bruges nu.</string>
+    <string name="gpg_encryption_recipient_limit">Du kan kryptere til op til <xliff:g id="limit" example="64">%1$d</xliff:g> modtagernøgler ad gangen.</string>
     <string name="gpg_tools_export_failed">Kunne ikke gemme resultatet. Prøv en anden placering.</string>
     <string name="gpg_tools_importing">Importerer fil…</string>
     <string name="gpg_tools_exporting">Gemmer fil…</string>
@@ -2732,10 +3370,10 @@
     <string name="gpg_tools_operation_decrypt_text">Dekryptér tekst eller filer med gemte private nøgler</string>
     <string name="gpg_tools_operation_sign_text">Signér tekst eller filer med en gemt privat nøgle</string>
     <string name="gpg_tools_operation_verify_text">Verificér indlejrede eller separate signaturer</string>
-    <string name="gpg_tools_drop_file_to_encrypt">Drop a file to encrypt it</string>
-    <string name="gpg_tools_drop_file_to_decrypt">Drop a file to decrypt it</string>
-    <string name="gpg_tools_drop_file_to_sign">Drop a file to sign it</string>
-    <string name="gpg_tools_drop_file_to_verify">Drop a file to verify it</string>
+    <string name="gpg_tools_drop_file_to_encrypt">Slip en fil for at kryptere den</string>
+    <string name="gpg_tools_drop_file_to_decrypt">Slip en fil for at dekryptere den</string>
+    <string name="gpg_tools_drop_file_to_sign">Slip en fil for at signere den</string>
+    <string name="gpg_tools_drop_file_to_verify">Slip en fil for at verificere signaturen</string>
     <string name="gpg_tools_mode_cleartext">Klartekst</string>
     <string name="gpg_tools_mode_inline">Indlejret</string>
     <string name="gpg_tools_mode_detached">Separat</string>
@@ -2850,6 +3488,15 @@
     <string name="pref_item_automatic_backups_not_configured">Ikke konfigureret</string>
     <string name="pref_item_automatic_backups_choose_folder_action">Vælg mappe…</string>
     <string name="pref_item_automatic_backups_save_verify_action">Gem og verificér</string>
+    <string name="pref_item_automatic_backups_wizard_destination_portable_detail">Vælg en eksisterende WebDAV-mappe eller et S3-præfiks.</string>
+    <string name="pref_item_automatic_backups_check_destination">Tjek destination</string>
+    <string name="pref_item_automatic_backups_create_repository">Denne destination er tom. Hvis du aktiverer sikkerhedskopiering, oprettes et sikkerhedskopilager her.</string>
+    <string name="pref_item_automatic_backups_adopt_empty">Dette sikkerhedskopilager har ingen øjebliksbilleder. Aktivér sikkerhedskopiering for at bruge det.</string>
+    <plurals name="pref_item_automatic_backups_adopt_repository">
+        <item quantity="one">This repository has %1$d snapshot. The latest is from %2$s. Your retention setting may delete older snapshots.</item>
+        <item quantity="other">This repository has %1$d snapshots. The latest is from %2$s. Your retention setting may delete older snapshots.</item>
+    </plurals>
+    <string name="pref_item_automatic_backups_setup_again">Konfigurer sikkerhedskopiering igen for at verificere destinationen, før der skrives til den.</string>
     <string name="pref_item_automatic_backups_wizard_title">Konfigurer sikkerhedskopiering</string>
     <string name="pref_item_automatic_backups_wizard_destination_title">Vælg en destination</string>
     <string name="pref_item_automatic_backups_wizard_destination_detail">Gem sikkerhedskopier i en mappe, på en WebDAV-server eller i S3-kompatibelt lager.</string>
@@ -2857,8 +3504,10 @@
     <string name="pref_item_automatic_backups_wizard_protection_detail">Angiv en adgangskode for at kryptere dine sikkerhedskopier. Opbevar den et sikkert sted; du skal bruge den for at gendanne dem.</string>
     <string name="pref_item_automatic_backups_wizard_contents_title">Vælg, hvad du vil beholde</string>
     <string name="pref_item_automatic_backups_wizard_contents_detail">Medtag vedhæftninger, og vælg, hvor mange øjebliksbilleder du vil beholde.</string>
+    <string name="pref_item_automatic_backups_wizard_shared_retention">Hvis enheder deler en placering til sikkerhedskopier, kan hver enhed slette de andres ældre øjebliksbilleder efter sin egen grænse.</string>
     <string name="pref_item_automatic_backups_wizard_review_title">Gennemgå din opsætning</string>
     <string name="pref_item_automatic_backups_wizard_review_detail">Keyguard kontrollerer, at der kan læses og skrives filer på placeringen, før denne konfiguration gemmes.</string>
+    <string name="pref_item_automatic_backups_wizard_exclusions">Sikkerhedskopier udelader Sends og vedhæftninger, der venter på at blive uploadet.</string>
     <string name="pref_item_automatic_backups_wizard_step_label">Trin %1$d af %2$d</string>
     <string name="pref_item_automatic_backups_wizard_folder_detail">Vælg en mappe på denne enhed eller hos en tilsluttet lagerudbyder.</string>
     <string name="pref_item_automatic_backups_wizard_webdav_detail">Gem sikkerhedskopier på din egen WebDAV-server.</string>
@@ -2921,6 +3570,7 @@
     <string name="storage_missing_configuration">Denne appversion mangler konfigurationen til delt lagring. Installér en korrekt konfigureret appversion for at fortsætte.</string>
     <string name="storage_unavailable">Keyguard kan ikke få adgang til sin lagercontainer. Prøv igen. Hvis problemet fortsætter, skal du kontrollere appens signering og App Group-konfiguration.</string>
     <string name="storage_unwritable">Keyguard kan ikke skrive til sin lagercontainer. Kontrollér ledig plads og adgang til lageret, og prøv igen.</string>
+    <string name="portable_data_error_text">Keyguard kan ikke åbne sin portable datamappe. Kør appen fra en skrivbar mappe på et lokalt drev, der understøtter filtilladelser. Hvis datamappen allerede findes, så brug den brugerkonto, der oprettede den.</string>
     <string name="sso_login">Log ind med SSO</string>
     <string name="sso_unlock">Fortsæt</string>
     <string name="sso_unlock_note">Indtast din Bitwarden-hovedadgangskode for at dekryptere din konto.</string>
@@ -2979,6 +3629,7 @@
     <string name="gpg_user_ids_empty">Ingen aktive bruger-id'er</string>
     <string name="gpg_user_ids_retry_at">Nøglens signaturtidspunkter forhindrer denne ændring. Prøv igen efter %1$s. Kontrollér, at urene på dine enheder går rigtigt.</string>
     <string name="gpg_user_ids_time_conflict">Nøglens signaturtidspunkter forhindrer denne ændring. Kontrollér, at urene på dine enheder går rigtigt.</string>
+    <!-- Vault item picker title shared by field linking and Send to web. -->
     <string name="cipher_field_picker_items_title">Vælg et emne</string>
     <string name="cipher_field_picker_fields_title">Vælg et felt</string>
     <string name="cipher_field_picker_items_empty">Ingen emner med en adgangskode eller tilpassede felter</string>
@@ -3155,10 +3806,10 @@
     <string name="text_diff_removed_line">Fjernet linje</string>
     <string name="text_diff_original_line">Oprindelig linje <xliff:g id="number" example="12">%1$d</xliff:g></string>
     <string name="text_diff_new_line">Ny linje <xliff:g id="number" example="12">%1$d</xliff:g></string>
-    <string name="attachment_drag_preparing">Preparing file. Keep holding to drag.</string>
-    <string name="attachment_drag_hint">Drag attachment to another app</string>
-    <string name="attachment_drag_error">Could not prepare the attachment for dragging</string>
-    <string name="drag_out_error">Could not start dragging</string>
+    <string name="attachment_drag_preparing">Forbereder filen. Bliv ved med at holde nede for at trække.</string>
+    <string name="attachment_drag_hint">Træk vedhæftningen til en anden app</string>
+    <string name="attachment_drag_error">Vedhæftningen kunne ikke gøres klar til at blive trukket</string>
+    <string name="drag_out_error">Kunne ikke begynde at trække</string>
     <string name="client_certificate">Klientcertifikat</string>
     <string name="client_certificate_not_configured">Ikke konfigureret</string>
     <string name="client_certificate_add">Tilføj certifikat</string>
@@ -3249,6 +3900,8 @@
     <string name="app_link_link_device_text">Vis en kode her, eller scan koden på den anden enhed.</string>
     <string name="app_link_link_another_device">Tilknyt en anden enhed</string>
     <string name="app_link_sync_section_title">Synkronisering på denne enhed</string>
+    <!-- A kind of data that linked devices sync: which Watchtower alerts were marked as read. -->
+    <string name="app_link_sync_watchtower_read_title">Læsestatus for Watchtower-advarsler</string>
     <string name="app_link_other_devices_section_title">Andre enheder</string>
     <string name="app_link_this_device">Denne enhed</string>
     <string name="app_link_device_name_label">Enhedsnavn</string>
@@ -3262,7 +3915,10 @@
     <string name="app_link_device_added_on">Tilføjet <xliff:g id="date" example="Oct 29, 2026">%1$s</xliff:g></string>
     <string name="app_link_device_added_by">Tilføjet <xliff:g id="date" example="Oct 29, 2026">%1$s</xliff:g> af <xliff:g id="device" example="Work laptop">%2$s</xliff:g></string>
     <string name="app_link_device_last_seen">Sidst set <xliff:g id="time" example="5m ago">%1$s</xliff:g> via <xliff:g id="transport" example="relay">%2$s</xliff:g></string>
+    <string name="app_link_device_last_seen_at">Sidst set <xliff:g id="time" example="5m ago">%1$s</xliff:g></string>
     <string name="app_link_device_connected_via">Forbundet via <xliff:g id="transport" example="relay">%1$s</xliff:g></string>
+    <!-- The placeholder is a lowercase connection type, such as “relay” or “local network”. -->
+    <string name="app_link_device_behind_via">Ikke ajourført. Forbundet via <xliff:g id="transport" example="relay">%1$s</xliff:g></string>
     <string name="app_link_device_never_seen">Aldrig forbundet</string>
     <string name="app_link_transport_lan">lokalt netværk</string>
     <string name="app_link_transport_stun">direkte forbindelse</string>
@@ -3275,9 +3931,8 @@
     <string name="app_link_unlink_title">Fjern tilknytning til denne enhed</string>
     <string name="app_link_unlink_text">Behold kun dataene på denne enhed.</string>
     <string name="app_link_unlink_confirm_text">Denne enhed holder op med at synkronisere med dine tilknyttede enheder. Dens data bliver på denne enhed.</string>
-    <string name="app_link_removed_this_device_text">Denne enhed blev fjernet. Tilføj den igen fra en anden enhed.</string>
+    <string name="app_link_removed_relink_text">Denne enhed blev fjernet. Fjern tilknytningen til denne enhed, og tilknyt den derefter igen for at genoprette forbindelsen.</string>
     <string name="app_link_authority_password_title">Angiv din app-adgangskode</string>
-    <string name="app_link_authority_password_text">Du skal bruge din app-adgangskode for at tilføje, fjerne eller fjerne tilknytningen af en enhed.</string>
     <string name="app_link_connection_title">Relayserver</string>
     <string name="app_link_connection_default_relay">Keyguard-relay</string>
     <string name="app_link_connection_lan_off">Lokalt netværk er slået fra</string>
@@ -3329,6 +3984,7 @@
     <string name="app_link_pairing_connecting_text">Forbinder til den anden enhed…</string>
     <string name="app_link_pairing_transferring_text">Kopierer dataene…</string>
     <string name="app_link_pairing_sas_title">Indtast disse cifre på den anden enhed</string>
+    <string name="app_link_pairing_sas_compare_title">Tjek, at den anden enhed viser de samme cifre</string>
     <string name="app_link_pairing_sas_compare_text">Når den anden enhed viser de samme cifre, skal du vælge Ja, de er ens.</string>
     <string name="app_link_pairing_sas_match_yes">Ja, de er ens</string>
     <string name="app_link_pairing_sas_enter_title">Indtast de cifre, der vises på den anden enhed</string>
@@ -3338,6 +3994,7 @@
     <string name="app_link_pairing_sas_matched_text">Vælg nu Ja, de er ens på den anden enhed.</string>
     <string name="app_link_pairing_sas_waiting_text">Venter på den anden enhed…</string>
     <string name="app_link_pairing_done_title">Enhederne er tilknyttet</string>
+    <string name="app_link_pairing_done_unconfirmed_text">Tilføjet på denne enhed. Hold begge enheder online, indtil den første synkronisering bekræfter forbindelsen.</string>
     <string name="app_link_pairing_failed_title">Enhederne kunne ikke tilknyttes</string>
     <string name="app_link_pairing_error_expired">Koden er udløbet.</string>
     <string name="app_link_pairing_error_rejected">Den anden enhed afviste parringen.</string>
@@ -3361,8 +4018,130 @@
     <string name="app_link_alert_removed_this_by_former_text">En enhed, der ikke længere er tilknyttet, fjernede denne enhed. Hvis det ikke var dig, så tilknyt dine enheder igen.</string>
     <string name="app_link_alert_removed_with_text"><xliff:g id="device" example="Phone">%1$s</xliff:g> blev fjernet sammen med den enhed, der tilføjede den.</string>
     <string name="app_link_alert_left_text"><xliff:g id="device" example="Phone">%1$s</xliff:g> forlod gruppen.</string>
+    <!-- Temporary browser access and one-time web transfers. The phone displays the digits. -->
+    <string name="vault_share_password_safety_note">Indtast kun din app-adgangskode i Keyguard på denne enhed.</string>
+    <string name="vault_share_confirm_button">Ja, fortsæt</string>
+    <string name="vault_share_cancel_button">Nej, afbryd</string>
+    <string name="vault_share_time_remaining"><xliff:g id="time" example="2:59">%1$s</xliff:g> tilbage</string>
+    <string name="vault_share_encryption_title">Ende-til-ende-krypteret</string>
+    <string name="vault_share_verify_step_title">Bekræft forbindelsen</string>
+    <string name="vault_share_relay_note">Forbinder via Keyguards relay</string>
+    <!-- Share with a browser. The phone reviews each login request, even during timed access. -->
+    <string name="phone_share_title">Del med en browser</string>
+    <string name="phone_share_scan_title">Udfyld et login fra din telefon</string>
+    <string name="phone_share_intro_text">Forbind Keyguard-udvidelsen midlertidigt. Du godkender hver udfyldning på din telefon.</string>
+    <string name="phone_share_scan_step_title">Åbn Keyguard-udvidelsen</string>
+    <string name="phone_share_scan_text">På en computer, du stoler på, skal du vælge »<xliff:g id="action" example="Use phone">%1$s</xliff:g>« og derefter »<xliff:g id="show" example="Show QR code">%2$s</xliff:g>«, hvis du bliver bedt om det.</string>
+    <string name="phone_share_check_step_title">Tjek QR-koden</string>
+    <string name="phone_share_verify_step_text">Scan QR-koden, skriv de seks cifre i udvidelsen, og bekræft derefter på din telefon.</string>
+    <string name="phone_share_scanned_verify_step_text">Skriv de seks cifre i udvidelsen, og bekræft derefter på din telefon.</string>
+    <string name="phone_share_fill_step_text">Anmod om udfyldning på loginsiden. Tjek adressen, og vælg et login på din telefon.</string>
+    <string name="phone_share_encryption_text">Keyguards relay kan ikke læse dit login. Browseren kan beholde din adgangskode, efter at adgangen er ophørt.</string>
+    <string name="phone_share_scan_warning">Scan kun en kode fra Keyguard-udvidelsen. Brug aldrig en kode fra et websted eller en besked.</string>
+    <string name="phone_share_code_title">Skriv disse cifre i Keyguard-udvidelsen.</string>
+    <string name="phone_share_confirm_title">Accepterede udvidelsen den kode, du indtastede?</string>
+    <string name="phone_share_ready_title">Klar til anmodninger</string>
+    <string name="phone_share_ready_text">Hold denne skærm åben. Bed Keyguard-udvidelsen om at udfylde fra din telefon på loginsiden.</string>
+    <string name="phone_share_ready_background_text">Bed Keyguard-udvidelsen om at udfylde fra din telefon på loginsiden. Tryk på notifikationen for at gennemse hver anmodning. Når du låser din boks, ophører adgangen.</string>
+    <string name="phone_share_fill">Udfyld fra telefon</string>
+    <string name="phone_share_origin_warning">Tjek adressen i browserens adresselinje. Din telefon kan ikke verificere den adresse, som udvidelsen rapporterer.</string>
+    <string name="phone_share_choose_login_title">Vælg et login</string>
+    <string name="phone_share_duration_title">Adgangens varighed</string>
+    <string name="phone_share_duration_once">Udfyld én gang</string>
+    <string name="phone_share_scope_note">Du godkender hver anmodning på din telefon.</string>
+    <string name="phone_share_select_all_logins">Vælg alle egnede logins på denne konto</string>
+    <string name="phone_share_password_retention_warning">Browseren kan beholde din adgangskode, efter at adgangen er ophørt.</string>
+    <string name="phone_share_approve_button">Godkend og udfyld</string>
+    <string name="phone_share_end_access_button">Afslut adgang</string>
+    <string name="phone_share_ended_title">Adgang afsluttet</string>
+    <string name="phone_share_empty_text">Intet egnet login matcher denne adresse.</string>
+    <string name="phone_share_failed_title">Kunne ikke fuldføre anmodningen</string>
+    <string name="phone_share_failed_text">Anmodningen mislykkedes eller er udløbet. Start forfra med en ny kode.</string>
+    <!-- Send to web. Send is a one-time action here, separate from Bitwarden Send. -->
+    <string name="web_share_title">Send til web</string>
+    <string name="web_share_scan_title">Send et emne til din browser</string>
+    <string name="web_share_intro_text">Del en engangskopi af valgte felter og vedhæftninger. Keyguard behøver ikke at være installeret på computeren.</string>
+    <string name="web_share_scan_step_title">Åbn modtagersiden</string>
+    <string name="web_share_address_step_title">Tjek adressen</string>
+    <string name="web_share_verify_step_text">Scan QR-koden, indtast de seks cifre fra din telefon på siden, og bekræft derefter på din telefon.</string>
+    <string name="web_share_scanned_verify_step_text">Indtast de seks cifre fra din telefon på siden, og bekræft derefter på din telefon.</string>
+    <string name="web_share_send_step_title">Gennemse og send</string>
+    <string name="web_share_send_step_text">Vælg ét emne, gennemse de felter og vedhæftninger, du vil dele, og tryk derefter på »Send én gang«.</string>
+    <string name="web_share_selected_step_text">Gennemse dit valg, og tryk på »Send én gang«.</string>
+    <string name="web_share_encryption_text">Din telefon krypterer dit valg, og browserfanen dekrypterer det. Keyguards relay kan ikke læse det.</string>
+    <string name="web_share_scan_text">Åbn <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> på en computer, du stoler på, og vis QR-koden.</string>
+    <string name="web_share_code_title">Indtast disse seks cifre på <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g>.</string>
+    <string name="web_share_confirm_title">Accepterede siden på <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> din kode?</string>
+    <string name="web_share_pick_text">Vælg ét emne. Derefter bestemmer du, hvilke felter og vedhæftninger der skal sendes.</string>
+    <string name="web_share_search_placeholder">Søg i emner</string>
+    <string name="web_share_unlock_text">Bekræft din identitet for at vælge, hvad der skal deles fra dette emne.</string>
+    <string name="web_share_select_title">Vælg, hvad der skal sendes</string>
+    <string name="web_share_connect_button">Forbind browser</string>
+    <string name="web_share_end_title">Afslut overførsel?</string>
+    <string name="web_share_end_text">Du skal scanne en ny QR-kode for at starte igen.</string>
+    <string name="web_share_end_button">Afslut overførsel</string>
+    <!-- The field and attachment arguments are independently pluralized counts, including their nouns. -->
+    <string name="web_share_limits_title">Overførselsgrænser</string>
+    <string name="web_share_limits_note">Op til <xliff:g id="fields" example="512 fields">%1$s</xliff:g> og <xliff:g id="attachments" example="5 attachments">%2$s</xliff:g> pr. overførsel (<xliff:g id="size" example="10 MiB">%3$s</xliff:g> i alt). Kun synkroniserede vedhæftninger kan sendes.</string>
+    <string name="web_share_empty_note">Vælg mindst ét felt eller én vedhæftning.</string>
+    <string name="web_share_selection_summary"><xliff:g id="fields" example="2 fields">%1$s</xliff:g> · <xliff:g id="attachments" example="1 attachment">%2$s</xliff:g></string>
+    <string name="web_share_size_estimate">Anslået filstørrelse · <xliff:g id="size" example="2.5 MiB">%1$s</xliff:g></string>
+    <string name="web_share_size_warning">Filerne kan overstige <xliff:g id="size" example="10 MiB">%1$s</xliff:g>. Keyguard kontrollerer den faktiske størrelse før afsendelse.</string>
+    <string name="web_share_review_title">Gennemse valg</string>
+    <string name="web_share_review_warning">Tjek, at adresselinjen viser <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g>.</string>
+    <string name="web_share_copy_note">Browseren kan beholde en kopi af alt, hvad du sender.</string>
+    <string name="web_share_send_button">Send én gang</string>
+    <string name="web_share_background_button">Fortsæt i baggrunden</string>
+    <string name="web_share_keep_open_note">Hold denne skærm åben, indtil overførslen er færdig.</string>
+    <string name="web_share_preparing_title">Forbereder dit valg…</string>
+    <string name="web_share_sending_title">Sender · <xliff:g id="percent" example="42%">%1$s</xliff:g></string>
+    <!-- A transfer can reach 100% before the browser acknowledges receipt. -->
+    <string name="web_share_waiting_for_receipt">Venter på modtagelsesbekræftelse…</string>
+    <string name="web_share_received_title">Modtaget af browseren</string>
+    <string name="web_share_data_sent">Data sendt · <xliff:g id="size" example="2.5 MiB">%1$s</xliff:g></string>
+    <string name="web_share_closing_in">Lukker om <xliff:g id="time" example="0:10">%1$s</xliff:g></string>
+    <string name="web_share_canceled_title">Overførsel annulleret</string>
+    <string name="web_share_failed_title">Kunne ikke sende dette emne</string>
+    <string name="web_share_failed_text">Tjek dit valg, filstørrelserne og forbindelsen, og prøv derefter igen med en ny kode.</string>
+    <string name="web_share_uncertain_title">Levering ikke bekræftet</string>
+    <string name="web_share_uncertain_text">Emnet er muligvis kommet frem. Tjek browseren, før du prøver igen.</string>
     <!-- Browser extension: the name and description in the browser's extension list -->
+    <!-- Only the desktop app can fill one-time passwords and payment cards. -->
     <string name="browser_extension_description">Udfyld logins, engangsadgangskoder og betalingskort fra Keyguard-desktopappen.</string>
+    <!-- Browser extension. The toolbar popup, form suggestions and setup tab connect to a phone temporarily. -->
+    <string name="browser_extension_phone_setup_title">Brug Keyguard i denne browser</string>
+    <string name="browser_extension_phone_setup_text">Par med desktopappen, eller forbind din telefon midlertidigt via Keyguards relay.</string>
+    <string name="browser_extension_phone_use_button">Brug telefon</string>
+    <string name="browser_extension_phone_show_qr_button">Vis QR-kode</string>
+    <string name="browser_extension_phone_inline_setup_text">En Keyguard-fane åbnes. Scan dens QR-kode med din telefon, og vend derefter tilbage til denne side.</string>
+    <string name="browser_extension_phone_connecting_title">Forbinder til din telefon…</string>
+    <string name="browser_extension_phone_scan_title">Scan med din telefon</string>
+    <string name="browser_extension_phone_scan_text">Åbn QR-scanneren i din boks i Keyguard på din telefon, og scan denne kode.</string>
+    <string name="browser_extension_phone_scan_warning">Brug kun Keyguard-udvidelsen på en computer, du stoler på. Scan aldrig en kode fra et websted eller en besked. Browseren kan beholde din adgangskode, efter at adgangen er ophørt.</string>
+    <string name="browser_extension_phone_code_title">Indtast de seks cifre, der vises på din telefon.</string>
+    <string name="browser_extension_phone_confirm_title">Bekræft forbindelsen på din telefon.</string>
+    <string name="browser_extension_phone_confirm_text">Koden er accepteret. Bekræft forbindelsen i Keyguard på din telefon.</string>
+    <string name="browser_extension_phone_connected_title">Telefon forbundet</string>
+    <string name="browser_extension_phone_connected_text">Gå tilbage til loginsiden. Vælg at udfylde fra din telefon i forslagene eller i Keyguard-popuppen i værktøjslinjen.</string>
+    <string name="browser_extension_phone_close_tab_note">Hold Keyguard åben på din telefon. Forbindelsen forbliver aktiv, hvis du lukker denne fane.</string>
+    <string name="browser_extension_phone_close_tab_button">Luk fane</string>
+    <string name="browser_extension_phone_url_note">Din telefon modtager sidens fulde adresse, når du anmoder om udfyldning.</string>
+    <string name="browser_extension_phone_fill_site_text">Udfyld et login på <xliff:g id="site" example="https://example.com">%1$s</xliff:g></string>
+    <string name="browser_extension_phone_no_page_text">Åbn en HTTPS-loginside i en almindelig fane for at udfylde fra din telefon.</string>
+    <string name="browser_extension_phone_pending_title">Tjek din telefon</string>
+    <string name="browser_extension_phone_pending_text">Vælg et login på din telefon.</string>
+    <string name="browser_extension_phone_waiting_label">Venter…</string>
+    <string name="browser_extension_phone_back_to_logins_button">Tilbage til logins</string>
+    <string name="browser_extension_phone_filled_title">Login udfyldt</string>
+    <string name="browser_extension_phone_fill_error">Kunne ikke udfylde denne side.</string>
+    <string name="browser_extension_phone_failed_title">Forbindelsen mislykkedes</string>
+    <string name="browser_extension_phone_disconnected_text">Du kan oprette forbindelse igen ved at åbne Keyguard-udvidelsen fra browserens værktøjslinje og vælge at bruge din telefon igen.</string>
+    <string name="browser_extension_phone_new_code_button">Ny kode</string>
+    <!-- These countdowns describe different deadlines. The time is formatted as minutes and seconds. -->
+    <string name="browser_extension_phone_code_timer">Koden udløber om <xliff:g id="time" example="1:30">%1$s</xliff:g></string>
+    <string name="browser_extension_phone_setup_timer">Opsætningen udløber om <xliff:g id="time" example="1:30">%1$s</xliff:g></string>
+    <string name="browser_extension_phone_review_timer">Gennemse inden for <xliff:g id="time" example="1:30">%1$s</xliff:g></string>
+    <string name="browser_extension_phone_access_timer">Adgangen ophører om <xliff:g id="time" example="1:30">%1$s</xliff:g></string>
     <string name="browser_extension_connector_missing_title">Connector er ikke installeret</string>
     <string name="browser_extension_connector_missing_text">Slå Indstillinger → Autofyld → Browserudvidelse til i Keyguard-desktopappen.</string>
     <string name="browser_extension_app_unavailable_title">Keyguard kører ikke</string>
@@ -3444,6 +4223,7 @@
     <string name="browser_extension_suggestions_shown">Keyguard-forslag vises. Tryk på pil ned for at gennemse.</string>
     <string name="browser_extension_menu_available">Keyguard-autoudfyldning er tilgængelig. Tryk på pil ned for at åbne menuen.</string>
     <string name="browser_extension_menu_fill_totp">Udfyld engangsadgangskode</string>
+    <string name="browser_extension_menu_no_totp">Ingen matchende engangsadgangskoder</string>
     <!-- Browser extension: the popup button and the inline menu row that open the app's window with a new login for the page -->
     <string name="browser_extension_new_login">Nyt login</string>
     <!-- Browser extension: marks the login filled last on the tab, listed first on the next step of a sign-in -->
@@ -3458,9 +4238,13 @@
     <!-- Browser extension options: the menu that the extension shows next to login and payment fields -->
     <string name="browser_extension_options_inline_menu_title">Vis Keyguard-ikonet i formularfelter</string>
     <string name="browser_extension_options_auto_menu_title">Vis forslag til autoudfyldning, når et formularfelt er i fokus</string>
+    <string name="browser_extension_options_filter_menu_title">Filtrér forslag, mens du skriver</string>
     <!-- Browser extension options: a sign-in that asks for the username on one page and for the password on the next -->
     <string name="browser_extension_options_password_step_title">Udfyld adgangskodetrinnet</string>
     <string name="browser_extension_options_password_step_text">Når du har udfyldt et brugernavn på en separat side, udfyldes adgangskoden på den næste.</string>
+    <!-- Browser extension options: a sign-in that asks for an authenticator app code after the password -->
+    <string name="browser_extension_options_totp_step_title">Udfyld trinnet med engangsadgangskoden</string>
+    <string name="browser_extension_options_totp_step_text">Udfylder koden fra din authenticator-app efter adgangskoden. Nogle websteder logger dig ind, så snart koden er udfyldt.</string>
     <string name="browser_extension_options_submit_title">Log ind efter udfyldning</string>
     <!-- Browser extension options: the save bar after a form submit; "data" because it will save more than logins -->
     <string name="browser_extension_options_save_title">Tilbyd at gemme data</string>
@@ -3511,6 +4295,7 @@
     <string name="browser_extension_error_field_off_screen">Feltet er uden for skærmen. Rul hen til det, og prøv igen.</string>
     <string name="browser_extension_error_field_covered">Noget på siden dækker feltet, så Keyguard udfyldte det ikke.</string>
     <string name="browser_extension_error_popup_covered">Siden dækker Keyguard. Luk det, der er åbent på siden, og prøv igen.</string>
+    <string name="browser_extension_error_popup_unavailable">Åbn Keyguard fra browserens værktøjslinje eller udvidelsesmenu.</string>
     <string name="browser_extension_error_frame_hidden">Siden skjuler eller dækker den ramme, som feltet ligger i.</string>
     <string name="browser_extension_error_frame_unchecked">Keyguard kunne ikke kontrollere siden omkring denne ramme, så den blev ikke udfyldt.</string>
     <string name="browser_extension_error_page_changed">Siden er ændret. Prøv igen.</string>
@@ -3519,6 +4304,7 @@
     <string name="cli_agent_history_request_browser_pair">Par en browser</string>
     <string name="cli_agent_history_request_browser_authorize">Bekræft en browser</string>
     <string name="cli_agent_history_request_browser_unlock">Lås boksen op</string>
+    <string name="cli_agent_history_request_browser_fill_identity">Udfyld en identitet</string>
     <string name="cli_agent_history_request_browser_fill_card">Udfyld kortoplysninger</string>
     <string name="cli_agent_history_request_browser_fill_key">Indsæt en offentlig nøgle</string>
     <string name="cli_agent_history_request_browser_fill">Udfyld et login</string>
@@ -3553,12 +4339,22 @@
     <string name="browser_extension_approval_unidentified_extension">Keyguard kan ikke identificere udvidelsen.</string>
     <string name="browser_extension_approval_origin">Udvidelse: <xliff:g id="origin" example="chrome-extension://abcdefghijklmnop/">%1$s</xliff:g></string>
     <string name="browser_extension_approval_fill_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> vil udfylde et login på <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
+    <string name="browser_extension_approval_identity_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> vil udfylde en identitet på <xliff:g id="site" example="https://example.com">%2$s</xliff:g>.</string>
+    <string name="browser_extension_approval_identity_shipping">Leveringsoplysninger</string>
+    <string name="browser_extension_approval_identity_billing">Faktureringsoplysninger</string>
+    <string name="browser_extension_approval_identity_fields">Personlige oplysninger</string>
     <string name="browser_extension_approval_card_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> vil udfylde et betalingskort på <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
     <string name="browser_extension_approval_ssh_key_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> vil udfylde en offentlig SSH-nøgle på <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
     <string name="browser_extension_approval_gpg_key_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> vil udfylde en offentlig GPG-nøgle på <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
     <string name="browser_extension_logins">Logins</string>
     <string name="browser_extension_more_cards">Vis flere kort</string>
-    <string name="browser_extension_vault_search_empty">Ingen matchende kort eller logins</string>
+    <string name="browser_extension_vault_search_empty">Ingen matchende emner</string>
+    <string name="browser_extension_identities">Identiteter</string>
+    <string name="browser_extension_identities_text">Udfyld navne, kontaktoplysninger og adresser på HTTPS-sider. Godkend hver udfyldning i Keyguard.</string>
+    <string name="browser_extension_identities_empty">Ingen identiteter tilgængelige til denne formular.</string>
+    <string name="browser_extension_more_identities">Vis flere identiteter</string>
+    <string name="browser_extension_identity_focus">Placér markøren i et felt i den adresse- eller kontaktsektion, du vil udfylde.</string>
+    <string name="browser_extension_identity_incomplete">Nogle personlige oplysninger kunne ikke udfyldes. Tjek formularen, før du fortsætter.</string>
     <string name="browser_extension_cards">Betalingskort</string>
     <string name="browser_extension_cards_empty">Ingen kort tilgængelige til denne formular.</string>
     <string name="browser_extension_ssh_keys_empty">Ingen SSH-nøgler tilgængelige.</string>
@@ -3567,7 +4363,7 @@
     <string name="browser_extension_approval_totp_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> vil have en engangsadgangskode til <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
     <string name="browser_extension_approval_remember_note">Keyguard husker denne godkendelse for dette emne og websted: <xliff:g id="duration" example="1 hour">%1$s</xliff:g>.</string>
     <string name="browser_extension_approval_always_ask_note">Keyguard spørger hver gang.</string>
-    <string name="browser_extension_approval_reprompt_note">This item asks for your master password every time.</string>
+    <string name="browser_extension_approval_reprompt_note">Dette emne kræver, at du bekræfter din identitet hver gang.</string>
     <string name="browser_extension_approval_top_site_note">Webstedet er indlejret på en side fra <xliff:g id="site" example="https://example.net">%1$s</xliff:g>.</string>
     <!-- Browser extension: the page that asks, when its host isn't the site that the prompt names -->
     <string name="browser_extension_approval_origin_note">Anmodningen kommer fra <xliff:g id="origin" example="https://login.example.com">%1$s</xliff:g>.</string>
@@ -3637,6 +4433,9 @@
     <string name="secret_scan_dotenv_intro">Find .env-filer på denne computer, og importér dem til din boks.</string>
     <!-- The list of folders is comma-separated, for example "~, /work" -->
     <string name="secret_scan_intro_where">Søger i <xliff:g id="folders" example="~, /work">%1$s</xliff:g>.</string>
+    <!-- One folder in the list inserted into “Searches {folders}.” It starts lowercase because it sits mid-sentence. -->
+    <string name="secret_scan_portable_home_folder">din hjemmemappe på denne computer (~)</string>
+    <string name="secret_scan_portable_intro_import">Scanningen kører lokalt og lader dine filer blive, hvor de er. Emner, du importerer, kan blive synkroniseret med din konto.</string>
     <string name="secret_scan_ssh_intro_import">Intet forlader denne enhed, og filerne bliver, hvor de er. Når SSH-agenten er sat op, kan du slette dem.</string>
     <string name="secret_scan_dotenv_intro_import">Intet forlader denne enhed, og filerne bliver, hvor de er.</string>
     <string name="secret_scan_rescan">Scan igen</string>
@@ -3652,8 +4451,10 @@
     <string name="secret_scan_passphrase_message"><xliff:g id="path" example="~/.ssh/id_ed25519">%1$s</xliff:g> er krypteret. Vælg Afbryd for at springe denne nøgle over.</string>
     <string name="secret_scan_passphrase_wrong_message">Forkert adgangssætning til <xliff:g id="path" example="~/.ssh/id_ed25519">%1$s</xliff:g>. Vælg Afbryd for at springe denne nøgle over.</string>
     <string name="auth_request_title">Adgangsanmodning</string>
-    <string name="auth_requests_title">Pending access requests</string>
-    <string name="auth_requests_empty_label">No pending requests</string>
+    <string name="auth_requests_title">Afventende adgangsanmodninger</string>
+    <!-- Button: reload the list of login requests. -->
+    <string name="auth_requests_refresh">Opdatér anmodninger</string>
+    <string name="auth_requests_empty_label">Ingen afventende anmodninger</string>
     <string name="auth_request_device">Enhed</string>
     <string name="auth_request_ip_address">IP-adresse</string>
     <string name="auth_request_requested">Anmodet</string>
@@ -3667,4 +4468,51 @@
     <string name="auth_request_changed_note">Denne adgangsanmodning er ændret på serveren og kan ikke længere godkendes.</string>
     <string name="auth_request_superseded_note">Enheden har sendt en nyere adgangsanmodning, som erstatter denne.</string>
     <string name="auth_request_closed_note">Denne adgangsanmodning afventer ikke længere svar.</string>
+    <string name="editor_discard_title">Kassér ændringer?</string>
+    <string name="editor_discard_message">Dine ikke-gemte ændringer går tabt.</string>
+    <string name="editor_discard_action">Kassér</string>
+    <string name="editor_draft_title">Kladde gendannet</string>
+    <string name="editor_draft_updated">Sidst redigeret %1$s</string>
+    <string name="editor_draft_discard">Kassér kladde</string>
+    <string name="editor_draft_discard_title">Kassér kladde?</string>
+    <string name="editor_draft_discard_message">Du mister denne kladde og alle nye redigeringer.</string>
+    <string name="editor_draft_discard_error">Kunne ikke kassere kladden. Dine ændringer er her stadig.</string>
+    <string name="editor_draft_discarding">Kasserer kladde…</string>
+    <string name="editor_draft_reselect_files">Vælg nyligt vedhæftede filer igen.</string>
+    <string name="editor_unmatched_draft">Nogle gemte ændringer kunne ikke matches med denne version. Hvis du bruger den nyeste version, kasseres disse ændringer.</string>
+    <string name="editor_draft_occupied">Denne konto har allerede en kladde af denne type. Ændringer her gemmes ikke automatisk.</string>
+    <string name="editor_draft_error">Kunne ikke få adgang til den gemte kladde. Ændringer kan gå tabt, hvis appen lukkes.</string>
+    <string name="editor_changed">Dette emne er blevet ændret et andet sted. Gennemse dine ændringer, før du gemmer.</string>
+    <string name="editor_review">Gennemse ændringer</string>
+    <string name="editor_review_count">Gennemse ændringer (%1$d)</string>
+    <string name="editor_review_hint">Vælg, hvilke ændringer der skal beholdes. Du kan redigere resultatet, før du gemmer.</string>
+    <string name="editor_apply_choices">Anvend valg</string>
+    <string name="editor_review_updated">Ændret igen. Vælg igen.</string>
+    <string name="editor_review_empty">Tom</string>
+    <string name="editor_review_hidden">Værdi skjult</string>
+    <string name="editor_review_details">Hvis du bruger de gemte detaljer, kasseres modstridende ændringer i denne sektion.</string>
+    <string name="editor_review_access">Adgangsmetode, modtagere og adgangskode gennemses samlet. Gemte adgangskoder kan ikke vises.</string>
+    <string name="editor_save_as_new">Gem som kopi</string>
+    <string name="editor_deleted">Originalen er slettet. Du kan gemme din kladde som et nyt emne.</string>
+    <string name="editor_copy_item">Vil du oprette et nyt emne på denne konto? Originalen forbliver slettet. Eksisterende vedhæftninger og adgangsnøgler kan ikke kopieres. Nyligt tilføjede filer medtages.</string>
+    <string name="editor_copy_send">Vil du oprette en ny Send med et nyt link? Den nye Send kræver sin egen adgangskode eller fil, hvis du bruger disse indstillinger.</string>
+    <string name="editor_send_file_restored">Den oprindelige Send er tilgængelig igen. Ryd erstatningsfilen for at fortsætte med at redigere den.</string>
+    <string name="editor_not_ready">Dine ændringer blev ikke gemt. Formularen opdateres. Tjek dine ændringer, og prøv igen.</string>
+    <string name="editor_target_changed">Emnet er blevet ændret. Tjek den aktuelle tilstand, før du gemmer igen.</string>
+    <string name="editor_save_again">Gem igen</string>
+    <string name="editor_save_interrupted">Emnet blev ændret, før det blev gemt. Dine redigeringer er her stadig.</string>
+    <string name="editor_already_current">Dine ændringer findes allerede i det gemte emne.</string>
+    <string name="editor_validation_title">Tjek disse felter</string>
+    <string name="editor_go_to_first_error">Gå til første fejl</string>
+    <string name="editor_saving">Gemmer…</string>
+    <string name="editor_invalid_recipients">Angiv gyldige e-mailadresser adskilt af kommaer.</string>
+    <string name="editor_send_future_date">Vælg en dato og et tidspunkt i fremtiden.</string>
+    <string name="editor_expiration_after_deletion">Udløbsdatoen skal ligge på eller før sletningsdatoen.</string>
+    <string name="editor_merge_sources_changed">Et oprindeligt emne er blevet ændret. Opdatér sammenlægningen for at gennemse de nyeste værdier. De oprindelige emner beholdes, medmindre du vælger andet.</string>
+    <string name="editor_use_latest">Brug nyeste</string>
+    <string name="editor_keep_mine">Behold min ændring</string>
+    <string name="editor_unavailable">Dette emne kan ikke længere redigeres.</string>
+    <string name="editor_read_error">Kunne ikke kontrollere for ændringer. Prøv igen, før du gemmer.</string>
+    <string name="editor_reload">Genindlæs emne</string>
+    <string name="editor_item_details">Emnedetaljer</string>
 </resources>

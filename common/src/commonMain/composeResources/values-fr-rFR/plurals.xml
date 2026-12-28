@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <plurals name="account_storage_visible_files_plural">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> visible file</item>
-        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> visible files</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> fichier visible</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> fichiers visibles</item>
     </plurals>
     <plurals name="storage_files_plural">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> file</item>
-        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> files</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> fichier</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> fichiers</item>
     </plurals>
     <plurals name="emailleak_breach_accounts_count_plural">
         <item quantity="one"><xliff:g id="number" example="1">%1$s</xliff:g> compte</item>
@@ -84,6 +84,10 @@
         <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> pièce jointe</item>
         <item quantity="other"><xliff:g id="number">%1$d</xliff:g> pièces jointes</item>
     </plurals>
+    <plurals name="skipped_item_icons_note">
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> icône d'élément</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> icônes d'éléments</item>
+    </plurals>
     <plurals name="skipped_password_history_note">
         <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> ancien mot de passe enregistré</item>
         <item quantity="other"><xliff:g id="number">%1$d</xliff:g> anciens mots de passe enregistrés</item>
@@ -105,8 +109,8 @@
         <item quantity="other"><xliff:g id="number">%1$d</xliff:g> éléments</item>
     </plurals>
     <plurals name="skipped_undecryptable_entries_note">
-        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> entry no key in your vault can decrypt</item>
-        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> entries no key in your vault can decrypt</item>
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> entrée qu'aucune clé de votre coffre-fort ne peut déchiffrer</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> entrées qu'aucune clé de votre coffre-fort ne peut déchiffrer</item>
     </plurals>
     <plurals name="skipped_items_note">
         <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> élément</item>
@@ -195,6 +199,10 @@
     <plurals name="skipped_and_more_note">
         <item quantity="one">et <xliff:g id="number" example="1">%1$d</xliff:g> de plus</item>
         <item quantity="other">et <xliff:g id="number">%1$d</xliff:g> de plus</item>
+    </plurals>
+    <plurals name="skipped_unsupported_item_types_note">
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> élément ignoré, car ce coffre-fort ne prend pas en charge son type.</item>
+        <item quantity="other"><xliff:g id="number">%1$d</xliff:g> éléments ignorés, car ce coffre-fort ne prend pas en charge leurs types.</item>
     </plurals>
     <plurals name="import_success_text">
         <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> élément a été ajouté au compte.</item>
@@ -298,6 +306,26 @@
         <item quantity="one">Cet appareil ne peut plus ajouter, supprimer ou dissocier des périphériques liés.</item>
         <item quantity="other">Cet appareil ne peut plus ajouter, supprimer ou dissocier des périphériques liés dans <xliff:g id="count" example="2">%1$d</xliff:g> groupes.</item>
     </plurals>
+    <plurals name="changepassword_native_accounts_need_attention_plural">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> compte nécessite votre attention. Ouvrez « <xliff:g id="section" example="Key protection">%2$s</xliff:g> » pour le mettre à jour.</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> comptes nécessitent votre attention. Ouvrez « <xliff:g id="section" example="Key protection">%2$s</xliff:g> » pour les mettre à jour.</item>
+    </plurals>
+    <plurals name="phone_share_duration_timed_plural">
+        <item quantity="one">Autoriser les demandes pour <xliff:g id="count" example="1">%1$d</xliff:g> minute</item>
+        <item quantity="other">Autoriser les demandes pour <xliff:g id="count" example="3">%1$d</xliff:g> minutes</item>
+    </plurals>
+    <plurals name="phone_share_selected_logins_plural">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> identifiant sélectionné</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> identifiants sélectionnés</item>
+    </plurals>
+    <plurals name="web_share_fields_count_plural">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> champ</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> champs</item>
+    </plurals>
+    <plurals name="web_share_attachments_count_plural">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> pièce jointe</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> pièces jointes</item>
+    </plurals>
     <plurals name="browser_extension_logins_truncated_plural">
         <item quantity="one">Affichage de <xliff:g id="count" example="1">%1$d</xliff:g> identifiant. Ouvrez Keyguard pour voir le reste.</item>
         <item quantity="other">Affichage des <xliff:g id="count" example="50">%1$d</xliff:g> premiers identifiants. Ouvrez Keyguard pour voir le reste.</item>
@@ -362,6 +390,11 @@
         <item quantity="one"><xliff:g id="number" example="2">%1$d</xliff:g> dossier n'a pas pu être synchronisé</item>
         <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> dossiers n'ont pas pu être synchronisés</item>
     </plurals>
+    <!-- Send is the name of a Bitwarden sharing feature and a shared item. -->
+    <plurals name="syncstatus_issue_failed_sends_plural">
+        <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> envoi n’a pas pu être synchronisé</item>
+        <item quantity="other"><xliff:g id="number" example="2">%1$d</xliff:g> envois n’ont pas pu être synchronisés</item>
+    </plurals>
     <plurals name="otp_migration_batch_progress">
         <item quantity="one">Codes QR scannés : <xliff:g id="scanned" example="1">%1$d</xliff:g> sur <xliff:g id="total" example="1">%2$d</xliff:g></item>
         <item quantity="other">Codes QR scannés : <xliff:g id="scanned">%1$d</xliff:g> sur <xliff:g id="total">%2$d</xliff:g></item>
@@ -385,5 +418,107 @@
     <plurals name="otp_migration_success_text">
         <item quantity="one"><xliff:g id="number" example="1">%1$d</xliff:g> mot de passe à usage unique a été importé.</item>
         <item quantity="other"><xliff:g id="number">%1$d</xliff:g> mots de passe à usage unique ont été importés.</item>
+    </plurals>
+    <!-- Collections and saving -->
+    <plurals name="native_collections_count_plural">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> collection</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> collections</item>
+    </plurals>
+    <plurals name="native_people_access_plural">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> personne a accès</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> personnes ont accès</item>
+    </plurals>
+    <!-- Collection deletion -->
+    <plurals name="native_collection_delete_items_plural">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> élément sera supprimé.</item>
+        <item quantity="other"><xliff:g id="count" example="8">%1$d</xliff:g> éléments seront supprimés.</item>
+    </plurals>
+    <!-- The total includes the items in Trash. -->
+    <plurals name="native_collection_delete_items_trashed_plural">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> élément sera supprimé, dont <xliff:g id="trashed" example="1">%2$d</xliff:g> dans la corbeille.</item>
+        <item quantity="other"><xliff:g id="count" example="10">%1$d</xliff:g> éléments seront supprimés, dont <xliff:g id="trashed" example="2">%2$d</xliff:g> dans la corbeille.</item>
+    </plurals>
+    <plurals name="native_collection_delete_trashed_plural">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> élément de la corbeille sera supprimé.</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> éléments de la corbeille seront supprimés.</item>
+    </plurals>
+    <!-- Native account activity -->
+    <plurals name="native_activity_purged">
+        <item quantity="one">Permanently deleted <xliff:g id="count" example="3">%1$d</xliff:g> item</item>
+        <item quantity="other">Permanently deleted <xliff:g id="count" example="3">%1$d</xliff:g> items</item>
+    </plurals>
+    <plurals name="native_activity_purged_from">
+        <item quantity="one">Permanently deleted <xliff:g id="count" example="3">%1$d</xliff:g> item from <xliff:g id="collection" example="Family">%2$s</xliff:g></item>
+        <item quantity="other">Permanently deleted <xliff:g id="count" example="3">%1$d</xliff:g> items from <xliff:g id="collection" example="Family">%2$s</xliff:g></item>
+    </plurals>
+    <!-- People and person details -->
+    <plurals name="native_people_count_plural">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> personne</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> personnes</item>
+    </plurals>
+    <!-- Devices -->
+    <plurals name="native_devices_count_plural">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> appareil</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> appareils</item>
+    </plurals>
+    <!-- The total number of devices determines the plural form. -->
+    <plurals name="native_devices_connected_plural">
+        <item quantity="one"><xliff:g id="connected" example="1">%1$d</xliff:g> sur <xliff:g id="total" example="1">%2$d</xliff:g> appareil connecté</item>
+        <item quantity="other"><xliff:g id="connected" example="1">%1$d</xliff:g> sur <xliff:g id="total" example="2">%2$d</xliff:g> appareils connectés</item>
+    </plurals>
+    <!-- Number of the user’s other devices that are connected now. Shown under the list of device names. -->
+    <plurals name="native_devices_connected_now_plural">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> actuellement connecté</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> actuellement connectés</item>
+    </plurals>
+    <!-- Removal previews -->
+    <plurals name="native_removal_not_received_plural">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> modification contient des valeurs qui ne sont jamais parvenues.</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> modifications contiennent des valeurs qui ne sont jamais parvenues.</item>
+    </plurals>
+    <!-- People and device names -->
+    <plurals name="native_names_more_plural">
+        <item quantity="one"><xliff:g id="names" example="Pixel 9, MacBook">%1$s</xliff:g> et <xliff:g id="count" example="1">%2$d</xliff:g> autre</item>
+        <item quantity="other"><xliff:g id="names" example="Pixel 9, MacBook">%1$s</xliff:g> et <xliff:g id="count" example="2">%2$d</xliff:g> autres</item>
+    </plurals>
+    <!-- Sync status and relay -->
+    <!-- The peer may be a device name or the name of another person. -->
+    <plurals name="native_sync_waiting_for_plural">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> modification en attente pour <xliff:g id="peer" example="Pixel 9">%2$s</xliff:g></item>
+        <item quantity="other"><xliff:g id="count" example="12">%1$d</xliff:g> modifications en attente pour <xliff:g id="peer" example="Pixel 9">%2$s</xliff:g></item>
+    </plurals>
+    <plurals name="native_sync_waiting_for_devices_plural">
+        <item quantity="one">Modifications en attente pour <xliff:g id="count" example="1">%1$d</xliff:g> appareil</item>
+        <item quantity="other">Modifications en attente pour <xliff:g id="count" example="2">%1$d</xliff:g> appareils</item>
+    </plurals>
+    <!-- Activity and waiting changes -->
+    <plurals name="native_sync_changes_plural">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> modification</item>
+        <item quantity="other"><xliff:g id="count" example="12">%1$d</xliff:g> modifications</item>
+    </plurals>
+    <!-- Mailbox -->
+    <plurals name="native_sync_mailbox_taken_plural">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> message reçu</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> messages reçus</item>
+    </plurals>
+    <!-- Number of objects from the relay mailbox that this device refused during the last check. -->
+    <plurals name="native_sync_mailbox_refused_plural">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> refusé</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> refusés</item>
+    </plurals>
+    <!-- Number of mailbox items left on the relay, for example because this version of Keyguard can’t read them. -->
+    <plurals name="native_sync_mailbox_left_plural">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> réservé à une version plus récente</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> réservés à une version plus récente</item>
+    </plurals>
+    <!-- Storage -->
+    <plurals name="native_storage_elsewhere_plural">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> fichier se trouve uniquement sur d’autres appareils</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> fichiers se trouvent uniquement sur d’autres appareils</item>
+    </plurals>
+    <!-- Number of files that are only on other devices. Shown after the file count, for example “3 files · 1 only on other devices”. -->
+    <plurals name="native_storage_elsewhere_short_plural">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> uniquement sur d’autres appareils</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> uniquement sur d’autres appareils</item>
     </plurals>
 </resources>

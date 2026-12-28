@@ -77,7 +77,6 @@ internal abstract class NativeShowingPairing(
         val inputs: NativeShowerInputs,
         val endpoint: RelayEndpoint,
         val sessionSecret: String,
-        val relayUrl: String?,
         val iceUrl: String?,
         val relayStorage: Boolean,
     ) {
@@ -127,6 +126,7 @@ internal abstract class NativeShowingPairing(
         } ?: return failedStep(NativePairingException.Reason.GONE)
         val inputs = prepared.inputs
         refusal(inputs)?.let { return it }
+        parts.pairingRefusal(purpose, inputs.relayUrl)?.let { return it }
         val lifetime = if (purpose == PairingPurpose.Invite) {
             parts.timings.inviteLifetimeMs
         } else {
@@ -141,7 +141,7 @@ internal abstract class NativeShowingPairing(
                 secret = secret,
                 showerKey = inputs.handshakeKey,
                 expiresAt = expiresAt,
-                relay = prepared.relayUrl,
+                relay = inputs.relayUrl,
                 ice = prepared.iceUrl,
                 relayStorage = prepared.relayStorage,
                 purpose = purpose,
@@ -187,7 +187,7 @@ internal abstract class NativeShowingPairing(
         val sessionSecret = (token.deviceKeys as? NativeAccountToken.DeviceKeys.InVault)
             ?.sessionSecret
             ?: return null
-        return Prepared(inputs, endpoint, sessionSecret, token.relayUrl, token.iceUrl, token.relayStorage)
+        return Prepared(inputs, endpoint, sessionSecret, token.iceUrl, token.relayStorage)
     }
 
     /** The last message of an invitation or recovery can also arrive through sync. */
@@ -307,7 +307,10 @@ internal abstract class NativeSigningPairing(
         try {
             return converse(machine, EnrollmentRole.MEMBER, ::onPassword) { step ->
                 if (!guard.send(wire, step.send)) return@converse notSent()
-                if (step.ask == PairingAsk.AppPassword) askPassword(scope)
+                if (step.ask == PairingAsk.AppPassword) {
+                    parts.pairingRefusal(purpose, inputs.relayUrl)?.let { return@converse it }
+                    askPassword(scope)
+                }
                 when (val end = step.end) {
                     null -> null
                     is PairingEnd.Failed -> end.failure.toStep()
@@ -347,8 +350,9 @@ internal abstract class NativeSigningPairing(
         var stored = false
         var returned = false
         try {
-            // Argon2id: never under the lock.
             return withContext(Dispatchers.Default) {
+                parts.pairingRefusal(purpose, token.relayUrl)?.let { return@withContext Signing.Stop(it) }
+                // Argon2id: never under the lock.
                 val opened = password.open(token, parts.wrapping, action)
                     ?: return@withContext when (password) {
                         is NativeApproval.Device -> Signing.Stop(failedStep(NativePairingException.Reason.CHANGED))

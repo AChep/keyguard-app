@@ -1,10 +1,13 @@
 package com.artemchep.keyguard.provider.nativeaccount.pairing
 
 import app.cash.sqldelight.TransactionCallbacks
+import com.artemchep.keyguard.common.exception.PremiumException
 import com.artemchep.keyguard.common.exception.Readable
 import com.artemchep.keyguard.common.io.bind
-import com.artemchep.keyguard.common.io.io
+import com.artemchep.keyguard.common.io.runCatchingNonFatal
 import com.artemchep.keyguard.common.io.runCatchingUnlessCancelled
+import com.artemchep.keyguard.common.model.DAppLinkThisDevice
+import com.artemchep.keyguard.common.model.isActive
 import com.artemchep.keyguard.common.service.crypto.CipherEncryptor
 import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
 import com.artemchep.keyguard.common.service.database.vault.VaultDatabaseManager
@@ -12,8 +15,8 @@ import com.artemchep.keyguard.common.service.staging.StagingSpoolFactory
 import com.artemchep.keyguard.common.usecase.GetAccounts
 import com.artemchep.keyguard.common.usecase.GetAppLinkThisDevice
 import com.artemchep.keyguard.common.usecase.GetPurchased
-import com.artemchep.keyguard.common.usecase.premium
 import com.artemchep.keyguard.core.store.bitwarden.NativeAccountToken
+import com.artemchep.keyguard.core.store.bitwarden.P2pNetwork
 import com.artemchep.keyguard.crypto.PrivateTemporaryDirProvider
 import com.artemchep.keyguard.crypto.staging.DefaultStagingSpoolFactory
 import com.artemchep.keyguard.data.Database
@@ -29,6 +32,7 @@ import com.artemchep.keyguard.feature.nativeaccount.pair.PairingPurpose
 import com.artemchep.keyguard.feature.p2psync.enroll.EnrollmentTimings
 import com.artemchep.keyguard.provider.bitwarden.usecase.internal.AddAccountUtils
 import com.artemchep.keyguard.provider.keyguard.KeyguardPasswordPrompt
+import com.artemchep.keyguard.provider.keyguard.canPairThroughRelay
 import com.artemchep.keyguard.provider.keyguard.enroll.EnrollmentStep
 import com.artemchep.keyguard.provider.keyguard.enroll.KeyguardPairingError
 import com.artemchep.keyguard.provider.keyguard.transport.KeyguardTransportFactory
@@ -44,9 +48,7 @@ import com.artemchep.keyguard.provider.nativeaccount.store.NativeSnapshotUse
 import com.artemchep.keyguard.provider.nativeaccount.store.within
 import com.artemchep.keyguard.provider.nativeaccount.sync.NativeAccountChanged
 import com.artemchep.keyguard.provider.nativeaccount.sync.NativeDeviceEnrolment
-import com.artemchep.keyguard.provider.nativeaccount.sync.NativeDeviceKeys
 import com.artemchep.keyguard.provider.nativeaccount.sync.NativeSessions
-import com.artemchep.keyguard.provider.nativeaccount.thisNativeDeviceLabel
 import com.artemchep.keyguard.provider.nativeaccount.transport.NativePeerConnector
 import com.artemchep.keyguard.provider.nativeaccount.transport.NativePeerRoom
 import com.artemchep.keyguard.res.Res
@@ -63,12 +65,14 @@ import com.artemchep.keyguard.res.error_native_pair_recovery_code_invalid
 import com.artemchep.keyguard.res.error_native_pair_recovery_code_unmatched
 import com.artemchep.keyguard.res.error_native_pair_recovery_private_vault
 import com.artemchep.keyguard.res.error_native_pair_refused
+import com.artemchep.keyguard.res.error_native_pair_relay_token
 import com.artemchep.keyguard.res.error_native_pair_removed
 import com.artemchep.keyguard.res.error_native_refused_stopped
 import com.artemchep.keyguard.res.native_pair_recovery_data_over_limit_text
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlin.time.Clock
 
@@ -100,6 +104,9 @@ data class NativePairingTimings(
     /** Override [idleMs] only while this device waits for its own password prompt. */
     val passwordIdleMs: Long? = null,
 )
+
+/** Called only when the relay rejects a joining device. A null answer cancels pairing. */
+typealias NativeRelayTokenPrompt = suspend (relayUrl: String, retry: Boolean) -> String?
 
 /** A retry follows an incorrect app password on this same pairing attempt. */
 typealias NativePairApproval = suspend (action: NativeSigningAction.Pair, retry: Boolean) -> NativeApproval?
@@ -133,6 +140,7 @@ interface NativeAccountPairingLauncher {
         peerLabel: String,
         password: KeyguardPasswordPrompt,
         scope: CoroutineScope,
+        relayToken: NativeRelayTokenPrompt? = null,
     ): KeyguardPairing
 
     /**
@@ -164,6 +172,7 @@ interface NativeAccountPairingLauncher {
         peerLabel: String,
         password: KeyguardPasswordPrompt,
         scope: CoroutineScope,
+        relayToken: NativeRelayTokenPrompt? = null,
     ): KeyguardPairing
 }
 
@@ -192,10 +201,10 @@ class NativeAccountPairings(
     timings: NativePairingTimings = NativePairingTimings(),
     /** Tells a pairing, in the transaction that takes a removal, which devices the account keeps. */
     sessions: NativeSessions,
-    /** With [getAccounts]: a device that joins a second account needs premium, as a new account does. */
+    /** Checks hosted pairing on both devices and, with [getAccounts], the account limit on the joining device. */
     getPurchased: GetPurchased,
     getAccounts: GetAccounts,
-    /** This device's name, as linked devices know it: what the `deviceAdd` of a device that joins calls it. */
+    /** This device's name and relay settings, including its local access token. */
     getAppLinkThisDevice: GetAppLinkThisDevice,
     temporaryDir: PrivateTemporaryDirProvider = PrivateTemporaryDirProvider.Default,
 ) : NativeAccountPairingLauncher {
@@ -233,7 +242,8 @@ class NativeAccountPairings(
         peerLabel: String,
         password: KeyguardPasswordPrompt,
         scope: CoroutineScope,
-    ): KeyguardPairing = NativeReaderPairing(parts, scope, purpose, peerLabel, password)
+        relayToken: NativeRelayTokenPrompt?,
+    ): KeyguardPairing = NativeReaderPairing(parts, scope, purpose, peerLabel, password, relayToken)
 
     fun invite(
         accountId: String,
@@ -268,10 +278,11 @@ class NativeAccountPairings(
         peerLabel: String,
         password: KeyguardPasswordPrompt,
         scope: CoroutineScope,
+        relayToken: NativeRelayTokenPrompt?,
     ): KeyguardPairing {
         val code = RecoveryKit(parts.primitives).codeOf(kit)
         val typed = code?.let(NativeKitRead::Code) ?: NativeKitRead.Mistyped
-        return NativeReaderPairing(parts, scope, PairingPurpose.Recover, peerLabel, password, typed)
+        return NativeReaderPairing(parts, scope, PairingPurpose.Recover, peerLabel, password, relayToken, typed)
     }
 }
 
@@ -313,14 +324,8 @@ internal class NativePairingParts(
 
     fun nowMillis(): Long = clock.now().toEpochMilliseconds()
 
-    /**
-     * Draws the keys of this device, which a pairing adds to an account, with what its
-     * `deviceAdd` calls it: the name linked devices know it by, and its platform.
-     */
-    suspend fun newDeviceKeys(): NativeDeviceKeys {
-        val device = thisNativeDeviceLabel(getAppLinkThisDevice)
-        return enrolment.newDeviceKeys(device.label, device.platform)
-    }
+    suspend fun thisDevice(): DAppLinkThisDevice = runCatchingNonFatal { getAppLinkThisDevice().first() }
+        .getOrNull() ?: DAppLinkThisDevice("", P2pNetwork())
 
     suspend fun <T> locked(block: (Database) -> T): T = db.mutate(TAG) { database -> block(database) }.bind()
 
@@ -337,17 +342,25 @@ internal class NativePairingParts(
         transaction: TransactionCallbacks,
     ): NativeAccountStore = NativeAccountStore(database, token, primitives, shared = snapshotsIn(transaction))
 
-    /**
-     * Throws [PremiumException][com.artemchep.keyguard.common.exception.PremiumException] where
-     * the account a device would join needs premium, as a new account does.
-     */
-    suspend fun checkMayJoin() {
-        io(Unit)
-            .premium(
-                getPurchased = getPurchased,
-                predicate = AddAccountUtils.getPremiumAddAccountPredicateIo(getAccounts = getAccounts),
-            )
-            .bind()
+    /** Joining checks the account limit once, even for recovery. Only hosted pairing needs a purchase. */
+    suspend fun pairingRefusal(
+        purpose: PairingPurpose,
+        relayUrl: String?,
+        checkAccountLimit: Boolean = false,
+    ): EnrollmentStep.Failed? {
+        val recovery = purpose == PairingPurpose.Recover
+        if (recovery && !checkAccountLimit) return null
+        val premium = getPurchased().first()
+        return when {
+            checkAccountLimit && !premium.isActive &&
+                AddAccountUtils.getPremiumAddAccountPredicateIo(getAccounts).bind() ->
+                EnrollmentStep.Failed(KeyguardPairingError.FAILED, PremiumException())
+
+            !recovery && !canPairThroughRelay(premium, relayUrl) ->
+                failedStep(KeyguardPairingError.RELAY_PREMIUM_REQUIRED)
+
+            else -> null
+        }
     }
 
     /**
@@ -406,6 +419,7 @@ class NativePairingException(val reason: Reason) :
     IllegalStateException("native_pairing_${reason.name.lowercase()}"),
     Readable {
     enum class Reason {
+        RELAY_TOKEN,
         HISTORY_FULL,
         BOXES_FULL,
         HISTORY_INCOMPLETE,
@@ -453,6 +467,7 @@ class NativePairingException(val reason: Reason) :
     override val title: TextHolder
         get() = TextHolder.Res(
             when (reason) {
+                Reason.RELAY_TOKEN -> Res.string.error_native_pair_relay_token
                 Reason.HISTORY_FULL -> Res.string.error_native_pair_history_full
                 Reason.BOXES_FULL -> Res.string.native_pair_recovery_data_over_limit_text
                 Reason.HISTORY_INCOMPLETE -> Res.string.error_native_pair_history_incomplete

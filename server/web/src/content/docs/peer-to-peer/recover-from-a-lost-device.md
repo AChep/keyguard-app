@@ -76,20 +76,19 @@ the row shows **Cut off**. The guest keeps access on their other devices.
 
 ## Recover a shared vault
 
-Any member with an active device holding your encrypted keys can help,
-including a guest.
+Any member with your encrypted keys on an active device can help, including
+guests. Recovery skips the relay purchase requirement. See [Premium](/docs/premium/#features) for account limits.
 
-**Keep your recovery code private.** Your helper shows a temporary pairing
-code and confirms the digits. They don't need your code or password.
+**Keep your recovery code private.** Your helper doesn't need your code or password.
 
 1. On your new device, in **Settings > Add account**, select **Shared vault**.
 2. Select **Use a recovery code**.
 3. In **Recovery code**, enter your saved code for this vault.
 4. Your helper opens the account in **Settings** on their device.
 5. In the three-dot menu, they select **Help someone recover**. A pairing code appears.
-6. On your new device, scan that code. Or paste it into **Pairing code** and select **Continue**.
-7. Enter the new device's app password. Both screens show six digits.
-8. Compare all six digits in person or on a call. If any differ, select **No** and stop.
+6. Scan the code or paste it into **Pairing code** and select **Continue**.
+7. Enter your app password. Verify the relay address before entering any access token.
+8. Compare the six digits in person or by phone. If any differ, select **No** and stop.
 9. On both devices, select **Yes, they match**.
 10. When **Devices linked** appears, select **Done** on both devices.
 11. Keep Keyguard open and unlocked on both devices until the first sync finishes.

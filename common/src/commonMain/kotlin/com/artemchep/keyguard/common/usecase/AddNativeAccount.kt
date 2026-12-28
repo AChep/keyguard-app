@@ -3,6 +3,7 @@ package com.artemchep.keyguard.common.usecase
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.model.AccountId
 import com.artemchep.keyguard.core.store.bitwarden.NativeAccountToken
+import com.artemchep.keyguard.core.store.bitwarden.P2pNetwork
 
 /**
  * Creates a native account on this device and returns its
@@ -23,11 +24,8 @@ data class AddNativeAccountParams(
      * invites people into.
      */
     val type: NativeAccountToken.Type = NativeAccountToken.Type.Private,
-    /**
-     * `true` to let the relay keep encrypted changes for devices that are offline
-     * ([NativeAccountToken.relayStorage]). Devices added later take this choice.
-     */
-    val relayStorage: Boolean = true,
+    /** The relay settings chosen for this vault. Linked devices have their own settings. */
+    val network: P2pNetwork = P2pNetwork(),
 ) {
-    override fun toString(): String = "AddNativeAccountParams(name=$name, type=$type, relayStorage=$relayStorage)"
+    override fun toString(): String = "AddNativeAccountParams(name=$name, type=$type)"
 }

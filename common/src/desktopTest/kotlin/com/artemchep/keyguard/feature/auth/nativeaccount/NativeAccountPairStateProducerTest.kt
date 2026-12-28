@@ -24,6 +24,7 @@ import com.artemchep.keyguard.provider.nativeaccount.keys.NativeSigningAction
 import com.artemchep.keyguard.provider.nativeaccount.pairing.NativeAccountPairingLauncher
 import com.artemchep.keyguard.provider.nativeaccount.pairing.NativePairApproval
 import com.artemchep.keyguard.provider.nativeaccount.pairing.NativePairingException
+import com.artemchep.keyguard.provider.nativeaccount.pairing.NativeRelayTokenPrompt
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.native_pair_invitee_label
 import com.artemchep.keyguard.res.native_pair_peer_label
@@ -109,6 +110,37 @@ class NativeAccountPairStateProducerTest {
         assertNotNull(verify.onApprove).invoke()
         assertEquals("approve", pairing.calls.last())
         assertTrue(harness.screen.persisted.isEmpty())
+    }
+
+    @Test
+    fun `a hosted relay refusal offers Premium and allows scanning another code`() = runTest {
+        val harness = Harness(this, accountId = null)
+        val states = harness.states()
+        runCurrent()
+        val pairing = harness.launcher.pairings.single().second
+        pairing.steps.value = EnrollmentStep.Failed(KeyguardPairingError.RELAY_PREMIUM_REQUIRED)
+        runCurrent()
+        assertTrue(states.ok().pairingRequiresPremium)
+        assertNotNull(assertIs<PairingStep.Failed>(states.ok().step).onRetry).invoke()
+        runCurrent()
+        assertFalse(states.ok().pairingRequiresPremium)
+        assertEquals(listOf("scanCode"), harness.launcher.pairings.last().second.calls)
+    }
+
+    @Test
+    fun `a hosted relay refusal after showing a code offers Premium until the owner retries`() = runTest {
+        val harness = Harness(this, accountId = ACCOUNT_ID)
+        val states = harness.states()
+        runCurrent()
+        val pairing = harness.launcher.pairings.single().second
+        pairing.steps.value = EnrollmentStep.ShowCode(code = testNativeCode(), expiresAt = TEST_EXPIRES_AT)
+        runCurrent()
+        pairing.steps.value = EnrollmentStep.Failed(KeyguardPairingError.RELAY_PREMIUM_REQUIRED)
+        runCurrent()
+        assertTrue(states.ok().pairingRequiresPremium)
+        assertNotNull(assertIs<PairingStep.ShowCode>(states.ok().step).onNewCode).invoke()
+        runCurrent()
+        assertFalse(states.ok().pairingRequiresPremium)
     }
 
     @Test
@@ -228,6 +260,7 @@ private class FakeNativeLauncher : NativeAccountPairingLauncher {
         peerLabel: String,
         password: KeyguardPasswordPrompt,
         scope: CoroutineScope,
+        relayToken: NativeRelayTokenPrompt?,
     ): KeyguardPairing = FakePairing().also {
         this.peerLabel = peerLabel
         purposes += purpose
@@ -248,6 +281,7 @@ private class FakeNativeLauncher : NativeAccountPairingLauncher {
         peerLabel: String,
         password: KeyguardPasswordPrompt,
         scope: CoroutineScope,
+        relayToken: NativeRelayTokenPrompt?,
     ): KeyguardPairing = FakePairing().also { pairings += null to it }
 }
 

@@ -251,7 +251,7 @@ internal val NativeAccountToken.isLinkable: Boolean
  * where an address does not read.
  */
 internal fun NativeAccountToken.relayEndpoint(): RelayEndpoint? = try {
-    KeyguardRelayDefaults.endpoint(relayUrl = relayUrl, iceUrl = iceUrl)
+    KeyguardRelayDefaults.endpoint(relayUrl = relayUrl, iceUrl = iceUrl, token = relayAccessToken)
 } catch (_: IllegalArgumentException) {
     null
 }

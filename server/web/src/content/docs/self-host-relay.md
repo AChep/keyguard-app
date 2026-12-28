@@ -20,9 +20,9 @@ and coturn on one server.
   `relay.example.com` with your domain throughout.
 - A TLS reverse proxy on the same host. The example uses Caddy.
 
-Peer-to-peer accounts don't send a relay access token. Without a token, anyone
-who can reach the relay can use it. For vault sync, restrict access to your
-private network or VPN.
+Set `RELAY_TOKEN` to restrict sync to devices with the access token. Without
+a token, anyone who can reach the relay can use it. The token grants access
+to the relay. Joining a vault still requires pairing.
 
 Allow these incoming connections from your devices.
 
@@ -41,9 +41,8 @@ Allow these incoming connections from your devices.
    curl -fsSLO https://keyguard.dev/relay/compose.yaml
    ```
 
-2. Create a private `.env` file alongside `compose.yaml`. For vault sync,
-   leave `RELAY_TOKEN=` empty. For each remaining placeholder, run this
-   command once and paste the result in its place.
+2. Create a private `.env` file alongside `compose.yaml`. Run this command
+   separately for each secret and paste the result in its place.
 
    ```sh
    openssl rand -hex 32
@@ -100,18 +99,35 @@ For other proxies, see [Reverse proxy and TLS](https://github.com/AChep/keyguard
    curl -fsS https://relay.example.com/healthz
    ```
 
-2. Follow [Use your own relay](/docs/linked-devices/#use-your-own-relay)
-   on the device where you'll create the vault. For app settings, do this on each device.
+2. Open **Relay server** when creating a private or shared vault. For an
+   existing vault, open the account in **Settings**, select its sync status,
+   then **Relay server**. Enter these settings or select
+   **Copy settings from Linked devices**.
 
    | Field | Value |
    | --- | --- |
    | **Relay URL** | `wss://relay.example.com` |
-   | **Access token** | Leave empty for vault sync. For app settings, enter the value of `RELAY_TOKEN`. |
+   | **Access token** | Enter the value of `RELAY_TOKEN` if set. |
    | **ICE servers URL** | Leave empty |
 
-3. For vault sync, follow [Create a vault](/docs/peer-to-peer/vaults/#create-a-vault)
-   and [Add a device](/docs/peer-to-peer/vaults/#add-a-device). The pairing code includes
-   the relay address. For app settings, follow [Link a device](/docs/linked-devices/#link-a-device).
+3. Select **Save**. Repeat on each device that already has the vault.
+   Devices using different relays can't find each other. Changes waiting
+   on the old relay stay there until they expire.
+
+To [add a device](/docs/peer-to-peer/vaults/#add-a-device), use a new pairing
+code. It includes the relay address and omits the access token.
+
+For app settings, follow [Use your own relay](/docs/linked-devices/#use-your-own-relay)
+on each device, then [Link a device](/docs/linked-devices/#link-a-device).
+Changing these settings leaves existing vaults unchanged.
+
+When joining or recovering a vault, Keyguard tries the token saved in
+**Linked devices** for the same relay.
+If the relay asks for a token, verify its address before entering the token.
+
+If you change `RELAY_TOKEN`, update **Sync > Relay server > Access token** for
+each vault on each device. To remove the saved token, clear the field and
+select **Save**. Update **Linked devices** separately if you use it.
 
 ## Enable passkey tunnels
 

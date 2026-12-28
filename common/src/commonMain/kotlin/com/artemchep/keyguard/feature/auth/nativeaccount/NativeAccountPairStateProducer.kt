@@ -28,6 +28,7 @@ import com.artemchep.keyguard.provider.nativeaccount.keys.NativeApproval
 import com.artemchep.keyguard.provider.nativeaccount.keys.NativeApprovalStoreManager
 import com.artemchep.keyguard.provider.nativeaccount.pairing.NativeAccountPairingLauncher
 import com.artemchep.keyguard.provider.nativeaccount.pairing.NativePairApproval
+import com.artemchep.keyguard.provider.nativeaccount.pairing.NativeRelayTokenPrompt
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.account_main_add_account_title
 import com.artemchep.keyguard.res.app_link_pairing_error_invalid_code
@@ -89,10 +90,10 @@ fun produceNativeAccountPairScreenState(
                     ?.takeIf { host.sharingOptions(it, guest).bind()?.rows?.isNotEmpty() == true }
                     ?.let { id -> onClick { grantNativeAccess(id, guest, host, confirmationRouteFactory) } }
             },
-            approval = if (accountId != null && !helpsRecover) {
+            approval = accountId?.takeUnless { helpsRecover }?.let { id ->
                 { action, retry ->
                     requestNativeApproval(
-                        accountId,
+                        id,
                         approvals,
                         confirmationRouteFactory,
                         translate(title),
@@ -102,9 +103,8 @@ fun produceNativeAccountPairScreenState(
                         passwordError = if (retry) translate(Res.string.error_incorrect_password) else null,
                     )
                 }
-            } else {
-                null
             },
+            relayToken = { url, retry -> requestNativeRelayToken(confirmationRouteFactory, url, retry = retry) },
             password = {
                 awaitKeyguardAuthorityPassword(
                     confirmationRouteFactory = confirmationRouteFactory,
@@ -148,6 +148,7 @@ suspend fun RememberStateFlowScope.nativeAccountPairStateProducer(
     helpsRecover: Boolean = false,
     kit: NativeTypedKit? = null,
     approval: NativePairApproval? = null,
+    relayToken: NativeRelayTokenPrompt? = null,
     giveAccess: suspend (Id) -> (() -> Unit)? = { null },
 ): Flow<Loadable<NativeAccountPairState>> {
     // After a vault lock the restored route has no code. Return to Add for a fresh one.
@@ -174,7 +175,7 @@ suspend fun RememberStateFlowScope.nativeAccountPairStateProducer(
             // The pairing reads the kit at once: its copy goes as soon as it returns.
             val chars = kit.copy()
             try {
-                launcher.recover(chars, peerLabel, password, scope)
+                launcher.recover(chars, peerLabel, password, scope, relayToken)
             } finally {
                 chars.fill('\u0000')
             }
@@ -189,7 +190,7 @@ suspend fun RememberStateFlowScope.nativeAccountPairStateProducer(
     } else {
         val purpose = if (invited) PairingPurpose.Invite else PairingPurpose.AddDevice
         pairings.start(PairingMode.SCAN_CODE) { scope ->
-            launcher.read(purpose, peerLabel, password, scope)
+            launcher.read(purpose, peerLabel, password, scope, relayToken)
         }
     }
     return pairings.stateFlow

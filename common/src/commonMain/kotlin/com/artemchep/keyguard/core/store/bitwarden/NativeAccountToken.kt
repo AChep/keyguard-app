@@ -50,6 +50,8 @@ data class NativeAccountToken(
     val relayUrl: String? = null,
     /** The address of the relay's ICE servers, or `null` for the relay's own. */
     val iceUrl: String? = null,
+    /** This device's bearer token for the relay. Never included in a pairing code or sent to peers. */
+    val relayAccessToken: String? = null,
     /**
      * `true` to let the relay keep encrypted changes for this account's devices that are
      * offline, its mailbox. Off, this device leaves nothing

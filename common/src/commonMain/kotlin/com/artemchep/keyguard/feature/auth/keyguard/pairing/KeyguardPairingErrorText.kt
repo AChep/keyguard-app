@@ -40,6 +40,7 @@ import com.artemchep.keyguard.res.app_link_pairing_error_wrong_kind
 import com.artemchep.keyguard.res.app_link_pairing_failed_title
 import com.artemchep.keyguard.res.native_pair_done_history_full
 import com.artemchep.keyguard.res.native_pair_done_unconfirmed_history_full
+import com.artemchep.keyguard.res.native_pair_premium_required
 import com.artemchep.keyguard.ui.theme.Dimens
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -56,6 +57,7 @@ val KeyguardPairingError.textRes: StringResource
         KeyguardPairingError.CANCELLED -> Res.string.app_link_pairing_error_cancelled
         KeyguardPairingError.INVALID_CODE -> Res.string.app_link_pairing_error_invalid_code
         KeyguardPairingError.WRONG_KIND -> Res.string.app_link_pairing_error_wrong_kind
+        KeyguardPairingError.RELAY_PREMIUM_REQUIRED -> Res.string.native_pair_premium_required
         KeyguardPairingError.ALREADY_LINKED -> Res.string.app_link_pairing_error_already_linked
         KeyguardPairingError.LINKED_TOGETHER -> Res.string.app_link_pairing_error_linked_together
         KeyguardPairingError.TOO_LARGE -> Res.string.app_link_pairing_error_too_large

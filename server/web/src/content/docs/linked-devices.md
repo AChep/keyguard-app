@@ -8,7 +8,7 @@ order: 20
 platforms: [android, ios, linux, macos, windows]
 premium: true
 stage: beta
-related: [blocked-uris, email-relays, generator, premium, security, url-overrides, watchtower]
+related: [blocked-uris, email-relays, generator, security, url-overrides, watchtower]
 ---
 
 Linked devices syncs app settings, such as email forwarders and wordlists,

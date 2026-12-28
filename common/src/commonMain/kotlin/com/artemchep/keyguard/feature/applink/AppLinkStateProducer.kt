@@ -36,7 +36,7 @@ import com.artemchep.keyguard.feature.navigation.state.onClick
 import com.artemchep.keyguard.feature.navigation.state.produceScreenState
 import com.artemchep.keyguard.feature.p2psync.model.DeviceRecordRules
 import com.artemchep.keyguard.platform.CurrentPlatform
-import com.artemchep.keyguard.provider.keyguard.applink.canLinkApps
+import com.artemchep.keyguard.provider.keyguard.canPairThroughRelay
 import com.artemchep.keyguard.provider.keyguard.keyguardPlatformName
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.app_link_connection_lan_off
@@ -133,7 +133,7 @@ internal fun appLinkCanLinkFlow(
     getPurchased(),
     thisDeviceFlow,
 ) { premium, device ->
-    canLinkApps(premium, device.network)
+    canPairThroughRelay(premium, device.network.relayUrl)
 }
 
 /**

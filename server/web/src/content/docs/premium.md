@@ -18,7 +18,16 @@ commercial app.
 | --- | --- | --- |
 | Accounts | One account | [Multiple accounts](/docs/multi-account/) |
 | Vault changes | View only | Add, edit and delete items, sends and other vault data, including saving from autofill and creating passkeys |
+| [Private and shared vaults](/docs/peer-to-peer/vaults/) | Create a vault on one device or [self-host a relay server](/docs/self-host-relay/) to pair devices and invite guests | Pair devices and invite guests through Keyguard's relay |
 | Linked devices | [Self-host a relay server](/docs/self-host-relay/) | Use Keyguard's hosted relay to link devices in **Settings > Linked devices** and sync settings and Watchtower read status. See [Choose what a device syncs](/docs/linked-devices/#choose-what-a-device-syncs) |
+
+To pair through Keyguard's relay, both devices need a Premium purchase,
+including a guest's device. This applies even if your build includes vault
+editing. To use your purchase on another device, see [License keys](/docs/license-keys/).
+
+Paired vaults keep syncing if Premium expires. The relay doesn't require a
+purchase for recovery with a code. The account limit still applies, even
+when you recover a vault or use your own relay.
 
 Everything else works without premium, including search, autofill, Watchtower,
 backups and export.

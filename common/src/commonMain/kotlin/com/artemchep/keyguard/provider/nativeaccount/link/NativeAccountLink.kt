@@ -11,6 +11,7 @@ import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
 import com.artemchep.keyguard.common.service.database.vault.VaultDatabaseManager
 import com.artemchep.keyguard.common.util.ReconnectBackoff
 import com.artemchep.keyguard.core.store.bitwarden.NativeAccountToken
+import com.artemchep.keyguard.core.store.bitwarden.P2pNetwork
 import com.artemchep.keyguard.feature.nativeaccount.codec.Primitives
 import com.artemchep.keyguard.feature.nativeaccount.give.ROOMS_LIMIT
 import com.artemchep.keyguard.feature.nativeaccount.give.RoomCandidates
@@ -384,6 +385,11 @@ class NativeAccountLink internal constructor(
      * rooms; the mailbox goes as the deletion commits.
      */
     suspend fun run(unlocked: CoroutineScope): Nothing {
+        mail.watchSettings(db, accountId) { runConnection(unlocked) }
+        awaitCancellation()
+    }
+
+    private suspend fun runConnection(unlocked: CoroutineScope) {
         val connection = network.open(accountId, unlocked.coroutineContext.job)
         relayConnector = connection.relayConnector
         val removeListener = sessions.addKeptListener(
@@ -420,7 +426,7 @@ class NativeAccountLink internal constructor(
             )
             coroutineScope {
                 launch {
-                    mail.run(db, accountId) { mailbox ->
+                    mail.run { mailbox ->
                         lastRoundSink.value = null
                         mailbox.endpoint?.let { mailbox.fetchMail(connection, it) }
                     }
@@ -1164,17 +1170,21 @@ private class LinkMail {
         if (current == null || current?.endpoint !== relay) mail.value = Mailbox(relay)
     }
 
-    suspend fun run(
+    /** A change to either address or the token replaces the connection and its cached ICE credentials. */
+    suspend fun watchSettings(
         db: VaultDatabaseManager,
         accountId: String,
-        serve: suspend (Mailbox) -> Unit,
+        connect: suspend () -> Unit,
     ) {
+        val server = MutableStateFlow<P2pNetwork?>(null)
         val account = db.get().bind().accountQueries.getByAccountId(accountId)
         // Observe each commit, including Off followed by On before a flow could collect it.
         val listener = Query.Listener {
-            val enabled = (account.executeAsOneOrNull()?.data_ as? NativeAccountToken)?.relayStorage == true
+            val token = account.executeAsOneOrNull()?.data_ as? NativeAccountToken
             synchronized(lock) {
-                storageOn = enabled
+                // Storage alone restarts the mailbox, leaving the peer sessions intact.
+                if (token != null) server.value = token.relayNetwork().copy(relayStorage = true)
+                storageOn = token?.relayStorage == true
                 update()
             }
         }
@@ -1183,13 +1193,19 @@ private class LinkMail {
                 account.addListener(listener)
                 listener.queryResultsChanged()
             }.bind()
-            mail.filterNotNull().collectLatest(serve)
+            server.collectLatest { connect() }
         } finally {
             account.removeListener(listener)
+        }
+    }
+
+    suspend fun run(serve: suspend (Mailbox) -> Unit) {
+        try {
+            mail.filterNotNull().collectLatest(serve)
+        } finally {
             synchronized(lock) {
                 planned = false
                 endpoint = null
-                storageOn = null
                 mail.value = Mailbox(null)
             }
         }

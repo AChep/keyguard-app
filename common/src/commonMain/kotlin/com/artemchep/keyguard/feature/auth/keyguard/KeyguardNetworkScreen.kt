@@ -72,7 +72,7 @@ internal fun KeyguardNetworkFields(
 }
 
 @Composable
-private fun KeyguardNetworkServerFields(
+internal fun KeyguardNetworkServerFields(
     advanced: KeyguardNetworkState,
 ) {
     UrlFlatTextField(
@@ -96,7 +96,10 @@ private fun KeyguardNetworkServerFields(
         modifier = Modifier
             .padding(horizontal = Dimens.fieldHorizontalPadding),
         label = stringResource(Res.string.app_link_connection_ice_url_label),
-        placeholder = KeyguardRelayDefaults.ICE_URL,
+        placeholder = KeyguardRelayDefaults.endpoint(
+            relayUrl = advanced.relayUrl.text.takeIf { advanced.relayUrl.error == null },
+            iceUrl = null,
+        ).iceServersUrl,
         value = advanced.iceUrl,
         shapeState = ShapeState.CENTER,
         keyboardOptions = KeyboardOptions(

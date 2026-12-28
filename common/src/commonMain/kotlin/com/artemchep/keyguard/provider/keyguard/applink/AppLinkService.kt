@@ -23,6 +23,7 @@ import com.artemchep.keyguard.provider.keyguard.KeyguardAuthorityKey
 import com.artemchep.keyguard.provider.keyguard.KeyguardAuthorityKeys
 import com.artemchep.keyguard.provider.keyguard.KeyguardDeviceFactory
 import com.artemchep.keyguard.provider.keyguard.admits
+import com.artemchep.keyguard.provider.keyguard.canPairThroughRelay
 import com.artemchep.keyguard.provider.keyguard.enroll.KeyguardPairingError
 import com.artemchep.keyguard.provider.keyguard.enroll.KeyguardPairingException
 import com.artemchep.keyguard.provider.keyguard.foundP2pGroup
@@ -291,7 +292,7 @@ class AppLinkService internal constructor(
 
     /** Checks the relay actually used by an operation, including a scanned pairing code. */
     internal suspend fun requireCanLink(network: P2pNetwork) {
-        if (!canLinkApps(getPurchased().first(), network)) {
+        if (!canPairThroughRelay(getPurchased().first(), network.relayUrl)) {
             throw KeyguardPairingException(
                 error = KeyguardPairingError.FAILED,
                 message = "Linking apps requires a Premium purchase or a self-hosted relay server.",

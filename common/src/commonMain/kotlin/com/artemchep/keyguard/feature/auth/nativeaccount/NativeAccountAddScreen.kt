@@ -29,8 +29,8 @@ import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.common.model.fold
 import com.artemchep.keyguard.common.model.getOrNull
 import com.artemchep.keyguard.core.store.bitwarden.NativeAccountToken
-import com.artemchep.keyguard.feature.auth.common.SwitchFieldModel
 import com.artemchep.keyguard.feature.auth.common.TextFieldModel
+import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardRelayItem
 import com.artemchep.keyguard.feature.navigation.NavigationIcon
 import com.artemchep.keyguard.platform.isPortable
 import com.artemchep.keyguard.res.Res
@@ -40,7 +40,6 @@ import com.artemchep.keyguard.res.addnative_portable_copy_text
 import com.artemchep.keyguard.res.addnative_portable_copy_title
 import com.artemchep.keyguard.res.addnative_private_header_title
 import com.artemchep.keyguard.res.addnative_private_text
-import com.artemchep.keyguard.res.addnative_relay_storage_text
 import com.artemchep.keyguard.res.addnative_shared_header_title
 import com.artemchep.keyguard.res.addnative_shared_text
 import com.artemchep.keyguard.res.generic_name
@@ -116,7 +115,7 @@ private fun NativeAccountAddContent(
             modifier = Modifier
                 .padding(bottom = 16.dp),
             type = type,
-            relayStorage = loadableState.getOrNull()?.relayStorage?.checked == true,
+            relayStorage = loadableState.getOrNull()?.relayStorage == true,
         )
         val contentModifier = Modifier
             .fillMaxWidth()
@@ -150,7 +149,7 @@ private fun NativeAccountAddFields(
     )
     NativeAccountTypeText(type = type, onGuideClick = state.onGuideClick)
     Spacer(Modifier.height(16.dp))
-    NativeAccountRelayStorage(state.relayStorage, Res.string.addnative_relay_storage_text)
+    KeyguardRelayItem(name = state.relayName, onClick = state.onRelaySettings)
     NativeAccountJoinButtons(type = type, state = state)
     NativeAccountPortableNote()
 }
@@ -315,7 +314,9 @@ private fun NativeAccountAddSharedRelayPreview() {
 private fun previewState(relayStorage: Boolean) = Loadable.Ok(
     NativeAccountAddState(
         name = TextFieldModel(text = "Alice", onChange = {}),
-        relayStorage = SwitchFieldModel(checked = relayStorage, onChange = {}),
+        relayStorage = relayStorage,
+        relayName = "relay.example.org",
+        onRelaySettings = {},
         onGuideClick = {},
         onAddClick = {},
         onJoinClick = {},

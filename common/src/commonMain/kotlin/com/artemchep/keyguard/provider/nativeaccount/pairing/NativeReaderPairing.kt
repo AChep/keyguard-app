@@ -1,9 +1,10 @@
 package com.artemchep.keyguard.provider.nativeaccount.pairing
 
-import com.artemchep.keyguard.common.exception.PremiumException
 import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.model.P2pGroupId
 import com.artemchep.keyguard.core.store.bitwarden.NativeAccountToken
+import com.artemchep.keyguard.core.store.bitwarden.P2pNetwork
+import com.artemchep.keyguard.core.store.bitwarden.normalized
 import com.artemchep.keyguard.data.Database
 import com.artemchep.keyguard.feature.nativeaccount.codec.DeviceAddFields
 import com.artemchep.keyguard.feature.nativeaccount.codec.Joined
@@ -26,10 +27,13 @@ import com.artemchep.keyguard.provider.keyguard.KeyguardPasswordPrompt
 import com.artemchep.keyguard.provider.keyguard.enroll.EnrollmentStep
 import com.artemchep.keyguard.provider.keyguard.enroll.KeyguardPairingError
 import com.artemchep.keyguard.provider.keyguard.enroll.KeyguardPairingNotice
+import com.artemchep.keyguard.provider.keyguard.relayHostOrNull
 import com.artemchep.keyguard.provider.keyguard.transport.KeyguardRelayDefaults
 import com.artemchep.keyguard.provider.keyguard.transport.RelayEndpoint
+import com.artemchep.keyguard.provider.nativeaccount.NativeDeviceLabel
 import com.artemchep.keyguard.provider.nativeaccount.crypto.nativeSigningKey
 import com.artemchep.keyguard.provider.nativeaccount.link.handshakeSecret
+import com.artemchep.keyguard.provider.nativeaccount.link.supportsAccessToken
 import com.artemchep.keyguard.provider.nativeaccount.nativeAccountTokens
 import com.artemchep.keyguard.provider.nativeaccount.store.NativeAccountStore
 import com.artemchep.keyguard.provider.nativeaccount.sync.NativeDeviceKeys
@@ -73,6 +77,7 @@ internal class NativeReaderPairing(
     private val purpose: PairingPurpose,
     peerLabel: String,
     private val password: KeyguardPasswordPrompt,
+    private val relayToken: NativeRelayTokenPrompt? = null,
     /** What the person typed of their recovery kit, with [PairingPurpose.Recover] only. */
     private val kit: NativeKitRead? = null,
 ) : NativePairingRun(parts, scope, peerLabel) {
@@ -121,21 +126,14 @@ internal class NativeReaderPairing(
                 return failedStep(KeyguardPairingError.WRONG_KIND)
             }
             if (code.isExpired(parts.nowMillis())) return failedStep(KeyguardPairingError.EXPIRED)
-            val endpoint = try {
-                KeyguardRelayDefaults.endpoint(relayUrl = code.relay, iceUrl = code.ice)
-            } catch (_: IllegalArgumentException) {
-                return failedStep(KeyguardPairingError.INVALID_CODE)
-            }
+            val device = parts.thisDevice()
+            var endpoint = code.relayEndpoint(device.network) ?: return failedStep(KeyguardPairingError.INVALID_CODE)
             // A device of an account this device holds shows the code.
             if (parts.locked { database -> holdsDeviceOf(database, code.showerKey) }) {
                 return failedStep(NativePairingException.Reason.HELD)
             }
-            // A second account needs premium, as one made here does: asked before the password.
-            try {
-                parts.checkMayJoin()
-            } catch (e: PremiumException) {
-                return EnrollmentStep.Failed(KeyguardPairingError.FAILED, e)
-            }
+            // The code determines the relay, even if this device saved a different one.
+            parts.pairingRefusal(purpose, code.relay, checkAccountLimit = true)?.let { return it }
             // Finish interrupted removals before the other device can enroll us. The code
             // has no account id, so the install transaction still checks this account.
             parts.cleanup.finish().bind()
@@ -144,7 +142,18 @@ internal class NativeReaderPairing(
             // prompt cancelled after the other device stored this device's `deviceAdd` would
             // leave a device that was added and never came.
             val given = password() ?: return failedStep(KeyguardPairingError.CANCELLED)
-            return join(code, given, endpoint)
+            val label = NativeDeviceLabel(device.label)
+            // Retry only a refusal before joining the room, never a failure during enrolment.
+            while (!code.isExpired(parts.nowMillis())) {
+                try {
+                    return join(code, given, endpoint, label)
+                } catch (e: NativePairingException) {
+                    val token = endpoint.requestTokenAfter(e, relayToken)
+                        ?: return failedStep(KeyguardPairingError.CANCELLED)
+                    endpoint = KeyguardRelayDefaults.endpoint(code.relay, code.ice, token)
+                }
+            }
+            return failedStep(KeyguardPairingError.EXPIRED)
         } finally {
             code.secret.fill(0)
         }
@@ -167,7 +176,8 @@ internal class NativeReaderPairing(
         code: NativePairingCode,
         password: String,
         endpoint: RelayEndpoint,
-    ): EnrollmentStep = parts.newDeviceKeys().use { keys ->
+        device: NativeDeviceLabel,
+    ): EnrollmentStep = parts.enrolment.newDeviceKeys(device.label, device.platform).use { keys ->
         val person = if (purpose == PairingPurpose.Invite) parts.enrolment.newJoiningPerson() else null
         person.use {
             val nonce = parts.crypto.randomBytes(NONCE_SIZE)
@@ -179,6 +189,10 @@ internal class NativeReaderPairing(
                     converse(machine, EnrollmentRole.JOINER) { step ->
                         when (val end = step.end) {
                             null -> {
+                                // Once the reader confirms, the other device can commit an addition.
+                                if (step.send.isNotEmpty()) {
+                                    parts.pairingRefusal(purpose, code.relay)?.let { return@converse it }
+                                }
                                 wire.send(step.send)
                                 null
                             }
@@ -190,7 +204,7 @@ internal class NativeReaderPairing(
                             }
 
                             is PairingEnd.Install -> {
-                                val result = install(end, keys, person, code, password)
+                                val result = install(end, keys, person, code, password, endpoint.token)
                                 afterInstall(end, result, wire, step.send)
                             }
 
@@ -208,7 +222,6 @@ internal class NativeReaderPairing(
                 stopGuard?.invoke()
                 privateKey?.fill(0)
                 nonce.fill(0)
-                kit?.wipe()
             }
         }
     }
@@ -263,6 +276,7 @@ internal class NativeReaderPairing(
         person: NativeJoiningPerson?,
         code: NativePairingCode,
         password: String,
+        accessToken: String?,
     ): EnrollmentStep {
         val secrets = when (joined) {
             is PairingEnd.Joined -> joined.secrets
@@ -270,12 +284,14 @@ internal class NativeReaderPairing(
             is PairingEnd.JoinedAsGuest -> null // Owned by the joining person until the room closes.
         }
         try {
+            parts.pairingRefusal(purpose, code.relay)?.let { return it }
             show(EnrollmentStep.Transferring)
             val token = withContext(Dispatchers.Default) {
                 parts.enrolment.token(joined, keys, person, password)
             }.copy(
                 relayUrl = code.relay,
                 iceUrl = code.ice,
+                relayAccessToken = accessToken,
                 relayStorage = code.relayStorage,
                 installedBeforePeer = joined !is PairingEnd.Joined,
             )
@@ -345,6 +361,27 @@ internal class NativeReaderPairing(
                 key != null && PublicBytes(key) == showerKey
             }
         }
+    }
+}
+
+private suspend fun RelayEndpoint.requestTokenAfter(
+    failure: NativePairingException,
+    prompt: NativeRelayTokenPrompt?,
+): String? {
+    if (failure.reason != NativePairingException.Reason.RELAY_TOKEN || prompt == null || !supportsAccessToken) {
+        throw failure
+    }
+    return prompt(webSocketUrl, token != null)
+}
+
+private fun NativePairingCode.relayEndpoint(network: P2pNetwork): RelayEndpoint? {
+    // Validate what the code supplied before the endpoint strips a default port.
+    val url = relay?.trim().orEmpty()
+    if (url.isNotEmpty() && relayHostOrNull(url) == null) return null
+    return try {
+        KeyguardRelayDefaults.endpointOfCode(relay, ice, network.normalized())
+    } catch (_: IllegalArgumentException) {
+        null
     }
 }
 

@@ -25,6 +25,9 @@ a separate code to sync app settings.
 | The vault owner ([Invite a person](/docs/peer-to-peer/shared-collections/#invite-a-person)) | **Accept an invitation** | 1 hour |
 | A member who selects **Help someone recover** ([Recover a shared vault](/docs/peer-to-peer/recover-from-a-lost-device/#recover-a-shared-vault)) | **Use a recovery code** | 3 minutes |
 
+- If Keyguard asks for [Premium](/docs/premium/#features), check the account
+  limit on the joining device. For a device addition or invitation through
+  Keyguard's relay, also check the purchase on both devices.
 - If the code expires or password confirmation times out, select **New code**
   on the device that showed it.
 - If the six digits differ, select **No**. Check who showed the code
@@ -88,12 +91,14 @@ The devices need the relay to find each other, even on the same network.
 
 1. Check the network connection on both devices.
 2. Select the sync status at the top of the account to see why the relay connection failed.
+3. Open **Relay server** and check that both devices use the same **Relay URL**.
 
 If the relay is busy or closed the connection, keep Keyguard open and
 unlocked while it retries.
 
-If your own relay refuses the connection, leave `RELAY_TOKEN` empty on the
-server and check its network access. Vaults don't send an access token. See
+If your own relay refuses the connection, open **Sync > Relay server > Access token**
+on each device. Enter the server's `RELAY_TOKEN` or leave the field empty
+if the server has no token. Select **Save**. See
 [Self-host a relay server](/docs/self-host-relay/).
 
 ## An attachment is only on another device

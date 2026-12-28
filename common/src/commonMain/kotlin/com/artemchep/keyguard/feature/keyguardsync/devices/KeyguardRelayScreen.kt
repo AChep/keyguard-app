@@ -9,6 +9,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.common.model.fold
 import com.artemchep.keyguard.feature.navigation.NavigationIcon
@@ -64,18 +66,16 @@ internal fun <T> KeyguardRelayScreen(
             rememberUpdatedState(newValue = fabState)
         },
         floatingActionButton = {
+            val label = stringResource(Res.string.save)
             DefaultFab(
+                modifier = Modifier.semantics { contentDescription = label },
                 icon = {
                     Icon(
                         imageVector = Icons.Outlined.Save,
                         contentDescription = null,
                     )
                 },
-                text = {
-                    Text(
-                        text = stringResource(Res.string.save),
-                    )
-                },
+                text = { Text(label) },
             )
         },
     ) {

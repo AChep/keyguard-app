@@ -7,14 +7,12 @@ import com.artemchep.keyguard.common.io.io
 import com.artemchep.keyguard.common.model.AccountId
 import com.artemchep.keyguard.common.model.DAccount
 import com.artemchep.keyguard.common.model.DAppLinkThisDevice
-import com.artemchep.keyguard.common.model.P2pGroupId
 import com.artemchep.keyguard.common.model.Premium
 import com.artemchep.keyguard.common.service.backup.BackupStatus
 import com.artemchep.keyguard.common.usecase.AddNativeAccountParams
 import com.artemchep.keyguard.common.usecase.ConfirmAccessByPasswordUseCase
 import com.artemchep.keyguard.common.usecase.GetAccounts
 import com.artemchep.keyguard.common.usecase.GetAppLinkThisDevice
-import com.artemchep.keyguard.common.usecase.GetKeyguardNetworkSettings
 import com.artemchep.keyguard.common.usecase.GetPurchased
 import com.artemchep.keyguard.common.usecase.MarkBackupAsDirty
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenMeta
@@ -287,26 +285,36 @@ class AddNativeAccountImplTest {
     }
 
     @Test
-    fun `a new account meets its devices through the relay the app's settings name, else the default`() = runTest {
-        val network = P2pNetwork(relayUrl = " wss://relay.example.com ", iceUrl = "https://ice.example.com/ice")
-        val named = Fixture(network = network)
-        val token = named.token(named.useCase(AddNativeAccountParams(name = NAME, password = PASSWORD)).bind())
+    fun `a new account uses the selected relay regardless of the linked devices settings`() = runTest {
+        val network = P2pNetwork(
+            relayUrl = " wss://relay.example.com ",
+            iceUrl = "https://ice.example.com/ice",
+            accessToken = " saved-relay-token ",
+        )
+        val named = Fixture(purchased = false)
+        val params = AddNativeAccountParams(name = NAME, password = PASSWORD, network = network)
+        val token = named.token(named.useCase(params).bind())
         assertEquals("wss://relay.example.com", token.relayUrl)
         // Relay storage is the person's choice, on unless they turn it off.
         assertTrue(token.relayStorage)
-        val off = Fixture(network = network)
-        val params = AddNativeAccountParams(name = NAME, password = PASSWORD, relayStorage = false)
-        assertFalse(off.token(off.useCase(params).bind()).relayStorage)
+        val off = Fixture()
+        val disabled = params.copy(network = network.copy(relayStorage = false))
+        assertFalse(off.token(off.useCase(disabled).bind()).relayStorage)
         assertEquals("https://ice.example.com/ice", token.iceUrl)
         val endpoint = assertNotNull(token.relayEndpoint())
         val relay = KeyguardRelayDefaults.endpoint("wss://relay.example.com", null)
         assertEquals(relay.webSocketUrl, endpoint.webSocketUrl)
+        assertEquals("saved-relay-token", endpoint.token)
+        assertNull(endpoint.iceToken)
+        assertFalse("saved-relay-token" in token.toString())
         assertEquals("https://ice.example.com/ice", endpoint.iceServersUrl)
 
-        // None named, or no settings at all: the relay Keyguard hosts.
+        // None named: the relay Keyguard hosts.
         val default = KeyguardRelayDefaults.endpoint(relayUrl = null, iceUrl = null)
-        listOf(Fixture(network = P2pNetwork(relayUrl = "  ")), Fixture(network = null)).forEach { fixture ->
+        listOf(Fixture(network = network.copy(relayStorage = false)), Fixture(purchased = false)).forEach { fixture ->
             val made = fixture.token(fixture.useCase(AddNativeAccountParams(name = NAME, password = PASSWORD)).bind())
+            assertTrue(made.relayStorage)
+            assertNull(made.relayAccessToken)
             assertNull(made.relayUrl)
             assertNull(made.iceUrl)
             val reached = assertNotNull(made.relayEndpoint())
@@ -323,7 +331,7 @@ class AddNativeAccountImplTest {
             "  Ann's laptop  " to "Ann's laptop",
             // A name that is not a valid label of a device, and no name at all: none.
             "Ann\u0007s laptop" to null,
-            null to null,
+            "" to null,
         ).forEach { (given, label) ->
             val fixture = Fixture(deviceLabel = given)
             val accountId = fixture.useCase(AddNativeAccountParams(name = NAME, password = PASSWORD)).bind()
@@ -342,10 +350,10 @@ class AddNativeAccountImplTest {
     private inner class Fixture(
         purchased: Boolean = true,
         accounts: List<DAccount> = emptyList(),
-        /** The network settings of linked devices; null where the app has none. */
-        network: P2pNetwork? = null,
-        /** The name linked devices know this device by; null where the app gives none. */
-        deviceLabel: String? = null,
+        /** The network settings of linked devices. */
+        network: P2pNetwork = P2pNetwork(),
+        /** The name linked devices know this device by; empty where it has none. */
+        deviceLabel: String = "",
     ) {
         fun token(accountId: AccountId): NativeAccountToken =
             assertIs<NativeAccountToken>(database.accountQueries.getByAccountId(accountId.id).executeAsOne().data_)
@@ -381,13 +389,8 @@ class AddNativeAccountImplTest {
             clock = object : Clock {
                 override fun now(): Instant = NOW
             },
-            getNetworkSettings = object : GetKeyguardNetworkSettings {
-                override fun invoke(groupId: P2pGroupId) = flowOf(network)
-            },
-            getAppLinkThisDevice = deviceLabel?.let { label ->
-                object : GetAppLinkThisDevice {
-                    override fun invoke() = flowOf(DAppLinkThisDevice(label, P2pNetwork()))
-                }
+            getAppLinkThisDevice = object : GetAppLinkThisDevice {
+                override fun invoke() = flowOf(DAppLinkThisDevice(deviceLabel, network))
             },
         )
     }

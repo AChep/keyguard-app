@@ -35,6 +35,9 @@ import com.artemchep.keyguard.provider.keyguard.sync.openDriver
 import com.artemchep.keyguard.provider.keyguard.transport.ClosableKeyguardRelayConnector
 import com.artemchep.keyguard.provider.keyguard.transport.KeyguardIceServers
 import com.artemchep.keyguard.provider.keyguard.transport.KeyguardTransportFactory
+import com.artemchep.keyguard.provider.keyguard.transport.RelayDialer
+import com.artemchep.keyguard.provider.keyguard.transport.RelayEndpoint
+import com.artemchep.keyguard.provider.keyguard.transport.RelayError
 import com.artemchep.keyguard.provider.keyguard.transport.TestRelay
 import com.artemchep.keyguard.provider.nativeaccount.NativeAccountCleanup
 import com.artemchep.keyguard.provider.nativeaccount.TEST_NOW
@@ -62,6 +65,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
@@ -105,6 +109,8 @@ internal class PairingNetwork(
     /** The connections opened so far. */
     val opened = AtomicInteger(0)
 
+    var accepts: (RelayEndpoint) -> Boolean = { true }
+
     var beforeForward: suspend (ByteArray) -> Boolean = { true }
 
     /** Sees each frame the relay hands a connection opened after it was set, in order. */
@@ -130,7 +136,10 @@ internal class PairingNetwork(
             it.beforeDeliver = beforeDeliver
             it.beforeClose = beforeClose
         }
-        val connector = ClosableKeyguardRelayConnector(dialerOf = { wire }, parent = unlocked)
+        val connector = ClosableKeyguardRelayConnector(
+            dialerOf = { if (accepts(it)) wire else RelayDialer { RelayError.Unauthorized } },
+            parent = unlocked,
+        )
         connectors += connector
         return NativeLinkConnection(
             relayConnector = connector,
@@ -148,9 +157,13 @@ internal class PairingNetwork(
     }
 }
 
-internal val pairingPurchase = object : GetPurchased {
-    override fun invoke() = flowOf(Premium.NONE)
+internal class PairingPurchase(initial: Premium) : GetPurchased {
+    val status = MutableStateFlow(initial)
+
+    override fun invoke() = status
 }
+
+internal val pairingPurchase = PairingPurchase(Premium.PURCHASED)
 
 internal val pairingAccounts = object : GetAccounts {
     override fun invoke() = flowOf(emptyList<DAccount>())
@@ -179,6 +192,7 @@ internal fun testPairings(
     transportFactory: KeyguardTransportFactory = KeyguardTransportFactory.RelayOnly,
     /** Ends as the vault locks; by default, never. */
     unlocked: Job = Job(),
+    settings: GetAppLinkThisDevice = pairingDevice,
 ): NativeAccountPairings {
     val cryptoGenerator = NativeCryptoGenerator()
     return NativeAccountPairings(
@@ -198,7 +212,7 @@ internal fun testPairings(
         sessions = sessions ?: NativeSessions(db, crypto, clock),
         getPurchased = getPurchased,
         getAccounts = getAccounts,
-        getAppLinkThisDevice = pairingDevice,
+        getAppLinkThisDevice = settings,
     )
 }
 
@@ -275,7 +289,12 @@ internal class ReadingVault(
     /** The sessions of its pairings: what a removal of its account tells. */
     val sessions = NativeSessions(manager, crypto, clock)
 
+    var savedNetwork = P2pNetwork()
+
     val pairings = testPairings(
+        settings = object : GetAppLinkThisDevice {
+            override fun invoke() = flowOf(DAppLinkThisDevice("", savedNetwork))
+        },
         db = manager,
         clock = clock,
         changed = { },

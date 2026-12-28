@@ -1648,12 +1648,17 @@
     <string name="addnative_private_text">Only you can open this vault. You can’t share it later.</string>
     <string name="addnative_shared_text">You own this vault and choose who can view or edit each collection.</string>
     <string name="addnative_guide_action">How it works</string>
+    <string name="addnative_copy_relay">Copy settings from Linked devices</string>
+    <string name="addnative_relay_token_requires_server">Enter a custom relay URL to use an access token.</string>
+
     <!-- Shown in the portable app, which people can copy with its data -->
     <string name="addnative_portable_copy_title">Don’t use two copies of the portable app</string>
     <string name="addnative_portable_copy_text">The portable app keeps its data in its own folder. Copies of that folder count as one device and don’t sync with each other. To use this vault on another computer, add it there as a new device.</string>
     <string name="addnative_relay_storage_text">With relay storage on for both devices, the relay can hold encrypted changes for up to <xliff:g id="retention" example="7 days">%1$s</xliff:g>. Otherwise, both devices must be online to sync. New devices inherit this setting.</string>
 
     <!-- Pairing, invitations and recovery -->
+    <string name="native_pair_premium_required">This vault uses Keyguard’s relay server. Pairing requires a Premium purchase on both devices. To use your own relay, open Sync → Relay server on the device showing the code.</string>
+    <string name="native_relay_guide_action">How to host a relay server</string>
     <string name="native_pair_add_title">Add this account to another device</string>
     <string name="native_pair_join_title">Add from another device</string>
     <!-- Names the other side of a pairing, on its own line under the pairing titles. Here: the user’s other device. -->
@@ -1864,13 +1869,17 @@
     <string name="native_sync_read_only">The vault is read-only on this device.</string>
     <string name="native_sync_too_old">Update Keyguard to sync this vault</string>
     <string name="native_sync_relay_error_network">Check your connection. Keyguard will try to reconnect to the relay.</string>
-    <string name="native_sync_relay_error_refused">The relay refused the connection.</string>
+    <string name="native_sync_relay_error_refused">The relay refused the connection. Check the access token in Relay server settings.</string>
+    <string name="error_native_pair_relay_token">The relay requires a valid access token. Check this vault’s Relay server settings.</string>
+    <string name="native_relay_token_prompt">Enter the access token for this relay only if you recognize its address.</string>
+    <string name="native_relay_token_rejected">The relay rejected the access token. Check the address and try again.</string>
     <string name="native_sync_relay_error_busy">The relay is busy. Keyguard will try to reconnect.</string>
     <string name="native_sync_relay_error_other">The relay closed the connection. Keyguard will try to reconnect.</string>
     <!-- The peer may be a device name or the name of another person. -->
     <string name="native_sync_peer_connected">Connected to <xliff:g id="peer" example="Pixel 9">%1$s</xliff:g></string>
     <string name="native_sync_last_exchange">Last exchange <xliff:g id="time" example="5m ago">%1$s</xliff:g></string>
     <string name="native_sync_last_exchange_just_now">Last exchange just now</string>
+    <string name="native_sync_relay_hint">Use the same relay URL on every device in this vault. Changes apply only to this device. Leave the URL empty to use Keyguard’s relay.</string>
     <string name="native_sync_relay_storage_text">With relay storage on for both devices, the relay can hold encrypted changes for up to <xliff:g id="retention" example="7 days">%1$s</xliff:g>. Turn it off to sync only when both devices are online. This setting applies to this device.</string>
 
     <!-- Activity and waiting changes -->

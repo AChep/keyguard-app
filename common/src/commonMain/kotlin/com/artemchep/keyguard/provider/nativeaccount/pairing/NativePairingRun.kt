@@ -19,6 +19,8 @@ import com.artemchep.keyguard.feature.p2psync.transport.ByteStream
 import com.artemchep.keyguard.provider.keyguard.enroll.EnrollmentStep
 import com.artemchep.keyguard.provider.keyguard.enroll.KeyguardPairingError
 import com.artemchep.keyguard.provider.keyguard.transport.RelayEndpoint
+import com.artemchep.keyguard.provider.keyguard.transport.RelayError
+import com.artemchep.keyguard.provider.keyguard.transport.RelayState
 import com.artemchep.keyguard.provider.keyguard.transport.TransportException
 import com.artemchep.keyguard.provider.nativeaccount.keys.NativeApproval
 import com.artemchep.keyguard.provider.nativeaccount.transport.NativePeerException
@@ -33,6 +35,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.selects.select
@@ -488,6 +491,13 @@ internal suspend fun NativePeerRoom.connectUntil(
     val left = deadlineMs - parts.nowMillis()
     if (left <= 0) return null
     return withTimeoutOrNull(left) {
+        // A rejected token cannot be fixed by waiting for peer presence.
+        relay.state.first { state ->
+            if (state is RelayState.Disconnected && state.error == RelayError.Unauthorized) {
+                throw NativePairingException(NativePairingException.Reason.RELAY_TOKEN)
+            }
+            state is RelayState.Joined
+        }
         var stream: NativePeerStream? = null
         while (stream == null) {
             try {

@@ -147,6 +147,9 @@ private fun NativeAccountPairContent(
                         )
                     },
                 )
+                if (state.pairingRequiresPremium) {
+                    NativeRelayPremiumActions()
+                }
             },
         )
     }

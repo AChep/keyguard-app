@@ -114,6 +114,7 @@ class NativeShowerInputs internal constructor(
     val handshakeKey: PublicBytes,
     /** The complete holdings, even if the initial byte list contains only the helper's identity. */
     val held: StatementsHeld,
+    val relayUrl: String?,
 ) {
     override fun toString(): String = "NativeShowerInputs(${statements.size} statements)"
 }
@@ -184,7 +185,7 @@ class NativeDeviceEnrolment(
         sessionKeys.wipe()
         val store = NativeAccountStore(database, token, primitives, shared = shared)
         val held = store.statements()
-        return NativeShowerInputs(history(store), statementBasis(held), key, held)
+        return NativeShowerInputs(history(store), statementBasis(held), key, held, token.relayUrl)
     }
 
     /**

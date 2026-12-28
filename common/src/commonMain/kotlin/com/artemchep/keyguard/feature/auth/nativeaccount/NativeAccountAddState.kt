@@ -1,18 +1,15 @@
 package com.artemchep.keyguard.feature.auth.nativeaccount
 
 import androidx.compose.runtime.Immutable
-import com.artemchep.keyguard.feature.auth.common.SwitchFieldModel
 import com.artemchep.keyguard.feature.auth.common.TextFieldModel
 
 @Immutable
 data class NativeAccountAddState(
     /** The person's name in the account. */
     val name: TextFieldModel,
-    /**
-     * Whether the relay keeps encrypted changes for devices that are offline. It starts as linked
-     * devices have it on this device.
-     */
-    val relayStorage: SwitchFieldModel,
+    val relayStorage: Boolean,
+    val relayName: String,
+    val onRelaySettings: (() -> Unit)?,
     /** Opens the peer-to-peer accounts guide on the Keyguard website. */
     val onGuideClick: () -> Unit,
     val isLoading: Boolean = false,

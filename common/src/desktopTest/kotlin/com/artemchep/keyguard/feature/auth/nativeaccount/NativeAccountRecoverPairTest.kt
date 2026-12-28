@@ -14,6 +14,7 @@ import com.artemchep.keyguard.provider.keyguard.enroll.KeyguardPairingError
 import com.artemchep.keyguard.provider.nativeaccount.pairing.NativeAccountPairingLauncher
 import com.artemchep.keyguard.provider.nativeaccount.pairing.NativePairApproval
 import com.artemchep.keyguard.provider.nativeaccount.pairing.NativePairingException
+import com.artemchep.keyguard.provider.nativeaccount.pairing.NativeRelayTokenPrompt
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.native_pair_recover_helper_label
 import com.artemchep.keyguard.res.native_pair_recover_peer_label
@@ -66,6 +67,7 @@ class NativeAccountRecoverPairTest {
             peerLabel: String,
             password: KeyguardPasswordPrompt,
             scope: CoroutineScope,
+            relayToken: NativeRelayTokenPrompt?,
         ): KeyguardPairing = pairing("read:$purpose")
 
         override fun showRecovery(
@@ -79,6 +81,7 @@ class NativeAccountRecoverPairTest {
             peerLabel: String,
             password: KeyguardPasswordPrompt,
             scope: CoroutineScope,
+            relayToken: NativeRelayTokenPrompt?,
         ): KeyguardPairing {
             kits += kit.concatToString()
             handed += kit

@@ -22,12 +22,12 @@ To sync app settings, see [Linked devices](/docs/linked-devices/).
 
 ### Before you begin
 
-- If you already have an account and **Add account** is missing, check the
-  account limit in [Premium](/docs/premium/#features).
+- If **Add account** is missing or you plan to pair devices, check the
+  account limit and relay requirements in [Premium](/docs/premium/#features).
 - Have the app password ready on the device receiving the vault. It protects
   the keys that the device stores.
-- To use your own relay, follow [Self-host a relay server](/docs/self-host-relay/)
-  before you create the vault.
+- To use your own relay, follow [Self-host a relay server](/docs/self-host-relay/).
+  You can switch relays later.
 
 ## Peer-to-peer account types
 
@@ -50,7 +50,10 @@ a private vault into a shared vault.
 1. On the empty vault screen or in **Settings > Add account**, select
    **Private vault** or **Shared vault**.
 2. Enter a **Name**. In a shared vault, guests see this name.
-3. To sync changes when devices are online at different times, turn on **Relay storage**.
+3. To change the defaults, open **Relay server**. Enter your relay URL and
+   optional access token, or select **Copy settings from Linked devices**.
+   This copies the relay and ICE URLs, access token and relay storage setting
+   once. Select **Save**.
 4. Select **Add**.
 5. Enter this device's app password. The new account appears in **Settings**.
 
@@ -94,7 +97,8 @@ If you no longer have the original device, see
 4. On the new device, in **Settings > Add account**, select the same vault type.
 5. Select **Add from another device**.
 6. Scan the code. If you paste it into **Pairing code**, select **Continue**.
-7. Enter the new device's app password. Both devices show six digits.
+7. Enter the new device's app password. If asked for a relay access token,
+   verify the relay address before entering it. Both devices show six digits.
 8. Compare all six digits. If they differ, select **No** and stop.
 9. On both devices, select **Yes, they match**.
 10. On the original device, approve the new device.
@@ -118,8 +122,12 @@ With **Relay storage** on for both devices, Keyguard's relay can hold
 encrypted changes for up to seven days. New devices inherit the setting from the
 device that showed the pairing code.
 
-In **Sync > Relay server**, turn off **Relay storage** to sync this device
-only while another device is online. Other devices keep their settings.
+To switch relays, open **Sync > Relay server**, enter the new URL and
+access token if required, then select **Save**. Repeat on every device in
+the vault. Clear **Relay URL** to return to Keyguard's relay.
+
+To sync only while another device is online, turn off **Relay storage**
+and select **Save**. Other devices keep their settings.
 
 In **Sync > Automatically download attachments**, choose which files to
 download on this device. The default is **Up to 4 MiB**. See

@@ -6,10 +6,12 @@
     <string name="quit">Verlaat</string>
     <string name="yes">Ja</string>
     <string name="no">Nee</string>
+    <!-- Main window title for the portable edition of Keyguard -->
+    <string name="portable_window_title">Keyguard Portable</string>
     <!-- On click brings Keyguard app to the front -->
     <string name="show_keyguard">Wys Keyguard</string>
     <!-- On click closes the Keyguard app -->
-    <string name="quit_keyguard">Quit Keyguard</string>
+    <string name="quit_keyguard">Verlaat Keyguard</string>
     <string name="loading">Laai…</string>
     <string name="select">Kies</string>
     <string name="open_action">Open</string>
@@ -22,7 +24,7 @@
     <string name="server">Bediener</string>
     <string name="confirm">Bevestig</string>
     <!-- Returns to the previous step -->
-    <string name="back">Back</string>
+    <string name="back">Terug</string>
     <string name="change">Verander</string>
     <string name="website">Webwerf</string>
     <string name="phone">Telefoon</string>
@@ -39,6 +41,10 @@
     <string name="instance_service_stopped_text">Die instansiediens het gestop en kon nie herstel nie. Voltooi enige wysigings, sluit Keyguard af en maak dit weer oop. Verdere pogings om Keyguard te begin, kan nie hierdie venster aktiveer voordat jy dit herbegin het nie.</string>
     <!-- A name of a thing, such as an account -->
     <string name="generic_name">Naam</string>
+    <!-- Two independent details shown on one line, for example a label and a short ID. -->
+    <string name="generic_detail_pair"><xliff:g id="first" example="Private vault">%1$s</xliff:g> · <xliff:g id="second" example="3 devices">%2$s</xliff:g></string>
+    <!-- Punctuation and spacing between names in a compact list. -->
+    <string name="generic_list_separator">, </string>
     <string name="description">Beskrywing</string>
     <string name="result">Resultaat</string>
     <!-- Text input -->
@@ -57,7 +63,7 @@
     <string name="wordlist">Woordelys</string>
     <string name="username">Gebruikersnaam</string>
     <string name="password">Wagwoord</string>
-    <string name="app_password">Toep-wagwoord</string>
+    <string name="app_password">Toepwagwoord</string>
     <string name="current_password">Huidige wagwoord</string>
     <string name="new_password">Nuwe wagwoord</string>
     <string name="no_password">Geen wagwoord</string>
@@ -72,10 +78,10 @@
     <string name="file_status_downloading_failed">Aflaai het misluk</string>
     <string name="file_status_download_failed_auto_resuming">Aflaai het misluk en word outomaties hervat</string>
     <string name="file_status_downloaded">Afgelaai</string>
-    <string name="file_status_available_offline">Available offline</string>
-    <string name="file_status_saving_offline">Saving for offline use</string>
-    <string name="file_status_saving_offline_failed">Couldn't save for offline use</string>
-    <string name="file_status_waiting_for_unmetered_network">Waiting for an unmetered network</string>
+    <string name="file_status_available_offline">Aflyn beskikbaar</string>
+    <string name="file_status_saving_offline">Stoor tans vir aflyngebruik</string>
+    <string name="file_status_saving_offline_failed">Kon nie vir aflyngebruik stoor nie</string>
+    <string name="file_status_waiting_for_unmetered_network">Wag vir 'n onbemeterde netwerk</string>
     <string name="email">E-pos</string>
     <string name="email_verified">Geverifieer</string>
     <string name="email_not_verified">Nie geverifieer nie</string>
@@ -100,6 +106,7 @@
     <string name="status_starting">Begin tans</string>
     <string name="status_ready">Gereed</string>
     <string name="ready_status_beta">Beta</string>
+    <string name="ready_status_beta_text">Hierdie funksie is in beta. Ons verbeter dit aktief.</string>
     <string name="ready_status_alpha">Alfa</string>
     <string name="learn_more">Leer meer</string>
     <string name="phone_number">Telefoonnommer</string>
@@ -113,6 +120,8 @@
     <string name="card_cvv_short_label">CVV</string>
     <string name="card_valid_from">Geldig vanaf</string>
     <string name="card_valid_to">Geldig tot</string>
+    <string name="card_valid_from_month">Geldig vanaf (maand)</string>
+    <string name="card_valid_from_year">Geldig vanaf (jaar)</string>
     <string name="card_expiry_month">Kaart vervalmaand</string>
     <string name="card_expiry_year">Kaart vervaljaar</string>
     <string name="cardholder_name">Kaarthouernaam</string>
@@ -120,7 +129,7 @@
     <string name="bank_account_name_on_account">Naam op rekening</string>
     <string name="bank_account_type">Rekeningtipe</string>
     <string name="bank_account_number">Rekeningnommer</string>
-    <!-- The number that identifies a bank, such as the ABA routing number in the US -->
+    <!-- Use the local domestic bank code, such as sort code in the UK. Branch number has a separate field. -->
     <string name="bank_account_routing_number">Universele takkode</string>
     <string name="bank_account_branch_number">Taknommer</string>
     <!-- Personal identification number of a bank account -->
@@ -131,7 +140,7 @@
     <string name="bank_account_iban">IBAN</string>
     <!-- The phone number to contact the bank -->
     <string name="bank_account_phone">Bank se telefoonnommer</string>
-    <!-- A type of a bank account -->
+    <!-- Use the local term for an everyday payment account, such as current account in the UK. -->
     <string name="bank_account_type_checking">Tjekrekening</string>
     <!-- A type of a bank account -->
     <string name="bank_account_type_savings">Spaarrekening</string>
@@ -177,9 +186,10 @@
     <string name="visible">Sigbaar</string>
     <!-- Shows up instead of a value if a value is an empty text -->
     <string name="empty_value">Leeg</string>
-    <!-- Social Security Number -->
+    <!-- Personal ID number. Use the local name, such as BSN in the Netherlands or CPR-nummer in Denmark. -->
     <string name="ssn">Identiteitsnommer</string>
     <string name="city">Stad</string>
+    <!-- Use the local address term for a state, province, county or region. -->
     <string name="state">Provinsie/Staat</string>
     <string name="info">Inligting</string>
     <string name="info_dialog_empty_text">Geen bykomende inligting nie</string>
@@ -209,9 +219,9 @@
     <string name="item_incomplete_title">Onvolledige data</string>
     <string name="item_incomplete_text">Hierdie item kort van die belangrike inligting.</string>
     <string name="item_content_missing_text">Die bediener het hierdie item sonder sy inhoud gestuur. Keyguard hou die kopie wat dit het.</string>
-    <string name="item_totp_unsupported_title">Unsupported one-time password</string>
-    <string name="item_totp_unsupported_text">Keyguard can't generate codes from this one-time password. The value is kept as is.</string>
-    <string name="item_totp_unsupported_badge">Unsupported</string>
+    <string name="item_totp_unsupported_title">Nie-ondersteunde eenmalige wagwoord</string>
+    <string name="item_totp_unsupported_text">Keyguard kan nie kodes uit hierdie eenmalige wagwoord opwek nie. Die waarde word onveranderd gehou.</string>
+    <string name="item_totp_unsupported_badge">Nie ondersteun nie</string>
     <string name="item">Item</string>
     <string name="items">Items</string>
     <string name="items_n"><xliff:g id="size" example="15">%1$s</xliff:g> items</string>
@@ -254,6 +264,10 @@
     <string name="add">Voeg by</string>
     <string name="add_integration">Voeg integrasie by</string>
     <string name="account">Rekening</string>
+    <!-- Peer-to-peer account types. Only the owner of a shared vault can invite guests. -->
+    <string name="account_private_vault">Privaat kluis</string>
+    <!-- Peer-to-peer account type. The owner shares collections with invited people. -->
+    <string name="account_shared_vault">Gedeelde kluis</string>
     <string name="accounts">Rekenings</string>
     <string name="accounts_empty_label">Geen rekenings</string>
     <string name="account_none">Geen rekening</string>
@@ -283,8 +297,8 @@
     <string name="select_linked_type">Kies 'n tipe</string>
     <string name="select_file">Kies 'n lêer</string>
     <string name="additem_attachments_drop_here">Laat 'n lêer hier val om dit as 'n aanhangsel by te voeg</string>
-    <string name="file_drop_single_file_only">Drop one file at a time</string>
-    <string name="file_drop_here">Drop a file here</string>
+    <string name="file_drop_single_file_only">Laat een lêer op 'n slag val</string>
+    <string name="file_drop_here">Laat 'n lêer hier val</string>
     <string name="addsend_drop_file_to_replace">Laat 'n lêer val om die gekose lêer te vervang</string>
     <string name="autofill">Outovul</string>
     <string name="autofill_and_save_uri">Outovul en stoor toep- of webwerfinligting</string>
@@ -314,7 +328,7 @@
     <string name="passkey_discoverable">Ontdekbaar</string>
     <string name="passkey_user_username">Gebruikersnaam</string>
     <string name="passkey_user_display_name">Vertoonnaam</string>
-    <string name="passkey_unknown_username">Unknown username</string>
+    <string name="passkey_unknown_username">Onbekende gebruikersnaam</string>
     <string name="ignored_alerts">Geïgnoreerde waarskuwings</string>
     <string name="api_key">API-sleutel</string>
     <string name="api_token">API-token</string>
@@ -322,7 +336,7 @@
     <string name="destination_email">Bestemming-e-posadres</string>
     <string name="domain">Domein</string>
     <string name="add_to_home_screen">Voeg by tuisskerm</string>
-    <string name="favorite">Favorite</string>
+    <string name="favorite">Gunsteling</string>
     <string name="edit">Wysig</string>
     <string name="delete">Skrap</string>
     <string name="remove">Verwyder</string>
@@ -333,14 +347,14 @@
     <string name="reused_password">Hergebruikte wagwoord</string>
     <string name="reused_passwords">Hergebruikte wagwoorde</string>
     <string name="one_time_password">Eenmalige wagwoord</string>
-    <string name="one_time_password_authenticator_key">Verifieerdersleutel</string>
+    <string name="one_time_password_authenticator_key">Authenticator-opstelsleutel</string>
     <string name="passkey_use_short">Gebruik</string>
     <string name="password_save">Stoor wagwoord</string>
     <string name="passkey_save">Stoor passkey</string>
     <string name="passkey_available">Passkey beskikbaar</string>
     <string name="passkey_credential_load_failed_title">Kon nie passkey laai nie</string>
     <string name="passkey_credential_id_label">Aanmeldbewys-ID</string>
-    <string name="passkey_approval_sign_in_message">Sign in to <xliff:g id="site" example="example.com">%1$s</xliff:g> with a passkey:</string>
+    <string name="passkey_approval_sign_in_message">Meld by <xliff:g id="site" example="example.com">%1$s</xliff:g> aan met 'n toegangsleutel:</string>
     <string name="twofa_available">Tweefaktor-verifikasie beskikbaar</string>
     <string name="custom">Pasgemaak</string>
     <string name="grant_permission">Gee toestemming</string>
@@ -374,7 +388,7 @@
     <string name="encryption_hash">Hutswaarde</string>
     <string name="encryption_salt">Sout</string>
     <!-- A key that encrypts another key, such as the key of the vault -->
-    <string name="encryption_key_encryption_key">Key-encryption key</string>
+    <string name="encryption_key_encryption_key">Sleutelenkripsiesleutel</string>
     <string name="encryption_algorithm_256bit_aes">256-bis AES</string>
     <string name="encryption_random_bits_data">Ewekansige <xliff:g id="length" example="64">%1$d</xliff:g>-bis se data</string>
     <string name="none">Geen</string>
@@ -405,28 +419,29 @@
     <string name="key_gpg_value_placeholder">Dit lyk leeg hier. Genereer 'n GPG-sleutel om te begin!</string>
     <string name="fingerprint_phrase">Vingerafdrukfrase</string>
     <string name="fingerprint_phrase_help_title">Wat is 'n vingerafdruk?</string>
-    <string name="filter_auth_reprompt_items">Vra weer magtiging</string>
+    <string name="filter_auth_reprompt_items">Vra weer vir verifikasie</string>
     <string name="filter_pending_items">Hangende</string>
     <string name="filter_failed_items">Misluk</string>
-    <string name="storage_title">Storage</string>
-    <string name="account_storage_personal">Personal files</string>
-    <string name="account_storage_unique">Unique files</string>
-    <string name="account_storage_kdbx">KDBX file</string>
-    <string name="account_storage_at_sync">Size at last sync</string>
-    <string name="account_storage_organization">Organization files</string>
-    <string name="account_storage_sends">File Sends</string>
-    <string name="account_storage_largest">Largest files</string>
-    <string name="account_storage_unknown_size">Size unknown</string>
-    <string name="account_storage_minimum">At least <xliff:g id="size" example="10 MB">%1$s</xliff:g></string>
+    <string name="storage_title">Berging</string>
+    <string name="account_storage_personal">Persoonlike lêers</string>
+    <string name="account_storage_unique">Unieke lêers</string>
+    <string name="account_storage_kdbx">KDBX-lêer</string>
+    <string name="account_storage_at_sync">Grootte by laaste sinkronisering</string>
+    <string name="account_storage_organization">Organisasielêers</string>
+    <string name="account_storage_sends">Sturings met lêers</string>
+    <string name="account_storage_largest">Grootste lêers</string>
+    <string name="account_storage_unknown_size">Grootte onbekend</string>
+    <string name="account_storage_minimum">Minstens <xliff:g id="size" example="10 MB">%1$s</xliff:g></string>
     <string name="account_storage_detail"><xliff:g id="first" example="Attachments">%1$s</xliff:g> · <xliff:g id="second" example="20">%2$s</xliff:g></string>
-    <string name="account_premium_organization">Through an organization</string>
-    <string name="account_premium_personal">Personal subscription</string>
-    <string name="account_created_date">Created on <xliff:g id="date" example="1 January 1970">%1$s</xliff:g></string>
+    <string name="account_premium_organization">Deur 'n organisasie</string>
+    <string name="account_premium_personal">Persoonlike intekening</string>
+    <string name="account_created_date">Geskep op <xliff:g id="date" example="1 January 1970">%1$s</xliff:g></string>
     <string name="bitwarden_premium">Bitwarden premium</string>
     <string name="bitwarden_premium_required">Vereis Bitwarden premium</string>
     <string name="bitwarden_unofficial_server">Onofficiële Bitwarden bediener</string>
     <string name="server_version">Bedienerweergawe <xliff:g id="version" example="1.0.0">%1$s</xliff:g></string>
     <string name="database_version">Databasisweergawe <xliff:g id="version" example="1.0.0">%1$s</xliff:g></string>
+    <string name="account_kdbx_version">KDBX <xliff:g id="version" example="4.1">%1$s</xliff:g></string>
     <string name="clear_file">Vee uit</string>
     <string name="replace_key_file">Vervang 'n sleutellêer</string>
     <string name="select_key_file">Kies 'n sleutellêer</string>
@@ -436,6 +451,25 @@
     <string name="database_location_local">Plaaslike lêer</string>
     <string name="open_database">Maak 'n databasis oop</string>
     <string name="create_database">Skep 'n databasis</string>
+    <string name="keepass_database_access">Databasistoegang</string>
+    <string name="keepass_restore_access">Herstel toegang</string>
+    <string name="keepass_access_busy">Wag totdat sinkronisering klaar is en probeer weer.</string>
+    <string name="keepass_access_select">Kies <xliff:g id="file" example="Vault.kdbx">%1$s</xliff:g> weer om Keyguard lees- en skryftoegang te gee.</string>
+    <string name="keepass_access_folder">As 'n sinkroniseringstoep die lêer vervang, kies die vouer waarin die lêer is om toegang te behou. Keyguard sal dan toegang hê tot elke lêer en subvouer daarin.</string>
+    <string name="keepass_access_wrong_file">Kies die oorspronklike databasis in sy oorspronklike ligging.</string>
+    <string name="keepass_access_wrong_folder">Kies die vouer wat die databasis direk bevat.</string>
+    <string name="keepass_access_read_only">Keyguard het permanente lees- en skryftoegang tot die databasis nodig.</string>
+    <string name="keepass_access_invalid">Keyguard kon nie hierdie databasis oopmaak nie. Gaan die lêer na en probeer weer.</string>
+    <!-- Shown when the user picks another database while restoring access. The storage account is the Google Drive account, WebDAV server or S3 bucket that holds the database. -->
+    <string name="keepass_access_wrong_target">Gebruik die oorspronklike databasis, in dieselfde bergingsrekening en ligging.</string>
+    <string name="keepass_access_unavailable">Kon nie hierdie databasis verifieer nie. Geen veranderinge is gestoor nie.</string>
+    <string name="keepass_confirm_original">Is dit die oorspronklike databasis?</string>
+    <string name="keepass_confirm_original_message">Sinkronisering kan jou hangende veranderinge na hierdie databasis skryf.</string>
+    <string name="keepass_credentials_update">Dateer databasis-eiebewyse op</string>
+    <string name="keepass_credentials_update_message">Voer die wagwoord in, kies 'n sleutellêer, of albei. Dit verander nie die databasiswagwoord of sleutellêer nie.</string>
+    <string name="keepass_credentials_keep_key_file">Gebruik gestoorde sleutellêer</string>
+    <string name="keepass_credentials_no_key_file">Geen sleutellêer</string>
+    <string name="keepass_key_file_too_large">Kies 'n sleutellêer van hoogstens <xliff:g id="size" example="4 MiB">%1$s</xliff:g>.</string>
     <string name="addaccount_method_header_title">Voeg rekening by</string>
     <string name="addaccount_method_manual_title">Handmatige aanmelding</string>
     <string name="addaccount_method_manual_text">Voer aanmeldbesonderhede op hierdie horlosie in</string>
@@ -461,16 +495,29 @@
     <string name="addaccount_method_phone_pick">Kies foon</string>
     <string name="companionauth_header_title">Horlosie-opstelling</string>
     <string name="companionauth_header_text">Meld aan om hierdie rekening by jou horlosie te voeg</string>
-    <string name="qr_wifi_description_text">Skandeer hierdie QR-kode met 'n ander toestel om by hierdie WiFi-netwerk aan te sluit.</string>
+    <string name="qr_wifi_description_text">Skandeer hierdie QR-kode met 'n ander toestel om by hierdie Wi-Fi-netwerk aan te sluit.</string>
     <string name="qr_generate_button">Genereer QR-kode</string>
     <string name="pro_tip">Wenk: <xliff:g id="tip" example="Wake up early and work a lot!">%1$s</xliff:g></string>
     <string name="pro_tip_generate_email_relay_title">Genereer unieke e-posse vir beter privaatheid.</string>
     <string name="account_last_synced_at">Laas gesinkroniseer op <xliff:g id="date" example="1 January 1970 12:30">%1$s</xliff:g></string>
+    <string name="account_sync_sign_in_required">Aanmelding vereis</string>
+    <string name="account_sync_failed_at">Sinkronisering het misluk op <xliff:g id="date" example="1 January 1970 12:30">%1$s</xliff:g></string>
     <string name="account_action_change_name_title">Verander naam</string>
     <string name="account_action_change_color_title">Verander kleur</string>
+    <string name="account_action_change_icon_title">Verander ikoon</string>
+    <string name="native_icon_personal">My ikoon</string>
+    <string name="native_icon_personal_hint">Net jou eie toestelle in hierdie kluis kry hierdie ikoon.</string>
+    <string name="native_icon_shared">Ikoon van gedeelde kluis</string>
+    <string name="native_icon_shared_hint">Almal in hierdie kluis kan die gedeelde ikoon sien. Persoonlike ikone kry voorrang.</string>
+    <string name="native_icon_shared_missing">Die gedeelde ikoon het nog nie na hierdie toestel gesinkroniseer nie.</string>
+    <string name="native_icon_publish">Stel ikoon van gedeelde kluis</string>
+    <string name="native_icon_remove_shared">Verwyder ikoon van gedeelde kluis</string>
+    <string name="native_icon_using_personal">My ikoon word gebruik</string>
+    <string name="native_icon_using_shared">Die ikoon van die gedeelde kluis word gebruik</string>
+    <string name="native_icon_using_default">Die verstekikoon word gebruik</string>
     <string name="account_action_change_master_password_hint_title">Verander meesterwagwoord-wenk</string>
-    <string name="account_action_sign_out_title">Teken uit</string>
-    <string name="account_action_sign_in_title">Teken in</string>
+    <string name="account_action_sign_out_title">Meld af</string>
+    <string name="account_action_sign_in_title">Meld aan</string>
     <string name="account_action_export_vault_title">Voer kluis uit</string>
     <string name="account_action_export_individual_vault_title">Voer individuele kluis uit</string>
     <string name="account_action_hide_title">Versteek items</string>
@@ -484,7 +531,11 @@
     <string name="account_action_tfa_text">Vereis aanmelding met nog 'n toestel soos 'n sekuriteitsleutel, verifikasie-toep, SMS of e-pos</string>
     <string name="account_action_tfa_active_status">Aktief</string>
     <string name="account_action_items_title">Items</string>
-    <string name="account_action_log_out_title">Teken uit</string>
+    <string name="account_action_log_out_title">Meld af</string>
+    <string name="account_sign_in_error_no_verified_profile">Keyguard kan nie hierdie rekening verifieer nie. As jy afmeld, word ongesinkroniseerde veranderinge uitgevee. Stoor hulle voordat jy afmeld en die rekening weer byvoeg.</string>
+    <string name="account_changed_retry">Die rekening het verander. Maak dit weer oop en probeer weer.</string>
+    <string name="account_updated">Rekening opgedateer</string>
+    <string name="account_updated_without_sync">Rekening opgedateer. Sinkroniseer handmatig om die veranderinge te verifieer.</string>
     <string name="account_log_out_confirmation_title">Teken uit?</string>
     <string name="account_log_out_confirmation_text">Alle ongesinkroniseerde veranderinge sal verlore gaan!</string>
     <string name="folder_action_change_name_title">Verander naam</string>
@@ -505,8 +556,8 @@
     <string name="ciphers_save_to_replaces_credentials_username_password">Vervang die gebruikersnaam &amp; wagwoord</string>
     <string name="ciphers_action_add_to_favorites_title">Voeg by gunstelinge</string>
     <string name="ciphers_action_remove_from_favorites_title">Verwyder van gunstelinge</string>
-    <string name="ciphers_action_enable_auth_reprompt_title">Skakel magtigings-hervraging aan</string>
-    <string name="ciphers_action_disable_auth_reprompt_title">Skakel magtigings-hervraging af</string>
+    <string name="ciphers_action_enable_auth_reprompt_title">Skakel herverifikasie aan</string>
+    <string name="ciphers_action_disable_auth_reprompt_title">Skakel herverifikasie af</string>
     <string name="ciphers_action_edit_title">Wysig</string>
     <string name="ciphers_action_merge_title">Voeg saam met…</string>
     <string name="ciphers_action_copy_title">Kopieer na…</string>
@@ -525,7 +576,7 @@
     <string name="ciphers_action_change_passwords_title">Verander wagwoorde</string>
     <string name="ciphers_action_view_password_history_title">Wys wagwoordgeskiedenis</string>
     <string name="ciphers_action_view_ssh_agent_history_title">Bekyk SSH-agentgeskiedenis</string>
-    <string name="ciphers_action_view_request_log_title">View request log</string>
+    <string name="ciphers_action_view_request_log_title">Bekyk versoeklogboek</string>
     <string name="ciphers_action_upload_gpg_public_key_title">Laai publieke GPG-sleutel op</string>
     <string name="ciphers_action_upload_gpg_public_key_confirmation_title">Laai publieke sleutel na sleutelbediener op?</string>
     <string name="ciphers_action_upload_gpg_public_key_confirmation_text">Keyguard sal hierdie item se publieke GPG-sleutel in ASCII-armored-formaat na jou ingestelde sleutelbediener stuur. Die publieke sleutel kan vingerafdrukke, gebruiker-ID's soos name en e-posadresse, subsleutels, datums en herroepingstatus bevat. Die sleutelbediener kan hierdie openbare data stoor en herversprei.</string>
@@ -578,8 +629,8 @@
     <string name="file_action_open_in_file_manager_title">Maak oop in 'n lêerbestuurder</string>
     <string name="file_action_delete_local_title">Vee plaaslike lêer uit</string>
     <string name="file_action_delete_local_many_title">Vee plaaslike lêers uit</string>
-    <string name="file_action_make_available_offline_title">Make available offline</string>
-    <string name="file_action_remove_offline_copy_title">Remove offline copy</string>
+    <string name="file_action_make_available_offline_title">Maak aflyn beskikbaar</string>
+    <string name="file_action_remove_offline_copy_title">Verwyder aflynkopie</string>
     <string name="file_action_view_cipher_title">Wys oueritem</string>
     <string name="file_action_reveal_title">Wys</string>
     <string name="attachment_preview_error_unsupported_file">Hierdie lêertipe kan nie in 'n voorskou vertoon word nie.</string>
@@ -656,7 +707,7 @@
     <string name="uri_match_app_title">Pas toep</string>
     <string name="uri_match_detection_title">Pas opsporing</string>
     <string name="uri_match_detection_default_title">Verstek</string>
-    <string name="uri_match_detection_default_note">Gebruik 'n globale Verstek opspangetrou-gedrag gekies in Instellings → Outovul → Verstek URI-passingsopsporing. Basisdomein passing is die verstek keuse.</string>
+    <string name="uri_match_detection_default_note">Gebruik die globale gedrag vir verstek-passingsopsporing wat in Instellings → Outovul → Verstek URI-passingsopsporing gekies is. Basisdomein passing is die verstek keuse.</string>
     <string name="uri_match_detection_domain_title">Basisdomein</string>
     <string name="uri_match_detection_domain_note">Pas hulpbronne volgens topvlak- en tweedevlakdomeine.</string>
     <string name="uri_match_detection_host_title">Gasheer</string>
@@ -683,12 +734,14 @@
     <string name="field_linked_to_identity_address2"><xliff:g id="name" example="usernameField">%1$s</xliff:g> is gekoppel aan die adreslyn (2)</string>
     <string name="field_linked_to_identity_address3"><xliff:g id="name" example="usernameField">%1$s</xliff:g> is gekoppel aan die adreslyn (3)</string>
     <string name="field_linked_to_identity_city"><xliff:g id="name" example="usernameField">%1$s</xliff:g> is gekoppel aan die stad</string>
+    <!-- Match the local address label in state. -->
     <string name="field_linked_to_identity_state"><xliff:g id="name" example="usernameField">%1$s</xliff:g> is gekoppel aan die staat/provinsie</string>
     <string name="field_linked_to_identity_postalcode"><xliff:g id="name" example="usernameField">%1$s</xliff:g> is gekoppel aan die poskode</string>
     <string name="field_linked_to_identity_country"><xliff:g id="name" example="usernameField">%1$s</xliff:g> is gekoppel aan die land</string>
     <string name="field_linked_to_identity_company"><xliff:g id="name" example="usernameField">%1$s</xliff:g> is gekoppel aan die maatskappy</string>
     <string name="field_linked_to_identity_email"><xliff:g id="name" example="usernameField">%1$s</xliff:g> is gekoppel aan die e-pos</string>
     <string name="field_linked_to_identity_phone"><xliff:g id="name" example="usernameField">%1$s</xliff:g> is gekoppel aan die telefoonnommer</string>
+    <!-- Match the local personal ID label in ssn. -->
     <string name="field_linked_to_identity_ssn"><xliff:g id="name" example="usernameField">%1$s</xliff:g> is gekoppel aan die identiteitsnommer</string>
     <string name="field_linked_to_identity_username"><xliff:g id="name" example="usernameField">%1$s</xliff:g> is gekoppel aan die gebruikersnaam</string>
     <string name="field_linked_to_identity_passportnumber"><xliff:g id="name" example="usernameField">%1$s</xliff:g> is gekoppel aan die paspoortnommer</string>
@@ -717,22 +770,22 @@
     <string name="gpg_key_import_error_empty">Die GPG-sleutellêer is leeg.</string>
     <string name="gpg_key_import_error_unsupported_format">Nie-ondersteunde GPG-sleutelformaat.</string>
     <string name="gpg_key_import_error_unsupported_platform">Die invoer van GPG-sleutels word nie op hierdie platform ondersteun nie.</string>
-    <string name="key_import_error_invalid_passphrase">Die wagwoordfrase vir die <xliff:g id="protocol" example="SSH">%1$s</xliff:g>-sleutel is ongeldig.</string>
+    <string name="key_import_error_invalid_passphrase">Die wagfrase vir die <xliff:g id="protocol" example="SSH">%1$s</xliff:g>-sleutel is ongeldig.</string>
     <string name="key_import_error_malformed_key">Die <xliff:g id="protocol" example="SSH">%1$s</xliff:g>-sleutellêer is verkeerd geformateer.</string>
     <string name="gpg_key_import_error_multiple_keys">Die lêer bevat meer as een GPG-sleutel. Voer die sleutels een op 'n slag uit en in.</string>
-    <string name="key_import_error_passphrase_required">'n Wagwoordfrase is nodig om hierdie <xliff:g id="protocol" example="SSH">%1$s</xliff:g>-sleutel te ontsluit.</string>
+    <string name="key_import_error_passphrase_required">’n Wagfrase is nodig om hierdie <xliff:g id="protocol" example="SSH">%1$s</xliff:g>-sleutel te ontsluit.</string>
     <string name="gpg_key_import_error_key_changed">Die GPG-sleutel het verander terwyl dit ingevoer is. Probeer dit weer invoer.</string>
     <string name="gpg_key_import_error_mismatched_key">Die ingevoerde sleutel stem nie ooreen met die GPG-sleutel in hierdie item nie.</string>
     <string name="gpg_key_import_error_existing_malformed">Die GPG-sleutel wat in hierdie item gestoor is, het 'n ongeldige struktuur en kan nie saamgevoeg word nie.</string>
     <string name="gpg_key_import_error_secret_conflict">Die ingevoerde geheime sleutelmateriaal bots met die geheime sleutel wat in hierdie item gestoor is.</string>
     <string name="gpg_key_import_error_resource_limit">Die GPG-sleutel is te groot of te kompleks om in te voer.</string>
     <string name="gpg_key_import_error_reconcile">Die GPG-sleutel kon nie veilig saamgevoeg word nie.</string>
-    <string name="key_import_passphrase_hint">Voer die wagwoordfrase vir die <xliff:g id="protocol" example="SSH">%1$s</xliff:g>-sleutel in</string>
+    <string name="key_import_passphrase_hint">Voer die wagfrase vir die <xliff:g id="protocol" example="SSH">%1$s</xliff:g>-sleutel in</string>
     <string name="gpg_key_import_passphrase_dialog_message">Hierdie private <xliff:g id="format_label" example="OpenPGP">%1$s</xliff:g>-sleutel is geënkripteer. Keyguard sal dit ná invoer sonder die sleutel se wagwoordfrase stoor.</string>
-    <string name="gpg_key_import_component_passphrases_title">Enter subkey passphrases</string>
-    <string name="gpg_key_import_component_passphrases_dialog_message">These parts of the key use a different passphrase than the one you entered.</string>
-    <string name="gpg_key_import_component_primary_key">Primary key <xliff:g id="key_id" example="1A2B3C4D">%1$s</xliff:g></string>
-    <string name="gpg_key_import_component_passphrase_invalid">Invalid passphrase</string>
+    <string name="gpg_key_import_component_passphrases_title">Voer subsleutel-wagfrases in</string>
+    <string name="gpg_key_import_component_passphrases_dialog_message">Hierdie dele van die sleutel gebruik 'n ander wagfrase as die een wat jy ingevoer het.</string>
+    <string name="gpg_key_import_component_primary_key">Primêre sleutel <xliff:g id="key_id" example="1A2B3C4D">%1$s</xliff:g></string>
+    <string name="gpg_key_import_component_passphrase_invalid">Ongeldige wagfrase</string>
     <string name="gpg_key_expiry_title">Vervaldatum</string>
     <string name="gpg_key_expiry_never">Nooit</string>
     <string name="gpg_key_expiry_same_as_primary">Dieselfde as die primêre sleutel (<xliff:g id="expiry" example="Jan 1, 2030">%1$s</xliff:g>)</string>
@@ -784,15 +837,15 @@
     <string name="gpg_user_id_mutation_key_revoked_message">'n GPG-sleutel wat herroep is, kan nie verander word nie.</string>
     <string name="ssh_key_import_drop_here">Laat 'n lêer val om 'n SSH-sleutel of sertifikaat in te voer</string>
     <string name="ssh_key_import_error_unsupported_format">Onondersteunde formaat vir private SSH-sleutel.</string>
-    <string name="ssh_key_import_error_unsupported_algorithm">Slegs SSH-sleutels van die tipes RSA, Ed25519 en ML-DSA-44 + Ed25519 word ondersteun.</string>
+    <string name="ssh_key_import_error_unsupported_algorithm">Slegs SSH-sleutels van die tipes RSA, Ed25519, ECDSA (P-256, P-384 of P-521) en ML-DSA-44 + Ed25519 word ondersteun.</string>
     <string name="key_import_error_read">Kon nie die gekose lêer lees nie.</string>
-    <string name="key_import_passphrase_title">Wagwoordfrase</string>
+    <string name="key_import_passphrase_title">Wagfrase</string>
     <string name="ssh_key_import_passphrase_dialog_message">Hierdie <xliff:g id="format_label" example="OpenSSH">%1$s</xliff:g>-sleutel is geënkripteer.</string>
     <string name="ssh_certificate_import_success_title">SSH-sertifikaat ingevoer</string>
     <!-- An OpenSSH certificate: a CA signature over an SSH public key -->
     <string name="ssh_certificate">Sertifikaat</string>
     <string name="ssh_certificate_note">Die inhoud van die sleutel se <xliff:g id="suffix" example="-cert.pub">%1$s</xliff:g>-lêer, onderteken deur jou sertifikaatowerheid.</string>
-    <string name="ssh_certificate_principals">Identiteite</string>
+    <string name="ssh_certificate_principals">Prinsipale</string>
     <!-- The serial number of an SSH certificate -->
     <string name="ssh_certificate_serial">Reeksnommer</string>
     <string name="ssh_certificate_authority">Sertifikaatowerheid</string>
@@ -803,21 +856,21 @@
     <string name="ssh_certificate_problem_key_mismatch">Hierdie sertifikaat is vir ’n ander sleutel.</string>
     <string name="ssh_certificate_problem_not_yet_valid">Hierdie sertifikaat is geldig vanaf <xliff:g id="date" example="Jan 1, 2027">%1$s</xliff:g>.</string>
     <string name="ssh_certificate_problem_expired">Hierdie sertifikaat het op <xliff:g id="date" example="Jan 1, 2026">%1$s</xliff:g> verval.</string>
-    <string name="ssh_bookmark">SSH bookmark</string>
-    <string name="ssh_bookmarks">SSH bookmarks</string>
-    <string name="ssh_bookmark_invalid">Not a valid SSH bookmark</string>
+    <string name="ssh_bookmark">SSH-boekmerk</string>
+    <string name="ssh_bookmarks">SSH-boekmerke</string>
+    <string name="ssh_bookmark_invalid">Nie ’n geldige SSH-boekmerk nie</string>
     <string name="ssh_bookmark_placeholder">ssh://user@host:port</string>
-    <string name="ssh_bookmark_copy_command">Copy SSH command</string>
-    <string name="ssh_bookmark_connect">Connect</string>
+    <string name="ssh_bookmark_copy_command">Kopieer SSH-opdrag</string>
+    <string name="ssh_bookmark_connect">Koppel</string>
     <string name="selection_n_selected"><xliff:g id="size" example="15">%1$d</xliff:g> gekies</string>
     <string name="selection_clear_action">Maak keuse ongedaan</string>
-    <string name="selection_deselect_action">Deselect</string>
+    <string name="selection_deselect_action">Ontkies</string>
     <string name="selection_select_all_action">Kies alles</string>
     <string name="selection_actions_title">Aksies vir gekose items</string>
     <string name="copy">Kopieer</string>
     <string name="copy_value">Kopieer waarde</string>
-    <string name="copy_all">Copy all</string>
-    <string name="copy_json">Copy JSON</string>
+    <string name="copy_all">Kopieer alles</string>
+    <string name="copy_json">Kopieer JSON</string>
     <string name="copy_url">Kopieer URL</string>
     <string name="copy_uri">Kopieer URI</string>
     <string name="copy_send">Kopieer sturing</string>
@@ -833,6 +886,7 @@
     <string name="copy_card_number">Kopieer kaartnommer</string>
     <string name="copy_cardholder_name">Kopieer kaarthouer se naam</string>
     <string name="copy_account_number">Kopieer rekeningnommer</string>
+    <!-- Match the local bank code label in bank_account_routing_number. -->
     <string name="copy_routing_number">Kopieer universele takkode</string>
     <string name="copy_iban">Kopieer IBAN</string>
     <string name="copy_expiration_year">Kopieer vervaljaar</string>
@@ -867,9 +921,9 @@
     <string name="found_otp_code">'n Eenmalige wagwoord gevind</string>
     <string name="found_value">'n Waarde gevind</string>
     <string name="autofill_unlock_keyguard">Ontsluit Keyguard</string>
-    <string name="autofill_unlock_subtitle">Voer jou meesterwagwoord in om die gekose aanmelding in te vul.</string>
+    <string name="autofill_unlock_subtitle">Voer jou toepwagwoord in om die gekose aanmelding in te vul.</string>
     <!-- Shown in the iOS AutoFill extension when the key derivation of the vault needs more memory than iOS gives the extension -->
-    <string name="autofill_unlock_password_out_of_memory">AutoFill does not have enough memory to unlock with the master password. Unlock with Face ID or Touch ID, or open Keyguard.</string>
+    <string name="autofill_unlock_password_out_of_memory">Outovul het nie genoeg geheue om met jou toepwagwoord te ontsluit nie. Ontsluit met Face ID of Touch ID, of maak Keyguard oop.</string>
     <string name="autofill_open_keyguard">Maak Keyguard oop</string>
     <!--
         Shows up as an entry in the system credential picker when the app
@@ -990,9 +1044,14 @@
     <string name="error_s3_access_key_id_invalid">Voer 'n geldige toegangsleutel-ID in</string>
     <string name="error_s3_secret_access_key_required">'n Geheime toegangsleutel word vereis</string>
     <string name="error_s3_conditional_writes_unsupported">Die S3-bediener ignoreer voorwaardelike skryfbewerkings</string>
+    <string name="error_backup_destination_changed">Die rugsteunbergingsplek het verander. Gaan die bestemming na voordat jy rugsteune weer opstel.</string>
+    <string name="error_backup_destination_missing">Die rugsteunbergingsplek ontbreek. Verbind weer met die oorspronklike bestemming en probeer weer.</string>
+    <string name="error_backup_destination_not_empty">Kies 'n leë vouer of voorvoegsel, of 'n bestaande Keyguard-rugsteun.</string>
+    <string name="error_backup_destination_upgrade">Voltooi die enkripsie-opgradering in die toep wat dit begin het, of kies 'n ander bestemming.</string>
+    <string name="error_backup_destination_verify">Kon nie die rugsteun verifieer nie. Gaan jou verbinding, eiebewyse en rugsteunwagwoord na.</string>
+    <string name="error_backup_webdav_folder_missing">Die WebDAV-vouer is nie gevind nie. Gaan die adres na of skep die vouer op die bediener.</string>
     <string name="error_backup_storage_full">Die rugsteunligging is vol. Maak spasie vry of kies ’n ander ligging.</string>
     <string name="error_google_drive_reauthorize">Toegang tot Google Drive het verval of is verwyder. Meld weer by Google Drive aan.</string>
-    <string name="error_google_drive_reauthorize_keepass">Toegang tot Google Drive het verval of is verwyder. Voeg die databasis weer by om weer te koppel.</string>
     <string name="error_google_drive_unavailable">Hierdie weergawe van Keyguard ondersteun nie Google Drive nie</string>
     <string name="error_google_drive_scope_denied">Keyguard het toegang nodig tot die lêers wat dit in Google Drive skep. Meld weer aan en laat dit toe.</string>
     <string name="error_google_drive_sign_in_failed">Google-aanmelding kon nie voltooi word nie. Probeer weer.</string>
@@ -1021,6 +1080,7 @@
     <string name="error_failed_use_password">Kon nie 'n versoek magtig nie</string>
     <string name="error_failed_open_uri">Kon nie 'n URI oopmaak nie</string>
     <string name="error_failed_open_file">Kon nie hierdie lêer oopmaak nie</string>
+    <string name="error_file_access_unavailable">Kon nie toegang tot die gekose lêer of vouer kry nie. Gaan die toestemmings na en probeer weer.</string>
     <string name="error_failed_format_placeholder">Kon nie die plekhouer formateer nie</string>
     <string name="error_failed_open_app_for">Geen geïnstalleerde toep kan hierdie versoek hanteer nie</string>
     <string name="error_failed_open_link">Kon nie hierdie skakel oopmaak nie</string>
@@ -1055,6 +1115,27 @@
     <string name="scanqr_load_from_image_note">Laai en ontleed 'n QR-kode vanaf 'n prentlêer.</string>
     <string name="scanqr_camera_permission_required_text">Kamera-toestemming is nodig om die QR-kodes te skandeer.</string>
     <string name="scanqr_camera_unavailable_text">Kameraskandering is nie op hierdie toestel beskikbaar nie.</string>
+    <!-- Vault QR scanner. Check the source of the code before continuing a sharing session. -->
+    <string name="scanqr_supported_title">Wat jy kan skandeer</string>
+    <string name="scanqr_passkey_text">Meld aan of skep ’n toegangsleutel op ’n toestel naby.</string>
+    <string name="scanqr_browser_text">Vul ’n aanmelding in die Keyguard-blaaieruitbreiding in.</string>
+    <string name="scanqr_web_text">Stuur gekose velde en aanhegsels na ’n blaaier.</string>
+    <string name="scanqr_link_text">Sinkroniseer toepinstellings met ’n ander toestel waarop Keyguard loop.</string>
+    <string name="scanqr_authenticator_text">Voeg ’n eenmalige wagwoord by ’n nuwe of bestaande aanmelding.</string>
+    <string name="scanqr_migration_text">Voer rekeninge in vanaf ’n uitvoer-QR-kode.</string>
+    <string name="scanqr_file_support_note">Jy kan ook toestelskakels, authenticator-opstelsleutels en Google Authenticator-uitvoere vanaf ’n prent laai.</string>
+    <string name="scanqr_unsupported_error">Hierdie QR-kode is ongeldig, het verval of word nie hier ondersteun nie.</string>
+    <string name="scanqr_ios_passkey_camera_note">Skandeer hierdie kode met die iPhone se Kamera-toep om ’n toegangsleutel op ’n toestel naby te gebruik.</string>
+    <string name="scanqr_confirm_browser_text">Gaan net voort as jy in die Keyguard-uitbreiding op ’n rekenaar wat jy vertrou ’n verbinding met jou foon begin het.</string>
+    <string name="scanqr_confirm_web_text">Gaan net voort as jy <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> oopgemaak het op ’n rekenaar wat jy vertrou.</string>
+    <!-- An authenticator key is the setup secret used to generate one-time passwords. -->
+    <string name="scanqr_authenticator_title">Voeg authenticator-opstelsleutel by</string>
+    <string name="scanqr_authenticator_suggested_logins">Voorgestelde aanmeldings</string>
+    <string name="scanqr_authenticator_replace_button">Vervang authenticator-opstelsleutel</string>
+    <string name="scanqr_authenticator_replace_warning">Dit sal die bestaande authenticator-opstelsleutel vervang. Maak seker dat jy steeds kan aanmeld.</string>
+    <string name="scanqr_authenticator_saved_title">Authenticator-opstelsleutel gestoor</string>
+    <string name="scanqr_authenticator_error">Kon nie die authenticator-opstelsleutel byvoeg nie. Gaan die kode, die aanmelding en jou toegang tot die kluis na.</string>
+    <string name="scanqr_authenticator_partial_warning">Slegs ondersteunde rekeninge in hierdie kode word gewys. Skandeer elke bykomende uitvoerkode afsonderlik.</string>
     <string name="post_notifications_permission_banner_title">Kennisgewings is afgeskakel</string>
     <string name="post_notifications_permission_banner_text">Staan kennisgewingtoestemming toe sodat Keyguard eenmalige wagwoorde kan wys tydens outovul &amp; meer.</string>
     <string name="local_network_permission_banner_title">Laat toegang tot die plaaslike netwerk toe</string>
@@ -1162,9 +1243,9 @@
     <string name="emailrelay_base_env_note">Spesifiseer die basis URL van jou selfbeheerde stelsel.</string>
     <string name="emailrelay_addyio_recipient_id_label">Ontvanger-ID (opsioneel)</string>
     <string name="emailrelay_addyio_recipient_id_note">ID van 'n geverifieerde addy.io-ontvanger. Laat leeg om die verstekontvanger te gebruik.</string>
-    <string name="emailrelay_stalwart_api_key_note">Use an API key with only the authenticate and sysMaskedEmailCreate permissions.</string>
-    <string name="emailrelay_stalwart_domain_label">Domain (optional)</string>
-    <string name="emailrelay_stalwart_domain_note">Choose a domain where you have an address. Leave blank to use your account domain.</string>
+    <string name="emailrelay_stalwart_api_key_note">Gebruik 'n API-sleutel met net die authenticate- en sysMaskedEmailCreate-toestemmings.</string>
+    <string name="emailrelay_stalwart_domain_label">Domein (opsioneel)</string>
+    <string name="emailrelay_stalwart_domain_note">Kies 'n domein waar jy 'n adres het. Los leeg om jou rekeningdomein te gebruik.</string>
     <string name="emailrelay_add_action">Voeg e-posaangeër by</string>
     <string name="emailrelay_edit_action">Wysig e-posaangeër</string>
     <string name="emailrelay_documentation_title">Dokumentasie</string>
@@ -1178,17 +1259,17 @@
     <string name="wordlist_add_wordlist_title">Voeg 'n woordelys by</string>
     <string name="wordlist_add_wordlist_via_file_title">Laai uit 'n lêer</string>
     <string name="wordlist_add_wordlist_via_url_title">Laai vanaf 'n URL</string>
-    <string name="wordlist_drop_file_here">Drop a file to add a wordlist</string>
+    <string name="wordlist_drop_file_here">Laat 'n lêer hier val om 'n woordelys by te voeg</string>
     <string name="wordlist_empty_label">Geen woordelyste nie</string>
     <string name="wordlist_word_search_placeholder">Soek woorde</string>
     <string name="wordlist_rename_action">Hernoem woordelys</string>
     <string name="wordlist_words_empty_label">Hierdie woordelys is leeg</string>
-    <string name="wordlist_word">Word</string>
-    <string name="wordlist_words">Words</string>
-    <string name="wordlist_add_words_title">Add words</string>
-    <string name="wordlist_add_words_description">One word per line. Lines that start with #, ;, - or / are skipped.</string>
-    <string name="wordlist_edit_word_title">Edit a word</string>
-    <string name="wordlist_delete_word_confirmation_title">Delete the word?</string>
+    <string name="wordlist_word">Woord</string>
+    <string name="wordlist_words">Woorde</string>
+    <string name="wordlist_add_words_title">Voeg woorde by</string>
+    <string name="wordlist_add_words_description">Een woord per reël. Reëls wat met #, ;, - of / begin, word oorgeslaan.</string>
+    <string name="wordlist_edit_word_title">Wysig 'n woord</string>
+    <string name="wordlist_delete_word_confirmation_title">Vee die woord uit?</string>
     <string name="urloverride_header_title">URL-oorheersing</string>
     <string name="urloverride_list_header_title">URL-oorheersings</string>
     <string name="urloverride_list_section_title">URL-oorheersings</string>
@@ -1206,10 +1287,10 @@
     <string name="urlblock_expose_title">Ontbloot data aan die Outovul-raamwerk voor die kluis ontsluit word</string>
     <string name="urlblock_expose_text">Indien geaktiveer, word die item buite die kluis gestoor, wat toelaat dat outovul-voorstelle heeltemal versteek word selfs al is die kluis gesluit</string>
     <!-- Blocked URIs: what a rule blocks -->
-    <string name="urlblock_scope_title">Block</string>
-    <string name="urlblock_scope_all">Autofill and saving</string>
+    <string name="urlblock_scope_title">Blokkeer</string>
+    <string name="urlblock_scope_all">Outovul en stoor</string>
     <!-- Blocked URIs: the rule keeps autofill and only stops offers to save logins -->
-    <string name="urlblock_scope_save">Saving only</string>
+    <string name="urlblock_scope_save">Slegs stoor</string>
     <string name="urlrule_global_label">Globaal</string>
     <string name="urlrule_excluded_label">Uitgesluit</string>
     <string name="privilegedapps_header_title">Bevoorregte toeps</string>
@@ -1226,7 +1307,7 @@
     <string name="setup_biometric_auth_confirm_title">Skep 'n kluis</string>
     <string name="setup_button_send_crash_reports">Stuur omvalverslae</string>
     <string name="setup_button_create_vault">Skep 'n kluis</string>
-    <string name="setup_kdf_invalid_text">The advanced settings are not valid.</string>
+    <string name="setup_kdf_invalid_text">Die gevorderde instellings is ongeldig.</string>
     <string name="setup_action_erase_data_title">Vee toepdata uit</string>
     <string name="setup_action_erase_data_text">Maak die toep toe en vee alle plaaslike toepdata uit</string>
     <string name="setup_erase_vault_confirmation_text">Dit vee die plaaslike kluis op hierdie toestel permanent uit. Dit kan nie ongedaan gemaak word nie.</string>
@@ -1247,7 +1328,7 @@
     <string name="masterkdf_summary_memory"><xliff:g id="memory" example="64">%1$s</xliff:g> MiB</string>
     <!-- The key derivation of a vault created by an older version of the app -->
     <string name="masterkdf_summary_pbkdf2_legacy">PBKDF2 (ouer formaat)</string>
-    <string name="changekdf_changed_successfully">Key derivation changed</string>
+    <string name="changekdf_changed_successfully">Sleutelafleiding verander</string>
     <string name="unlock_header_text">Die kluis is gesluit. Sleutel jou toepwagwoord in om voort te gaan.</string>
     <string name="unlock_button_unlock">Ontsluit</string>
     <!-- A title of the system popup that asks a user to use his biometric to unlock a vault. -->
@@ -1264,7 +1345,7 @@
     <string name="confirm_biometric_face_id_title">Bevestig met Face ID</string>
     <string name="confirm_biometric_title">Bevestig met biometrie</string>
     <string name="unlock_biometric_auth_failed">Biometriese verifikasie het misluk</string>
-    <string name="unlock_biometric_key_unavailable">Biometriese ontsluiting is nie beskikbaar nie. Ontsluit met jou kluiswagwoord en aktiveer biometriese ontsluiting weer in Instellings.</string>
+    <string name="unlock_biometric_key_unavailable">Biometriese ontsluiting is nie beskikbaar nie. Ontsluit met jou toepwagwoord en aktiveer biometriese ontsluiting weer in Instellings.</string>
     <string name="userverification_header_text">Gebruikerverifikasie word vereis. Sleutel jou toepwagwoord in om voort te gaan.</string>
     <string name="userverification_button_go">Verifieer</string>
     <string name="syncstatus_header_title">Sinkroniseringstatus</string>
@@ -1274,17 +1355,116 @@
     <string name="syncstatus_status_failed">Sinkronisering het misluk</string>
     <string name="syncstatus_status_signed_out">Afgemeld</string>
     <string name="syncstatus_last_synced">Laas gesinkroniseer <xliff:g id="time" example="2m ago">%1$s</xliff:g></string>
+    <string name="syncstatus_last_synced_just_now">Pas gesinkroniseer</string>
     <string name="syncstatus_never_synced">Nog nie gesinkroniseer nie</string>
     <string name="syncstatus_sync_now">Sinkroniseer nou</string>
     <string name="syncstatus_upload_progress"><xliff:g id="uploaded" example="3">%1$d</xliff:g> van <xliff:g id="total" example="8">%2$d</xliff:g> opgelaai</string>
     <string name="syncstatus_needs_attention">Aandag nodig</string>
     <string name="syncstatus_issue_sign_in_title">Meld aan by <xliff:g id="account" example="me@example.com">%1$s</xliff:g></string>
-    <string name="syncstatus_issue_sign_in_text">Die sessie het verval. Meld aan om die sinkronisering te hervat.</string>
+    <string name="syncstatus_issue_sign_in_required_text">Meld weer aan om sinkronisering te hervat.</string>
     <string name="syncstatus_issue_sync_failed_title">Kon nie <xliff:g id="account" example="me@example.com">%1$s</xliff:g> sinkroniseer nie</string>
-    <string name="syncstatus_issue_sync_failed_text">Keyguard probeer self weer.</string>
+    <string name="syncstatus_issue_retry_text">Probeer weer sinkroniseer. As die probleem voortduur, gaan die rekeninginstellings na.</string>
+    <string name="syncstatus_issue_unknown_text">Keyguard herken nie hierdie sinkroniseringsprobleem nie. Kyk of daar 'n opdatering is.</string>
+    <string name="syncstatus_issue_untrusted_profile_text">Keyguard kon nie die rekening se identiteit of sekuriteitsinstellings verifieer nie. Gaan die bediener en rekening na voordat jy weer probeer.</string>
+    <string name="syncstatus_issue_file_changed_text">Keyguard kon nie die databasisweergawe verifieer nie. Kyk of die lêer verander is.</string>
+    <string name="syncstatus_issue_file_denied_text">Kies die oorspronklike databasis weer om toegang te herstel.</string>
+    <string name="syncstatus_issue_file_missing_text">Maak seker dat die databasis in sy oorspronklike ligging is en kies dit weer.</string>
+    <string name="syncstatus_issue_wrong_file_text">Maak seker dat die oorspronklike databasis in sy oorspronklike ligging is.</string>
+    <string name="syncstatus_issue_storage_missing_text">Databasis nie gevind nie. Gaan die ligging na en probeer weer.</string>
+    <string name="syncstatus_issue_storage_denied_text">Toegang tot databasis geweier. Gaan die lees- en skryftoestemmings na.</string>
+    <string name="syncstatus_issue_storage_full_text">Maak spasie vry waar die databasis gestoor is en probeer weer.</string>
+    <string name="syncstatus_issue_clock_skew_text">Die horlosies van die toestel en die bediener verskil. Gaan die tyd op albei na.</string>
+    <string name="syncstatus_issue_drive_authorization_text">Meld aan met dieselfde Google-rekening en kies die oorspronklike databasis.</string>
+    <string name="syncstatus_issue_webdav_authorization_text">WebDAV het die aanmelding geweier. Gaan die bediener se eiebewyse na.</string>
+    <string name="syncstatus_issue_s3_authorization_text">S3 het die eiebewyse geweier. Gaan die toegangsleutel-ID en geheime toegangsleutel na.</string>
+    <string name="syncstatus_issue_s3_region_text">Maak seker dat die gekose streek met die bucket se streek ooreenstem.</string>
+    <string name="syncstatus_issue_s3_access_denied_text">S3 het toegang tot die databasis geweier. Gaan die objektoestemmings na.</string>
     <string name="syncstatus_action_review">Bekyk</string>
+    <string name="syncstatus_action_reconnect_drive">Verbind Google Drive weer</string>
+    <string name="syncstatus_action_edit_webdav">Wysig WebDAV-instellings</string>
+    <string name="syncstatus_action_edit_s3">Wysig S3-instellings</string>
     <string name="syncstatus_action_allow">Laat toe</string>
     <string name="syncstatus_action_update">Dateer op</string>
+    <string name="entry_icon_choose">Kies ikoon</string>
+    <string name="entry_icon_choose_image">Kies prent…</string>
+    <string name="entry_icon_images">Pasgemaakte ikone</string>
+    <string name="entry_icon_image">Pasgemaakte ikoon %1$d</string>
+    <string name="entry_icon_invalid_image">Kies ’n PNG-, JPEG- of WebP-prent van hoogstens 8 MiB en met ’n resolusie van hoogstens 16 megapieksels.</string>
+    <string name="entry_icon_conflict">Hernoem die bestaande keyguard.icon.png-veld voordat jy ’n pasgemaakte prent kies.</string>
+    <string name="entry_icon_automatic">Outomaties</string>
+    <string name="entry_icon_category_accounts">Rekeninge en sekuriteit</string>
+    <string name="entry_icon_category_internet">Internet en kommunikasie</string>
+    <string name="entry_icon_category_devices">Toestelle en sagteware</string>
+    <string name="entry_icon_category_files">Lêers en dokumente</string>
+    <string name="entry_icon_category_other">Ander</string>
+    <string name="entry_icon_world">Wêreld</string>
+    <string name="entry_icon_warning">Waarskuwing</string>
+    <string name="entry_icon_network_server">Bediener</string>
+    <string name="entry_icon_marked_directory">Gemerkte vouer</string>
+    <string name="entry_icon_user_communication">Kommunikasie</string>
+    <string name="entry_icon_parts">Blokke</string>
+    <string name="entry_icon_notepad">Notaboek</string>
+    <string name="entry_icon_world_socket">Netwerk</string>
+    <string name="entry_icon_identity">Identiteit</string>
+    <string name="entry_icon_paper_ready">Adresboek</string>
+    <string name="entry_icon_digicam">Kamera</string>
+    <string name="entry_icon_ircommunication">Draadloos</string>
+    <string name="entry_icon_multi_keys">Sleutels</string>
+    <string name="entry_icon_energy">Energie</string>
+    <string name="entry_icon_scanner">Skandeerder</string>
+    <string name="entry_icon_world_star">Boekmerk</string>
+    <string name="entry_icon_cdrom">Optiese skyf</string>
+    <string name="entry_icon_monitor">Monitor</string>
+    <string name="entry_icon_email">E-pos</string>
+    <string name="entry_icon_configuration">Konfigurasie</string>
+    <string name="entry_icon_clipboard_ready">Knipbord</string>
+    <string name="entry_icon_paper_new">Nuwe dokument</string>
+    <string name="entry_icon_screen">Lessenaarrekenaar</string>
+    <string name="entry_icon_energy_careful">Hoogspanning</string>
+    <string name="entry_icon_email_box">Posbus</string>
+    <string name="entry_icon_disk">Skyf</string>
+    <string name="entry_icon_drive">Dryf</string>
+    <string name="entry_icon_paper_q">Vraag</string>
+    <string name="entry_icon_terminal_encrypted">Geënkripteerde terminaal</string>
+    <string name="entry_icon_console">Terminaal</string>
+    <string name="entry_icon_printer">Drukker</string>
+    <string name="entry_icon_program_icons">Toepe</string>
+    <string name="entry_icon_run">Laat loop</string>
+    <string name="entry_icon_settings">Instellings</string>
+    <string name="entry_icon_world_computer">Rekenaar</string>
+    <string name="entry_icon_archive">Argief</string>
+    <string name="entry_icon_home_banking">Bank</string>
+    <string name="entry_icon_drive_windows">Windows</string>
+    <string name="entry_icon_clock">Horlosie</string>
+    <string name="entry_icon_email_search">Soek e-pos</string>
+    <string name="entry_icon_paper_flag">Vlag</string>
+    <string name="entry_icon_memory">Geheue</string>
+    <string name="entry_icon_trash_bin">Asblik</string>
+    <string name="entry_icon_note">Nota</string>
+    <string name="entry_icon_expired">Verval</string>
+    <string name="entry_icon_info">Inligting</string>
+    <string name="entry_icon_package">Pakket</string>
+    <string name="entry_icon_folder">Vouer</string>
+    <string name="entry_icon_folder_open">Oop vouer</string>
+    <string name="entry_icon_folder_package">Saamgeperste vouer</string>
+    <string name="entry_icon_lock_open">Ontsluit</string>
+    <string name="entry_icon_paper_locked">Gesluit</string>
+    <string name="entry_icon_checked">Afgemerk</string>
+    <string name="entry_icon_pen">Pen</string>
+    <string name="entry_icon_thumbnail">Prent</string>
+    <string name="entry_icon_book">Boek</string>
+    <string name="entry_icon_list">Lys</string>
+    <string name="entry_icon_user_key">Rekening</string>
+    <string name="entry_icon_tool">Gereedskap</string>
+    <string name="entry_icon_home">Huis</string>
+    <string name="entry_icon_star">Ster</string>
+    <string name="entry_icon_tux">Linux</string>
+    <string name="entry_icon_feather">Veer</string>
+    <string name="entry_icon_apple">Apple</string>
+    <string name="entry_icon_wiki">Wiki</string>
+    <string name="entry_icon_money">Geld</string>
+    <string name="entry_icon_certificate">Sertifikaat</string>
+    <string name="entry_icon_black_berry">BlackBerry</string>
     <string name="additem_header_new_title">Nuwe item</string>
     <string name="additem_header_edit_title">Wysig item</string>
     <string name="additem_header_merge_title">Voeg items saam</string>
@@ -1297,7 +1477,7 @@
     <string name="additem_markdown_note_italic">skuinsgedruk</string>
     <string name="additem_markdown_note_bold">vetgedruk</string>
     <string name="additem_markdown_render_preview">Rooster voorskou</string>
-    <string name="additem_auth_reprompt_title">Verifikasie weer aanvra</string>
+    <string name="additem_auth_reprompt_title">Vra weer vir verifikasie</string>
     <string name="additem_auth_reprompt_text">Vra vir herverifikasie wanneer jy 'n kluisitem bekyk of daarmee outovul</string>
     <string name="additem_type_secure_note_title">Veilige nota</string>
     <string name="additem_login_totp_label">Eenmalige wagwoord (TOTP)</string>
@@ -1319,8 +1499,11 @@
     <string name="addaccount_promo_title">Jou kluis is leeg. Koppel 'n rekening om te begin:</string>
     <string name="addaccount_promo_title_no_direct_action">Jou kluis is leeg. Gaan na Instellings en voeg 'n rekening by om te begin.</string>
     <string name="addaccount_promo_features">Wil jy die meeste uit jou ervaring kry? Ons het al die hoofkenmerke van die toep vir jou hieronder uiteengesit. Kyk daarna om te sien hoe dit vir jou kan werk.</string>
-    <string name="addaccount_description_short_bitwarden_text">Stoor geënkripteerde kluis in 'n wolk.</string>
-    <string name="addaccount_description_short_keepass_text">Stoor geënkripteerde kluis plaaslik met de gebruik van die KDBX-lêerformaat.</string>
+    <string name="addaccount_description_short_bitwarden_text">Bitwarden-wolk of 'n selfgehuisveste bediener.</string>
+    <string name="addaccount_description_short_keepass_text">'n KDBX-lêer, plaaslik of op afstand.</string>
+    <string name="addaccount_description_short_private_vault_text">Eweknie-sinkronisering, net vir jou.</string>
+    <string name="addaccount_description_short_shared_vault_text">Eweknie-sinkronisering, gedeel met ander.</string>
+    <string name="addaccount_vaults_sync_text">Privaat en gedeelde kluise sinkroniseer direk tussen toestelle. As hulle nie direk kan verbind nie, stuur 'n aflos die geënkripteerde data aan.</string>
     <string name="addaccount_header_title">Voeg Bitwarden-rekening by</string>
     <string name="addaccount_disclaimer_bitwarden_label">Ons is nie geaffilieer, geassosieer, gemagtig, onderskryf deur of op enige manier amptelik verbind met Bitwarden, Inc., of enige van hul filiale of geaffilieerdes nie.</string>
     <!--
@@ -1330,7 +1513,7 @@
     <!-- A label on top of the Client secret field -->
     <string name="addaccount_captcha_need_client_secret_label">Kliëntgeheim</string>
     <string name="addaccount_create_an_account_title">Skep 'n rekening</string>
-    <string name="addaccount_sign_in_button">Teken in</string>
+    <string name="addaccount_sign_in_button">Meld aan</string>
     <string name="addaccount_region_section">Streek</string>
     <string name="addaccount_region_us_type">Verenigde State</string>
     <string name="addaccount_region_eu_type">Europa</string>
@@ -1345,10 +1528,10 @@
     <string name="addaccount_base_env_note">Spesifiseer die basis-URL van jou eie-gehuisveste Bitwarden-installasie.</string>
     <string name="addaccount_custom_env_section">Pasgemaakte omgewing</string>
     <string name="addaccount_custom_env_note">Jy kan die basis-URL van elke diens onafhanklik spesifiseer.</string>
-    <string name="addaccount_custom_env_web_vault_url_label">Web Vault Bediener URL</string>
+    <string name="addaccount_custom_env_web_vault_url_label">Webkluisbediener-URL</string>
     <string name="addaccount_custom_env_api_url_label">API Bediener URL</string>
     <string name="addaccount_custom_env_icons_url_label">Ikone Bediener URL</string>
-    <string name="addaccount_custom_env_identity_url_label">Identiteit Bediener URL</string>
+    <string name="addaccount_custom_env_identity_url_label">Identiteitsbediener-URL</string>
     <string name="addaccount_custom_env_notifications_url_label">URL van kennisgewingbediener</string>
     <!-- Looks up the server published in the DNS records of the email domain and fills it in. -->
     <string name="addaccount_server_discovery_button">Spoor bediener outomaties op</string>
@@ -1388,6 +1571,438 @@
     <string name="addkeepass_header_title">Voeg KeePass-rekening by</string>
     <string name="addkeepass_header_body">Stoor al jou wagwoorde in 'n enkele, hoogs-geënkripteerde KDBX-lêer wat direk op jou toestel gestoor is. Jy het volle beheer oor jou data. Stoor dit op jou rekenaar, 'n USB-aandrywer, of sinkroniseer dit self deur 'n diens soos Syncthing, Google Drive of Dropbox te gebruik.</string>
     <string name="addkeepass_use_at_your_own_risk_beta_text">KeePass-implementering is in beta en is nog nie ten volle versoenbaar met standaard KeePass-kliënte nie. Gebruik op eie risiko. Maak asseblief seker dat jy 'n geverifieerde rugsteun van jou databasis het voordat jy voortgaan.</string>
+    <!-- Create a private or shared vault -->
+    <string name="addnative_private_header_title">Nuwe privaat kluis</string>
+    <string name="addnative_shared_header_title">Nuwe gedeelde kluis</string>
+    <string name="addnative_private_text">Net jy kan hierdie kluis oopmaak. Jy kan dit nie later deel nie.</string>
+    <string name="addnative_shared_text">Jy besit hierdie kluis en kies wie elke versameling kan bekyk of wysig.</string>
+    <string name="addnative_guide_action">Hoe dit werk</string>
+    <string name="addnative_copy_relay">Copy settings from Linked devices</string>
+    <string name="addnative_relay_token_requires_server">Enter a custom relay URL to use an access token.</string>
+    <!-- Shown in the portable app, which people can copy with its data -->
+    <string name="addnative_portable_copy_title">Moenie twee kopieë van die draagbare toep gebruik nie</string>
+    <string name="addnative_portable_copy_text">Die draagbare toep hou sy data in sy eie vouer. Kopieë van daardie vouer tel as een toestel en sinkroniseer nie met mekaar nie. Om hierdie kluis op 'n ander rekenaar te gebruik, voeg dit daar as 'n nuwe toestel by.</string>
+    <string name="addnative_relay_storage_text">Met aflosberging aan op albei toestelle kan die aflos geënkripteerde veranderinge tot <xliff:g id="retention" example="7 days">%1$s</xliff:g> hou. Andersins moet albei toestelle aanlyn wees om te sinkroniseer. Nuwe toestelle neem hierdie instelling oor.</string>
+    <!-- Pairing, invitations and recovery -->
+    <string name="native_pair_premium_required">This vault uses Keyguard’s relay server. Pairing requires a Premium purchase on both devices. To use your own relay, open Sync → Relay server on the device showing the code.</string>
+    <string name="native_relay_guide_action">How to host a relay server</string>
+    <string name="native_pair_add_title">Voeg hierdie rekening by 'n ander toestel</string>
+    <string name="native_pair_join_title">Voeg by vanaf 'n ander toestel</string>
+    <!-- Names the other side of a pairing, on its own line under the pairing titles. Here: the user’s other device. -->
+    <string name="native_pair_peer_label">Jou ander toestel</string>
+    <string name="native_pair_invite_title">Nooi iemand</string>
+    <!-- Names the other side of a pairing, on its own line under the pairing titles. Here: the person being invited. -->
+    <string name="native_pair_invitee_label">Die persoon wat jy nooi</string>
+    <string name="native_pair_invited_title">Aanvaar 'n uitnodiging</string>
+    <!-- Names the other side of a pairing, on its own line under the pairing titles. Here: the vault owner’s device that sent the invitation. -->
+    <string name="native_pair_host_label">Die toestel wat die uitnodiging gestuur het</string>
+    <string name="native_pair_recover_help_title">Help iemand herstel</string>
+    <string name="native_pair_recover_title">Gebruik 'n herstelkode</string>
+    <!-- Names the other side of a pairing, on its own line under the pairing titles. Here: the new device that recovers access. -->
+    <string name="native_pair_recover_peer_label">Die nuwe toestel</string>
+    <!-- Names the other side of a pairing, on its own line under the pairing titles. Here: the device that helps the new device recover. -->
+    <string name="native_pair_recover_helper_label">Die toestel wat jou help herstel</string>
+    <string name="native_removal_pending">Toegang is verwyder. Hierdie toestel kort 'n deel van die rekeninggeskiedenis. Geaffekteerde items is versteek.</string>
+    <string name="native_pair_awaiting_confirmation_text">Wag dat 'n ander toestel hierdie een bevestig. Bring albei toestelle aanlyn en sinkroniseer. As die ander toestel 'n mislukking gerapporteer het, kyk hier vir ongesinkroniseerde veranderinge voordat jy hierdie rekening verwyder en weer aansluit of herstel.</string>
+    <!-- Pairing limits and account compatibility -->
+    <string name="native_pair_private_history_near_limit_text">Die rekeninggeskiedenis op hierdie toestel is naby die limiet vir koppeling. Voeg binnekort nog 'n toestel by as jy een nodig het.</string>
+    <string name="native_pair_private_history_over_limit_text">Die rekeninggeskiedenis op hierdie toestel is te groot vir koppeling. Probeer 'n ander toestel met minder geskiedenis.</string>
+    <string name="native_pair_shared_history_near_limit_text">Die rekeninggeskiedenis op hierdie toestel is naby die limiet vir koppeling en om met herstel te help. Voeg binnekort nog 'n toestel by as jy een nodig het.</string>
+    <string name="native_pair_shared_history_over_limit_text">Die rekeninggeskiedenis op hierdie toestel is te groot vir koppeling of om met herstel te help. 'n Ander toestel met minder geskiedenis kan dalk steeds werk.</string>
+    <string name="native_pair_recovery_data_near_limit_text">Hierdie toestel is naby die limiet vir die stuur van herstelinligting. Dit kan binnekort dalk nie meer met herstel help nie.</string>
+    <string name="native_pair_recovery_data_over_limit_text">Hierdie toestel het te veel herstelinligting om te stuur. Probeer 'n ander toestel met 'n ooreenstemmende kopie van jou geënkripteerde sleutels.</string>
+    <string name="native_account_reader_required">Hierdie weergawe van Keyguard kan nie die kluisformaat lees wat op hierdie toestel gestoor is nie. Dateer Keyguard op om dit oop te maak.</string>
+    <string name="native_account_too_old">Dateer Keyguard op om hierdie kluis te wysig. Jy kan steeds die data op hierdie toestel bekyk.</string>
+    <!-- Pairing errors -->
+    <string name="native_pair_done_history_full">Koppeling het geslaag. Hierdie toestel het nou te veel rekeninggeskiedenis om nog 'n toestel te koppel. Sinkronisering werk steeds.</string>
+    <string name="native_pair_done_unconfirmed_history_full">Op hierdie toestel bygevoeg. Hou albei toestelle aanlyn totdat die eerste sinkronisering die verbinding bevestig. Hierdie toestel het nou te veel rekeninggeskiedenis om nog 'n toestel te koppel.</string>
+    <string name="error_native_pair_history_full">Hierdie toestel het te veel rekeninggeskiedenis vir koppeling. Probeer 'n ander toestel met minder geskiedenis.</string>
+    <string name="error_native_pair_history_incomplete">Sommige verwyderingsrekords ontbreek. Sinkroniseer met 'n ander aktiewe toestel voordat jy koppel.</string>
+    <string name="error_native_pair_cleanup_pending">Hierdie toestel vee nog data van die vorige installasie van hierdie rekening uit. Wag totdat dit klaar is en koppel dan weer.</string>
+    <string name="error_native_pair_password_timeout">Die tyd vir wagwoordbevestiging het verstryk. Begin weer met koppeling.</string>
+    <string name="error_native_pair_changed">Die rekening het tydens koppeling verander. Wys 'n nuwe kode.</string>
+    <string name="error_native_pair_refused">Hierdie toestel kon nie die koppelingsdata van die ander toestel aanvaar nie.</string>
+    <string name="error_native_pair_account_unavailable">Hierdie rekening is nie op hierdie toestel vir koppeling beskikbaar nie.</string>
+    <string name="error_native_pair_removed">Die nuwe toestel is tydens koppeling uit die kluis verwyder.</string>
+    <string name="error_native_pair_not_host">Net die eienaar van 'n gedeelde kluis kan mense nooi.</string>
+    <string name="error_native_pair_person_removed">Die uitnodiging het geëindig omdat die persoon of die toestel wat genooi het, verwyder is.</string>
+    <string name="error_native_pair_recovery_code_invalid">Gaan jou herstelkode na en probeer weer.</string>
+    <string name="error_native_pair_recovery_code_unmatched">Hierdie kode pas by geen herstelinligting op die ander toestel nie.</string>
+    <string name="error_native_pair_recovery_private_vault">Privaat kluise ondersteun nie herstelkodes nie.</string>
+    <!-- Collections and saving -->
+    <string name="native_sharing_title">Deel</string>
+    <string name="native_collection_new_title">Nuwe versameling</string>
+    <string name="native_collections_empty_text">Items in 'n gedeelde kluis word in versamelings gehou. Jy kies wie elkeen kan lees.</string>
+    <string name="native_collections_none">Nog geen versamelings nie.</string>
+    <string name="native_collections_none_shared">Nog geen versamelings is met jou gedeel nie.</string>
+    <string name="native_collections_show_all">Wys alles</string>
+    <!-- Section title in the owner’s list of collections: collections shared with other people. The other section is “Only you”. -->
+    <string name="native_collections_shared_section_title">Gedeel</string>
+    <!-- Who can access a collection: only the user. Used as a row text and as a section title. -->
+    <string name="native_collection_only_you">Net jy</string>
+    <string name="native_collection_only_you_title">Net jy het toegang</string>
+    <string name="native_collection_not_on_device">Nog nie op hierdie toestel nie</string>
+    <string name="native_collection_readers_text">Almal wat hier gelys is, kan alle items in hierdie versameling lees en sien wie nog toegang het.</string>
+    <string name="native_collection_access_ended">Jy het nie meer toegang tot hierdie versameling nie.</string>
+    <string name="native_collection_deleted">Hierdie versameling is geskrap.</string>
+    <string name="native_collection_save_none">Hierdie kluis het nog geen versamelings nie. Skep een op sy rekeningskerm.</string>
+    <string name="native_collection_save_view_only">Jy kan hierdie versamelings net bekyk. Vra die eienaar vir wysigtoegang.</string>
+    <string name="native_collection_save_syncing">Sinkroniseer hierdie toestel voordat jy in hierdie versameling stoor.</string>
+    <string name="native_collection_save_choose">Kies 'n versameling.</string>
+    <!-- Collection deletion -->
+    <string name="native_collection_delete_title">Skrap <xliff:g id="collection" example="Family">%1$s</xliff:g></string>
+    <!-- Shown before deleting a collection. Lists the people who had access to it. -->
+    <string name="native_collection_delete_may_keep">Mense wat 'n leesalleen-kopie kan behou: <xliff:g id="people" example="Ann, Ben">%1$s</xliff:g>.</string>
+    <string name="native_collection_delete_irreversible_text">Dit kan nie ongedaan gemaak word nie.</string>
+    <!-- People and person details -->
+    <string name="native_people_title">Mense</string>
+    <!-- Shown instead of the user’s own name in lists of people. -->
+    <string name="native_people_you">Jy</string>
+    <string name="native_people_invite_text">Deel versamelings met iemand. Wys hier 'n kode. Op hul toestel voeg hulle 'n rekening by, kies “<xliff:g id="type" example="Shared vault">%1$s</xliff:g>” en dan “<xliff:g id="option" example="Accept an invitation">%2$s</xliff:g>”.</string>
+    <string name="native_people_removed_section_title">Verwyderde mense</string>
+    <string name="native_people_how_remove_title">Herroep of verwyder</string>
+    <string name="native_people_how_remove_text">Herroep toegang om op te hou om een versameling te deel. Verwyder 'n persoon uit die kluis om op te hou om alle versamelings te deel en hul toestelle te laat ophou sinkroniseer. Hulle hou 'n kopie van wat hulle kon lees.</string>
+    <string name="native_people_how_cut_text">Jy kan verdere wysigings blokkeer, selfs nadat 'n gas 'n toestel as verlore gemeld of dit verwyder het. Om te keer dat die gas nog 'n toestel byvoeg, verwyder hulle uit die kluis.</string>
+    <string name="native_person_unnamed">Naamlose persoon</string>
+    <!-- Role of the person who owns the shared vault. -->
+    <string name="native_person_owner">Eienaar</string>
+    <!-- Status of a person who has been removed from a shared vault. -->
+    <string name="native_person_removed">Uit die kluis verwyder</string>
+    <string name="native_person_access_view"><xliff:g id="collection" example="Family">%1$s</xliff:g>: kan bekyk</string>
+    <string name="native_person_access_edit"><xliff:g id="collection" example="Family">%1$s</xliff:g>: kan wysig</string>
+    <string name="native_person_no_access">Geen toegang</string>
+    <string name="native_person_access_all">Alle versamelings</string>
+    <string name="native_person_rename">Hernoem persoon</string>
+    <string name="native_person_rename_self">Verander my naam</string>
+    <string name="native_person_rename_self_text">Almal in hierdie kluis kan jou naam sien. Dit verskyn ook as die naam van die gedeelde kluis.</string>
+    <string name="native_person_rename_text">Jy en enigiemand wat 'n versameling met hierdie persoon deel, kan hul naam sien.</string>
+    <string name="native_person_rename_confirm">Verander “<xliff:g id="current_name" example="Ann">%1$s</xliff:g>” na “<xliff:g id="new_name" example="Anna">%2$s</xliff:g>”?</string>
+    <string name="native_person_name_changed">'n Ander toestel het hierdie naam na “<xliff:g id="current_name" example="Ann">%1$s</xliff:g>” verander. Gaan jou wysiging na voordat jy voortgaan.</string>
+    <string name="error_native_person_name_too_long">Gebruik 'n korter naam. Die limiet is 256 UTF-8-grepe.</string>
+    <string name="native_person_remove_title">Verwyder uit die kluis</string>
+    <string name="native_person_remove_named_title">Verwyder <xliff:g id="name" example="Ann">%1$s</xliff:g> uit die kluis</string>
+    <!-- Access and sharing -->
+    <string name="native_grant_title">Gee toegang</string>
+    <string name="native_grant_named_title">Gee toegang tot <xliff:g id="collection" example="Family">%1$s</xliff:g></string>
+    <!-- Access level of a person to a collection. Also a section title in a guest’s list of collections. -->
+    <string name="native_grant_level_view">Kan bekyk</string>
+    <!-- Access level of a person to a collection. Also a section title in a guest’s list of collections. -->
+    <string name="native_grant_level_edit">Kan wysig</string>
+    <string name="native_revoke_title">Herroep toegang</string>
+    <string name="native_revoke_named_title">Herroep toegang tot <xliff:g id="collection" example="Family">%1$s</xliff:g> vir <xliff:g id="person" example="Ann">%2$s</xliff:g></string>
+    <string name="native_access_change_action">Verander toegang</string>
+    <string name="native_access_change_title">Verander toegang tot <xliff:g id="collection" example="Family">%1$s</xliff:g> vir <xliff:g id="person" example="Ann">%2$s</xliff:g></string>
+    <string name="native_access_change_levels">Van “<xliff:g id="previous_level" example="Can edit">%1$s</xliff:g>” na “<xliff:g id="new_level" example="Can view">%2$s</xliff:g>”.</string>
+    <string name="native_share_collection_limit_reached">Hierdie rekening het die limiet vir versamelings bereik.</string>
+    <string name="native_share_selection_changed">Toegang het verander. Gaan jou keuse weer na.</string>
+    <string name="native_share_already_can_edit_all">Hierdie persoon het reeds wysigtoegang tot elke versameling.</string>
+    <string name="native_share_choose_collection">Kies minstens een versameling.</string>
+    <string name="native_share_choose_person">Kies minstens een persoon.</string>
+    <string name="native_share_everyone">Almal het reeds toegang.</string>
+    <!-- Owner action errors -->
+    <string name="error_native_host_owner_required">Net 'n aktiewe toestel van die kluis se eienaar kan dit doen.</string>
+    <string name="error_native_host_private">'n Privaat kluis kan nie gedeel word nie.</string>
+    <string name="error_native_host_no_such_collection">Die versameling bestaan nie meer nie.</string>
+    <string name="error_native_host_no_such_person">Die persoon is nie in die kluis nie.</string>
+    <string name="error_native_host_is_host">Die eienaar het toegang tot elke versameling.</string>
+    <string name="error_native_host_access_target_removed">Die persoon is verwyder, of die versameling is geskrap.</string>
+    <string name="error_native_host_person_key_unknown">Hierdie toestel het nie die persoon se sleutels nie.</string>
+    <string name="error_native_host_signer_not_host">Hierdie toestel se ondertekeningsleutel pas nie by die eienaar se sleutel nie.</string>
+    <string name="error_native_host_unusable_key">'n Sleutel wat vir hierdie verandering nodig is, is nie beskikbaar nie.</string>
+    <string name="error_native_host_action_unavailable">Hierdie handeling is nou nie beskikbaar nie.</string>
+    <string name="error_native_host_cuts_itself">Hierdie toestel kan nie homself blokkeer nie. Verwyder dit eerder uit jou toestelle.</string>
+    <string name="error_native_host_plan_changed">Die rekening het verander. Probeer weer.</string>
+    <string name="error_native_host_no_such_device">Die toestel is nie aktief in die kluis nie.</string>
+    <string name="error_native_host_lost_on_itself">Hierdie toestel kan nie homself as verlore meld nie.</string>
+    <string name="error_native_host_access_revoked">Toegang is reeds herroep.</string>
+    <!-- Devices -->
+    <string name="native_devices_title">Jou toestelle</string>
+    <string name="native_devices_removed_section_title">Verwyderde toestelle</string>
+    <string name="native_devices_alone_title">Net op hierdie toestel</string>
+    <string name="native_devices_alone_text">Voeg hierdie kluis by 'n ander toestel om albei toestelle gesinkroniseer te hou.</string>
+    <string name="native_devices_add_text">Wys hier 'n kode. Voeg op die ander toestel 'n rekening by, kies “<xliff:g id="type" example="Private vault">%1$s</xliff:g>” en dan “<xliff:g id="option" example="Add from another device">%2$s</xliff:g>”.</string>
+    <string name="native_devices_how_remove_title">Vervang of verlore</string>
+    <string name="native_devices_how_remove_text">As jy 'n toestel vervang, hou sinkronisering daarmee op. As jy dit as verlore meld en jy die kluis besit, word verdere wysigings ook geblokkeer. As jy 'n gas is, vra die eienaar om die toestel te blokkeer.</string>
+    <string name="native_devices_how_sync_text">Jou toestelle sinkroniseer direk wanneer moontlik. Andersins stuur 'n aflos geënkripteerde veranderinge aan. Met aflosberging aan op albei toestelle kan die aflos veranderinge hou terwyl een vanlyn is.</string>
+    <string name="native_device_label">Toestel <xliff:g id="device_id" example="1a2b3c4d">%1$s</xliff:g></string>
+    <string name="native_device_named"><xliff:g id="device_name" example="Pixel 9">%1$s</xliff:g> (<xliff:g id="device_id" example="1a2b3c4d">%2$s</xliff:g>)</string>
+    <string name="native_device_of_person"><xliff:g id="name" example="Ann">%1$s</xliff:g>, <xliff:g id="device" example="Pixel 9">%2$s</xliff:g></string>
+    <!-- Menu action on a device: remove it because a new device replaced it. -->
+    <string name="native_device_remove_replaced">Verwyder as vervang</string>
+    <!-- Menu action on a device. -->
+    <string name="native_device_report_lost">Meld as verlore</string>
+    <!-- Menu action on a guest’s device: block further edits from it. -->
+    <string name="native_device_cut_off">Blokkeer</string>
+    <string name="native_device_remove_title">Verwyder die toestel</string>
+    <string name="native_device_report_lost_text"><xliff:g id="device" example="Pixel 9 (1a2b3c4d)">%1$s</xliff:g> sal ophou om hierdie kluis te sinkroniseer. Vra die eienaar om die toestel te blokkeer om verdere wysigings te keer.</string>
+    <string name="native_device_remove_text"><xliff:g id="device" example="Pixel 9 (1a2b3c4d)">%1$s</xliff:g> sal ophou om hierdie kluis te sinkroniseer.</string>
+    <string name="native_device_remove_self_title">Verwyder hierdie toestel</string>
+    <string name="native_device_remove_self_text">Hierdie kluis sal op hierdie toestel leesalleen word. Jou ander toestelle sal nie in kennis gestel word nie.</string>
+    <string name="native_device_remove_self_summary">'n Leesalleen-kopie bly op hierdie toestel.</string>
+    <string name="native_device_details">Device details</string>
+    <string name="native_device_details_failed">Couldn’t load device details</string>
+    <string name="native_device_unavailable">This device is no longer available in this vault.</string>
+    <string name="native_device_id">Device ID</string>
+    <string name="native_device_first_seen">First seen on this device</string>
+    <string name="native_device_last_contact">Last contact</string>
+    <string name="native_device_removal_received">Removal received</string>
+    <string name="native_device_compatibility">Compatibility</string>
+    <string name="native_device_formats">Vault format versions</string>
+    <string name="native_device_profiles">Session profile IDs</string>
+    <string name="native_device_profile_floor">Minimum session profile</string>
+    <string name="native_device_reported_at">Last reported</string>
+    <string name="native_device_not_reported">No compatibility information received yet</string>
+    <string name="native_device_connected">Nou verbind</string>
+    <!-- Status of a device that has been removed from a vault. -->
+    <string name="native_device_removed">Uit sinkronisering verwyder</string>
+    <!-- Status of a device that was reported lost. -->
+    <string name="native_device_reported_lost">As verlore gemeld</string>
+    <string name="native_device_already_cut">Die toestel is reeds geblokkeer.</string>
+    <string name="native_device_cut_pending">Geblokkeer · Wag vir besonderhede van die verwydering</string>
+    <!-- Status of a device that was cut off. -->
+    <string name="native_device_cut_status">Geblokkeer</string>
+    <string name="native_device_this_removed_text">Hierdie toestel is verwyder. Die kluis is leesalleen.</string>
+    <string name="native_device_cut_text">Dit blokkeer verdere wysigings vanaf die toestel. Wysigings wat jou nog nie bereik het nie, kan verdwyn.</string>
+    <string name="native_device_cut_title">Blokkeer 'n toestel</string>
+    <string name="native_device_lost_title">Meld die toestel as verlore</string>
+    <!-- Removal previews -->
+    <string name="native_removal_newest">Die jongste verandering van <xliff:g id="device" example="Ann, Pixel 9">%1$s</xliff:g> het op <xliff:g id="date" example="24 Nov 2026">%2$s</xliff:g> aangekom.</string>
+    <string name="native_removal_none_held">Hierdie toestel het geen veranderinge van <xliff:g id="device" example="Ann, Pixel 9">%1$s</xliff:g> ontvang nie.</string>
+    <!-- Shown when reviewing a removal or an access change. “They” is the person or device losing access. The placeholder lists collection names. -->
+    <string name="native_removal_may_keep">Wie toegang verloor, kan 'n kopie van <xliff:g id="collections" example="Family, Work">%1$s</xliff:g> behou.</string>
+    <!-- Shown when revoking or changing a person’s access to one collection. “They” is that person. -->
+    <string name="native_removal_may_keep_titled">Hierdie persoon kan 'n leesalleen-kopie behou.</string>
+    <!-- Shown when reviewing the removal of a device from a private vault. “They” is the device being removed, or whoever holds it. -->
+    <string name="native_removal_may_keep_vault">Die toestel kan 'n kopie van hierdie kluis behou.</string>
+    <!-- Shown when reviewing a removal or an access change. Lists the people who keep access to the collection. -->
+    <string name="native_removal_readers_after">Wie steeds toegang tot <xliff:g id="collection" example="Family">%1$s</xliff:g> het: <xliff:g id="people" example="Ann, Ben">%2$s</xliff:g>.</string>
+    <string name="native_removal_readers_after_titled">Wie steeds toegang het: <xliff:g id="people" example="Ann, Ben">%1$s</xliff:g>.</string>
+    <!-- Shown when reviewing a removal or an access change. Later changes give everyone else new keys, so the removed side can’t read new data. -->
+    <string name="native_removal_rekeys">Opvolgveranderinge sal die enkripsiesleutels vervang.</string>
+    <!-- Shown when reviewing a removal or an access change. A removal can carry only a limited number of the removed side’s changes. The rest are dropped. -->
+    <string name="native_removal_left_out_changes">Sommige veranderinge van die persoon of toestel oorskry die limiet vir 'n enkele verwydering en sal nie meer geld nie.</string>
+    <!-- Shown when reviewing a removal or an access change. New keys that don’t fit in the removal are sent in later changes. -->
+    <string name="native_removal_left_out_keys">Sommige nuwe sleutels pas nie in hierdie verandering nie en sal in latere veranderinge volg.</string>
+    <string name="native_removal_enrols_another">Hierdie persoon behou toegang op hul ander toestelle en kan 'n nuwe een byvoeg. Om dit te keer, verwyder hulle uit die kluis.</string>
+    <!-- Sync status and relay -->
+    <string name="native_sync_add_device">Voeg 'n toestel by</string>
+    <!-- Shown instead of the list of other devices when the vault is only on this device. -->
+    <string name="native_sync_no_other_device">Geen ander toestel</string>
+    <!-- Status: the last sync with other devices finished. -->
+    <string name="native_sync_last_done">Laaste sinkronisering voltooi</string>
+    <string name="native_sync_no_exchange">Laaste sinkronisering het nie die data-uitruiling voltooi nie</string>
+    <string name="native_sync_in_sync">Gesinkroniseer</string>
+    <string name="native_sync_paused">Sinkronisering onderbreek</string>
+    <string name="native_sync_connecting">Verbind tans…</string>
+    <string name="native_sync_paused_text">Keyguard sinkroniseer terwyl dit oop en ontgrendel is.</string>
+    <string name="native_sync_removed">Hierdie toestel is verwyder</string>
+    <string name="native_sync_read_only">Die kluis is leesalleen op hierdie toestel.</string>
+    <string name="native_sync_too_old">Dateer Keyguard op om hierdie kluis te sinkroniseer</string>
+    <string name="native_sync_relay_error_network">Gaan jou verbinding na. Keyguard sal probeer om weer met die aflos te verbind.</string>
+    <string name="native_sync_relay_error_refused">Die aflos het die verbinding geweier.</string>
+    <string name="error_native_pair_relay_token">The relay requires a valid access token. Check this vault’s Relay server settings.</string>
+    <string name="native_relay_token_prompt">Enter the access token for this relay only if you recognize its address.</string>
+    <string name="native_relay_token_rejected">The relay rejected the access token. Check the address and try again.</string>
+    <string name="native_sync_relay_error_busy">Die aflos is besig. Keyguard sal probeer om weer te verbind.</string>
+    <string name="native_sync_relay_error_other">Die aflos het die verbinding verbreek. Keyguard sal probeer om weer te verbind.</string>
+    <!-- The peer may be a device name or the name of another person. -->
+    <string name="native_sync_peer_connected">Verbind met <xliff:g id="peer" example="Pixel 9">%1$s</xliff:g></string>
+    <string name="native_sync_last_exchange">Laaste uitruiling <xliff:g id="time" example="5m ago">%1$s</xliff:g></string>
+    <string name="native_sync_last_exchange_just_now">Laaste uitruiling so pas</string>
+    <string name="native_sync_relay_hint">Use the same relay URL on every device in this vault. Changes apply only to this device. Leave the URL empty to use Keyguard’s relay.</string>
+    <string name="native_sync_relay_storage_text">Met aflosberging aan op albei toestelle kan die aflos geënkripteerde veranderinge tot <xliff:g id="retention" example="7 days">%1$s</xliff:g> hou. Skakel dit af om net te sinkroniseer wanneer albei toestelle aanlyn is. Hierdie instelling geld vir hierdie toestel.</string>
+    <!-- Activity and waiting changes -->
+    <string name="native_sync_activity_title">Aktiwiteit</string>
+    <string name="native_sync_sending_section_title">Nog te stuur</string>
+    <string name="native_sync_waiting_section_title">Hangend op hierdie toestel</string>
+    <string name="native_sync_nothing_waiting">Geen hangende veranderinge nie</string>
+    <string name="native_sync_oldest">Oudste verandering <xliff:g id="time" example="3h ago">%1$s</xliff:g></string>
+    <string name="native_sync_oldest_just_now">Oudste verandering so pas</string>
+    <string name="native_sync_waiting_key_title">Wag vir 'n sleutel</string>
+    <string name="native_sync_waiting_key_text">Keyguard kan veranderinge toepas sodra die sleutel aankom.</string>
+    <string name="native_sync_waiting_removal_title">Wag vir 'n verwydering</string>
+    <string name="native_sync_waiting_removal_text">Hierdie toestel het nog nie die besonderhede van die verwydering ontvang nie.</string>
+    <string name="native_sync_waiting_earlier_changes_title">Wag vir vroeëre veranderinge</string>
+    <string name="native_sync_waiting_earlier_changes_text">Vroeëre veranderinge moet eers aankom.</string>
+    <string name="native_sync_waiting_next_sync_title">Wag vir die volgende sinkronisering</string>
+    <string name="native_sync_waiting_next_sync_text">Keyguard sal by die volgende sinkronisering weer kyk.</string>
+    <!-- Title of a row in the list of changes waiting on this device. The placeholder is a person or device name. -->
+    <string name="native_sync_over_limit">Daglimiet bereik vir veranderinge van <xliff:g id="sender" example="Ann">%1$s</xliff:g></string>
+    <string name="native_sync_over_limit_text">Keyguard sal die oorblywende veranderinge môre verwerk.</string>
+    <string name="native_sync_how_sending_text">Veranderinge wat nog 'n ander toestel moet bereik. As albei toestelle aflosberging gebruik, kan die aflos geënkripteerde veranderinge hou totdat die ander toestel aanlyn is.</string>
+    <string name="native_sync_how_waiting_text">Hierdie veranderinge sal verskyn sodra hierdie toestel die ontbrekende data ontvang.</string>
+    <!-- Mailbox -->
+    <!-- The mailbox is the relay storage that holds encrypted changes for this device while it is offline. -->
+    <string name="native_sync_mailbox_section_title">Laaste briewebuskontrole</string>
+    <string name="native_sync_mailbox_nothing">Niks nuuts nie</string>
+    <!-- Result of the last mailbox check. -->
+    <string name="native_sync_mailbox_retry">Die aflos het Keyguard gevra om te wag</string>
+    <!-- Result of the last mailbox check. -->
+    <string name="native_sync_mailbox_ticket">Keyguard sal weer kyk nadat dit weer verbind het</string>
+    <string name="native_sync_mailbox_unsupported">Hierdie aflos stoor nie veranderinge vir vanlyn toestelle nie</string>
+    <string name="native_sync_mailbox_limited">Sommige boodskappe oorskry hierdie aflos se groottelimiet vir die briewebus</string>
+    <string name="native_sync_mailbox_incomplete">Briewebuskontrole onvolledig</string>
+    <string name="native_sync_mailbox_failed">Kontrole het misluk</string>
+    <string name="native_sync_mailbox_not_yet">Nog nie gekontroleer nie</string>
+    <!-- Storage -->
+    <string name="native_storage_manage">Manage storage</string>
+    <string name="native_storage_unavailable">Storage details are unavailable for this vault.</string>
+    <string name="native_storage_failed">Couldn’t load storage details</string>
+    <string name="native_storage_file_options">Options for <xliff:g id="file" example="Trip.zip">%1$s</xliff:g></string>
+    <string name="native_storage_files_more">Show more files</string>
+    <string name="native_storage_files_title">Files on this device</string>
+    <string name="native_storage_files_empty">No attachment files stored on this device</string>
+    <string name="native_storage_file">Attachment <xliff:g id="id" example="1a2b3c4d">%1$s</xliff:g></string>
+    <string name="native_storage_original">Added on this device</string>
+    <string name="native_storage_automatic">Kept by sync</string>
+    <string name="native_storage_offline">Kept for offline use</string>
+    <string name="native_storage_history">Item history</string>
+    <string name="native_storage_cache">Temporary copy</string>
+    <string name="native_storage_cache_used">Last used <xliff:g id="date" example="Nov 15, 2026">%1$s</xliff:g></string>
+    <string name="native_storage_clear">Clear cache</string>
+    <string name="native_storage_clear_file">Clear temporary copy</string>
+    <string name="native_storage_cache_empty">No temporary files to clear</string>
+    <string name="native_storage_cache_help">Only temporary downloads are removed.</string>
+    <string name="native_storage_clear_text">Remove <xliff:g id="files_and_size" example="3 files · 15 MB">%1$s</xliff:g> from this device? The attachments stay listed in the vault. To open them again, you’ll need another device that still has the files.</string>
+    <string name="native_storage_skipped">Some files are in use or no longer eligible. Keyguard kept them.</string>
+    <string name="native_storage_section_title">Op hierdie toestel</string>
+    <string name="native_attachment_download_title">Laai aanhegsels outomaties af</string>
+    <string name="native_attachment_download_on_demand">Net op aanvraag</string>
+    <string name="native_attachment_download_up_to">Up to <xliff:g id="size" example="4 MiB">%1$s</xliff:g></string>
+    <string name="native_attachment_download_all">Alle aanhegsels</string>
+    <string name="native_attachment_download_note">Geld vir hierdie kluis op hierdie toestel. As jy die limiet verlaag, bly bestaande lêers behoue. Die instellings vir aflyn-aanhegsels in Instellings kan steeds meer lêers aflaai.</string>
+    <string name="native_storage_on_device"><xliff:g id="size" example="61 MB">%1$s</xliff:g> op hierdie toestel</string>
+    <!-- Storage used by items and their change history. -->
+    <string name="native_storage_items">Items &amp; geskiedenis</string>
+    <string name="native_storage_files">Lêers</string>
+    <string name="native_storage_waiting">Hangende veranderinge</string>
+    <!-- Review fields and conflicts -->
+    <string name="native_change_review_required_text">Die besonderhede het verander. Gaan dit weer na.</string>
+    <string name="native_review_password_modified">Wagwoord laas gewysig</string>
+    <string name="native_review_icon">Pasgemaakte ikoon</string>
+    <string name="native_review_deleted_date">Datum uitgevee</string>
+    <string name="native_review_archived_date">Datum geargiveer</string>
+    <string name="native_review_moved_from">Geskuif vanaf</string>
+    <!-- Field label in the change review: the copies of this item in other collections. -->
+    <string name="native_review_copies">Itemkopieë</string>
+    <string name="native_review_no_preview">Geen voorskou vir hierdie veld nie.</string>
+    <string name="native_review_failed">Kon nie hierdie veranderinge nagaan nie. Probeer weer.</string>
+    <string name="native_conflicts_title">Bekyk konflikte</string>
+    <string name="native_conflicts_empty">Geen botsende waardes op hierdie toestel nie.</string>
+    <string name="native_conflicts_help">Hierdie velde het op verskillende toestelle verander. Vou 'n veld oop om weergawes te vergelyk.</string>
+    <string name="native_conflicts_read_only">Hierdie item is leesalleen. Jy kan weergawes vergelyk, maar jy het wysigtoegang nodig om een te kies.</string>
+    <string name="native_conflicts_current">Huidige waarde</string>
+    <string name="native_conflicts_other">Ander waarde</string>
+    <string name="native_conflicts_unavailable">Waarde nie ontvang nie. Sinkroniseer voordat jy 'n weergawe kies.</string>
+    <string name="native_conflicts_deleted">Veld geskrap</string>
+    <!-- Button: keep this version of a conflicting field. -->
+    <string name="native_conflicts_use">Hou hierdie weergawe</string>
+    <string name="native_conflicts_confirm">Stoor hierdie weergawe as 'n nuwe verandering? Ander toestelle sal dit ontvang wanneer hulle sinkroniseer.</string>
+    <string name="native_conflicts_show">Wys weergawes</string>
+    <string name="native_conflicts_author"><xliff:g id="author" example="Ann">%1$s</xliff:g> · <xliff:g id="device" example="Pixel 9">%2$s</xliff:g> · <xliff:g id="time" example="12:30">%3$s</xliff:g></string>
+    <!-- Kept copies and excluded changes -->
+    <!-- Label of a read-only copy of a collection that this device kept after losing access. -->
+    <string name="native_kept_copy_title">Behoue kopie</string>
+    <string name="native_kept_copy_text">Hierdie leesalleen-kopie sinkroniseer nie meer nie. Die inhoud is dalk verouderd.</string>
+    <string name="native_kept_title">Behoue kopieë</string>
+    <string name="native_kept_help">Behoue kopieë is leesalleen en sinkroniseer nie meer nie. Sommige wysigings bestaan dalk net op hierdie toestel. Bekyk die uitgeslote veranderinge voordat jy 'n kopie verwerp.</string>
+    <string name="native_kept_review_action">Bekyk uitgeslote veranderinge</string>
+    <string name="native_kept_discard_title">Verwerp kopie</string>
+    <string name="native_kept_discard_text">Dit skrap die kopie van <xliff:g id="collection" example="Family">%1$s</xliff:g> op hierdie toestel, insluitend enige uitgeslote wysigings wat net hier bestaan. Bekyk hulle voordat jy die kopie verwerp. Dit kan nie ongedaan gemaak word nie.</string>
+    <string name="native_excluded_title">Jou uitgeslote veranderinge</string>
+    <string name="native_excluded_help">Jy het hierdie veranderinge gemaak voordat hierdie toestel uitgevind het dat dit toegang verloor het. Hulle sal nie sinkroniseer nie.</string>
+    <string name="native_excluded_item">Item <xliff:g id="item" example="1a2b3c4d">%1$s</xliff:g> · Toestel <xliff:g id="device" example="5a6b7c8d">%2$s</xliff:g> · <xliff:g id="time" example="12:30">%3$s</xliff:g></string>
+    <string name="native_excluded_show">Wys veranderinge</string>
+    <string name="native_excluded_unavailable">Waarde nie in hierdie kopie beskikbaar nie.</string>
+    <string name="native_excluded_empty">Hierdie kopie het geen uitgeslote veranderinge van jou nie.</string>
+    <!-- Recovery code -->
+    <string name="native_recovery_code_title">Herstelkode</string>
+    <string name="native_recovery_code_text">Bêre hierdie kode op 'n veilige plek en hou dit privaat. Om toegang tot hierdie kluis te herstel, sal jy ook 'n aktiewe toestel met 'n geënkripteerde kopie van jou sleutels nodig hê.</string>
+    <string name="native_recovery_code_saved">Ek het dit bewaar</string>
+    <string name="native_recovery_code_discard">Verwerp kode</string>
+    <string name="native_recovery_code_discard_title">Verwerp die herstelkode?</string>
+    <string name="native_recovery_code_discard_text">Keyguard kan nie hierdie kode weer wys nie. Sonder dit kan jy nie toegang tot hierdie kluis herstel nie.</string>
+    <string name="error_native_recovery_code_unavailable">Daar is geen herstelkode om op hierdie toestel te wys nie.</string>
+    <string name="native_recovery_code_not_saved">Nog nie bewaar nie</string>
+    <string name="native_recovery_code_saved_on">Op <xliff:g id="date" example="24 Nov 2026">%1$s</xliff:g> bewaar</string>
+    <!-- Native account activity -->
+    <string name="native_activity_title">Activity log</string>
+    <string name="native_activity_more">Show earlier activity</string>
+    <string name="native_activity_help">Times show when this device received each change. Names are current.</string>
+    <string name="native_activity_empty">No activity on this device</string>
+    <string name="native_activity_failed">Couldn’t load the activity log</string>
+    <string name="native_activity_created">Created the vault</string>
+    <string name="native_activity_invited">Invited <xliff:g id="person" example="Ann">%1$s</xliff:g></string>
+    <string name="native_activity_removed">Removed <xliff:g id="person" example="Ann">%1$s</xliff:g> from the vault</string>
+    <string name="native_activity_renamed">Changed the name of <xliff:g id="person" example="Ann">%1$s</xliff:g></string>
+    <string name="native_activity_added_device">Added <xliff:g id="device" example="Pixel 9">%1$s</xliff:g></string>
+    <string name="native_activity_removed_device">Removed <xliff:g id="device" example="Pixel 9">%1$s</xliff:g></string>
+    <string name="native_activity_lost_device">Reported <xliff:g id="device" example="Pixel 9">%1$s</xliff:g> as lost</string>
+    <string name="native_activity_cut_device">Cut off <xliff:g id="device" example="Pixel 9">%1$s</xliff:g></string>
+    <string name="native_activity_grant_edit">Gave <xliff:g id="person" example="Ann">%1$s</xliff:g> edit access to <xliff:g id="collection" example="Family">%2$s</xliff:g></string>
+    <string name="native_activity_grant_view">Gave <xliff:g id="person" example="Ann">%1$s</xliff:g> view access to <xliff:g id="collection" example="Family">%2$s</xliff:g></string>
+    <string name="native_activity_revoke_edit">Revoked edit access for <xliff:g id="person" example="Ann">%1$s</xliff:g> in <xliff:g id="collection" example="Family">%2$s</xliff:g></string>
+    <string name="native_activity_revoke_view">Revoked view access for <xliff:g id="person" example="Ann">%1$s</xliff:g> in <xliff:g id="collection" example="Family">%2$s</xliff:g></string>
+    <string name="native_activity_collection_created">Created collection “<xliff:g id="collection" example="Family">%1$s</xliff:g>”</string>
+    <string name="native_activity_collection_deleted">Deleted collection “<xliff:g id="collection" example="Family">%1$s</xliff:g>”</string>
+    <string name="native_activity_icon_changed">Changed the shared vault icon</string>
+    <string name="native_activity_icon_removed">Removed the shared vault icon</string>
+    <string name="native_activity_minimum">Set the minimum vault version to <xliff:g id="version" example="2">%1$s</xliff:g></string>
+    <string name="native_activity_keys">Updated collection keys</string>
+    <!-- Vault fingerprint, separate from the temporary pairing digits. -->
+    <!-- The first digit groups of a security code, shortened. -->
+    <string name="native_fingerprint_short"><xliff:g id="digits" example="48210 93755 62118">%1$s</xliff:g> …</string>
+    <string name="native_fingerprint_text">Vergelyk elke groep syfers met die ander toestel, persoonlik of in 'n oproep. As hulle almal ooreenstem, het albei toestelle dieselfde kluis.</string>
+    <!-- Key protection and app password -->
+    <string name="native_key_protection_title">Sleutelbeskerming</string>
+    <string name="native_key_protection_signing_key">Ondertekeningsleutel</string>
+    <string name="native_key_protection_derived">Geënkripteer met 'n sleutel wat van jou toepwagwoord afgelei is</string>
+    <string name="native_key_protection_hardware">Geënkripteer met 'n sleutel wat van jou toepwagwoord en 'n hardewaregeheim afgelei is</string>
+    <!-- Row label. Its value is “App password” or “App password or biometrics”. -->
+    <string name="native_key_protection_approval">Goedkeuring van veranderinge</string>
+    <string name="native_password_finishing">Keyguard sal die opdatering van sleutelbeskerming voltooi wanneer jy die kluis volgende keer oopmaak.</string>
+    <string name="native_password_repair">Dateer sleutelbeskerming op</string>
+    <string name="native_password_earlier">Vroeëre toepwagwoord</string>
+    <string name="native_key_protection_repair_signing_key_text">Jou ondertekeningsleutel gebruik steeds 'n vroeëre toepwagwoord.</string>
+    <string name="native_key_protection_repair_recovery_code_text">Jou herstelkode gebruik steeds 'n vroeëre toepwagwoord.</string>
+    <!-- Biometric approvals -->
+    <string name="native_approve_methods">Toepwagwoord of biometrie</string>
+    <string name="native_approve_biometric">Keur veranderinge met biometrie goed</string>
+    <string name="native_approve_enable_text">Enigiemand wat met biometrie op hierdie toestel kan verifieer, kan veranderinge aan hierdie rekening goedkeur, insluitend die byvoeg van toestelle.</string>
+    <string name="native_approve_password">Gebruik toepwagwoord</string>
+    <string name="native_approve_disable">Skakel biometriese goedkeurings af</string>
+    <string name="native_approve_disable_all">Skakel biometriese goedkeurings af vir alle rekeninge op hierdie toestel</string>
+    <string name="native_approve_unavailable">Biometriese goedkeuring is nie beskikbaar nie. Gebruik jou toepwagwoord.</string>
+    <string name="native_approve_independent">As jy biometriese ontgrendeling afskakel, bly biometriese goedkeurings aan vir jou eweknie-rekeninge.</string>
+    <!-- Saving vault items -->
+    <string name="error_native_item_changed">Die item het verander. Maak dit weer oop.</string>
+    <string name="error_native_item_conflict">Maak die item oop en kies “<xliff:g id="action" example="Review conflicts">%1$s</xliff:g>” om botsende veranderinge op te los voordat jy hierdie veld wysig.</string>
+    <string name="error_native_not_supported">Hierdie kluis ondersteun nog nie hierdie handeling nie.</string>
+    <string name="error_native_move_not_supported">Hierdie kluis ondersteun nog nie die skuif van items tussen versamelings nie.</string>
+    <string name="error_native_purge_refused">Hierdie toestel kan nie hierdie items skrap nie.</string>
+    <!-- Reasons a change could not be saved. -->
+    <string name="error_native_refused_no_account">Die rekening is nie op hierdie toestel nie.</string>
+    <string name="error_native_refused_not_enrolled">Hierdie toestel is nog nie by die kluis gevoeg nie.</string>
+    <string name="error_native_refused_stopped">Hierdie toestel kan nie meer veranderinge aan die kluis maak nie.</string>
+    <string name="error_native_refused_too_old">Hierdie weergawe van Keyguard is te oud om hierdie rekening te verander. Dateer Keyguard op.</string>
+    <string name="error_native_refused_no_edit">Jy kan hierdie versameling net bekyk.</string>
+    <string name="error_native_refused_no_key">Hierdie toestel het geen sleutel tot die versameling nie.</string>
+    <string name="error_native_refused_item_missing">Die item bestaan nie meer nie.</string>
+    <string name="error_native_refused_item_exists">'n Item met hierdie ID bestaan reeds.</string>
+    <string name="error_native_refused_invalid_id">Die ID is nie geldig nie.</string>
+    <string name="error_native_refused_unknown_field">Hierdie item het nie die veld wat jy probeer verander nie.</string>
+    <string name="error_native_refused_duplicate_field">Hierdie verandering bevat dieselfde veld twee keer.</string>
+    <string name="error_native_refused_value_not_received">'n Deel van die item het nog nie hierdie toestel bereik nie.</string>
+    <string name="error_native_refused_value_too_large">'n Waarde is te groot.</string>
+    <string name="error_native_refused_change_too_large">Die verandering is te groot.</string>
+    <string name="error_native_refused_attachment_wrong_item">Die aanhegsel behoort aan 'n ander item.</string>
+    <string name="error_native_refused_attachment_not_encrypted">Die aanhegsel is nog nie geënkripteer nie.</string>
+    <string name="error_native_refused_unsupported_type">Hierdie kluis ondersteun nog nie hierdie soort item of waarde nie.</string>
+    <!-- Attachments on this device and on other devices. -->
+    <string name="error_native_attachment_unreadable">Die aanhegsel kan nie oopgemaak word nie.</string>
+    <string name="error_native_attachment_elsewhere">Hierdie lêer is op 'n ander toestel. Probeer weer wanneer 'n toestel met die lêer aanlyn is.</string>
+    <string name="error_native_copy_file_elsewhere">Een van hierdie item se lêers is op 'n ander toestel. Maak die lêer oop om dit af te laai, en kopieer dan die item.</string>
+    <string name="error_native_file_unreadable">Die lêer kan nie gelees word nie.</string>
     <string name="provider_2fa_authenticator">Verifieerder</string>
     <string name="provider_2fa_duo_organization">Duo (Organisasie)</string>
     <string name="provider_2fa_fido2_webauthn">FIDO2-webverifikasie</string>
@@ -1443,7 +2058,7 @@
     <string name="cipher_type_card">Kaart</string>
     <string name="cipher_type_identity">Identiteit</string>
     <string name="cipher_type_note">Nota</string>
-    <string name="cipher_type_ssh_key">SSH Sleutel</string>
+    <string name="cipher_type_ssh_key">SSH-sleutel</string>
     <string name="cipher_type_gpg_key">GPG-sleutel</string>
     <string name="cipher_type_bank_account">Bankrekening</string>
     <string name="cipher_type_drivers_license">Bestuurderslisensie</string>
@@ -1457,16 +2072,16 @@
     <!--
         Displayed below a password that was exposed in the known data breached. It
         ok to use other synonyms like 'exposed' or 'compromised' to avoid rude words. -->
-    <string name="password_pwned_label">Uitgelek</string>
+    <string name="password_pwned_label">Blootgestel</string>
     <string name="password_strength_very_strong_label">Baie sterk</string>
     <string name="password_strength_strong_label">Sterk</string>
     <string name="password_strength_good_label">Goed</string>
     <string name="password_strength_fair_label">Redelik</string>
     <string name="password_strength_weak_label">Swak</string>
     <!-- Shown next to a focused password field. -->
-    <string name="password_keyboard_hint_caps_lock">Caps Lock is on</string>
+    <string name="password_keyboard_hint_caps_lock">Caps Lock is aan</string>
     <!-- Shown next to a focused password field, if the keyboard language is not English. -->
-    <string name="password_keyboard_hint_language">Keyboard language: <xliff:g id="language" example="RU">%1$s</xliff:g></string>
+    <string name="password_keyboard_hint_language">Sleutelbordtaal: <xliff:g id="language" example="RU">%1$s</xliff:g></string>
     <string name="passwords_very_strong_label">Baie sterk wagwoorde</string>
     <string name="passwords_strong_label">Sterk wagwoorde</string>
     <string name="passwords_good_label">Goeie wagwoorde</string>
@@ -1773,20 +2388,23 @@
     <string name="generator_gpg_key_email_title">E-pos</string>
     <string name="generator_gpg_key_modern_note">Skep 'n OpenPGP-sleutel met Ed25519-sleutels vir ondertekening/sertifisering en 'n X25519-subsleutel vir enkripsie.</string>
     <string name="generator_gpg_key_rsa_note">Skep 'n OpenPGP-sleutel met 'n RSA-sertifiseringsleutel en aparte RSA-subsleutels vir ondertekening en enkripsie.</string>
-    <string name="generator_gpg_key_rfc9980_note">Creates a v6 OpenPGP key with <xliff:g id="signing_algorithm" example="ML-DSA-65+Ed25519">%1$s</xliff:g> signing/certification keys and an <xliff:g id="encryption_algorithm" example="ML-KEM-768+X25519">%2$s</xliff:g> encryption subkey (RFC 9980). Stays secure unless both the post-quantum and the classical algorithm are broken. GnuPG can't use it yet, and the GPG agent doesn't offer it.</string>
+    <string name="generator_gpg_key_rfc9980_note">Skep 'n v6 OpenPGP-sleutel met sleutels vir onderteken en sertifisering met <xliff:g id="signing_algorithm" example="ML-DSA-65+Ed25519">%1$s</xliff:g> en 'n enkripsiesubsleutel met <xliff:g id="encryption_algorithm" example="ML-KEM-768+X25519">%2$s</xliff:g> (RFC 9980). Bly veilig, tensy beide die post-kwantumalgoritme en die klassieke algoritme gebreek word. GnuPG kan dit nog nie gebruik nie, en die GPG-agent bied dit nie aan nie.</string>
     <string name="gpg_key_version_title">Sertifikaatweergawe</string>
     <string name="gpg_key_version_v4_note">Versoenbaar met GnuPG en ouer OpenPGP-kliënte.</string>
     <string name="gpg_key_version_v6_note">Gebruik RFC 9580. Vereis 'n kliënt wat v6-sertifikate ondersteun.</string>
     <string name="generator_gpg_key_modern_text">Moderne OpenPGP-sleutelstruktuur</string>
-    <string name="generator_gpg_key_post_quantum_text">Post-quantum, needs a client that supports RFC 9980</string>
+    <string name="generator_gpg_key_post_quantum_text">Post-kwantum, vereis 'n kliënt wat RFC 9980 ondersteun</string>
     <string name="generator_key_length_title">Lengte</string>
+    <string name="generator_key_curve_title">Kromme</string>
     <string name="generator_key_length_item"><xliff:g id="length" example="1024">%1$s</xliff:g>-bisse</string>
-    <string name="generator_key_rsa_note">Alle SSH-kliënte ondersteun hierdie algoritme. 'n Sleutelgrootte van ten minste 2048 bisse word aanbeveel vir RSA; 4096 bisse is beter. Dit is heeltemal moontlik dat die RSA-algoritme in die voorsienbare toekoms prakties breekbaar sal word.</string>
-    <string name="generator_key_rsa_text">Versoenbaar met alle SSH-bedieners</string>
-    <string name="generator_key_ed25519_note">Dit is die vinnigste en mees moderne standaard. Ondersteuning in SSH-kliënte is nog nie universeel nie.</string>
+    <string name="generator_key_rsa_note">Werk met elke SSH-kliënt en -bediener, ook ou weergawes. Sleutels en handtekeninge is groot, en ondertekening is stadig. Gebruik 3072 bisse of meer.</string>
+    <string name="generator_key_rsa_text">Werk met elke bediener, groot sleutels</string>
+    <string name="generator_key_ed25519_note">Vinnig, met kort sleutels en handtekeninge. OpenSSH ondersteun dit al sedert 2014. Sommige ouer toestelle en stelsels in FIPS-modus weier dit.</string>
     <string name="generator_key_ed25519_text">Vinnig en mees moderne standaard</string>
-    <string name="generator_key_mldsa44_ed25519_note">Combines post-quantum ML-DSA-44 with Ed25519. A signature stays secure unless both algorithms are broken. Both the client and the server must support it; OpenSSH needs version 10.6 or later.</string>
-    <string name="generator_key_mldsa44_ed25519_text">Post-quantum, needs OpenSSH 10.6 or later on both ends</string>
+    <string name="generator_key_mldsa44_ed25519_note">Kombineer post-kwantum ML-DSA-44 met Ed25519. 'n Handtekening bly veilig, tensy albei algoritmes gebreek word. Beide die kliënt en die bediener moet dit ondersteun. OpenSSH vereis weergawe 10.6 of later.</string>
+    <string name="generator_key_mldsa44_ed25519_text">Post-kwantum, vereis OpenSSH 10.6 of later aan albei kante</string>
+    <string name="generator_key_ecdsa_note">Onderteken met ’n elliptiese NIST-kromme. OpenSSH ondersteun dit al sedert 2011, en stelsels in FIPS-modus aanvaar dit. ’n Groter kromme is sterker maar stadiger; P-384 pas by die meeste gebruike.</string>
+    <string name="generator_key_ecdsa_text">NIST-krommes, werk op stelsels in FIPS-modus</string>
     <string name="generator_create_item_with_password_title">Skep nuwe aanmelding met die wagwoord</string>
     <string name="generator_create_item_with_username_title">Skep nuwe aanmelding met die gebruikersnaam</string>
     <string name="generator_create_item_with_ssh_key_title">Skep nuwe SSH-sleutelitem</string>
@@ -1838,8 +2456,8 @@
     <string name="watchtower_item_unsecure_websites_text">Verander die URL's wat die HTTP-protokol gebruik om die HTTPS-protokol te gebruik, aangesien laasgenoemde die mees gevorderde enkripsie beskikbaar benut.</string>
     <string name="watchtower_item_inactive_2fa_title">Onaktiewe twee-faktor verifikasie</string>
     <string name="watchtower_item_inactive_2fa_text">Werwe wat twee-faktor verifikasie beskikbaar het, maar jy het dit nog nie opgestel nie.</string>
-    <string name="watchtower_item_unusable_2fa_title">Unusable two-factor authentication</string>
-    <string name="watchtower_item_unusable_2fa_text">Items with a one-time password that Keyguard can't generate codes from.</string>
+    <string name="watchtower_item_unusable_2fa_title">Onbruikbare tweefaktorverifikasie</string>
+    <string name="watchtower_item_unusable_2fa_text">Items met 'n eenmalige wagwoord waaruit Keyguard nie kodes kan opwek nie.</string>
     <string name="watchtower_item_inactive_passkey_title">Beskikbare passkeys</string>
     <string name="watchtower_item_inactive_passkey_text">Werwe wat passkeys beskikbaar het, maar jy het dit nog nie opgestel nie. Dit is eenvoudiger en veiliger as 'n wagwoord.</string>
     <string name="watchtower_item_incomplete_items_title">Onvolledige items</string>
@@ -1859,32 +2477,39 @@
     <string name="watchtower_item_compromised_accounts_title">Gekompromitteerde rekeninge</string>
     <string name="watchtower_item_compromised_accounts_text">Gaan databreuke na met 'n gebruikersnaam of e-posadres.</string>
     <string name="watchtower_notification_new_alerts_title">Nuwe Wagtoring-waarskuwings</string>
-    <string name="update_available_title">Update available</string>
+    <string name="update_available_title">Opdatering beskikbaar</string>
     <!-- Describes a new release of the app: the text of the notification and of the "Update available" item at the top of Settings. The placeholder is the version, e.g. 3.8.2. -->
     <string name="update_available_version_text">Keyguard %1$s</string>
-    <string name="notification_app_update_channel_name">App updates</string>
+    <string name="notification_app_update_channel_name">Toep-opdaterings</string>
     <string name="watchtower_alerts_header_title">Nuwe Wagtoring-waarskuwings</string>
     <string name="watchtower_alerts_new_title">Nuwe waarskuwings</string>
     <string name="watchtower_alerts_empty_title">Geen nuwe waarskuwings</string>
     <string name="watchtower_alerts_empty_text">Sekuriteitswaarskuwings oor jou kluisitems verskyn hier.</string>
     <string name="watchtower_alerts_unread_label">Ongelees</string>
     <string name="watchtower_mark_all_as_read_title">Merk alles as gelees</string>
+    <!-- Android foreground notification for both sharing flows. Do not include vault or website details. -->
+    <string name="notification_vault_share_channel_name">Blaaierdeling</string>
+    <string name="notification_vault_share_title">Deel tans met ’n blaaier</string>
+    <string name="notification_vault_share_connected">Gekoppel · nog <xliff:g id="time" example="4:59">%1$s</xliff:g></string>
+    <string name="notification_vault_share_requested">Gaan ’n invulversoek na · nog <xliff:g id="time" example="0:59">%1$s</xliff:g></string>
+    <string name="notification_vault_share_review">Hersien</string>
+    <string name="notification_vault_share_stop">Stop</string>
     <string name="notification_vault_backup_title">Rugsteun kluis</string>
     <string name="changepassword_header_title">Verander toepwagwoord</string>
     <string name="changepassword_change_password_button">Verander wagwoord</string>
     <string name="changepassword_disclaimer_local_note">Die toepwagwoord word nooit op die toestel gestoor of oor die netwerk gestuur nie. Dit word gebruik om 'n geheime sleutel te genereer wat gebruik word om die plaaslike data te enkripteer.</string>
     <string name="changepassword_disclaimer_abuse_note">Tensy jy ongemagtigde toegang vermoed of wanware op die toestel ontdek, is daar geen rede om die wagwoord te verander nie as dit 'n sterk, unieke wagwoord is.</string>
     <string name="changepassword_password_changed_successfully">Wagwoord suksesvol verander</string>
-    <string name="changepassword_master_password_title">Verander meesterwagwoord</string>
+    <string name="changepassword_master_password_title">Verander toepwagwoord</string>
     <string name="exportaccount_header_title">Voer items uit</string>
     <string name="exportaccount_password_label">Argiefwagwoord</string>
     <string name="exportaccount_format_note">Voer kluis uit as 'n geënkripteerde ZIP-argief.</string>
-    <string name="exportaccount_bitwarden_compatibility">Bitwarden compatibility</string>
-    <string name="exportaccount_bitwarden_compatibility_note">Improves compatibility with Bitwarden imports. Some data may be changed or lost in the export.</string>
+    <string name="exportaccount_bitwarden_compatibility">Bitwarden-versoenbaarheid</string>
+    <string name="exportaccount_bitwarden_compatibility_note">Verbeter versoenbaarheid met Bitwarden-invoere. Sommige data kan tydens die uitvoer verander word of verlore gaan.</string>
     <string name="exportaccount_format_title">Formaat</string>
     <string name="exportaccount_format_zip">ZIP-argief</string>
-    <string name="exportaccount_format_zip_age">ZIP archive + age</string>
-    <string name="exportaccount_format_zip_age_note">Export vault as a ZIP archive encrypted with age. Import it into Keyguard, or decrypt it with age and extract the ZIP.</string>
+    <string name="exportaccount_format_zip_age">ZIP-argief + age</string>
+    <string name="exportaccount_format_zip_age_note">Voer die kluis uit as 'n ZIP-argief wat met age geënkripteer is. Voer dit in Keyguard in, of dekripteer dit met age en pak die ZIP uit.</string>
     <string name="exportaccount_format_kdbx">KeePass-databasis (KDBX)</string>
     <string name="exportaccount_kdbx_password_label">Databasiswagwoord</string>
     <string name="exportaccount_format_kdbx_note">Voer die kluis as 'n KeePass-databasis uit. Vouers word groepe. Organisasies en versamelings word nie uitgevoer nie.</string>
@@ -1919,8 +2544,8 @@
     <string name="credential_exchange_export_credential_note">Nota</string>
     <string name="credential_exchange_export_credential_fields">Pasgemaakte velde</string>
     <string name="credential_exchange_export_credential_ssh_key">SSH-sleutel</string>
-    <string name="credential_exchange_export_credential_gpg_key">GPG key</string>
-    <string name="credential_exchange_export_credential_environment">Environment</string>
+    <string name="credential_exchange_export_credential_gpg_key">GPG-sleutel</string>
+    <string name="credential_exchange_export_credential_environment">Omgewing</string>
     <string name="credential_exchange_export_export_button">Dra oor</string>
     <string name="credential_exchange_export_error_unknown">Iets het skeefgeloop terwyl die items voorberei is.</string>
     <string name="credential_exchange_import_review_all_items_section">Alle items</string>
@@ -1938,9 +2563,15 @@
     <string name="credential_exchange_import_error_no_providers">Geen van die geïnstalleerde toeps kan geloofsbriewe op hierdie manier deel nie.</string>
     <string name="credential_exchange_import_error_parse">Die data wat ontvang is, kon nie gelees word nie.</string>
     <string name="credential_exchange_import_error_unknown">Iets het verkeerd geloop tydens die invoer van die items.</string>
-    <string name="import_error_save">Kon nie die eiebewyse invoer nie.</string>
+    <string name="import_error_review_item">Item <xliff:g id="position" example="12">%1$d</xliff:g> in die oorsig</string>
+    <string name="import_error_prepare_item">Keyguard kon nie hierdie item voorberei nie. Niks is ingevoer nie. Ontkies dit en probeer weer.</string>
+    <string name="import_error_start">Die invoer het nie begin nie. Gaan terug na die rekening en probeer weer.</string>
+    <string name="import_error_destination">Keyguard kon nie die bestemmingsrekening nagaan nie. Niks is ingevoer nie. Maak seker dat jy die rekening kan wysig en probeer weer.</string>
+    <string name="import_error_prepare">Keyguard kon nie die gekose items voorberei nie. Niks is ingevoer nie. Probeer om minder items op 'n slag in te voer.</string>
+    <string name="import_error_folders">Keyguard kon nie klaar vouers skep nie. Geen items is gestoor nie. Kyk vir nuwe vouers in die bestemmingsrekening voordat jy weer probeer.</string>
+    <string name="import_error_save_unconfirmed">Keyguard kon nie bevestig dat die invoer gestoor is nie. Om duplikate te vermy, gaan die bestemmingsrekening na voordat jy weer probeer.</string>
     <string name="import_success_title">Invoer voltooi</string>
-    <string name="untitled">Untitled</string>
+    <string name="untitled">Titelloos</string>
     <string name="import_header_text">Skuif items van 'n ander wagwoordbestuurder. Niks word gestoor totdat jy die items nagegaan en die invoer bevestig het nie.</string>
     <string name="import_source_device_section">'n Ander toep op hierdie toestel</string>
     <string name="import_source_credential_exchange_title">Credential Exchange</string>
@@ -1950,6 +2581,7 @@
     <string name="import_error_parse">Die lêer is nie 'n <xliff:g id="format" example="Chrome">%1$s</xliff:g>-uitvoer nie.</string>
     <string name="import_error_too_large">Die lêer is te groot om in te voer.</string>
     <string name="import_error_attachment_too_large">'n Aanhangsel is te groot om in te voer.</string>
+    <string name="import_error_attachment_unreadable">Keyguard kon nie 'n aanhegsel lees of stoor nie. Niks is ingevoer nie. Gaan die bron en beskikbare berging na, of ontkies die item en probeer weer.</string>
     <string name="import_error_unreadable">Die lêer kon nie gelees word nie.</string>
     <string name="import_error_premium">Om items in te voer, is Keyguard Premium nodig.</string>
     <string name="import_error_wrong_password">Verkeerde wagwoord</string>
@@ -1960,14 +2592,14 @@
     <string name="import_source_backup_section">Keyguard-rugsteun</string>
     <string name="import_key_file_password_text">Die <xliff:g id="format" example="KeePass">%1$s</xliff:g>-databasis is gesluit. Voer die wagwoord in, kies die sleutellêer, of albei.</string>
     <string name="import_error_wrong_password_or_key_file">Verkeerde wagwoord of sleutellêer</string>
-    <string name="import_backup_password_text">The backup is encrypted. Enter the backup password.</string>
-    <string name="import_backup_snapshots_text">Choose the snapshot to import.</string>
-    <string name="import_backup_empty_label">The snapshot has no items that can be imported.</string>
-    <string name="import_backup_error_not_found">This location has no Keyguard backup.</string>
-    <string name="import_backup_error_access_denied">The location rejected the credentials or denied access.</string>
-    <string name="import_backup_error_unreachable">The location couldn't be reached.</string>
-    <string name="import_backup_error_unreadable">The backup couldn't be read. It may be damaged, or made by a newer version of Keyguard.</string>
-    <string name="import_backup_error_empty">The backup has no snapshots.</string>
+    <string name="import_backup_password_text">Die rugsteun is geënkripteer. Voer die rugsteunwagwoord in.</string>
+    <string name="import_backup_snapshots_text">Kies die momentopname om in te voer.</string>
+    <string name="import_backup_empty_label">Die momentopname bevat geen items wat ingevoer kan word nie.</string>
+    <string name="import_backup_error_not_found">Hierdie ligging bevat geen Keyguard-rugsteun nie.</string>
+    <string name="import_backup_error_access_denied">Die eiebewyse is verwerp of toegang tot die ligging is geweier.</string>
+    <string name="import_backup_error_unreachable">Die ligging kon nie bereik word nie.</string>
+    <string name="import_backup_error_unreadable">Die rugsteun kon nie gelees word nie. Dit is dalk beskadig, of deur 'n nuwer weergawe van Keyguard gemaak.</string>
+    <string name="import_backup_error_empty">Die rugsteun bevat geen momentopnames nie.</string>
     <string name="import_source_authenticator_section">Authenticator-toep</string>
     <string name="import_source_google_authenticator_text">Skandeer die QR-kodes van 'n uitvoer.</string>
     <string name="otp_migration_header_text">Voer jou rekeninge in <xliff:g id="app" example="Google Authenticator">%1$s</xliff:g> uit en skandeer elke QR-kode wat dit wys. Niks word gestoor voordat jy invoer nie.</string>
@@ -2017,12 +2649,12 @@
     <string name="settingssearch_backup_location_keywords">bestemming vouer bediener WebDAV S3 bucket</string>
     <string name="settingssearch_backup_password_keywords">enkripsie wagwoord opgestel</string>
     <string name="settingssearch_build_ref_keywords">hersiening commit bron bou verwysing</string>
-    <string name="settingssearch_app_update_level_keywords">update release new version notification</string>
-    <string name="settingssearch_app_update_delay_keywords">update release new version delay</string>
+    <string name="settingssearch_app_update_level_keywords">opdatering uitgawe nuwe weergawe kennisgewing</string>
+    <string name="settingssearch_app_update_delay_keywords">opdatering uitgawe nuwe weergawe vertraging</string>
     <string name="settingssearch_license_keywords">lisensie lisensietoken token</string>
     <string name="settingssearch_search_placeholder">Soek instellings</string>
     <string name="settings_appearance_header_title">Voorkoms</string>
-    <string name="settings_behavior_header_title">Behavior</string>
+    <string name="settings_behavior_header_title">Gedrag</string>
     <string name="settings_autofill_header_title">Outovul</string>
     <string name="settings_dev_header_title">Ontwikkeling</string>
     <string name="settings_experimental_header_title">Eksperimenteel</string>
@@ -2084,6 +2716,7 @@
     <string name="pref_item_behavior_title">Gedrag</string>
     <string name="pref_item_behavior_desktop_text">Opstart, venster en kortpaaie</string>
     <string name="pref_item_behavior_mobile_text">Skakels en skerm</string>
+    <string name="pref_item_behavior_portable_text">Minimeer by kopieer, sleutelbordkortpaaie en outomatiese tik</string>
     <string name="pref_item_appearance_restart_note">Tree in werking nadat Keyguard herbegin is.</string>
     <string name="pref_item_dev_title">Ontwikkeling</string>
     <string name="pref_item_dev_text">Toets-instellings vir ontwikkeling</string>
@@ -2098,7 +2731,7 @@
     <string name="backup_step_with_progress"><xliff:g id="step" example="Backing up attachments">%1$s</xliff:g> - <xliff:g id="progress" example="3 MB / 10 MB">%2$s</xliff:g></string>
     <string name="backup_step_preparing">Berei rugsteun voor</string>
     <string name="backup_step_opening_repository">Maak rugsteunbewaarplek oop</string>
-    <string name="backup_step_upgrading_encryption">Upgrading encryption</string>
+    <string name="backup_step_upgrading_encryption">Enkripsie word opgegradeer</string>
     <string name="backup_step_exporting_vault">Voer kluisdata uit</string>
     <string name="backup_step_scanning_attachments">Skandeer aanhegsels</string>
     <string name="backup_step_backing_up_attachments">Rugsteun aanhegsels</string>
@@ -2115,6 +2748,7 @@
     <string name="pref_item_automatic_backups_status_upgrade_pending_text">Die opgradering van die rugsteunenkripsie is onderbreek. Voer die opgradering weer uit om dit te voltooi.</string>
     <string name="pref_item_automatic_backups_status_skipped_title">Laaste rugsteun oorgeslaan</string>
     <string name="pref_item_automatic_backups_status_skipped_text">%1$s</string>
+    <string name="pref_item_automatic_backups_status_first_pending">Die eerste rugsteun is hangend. Hou Keyguard oop en ontgrendel totdat dit klaar is.</string>
     <string name="pref_item_automatic_backups_status_never_title">Nog geen rugsteun nie</string>
     <string name="pref_item_automatic_backups_status_never_text">Stel outomatiese rugsteune op en voer dan die eerste rugsteun handmatig uit of wag vir veranderinge aan die kluis.</string>
     <string name="pref_item_automatic_backups_status_reason_vault_locked">Die kluis was gesluit.</string>
@@ -2134,6 +2768,7 @@
     <string name="pref_item_automatic_backups_panel_blobs_label">Aanhangselblobs</string>
     <string name="pref_item_automatic_backups_panel_blobs_value">%1$d nuut, %2$d hergebruik</string>
     <string name="pref_item_automatic_backups_panel_last_change_label">Laaste kluisverandering</string>
+    <string name="pref_item_automatic_backups_panel_success_label">Laaste suksesvolle rugsteun</string>
     <string name="pref_item_automatic_backups_panel_pending_changes_label">Hangende veranderinge</string>
     <string name="pref_item_automatic_backups_run_now_title">Rugsteun nou</string>
     <string name="pref_item_automatic_backups_import_title">Voer in uit rugsteun</string>
@@ -2150,7 +2785,7 @@
     <string name="pref_item_automatic_backups_details_repository_structure_title">Struktuur van bewaarplek</string>
     <string name="pref_item_automatic_backups_details_repository_structure_text">Geënkripteerde bewaarplekke gebruik age vir metadata en indekse, en ZIP AES-256 vir momentopnames en blobs. Dekripteer repo.zip.age met die rugsteunwagwoord deur enige age-hulpmiddel te gebruik en pak dit dan uit; repo.json stoor die indekssleutel as keys.index. Dekripteer die nuutste indexes/*.zip.age met daardie sleutel. Die indeks verwys na elke snapshots/*.zip- en blobs/**/*.zip-argief en stoor die argief se ZIP-wagwoord as encryption.keyBase64. repo.zip is ’n merker sonder sleutels. Ouer bewaarplekke gebruik deurgaans ZIP AES-256: maak repo.zip en indexes/*.zip met die rugsteunwagwoord oop. As geen rugsteunwagwoord gestel is nie, is hierdie lêers gewone ZIP-argiewe.</string>
     <string name="pref_item_automatic_backups_details_retention_title">Behoud van momentopnames</string>
-    <string name="pref_item_automatic_backups_details_retention_text">Momentopnames word volgens tydperke behou, dus bevat die geskiedenis nie bloot die laaste momentopnames in volgorde nie. Keyguard behou die nuutste momentopname en gee dan voorkeur aan daaglikse kontrolepunte uit die afgelope week en weeklikse kontrolepunte oor die afgelope maand; enige oorblywende plekke word met die nuutste beskikbare momentopnames gevul.</string>
+    <string name="pref_item_automatic_backups_details_retention_text">Elke rugsteun behou die momentopname wat dit skep, selfs as die toestel se horlosie terugskuif. Binne jou limiet behou Keyguard dan weeklikse momentopnames van die afgelope maand, daaglikse momentopnames van die afgelope week en soveel onlangse momentopnames as wat pas.</string>
     <string name="pref_item_automatic_backups_details_sync_title">Wolksinchronisasie</string>
     <string name="pref_item_automatic_backups_details_sync_text">Sinchroniseer die hele rugsteunvouer. Gebruik dieselfde rugsteunwagwoord op elke toestel wat geënkripteerde argiewe lees.</string>
     <string name="pref_item_automatic_backups_location_title">Rugsteunligging</string>
@@ -2192,10 +2827,10 @@
     <string name="pref_item_app_build_ref_title">Toep bou-verwysing</string>
     <string name="pref_item_app_changelog_title">Toep weergawegeskiedenis</string>
     <string name="pref_item_app_update_level_title">Stel in kennis van opdaterings</string>
-    <string name="app_update_level_off">Off</string>
-    <string name="app_update_level_major">Major releases</string>
-    <string name="app_update_level_minor">Major and minor releases</string>
-    <string name="app_update_level_all">All releases</string>
+    <string name="app_update_level_off">Af</string>
+    <string name="app_update_level_major">Hoofuitgawes</string>
+    <string name="app_update_level_minor">Hoof- en kleinuitgawes</string>
+    <string name="app_update_level_all">Alle uitgawes</string>
     <!-- A title of the setting: how long a new release must be public before the app tells the user about it. -->
     <string name="pref_item_app_update_delay_title">Wag na 'n vrystelling</string>
     <string name="pref_item_app_update_delay_immediately_text">Onmiddellik</string>
@@ -2259,7 +2894,7 @@
     <string name="pref_item_contact_us_title">Kontak ons</string>
     <string name="pref_item_experimental_title">Eksperimenteel</string>
     <string name="pref_item_change_app_password_title">Verander toepwagwoord</string>
-    <string name="pref_item_change_master_password_action">Verander meesterwagwoord…</string>
+    <string name="pref_item_change_master_password_action">Verander toepwagwoord…</string>
     <string name="pref_item_require_app_password_title">Vereis toepwagwoord</string>
     <string name="pref_item_require_app_password_note">Bykomend tot jou gewone sekuriteitsinstellings, sal jou toepwagwoord vereis word ná hierdie tyd of wanneer biometrie-instellings verander word</string>
     <string name="pref_item_require_app_password_immediately_text">Onmiddellik</string>
@@ -2320,7 +2955,7 @@
     <string name="pref_item_network_proxy_host_label">Gasheer</string>
     <string name="pref_item_network_proxy_port_label">Poort</string>
     <!-- The page of a two-factor method can not use the network proxy, for example a SOCKS5 proxy with a password. -->
-    <string name="network_proxy_webview_unsupported">This page can't load through the network proxy. Change the proxy in Settings &gt; Other, or use another method.</string>
+    <string name="network_proxy_webview_unsupported">Hierdie bladsy kan nie deur die netwerk-instaanbediener laai nie. Verander die instaanbediener in Instellings &gt; Ander, of gebruik 'n ander metode.</string>
     <string name="pref_item_autotype_speed_title">Outomatiese tikspoed</string>
     <string name="pref_item_autotype_speed_fast">Vinnig</string>
     <string name="pref_item_autotype_speed_normal">Normaal</string>
@@ -2374,7 +3009,7 @@
     <string name="pref_item_agent_filters_summary_active">Filters aktief</string>
     <string name="pref_item_agent_history_title">Versoeklogboek</string>
     <string name="pref_item_generator_history_retention_title">Vee genereerdergeskiedenis uit na</string>
-    <string name="settingssearch_history_retention_keywords">retention cleanup</string>
+    <string name="settingssearch_history_retention_keywords">bewaring opruiming</string>
     <string name="pref_item_agent_history_retention_title">Vee versoeklogboeke uit na</string>
     <string name="pref_item_agent_history_retention_note">Geld vir die versoeklogboeke van die SSH-agent, GPG-agent en bevelreël.</string>
     <string name="pref_item_ssh_agent_enable_title">Aktiveer SSH-agent</string>
@@ -2424,15 +3059,15 @@
     <string name="pref_item_yubikey_unlock_provision_slot_title">Stel gleuf op</string>
     <string name="pref_item_yubikey_unlock_disable_title">Deaktiveer</string>
     <string name="pref_item_yubikey_unlock_confirm_title">Voorsien YubiKey-gleuf?</string>
-    <string name="pref_item_yubikey_unlock_confirm_message_empty">Voorsien gleuf <xliff:g id="slot_number" example="1">%1$s</xliff:g> vir kluis ontsluiting? Opstelling vereis 'n USB-verbinding.</string>
-    <string name="pref_item_yubikey_unlock_confirm_message_configured">Gleuf <xliff:g id="slot_number" example="1">%1$s</xliff:g> is reeds gekonfigureer. Hervoorvoorsiening vereis USB verbinding en oorskryf die huidige gleufkonfigurasie.</string>
+    <string name="pref_item_yubikey_unlock_confirm_message_empty">Stel gleuf <xliff:g id="slot_number" example="1">%1$s</xliff:g> op vir kluisontsluiting?</string>
+    <string name="pref_item_yubikey_unlock_confirm_message_configured">Gleuf <xliff:g id="slot_number" example="1">%1$s</xliff:g> is reeds gekonfigureer. As jy dit weer opstel, word die huidige gleufkonfigurasie oorskryf.</string>
     <string name="pref_item_yubikey_unlock_note">Ontsluit die kluis deur aan 'n YubiKey te raak wat vir HMAC-SHA1 challenge-response opgestel is. Keyguard kan 'n leë gleuf vir jou opstel, of een gebruik wat jy met YubiKey Manager opgestel het.</string>
     <!--
         A title of the system popup that asks a user to use his biometric to later
         be able to use it to unlock the vault. -->
     <string name="pref_item_biometric_unlock_confirm_title">Biometriese ontsluiting</string>
-    <string name="pref_item_biometric_unlock_timeout_title">Vereis meesterwagwoord na</string>
-    <string name="pref_item_biometric_unlock_description">Ontsluit die kluis met biometrie in plaas daarvan om die meesterwagwoord in te tik. Biometriese verifikasie is nodig om dit aan te skakel.</string>
+    <string name="pref_item_biometric_unlock_timeout_title">Vereis toepwagwoord na</string>
+    <string name="pref_item_biometric_unlock_description">Ontsluit die kluis met biometrie in plaas daarvan om jou toepwagwoord in te tik. Biometriese verifikasie is nodig om dit aan te skakel.</string>
     <string name="pref_item_keep_screen_on_title">Hou die skerm aan terwyl tans items bekyk word</string>
     <string name="pref_item_autofill_service_title">Outovuldienste</string>
     <string name="pref_item_autofill_service_text">Gebruik die Android Autofill-raamwerk om te help met die invul van aanmeldinligting in ander toeps op die toestel</string>
@@ -2452,6 +3087,8 @@
     <string name="pref_item_autofill_auto_copy_otp_title">Kopieer outomaties eenmalige wagwoorde</string>
     <string name="pref_item_autofill_auto_copy_otp_text">Wanneer jy aanmeldinligting invul, kopieer outomaties eenmalige wagwoorde</string>
     <string name="pref_item_autofill_default_match_detection_title">Verstek passingsopsporing</string>
+    <string name="pref_item_autofill_locked_suggestions_title">Stel aanmeldings voor terwyl gesluit</string>
+    <string name="pref_item_autofill_locked_suggestions_text">Stoor aanmeldingname, gemaskeerde gebruikersname, gunstelingstatus en data om toepe of webwerwe te herken buite die kluis op hierdie toestel. Ontsluit om in te vul.</string>
     <string name="pref_item_autofill_inline_suggestions_title">Ingebedde voorstelle</string>
     <string name="pref_item_autofill_inline_suggestions_text">Voeg outovulvoorstelle direk by versoenbare sleutelborde in</string>
     <!-- Keyguard keyboard, Android: the name of Keyguard's fill keyboard, a panel without letters that fills logins into the focused field. Titles its settings switch -->
@@ -2467,7 +3104,7 @@
     <string name="pref_item_autofill_respect_autofill_disabled_text">Skakel outovul af vir 'n blaaierveld waarvoor outovul gedeaktiveer is</string>
     <string name="pref_item_autofill_respect_autofill_disabled_note">Neem kennis dat daar webwerwe is wat daarvoor bekend is om outovul vir wagwoordvelde af te skakel. Daarbenewens ignoreer sommige blaaiers die outovul-gedeaktiveerde vlag.</string>
     <string name="pref_item_autofill_save_request_title">Vra om data te stoor</string>
-    <string name="pref_item_autofill_save_request_text">Vra om kluis op te dateer wanneer die voltooiings van 'n vorm verlang word</string>
+    <string name="pref_item_autofill_save_request_text">Vra om die kluis op te dateer wanneer die invul van 'n vorm voltooi is</string>
     <string name="pref_item_autofill_passkeys_enabled_title">Ondersteuning vir passkeys</string>
     <string name="pref_item_autofill_passkeys_enabled_text">Adverteer passkey-ondersteuning aan die Credential Manager, wat die toep toelaat om versoeke uit te voer</string>
     <string name="pref_item_autofill_passwords_enabled_title">Ondersteuning vir wagwoorde</string>
@@ -2497,7 +3134,7 @@
     <string name="pref_item_premium_membership_benefit_support_development">Ondersteun onafhanklike ontwikkeling</string>
     <string name="pref_item_premium_membership_footer">'n Subskripsie of 'n eenmalige aankoop ontsluit die volle ervaring. Lewenslange toegang vereis slegs een betaling.</string>
     <string name="pref_item_premium_membership_direct_note">Hierdie weergawe bevat alle premiumkenmerke.</string>
-    <string name="pref_item_premium_membership_included_note">Om historiese redes sluit hierdie weergawe alle premium-kenmerke in.</string>
+    <string name="pref_item_premium_membership_included_note">Om historiese redes sluit hierdie weergawe sommige premium-kenmerke in.</string>
     <string name="pref_item_premium_membership_relay_note">Kluisredigering en veelvuldige rekeninge is ingesluit. Om toestelle deur Keyguard se aflosbediener te koppel, koop 'n lisensie of koppel 'n bestaande lisensietoken.</string>
     <string name="pref_item_premium_membership_buy_license_title">Koop 'n lisensie</string>
     <string name="pref_item_premium_status_active">Aktief</string>
@@ -2594,16 +3231,16 @@
     <string name="datasafety_local_settings_note">Die Gebruikerinstellings is geënkripteer deur 'n toestel-spesifieke sleutel te gebruik.</string>
     <string name="datasafety_local_settings_no_app_encryption_note">Gebruikerinstellings word plaaslik gestoor sonder enkripsie op toepvlak.</string>
     <string name="datasafety_local_vault_section">Kluis</string>
-    <string name="datasafety_local_encryption_algorithm_intro_v2">The Vault is encrypted with a random Key. The App password protects that Key:</string>
-    <string name="datasafety_local_encryption_algorithm_outro_v2">The Salt and the Key, encrypted with the Key-encryption key, are then stored locally on a device. Unlocking derives the Key-encryption key again to decrypt the Key.</string>
+    <string name="datasafety_local_encryption_algorithm_intro_v2">Die kluis word met 'n ewekansige sleutel geënkripteer. Die toepwagwoord beskerm daardie sleutel:</string>
+    <string name="datasafety_local_encryption_algorithm_outro_v2">Die sout en die sleutel, geënkripteer met die sleutelenkripsiesleutel, word dan plaaslik op 'n toestel gestoor. Met ontsluiting word die sleutelenkripsiesleutel weer afgelei om die sleutel te dekripteer.</string>
     <string name="datasafety_local_unlocking_vault">Om 'n Kluis te ontsluit beteken om 'n korrekte Sleutel in 'n toestel se RAM te stoor, wat 'n vermoë bied om geënkripteerde Kluis te lees en te wysig.</string>
     <string name="datasafety_local_stored_on_device_text">Plaaslike data sluit aflaaie, gebruikerinstellings en die kluis op hierdie toestel in.</string>
-    <string name="datasafety_local_kdf_versions_note">Sleutelafleiding (KDF) gebruik Argon2id vir weergawe 1 en PBKDF2 vir die ou weergawe 0.</string>
+    <string name="datasafety_local_kdf_versions_note">Sleutelafleiding (KDF) gebruik Argon2id met die parameters wat in die toep gestel is. Ouer kluise lei die sleutel direk van die toepwagwoord af, soos hieronder: weergawe 1 met Argon2id en die verstekparameters, die ou weergawe 0 met PBKDF2. Die volgende verandering van die toepwagwoord of die sleutelafleiding behou hul sleutel en beskerm dit soos hierbo.</string>
     <string name="datasafety_remote_section">Afgeleë data</string>
     <string name="datasafety_remote_text">Afgeleë data word op Bitwarden-bedieners gestoor met zero-knowledge-enkripsie.</string>
     <string name="webdav_settings_header_title">WebDAV-bedieneropstelling</string>
     <string name="webdav_settings_url_title">WebDAV-URL</string>
-    <string name="webdav_settings_auth_note">As jou WebDAV-bediener verifikasie vereis, voer jou aanmeldbesonderhede vir die bediener hier in. Moenie jou meesterwagwoord invoer nie.</string>
+    <string name="webdav_settings_auth_note">As jou WebDAV-bediener verifikasie vereis, voer jou eiebewyse vir die bediener hier in. Moenie jou toepwagwoord of databasiswagwoord invoer nie.</string>
     <string name="webdav_settings_test_title">Toets verbinding</string>
     <string name="webdav_settings_test_text">Skryf en verwyder 'n klein toetslêer om toegang tot die bediener te bevestig.</string>
     <string name="webdav_settings_test_text_read_only">Lees die hulpbron om toegang tot die bediener te verifieer.</string>
@@ -2708,6 +3345,7 @@
     <string name="gpg_tools_public_key_invalid">Plak geldige publieke sertifikate in ASCII-armored-formaat. Onondersteunde of onvolledige invoer kan nie bygevoeg word nie.</string>
     <string name="gpg_tools_public_key_private">Plak slegs publieke sertifikate. Private sleutels kan nie hier bygevoeg word nie.</string>
     <string name="gpg_tools_public_key_not_encryptable">Elke ontvanger moet 'n enkripsiesleutel hê wat tans bruikbaar is.</string>
+    <string name="gpg_encryption_recipient_limit">Jy kan vir hoogstens <xliff:g id="limit" example="64">%1$d</xliff:g> ontvangersleutels op ’n slag enkripteer.</string>
     <string name="gpg_tools_export_failed">Kon nie die resultaat stoor nie. Probeer 'n ander ligging.</string>
     <string name="gpg_tools_importing">Voer lêer in…</string>
     <string name="gpg_tools_exporting">Stoor lêer…</string>
@@ -2732,10 +3370,10 @@
     <string name="gpg_tools_operation_decrypt_text">Dekripteer teks of lêers met gestoorde private sleutels</string>
     <string name="gpg_tools_operation_sign_text">Onderteken teks of lêers met ’n gestoorde private sleutel</string>
     <string name="gpg_tools_operation_verify_text">Verifieer ingebedde of losstaande handtekeninge</string>
-    <string name="gpg_tools_drop_file_to_encrypt">Drop a file to encrypt it</string>
-    <string name="gpg_tools_drop_file_to_decrypt">Drop a file to decrypt it</string>
-    <string name="gpg_tools_drop_file_to_sign">Drop a file to sign it</string>
-    <string name="gpg_tools_drop_file_to_verify">Drop a file to verify it</string>
+    <string name="gpg_tools_drop_file_to_encrypt">Los 'n lêer hier om te enkripteer</string>
+    <string name="gpg_tools_drop_file_to_decrypt">Los 'n lêer hier om te dekripteer</string>
+    <string name="gpg_tools_drop_file_to_sign">Los 'n lêer hier om te onderteken</string>
+    <string name="gpg_tools_drop_file_to_verify">Los 'n lêer hier om die handtekening te verifieer</string>
     <string name="gpg_tools_mode_cleartext">Gewone teks</string>
     <string name="gpg_tools_mode_inline">Ingebed</string>
     <string name="gpg_tools_mode_detached">Losstaande</string>
@@ -2850,6 +3488,15 @@
     <string name="pref_item_automatic_backups_not_configured">Nie opgestel nie</string>
     <string name="pref_item_automatic_backups_choose_folder_action">Kies vouer…</string>
     <string name="pref_item_automatic_backups_save_verify_action">Stoor en verifieer</string>
+    <string name="pref_item_automatic_backups_wizard_destination_portable_detail">Kies 'n bestaande WebDAV-vouer of 'n S3-voorvoegsel.</string>
+    <string name="pref_item_automatic_backups_check_destination">Gaan bestemming na</string>
+    <string name="pref_item_automatic_backups_create_repository">Hierdie bestemming is leeg. As jy rugsteune aanskakel, word 'n bergingsplek hier geskep.</string>
+    <string name="pref_item_automatic_backups_adopt_empty">Hierdie bergingsplek het geen momentopnames nie. Skakel rugsteune aan om dit te gebruik.</string>
+    <plurals name="pref_item_automatic_backups_adopt_repository">
+        <item quantity="one">This repository has %1$d snapshot. The latest is from %2$s. Your retention setting may delete older snapshots.</item>
+        <item quantity="other">This repository has %1$d snapshots. The latest is from %2$s. Your retention setting may delete older snapshots.</item>
+    </plurals>
+    <string name="pref_item_automatic_backups_setup_again">Stel rugsteune weer op om die bestemming te verifieer voordat daar geskryf word.</string>
     <string name="pref_item_automatic_backups_wizard_title">Stel rugsteune op</string>
     <string name="pref_item_automatic_backups_wizard_destination_title">Kies 'n bestemming</string>
     <string name="pref_item_automatic_backups_wizard_destination_detail">Stoor rugsteune in 'n vouer, op 'n WebDAV-bediener of in S3-versoenbare berging.</string>
@@ -2857,8 +3504,10 @@
     <string name="pref_item_automatic_backups_wizard_protection_detail">Voeg 'n wagwoord by om jou rugsteunlêers te enkripteer. Bewaar dit op 'n veilige plek; jy sal dit nodig hê om hulle te herstel.</string>
     <string name="pref_item_automatic_backups_wizard_contents_title">Kies wat om te behou</string>
     <string name="pref_item_automatic_backups_wizard_contents_detail">Sluit aanhangsels in en kies hoeveel momentopnames om te behou.</string>
+    <string name="pref_item_automatic_backups_wizard_shared_retention">As toestelle 'n rugsteunligging deel, kan elke toestel ouer momentopnames van die ander skrap volgens sy eie limiet.</string>
     <string name="pref_item_automatic_backups_wizard_review_title">Gaan jou opstelling na</string>
     <string name="pref_item_automatic_backups_wizard_review_detail">Keyguard sal seker maak dat lêers by die bestemming gelees en geskryf kan word voordat hierdie konfigurasie gestoor word.</string>
+    <string name="pref_item_automatic_backups_wizard_exclusions">Rugsteune bevat nie Sturings en aanhegsels wat nog opgelaai moet word nie.</string>
     <string name="pref_item_automatic_backups_wizard_step_label">Stap %1$d van %2$d</string>
     <string name="pref_item_automatic_backups_wizard_folder_detail">Kies 'n vouer op hierdie toestel of by 'n gekoppelde bergingsverskaffer.</string>
     <string name="pref_item_automatic_backups_wizard_webdav_detail">Stoor rugsteune op jou eie WebDAV-bediener.</string>
@@ -2921,6 +3570,7 @@
     <string name="storage_missing_configuration">Hierdie bouweergawe se konfigurasie vir gedeelde berging ontbreek. Installeer 'n korrek gekonfigureerde bouweergawe om voort te gaan.</string>
     <string name="storage_unavailable">Keyguard het nie toegang tot sy bergingshouer nie. Probeer weer. As die probleem voortduur, kontroleer die toep se ondertekening en App Group-konfigurasie.</string>
     <string name="storage_unwritable">Keyguard kan nie na sy bergingshouer skryf nie. Kontroleer die beskikbare ruimte en toegang tot berging en probeer dan weer.</string>
+    <string name="portable_data_error_text">Keyguard kan nie sy draagbare datavouer oopmaak nie. Laat loop die toep vanuit 'n skryfbare vouer op 'n plaaslike skyf wat lêertoestemmings ondersteun. As die datavouer reeds bestaan, gebruik die gebruikersrekening wat dit geskep het.</string>
     <string name="sso_login">Meld aan met SSO</string>
     <string name="sso_unlock">Gaan voort</string>
     <string name="sso_unlock_note">Voer jou Bitwarden-meesterwagwoord in om jou rekening te dekripteer.</string>
@@ -2979,6 +3629,7 @@
     <string name="gpg_user_ids_empty">Geen aktiewe gebruiker-ID's nie</string>
     <string name="gpg_user_ids_retry_at">Die sleutel se handtekeningtye verhoed hierdie verandering. Probeer weer ná %1$s. Maak seker dat jou toestelle se horlosies reg is.</string>
     <string name="gpg_user_ids_time_conflict">Die sleutel se handtekeningtye verhoed hierdie verandering. Maak seker dat jou toestelle se horlosies reg is.</string>
+    <!-- Vault item picker title shared by field linking and Send to web. -->
     <string name="cipher_field_picker_items_title">Kies 'n item</string>
     <string name="cipher_field_picker_fields_title">Kies 'n veld</string>
     <string name="cipher_field_picker_items_empty">Geen items met 'n wagwoord of pasgemaakte velde nie</string>
@@ -3155,10 +3806,10 @@
     <string name="text_diff_removed_line">Verwyderde reël</string>
     <string name="text_diff_original_line">Oorspronklike reël <xliff:g id="number" example="12">%1$d</xliff:g></string>
     <string name="text_diff_new_line">Nuwe reël <xliff:g id="number" example="12">%1$d</xliff:g></string>
-    <string name="attachment_drag_preparing">Preparing file. Keep holding to drag.</string>
-    <string name="attachment_drag_hint">Drag attachment to another app</string>
-    <string name="attachment_drag_error">Could not prepare the attachment for dragging</string>
-    <string name="drag_out_error">Could not start dragging</string>
+    <string name="attachment_drag_preparing">Berei lêer voor. Hou aan vashou om te sleep.</string>
+    <string name="attachment_drag_hint">Sleep aanhangsel na 'n ander toep</string>
+    <string name="attachment_drag_error">Kon nie die aanhangsel vir sleep voorberei nie</string>
+    <string name="drag_out_error">Kon nie met sleep begin nie</string>
     <string name="client_certificate">Kliëntsertifikaat</string>
     <string name="client_certificate_not_configured">Nie opgestel nie</string>
     <string name="client_certificate_add">Voeg sertifikaat by</string>
@@ -3249,6 +3900,8 @@
     <string name="app_link_link_device_text">Wys hier 'n kode, of skandeer die kode van die ander toestel.</string>
     <string name="app_link_link_another_device">Koppel nog 'n toestel</string>
     <string name="app_link_sync_section_title">Sinkroniseer op hierdie toestel</string>
+    <!-- A kind of data that linked devices sync: which Watchtower alerts were marked as read. -->
+    <string name="app_link_sync_watchtower_read_title">Leesstatus van Wagtoringswaarskuwings</string>
     <string name="app_link_other_devices_section_title">Ander toestelle</string>
     <string name="app_link_this_device">Hierdie toestel</string>
     <string name="app_link_device_name_label">Toestelnaam</string>
@@ -3262,7 +3915,10 @@
     <string name="app_link_device_added_on">Bygevoeg op <xliff:g id="date" example="Oct 29, 2026">%1$s</xliff:g></string>
     <string name="app_link_device_added_by">Bygevoeg op <xliff:g id="date" example="Oct 29, 2026">%1$s</xliff:g> deur <xliff:g id="device" example="Work laptop">%2$s</xliff:g></string>
     <string name="app_link_device_last_seen">Laas gesien <xliff:g id="time" example="5m ago">%1$s</xliff:g> via <xliff:g id="transport" example="relay">%2$s</xliff:g></string>
+    <string name="app_link_device_last_seen_at">Laas gesien <xliff:g id="time" example="5m ago">%1$s</xliff:g></string>
     <string name="app_link_device_connected_via">Verbind via <xliff:g id="transport" example="relay">%1$s</xliff:g></string>
+    <!-- The placeholder is a lowercase connection type, such as “relay” or “local network”. -->
+    <string name="app_link_device_behind_via">Nie op datum nie. Verbind via <xliff:g id="transport" example="relay">%1$s</xliff:g></string>
     <string name="app_link_device_never_seen">Nooit verbind nie</string>
     <string name="app_link_transport_lan">plaaslike netwerk</string>
     <string name="app_link_transport_stun">direkte verbinding</string>
@@ -3275,9 +3931,8 @@
     <string name="app_link_unlink_title">Ontkoppel hierdie toestel</string>
     <string name="app_link_unlink_text">Hou die data net op hierdie toestel.</string>
     <string name="app_link_unlink_confirm_text">Hierdie toestel hou op om met jou gekoppelde toestelle te sinkroniseer. Sy data bly op hierdie toestel.</string>
-    <string name="app_link_removed_this_device_text">Hierdie toestel is verwyder. Voeg dit weer vanaf 'n ander toestel by.</string>
+    <string name="app_link_removed_relink_text">Hierdie toestel is verwyder. Om weer te verbind, ontkoppel hierdie toestel en koppel dit dan weer.</string>
     <string name="app_link_authority_password_title">Voer jou toepwagwoord in</string>
-    <string name="app_link_authority_password_text">Jy het jou toepwagwoord nodig om 'n toestel by te voeg, te verwyder of te ontkoppel.</string>
     <string name="app_link_connection_title">Aflosbediener</string>
     <string name="app_link_connection_default_relay">Keyguard-aflos</string>
     <string name="app_link_connection_lan_off">Plaaslike netwerk af</string>
@@ -3329,6 +3984,7 @@
     <string name="app_link_pairing_connecting_text">Koppel tans aan die ander toestel…</string>
     <string name="app_link_pairing_transferring_text">Kopieer tans die data…</string>
     <string name="app_link_pairing_sas_title">Voer hierdie syfers op die ander toestel in</string>
+    <string name="app_link_pairing_sas_compare_title">Kyk dat die ander toestel dieselfde syfers wys</string>
     <string name="app_link_pairing_sas_compare_text">Sodra die ander toestel dieselfde syfers wys, kies Ja, hulle stem ooreen.</string>
     <string name="app_link_pairing_sas_match_yes">Ja, hulle stem ooreen</string>
     <string name="app_link_pairing_sas_enter_title">Voer die syfers in wat op die ander toestel gewys word</string>
@@ -3338,6 +3994,7 @@
     <string name="app_link_pairing_sas_matched_text">Kies nou Ja, hulle stem ooreen op die ander toestel.</string>
     <string name="app_link_pairing_sas_waiting_text">Wag vir die ander toestel…</string>
     <string name="app_link_pairing_done_title">Toestelle gekoppel</string>
+    <string name="app_link_pairing_done_unconfirmed_text">Op hierdie toestel bygevoeg. Hou albei toestelle aanlyn totdat die eerste sinkronisering die verbinding bevestig.</string>
     <string name="app_link_pairing_failed_title">Kon nie die toestelle koppel nie</string>
     <string name="app_link_pairing_error_expired">Die kode het verval.</string>
     <string name="app_link_pairing_error_rejected">Die ander toestel het die koppeling van die hand gewys.</string>
@@ -3361,8 +4018,130 @@
     <string name="app_link_alert_removed_this_by_former_text">'n Toestel wat nie meer gekoppel is nie, het hierdie toestel verwyder. As jy dit nie gedoen het nie, koppel jou toestelle weer.</string>
     <string name="app_link_alert_removed_with_text"><xliff:g id="device" example="Phone">%1$s</xliff:g> is verwyder saam met die toestel wat dit bygevoeg het.</string>
     <string name="app_link_alert_left_text"><xliff:g id="device" example="Phone">%1$s</xliff:g> het self ontkoppel.</string>
+    <!-- Temporary browser access and one-time web transfers. The phone displays the digits. -->
+    <string name="vault_share_password_safety_note">Voer jou toepwagwoord slegs in Keyguard op hierdie toestel in.</string>
+    <string name="vault_share_confirm_button">Ja, gaan voort</string>
+    <string name="vault_share_cancel_button">Nee, kanselleer</string>
+    <string name="vault_share_time_remaining">Nog <xliff:g id="time" example="2:59">%1$s</xliff:g></string>
+    <string name="vault_share_encryption_title">End-tot-end-geënkripteer</string>
+    <string name="vault_share_verify_step_title">Verifieer die verbinding</string>
+    <string name="vault_share_relay_note">Koppel via die Keyguard-aflosbediener</string>
+    <!-- Share with a browser. The phone reviews each login request, even during timed access. -->
+    <string name="phone_share_title">Deel met ’n blaaier</string>
+    <string name="phone_share_scan_title">Vul ’n aanmelding vanaf jou foon in</string>
+    <string name="phone_share_intro_text">Koppel die Keyguard-uitbreiding tydelik. Jy keur elke invulling op jou foon goed.</string>
+    <string name="phone_share_scan_step_title">Maak die Keyguard-uitbreiding oop</string>
+    <string name="phone_share_scan_text">Kies op ’n rekenaar wat jy vertrou “<xliff:g id="action" example="Use phone">%1$s</xliff:g>” en dan “<xliff:g id="show" example="Show QR code">%2$s</xliff:g>” as dit gevra word.</string>
+    <string name="phone_share_check_step_title">Gaan die QR-kode na</string>
+    <string name="phone_share_verify_step_text">Skandeer die QR-kode, tik die ses syfers in die uitbreiding in en bevestig dan op jou foon.</string>
+    <string name="phone_share_scanned_verify_step_text">Tik die ses syfers in die uitbreiding in en bevestig dan op jou foon.</string>
+    <string name="phone_share_fill_step_text">Versoek ’n invulling op die aanmeldbladsy. Gaan die adres na en kies ’n aanmelding op jou foon.</string>
+    <string name="phone_share_encryption_text">Die Keyguard-aflosbediener kan nie jou aanmelding lees nie. Die blaaier kan jou wagwoord hou nadat toegang eindig.</string>
+    <string name="phone_share_scan_warning">Skandeer slegs ’n kode van die Keyguard-uitbreiding. Gebruik nooit een van ’n webwerf of boodskap nie.</string>
+    <string name="phone_share_code_title">Tik hierdie syfers in die Keyguard-uitbreiding in.</string>
+    <string name="phone_share_confirm_title">Het die uitbreiding die kode wat jy ingevoer het, aanvaar?</string>
+    <string name="phone_share_ready_title">Gereed vir versoeke</string>
+    <string name="phone_share_ready_text">Hou hierdie skerm oop. Vra die Keyguard-uitbreiding op die aanmeldbladsy om vanaf jou foon in te vul.</string>
+    <string name="phone_share_ready_background_text">Vra die Keyguard-uitbreiding op die aanmeldbladsy om vanaf jou foon in te vul. Tik op die kennisgewing om elke versoek na te gaan. As jy jou kluis sluit, eindig toegang.</string>
+    <string name="phone_share_fill">Vul vanaf foon in</string>
+    <string name="phone_share_origin_warning">Gaan die adres in die blaaier se adresbalk na. Jou foon kan nie die adres wat die uitbreiding rapporteer, verifieer nie.</string>
+    <string name="phone_share_choose_login_title">Kies ’n aanmelding</string>
+    <string name="phone_share_duration_title">Toegangsduur</string>
+    <string name="phone_share_duration_once">Vul een keer in</string>
+    <string name="phone_share_scope_note">Jy keur elke versoek op jou foon goed.</string>
+    <string name="phone_share_select_all_logins">Kies alle geskikte aanmeldings in hierdie rekening</string>
+    <string name="phone_share_password_retention_warning">Die blaaier kan jou wagwoord hou nadat toegang eindig.</string>
+    <string name="phone_share_approve_button">Keur goed en vul in</string>
+    <string name="phone_share_end_access_button">Beëindig toegang</string>
+    <string name="phone_share_ended_title">Toegang beëindig</string>
+    <string name="phone_share_empty_text">Geen geskikte aanmelding pas by hierdie adres nie.</string>
+    <string name="phone_share_failed_title">Kon nie die versoek voltooi nie</string>
+    <string name="phone_share_failed_text">Die versoek het misluk of verval. Begin weer met ’n nuwe kode.</string>
+    <!-- Send to web. Send is a one-time action here, separate from Bitwarden Send. -->
+    <string name="web_share_title">Stuur na web</string>
+    <string name="web_share_scan_title">Stuur ’n item na jou blaaier</string>
+    <string name="web_share_intro_text">Deel ’n eenmalige kopie van gekose velde en aanhegsels. Keyguard hoef nie op die rekenaar geïnstalleer te wees nie.</string>
+    <string name="web_share_scan_step_title">Maak die ontvangbladsy oop</string>
+    <string name="web_share_address_step_title">Gaan die adres na</string>
+    <string name="web_share_verify_step_text">Skandeer die QR-kode, voer die ses syfers van jou foon op die bladsy in en bevestig dan op jou foon.</string>
+    <string name="web_share_scanned_verify_step_text">Voer die ses syfers van jou foon op die bladsy in en bevestig dan op jou foon.</string>
+    <string name="web_share_send_step_title">Hersien en stuur</string>
+    <string name="web_share_send_step_text">Kies een item, gaan die velde en aanhegsels na wat jy wil deel, en tik dan op “Stuur een keer”.</string>
+    <string name="web_share_selected_step_text">Gaan jou keuse na en tik op “Stuur een keer”.</string>
+    <string name="web_share_encryption_text">Jou foon enkripteer jou keuse en die blaaieroortjie dekripteer dit. Die Keyguard-aflosbediener kan dit nie lees nie.</string>
+    <string name="web_share_scan_text">Maak <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> oop op ’n rekenaar wat jy vertrou en wys die QR-kode.</string>
+    <string name="web_share_code_title">Voer hierdie ses syfers by <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> in.</string>
+    <string name="web_share_confirm_title">Het die bladsy by <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> jou kode aanvaar?</string>
+    <string name="web_share_pick_text">Kies een item. Daarna besluit jy watter velde en aanhegsels om te stuur.</string>
+    <string name="web_share_search_placeholder">Soek items</string>
+    <string name="web_share_unlock_text">Bevestig jou identiteit om te kies wat jy uit hierdie item wil deel.</string>
+    <string name="web_share_select_title">Kies wat om te stuur</string>
+    <string name="web_share_connect_button">Koppel blaaier</string>
+    <string name="web_share_end_title">Beëindig oordrag?</string>
+    <string name="web_share_end_text">Jy sal ’n nuwe QR-kode moet skandeer om weer te begin.</string>
+    <string name="web_share_end_button">Beëindig oordrag</string>
+    <!-- The field and attachment arguments are independently pluralized counts, including their nouns. -->
+    <string name="web_share_limits_title">Oordraglimiete</string>
+    <string name="web_share_limits_note">Hoogstens <xliff:g id="fields" example="512 fields">%1$s</xliff:g> en <xliff:g id="attachments" example="5 attachments">%2$s</xliff:g> per oordrag (<xliff:g id="size" example="10 MiB">%3$s</xliff:g> altesaam). Slegs gesinkroniseerde aanhegsels kan gestuur word.</string>
+    <string name="web_share_empty_note">Kies minstens een veld of aanhegsel.</string>
+    <string name="web_share_selection_summary"><xliff:g id="fields" example="2 fields">%1$s</xliff:g> · <xliff:g id="attachments" example="1 attachment">%2$s</xliff:g></string>
+    <string name="web_share_size_estimate">Geskatte lêergrootte · <xliff:g id="size" example="2.5 MiB">%1$s</xliff:g></string>
+    <string name="web_share_size_warning">Lêers kan groter as <xliff:g id="size" example="10 MiB">%1$s</xliff:g> wees. Keyguard gaan die werklike grootte na voordat dit stuur.</string>
+    <string name="web_share_review_title">Gaan keuse na</string>
+    <string name="web_share_review_warning">Maak seker dat die adresbalk <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> wys.</string>
+    <string name="web_share_copy_note">Die blaaier kan ’n kopie hou van alles wat jy stuur.</string>
+    <string name="web_share_send_button">Stuur een keer</string>
+    <string name="web_share_background_button">Gaan op die agtergrond voort</string>
+    <string name="web_share_keep_open_note">Hou hierdie skerm oop totdat die oordrag klaar is.</string>
+    <string name="web_share_preparing_title">Berei tans jou keuse voor…</string>
+    <string name="web_share_sending_title">Stuur tans · <xliff:g id="percent" example="42%">%1$s</xliff:g></string>
+    <!-- A transfer can reach 100% before the browser acknowledges receipt. -->
+    <string name="web_share_waiting_for_receipt">Wag vir ontvangsbevestiging…</string>
+    <string name="web_share_received_title">Deur blaaier ontvang</string>
+    <string name="web_share_data_sent">Data gestuur · <xliff:g id="size" example="2.5 MiB">%1$s</xliff:g></string>
+    <string name="web_share_closing_in">Word oor <xliff:g id="time" example="0:10">%1$s</xliff:g> toegemaak</string>
+    <string name="web_share_canceled_title">Oordrag gekanselleer</string>
+    <string name="web_share_failed_title">Kon nie hierdie item stuur nie</string>
+    <string name="web_share_failed_text">Gaan jou keuse, lêergroottes en verbinding na, en probeer dan weer met ’n nuwe kode.</string>
+    <string name="web_share_uncertain_title">Aflewering onbevestig</string>
+    <string name="web_share_uncertain_text">Die item het dalk aangekom. Kyk in die blaaier voordat jy weer probeer.</string>
     <!-- Browser extension: the name and description in the browser's extension list -->
+    <!-- Only the desktop app can fill one-time passwords and payment cards. -->
     <string name="browser_extension_description">Vul aanmeldings, eenmalige wagwoorde en betaalkaarte in vanaf die Keyguard-lessenaartoepassing.</string>
+    <!-- Browser extension. The toolbar popup, form suggestions and setup tab connect to a phone temporarily. -->
+    <string name="browser_extension_phone_setup_title">Gebruik Keyguard in hierdie blaaier</string>
+    <string name="browser_extension_phone_setup_text">Koppel met die lessenaartoepassing of koppel jou foon tydelik via die Keyguard-aflosbediener.</string>
+    <string name="browser_extension_phone_use_button">Gebruik foon</string>
+    <string name="browser_extension_phone_show_qr_button">Wys QR-kode</string>
+    <string name="browser_extension_phone_inline_setup_text">’n Keyguard-oortjie sal oopmaak. Skandeer die QR-kode daarop met jou foon en keer dan terug na hierdie bladsy.</string>
+    <string name="browser_extension_phone_connecting_title">Koppel tans aan jou foon…</string>
+    <string name="browser_extension_phone_scan_title">Skandeer met jou foon</string>
+    <string name="browser_extension_phone_scan_text">Maak die QR-skandeerder in jou kluis oop in Keyguard op jou foon en skandeer hierdie kode.</string>
+    <string name="browser_extension_phone_scan_warning">Gebruik die Keyguard-uitbreiding slegs op ’n rekenaar wat jy vertrou. Skandeer nooit ’n kode van ’n webwerf of boodskap nie. Die blaaier kan jou wagwoord hou nadat toegang eindig.</string>
+    <string name="browser_extension_phone_code_title">Voer die ses syfers in wat op jou foon gewys word.</string>
+    <string name="browser_extension_phone_confirm_title">Bevestig die verbinding op jou foon.</string>
+    <string name="browser_extension_phone_confirm_text">Kode aanvaar. Bevestig die verbinding in Keyguard op jou foon.</string>
+    <string name="browser_extension_phone_connected_title">Foon gekoppel</string>
+    <string name="browser_extension_phone_connected_text">Keer terug na die aanmeldbladsy. Kies om vanaf jou foon in te vul in die voorstelle of die Keyguard-nutsbalk-opspringvenster.</string>
+    <string name="browser_extension_phone_close_tab_note">Hou Keyguard op jou foon oop. As jy hierdie oortjie toemaak, bly die verbinding aktief.</string>
+    <string name="browser_extension_phone_close_tab_button">Maak oortjie toe</string>
+    <string name="browser_extension_phone_url_note">Jou foon ontvang die volledige bladsyadres wanneer jy ’n invulling versoek.</string>
+    <string name="browser_extension_phone_fill_site_text">Vul ’n aanmelding op <xliff:g id="site" example="https://example.com">%1$s</xliff:g> in</string>
+    <string name="browser_extension_phone_no_page_text">Maak ’n HTTPS-aanmeldbladsy in ’n gewone oortjie oop om vanaf jou foon in te vul.</string>
+    <string name="browser_extension_phone_pending_title">Kyk op jou foon</string>
+    <string name="browser_extension_phone_pending_text">Kies ’n aanmelding op jou foon.</string>
+    <string name="browser_extension_phone_waiting_label">Wag tans…</string>
+    <string name="browser_extension_phone_back_to_logins_button">Terug na aanmeldings</string>
+    <string name="browser_extension_phone_filled_title">Aanmelding ingevul</string>
+    <string name="browser_extension_phone_fill_error">Kon nie hierdie bladsy invul nie.</string>
+    <string name="browser_extension_phone_failed_title">Verbinding het misluk</string>
+    <string name="browser_extension_phone_disconnected_text">Om weer te koppel, maak die Keyguard-uitbreiding vanaf die blaaier se nutsbalk oop en kies weer “Gebruik foon”.</string>
+    <string name="browser_extension_phone_new_code_button">Nuwe kode</string>
+    <!-- These countdowns describe different deadlines. The time is formatted as minutes and seconds. -->
+    <string name="browser_extension_phone_code_timer">Kode verval oor <xliff:g id="time" example="1:30">%1$s</xliff:g></string>
+    <string name="browser_extension_phone_setup_timer">Opstelling verval oor <xliff:g id="time" example="1:30">%1$s</xliff:g></string>
+    <string name="browser_extension_phone_review_timer">Hersien binne <xliff:g id="time" example="1:30">%1$s</xliff:g></string>
+    <string name="browser_extension_phone_access_timer">Toegang eindig oor <xliff:g id="time" example="1:30">%1$s</xliff:g></string>
     <string name="browser_extension_connector_missing_title">Koppelaar nie geïnstalleer nie</string>
     <string name="browser_extension_connector_missing_text">Skakel Instellings → Outovul → Blaaieruitbreiding aan in die Keyguard-lessenaartoepassing.</string>
     <string name="browser_extension_app_unavailable_title">Keyguard loop nie</string>
@@ -3444,6 +4223,7 @@
     <string name="browser_extension_suggestions_shown">Keyguard-voorstelle word gewys. Druk Pyltjie af om te blaai.</string>
     <string name="browser_extension_menu_available">Keyguard-outovul beskikbaar. Druk Pyltjie af om die kieslys oop te maak.</string>
     <string name="browser_extension_menu_fill_totp">Vul eenmalige wagwoord in</string>
+    <string name="browser_extension_menu_no_totp">Geen passende eenmalige wagwoorde nie</string>
     <!-- Browser extension: the popup button and the inline menu row that open the app's window with a new login for the page -->
     <string name="browser_extension_new_login">Nuwe aanmelding</string>
     <!-- Browser extension: marks the login filled last on the tab, listed first on the next step of a sign-in -->
@@ -3458,9 +4238,13 @@
     <!-- Browser extension options: the menu that the extension shows next to login and payment fields -->
     <string name="browser_extension_options_inline_menu_title">Wys die Keyguard-ikoon in vormvelde</string>
     <string name="browser_extension_options_auto_menu_title">Wys outovulvoorstelle wanneer 'n vormveld fokus het</string>
+    <string name="browser_extension_options_filter_menu_title">Filtreer voorstelle terwyl jy tik</string>
     <!-- Browser extension options: a sign-in that asks for the username on one page and for the password on the next -->
     <string name="browser_extension_options_password_step_title">Vul die wagwoordstap in</string>
     <string name="browser_extension_options_password_step_text">Nadat jy 'n gebruikersnaam op sy eie bladsy ingevul het, vul dit die wagwoord op die volgende een in.</string>
+    <!-- Browser extension options: a sign-in that asks for an authenticator app code after the password -->
+    <string name="browser_extension_options_totp_step_title">Vul die eenmalige-wagwoordstap in</string>
+    <string name="browser_extension_options_totp_step_text">Vul die verifieerderkode ná jou wagwoord in. Sommige werwe meld jou aan sodra die kode ingevul is.</string>
     <string name="browser_extension_options_submit_title">Meld aan ná invul</string>
     <!-- Browser extension options: the save bar after a form submit; "data" because it will save more than logins -->
     <string name="browser_extension_options_save_title">Bied aan om data te stoor</string>
@@ -3511,6 +4295,7 @@
     <string name="browser_extension_error_field_off_screen">Die veld is buite die skerm. Rol daarheen en probeer dan weer.</string>
     <string name="browser_extension_error_field_covered">Iets op die bladsy bedek die veld, so Keyguard het dit nie ingevul nie.</string>
     <string name="browser_extension_error_popup_covered">Die bladsy bedek Keyguard. Maak toe wat op die bladsy oop is en probeer dan weer.</string>
+    <string name="browser_extension_error_popup_unavailable">Maak Keyguard oop vanaf jou blaaier se nutsbalk of uitbreidingskieslys.</string>
     <string name="browser_extension_error_frame_hidden">Die bladsy versteek of bedek die raam met hierdie veld.</string>
     <string name="browser_extension_error_frame_unchecked">Keyguard kon nie die bladsy rondom hierdie raam nagaan nie, so dit het dit nie ingevul nie.</string>
     <string name="browser_extension_error_page_changed">Die bladsy het verander. Probeer weer.</string>
@@ -3519,6 +4304,7 @@
     <string name="cli_agent_history_request_browser_pair">Koppel 'n blaaier</string>
     <string name="cli_agent_history_request_browser_authorize">Bevestig 'n blaaier</string>
     <string name="cli_agent_history_request_browser_unlock">Ontgrendel die kluis</string>
+    <string name="cli_agent_history_request_browser_fill_identity">Vul ’n identiteit in</string>
     <string name="cli_agent_history_request_browser_fill_card">Vul betaalkaartbesonderhede in</string>
     <string name="cli_agent_history_request_browser_fill_key">Voeg 'n openbare sleutel in</string>
     <string name="cli_agent_history_request_browser_fill">Vul 'n aanmelding in</string>
@@ -3553,12 +4339,22 @@
     <string name="browser_extension_approval_unidentified_extension">Keyguard kan nie die uitbreiding identifiseer nie.</string>
     <string name="browser_extension_approval_origin">Uitbreiding: <xliff:g id="origin" example="chrome-extension://abcdefghijklmnop/">%1$s</xliff:g></string>
     <string name="browser_extension_approval_fill_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> wil 'n aanmelding op <xliff:g id="site" example="https://example.com">%2$s</xliff:g> invul:</string>
+    <string name="browser_extension_approval_identity_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> wil ’n identiteit op <xliff:g id="site" example="https://example.com">%2$s</xliff:g> invul.</string>
+    <string name="browser_extension_approval_identity_shipping">Afleweringsbesonderhede</string>
+    <string name="browser_extension_approval_identity_billing">Faktuurbesonderhede</string>
+    <string name="browser_extension_approval_identity_fields">Persoonlike besonderhede</string>
     <string name="browser_extension_approval_card_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> wil 'n betaalkaart op <xliff:g id="site" example="https://example.com">%2$s</xliff:g> invul:</string>
     <string name="browser_extension_approval_ssh_key_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> wil 'n publieke SSH-sleutel op <xliff:g id="site" example="https://example.com">%2$s</xliff:g> invul:</string>
     <string name="browser_extension_approval_gpg_key_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> wil 'n publieke GPG-sleutel op <xliff:g id="site" example="https://example.com">%2$s</xliff:g> invul:</string>
     <string name="browser_extension_logins">Aanmeldings</string>
     <string name="browser_extension_more_cards">Wys meer kaarte</string>
-    <string name="browser_extension_vault_search_empty">Geen passende kaarte of aanmeldings nie</string>
+    <string name="browser_extension_vault_search_empty">Geen passende items nie</string>
+    <string name="browser_extension_identities">Identiteite</string>
+    <string name="browser_extension_identities_text">Vul name, kontakbesonderhede en adresse op HTTPS-bladsye in. Keur elke invulling in Keyguard goed.</string>
+    <string name="browser_extension_identities_empty">Geen identiteite beskikbaar vir hierdie vorm nie.</string>
+    <string name="browser_extension_more_identities">Wys meer identiteite</string>
+    <string name="browser_extension_identity_focus">Plaas die fokus op ’n veld in die adres- of kontakafdeling wat jy wil invul.</string>
+    <string name="browser_extension_identity_incomplete">Sommige persoonlike besonderhede kon nie ingevul word nie. Gaan die vorm na voordat jy voortgaan.</string>
     <string name="browser_extension_cards">Betaalkaarte</string>
     <string name="browser_extension_cards_empty">Geen kaarte beskikbaar vir hierdie vorm nie.</string>
     <string name="browser_extension_ssh_keys_empty">Geen SSH-sleutels beskikbaar nie.</string>
@@ -3567,7 +4363,7 @@
     <string name="browser_extension_approval_totp_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> wil 'n eenmalige wagwoord vir <xliff:g id="site" example="https://example.com">%2$s</xliff:g> hê:</string>
     <string name="browser_extension_approval_remember_note">Keyguard onthou hierdie goedkeuring vir hierdie item en webwerf: <xliff:g id="duration" example="1 hour">%1$s</xliff:g>.</string>
     <string name="browser_extension_approval_always_ask_note">Keyguard vra elke keer.</string>
-    <string name="browser_extension_approval_reprompt_note">This item asks for your master password every time.</string>
+    <string name="browser_extension_approval_reprompt_note">Hierdie item vereis dat jy elke keer jou identiteit verifieer.</string>
     <string name="browser_extension_approval_top_site_note">Die webwerf is ingebed in 'n bladsy van <xliff:g id="site" example="https://example.net">%1$s</xliff:g>.</string>
     <!-- Browser extension: the page that asks, when its host isn't the site that the prompt names -->
     <string name="browser_extension_approval_origin_note">Die versoek kom van <xliff:g id="origin" example="https://login.example.com">%1$s</xliff:g>.</string>
@@ -3630,13 +4426,16 @@
     <string name="cli_agent_history_request_browser_passkey_get">Meld aan met 'n toegangsleutel</string>
     <string name="cli_agent_history_request_browser_passkey_create">Stoor 'n toegangsleutel</string>
     <!-- Find plaintext secrets: screens that scan the disk for SSH private keys or .env files -->
-    <string name="secret_scan_ssh_title">Soek SSH-sleutels in lêers</string>
+    <string name="secret_scan_ssh_title">Soek platteks-SSH-sleutels</string>
     <string name="secret_scan_dotenv_title">Soek .env-lêers in platteks</string>
     <string name="secret_scan_scan">Skandeer</string>
     <string name="secret_scan_ssh_intro">Soek SSH-sleutels wat as lêers op hierdie rekenaar gestoor is en voer hulle in jou kluis in.</string>
     <string name="secret_scan_dotenv_intro">Soek .env-lêers op hierdie rekenaar en voer hulle in jou kluis in.</string>
     <!-- The list of folders is comma-separated, for example "~, /work" -->
     <string name="secret_scan_intro_where">Deursoek <xliff:g id="folders" example="~, /work">%1$s</xliff:g>.</string>
+    <!-- One folder in the list inserted into “Searches {folders}.” It starts lowercase because it sits mid-sentence. -->
+    <string name="secret_scan_portable_home_folder">jou tuisvouer op hierdie rekenaar (~)</string>
+    <string name="secret_scan_portable_intro_import">Die skandering loop plaaslik en laat jou lêers waar hulle is. Items wat jy invoer, kan met jou rekening sinkroniseer.</string>
     <string name="secret_scan_ssh_intro_import">Niks verlaat hierdie toestel nie en die lêers bly waar hulle is. Sodra die SSH-agent opgestel is, kan jy hulle uitvee.</string>
     <string name="secret_scan_dotenv_intro_import">Niks verlaat hierdie toestel nie en die lêers bly waar hulle is.</string>
     <string name="secret_scan_rescan">Skandeer weer</string>
@@ -3652,8 +4451,10 @@
     <string name="secret_scan_passphrase_message"><xliff:g id="path" example="~/.ssh/id_ed25519">%1$s</xliff:g> is geënkripteer. Kanselleer om hierdie sleutel oor te slaan.</string>
     <string name="secret_scan_passphrase_wrong_message">Verkeerde wagfrase vir <xliff:g id="path" example="~/.ssh/id_ed25519">%1$s</xliff:g>. Kanselleer om hierdie sleutel oor te slaan.</string>
     <string name="auth_request_title">Toegangsversoek</string>
-    <string name="auth_requests_title">Pending access requests</string>
-    <string name="auth_requests_empty_label">No pending requests</string>
+    <string name="auth_requests_title">Hangende toegangsversoeke</string>
+    <!-- Button: reload the list of login requests. -->
+    <string name="auth_requests_refresh">Herlaai versoeke</string>
+    <string name="auth_requests_empty_label">Geen hangende versoeke</string>
     <string name="auth_request_device">Toestel</string>
     <string name="auth_request_ip_address">IP-adres</string>
     <string name="auth_request_requested">Aangevra op</string>
@@ -3667,4 +4468,51 @@
     <string name="auth_request_changed_note">Hierdie toegangsversoek het op die bediener verander en kan nie meer goedgekeur word nie.</string>
     <string name="auth_request_superseded_note">Die toestel het 'n nuwer toegangsversoek gestuur wat hierdie een vervang.</string>
     <string name="auth_request_closed_note">Hierdie toegangsversoek is nie meer hangende nie.</string>
+    <string name="editor_discard_title">Verwerp veranderinge?</string>
+    <string name="editor_discard_message">Jou ongestoorde veranderinge sal verlore gaan.</string>
+    <string name="editor_discard_action">Verwerp</string>
+    <string name="editor_draft_title">Konsep herstel</string>
+    <string name="editor_draft_updated">Laas gewysig: %1$s</string>
+    <string name="editor_draft_discard">Verwerp konsep</string>
+    <string name="editor_draft_discard_title">Verwerp konsep?</string>
+    <string name="editor_draft_discard_message">Jy sal hierdie konsep en enige nuwe wysigings verloor.</string>
+    <string name="editor_draft_discard_error">Kon nie die konsep verwerp nie. Jou veranderinge is nog hier.</string>
+    <string name="editor_draft_discarding">Verwerp tans konsep…</string>
+    <string name="editor_draft_reselect_files">Kies nuut aangehegte lêers weer.</string>
+    <string name="editor_unmatched_draft">Sommige gestoorde veranderinge kon nie by hierdie weergawe gepas word nie. As jy die nuutste weergawe gebruik, word daardie veranderinge verwerp.</string>
+    <string name="editor_draft_occupied">Hierdie rekening het reeds ’n konsep van hierdie tipe. Veranderinge hier sal nie outomaties gestoor word nie.</string>
+    <string name="editor_draft_error">Kon nie toegang tot die gestoorde konsep kry nie. Veranderinge kan verlore gaan as die toep toemaak.</string>
+    <string name="editor_changed">Hierdie item het elders verander. Gaan jou veranderinge na voordat jy stoor.</string>
+    <string name="editor_review">Gaan veranderinge na</string>
+    <string name="editor_review_count">Gaan veranderinge na (%1$d)</string>
+    <string name="editor_review_hint">Kies watter veranderinge om te hou. Jy kan die resultaat wysig voordat jy stoor.</string>
+    <string name="editor_apply_choices">Pas keuses toe</string>
+    <string name="editor_review_updated">Weer verander. Kies asseblief weer.</string>
+    <string name="editor_review_empty">Leeg</string>
+    <string name="editor_review_hidden">Waarde versteek</string>
+    <string name="editor_review_details">As jy die gestoorde besonderhede gebruik, word botsende veranderinge aan hierdie afdeling verwerp.</string>
+    <string name="editor_review_access">Die toegangsmetode, ontvangers en wagwoord word saam nagegaan. Gestoorde wagwoorde kan nie gewys word nie.</string>
+    <string name="editor_save_as_new">Stoor as nuut</string>
+    <string name="editor_deleted">Die oorspronklike is geskrap. Jy kan jou konsep as ’n nuwe item stoor.</string>
+    <string name="editor_copy_item">Skep ’n nuwe item in hierdie rekening? Die oorspronklike bly geskrap. Bestaande aanhegsels en toegangsleutels kan nie gekopieer word nie. Nuut bygevoegde lêers sal ingesluit word.</string>
+    <string name="editor_copy_send">Skep ’n nuwe sturing met ’n nuwe skakel? Die nuwe sturing het sy eie wagwoord of lêer nodig as jy daardie opsies gebruik.</string>
+    <string name="editor_send_file_restored">Die oorspronklike sturing is weer beskikbaar. Vee die vervangingslêer uit om dit verder te wysig.</string>
+    <string name="editor_not_ready">Jou veranderinge is nie gestoor nie. Die vorm word tans bygewerk. Gaan jou veranderinge na en probeer weer.</string>
+    <string name="editor_target_changed">Die item het verander. Gaan die huidige toestand na voordat jy weer stoor.</string>
+    <string name="editor_save_again">Stoor weer</string>
+    <string name="editor_save_interrupted">Die item het verander voordat dit gestoor is. Jou wysigings is nog hier.</string>
+    <string name="editor_already_current">Jou veranderinge is reeds in die gestoorde item.</string>
+    <string name="editor_validation_title">Gaan hierdie velde na</string>
+    <string name="editor_go_to_first_error">Gaan na eerste fout</string>
+    <string name="editor_saving">Stoor tans…</string>
+    <string name="editor_invalid_recipients">Voer geldige e-posadresse in, geskei deur kommas.</string>
+    <string name="editor_send_future_date">Kies ’n datum en tyd in die toekoms.</string>
+    <string name="editor_expiration_after_deletion">Die vervaldatum moet op of voor die skrapdatum wees.</string>
+    <string name="editor_merge_sources_changed">’n Oorspronklike item het verander. Werk die samevoeging by om die nuutste waardes na te gaan. Die oorspronklikes sal behou word, tensy jy anders kies.</string>
+    <string name="editor_use_latest">Gebruik nuutste</string>
+    <string name="editor_keep_mine">Hou my verandering</string>
+    <string name="editor_unavailable">Hierdie item is nie meer beskikbaar om te wysig nie.</string>
+    <string name="editor_read_error">Kon nie vir veranderinge kyk nie. Probeer weer voordat jy stoor.</string>
+    <string name="editor_reload">Herlaai item</string>
+    <string name="editor_item_details">Itembesonderhede</string>
 </resources>

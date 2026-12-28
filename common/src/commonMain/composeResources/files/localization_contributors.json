@@ -133,13 +133,13 @@
         "name": "Vietnamese"
       }
     ],
-    "translated": 568803,
-    "target": 647568,
-    "approved": 1050,
+    "translated": 804891,
+    "target": 911314,
+    "approved": 1236,
     "voted": 0,
     "positiveVotes": 90,
-    "negativeVotes": 2,
-    "winning": 562
+    "negativeVotes": 1,
+    "winning": 726
   },
   {
     "user": {
@@ -265,8 +265,8 @@
         "name": "Russian"
       }
     ],
-    "translated": 227,
-    "target": 199,
+    "translated": 230,
+    "target": 202,
     "approved": 0,
     "voted": 0,
     "positiveVotes": 0,
@@ -359,7 +359,7 @@
     "voted": 5,
     "positiveVotes": 0,
     "negativeVotes": 0,
-    "winning": 0
+    "winning": 1
   },
   {
     "user": {
@@ -627,6 +627,28 @@
   },
   {
     "user": {
+      "id": "14227404",
+      "username": "CatSema",
+      "fullName": "Artem Baleevskih (CatSema)",
+      "avatarUrl": "https://crowdin-static.cf-downloads.crowdin.com/avatar/14227404/medium/f432eb45bf36f3c5be54522c1083fe8c.JPG",
+      "joined": "2026-12-27 11:38:53"
+    },
+    "languages": [
+      {
+        "id": "ru",
+        "name": "Russian"
+      }
+    ],
+    "translated": 13747,
+    "target": 13306,
+    "approved": 0,
+    "voted": 0,
+    "positiveVotes": 0,
+    "negativeVotes": 0,
+    "winning": 0
+  },
+  {
+    "user": {
       "id": "14282172",
       "username": "tommynok",
       "fullName": "tommynok",
@@ -877,7 +899,7 @@
     "voted": 0,
     "positiveVotes": 2,
     "negativeVotes": 1,
-    "winning": 0
+    "winning": 3
   },
   {
     "user": {
@@ -2093,8 +2115,8 @@
         "name": "French"
       }
     ],
-    "translated": 11889,
-    "target": 13825,
+    "translated": 12814,
+    "target": 14856,
     "approved": 0,
     "voted": 0,
     "positiveVotes": 0,
@@ -2187,7 +2209,7 @@
     "voted": 0,
     "positiveVotes": 0,
     "negativeVotes": 0,
-    "winning": 0
+    "winning": 2
   },
   {
     "user": {

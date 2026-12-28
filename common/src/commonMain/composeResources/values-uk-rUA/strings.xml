@@ -6,10 +6,12 @@
     <string name="quit">Закрити застосунок</string>
     <string name="yes">Так</string>
     <string name="no">Ні</string>
+    <!-- Main window title for the portable edition of Keyguard -->
+    <string name="portable_window_title">Keyguard Portable</string>
     <!-- On click brings Keyguard app to the front -->
     <string name="show_keyguard">Відкрити Keyguard</string>
     <!-- On click closes the Keyguard app -->
-    <string name="quit_keyguard">Quit Keyguard</string>
+    <string name="quit_keyguard">Завершити роботу Keyguard</string>
     <string name="loading">Завантаження…</string>
     <string name="select">Вибрати</string>
     <string name="open_action">Відкрити</string>
@@ -22,7 +24,7 @@
     <string name="server">Сервер</string>
     <string name="confirm">Підтвердити</string>
     <!-- Returns to the previous step -->
-    <string name="back">Back</string>
+    <string name="back">Назад</string>
     <string name="change">Змінити</string>
     <string name="website">Вебсайт</string>
     <string name="phone">Телефон</string>
@@ -39,6 +41,10 @@
     <string name="instance_service_stopped_text">Служба екземпляра зупинилася й не змогла відновити роботу. Завершіть редагування, а потім завершіть роботу Keyguard і відкрийте його знову. Поки не перезапустите Keyguard, наступні запуски не зможуть активувати це вікно.</string>
     <!-- A name of a thing, such as an account -->
     <string name="generic_name">Назва</string>
+    <!-- Two independent details shown on one line, for example a label and a short ID. -->
+    <string name="generic_detail_pair"><xliff:g id="first" example="Private vault">%1$s</xliff:g> · <xliff:g id="second" example="3 devices">%2$s</xliff:g></string>
+    <!-- Punctuation and spacing between names in a compact list. -->
+    <string name="generic_list_separator">, </string>
     <string name="description">Опис</string>
     <string name="result">Результат</string>
     <!-- Text input -->
@@ -72,10 +78,10 @@
     <string name="file_status_downloading_failed">Не вдалося завантажити</string>
     <string name="file_status_download_failed_auto_resuming">Помилка завантаження, автовідновлення</string>
     <string name="file_status_downloaded">Завантажено</string>
-    <string name="file_status_available_offline">Available offline</string>
-    <string name="file_status_saving_offline">Saving for offline use</string>
-    <string name="file_status_saving_offline_failed">Couldn't save for offline use</string>
-    <string name="file_status_waiting_for_unmetered_network">Waiting for an unmetered network</string>
+    <string name="file_status_available_offline">Доступно офлайн</string>
+    <string name="file_status_saving_offline">Збереження для офлайн-доступу</string>
+    <string name="file_status_saving_offline_failed">Не вдалося зберегти для офлайн-доступу</string>
+    <string name="file_status_waiting_for_unmetered_network">Очікування мережі без обмеження трафіку</string>
     <string name="email">Ел. пошта</string>
     <string name="email_verified">Підтверджено</string>
     <string name="email_not_verified">Не підтверджено</string>
@@ -100,6 +106,7 @@
     <string name="status_starting">Запускається</string>
     <string name="status_ready">Готово</string>
     <string name="ready_status_beta">Бета</string>
+    <string name="ready_status_beta_text">Ця функція на стадії бета-тестування. Ми активно її вдосконалюємо.</string>
     <string name="ready_status_alpha">Альфа</string>
     <string name="learn_more">Дізнатися більше</string>
     <string name="phone_number">Номер телефону</string>
@@ -109,10 +116,12 @@
     <string name="card_number">Номер картки</string>
     <string name="card_number_empty_label">Номер картки відсутній</string>
     <string name="card_type">Тип картки</string>
-    <string name="card_cvv">CVV-код</string>
+    <string name="card_cvv">Код безпеки</string>
     <string name="card_cvv_short_label">CVV</string>
     <string name="card_valid_from">Чинна з</string>
     <string name="card_valid_to">Чинна до</string>
+    <string name="card_valid_from_month">Місяць початку дії</string>
+    <string name="card_valid_from_year">Рік початку дії</string>
     <string name="card_expiry_month">Місяць терміну дії картки</string>
     <string name="card_expiry_year">Рік терміну дії картки</string>
     <string name="cardholder_name">Ім'я власника картки</string>
@@ -120,7 +129,7 @@
     <string name="bank_account_name_on_account">Ім'я власника рахунку</string>
     <string name="bank_account_type">Тип рахунку</string>
     <string name="bank_account_number">Номер рахунку</string>
-    <!-- The number that identifies a bank, such as the ABA routing number in the US -->
+    <!-- Use the local domestic bank code, such as sort code in the UK. Branch number has a separate field. -->
     <string name="bank_account_routing_number">МФО</string>
     <string name="bank_account_branch_number">Номер відділення</string>
     <!-- Personal identification number of a bank account -->
@@ -131,7 +140,7 @@
     <string name="bank_account_iban">IBAN</string>
     <!-- The phone number to contact the bank -->
     <string name="bank_account_phone">Телефон банку</string>
-    <!-- A type of a bank account -->
+    <!-- Use the local term for an everyday payment account, such as current account in the UK. -->
     <string name="bank_account_type_checking">Поточний рахунок</string>
     <!-- A type of a bank account -->
     <string name="bank_account_type_savings">Ощадний рахунок</string>
@@ -177,9 +186,10 @@
     <string name="visible">Видимо</string>
     <!-- Shows up instead of a value if a value is an empty text -->
     <string name="empty_value">Пусто</string>
-    <!-- Social Security Number -->
+    <!-- Personal ID number. Use the local name, such as BSN in the Netherlands or CPR-nummer in Denmark. -->
     <string name="ssn">SSN</string>
     <string name="city">Місто</string>
+    <!-- Use the local address term for a state, province, county or region. -->
     <string name="state">Штат/Область</string>
     <string name="info">Інформація</string>
     <string name="info_dialog_empty_text">Немає додаткової інформації</string>
@@ -209,9 +219,9 @@
     <string name="item_incomplete_title">Неповні дані</string>
     <string name="item_incomplete_text">Цей запис не має певної важливої інформації.</string>
     <string name="item_content_missing_text">Сервер надіслав цей запис без вмісту. Keyguard зберігає наявну копію.</string>
-    <string name="item_totp_unsupported_title">Unsupported one-time password</string>
-    <string name="item_totp_unsupported_text">Keyguard can't generate codes from this one-time password. The value is kept as is.</string>
-    <string name="item_totp_unsupported_badge">Unsupported</string>
+    <string name="item_totp_unsupported_title">Непідтримуваний одноразовий пароль</string>
+    <string name="item_totp_unsupported_text">Keyguard не може генерувати коди з цього одноразового пароля. Значення зберігається без змін.</string>
+    <string name="item_totp_unsupported_badge">Не підтримується</string>
     <string name="item">Запис</string>
     <string name="items">Записи</string>
     <string name="items_n"><xliff:g id="size" example="15">%1$s</xliff:g> записів</string>
@@ -254,6 +264,10 @@
     <string name="add">Додати</string>
     <string name="add_integration">Додати інтеграцію</string>
     <string name="account">Обліковий запис</string>
+    <!-- Peer-to-peer account types. Only the owner of a shared vault can invite guests. -->
+    <string name="account_private_vault">Приватне сховище</string>
+    <!-- Peer-to-peer account type. The owner shares collections with invited people. -->
+    <string name="account_shared_vault">Спільне сховище</string>
     <string name="accounts">Облікові записи</string>
     <string name="accounts_empty_label">Облікові записи відсутні</string>
     <string name="account_none">Без облікового запису</string>
@@ -283,8 +297,8 @@
     <string name="select_linked_type">Оберіть тип</string>
     <string name="select_file">Виберіть файл</string>
     <string name="additem_attachments_drop_here">Перетягніть файл сюди, щоб додати його як вкладення</string>
-    <string name="file_drop_single_file_only">Drop one file at a time</string>
-    <string name="file_drop_here">Drop a file here</string>
+    <string name="file_drop_single_file_only">Перетягуйте по одному файлу</string>
+    <string name="file_drop_here">Перетягніть файл сюди</string>
     <string name="addsend_drop_file_to_replace">Перетягніть файл сюди, щоб замінити вибраний файл</string>
     <string name="autofill">Автозаповнити</string>
     <string name="autofill_and_save_uri">Автоматично заповнити та зберегти інформацію про застосунок або вебсайт</string>
@@ -314,7 +328,7 @@
     <string name="passkey_discoverable">Виявлюваний</string>
     <string name="passkey_user_username">Ім'я користувача</string>
     <string name="passkey_user_display_name">Видиме ім'я</string>
-    <string name="passkey_unknown_username">Unknown username</string>
+    <string name="passkey_unknown_username">Невідоме ім'я користувача</string>
     <string name="ignored_alerts">Вимкнені оповіщення</string>
     <string name="api_key">Ключ API</string>
     <string name="api_token">API-токен</string>
@@ -322,7 +336,7 @@
     <string name="destination_email">Ел. пошта призначення</string>
     <string name="domain">Домен</string>
     <string name="add_to_home_screen">Додати на головний екран</string>
-    <string name="favorite">Favorite</string>
+    <string name="favorite">Обране</string>
     <string name="edit">Редагувати</string>
     <string name="delete">Видалити</string>
     <string name="remove">Видалити</string>
@@ -340,7 +354,7 @@
     <string name="passkey_available">Доступний ключ доступу</string>
     <string name="passkey_credential_load_failed_title">Не вдалося завантажити ключ доступу</string>
     <string name="passkey_credential_id_label">Ідентифікатор облікових даних</string>
-    <string name="passkey_approval_sign_in_message">Sign in to <xliff:g id="site" example="example.com">%1$s</xliff:g> with a passkey:</string>
+    <string name="passkey_approval_sign_in_message">Увійдіть на <xliff:g id="site" example="example.com">%1$s</xliff:g> за допомогою ключа доступу:</string>
     <string name="twofa_available">Доступна двофакторна автентифікація</string>
     <string name="custom">Користувацьке</string>
     <string name="grant_permission">Надати дозвіл</string>
@@ -374,7 +388,7 @@
     <string name="encryption_hash">Хеш</string>
     <string name="encryption_salt">Сіль</string>
     <!-- A key that encrypts another key, such as the key of the vault -->
-    <string name="encryption_key_encryption_key">Key-encryption key</string>
+    <string name="encryption_key_encryption_key">Ключ шифрування ключа</string>
     <string name="encryption_algorithm_256bit_aes">256-бітний AES</string>
     <string name="encryption_random_bits_data">Випадкові <xliff:g id="length" example="64">%1$d</xliff:g>-бітні дані</string>
     <string name="none">Нема</string>
@@ -408,25 +422,26 @@
     <string name="filter_auth_reprompt_items">Повторний запит автентифікації</string>
     <string name="filter_pending_items">В очікуванні</string>
     <string name="filter_failed_items">Помилка синхронізації</string>
-    <string name="storage_title">Storage</string>
-    <string name="account_storage_personal">Personal files</string>
-    <string name="account_storage_unique">Unique files</string>
-    <string name="account_storage_kdbx">KDBX file</string>
-    <string name="account_storage_at_sync">Size at last sync</string>
-    <string name="account_storage_organization">Organization files</string>
-    <string name="account_storage_sends">File Sends</string>
-    <string name="account_storage_largest">Largest files</string>
-    <string name="account_storage_unknown_size">Size unknown</string>
-    <string name="account_storage_minimum">At least <xliff:g id="size" example="10 MB">%1$s</xliff:g></string>
+    <string name="storage_title">Сховище</string>
+    <string name="account_storage_personal">Особисті файли</string>
+    <string name="account_storage_unique">Унікальні файли</string>
+    <string name="account_storage_kdbx">Файл KDBX</string>
+    <string name="account_storage_at_sync">Розмір під час останньої синхронізації</string>
+    <string name="account_storage_organization">Файли організації</string>
+    <string name="account_storage_sends">Відправлення з файлами</string>
+    <string name="account_storage_largest">Найбільші файли</string>
+    <string name="account_storage_unknown_size">Розмір невідомий</string>
+    <string name="account_storage_minimum">Щонайменше <xliff:g id="size" example="10 MB">%1$s</xliff:g></string>
     <string name="account_storage_detail"><xliff:g id="first" example="Attachments">%1$s</xliff:g> · <xliff:g id="second" example="20">%2$s</xliff:g></string>
-    <string name="account_premium_organization">Through an organization</string>
-    <string name="account_premium_personal">Personal subscription</string>
-    <string name="account_created_date">Created on <xliff:g id="date" example="1 January 1970">%1$s</xliff:g></string>
+    <string name="account_premium_organization">Через організацію</string>
+    <string name="account_premium_personal">Особиста підписка</string>
+    <string name="account_created_date">Створено <xliff:g id="date" example="1 January 1970">%1$s</xliff:g></string>
     <string name="bitwarden_premium">Bitwarden преміум</string>
     <string name="bitwarden_premium_required">Необхідний Bitwarden преміум</string>
     <string name="bitwarden_unofficial_server">Неофіційний сервер Bitwarden</string>
     <string name="server_version">Версія серверу <xliff:g id="version" example="1.0.0">%1$s</xliff:g></string>
     <string name="database_version">Версія бази даних <xliff:g id="version" example="1.0.0">%1$s</xliff:g></string>
+    <string name="account_kdbx_version">KDBX <xliff:g id="version" example="4.1">%1$s</xliff:g></string>
     <string name="clear_file">Очистити</string>
     <string name="replace_key_file">Замінити файл ключа</string>
     <string name="select_key_file">Обрати файл ключа</string>
@@ -436,6 +451,25 @@
     <string name="database_location_local">Локальний файл</string>
     <string name="open_database">Відкрити базу даних</string>
     <string name="create_database">Створити базу даних</string>
+    <string name="keepass_database_access">Доступ до бази даних</string>
+    <string name="keepass_restore_access">Відновити доступ</string>
+    <string name="keepass_access_busy">Дочекайтеся завершення синхронізації та спробуйте ще раз.</string>
+    <string name="keepass_access_select">Знову виберіть файл <xliff:g id="file" example="Vault.kdbx">%1$s</xliff:g>, щоб надати Keyguard доступ для читання й запису.</string>
+    <string name="keepass_access_folder">Якщо застосунок синхронізації замінює файл, виберіть його теку, щоб зберегти доступ. Keyguard отримає доступ до всіх файлів і підтек у ній.</string>
+    <string name="keepass_access_wrong_file">Виберіть початкову базу даних у її початковому розташуванні.</string>
+    <string name="keepass_access_wrong_folder">Виберіть теку, у якій безпосередньо міститься база даних.</string>
+    <string name="keepass_access_read_only">Keyguard потрібен постійний доступ до бази даних для читання й запису.</string>
+    <string name="keepass_access_invalid">Keyguard не вдалося відкрити цю базу даних. Перевірте файл і спробуйте ще раз.</string>
+    <!-- Shown when the user picks another database while restoring access. The storage account is the Google Drive account, WebDAV server or S3 bucket that holds the database. -->
+    <string name="keepass_access_wrong_target">Використовуйте початкову базу даних у тому самому обліковому записі служби зберігання й у тому самому розташуванні.</string>
+    <string name="keepass_access_unavailable">Не вдалося перевірити цю базу даних. Зміни не збережено.</string>
+    <string name="keepass_confirm_original">Це початкова база даних?</string>
+    <string name="keepass_confirm_original_message">Синхронізація може записати у цю базу даних ваші зміни в очікуванні.</string>
+    <string name="keepass_credentials_update">Оновити облікові дані бази даних</string>
+    <string name="keepass_credentials_update_message">Введіть пароль, виберіть ключовий файл або скористайтеся обома способами. Пароль і ключовий файл самої бази даних не зміняться.</string>
+    <string name="keepass_credentials_keep_key_file">Використовувати збережений ключовий файл</string>
+    <string name="keepass_credentials_no_key_file">Без ключового файлу</string>
+    <string name="keepass_key_file_too_large">Виберіть ключовий файл розміром не більше <xliff:g id="size" example="4 MiB">%1$s</xliff:g>.</string>
     <string name="addaccount_method_header_title">Додати обліковий запис</string>
     <string name="addaccount_method_manual_title">Увійти вручну</string>
     <string name="addaccount_method_manual_text">Введіть облікові дані на цьому годиннику</string>
@@ -466,8 +500,21 @@
     <string name="pro_tip">Порада: <xliff:g id="tip" example="Wake up early and work a lot!">%1$s</xliff:g></string>
     <string name="pro_tip_generate_email_relay_title">Генеруй одноразові поштові адреси для кращої приватності.</string>
     <string name="account_last_synced_at">Останній раз синхронізовано <xliff:g id="date" example="1 January 1970 12:30">%1$s</xliff:g></string>
+    <string name="account_sync_sign_in_required">Потрібен вхід</string>
+    <string name="account_sync_failed_at">Помилка синхронізації: <xliff:g id="date" example="1 January 1970 12:30">%1$s</xliff:g></string>
     <string name="account_action_change_name_title">Змінити назву</string>
     <string name="account_action_change_color_title">Змінити колір</string>
+    <string name="account_action_change_icon_title">Змінити іконку</string>
+    <string name="native_icon_personal">Моя іконка</string>
+    <string name="native_icon_personal_hint">Цю іконку отримують лише ваші пристрої в цьому сховищі.</string>
+    <string name="native_icon_shared">Іконка спільного сховища</string>
+    <string name="native_icon_shared_hint">Спільну іконку бачать усі учасники цього сховища. Особисті іконки мають пріоритет.</string>
+    <string name="native_icon_shared_missing">Спільна іконка ще не синхронізувалася на цей пристрій.</string>
+    <string name="native_icon_publish">Задати іконку спільного сховища</string>
+    <string name="native_icon_remove_shared">Видалити іконку спільного сховища</string>
+    <string name="native_icon_using_personal">Використовується моя іконка</string>
+    <string name="native_icon_using_shared">Використовується іконка спільного сховища</string>
+    <string name="native_icon_using_default">Використовується стандартна іконка</string>
     <string name="account_action_change_master_password_hint_title">Змінити підказку для головного пароля</string>
     <string name="account_action_sign_out_title">Вийти</string>
     <string name="account_action_sign_in_title">Увійти</string>
@@ -485,6 +532,10 @@
     <string name="account_action_tfa_active_status">Активний</string>
     <string name="account_action_items_title">Записи</string>
     <string name="account_action_log_out_title">Вийти з облікового запису</string>
+    <string name="account_sign_in_error_no_verified_profile">Keyguard не може перевірити цей обліковий запис. Під час виходу несинхронізовані зміни буде видалено. Збережіть їх, перш ніж вийти й додати обліковий запис знову.</string>
+    <string name="account_changed_retry">Обліковий запис змінився. Відкрийте його знову та спробуйте ще раз.</string>
+    <string name="account_updated">Обліковий запис оновлено</string>
+    <string name="account_updated_without_sync">Обліковий запис оновлено. Синхронізуйте його вручну, щоб перевірити зміни.</string>
     <string name="account_log_out_confirmation_title">Вийти з облікового запису?</string>
     <string name="account_log_out_confirmation_text">Всі несинхронізовані зміни будуть втрачені!</string>
     <string name="folder_action_change_name_title">Змінити назву</string>
@@ -525,10 +576,10 @@
     <string name="ciphers_action_change_passwords_title">Змінити паролі</string>
     <string name="ciphers_action_view_password_history_title">Переглянути історію паролів</string>
     <string name="ciphers_action_view_ssh_agent_history_title">Переглянути історію SSH-агента</string>
-    <string name="ciphers_action_view_request_log_title">View request log</string>
+    <string name="ciphers_action_view_request_log_title">Переглянути журнал запитів</string>
     <string name="ciphers_action_upload_gpg_public_key_title">Завантажити відкритий ключ GPG</string>
     <string name="ciphers_action_upload_gpg_public_key_confirmation_title">Завантажити відкритий ключ на сервер ключів?</string>
-    <string name="ciphers_action_upload_gpg_public_key_confirmation_text">Keyguard надішле відкритий ключ GPG цього запису у форматі ASCII armor на налаштований вами сервер ключів. Відкритий ключ може містити відбитки, ідентифікатори користувача, як-от імена та адреси електронної пошти, підключі, дати та статус відкликання. Сервер ключів може зберігати та поширювати ці публічні дані. Це завантаження не надсилає запитів на листи для підтвердження.</string>
+    <string name="ciphers_action_upload_gpg_public_key_confirmation_text">Keyguard надішле відкритий ключ GPG цього запису у форматі ASCII armor на налаштований вами сервер ключів. Відкритий ключ може містити відбитки, ідентифікатори користувача, як-от імена та адреси електронної пошти, підключі, дати та статус відкликання. Сервер ключів може зберігати та поширювати ці публічні дані.</string>
     <string name="ciphers_action_upload_gpg_public_key_confirmation_verify_text">Виберіть адреси електронної пошти, на які сервер ключів має надіслати листи для підтвердження. Поки адресу не підтверджено, за нею не можна знайти ключ.</string>
     <string name="ciphers_action_refresh_gpg_public_key_title">Оновити відкритий ключ GPG</string>
     <string name="ciphers_action_refresh_gpg_public_key_confirmation_title">Оновити відкритий ключ із сервера ключів?</string>
@@ -578,8 +629,8 @@
     <string name="file_action_open_in_file_manager_title">Відкрити в файловому менеджері…</string>
     <string name="file_action_delete_local_title">Видалити локальний файл</string>
     <string name="file_action_delete_local_many_title">Видалити локальні файли</string>
-    <string name="file_action_make_available_offline_title">Make available offline</string>
-    <string name="file_action_remove_offline_copy_title">Remove offline copy</string>
+    <string name="file_action_make_available_offline_title">Зробити доступним офлайн</string>
+    <string name="file_action_remove_offline_copy_title">Вилучити офлайн-копію</string>
     <string name="file_action_view_cipher_title">Переглянути батьківський запис</string>
     <string name="file_action_reveal_title">Показати</string>
     <string name="attachment_preview_error_unsupported_file">Цей тип файлу не підтримується для попереднього перегляду.</string>
@@ -683,12 +734,14 @@
     <string name="field_linked_to_identity_address2"><xliff:g id="name" example="usernameField">%1$s</xliff:g> зв'язано з адресним рядком (2)</string>
     <string name="field_linked_to_identity_address3"><xliff:g id="name" example="usernameField">%1$s</xliff:g> зв'язано з адресним рядком (3)</string>
     <string name="field_linked_to_identity_city"><xliff:g id="name" example="usernameField">%1$s</xliff:g> зв'язано з містом</string>
+    <!-- Match the local address label in state. -->
     <string name="field_linked_to_identity_state"><xliff:g id="name" example="usernameField">%1$s</xliff:g> зв'язано з штатом/областю</string>
     <string name="field_linked_to_identity_postalcode"><xliff:g id="name" example="usernameField">%1$s</xliff:g> зв'язано з поштовим індексом</string>
     <string name="field_linked_to_identity_country"><xliff:g id="name" example="usernameField">%1$s</xliff:g> зв'язано з країною</string>
     <string name="field_linked_to_identity_company"><xliff:g id="name" example="usernameField">%1$s</xliff:g> зв'язано з компанією</string>
     <string name="field_linked_to_identity_email"><xliff:g id="name" example="usernameField">%1$s</xliff:g> зв'язано з електронною поштою</string>
     <string name="field_linked_to_identity_phone"><xliff:g id="name" example="usernameField">%1$s</xliff:g> зв'язано з номером телефону</string>
+    <!-- Match the local personal ID label in ssn. -->
     <string name="field_linked_to_identity_ssn"><xliff:g id="name" example="usernameField">%1$s</xliff:g> зв'язано з SSN</string>
     <string name="field_linked_to_identity_username"><xliff:g id="name" example="usernameField">%1$s</xliff:g> зв'язано з іменем користувача</string>
     <string name="field_linked_to_identity_passportnumber"><xliff:g id="name" example="usernameField">%1$s</xliff:g> зв'язано з номером паспорта</string>
@@ -729,10 +782,10 @@
     <string name="gpg_key_import_error_reconcile">Не вдалося безпечно об’єднати ключ GPG.</string>
     <string name="key_import_passphrase_hint">Введіть парольну фразу ключа <xliff:g id="protocol" example="SSH">%1$s</xliff:g></string>
     <string name="gpg_key_import_passphrase_dialog_message">Цей секретний ключ <xliff:g id="format_label" example="OpenPGP">%1$s</xliff:g> зашифровано. Keyguard збереже його без парольної фрази ключа після імпорту.</string>
-    <string name="gpg_key_import_component_passphrases_title">Enter subkey passphrases</string>
-    <string name="gpg_key_import_component_passphrases_dialog_message">These parts of the key use a different passphrase than the one you entered.</string>
-    <string name="gpg_key_import_component_primary_key">Primary key <xliff:g id="key_id" example="1A2B3C4D">%1$s</xliff:g></string>
-    <string name="gpg_key_import_component_passphrase_invalid">Invalid passphrase</string>
+    <string name="gpg_key_import_component_passphrases_title">Введіть парольні фрази підключів</string>
+    <string name="gpg_key_import_component_passphrases_dialog_message">Для цих частин ключа потрібна інша парольна фраза, ніж та, яку ви ввели.</string>
+    <string name="gpg_key_import_component_primary_key">Основний ключ <xliff:g id="key_id" example="1A2B3C4D">%1$s</xliff:g></string>
+    <string name="gpg_key_import_component_passphrase_invalid">Неправильна парольна фраза</string>
     <string name="gpg_key_expiry_title">Термін дії</string>
     <string name="gpg_key_expiry_never">Ніколи</string>
     <string name="gpg_key_expiry_same_as_primary">Так само, як основний ключ (<xliff:g id="expiry" example="Jan 1, 2030">%1$s</xliff:g>)</string>
@@ -782,16 +835,16 @@
     <string name="gpg_user_id_revocation_private_key_required">Імпортуйте закритий ключ, щоб відкликати один із його ідентифікаторів користувача.</string>
     <string name="gpg_user_id_revocation_unavailable">На цій платформі не підтримується відкликання ідентифікатора користувача GPG.</string>
     <string name="gpg_user_id_mutation_key_revoked_message">Змінити відкликаний ключ GPG неможливо.</string>
-    <string name="ssh_key_import_drop_here">Перетягніть файл сюди, щоб імпортувати SSH-ключ</string>
+    <string name="ssh_key_import_drop_here">Перетягніть файл сюди, щоб імпортувати SSH-ключ або сертифікат</string>
     <string name="ssh_key_import_error_unsupported_format">Формат секретного SSH-ключа не підтримується.</string>
-    <string name="ssh_key_import_error_unsupported_algorithm">Підтримуються лише SSH-ключі RSA, Ed25519 та ML-DSA-44 + Ed25519.</string>
+    <string name="ssh_key_import_error_unsupported_algorithm">Підтримуються лише SSH-ключі RSA, Ed25519, ECDSA (P-256, P-384 або P-521) та ML-DSA-44 + Ed25519.</string>
     <string name="key_import_error_read">Не вдалося прочитати вибраний файл.</string>
     <string name="key_import_passphrase_title">Парольна фраза</string>
     <string name="ssh_key_import_passphrase_dialog_message">Цей ключ формату <xliff:g id="format_label" example="OpenSSH">%1$s</xliff:g> зашифровано.</string>
     <string name="ssh_certificate_import_success_title">Сертифікат SSH імпортовано</string>
     <!-- An OpenSSH certificate: a CA signature over an SSH public key -->
     <string name="ssh_certificate">Сертифікат</string>
-    <string name="ssh_certificate_note">Вміст файлу ключа <xliff:g id="suffix" example="-cert.pub">%1$s</xliff:g>, підписаного вашим центром сертифікації.</string>
+    <string name="ssh_certificate_note">Вміст файлу сертифіката із суфіксом <xliff:g id="suffix" example="-cert.pub">%1$s</xliff:g>, підписаний вашим центром сертифікації.</string>
     <string name="ssh_certificate_principals">Імена користувачів або хостів</string>
     <!-- The serial number of an SSH certificate -->
     <string name="ssh_certificate_serial">Серійний номер</string>
@@ -803,21 +856,21 @@
     <string name="ssh_certificate_problem_key_mismatch">Цей сертифікат призначений для іншого ключа.</string>
     <string name="ssh_certificate_problem_not_yet_valid">Цей сертифікат дійсний з <xliff:g id="date" example="Jan 1, 2027">%1$s</xliff:g>.</string>
     <string name="ssh_certificate_problem_expired">Термін дії цього сертифіката минув <xliff:g id="date" example="Jan 1, 2026">%1$s</xliff:g>.</string>
-    <string name="ssh_bookmark">SSH bookmark</string>
-    <string name="ssh_bookmarks">SSH bookmarks</string>
-    <string name="ssh_bookmark_invalid">Not a valid SSH bookmark</string>
+    <string name="ssh_bookmark">Закладка SSH</string>
+    <string name="ssh_bookmarks">Закладки SSH</string>
+    <string name="ssh_bookmark_invalid">Недійсна закладка SSH</string>
     <string name="ssh_bookmark_placeholder">ssh://user@host:port</string>
-    <string name="ssh_bookmark_copy_command">Copy SSH command</string>
-    <string name="ssh_bookmark_connect">Connect</string>
+    <string name="ssh_bookmark_copy_command">Копіювати команду SSH</string>
+    <string name="ssh_bookmark_connect">Підключитися</string>
     <string name="selection_n_selected"><xliff:g id="size" example="15">%1$d</xliff:g> вибрано</string>
     <string name="selection_clear_action">Зняти виділення</string>
-    <string name="selection_deselect_action">Deselect</string>
+    <string name="selection_deselect_action">Скасувати вибір</string>
     <string name="selection_select_all_action">Вибрати все</string>
     <string name="selection_actions_title">Дії з вибраним</string>
     <string name="copy">Скопіювати</string>
     <string name="copy_value">Скопіювати значення</string>
-    <string name="copy_all">Copy all</string>
-    <string name="copy_json">Copy JSON</string>
+    <string name="copy_all">Копіювати все</string>
+    <string name="copy_json">Копіювати JSON</string>
     <string name="copy_url">Скопіювати URL</string>
     <string name="copy_uri">Скопіювати URI</string>
     <string name="copy_send">Скопіювати відправлення</string>
@@ -833,13 +886,14 @@
     <string name="copy_card_number">Скопіювати номер картки</string>
     <string name="copy_cardholder_name">Скопіювати ім’я власника карти</string>
     <string name="copy_account_number">Скопіювати номер рахунку</string>
+    <!-- Match the local bank code label in bank_account_routing_number. -->
     <string name="copy_routing_number">Скопіювати МФО</string>
     <string name="copy_iban">Скопіювати IBAN</string>
     <string name="copy_expiration_year">Скопіювати рік закінчення строку дії</string>
     <string name="copy_expiration_month">Скопіювати місяць закінчення строку дії</string>
     <string name="copy_cvv_code">Скопіювати CVV-код</string>
     <string name="copy_otp_code">Скопіювати одноразовий пароль</string>
-    <string name="copy_otp_secret_code">Скопіювати секретний ключ</string>
+    <string name="copy_otp_secret_code">Скопіювати ключ автентифікатора</string>
     <string name="copy_unencrypted_private_key">Копіювати незашифрований секретний ключ</string>
     <string name="copy_public_key">Копіювати відкритий ключ</string>
     <string name="copy_fingerprint">Копіювати відбиток</string>
@@ -863,13 +917,13 @@
     <string name="copied_expiration_month">Скопійовано місяць закінчення терміну дії</string>
     <string name="copied_cvv_code">Скопійовано код безпеки</string>
     <string name="copied_otp_code">Скопійовано одноразовий пароль</string>
-    <string name="copied_otp_secret_code">Скопійовано секретний ключ</string>
+    <string name="copied_otp_secret_code">Скопійовано ключ автентифікатора</string>
     <string name="found_otp_code">Знайдено одноразовий пароль</string>
     <string name="found_value">Знайдено значення</string>
     <string name="autofill_unlock_keyguard">Розблокувати Keyguard</string>
-    <string name="autofill_unlock_subtitle">Введіть головний пароль, щоб заповнити вибрані дані для входу.</string>
+    <string name="autofill_unlock_subtitle">Введіть пароль застосунку, щоб заповнити вибрані дані для входу.</string>
     <!-- Shown in the iOS AutoFill extension when the key derivation of the vault needs more memory than iOS gives the extension -->
-    <string name="autofill_unlock_password_out_of_memory">AutoFill does not have enough memory to unlock with the master password. Unlock with Face ID or Touch ID, or open Keyguard.</string>
+    <string name="autofill_unlock_password_out_of_memory">Автозаповненню не вистачає пам'яті, щоб розблокувати сховище паролем застосунку. Розблокуйте за допомогою Face ID чи Touch ID або відкрийте Keyguard.</string>
     <string name="autofill_open_keyguard">Відкрити Keyguard</string>
     <!--
         Shows up as an entry in the system credential picker when the app
@@ -990,9 +1044,14 @@
     <string name="error_s3_access_key_id_invalid">Введіть правильний ідентифікатор ключа доступу</string>
     <string name="error_s3_secret_access_key_required">Потрібно вказати секретний ключ доступу</string>
     <string name="error_s3_conditional_writes_unsupported">Сервер S3 ігнорує умови запису</string>
+    <string name="error_backup_destination_changed">Репозиторій резервних копій змінився. Перевірте місце збереження, перш ніж знову налаштовувати резервне копіювання.</string>
+    <string name="error_backup_destination_missing">Репозиторій резервних копій не знайдено. Знову підключіть початкове місце збереження та спробуйте ще раз.</string>
+    <string name="error_backup_destination_not_empty">Виберіть порожню теку чи префікс або наявну резервну копію Keyguard.</string>
+    <string name="error_backup_destination_upgrade">Завершіть оновлення шифрування в застосунку, який його розпочав, або виберіть інше місце збереження.</string>
+    <string name="error_backup_destination_verify">Не вдалося перевірити резервну копію. Перевірте підключення, облікові дані та пароль резервної копії.</string>
+    <string name="error_backup_webdav_folder_missing">Теку WebDAV не знайдено. Перевірте адресу або створіть теку на сервері.</string>
     <string name="error_backup_storage_full">Бракує місця для резервної копії. Звільніть місце або виберіть інше розташування.</string>
     <string name="error_google_drive_reauthorize">Термін дії дозволу на доступ до Google Drive минув або дозвіл відкликано. Увійдіть у Google Drive знову.</string>
-    <string name="error_google_drive_reauthorize_keepass">Термін дії дозволу на доступ до Google Drive минув або дозвіл відкликано. Додайте базу даних знову, щоб відновити з’єднання.</string>
     <string name="error_google_drive_unavailable">Ця збірка Keyguard не підтримує Google Drive</string>
     <string name="error_google_drive_scope_denied">Keyguard потрібен доступ до файлів, які він створює в Google Drive. Увійдіть знову й надайте дозвіл.</string>
     <string name="error_google_drive_sign_in_failed">Не вдалося завершити вхід через Google. Спробуйте ще раз.</string>
@@ -1021,6 +1080,7 @@
     <string name="error_failed_use_password">Не вдалося авторизувати запит</string>
     <string name="error_failed_open_uri">Не вдалося відкрити посилання</string>
     <string name="error_failed_open_file">Не вдалося відкрити цей файл</string>
+    <string name="error_file_access_unavailable">Не вдалося отримати доступ до вибраного файлу чи теки. Перевірте права доступу та спробуйте ще раз.</string>
     <string name="error_failed_format_placeholder">Не вдалося відформатувати поле</string>
     <string name="error_failed_open_app_for">Немає встановленого застосунку, що може обробити цей запит</string>
     <string name="error_failed_open_link">Не вдалося відкрити це посилання</string>
@@ -1055,6 +1115,27 @@
     <string name="scanqr_load_from_image_note">Завантажте з файлу та проаналізуйте QR-код.</string>
     <string name="scanqr_camera_permission_required_text">Для сканування QR-кодів необхідний дозвіл на камеру.</string>
     <string name="scanqr_camera_unavailable_text">Сканування камерою на цьому пристрої недоступне.</string>
+    <!-- Vault QR scanner. Check the source of the code before continuing a sharing session. -->
+    <string name="scanqr_supported_title">Що можна сканувати</string>
+    <string name="scanqr_passkey_text">Увійдіть або створіть ключ доступу на пристрої поблизу.</string>
+    <string name="scanqr_browser_text">Заповніть логін у розширенні браузера Keyguard.</string>
+    <string name="scanqr_web_text">Надішліть вибрані поля й вкладення в браузер.</string>
+    <string name="scanqr_link_text">Синхронізуйте налаштування застосунку з іншим пристроєм, на якому працює Keyguard.</string>
+    <string name="scanqr_authenticator_text">Додайте одноразовий пароль до нового чи наявного логіна.</string>
+    <string name="scanqr_migration_text">Імпортуйте облікові записи з QR-коду експорту.</string>
+    <string name="scanqr_file_support_note">Із зображення також можна завантажити коди для пов'язування пристроїв, ключі автентифікатора й експорти Google Authenticator.</string>
+    <string name="scanqr_unsupported_error">Цей QR-код недійсний, прострочений або тут не підтримується.</string>
+    <string name="scanqr_ios_passkey_camera_note">Відскануйте цей код програмою «Камера» на iPhone, щоб використати ключ доступу з пристрою поблизу.</string>
+    <string name="scanqr_confirm_browser_text">Продовжуйте, лише якщо ви почали підключення телефона в розширенні Keyguard на комп'ютері, якому довіряєте.</string>
+    <string name="scanqr_confirm_web_text">Продовжуйте, лише якщо ви відкрили <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> на комп'ютері, якому довіряєте.</string>
+    <!-- An authenticator key is the setup secret used to generate one-time passwords. -->
+    <string name="scanqr_authenticator_title">Додати ключ автентифікатора</string>
+    <string name="scanqr_authenticator_suggested_logins">Рекомендовані логіни</string>
+    <string name="scanqr_authenticator_replace_button">Замінити ключ автентифікатора</string>
+    <string name="scanqr_authenticator_replace_warning">Це замінить наявний ключ автентифікатора. Переконайтеся, що ви й надалі зможете ввійти.</string>
+    <string name="scanqr_authenticator_saved_title">Ключ автентифікатора збережено</string>
+    <string name="scanqr_authenticator_error">Не вдалося додати ключ автентифікатора. Перевірте код, логін і свій доступ до сховища.</string>
+    <string name="scanqr_authenticator_partial_warning">Показано лише підтримувані облікові записи з цього коду. Скануйте кожен додатковий код експорту окремо.</string>
     <string name="post_notifications_permission_banner_title">Сповіщення вимкнені</string>
     <string name="post_notifications_permission_banner_text">Надайте дозвіл показувати сповіщення щоб Keyguard показував одноразові паролі під час автозаповнення та більше.</string>
     <string name="local_network_permission_banner_title">Дозволити доступ до локальної мережі</string>
@@ -1162,9 +1243,9 @@
     <string name="emailrelay_base_env_note">Вкажіть основну URL-адресу вашого власного встановлення сервісу.</string>
     <string name="emailrelay_addyio_recipient_id_label">Ідентифікатор отримувача (необов’язково)</string>
     <string name="emailrelay_addyio_recipient_id_note">Ідентифікатор підтвердженого отримувача addy.io. Залиште поле порожнім, щоб використовувати отримувача за замовчуванням.</string>
-    <string name="emailrelay_stalwart_api_key_note">Use an API key with only the authenticate and sysMaskedEmailCreate permissions.</string>
-    <string name="emailrelay_stalwart_domain_label">Domain (optional)</string>
-    <string name="emailrelay_stalwart_domain_note">Choose a domain where you have an address. Leave blank to use your account domain.</string>
+    <string name="emailrelay_stalwart_api_key_note">Використовуйте ключ API лише з дозволами authenticate і sysMaskedEmailCreate.</string>
+    <string name="emailrelay_stalwart_domain_label">Домен (необов'язково)</string>
+    <string name="emailrelay_stalwart_domain_note">Виберіть домен, на якому у вас є адреса. Залиште поле порожнім, щоб використати домен вашого облікового запису.</string>
     <string name="emailrelay_add_action">Додати сервіс пересилання електронної пошти</string>
     <string name="emailrelay_edit_action">Редагувати сервіс пересилання електронної пошти</string>
     <string name="emailrelay_documentation_title">Документація</string>
@@ -1178,17 +1259,17 @@
     <string name="wordlist_add_wordlist_title">Додати список слів</string>
     <string name="wordlist_add_wordlist_via_file_title">Завантажити з файлу</string>
     <string name="wordlist_add_wordlist_via_url_title">Завантажити з URL</string>
-    <string name="wordlist_drop_file_here">Drop a file to add a wordlist</string>
+    <string name="wordlist_drop_file_here">Перетягніть файл, щоб додати список слів</string>
     <string name="wordlist_empty_label">Немає списків слів</string>
     <string name="wordlist_word_search_placeholder">Пошук слів</string>
     <string name="wordlist_rename_action">Перейменувати список слів</string>
     <string name="wordlist_words_empty_label">Цей список слів порожній</string>
-    <string name="wordlist_word">Word</string>
-    <string name="wordlist_words">Words</string>
-    <string name="wordlist_add_words_title">Add words</string>
-    <string name="wordlist_add_words_description">One word per line. Lines that start with #, ;, - or / are skipped.</string>
-    <string name="wordlist_edit_word_title">Edit a word</string>
-    <string name="wordlist_delete_word_confirmation_title">Delete the word?</string>
+    <string name="wordlist_word">Слово</string>
+    <string name="wordlist_words">Слова</string>
+    <string name="wordlist_add_words_title">Додати слова</string>
+    <string name="wordlist_add_words_description">По одному слову на рядок. Рядки, що починаються з #, ;, - або /, пропускаються.</string>
+    <string name="wordlist_edit_word_title">Редагувати слово</string>
+    <string name="wordlist_delete_word_confirmation_title">Видалити слово?</string>
     <string name="urloverride_header_title">Перевизначення URL-адреси</string>
     <string name="urloverride_list_header_title">Перевизначення URL-адреси</string>
     <string name="urloverride_list_section_title">Перевизначення URL-адрес</string>
@@ -1206,10 +1287,10 @@
     <string name="urlblock_expose_title">Включити дані для фреймворку автозаповнення до розблокування сховища</string>
     <string name="urlblock_expose_text">Якщо увімкнено, запис зберігається поза сховищем, що дозволяє повністю приховати пропозиції автозаповнення, навіть якщо сховище заблоковано</string>
     <!-- Blocked URIs: what a rule blocks -->
-    <string name="urlblock_scope_title">Block</string>
-    <string name="urlblock_scope_all">Autofill and saving</string>
+    <string name="urlblock_scope_title">Блокувати</string>
+    <string name="urlblock_scope_all">Автозаповнення та збереження</string>
     <!-- Blocked URIs: the rule keeps autofill and only stops offers to save logins -->
-    <string name="urlblock_scope_save">Saving only</string>
+    <string name="urlblock_scope_save">Лише збереження</string>
     <string name="urlrule_global_label">Глобальне</string>
     <string name="urlrule_excluded_label">Виключено</string>
     <string name="privilegedapps_header_title">Привілейовані застосунки</string>
@@ -1226,7 +1307,7 @@
     <string name="setup_biometric_auth_confirm_title">Створити сховище</string>
     <string name="setup_button_send_crash_reports">Надсилати звіти про збої</string>
     <string name="setup_button_create_vault">Створити сховище</string>
-    <string name="setup_kdf_invalid_text">The advanced settings are not valid.</string>
+    <string name="setup_kdf_invalid_text">Додаткові налаштування недійсні.</string>
     <string name="setup_action_erase_data_title">Стерти дані застосунку</string>
     <string name="setup_action_erase_data_text">Закрити застосунок і видалити всі його локальні дані</string>
     <string name="setup_erase_vault_confirmation_text">Це назавжди видалить локальне сховище на цьому пристрої. Дію не можна скасувати.</string>
@@ -1247,7 +1328,7 @@
     <string name="masterkdf_summary_memory"><xliff:g id="memory" example="64">%1$s</xliff:g> MiB</string>
     <!-- The key derivation of a vault created by an older version of the app -->
     <string name="masterkdf_summary_pbkdf2_legacy">PBKDF2 (попередній формат)</string>
-    <string name="changekdf_changed_successfully">Key derivation changed</string>
+    <string name="changekdf_changed_successfully">Виведення ключа змінено</string>
     <string name="unlock_header_text">Сховище заблоковано. Введіть пароль застосунку, щоб продовжити.</string>
     <string name="unlock_button_unlock">Розблокувати</string>
     <!-- A title of the system popup that asks a user to use his biometric to unlock a vault. -->
@@ -1264,7 +1345,7 @@
     <string name="confirm_biometric_face_id_title">Підтвердити за допомогою Face ID</string>
     <string name="confirm_biometric_title">Підтвердити за допомогою біометрії</string>
     <string name="unlock_biometric_auth_failed">Не вдалося пройти біометричну автентифікацію</string>
-    <string name="unlock_biometric_key_unavailable">Біометричне розблокування недоступне. Розблокуйте сховище паролем і знову ввімкніть цю функцію в налаштуваннях.</string>
+    <string name="unlock_biometric_key_unavailable">Біометричне розблокування недоступне. Розблокуйте сховище паролем застосунку й знову ввімкніть цю функцію в налаштуваннях.</string>
     <string name="userverification_header_text">Необхідна верифікація користувача. Введіть пароль застосунку, щоб продовжити.</string>
     <string name="userverification_button_go">Підтвердити</string>
     <string name="syncstatus_header_title">Стан синхронізації</string>
@@ -1274,17 +1355,116 @@
     <string name="syncstatus_status_failed">Помилка синхронізації</string>
     <string name="syncstatus_status_signed_out">Не виконано вхід</string>
     <string name="syncstatus_last_synced">Остання синхронізація: <xliff:g id="time" example="2m ago">%1$s</xliff:g></string>
+    <string name="syncstatus_last_synced_just_now">Остання синхронізація: щойно</string>
     <string name="syncstatus_never_synced">Ще не синхронізовано</string>
     <string name="syncstatus_sync_now">Синхронізувати зараз</string>
     <string name="syncstatus_upload_progress">Надіслано <xliff:g id="uploaded" example="3">%1$d</xliff:g> з <xliff:g id="total" example="8">%2$d</xliff:g></string>
     <string name="syncstatus_needs_attention">Потрібна увага</string>
     <string name="syncstatus_issue_sign_in_title">Увійдіть в обліковий запис <xliff:g id="account" example="me@example.com">%1$s</xliff:g></string>
-    <string name="syncstatus_issue_sign_in_text">Сеанс завершився. Увійдіть, щоб відновити синхронізацію.</string>
+    <string name="syncstatus_issue_sign_in_required_text">Увійдіть знову, щоб відновити синхронізацію.</string>
     <string name="syncstatus_issue_sync_failed_title">Не вдалося синхронізувати <xliff:g id="account" example="me@example.com">%1$s</xliff:g></string>
-    <string name="syncstatus_issue_sync_failed_text">Keyguard повторить спробу автоматично.</string>
+    <string name="syncstatus_issue_retry_text">Повторіть синхронізацію. Якщо проблема не зникне, перевірте налаштування облікового запису.</string>
+    <string name="syncstatus_issue_unknown_text">Keyguard не розпізнає цю проблему синхронізації. Перевірте наявність оновлень.</string>
+    <string name="syncstatus_issue_untrusted_profile_text">Keyguard не вдалося перевірити справжність облікового запису або його налаштування безпеки. Перевірте сервер і обліковий запис, перш ніж повторювати спробу.</string>
+    <string name="syncstatus_issue_file_changed_text">Keyguard не вдалося перевірити версію бази даних. Перевірте, чи не змінився файл.</string>
+    <string name="syncstatus_issue_file_denied_text">Знову виберіть початкову базу даних, щоб відновити доступ.</string>
+    <string name="syncstatus_issue_file_missing_text">Переконайтеся, що база даних перебуває в початковому розташуванні, і виберіть її знову.</string>
+    <string name="syncstatus_issue_wrong_file_text">Переконайтеся, що початкова база даних перебуває в початковому розташуванні.</string>
+    <string name="syncstatus_issue_storage_missing_text">Базу даних не знайдено. Перевірте її розташування та спробуйте ще раз.</string>
+    <string name="syncstatus_issue_storage_denied_text">Доступ до бази даних заборонено. Перевірте права на читання й запис.</string>
+    <string name="syncstatus_issue_storage_full_text">Звільніть місце там, де зберігається база даних, і спробуйте ще раз.</string>
+    <string name="syncstatus_issue_clock_skew_text">Годинники пристрою й сервера показують різний час. Перевірте час на обох.</string>
+    <string name="syncstatus_issue_drive_authorization_text">Увійдіть у той самий обліковий запис Google і виберіть початкову базу даних.</string>
+    <string name="syncstatus_issue_webdav_authorization_text">WebDAV відхилив вхід. Перевірте облікові дані сервера.</string>
+    <string name="syncstatus_issue_s3_authorization_text">S3 відхилив облікові дані. Перевірте ідентифікатор ключа доступу та секретний ключ доступу.</string>
+    <string name="syncstatus_issue_s3_region_text">Переконайтеся, що вибраний регіон збігається з регіоном бакета.</string>
+    <string name="syncstatus_issue_s3_access_denied_text">S3 заборонив доступ до бази даних. Перевірте права доступу до об'єкта.</string>
     <string name="syncstatus_action_review">Переглянути</string>
+    <string name="syncstatus_action_reconnect_drive">Повторно підключити Google Drive</string>
+    <string name="syncstatus_action_edit_webdav">Змінити налаштування WebDAV</string>
+    <string name="syncstatus_action_edit_s3">Змінити налаштування S3</string>
     <string name="syncstatus_action_allow">Дозволити</string>
     <string name="syncstatus_action_update">Оновити</string>
+    <string name="entry_icon_choose">Вибрати іконку</string>
+    <string name="entry_icon_choose_image">Вибрати зображення…</string>
+    <string name="entry_icon_images">Власні іконки</string>
+    <string name="entry_icon_image">Власна іконка %1$d</string>
+    <string name="entry_icon_invalid_image">Виберіть зображення PNG, JPEG або WebP розміром до 8 MiB і роздільністю до 16 мегапікселів.</string>
+    <string name="entry_icon_conflict">Перейменуйте наявне поле keyguard.icon.png, перш ніж вибирати власне зображення.</string>
+    <string name="entry_icon_automatic">Автоматично</string>
+    <string name="entry_icon_category_accounts">Облікові записи та безпека</string>
+    <string name="entry_icon_category_internet">Інтернет та зв'язок</string>
+    <string name="entry_icon_category_devices">Пристрої та програми</string>
+    <string name="entry_icon_category_files">Файли та документи</string>
+    <string name="entry_icon_category_other">Інше</string>
+    <string name="entry_icon_world">Світ</string>
+    <string name="entry_icon_warning">Попередження</string>
+    <string name="entry_icon_network_server">Сервер</string>
+    <string name="entry_icon_marked_directory">Позначена тека</string>
+    <string name="entry_icon_user_communication">Спілкування</string>
+    <string name="entry_icon_parts">Блоки</string>
+    <string name="entry_icon_notepad">Блокнот</string>
+    <string name="entry_icon_world_socket">Мережа</string>
+    <string name="entry_icon_identity">Посвідчення</string>
+    <string name="entry_icon_paper_ready">Адресна книга</string>
+    <string name="entry_icon_digicam">Камера</string>
+    <string name="entry_icon_ircommunication">Бездротовий зв'язок</string>
+    <string name="entry_icon_multi_keys">Ключі</string>
+    <string name="entry_icon_energy">Енергія</string>
+    <string name="entry_icon_scanner">Сканер</string>
+    <string name="entry_icon_world_star">Закладка</string>
+    <string name="entry_icon_cdrom">Оптичний диск</string>
+    <string name="entry_icon_monitor">Монітор</string>
+    <string name="entry_icon_email">Ел. пошта</string>
+    <string name="entry_icon_configuration">Конфігурація</string>
+    <string name="entry_icon_clipboard_ready">Буфер обміну</string>
+    <string name="entry_icon_paper_new">Новий документ</string>
+    <string name="entry_icon_screen">Робочий стіл</string>
+    <string name="entry_icon_energy_careful">Висока напруга</string>
+    <string name="entry_icon_email_box">Поштова скринька</string>
+    <string name="entry_icon_disk">Диск</string>
+    <string name="entry_icon_drive">Накопичувач</string>
+    <string name="entry_icon_paper_q">Питання</string>
+    <string name="entry_icon_terminal_encrypted">Зашифрований термінал</string>
+    <string name="entry_icon_console">Термінал</string>
+    <string name="entry_icon_printer">Принтер</string>
+    <string name="entry_icon_program_icons">Застосунки</string>
+    <string name="entry_icon_run">Запуск</string>
+    <string name="entry_icon_settings">Налаштування</string>
+    <string name="entry_icon_world_computer">Комп'ютер</string>
+    <string name="entry_icon_archive">Архів</string>
+    <string name="entry_icon_home_banking">Банк</string>
+    <string name="entry_icon_drive_windows">Windows</string>
+    <string name="entry_icon_clock">Годинник</string>
+    <string name="entry_icon_email_search">Пошук пошти</string>
+    <string name="entry_icon_paper_flag">Прапорець</string>
+    <string name="entry_icon_memory">Пам'ять</string>
+    <string name="entry_icon_trash_bin">Кошик</string>
+    <string name="entry_icon_note">Нотатка</string>
+    <string name="entry_icon_expired">Прострочено</string>
+    <string name="entry_icon_info">Інформація</string>
+    <string name="entry_icon_package">Пакунок</string>
+    <string name="entry_icon_folder">Тека</string>
+    <string name="entry_icon_folder_open">Відкрита тека</string>
+    <string name="entry_icon_folder_package">Стиснена тека</string>
+    <string name="entry_icon_lock_open">Розблоковано</string>
+    <string name="entry_icon_paper_locked">Заблоковано</string>
+    <string name="entry_icon_checked">Позначено</string>
+    <string name="entry_icon_pen">Ручка</string>
+    <string name="entry_icon_thumbnail">Зображення</string>
+    <string name="entry_icon_book">Книга</string>
+    <string name="entry_icon_list">Список</string>
+    <string name="entry_icon_user_key">Обліковий запис</string>
+    <string name="entry_icon_tool">Інструмент</string>
+    <string name="entry_icon_home">Дім</string>
+    <string name="entry_icon_star">Зірка</string>
+    <string name="entry_icon_tux">Linux</string>
+    <string name="entry_icon_feather">Перо</string>
+    <string name="entry_icon_apple">Apple</string>
+    <string name="entry_icon_wiki">Вікі</string>
+    <string name="entry_icon_money">Гроші</string>
+    <string name="entry_icon_certificate">Сертифікат</string>
+    <string name="entry_icon_black_berry">BlackBerry</string>
     <string name="additem_header_new_title">Новий запис</string>
     <string name="additem_header_edit_title">Редагувати запис</string>
     <string name="additem_header_merge_title">Об'єднати елементи</string>
@@ -1319,8 +1499,11 @@
     <string name="addaccount_promo_title">У вашому сховищі порожньо. Додайте обліковий запис, щоб розпочати:</string>
     <string name="addaccount_promo_title_no_direct_action">У вашому сховищі порожньо. Перейдіть у Налаштування та додайте обліковий запис, щоб розпочати.</string>
     <string name="addaccount_promo_features">Хочете повною мірою скористатися всіма можливостями? Нижче ми виклали огляд основних функцій додатку. Подивіться, щоб дізнатися, як вони можуть вам допомогти.</string>
-    <string name="addaccount_description_short_bitwarden_text">Зберігайте зашифроване сховище в хмарі.</string>
-    <string name="addaccount_description_short_keepass_text">Зберігайте зашифроване сховище локально у форматі KDBX.</string>
+    <string name="addaccount_description_short_bitwarden_text">Хмара Bitwarden або власний сервер.</string>
+    <string name="addaccount_description_short_keepass_text">Файл KDBX, локальний або віддалений.</string>
+    <string name="addaccount_description_short_private_vault_text">P2P-синхронізація, лише для вас.</string>
+    <string name="addaccount_description_short_shared_vault_text">P2P-синхронізація, спільна з іншими.</string>
+    <string name="addaccount_vaults_sync_text">Приватні та спільні сховища синхронізуються напряму між пристроями. Якщо пряме з'єднання неможливе, ретранслятор пересилає зашифровані дані.</string>
     <string name="addaccount_header_title">Додати обліковий запис Bitwarden</string>
     <string name="addaccount_disclaimer_bitwarden_label">Ми не асоційовані, авторизовані, схвалені, або будь-яким чином офіційно пов'язані з Bitwarden Inc., або будь-якими його дочірніми компаніями або партнерами.</string>
     <!--
@@ -1388,9 +1571,441 @@
     <string name="addkeepass_header_title">Додати обліковий запис KeePass</string>
     <string name="addkeepass_header_body">Зберігайте всі ваші паролі в єдиному, надійно зашифрованому KDBX-файлі безпосередньо на вашому пристрої. Ви маєте повний контроль над своїми даними. Зберігайте файл на комп'ютері, USB-накопичувачі або синхронізуйте його самостійно, використовуючи хмарний сервіс, як-от Google Drive чи Dropbox.</string>
     <string name="addkeepass_use_at_your_own_risk_beta_text">Реалізація KeePass перебуває на стадії бета-тестування і ще не повністю сумісна зі стандартними клієнтами KeePass. Використовуйте на власний ризик. Будь ласка, перед продовженням переконайтеся, що у вас є перевірена резервна копія вашої бази даних.</string>
+    <!-- Create a private or shared vault -->
+    <string name="addnative_private_header_title">Нове приватне сховище</string>
+    <string name="addnative_shared_header_title">Нове спільне сховище</string>
+    <string name="addnative_private_text">Відкрити це сховище можете лише ви. Поділитися ним пізніше не можна.</string>
+    <string name="addnative_shared_text">Ви власник цього сховища й вирішуєте, хто може переглядати чи редагувати кожну колекцію.</string>
+    <string name="addnative_guide_action">Як це працює</string>
+    <string name="addnative_copy_relay">Copy settings from Linked devices</string>
+    <string name="addnative_relay_token_requires_server">Enter a custom relay URL to use an access token.</string>
+    <!-- Shown in the portable app, which people can copy with its data -->
+    <string name="addnative_portable_copy_title">Не використовуйте дві копії портативної версії</string>
+    <string name="addnative_portable_copy_text">Портативна версія зберігає дані у власній теці. Копії цієї теки вважаються одним пристроєм і не синхронізуються між собою. Щоб використовувати це сховище на іншому комп'ютері, додайте його там як новий пристрій.</string>
+    <string name="addnative_relay_storage_text">Якщо сховище ретранслятора ввімкнено на обох пристроях, ретранслятор може зберігати зашифровані зміни щонайбільше <xliff:g id="retention" example="7 days">%1$s</xliff:g>. Інакше для синхронізації обидва пристрої мають бути в мережі. Нові пристрої успадковують цей параметр.</string>
+    <!-- Pairing, invitations and recovery -->
+    <string name="native_pair_premium_required">This vault uses Keyguard’s relay server. Pairing requires a Premium purchase on both devices. To use your own relay, open Sync → Relay server on the device showing the code.</string>
+    <string name="native_relay_guide_action">How to host a relay server</string>
+    <string name="native_pair_add_title">Додати цей обліковий запис на інший пристрій</string>
+    <string name="native_pair_join_title">Додати з іншого пристрою</string>
+    <!-- Names the other side of a pairing, on its own line under the pairing titles. Here: the user’s other device. -->
+    <string name="native_pair_peer_label">Ваш інший пристрій</string>
+    <string name="native_pair_invite_title">Запросити учасника</string>
+    <!-- Names the other side of a pairing, on its own line under the pairing titles. Here: the person being invited. -->
+    <string name="native_pair_invitee_label">Учасник, якого ви запрошуєте</string>
+    <string name="native_pair_invited_title">Прийняти запрошення</string>
+    <!-- Names the other side of a pairing, on its own line under the pairing titles. Here: the vault owner’s device that sent the invitation. -->
+    <string name="native_pair_host_label">Пристрій, що надіслав запрошення</string>
+    <string name="native_pair_recover_help_title">Допомогти з відновленням</string>
+    <string name="native_pair_recover_title">Використати код відновлення</string>
+    <!-- Names the other side of a pairing, on its own line under the pairing titles. Here: the new device that recovers access. -->
+    <string name="native_pair_recover_peer_label">Новий пристрій</string>
+    <!-- Names the other side of a pairing, on its own line under the pairing titles. Here: the device that helps the new device recover. -->
+    <string name="native_pair_recover_helper_label">Пристрій, що допомагає з відновленням</string>
+    <string name="native_removal_pending">Доступ припинено. На цьому пристрої бракує частини історії облікового запису. Записи, яких це стосується, приховано.</string>
+    <string name="native_pair_awaiting_confirmation_text">Очікування підтвердження від іншого пристрою. Підключіть обидва пристрої до мережі та синхронізуйте їх. Якщо інший пристрій повідомив про помилку, перевірте тут несинхронізовані зміни, перш ніж видаляти цей обліковий запис і знову приєднуватися чи відновлювати доступ.</string>
+    <!-- Pairing limits and account compatibility -->
+    <string name="native_pair_private_history_near_limit_text">Історія облікового запису на цьому пристрої майже досягла ліміту для спарювання. Якщо вам потрібен ще один пристрій, додайте його найближчим часом.</string>
+    <string name="native_pair_private_history_over_limit_text">Історія облікового запису на цьому пристрої завелика для спарювання. Спробуйте інший пристрій із меншою історією.</string>
+    <string name="native_pair_shared_history_near_limit_text">Історія облікового запису на цьому пристрої майже досягла ліміту для спарювання та допомоги з відновленням. Якщо вам потрібен ще один пристрій, додайте його найближчим часом.</string>
+    <string name="native_pair_shared_history_over_limit_text">Історія облікового запису на цьому пристрої завелика для спарювання чи допомоги з відновленням. Інший пристрій із меншою історією може підійти.</string>
+    <string name="native_pair_recovery_data_near_limit_text">Цей пристрій майже досяг ліміту на надсилання даних для відновлення. Невдовзі він може втратити змогу допомагати з відновленням.</string>
+    <string name="native_pair_recovery_data_over_limit_text">На цьому пристрої забагато даних для відновлення, щоб їх надіслати. Спробуйте інший пристрій із відповідною копією ваших зашифрованих ключів.</string>
+    <string name="native_account_reader_required">Ця версія Keyguard не може прочитати формат сховища на цьому пристрої. Оновіть Keyguard, щоб відкрити його.</string>
+    <string name="native_account_too_old">Оновіть Keyguard, щоб редагувати це сховище. Переглядати дані на цьому пристрої все ще можна.</string>
+    <!-- Pairing errors -->
+    <string name="native_pair_done_history_full">Спарювання виконано. Тепер історія облікового запису на цьому пристрої завелика для спарювання ще одного пристрою. Синхронізація й далі працює.</string>
+    <string name="native_pair_done_unconfirmed_history_full">Додано на цьому пристрої. Тримайте обидва пристрої в мережі, доки перша синхронізація не підтвердить з'єднання. Тепер історія облікового запису на цьому пристрої завелика для спарювання ще одного пристрою.</string>
+    <string name="error_native_pair_history_full">Історія облікового запису на цьому пристрої завелика для спарювання. Спробуйте інший пристрій із меншою історією.</string>
+    <string name="error_native_pair_history_incomplete">Бракує деяких відомостей про вилучення. Перед спарюванням синхронізуйтеся з іншим активним пристроєм.</string>
+    <string name="error_native_pair_cleanup_pending">Цей пристрій ще видаляє дані попереднього встановлення цього облікового запису. Дочекайтеся завершення видалення, а потім повторіть спарювання.</string>
+    <string name="error_native_pair_password_timeout">Час на підтвердження пароля минув. Почніть спарювання знову.</string>
+    <string name="error_native_pair_changed">Обліковий запис змінився під час спарювання. Покажіть новий код.</string>
+    <string name="error_native_pair_refused">Цей пристрій не зміг прийняти дані спарювання від іншого пристрою.</string>
+    <string name="error_native_pair_account_unavailable">Цей обліковий запис недоступний для спарювання на цьому пристрої.</string>
+    <string name="error_native_pair_removed">Новий пристрій було вилучено зі сховища під час спарювання.</string>
+    <string name="error_native_pair_not_host">Запрошувати учасників може лише власник спільного сховища.</string>
+    <string name="error_native_pair_person_removed">Запрошення завершилося: учасника або пристрій, що надіслав запрошення, вилучено зі сховища.</string>
+    <string name="error_native_pair_recovery_code_invalid">Перевірте код відновлення та спробуйте ще раз.</string>
+    <string name="error_native_pair_recovery_code_unmatched">Цей код не відповідає жодним даним для відновлення на іншому пристрої.</string>
+    <string name="error_native_pair_recovery_private_vault">Приватні сховища не підтримують коди відновлення.</string>
+    <!-- Collections and saving -->
+    <string name="native_sharing_title">Спільний доступ</string>
+    <string name="native_collection_new_title">Нова колекція</string>
+    <string name="native_collections_empty_text">Записи спільного сховища зберігаються в колекціях. Ви вибираєте, хто може переглядати кожну з них.</string>
+    <string name="native_collections_none">Колекцій ще немає.</string>
+    <string name="native_collections_none_shared">З вами ще не поділилися жодною колекцією.</string>
+    <string name="native_collections_show_all">Показати всі</string>
+    <!-- Section title in the owner’s list of collections: collections shared with other people. The other section is “Only you”. -->
+    <string name="native_collections_shared_section_title">Спільні</string>
+    <!-- Who can access a collection: only the user. Used as a row text and as a section title. -->
+    <string name="native_collection_only_you">Лише ви</string>
+    <string name="native_collection_only_you_title">Доступ маєте лише ви</string>
+    <string name="native_collection_not_on_device">Ще немає на цьому пристрої</string>
+    <string name="native_collection_readers_text">Усі, кого тут указано, можуть переглядати всі записи цієї колекції та бачити, хто ще має доступ.</string>
+    <string name="native_collection_access_ended">Ви більше не маєте доступу до цієї колекції.</string>
+    <string name="native_collection_deleted">Цю колекцію видалено.</string>
+    <string name="native_collection_save_none">У цьому сховищі ще немає колекцій. Створіть колекцію на екрані облікового запису.</string>
+    <string name="native_collection_save_view_only">Ці колекції можна лише переглядати. Попросіть власника надати доступ до редагування.</string>
+    <string name="native_collection_save_syncing">Синхронізуйте цей пристрій, перш ніж зберігати в цю колекцію.</string>
+    <string name="native_collection_save_choose">Виберіть колекцію.</string>
+    <!-- Collection deletion -->
+    <string name="native_collection_delete_title">Видалити колекцію <xliff:g id="collection" example="Family">%1$s</xliff:g></string>
+    <!-- Shown before deleting a collection. Lists the people who had access to it. -->
+    <string name="native_collection_delete_may_keep">Учасники, які можуть зберегти копію лише для читання: <xliff:g id="people" example="Ann, Ben">%1$s</xliff:g>.</string>
+    <string name="native_collection_delete_irreversible_text">Дію не можна скасувати.</string>
+    <!-- People and person details -->
+    <string name="native_people_title">Учасники</string>
+    <!-- Shown instead of the user’s own name in lists of people. -->
+    <string name="native_people_you">Ви</string>
+    <string name="native_people_invite_text">Поділіться колекціями з іншою людиною. Покажіть тут код. На своєму пристрої запрошена людина додає обліковий запис, вибирає «<xliff:g id="type" example="Shared vault">%1$s</xliff:g>», а потім «<xliff:g id="option" example="Accept an invitation">%2$s</xliff:g>».</string>
+    <string name="native_people_removed_section_title">Вилучені учасники</string>
+    <string name="native_people_how_remove_title">Відкликати доступ чи вилучити</string>
+    <string name="native_people_how_remove_text">Відкличте доступ, щоб припинити ділитися однією колекцією. Вилучіть учасника, щоб припинити ділитися всіма колекціями й зупинити синхронізацію його пристроїв. Він збереже копію того, що міг переглядати.</string>
+    <string name="native_people_how_cut_text">Заборонити подальше редагування з пристрою можна, навіть якщо гість уже повідомив про його втрату або вилучив його. Щоб гість не зміг додати інший пристрій, вилучіть гостя зі сховища.</string>
+    <string name="native_person_unnamed">Учасник без імені</string>
+    <!-- Role of the person who owns the shared vault. -->
+    <string name="native_person_owner">Власник</string>
+    <!-- Status of a person who has been removed from a shared vault. -->
+    <string name="native_person_removed">Вилучено</string>
+    <string name="native_person_access_view"><xliff:g id="collection" example="Family">%1$s</xliff:g>: можна переглядати</string>
+    <string name="native_person_access_edit"><xliff:g id="collection" example="Family">%1$s</xliff:g>: можна редагувати</string>
+    <string name="native_person_no_access">Немає доступу</string>
+    <string name="native_person_access_all">Усі колекції</string>
+    <string name="native_person_rename">Перейменувати учасника</string>
+    <string name="native_person_rename_self">Змінити моє ім'я</string>
+    <string name="native_person_rename_self_text">Ваше ім'я бачать усі учасники цього сховища. Воно також відображається як назва спільного сховища.</string>
+    <string name="native_person_rename_text">Ім'я цього учасника бачите ви та всі, з ким у нього є спільна колекція.</string>
+    <string name="native_person_rename_confirm">Змінити «<xliff:g id="current_name" example="Ann">%1$s</xliff:g>» на «<xliff:g id="new_name" example="Anna">%2$s</xliff:g>»?</string>
+    <string name="native_person_name_changed">Інший пристрій змінив це ім'я на «<xliff:g id="current_name" example="Ann">%1$s</xliff:g>». Перевірте свою правку, перш ніж продовжити.</string>
+    <string name="error_native_person_name_too_long">Використайте коротше ім'я. Ліміт — 256 байтів у кодуванні UTF-8.</string>
+    <string name="native_person_remove_title">Вилучити зі сховища</string>
+    <string name="native_person_remove_named_title">Вилучити зі сховища: <xliff:g id="name" example="Ann">%1$s</xliff:g></string>
+    <!-- Access and sharing -->
+    <string name="native_grant_title">Надати доступ</string>
+    <string name="native_grant_named_title">Надати доступ до колекції <xliff:g id="collection" example="Family">%1$s</xliff:g></string>
+    <!-- Access level of a person to a collection. Also a section title in a guest’s list of collections. -->
+    <string name="native_grant_level_view">Можна переглядати</string>
+    <!-- Access level of a person to a collection. Also a section title in a guest’s list of collections. -->
+    <string name="native_grant_level_edit">Можна редагувати</string>
+    <string name="native_revoke_title">Відкликати доступ</string>
+    <string name="native_revoke_named_title"><xliff:g id="person" example="Ann">%2$s</xliff:g>: відкликати доступ до колекції <xliff:g id="collection" example="Family">%1$s</xliff:g></string>
+    <string name="native_access_change_action">Змінити доступ</string>
+    <string name="native_access_change_title"><xliff:g id="person" example="Ann">%2$s</xliff:g>: змінити доступ до колекції <xliff:g id="collection" example="Family">%1$s</xliff:g></string>
+    <string name="native_access_change_levels">Було: «<xliff:g id="previous_level" example="Can edit">%1$s</xliff:g>». Буде: «<xliff:g id="new_level" example="Can view">%2$s</xliff:g>».</string>
+    <string name="native_share_collection_limit_reached">Цей обліковий запис досяг ліміту колекцій.</string>
+    <string name="native_share_selection_changed">Доступ змінився. Перевірте свій вибір ще раз.</string>
+    <string name="native_share_already_can_edit_all">Цей учасник уже має доступ до редагування всіх колекцій.</string>
+    <string name="native_share_choose_collection">Виберіть принаймні одну колекцію.</string>
+    <string name="native_share_choose_person">Виберіть принаймні одного учасника.</string>
+    <string name="native_share_everyone">Доступ уже мають усі.</string>
+    <!-- Owner action errors -->
+    <string name="error_native_host_owner_required">Це може зробити лише активний пристрій власника сховища.</string>
+    <string name="error_native_host_private">Приватним сховищем не можна поділитися.</string>
+    <string name="error_native_host_no_such_collection">Колекції більше не існує.</string>
+    <string name="error_native_host_no_such_person">Цього учасника немає у сховищі.</string>
+    <string name="error_native_host_is_host">Власник має доступ до всіх колекцій.</string>
+    <string name="error_native_host_access_target_removed">Учасника вилучено або колекцію видалено.</string>
+    <string name="error_native_host_person_key_unknown">На цьому пристрої немає ключів цього учасника.</string>
+    <string name="error_native_host_signer_not_host">Ключ підпису цього пристрою не збігається з ключем власника.</string>
+    <string name="error_native_host_unusable_key">Ключ, потрібний для цієї зміни, недоступний.</string>
+    <string name="error_native_host_action_unavailable">Ця дія зараз недоступна.</string>
+    <string name="error_native_host_cuts_itself">Цей пристрій не може заборонити редагування самому собі. Натомість вилучіть його в розділі «Ваші пристрої».</string>
+    <string name="error_native_host_plan_changed">Обліковий запис змінився. Спробуйте ще раз.</string>
+    <string name="error_native_host_no_such_device">Пристрій не активний у сховищі.</string>
+    <string name="error_native_host_lost_on_itself">Цей пристрій не може повідомити про власну втрату.</string>
+    <string name="error_native_host_access_revoked">Доступ уже відкликано.</string>
+    <!-- Devices -->
+    <string name="native_devices_title">Ваші пристрої</string>
+    <string name="native_devices_removed_section_title">Вилучені пристрої</string>
+    <string name="native_devices_alone_title">Лише на цьому пристрої</string>
+    <string name="native_devices_alone_text">Додайте це сховище на інший пристрій, щоб обидва пристрої синхронізувалися.</string>
+    <string name="native_devices_add_text">Покажіть тут код. На іншому пристрої додайте обліковий запис, виберіть «<xliff:g id="type" example="Private vault">%1$s</xliff:g>», а потім «<xliff:g id="option" example="Add from another device">%2$s</xliff:g>».</string>
+    <string name="native_devices_how_remove_title">Заміна або втрата пристрою</string>
+    <string name="native_devices_how_remove_text">Заміна пристрою зупиняє його синхронізацію. Якщо ви власник сховища, повідомлення про втрату також забороняє подальше редагування з пристрою. Якщо ви гість, попросіть власника заборонити редагування з нього.</string>
+    <string name="native_devices_how_sync_text">Ваші пристрої за можливості синхронізуються напряму. Інакше ретранслятор пересилає зашифровані зміни. Якщо сховище ретранслятора ввімкнено на обох пристроях, ретранслятор може зберігати зміни, поки один із них поза мережею.</string>
+    <string name="native_device_label">Пристрій <xliff:g id="device_id" example="1a2b3c4d">%1$s</xliff:g></string>
+    <string name="native_device_named"><xliff:g id="device_name" example="Pixel 9">%1$s</xliff:g> (<xliff:g id="device_id" example="1a2b3c4d">%2$s</xliff:g>)</string>
+    <string name="native_device_of_person"><xliff:g id="name" example="Ann">%1$s</xliff:g>, <xliff:g id="device" example="Pixel 9">%2$s</xliff:g></string>
+    <!-- Menu action on a device: remove it because a new device replaced it. -->
+    <string name="native_device_remove_replaced">Вилучити як замінений</string>
+    <!-- Menu action on a device. -->
+    <string name="native_device_report_lost">Повідомити про втрату</string>
+    <!-- Menu action on a guest’s device: block further edits from it. -->
+    <string name="native_device_cut_off">Заборонити редагування</string>
+    <string name="native_device_remove_title">Вилучити пристрій</string>
+    <string name="native_device_report_lost_text">Пристрій <xliff:g id="device" example="Pixel 9 (1a2b3c4d)">%1$s</xliff:g> перестане синхронізувати це сховище. Попросіть власника заборонити подальше редагування з нього.</string>
+    <string name="native_device_remove_text">Пристрій <xliff:g id="device" example="Pixel 9 (1a2b3c4d)">%1$s</xliff:g> перестане синхронізувати це сховище.</string>
+    <string name="native_device_remove_self_title">Вилучити цей пристрій</string>
+    <string name="native_device_remove_self_text">На цьому пристрої сховище стане доступним лише для читання. Інші ваші пристрої не отримають сповіщення.</string>
+    <string name="native_device_remove_self_summary">Зберегти на цьому пристрої копію лише для читання.</string>
+    <string name="native_device_details">Device details</string>
+    <string name="native_device_details_failed">Couldn’t load device details</string>
+    <string name="native_device_unavailable">This device is no longer available in this vault.</string>
+    <string name="native_device_id">Device ID</string>
+    <string name="native_device_first_seen">First seen on this device</string>
+    <string name="native_device_last_contact">Last contact</string>
+    <string name="native_device_removal_received">Removal received</string>
+    <string name="native_device_compatibility">Compatibility</string>
+    <string name="native_device_formats">Vault format versions</string>
+    <string name="native_device_profiles">Session profile IDs</string>
+    <string name="native_device_profile_floor">Minimum session profile</string>
+    <string name="native_device_reported_at">Last reported</string>
+    <string name="native_device_not_reported">No compatibility information received yet</string>
+    <string name="native_device_connected">Зараз підключено</string>
+    <!-- Status of a device that has been removed from a vault. -->
+    <string name="native_device_removed">Вилучено із синхронізації</string>
+    <!-- Status of a device that was reported lost. -->
+    <string name="native_device_reported_lost">Повідомлено про втрату</string>
+    <string name="native_device_already_cut">Редагування з цього пристрою вже заборонено.</string>
+    <string name="native_device_cut_pending">Редагування заборонено · Очікування відомостей про вилучення</string>
+    <!-- Status of a device that was cut off. -->
+    <string name="native_device_cut_status">Редагування заборонено</string>
+    <string name="native_device_this_removed_text">Цей пристрій вилучено. Сховище доступне лише для читання.</string>
+    <string name="native_device_cut_text">Це заборонить подальше редагування з цього пристрою. Правки, які до вас не дійшли, можуть зникнути.</string>
+    <string name="native_device_cut_title">Заборонити редагування з пристрою</string>
+    <string name="native_device_lost_title">Повідомити про втрату пристрою</string>
+    <!-- Removal previews -->
+    <string name="native_removal_newest">Остання зміна з пристрою <xliff:g id="device" example="Ann, Pixel 9">%1$s</xliff:g> надійшла <xliff:g id="date" example="24 Nov 2026">%2$s</xliff:g>.</string>
+    <string name="native_removal_none_held">Цей пристрій не отримував змін із пристрою <xliff:g id="device" example="Ann, Pixel 9">%1$s</xliff:g>.</string>
+    <!-- Shown when reviewing a removal or an access change. “They” is the person or device losing access. The placeholder lists collection names. -->
+    <string name="native_removal_may_keep">Учасник або пристрій, що втрачає доступ, може зберегти копію колекцій: <xliff:g id="collections" example="Family, Work">%1$s</xliff:g>.</string>
+    <!-- Shown when revoking or changing a person’s access to one collection. “They” is that person. -->
+    <string name="native_removal_may_keep_titled">Цей учасник може зберегти копію лише для читання.</string>
+    <!-- Shown when reviewing the removal of a device from a private vault. “They” is the device being removed, or whoever holds it. -->
+    <string name="native_removal_may_keep_vault">Пристрій, який ви вилучаєте, може зберегти копію цього сховища.</string>
+    <!-- Shown when reviewing a removal or an access change. Lists the people who keep access to the collection. -->
+    <string name="native_removal_readers_after">Хто й далі матиме доступ до колекції <xliff:g id="collection" example="Family">%1$s</xliff:g>: <xliff:g id="people" example="Ann, Ben">%2$s</xliff:g>.</string>
+    <string name="native_removal_readers_after_titled">Хто й далі матиме доступ: <xliff:g id="people" example="Ann, Ben">%1$s</xliff:g>.</string>
+    <!-- Shown when reviewing a removal or an access change. Later changes give everyone else new keys, so the removed side can’t read new data. -->
+    <string name="native_removal_rekeys">Наступні зміни замінять ключі шифрування.</string>
+    <!-- Shown when reviewing a removal or an access change. A removal can carry only a limited number of the removed side’s changes. The rest are dropped. -->
+    <string name="native_removal_left_out_changes">Деякі зміни від цього учасника чи пристрою перевищують ліміт для одного вилучення й більше не застосовуватимуться.</string>
+    <!-- Shown when reviewing a removal or an access change. New keys that don’t fit in the removal are sent in later changes. -->
+    <string name="native_removal_left_out_keys">Деякі нові ключі не вміщуються в цю зміну й будуть надіслані в наступних змінах.</string>
+    <string name="native_removal_enrols_another">Цей учасник зберігає доступ на інших своїх пристроях і може додати новий. Щоб цьому запобігти, вилучіть його зі сховища.</string>
+    <!-- Sync status and relay -->
+    <string name="native_sync_add_device">Додати пристрій</string>
+    <!-- Shown instead of the list of other devices when the vault is only on this device. -->
+    <string name="native_sync_no_other_device">Інших пристроїв немає</string>
+    <!-- Status: the last sync with other devices finished. -->
+    <string name="native_sync_last_done">Останню синхронізацію завершено</string>
+    <string name="native_sync_no_exchange">Остання синхронізація не завершила обмін даними</string>
+    <string name="native_sync_in_sync">Синхронізовано</string>
+    <string name="native_sync_paused">Синхронізацію призупинено</string>
+    <string name="native_sync_connecting">Підключення…</string>
+    <string name="native_sync_paused_text">Keyguard синхронізує дані, поки він відкритий і розблокований.</string>
+    <string name="native_sync_removed">Цей пристрій вилучено</string>
+    <string name="native_sync_read_only">На цьому пристрої сховище доступне лише для читання.</string>
+    <string name="native_sync_too_old">Оновіть Keyguard, щоб синхронізувати це сховище</string>
+    <string name="native_sync_relay_error_network">Перевірте підключення до мережі. Keyguard спробує знову підключитися до ретранслятора.</string>
+    <string name="native_sync_relay_error_refused">Ретранслятор відхилив підключення.</string>
+    <string name="error_native_pair_relay_token">The relay requires a valid access token. Check this vault’s Relay server settings.</string>
+    <string name="native_relay_token_prompt">Enter the access token for this relay only if you recognize its address.</string>
+    <string name="native_relay_token_rejected">The relay rejected the access token. Check the address and try again.</string>
+    <string name="native_sync_relay_error_busy">Ретранслятор зайнятий. Keyguard спробує підключитися знову.</string>
+    <string name="native_sync_relay_error_other">Ретранслятор закрив з'єднання. Keyguard спробує підключитися знову.</string>
+    <!-- The peer may be a device name or the name of another person. -->
+    <string name="native_sync_peer_connected">Підключено: <xliff:g id="peer" example="Pixel 9">%1$s</xliff:g></string>
+    <string name="native_sync_last_exchange">Останній обмін: <xliff:g id="time" example="5m ago">%1$s</xliff:g></string>
+    <string name="native_sync_last_exchange_just_now">Останній обмін: щойно</string>
+    <string name="native_sync_relay_hint">Use the same relay URL on every device in this vault. Changes apply only to this device. Leave the URL empty to use Keyguard’s relay.</string>
+    <string name="native_sync_relay_storage_text">Якщо сховище ретранслятора ввімкнено на обох пристроях, ретранслятор може зберігати зашифровані зміни щонайбільше <xliff:g id="retention" example="7 days">%1$s</xliff:g>. Вимкніть його, щоб синхронізуватися лише тоді, коли обидва пристрої в мережі. Цей параметр діє для цього пристрою.</string>
+    <!-- Activity and waiting changes -->
+    <string name="native_sync_activity_title">Активність</string>
+    <string name="native_sync_sending_section_title">Очікують надсилання</string>
+    <string name="native_sync_waiting_section_title">Очікують на цьому пристрої</string>
+    <string name="native_sync_nothing_waiting">Немає змін в очікуванні</string>
+    <string name="native_sync_oldest">Найстаріша зміна: <xliff:g id="time" example="3h ago">%1$s</xliff:g></string>
+    <string name="native_sync_oldest_just_now">Найстаріша зміна: щойно</string>
+    <string name="native_sync_waiting_key_title">Очікування ключа</string>
+    <string name="native_sync_waiting_key_text">Keyguard зможе застосувати зміни, коли надійде ключ.</string>
+    <string name="native_sync_waiting_removal_title">Очікування відомостей про вилучення</string>
+    <string name="native_sync_waiting_removal_text">Цей пристрій ще не отримав відомостей про вилучення.</string>
+    <string name="native_sync_waiting_earlier_changes_title">Очікування попередніх змін</string>
+    <string name="native_sync_waiting_earlier_changes_text">Спершу мають надійти попередні зміни.</string>
+    <string name="native_sync_waiting_next_sync_title">Очікування наступної синхронізації</string>
+    <string name="native_sync_waiting_next_sync_text">Keyguard перевірить знову під час наступної синхронізації.</string>
+    <!-- Title of a row in the list of changes waiting on this device. The placeholder is a person or device name. -->
+    <string name="native_sync_over_limit"><xliff:g id="sender" example="Ann">%1$s</xliff:g>: досягнуто денного ліміту змін</string>
+    <string name="native_sync_over_limit_text">Keyguard обробить решту змін завтра.</string>
+    <string name="native_sync_how_sending_text">Зміни, які ще не дійшли до іншого пристрою. Якщо обидва пристрої використовують сховище ретранслятора, ретранслятор може зберігати зашифровані зміни, доки інший пристрій не з'явиться в мережі.</string>
+    <string name="native_sync_how_waiting_text">Ці зміни з'являться, коли цей пристрій отримає дані, яких бракує.</string>
+    <!-- Mailbox -->
+    <!-- The mailbox is the relay storage that holds encrypted changes for this device while it is offline. -->
+    <string name="native_sync_mailbox_section_title">Остання перевірка скриньки</string>
+    <string name="native_sync_mailbox_nothing">Нічого нового</string>
+    <!-- Result of the last mailbox check. -->
+    <string name="native_sync_mailbox_retry">Ретранслятор попросив Keyguard зачекати</string>
+    <!-- Result of the last mailbox check. -->
+    <string name="native_sync_mailbox_ticket">Keyguard перевірить знову після повторного підключення</string>
+    <string name="native_sync_mailbox_unsupported">Цей ретранслятор не зберігає зміни для пристроїв поза мережею</string>
+    <string name="native_sync_mailbox_limited">Деякі повідомлення перевищують ліміт розміру скриньки на цьому ретрансляторі</string>
+    <string name="native_sync_mailbox_incomplete">Перевірку скриньки не завершено</string>
+    <string name="native_sync_mailbox_failed">Помилка перевірки</string>
+    <string name="native_sync_mailbox_not_yet">Ще не перевірено</string>
+    <!-- Storage -->
+    <string name="native_storage_manage">Manage storage</string>
+    <string name="native_storage_unavailable">Storage details are unavailable for this vault.</string>
+    <string name="native_storage_failed">Couldn’t load storage details</string>
+    <string name="native_storage_file_options">Options for <xliff:g id="file" example="Trip.zip">%1$s</xliff:g></string>
+    <string name="native_storage_files_more">Show more files</string>
+    <string name="native_storage_files_title">Files on this device</string>
+    <string name="native_storage_files_empty">No attachment files stored on this device</string>
+    <string name="native_storage_file">Attachment <xliff:g id="id" example="1a2b3c4d">%1$s</xliff:g></string>
+    <string name="native_storage_original">Added on this device</string>
+    <string name="native_storage_automatic">Kept by sync</string>
+    <string name="native_storage_offline">Kept for offline use</string>
+    <string name="native_storage_history">Item history</string>
+    <string name="native_storage_cache">Temporary copy</string>
+    <string name="native_storage_cache_used">Last used <xliff:g id="date" example="Nov 15, 2026">%1$s</xliff:g></string>
+    <string name="native_storage_clear">Clear cache</string>
+    <string name="native_storage_clear_file">Clear temporary copy</string>
+    <string name="native_storage_cache_empty">No temporary files to clear</string>
+    <string name="native_storage_cache_help">Only temporary downloads are removed.</string>
+    <string name="native_storage_clear_text">Remove <xliff:g id="files_and_size" example="3 files · 15 MB">%1$s</xliff:g> from this device? The attachments stay listed in the vault. To open them again, you’ll need another device that still has the files.</string>
+    <string name="native_storage_skipped">Some files are in use or no longer eligible. Keyguard kept them.</string>
+    <string name="native_storage_section_title">На цьому пристрої</string>
+    <string name="native_attachment_download_title">Автоматично завантажувати вкладення</string>
+    <string name="native_attachment_download_on_demand">Лише на вимогу</string>
+    <string name="native_attachment_download_up_to">Up to <xliff:g id="size" example="4 MiB">%1$s</xliff:g></string>
+    <string name="native_attachment_download_all">Усі вкладення</string>
+    <string name="native_attachment_download_note">Діє для цього сховища на цьому пристрої. Після зменшення ліміту вже завантажені файли залишаються. Параметри вкладень, доступних офлайн, у Налаштуваннях можуть і далі завантажувати інші файли.</string>
+    <string name="native_storage_on_device"><xliff:g id="size" example="61 MB">%1$s</xliff:g> на цьому пристрої</string>
+    <!-- Storage used by items and their change history. -->
+    <string name="native_storage_items">Записи &amp; історія</string>
+    <string name="native_storage_files">Файли</string>
+    <string name="native_storage_waiting">Зміни в очікуванні</string>
+    <!-- Review fields and conflicts -->
+    <string name="native_change_review_required_text">Відомості змінилися. Перевірте їх ще раз.</string>
+    <string name="native_review_password_modified">Остання зміна пароля</string>
+    <string name="native_review_icon">Власна іконка</string>
+    <string name="native_review_deleted_date">Дата видалення</string>
+    <string name="native_review_archived_date">Дата архівування</string>
+    <string name="native_review_moved_from">Переміщено з</string>
+    <!-- Field label in the change review: the copies of this item in other collections. -->
+    <string name="native_review_copies">Копії запису</string>
+    <string name="native_review_no_preview">Для цього поля немає попереднього перегляду.</string>
+    <string name="native_review_failed">Не вдалося завантажити ці зміни для перевірки. Спробуйте ще раз.</string>
+    <string name="native_conflicts_title">Переглянути конфлікти</string>
+    <string name="native_conflicts_empty">На цьому пристрої немає конфліктних значень.</string>
+    <string name="native_conflicts_help">Ці поля змінено на різних пристроях. Розгорніть поле, щоб порівняти версії.</string>
+    <string name="native_conflicts_read_only">Цей запис доступний лише для читання. Порівнювати версії можна, але щоб вибрати одну з них, потрібен доступ до редагування.</string>
+    <string name="native_conflicts_current">Поточне значення</string>
+    <string name="native_conflicts_other">Інше значення</string>
+    <string name="native_conflicts_unavailable">Значення не отримано. Синхронізуйте дані, перш ніж вибирати версію.</string>
+    <string name="native_conflicts_deleted">Поле видалено</string>
+    <!-- Button: keep this version of a conflicting field. -->
+    <string name="native_conflicts_use">Залишити цю версію</string>
+    <string name="native_conflicts_confirm">Зберегти цю версію як нову зміну? Інші пристрої отримають її під час синхронізації.</string>
+    <string name="native_conflicts_show">Показати версії</string>
+    <string name="native_conflicts_author"><xliff:g id="author" example="Ann">%1$s</xliff:g> · <xliff:g id="device" example="Pixel 9">%2$s</xliff:g> · <xliff:g id="time" example="12:30">%3$s</xliff:g></string>
+    <!-- Kept copies and excluded changes -->
+    <!-- Label of a read-only copy of a collection that this device kept after losing access. -->
+    <string name="native_kept_copy_title">Збережена копія</string>
+    <string name="native_kept_copy_text">Ця копія лише для читання більше не синхронізується. Її вміст може бути застарілим.</string>
+    <string name="native_kept_title">Збережені копії</string>
+    <string name="native_kept_help">Збережені копії доступні лише для читання й більше не синхронізуються. Деякі правки можуть бути лише на цьому пристрої. Перш ніж видалити копію, перегляньте неприйняті зміни.</string>
+    <string name="native_kept_review_action">Переглянути неприйняті зміни</string>
+    <string name="native_kept_discard_title">Видалити копію</string>
+    <string name="native_kept_discard_text">Копію колекції <xliff:g id="collection" example="Family">%1$s</xliff:g> на цьому пристрої буде видалено разом із неприйнятими правками, які є лише тут. Перегляньте їх перед видаленням. Дію не можна скасувати.</string>
+    <string name="native_excluded_title">Ваші неприйняті зміни</string>
+    <string name="native_excluded_help">Ви внесли ці зміни до того, як цей пристрій дізнався про втрату доступу. Їх не буде синхронізовано.</string>
+    <string name="native_excluded_item">Запис <xliff:g id="item" example="1a2b3c4d">%1$s</xliff:g> · Пристрій <xliff:g id="device" example="5a6b7c8d">%2$s</xliff:g> · <xliff:g id="time" example="12:30">%3$s</xliff:g></string>
+    <string name="native_excluded_show">Показати зміни</string>
+    <string name="native_excluded_unavailable">У цій копії значення недоступне.</string>
+    <string name="native_excluded_empty">У цій копії немає ваших неприйнятих змін.</string>
+    <!-- Recovery code -->
+    <string name="native_recovery_code_title">Код відновлення</string>
+    <string name="native_recovery_code_text">Збережіть цей код у надійному місці й нікому його не показуйте. Щоб відновити доступ до цього сховища, також знадобиться активний пристрій із зашифрованою копією ваших ключів.</string>
+    <string name="native_recovery_code_saved">Код збережено</string>
+    <string name="native_recovery_code_discard">Відкинути код</string>
+    <string name="native_recovery_code_discard_title">Відкинути код відновлення?</string>
+    <string name="native_recovery_code_discard_text">Keyguard більше не зможе показати цей код. Без нього ви не зможете відновити доступ до цього сховища.</string>
+    <string name="error_native_recovery_code_unavailable">На цьому пристрої немає коду відновлення, який можна показати.</string>
+    <string name="native_recovery_code_not_saved">Ще не збережено</string>
+    <string name="native_recovery_code_saved_on">Збережено <xliff:g id="date" example="24 Nov 2026">%1$s</xliff:g></string>
+    <!-- Native account activity -->
+    <string name="native_activity_title">Activity log</string>
+    <string name="native_activity_more">Show earlier activity</string>
+    <string name="native_activity_help">Times show when this device received each change. Names are current.</string>
+    <string name="native_activity_empty">No activity on this device</string>
+    <string name="native_activity_failed">Couldn’t load the activity log</string>
+    <string name="native_activity_created">Created the vault</string>
+    <string name="native_activity_invited">Invited <xliff:g id="person" example="Ann">%1$s</xliff:g></string>
+    <string name="native_activity_removed">Removed <xliff:g id="person" example="Ann">%1$s</xliff:g> from the vault</string>
+    <string name="native_activity_renamed">Changed the name of <xliff:g id="person" example="Ann">%1$s</xliff:g></string>
+    <string name="native_activity_added_device">Added <xliff:g id="device" example="Pixel 9">%1$s</xliff:g></string>
+    <string name="native_activity_removed_device">Removed <xliff:g id="device" example="Pixel 9">%1$s</xliff:g></string>
+    <string name="native_activity_lost_device">Reported <xliff:g id="device" example="Pixel 9">%1$s</xliff:g> as lost</string>
+    <string name="native_activity_cut_device">Cut off <xliff:g id="device" example="Pixel 9">%1$s</xliff:g></string>
+    <string name="native_activity_grant_edit">Gave <xliff:g id="person" example="Ann">%1$s</xliff:g> edit access to <xliff:g id="collection" example="Family">%2$s</xliff:g></string>
+    <string name="native_activity_grant_view">Gave <xliff:g id="person" example="Ann">%1$s</xliff:g> view access to <xliff:g id="collection" example="Family">%2$s</xliff:g></string>
+    <string name="native_activity_revoke_edit">Revoked edit access for <xliff:g id="person" example="Ann">%1$s</xliff:g> in <xliff:g id="collection" example="Family">%2$s</xliff:g></string>
+    <string name="native_activity_revoke_view">Revoked view access for <xliff:g id="person" example="Ann">%1$s</xliff:g> in <xliff:g id="collection" example="Family">%2$s</xliff:g></string>
+    <string name="native_activity_collection_created">Created collection “<xliff:g id="collection" example="Family">%1$s</xliff:g>”</string>
+    <string name="native_activity_collection_deleted">Deleted collection “<xliff:g id="collection" example="Family">%1$s</xliff:g>”</string>
+    <string name="native_activity_icon_changed">Changed the shared vault icon</string>
+    <string name="native_activity_icon_removed">Removed the shared vault icon</string>
+    <string name="native_activity_minimum">Set the minimum vault version to <xliff:g id="version" example="2">%1$s</xliff:g></string>
+    <string name="native_activity_keys">Updated collection keys</string>
+    <!-- Vault fingerprint, separate from the temporary pairing digits. -->
+    <!-- The first digit groups of a security code, shortened. -->
+    <string name="native_fingerprint_short"><xliff:g id="digits" example="48210 93755 62118">%1$s</xliff:g> …</string>
+    <string name="native_fingerprint_text">Порівняйте кожну групу цифр з іншим пристроєм особисто або під час дзвінка. Якщо всі групи збігаються, на обох пристроях те саме сховище.</string>
+    <!-- Key protection and app password -->
+    <string name="native_key_protection_title">Захист ключів</string>
+    <string name="native_key_protection_signing_key">Ключ підпису</string>
+    <string name="native_key_protection_derived">Зашифровано ключем, виведеним із пароля застосунку</string>
+    <string name="native_key_protection_hardware">Зашифровано ключем, виведеним із пароля застосунку та апаратного секрету</string>
+    <!-- Row label. Its value is “App password” or “App password or biometrics”. -->
+    <string name="native_key_protection_approval">Схвалення змін</string>
+    <string name="native_password_finishing">Keyguard завершить оновлення захисту ключів під час наступного відкриття сховища.</string>
+    <string name="native_password_repair">Оновити захист ключів</string>
+    <string name="native_password_earlier">Попередній пароль застосунку</string>
+    <string name="native_key_protection_repair_signing_key_text">Ваш ключ підпису досі захищено попереднім паролем застосунку.</string>
+    <string name="native_key_protection_repair_recovery_code_text">Ваш код відновлення досі захищено попереднім паролем застосунку.</string>
+    <!-- Biometric approvals -->
+    <string name="native_approve_methods">Пароль застосунку або біометрія</string>
+    <string name="native_approve_biometric">Схвалювати зміни за допомогою біометрії</string>
+    <string name="native_approve_enable_text">Будь-хто, хто може пройти біометричну автентифікацію на цьому пристрої, зможе схвалювати зміни в цьому обліковому записі, зокрема додавання пристроїв.</string>
+    <string name="native_approve_password">Використати пароль застосунку</string>
+    <string name="native_approve_disable">Вимкнути схвалення за допомогою біометрії</string>
+    <string name="native_approve_disable_all">Вимкнути схвалення за допомогою біометрії для всіх облікових записів на цьому пристрої</string>
+    <string name="native_approve_unavailable">Схвалення за допомогою біометрії недоступне. Використайте пароль застосунку.</string>
+    <string name="native_approve_independent">Якщо вимкнути біометричне розблокування, схвалення за допомогою біометрії для ваших облікових записів P2P залишиться ввімкненим.</string>
+    <!-- Saving vault items -->
+    <string name="error_native_item_changed">Запис змінився. Відкрийте його знову.</string>
+    <string name="error_native_item_conflict">Перш ніж редагувати це поле, відкрийте запис і виберіть «<xliff:g id="action" example="Review conflicts">%1$s</xliff:g>», щоб розв'язати конфліктні зміни.</string>
+    <string name="error_native_not_supported">Це сховище поки не підтримує цю дію.</string>
+    <string name="error_native_move_not_supported">Це сховище поки не підтримує переміщення записів між колекціями.</string>
+    <string name="error_native_purge_refused">Цей пристрій не може видалити ці записи.</string>
+    <!-- Reasons a change could not be saved. -->
+    <string name="error_native_refused_no_account">Цього облікового запису немає на цьому пристрої.</string>
+    <string name="error_native_refused_not_enrolled">Цей пристрій не додано до сховища.</string>
+    <string name="error_native_refused_stopped">Цей пристрій більше не може вносити зміни до сховища.</string>
+    <string name="error_native_refused_too_old">Ця версія Keyguard застара, щоб змінювати цей обліковий запис. Оновіть Keyguard.</string>
+    <string name="error_native_refused_no_edit">Цю колекцію можна лише переглядати.</string>
+    <string name="error_native_refused_no_key">Цей пристрій не має ключа до колекції.</string>
+    <string name="error_native_refused_item_missing">Запису більше не існує.</string>
+    <string name="error_native_refused_item_exists">Запис із таким ID уже існує.</string>
+    <string name="error_native_refused_invalid_id">Недійсний ID.</string>
+    <string name="error_native_refused_unknown_field">У цьому записі немає поля, яке ви намагаєтеся змінити.</string>
+    <string name="error_native_refused_duplicate_field">Ця зміна містить те саме поле двічі.</string>
+    <string name="error_native_refused_value_not_received">Частина запису ще не надійшла на цей пристрій.</string>
+    <string name="error_native_refused_value_too_large">Значення завелике.</string>
+    <string name="error_native_refused_change_too_large">Зміна завелика.</string>
+    <string name="error_native_refused_attachment_wrong_item">Вкладення належить до іншого запису.</string>
+    <string name="error_native_refused_attachment_not_encrypted">Вкладення ще не зашифровано.</string>
+    <string name="error_native_refused_unsupported_type">Це сховище поки не підтримує цей тип запису чи значення.</string>
+    <!-- Attachments on this device and on other devices. -->
+    <string name="error_native_attachment_unreadable">Не вдається відкрити вкладення.</string>
+    <string name="error_native_attachment_elsewhere">Цей файл на іншому пристрої. Спробуйте ще раз, коли пристрій із цим файлом буде в мережі.</string>
+    <string name="error_native_copy_file_elsewhere">Один із файлів цього запису на іншому пристрої. Відкрийте файл, щоб завантажити його, а потім скопіюйте запис.</string>
+    <string name="error_native_file_unreadable">Не вдається прочитати файл.</string>
     <string name="provider_2fa_authenticator">Автентифікатор</string>
     <string name="provider_2fa_duo_organization">Duo (Організація)</string>
-    <string name="provider_2fa_fido2_webauthn">Web-аутентифікація FIDO2</string>
+    <string name="provider_2fa_fido2_webauthn">Вебавтентифікація FIDO2</string>
     <string name="provider_2fa_email">Ел. пошта</string>
     <string name="yubikey_usb_title">Під'єднати YubiKey через USB</string>
     <string name="yubikey_usb_text">Потребує підтримки USB OTG.</string>
@@ -1464,9 +2079,9 @@
     <string name="password_strength_fair_label">Задовільний</string>
     <string name="password_strength_weak_label">Слабкий</string>
     <!-- Shown next to a focused password field. -->
-    <string name="password_keyboard_hint_caps_lock">Caps Lock is on</string>
+    <string name="password_keyboard_hint_caps_lock">Caps Lock увімкнено</string>
     <!-- Shown next to a focused password field, if the keyboard language is not English. -->
-    <string name="password_keyboard_hint_language">Keyboard language: <xliff:g id="language" example="RU">%1$s</xliff:g></string>
+    <string name="password_keyboard_hint_language">Мова клавіатури: <xliff:g id="language" example="RU">%1$s</xliff:g></string>
     <string name="passwords_very_strong_label">Дуже надійні паролі</string>
     <string name="passwords_strong_label">Надійні паролі</string>
     <string name="passwords_good_label">Хороші паролі</string>
@@ -1533,7 +2148,7 @@
     <string name="ssh_agent_setup_step_1_title">1. Увімкніть SSH-агент у Keyguard</string>
     <string name="ssh_agent_setup_step_1_text">Відкрийте налаштування безпеки та увімкніть SSH-агент.</string>
     <string name="ssh_agent_setup_step_2_title">2. Налаштуйте ваш SSH-клієнт</string>
-    <string name="ssh_agent_setup_step_2_text">Вкажіть вашому SSH-клієнту шлях до сокета Keyguard.</string>
+    <string name="ssh_agent_setup_step_2_text">Укажіть клієнту SSH шлях до сокета Keyguard.</string>
     <string name="ssh_agent_setup_linux_socket_fallback_note">Резервний шлях: використовуйте це, коли XDG_RUNTIME_DIR недоступний у вашому сеансі.</string>
     <string name="ssh_agent_setup_option_env_tab">Середовище</string>
     <string name="ssh_agent_setup_option_identityagent_tab">Конфігурація</string>
@@ -1548,7 +2163,7 @@
     <string name="ssh_agent_setup_android_termux_step_2_title">Встановити пакет</string>
     <string name="ssh_agent_setup_android_termux_step_2_text">Відкрийте Termux та встановіть пакет з APT-репозиторію:</string>
     <string name="ssh_agent_setup_android_termux_step_3_title">Налаштуйте ваш SSH-клієнт</string>
-    <string name="ssh_agent_setup_android_termux_step_3_shell_current">Запустіть програму та експортуйте сокет:</string>
+    <string name="ssh_agent_setup_android_termux_step_3_shell_current">Запустіть пакет та експортуйте сокет у поточну оболонку:</string>
     <string name="ssh_agent_setup_android_termux_step_3_shell_startup">Якщо ви хочете, щоб пакет запускався автоматично під час кожного запуску Termux, додайте його до стартового файлу вашого терміналу:</string>
     <string name="ssh_agent_setup_android_termux_step_4_title">Перевірка</string>
     <string name="ssh_agent_setup_android_termux_step_4_text">Виконайте ці команди в тому ж сеансі терміналу, де ви налаштували агента.</string>
@@ -1575,7 +2190,7 @@
     <string name="agent_approval_path_label">Шлях</string>
     <string name="agent_history_empty_label">Немає дій</string>
     <string name="agent_approval_time_left_label">Залишилося часу на рішення</string>
-    <string name="ssh_client_request">Запит від SSH клієнта</string>
+    <string name="ssh_client_request">Запит від клієнта SSH</string>
     <string name="connected_crypto_apps_title">Підключені застосунки</string>
     <string name="connected_crypto_apps_summary">Переглядайте застосунки, зареєстровані для доступу до GPG та/або SSH, або відкликайте їхній доступ.</string>
     <string name="connected_crypto_apps_empty">Немає зареєстрованих застосунків</string>
@@ -1680,7 +2295,7 @@
     <string name="quick_search_empty_hint">Введіть текст, щоб знайти логін.</string>
     <string name="quick_search_select_result_hint">Виберіть результат, щоб переглянути його докладні відомості.</string>
     <!-- A label for the CVV code of the card -->
-    <string name="vault_view_card_cvv_label">Захисний код</string>
+    <string name="vault_view_card_cvv_label">Код безпеки</string>
     <string name="vault_view_saved_to_label">Збережено до <xliff:g id="email" example="username@example.com">%1$s</xliff:g> на <xliff:g id="host" example="vault.bitwarden.com">%2$s</xliff:g></string>
     <string name="vault_view_saved_to_account_name_label">Збережено до <xliff:g id="name" example="My KeePass database">%1$s</xliff:g></string>
     <string name="vault_view_password_revision_label">Пароль останній раз змінено <xliff:g id="date" example="1 January 1970 12:30">%1$s</xliff:g></string>
@@ -1773,20 +2388,23 @@
     <string name="generator_gpg_key_email_title">Електронна пошта</string>
     <string name="generator_gpg_key_modern_note">Створює OpenPGP-ключ із ключами підпису/сертифікації Ed25519 та підключем шифрування X25519.</string>
     <string name="generator_gpg_key_rsa_note">Створює ключ OpenPGP із сертифікаційним ключем RSA та окремими підключами RSA для підписування й шифрування.</string>
-    <string name="generator_gpg_key_rfc9980_note">Creates a v6 OpenPGP key with <xliff:g id="signing_algorithm" example="ML-DSA-65+Ed25519">%1$s</xliff:g> signing/certification keys and an <xliff:g id="encryption_algorithm" example="ML-KEM-768+X25519">%2$s</xliff:g> encryption subkey (RFC 9980). Stays secure unless both the post-quantum and the classical algorithm are broken. GnuPG can't use it yet, and the GPG agent doesn't offer it.</string>
+    <string name="generator_gpg_key_rfc9980_note">Створює ключ OpenPGP v6 із ключами підпису/сертифікації <xliff:g id="signing_algorithm" example="ML-DSA-65+Ed25519">%1$s</xliff:g> і підключем шифрування <xliff:g id="encryption_algorithm" example="ML-KEM-768+X25519">%2$s</xliff:g> (RFC 9980). Залишається безпечним, доки не зламано обидва алгоритми: постквантовий і класичний. GnuPG поки що не може його використовувати, а GPG-агент його не пропонує.</string>
     <string name="gpg_key_version_title">Версія сертифіката</string>
     <string name="gpg_key_version_v4_note">Сумісний із GnuPG та старішими клієнтами OpenPGP.</string>
     <string name="gpg_key_version_v6_note">Використовує RFC 9580. Потрібен клієнт із підтримкою сертифікатів v6.</string>
     <string name="generator_gpg_key_modern_text">Сучасна форма OpenPGP-ключа</string>
-    <string name="generator_gpg_key_post_quantum_text">Post-quantum, needs a client that supports RFC 9980</string>
+    <string name="generator_gpg_key_post_quantum_text">Постквантовий, потрібен клієнт із підтримкою RFC 9980</string>
     <string name="generator_key_length_title">Довжина</string>
+    <string name="generator_key_curve_title">Крива</string>
     <string name="generator_key_length_item"><xliff:g id="length" example="1024">%1$s</xliff:g>-біт</string>
-    <string name="generator_key_rsa_note">Підтримується всіма SSH клієнтами. Рекомендується використовувати 4096-бітний або 2048-бітний ключ. Алгоритм RSA може перестати бути безпечним в недалекому майбутньому.</string>
-    <string name="generator_key_rsa_text">Сумісний з усіма SSH серверами</string>
-    <string name="generator_key_ed25519_note">Це найшвидший і найсучасніший стандарт. Може не підтримуватися деякими SSH клієнтами.</string>
+    <string name="generator_key_rsa_note">Працює з усіма клієнтами й серверами SSH, зокрема зі старими. Ключі та підписи великі, а підписування повільне. Використовуйте 3072 біти або більше.</string>
+    <string name="generator_key_rsa_text">Сумісний з усіма серверами, великі ключі</string>
+    <string name="generator_key_ed25519_note">Швидкий, із короткими ключами та підписами. OpenSSH підтримує його з 2014 року. Деякі старіші пристрої та системи в режимі FIPS його не приймають.</string>
     <string name="generator_key_ed25519_text">Швидкий та найсучасніший стандарт</string>
-    <string name="generator_key_mldsa44_ed25519_note">Combines post-quantum ML-DSA-44 with Ed25519. A signature stays secure unless both algorithms are broken. Both the client and the server must support it; OpenSSH needs version 10.6 or later.</string>
-    <string name="generator_key_mldsa44_ed25519_text">Post-quantum, needs OpenSSH 10.6 or later on both ends</string>
+    <string name="generator_key_mldsa44_ed25519_note">Поєднує постквантовий ML-DSA-44 з Ed25519. Підпис залишається безпечним, доки не зламано обидва алгоритми. Підтримка потрібна і на клієнті, і на сервері; OpenSSH потребує версії 10.6 або новішої.</string>
+    <string name="generator_key_mldsa44_ed25519_text">Постквантовий, потрібен OpenSSH 10.6 або новіший з обох боків</string>
+    <string name="generator_key_ecdsa_note">Підписує за допомогою еліптичної кривої NIST. OpenSSH підтримує її з 2011 року, а системи в режимі FIPS її приймають. Більша крива надійніша, але повільніша; P-384 підходить для більшості випадків.</string>
+    <string name="generator_key_ecdsa_text">Криві NIST, працює в системах у режимі FIPS</string>
     <string name="generator_create_item_with_password_title">Створити новий логін з паролем</string>
     <string name="generator_create_item_with_username_title">Створити новий логін з іменем користувача</string>
     <string name="generator_create_item_with_ssh_key_title">Створити новий запис з SSH-ключем</string>
@@ -1838,8 +2456,8 @@
     <string name="watchtower_item_unsecure_websites_text">Змініть протокол URL-адрес з HTTP на HTTPS, оскільки останній використовує найкраще шифрування з доступного.</string>
     <string name="watchtower_item_inactive_2fa_title">Неактивна двофакторна автентифікація</string>
     <string name="watchtower_item_inactive_2fa_text">Сайти, які мають доступну, але ще не налаштовану двофакторну автентифікацію.</string>
-    <string name="watchtower_item_unusable_2fa_title">Unusable two-factor authentication</string>
-    <string name="watchtower_item_unusable_2fa_text">Items with a one-time password that Keyguard can't generate codes from.</string>
+    <string name="watchtower_item_unusable_2fa_title">Непридатна двофакторна автентифікація</string>
+    <string name="watchtower_item_unusable_2fa_text">Записи з одноразовим паролем, з якого Keyguard не може генерувати коди.</string>
     <string name="watchtower_item_inactive_passkey_title">Наявні ключі доступу</string>
     <string name="watchtower_item_inactive_passkey_text">Сайти, які мають наявну, але ще не налаштовану підтримку ключів доступу - простішу та більш безпечну альтернативу паролям.</string>
     <string name="watchtower_item_incomplete_items_title">Незавершені записи</string>
@@ -1859,32 +2477,39 @@
     <string name="watchtower_item_compromised_accounts_title">Скомпрометовані облікові записи</string>
     <string name="watchtower_item_compromised_accounts_text">Шукати ім'я користувача або електрону адресу в відомих витоках даних.</string>
     <string name="watchtower_notification_new_alerts_title">Нові оповіщення вартової вежі</string>
-    <string name="update_available_title">Update available</string>
+    <string name="update_available_title">Доступне оновлення</string>
     <!-- Describes a new release of the app: the text of the notification and of the "Update available" item at the top of Settings. The placeholder is the version, e.g. 3.8.2. -->
     <string name="update_available_version_text">Keyguard %1$s</string>
-    <string name="notification_app_update_channel_name">App updates</string>
+    <string name="notification_app_update_channel_name">Оновлення застосунку</string>
     <string name="watchtower_alerts_header_title">Нові оповіщення варт. вежі</string>
     <string name="watchtower_alerts_new_title">Нові сповіщення</string>
     <string name="watchtower_alerts_empty_title">Немає нових сповіщень</string>
     <string name="watchtower_alerts_empty_text">Тут відображатимуться сповіщення безпеки щодо записів у сховищі.</string>
     <string name="watchtower_alerts_unread_label">Непрочитані</string>
     <string name="watchtower_mark_all_as_read_title">Позначити все прочитаним</string>
+    <!-- Android foreground notification for both sharing flows. Do not include vault or website details. -->
+    <string name="notification_vault_share_channel_name">Обмін із браузером</string>
+    <string name="notification_vault_share_title">Обмін даними з браузером</string>
+    <string name="notification_vault_share_connected">Підключено · залишилося <xliff:g id="time" example="4:59">%1$s</xliff:g></string>
+    <string name="notification_vault_share_requested">Перегляньте запит на заповнення · залишилося <xliff:g id="time" example="0:59">%1$s</xliff:g></string>
+    <string name="notification_vault_share_review">Переглянути</string>
+    <string name="notification_vault_share_stop">Зупинити</string>
     <string name="notification_vault_backup_title">Резервне копіювання сховища</string>
     <string name="changepassword_header_title">Змінити пароль застосунку</string>
     <string name="changepassword_change_password_button">Змінити пароль</string>
     <string name="changepassword_disclaimer_local_note">Пароль застосунку ніколи не зберігається на пристрої або відправляється мережею. Він використовується для генерації секретного ключа яким шифрується локальне сховище.</string>
     <string name="changepassword_disclaimer_abuse_note">Якщо ви не підозрюєте що до вашого пристрою був несанкціонований доступ, або не знайшли шкідливе програмне забезпечення, то не треба змінювати поточний пароль застосунку, якщо він достатньо надійний та унікальний.</string>
     <string name="changepassword_password_changed_successfully">Пароль успішно змінено</string>
-    <string name="changepassword_master_password_title">Змінити головний пароль</string>
+    <string name="changepassword_master_password_title">Змінити пароль застосунку</string>
     <string name="exportaccount_header_title">Експорт записів</string>
     <string name="exportaccount_password_label">Пароль архіву</string>
     <string name="exportaccount_format_note">Експортувати сховище як зашифрований ZIP-архів.</string>
-    <string name="exportaccount_bitwarden_compatibility">Bitwarden compatibility</string>
-    <string name="exportaccount_bitwarden_compatibility_note">Improves compatibility with Bitwarden imports. Some data may be changed or lost in the export.</string>
+    <string name="exportaccount_bitwarden_compatibility">Сумісність з Bitwarden</string>
+    <string name="exportaccount_bitwarden_compatibility_note">Покращує сумісність з імпортом у Bitwarden. Деякі дані під час експорту можуть бути змінені або втрачені.</string>
     <string name="exportaccount_format_title">Формат</string>
     <string name="exportaccount_format_zip">ZIP-архів</string>
-    <string name="exportaccount_format_zip_age">ZIP archive + age</string>
-    <string name="exportaccount_format_zip_age_note">Export vault as a ZIP archive encrypted with age. Import it into Keyguard, or decrypt it with age and extract the ZIP.</string>
+    <string name="exportaccount_format_zip_age">ZIP-архів + age</string>
+    <string name="exportaccount_format_zip_age_note">Експортувати сховище як ZIP-архів, зашифрований за допомогою age. Імпортуйте його в Keyguard або розшифруйте за допомогою age і розпакуйте ZIP.</string>
     <string name="exportaccount_format_kdbx">База даних KeePass (KDBX)</string>
     <string name="exportaccount_kdbx_password_label">Пароль бази даних</string>
     <string name="exportaccount_format_kdbx_note">Експортуйте сховище як базу даних KeePass. Папки стануть групами. Організації та колекції не експортуються.</string>
@@ -1919,8 +2544,8 @@
     <string name="credential_exchange_export_credential_note">Нотатка</string>
     <string name="credential_exchange_export_credential_fields">Користувацькі поля</string>
     <string name="credential_exchange_export_credential_ssh_key">SSH-ключ</string>
-    <string name="credential_exchange_export_credential_gpg_key">GPG key</string>
-    <string name="credential_exchange_export_credential_environment">Environment</string>
+    <string name="credential_exchange_export_credential_gpg_key">Ключ GPG</string>
+    <string name="credential_exchange_export_credential_environment">Середовище</string>
     <string name="credential_exchange_export_export_button">Передати</string>
     <string name="credential_exchange_export_error_unknown">Під час підготовки записів сталася помилка.</string>
     <string name="credential_exchange_import_review_all_items_section">Усі записи</string>
@@ -1938,9 +2563,15 @@
     <string name="credential_exchange_import_error_no_providers">Жоден зі встановлених застосунків не може передавати облікові дані в цей спосіб.</string>
     <string name="credential_exchange_import_error_parse">Не вдалося прочитати отримані дані.</string>
     <string name="credential_exchange_import_error_unknown">Під час імпорту записів сталася помилка.</string>
-    <string name="import_error_save">Не вдалося імпортувати облікові дані.</string>
+    <string name="import_error_review_item">Запис № <xliff:g id="position" example="12">%1$d</xliff:g> у списку для перевірки</string>
+    <string name="import_error_prepare_item">Keyguard не вдалося підготувати цей запис. Нічого не імпортовано. Зніміть із нього вибір і спробуйте ще раз.</string>
+    <string name="import_error_start">Імпорт не розпочався. Поверніться до облікового запису й спробуйте ще раз.</string>
+    <string name="import_error_destination">Keyguard не вдалося перевірити цільовий обліковий запис. Нічого не імпортовано. Переконайтеся, що можете редагувати цей обліковий запис, і спробуйте ще раз.</string>
+    <string name="import_error_prepare">Keyguard не вдалося підготувати вибрані записи. Нічого не імпортовано. Спробуйте імпортувати менше записів за раз.</string>
+    <string name="import_error_folders">Keyguard не вдалося завершити створення тек. Записи не збережено. Перш ніж повторювати спробу, перевірте, чи не з'явилися нові теки в цільовому обліковому записі.</string>
+    <string name="import_error_save_unconfirmed">Keyguard не вдалося підтвердити, що імпорт збережено. Щоб уникнути дублікатів, перевірте цільовий обліковий запис, перш ніж повторювати спробу.</string>
     <string name="import_success_title">Імпорт завершено</string>
-    <string name="untitled">Untitled</string>
+    <string name="untitled">Без назви</string>
     <string name="import_header_text">Перенесіть записи з іншого менеджера паролів. Дані буде збережено лише після того, як ви переглянете записи й підтвердите імпорт.</string>
     <string name="import_source_device_section">Інший застосунок на цьому пристрої</string>
     <string name="import_source_credential_exchange_title">Credential Exchange</string>
@@ -1950,6 +2581,7 @@
     <string name="import_error_parse">Файл не є експортом у форматі <xliff:g id="format" example="Chrome">%1$s</xliff:g>.</string>
     <string name="import_error_too_large">Файл завеликий для імпорту.</string>
     <string name="import_error_attachment_too_large">Вкладення завелике для імпорту.</string>
+    <string name="import_error_attachment_unreadable">Keyguard не вдалося прочитати або зберегти вкладення. Нічого не імпортовано. Перевірте джерело й вільне місце або зніміть вибір із запису та спробуйте ще раз.</string>
     <string name="import_error_unreadable">Не вдалося прочитати файл.</string>
     <string name="import_error_premium">Для імпорту записів потрібен Keyguard Premium.</string>
     <string name="import_error_wrong_password">Неправильний пароль</string>
@@ -1960,14 +2592,14 @@
     <string name="import_source_backup_section">Резервна копія Keyguard</string>
     <string name="import_key_file_password_text">База даних <xliff:g id="format" example="KeePass">%1$s</xliff:g> заблокована. Введіть її пароль, виберіть ключовий файл або скористайтеся обома способами.</string>
     <string name="import_error_wrong_password_or_key_file">Неправильний пароль або ключовий файл</string>
-    <string name="import_backup_password_text">The backup is encrypted. Enter the backup password.</string>
-    <string name="import_backup_snapshots_text">Choose the snapshot to import.</string>
-    <string name="import_backup_empty_label">The snapshot has no items that can be imported.</string>
-    <string name="import_backup_error_not_found">This location has no Keyguard backup.</string>
-    <string name="import_backup_error_access_denied">The location rejected the credentials or denied access.</string>
-    <string name="import_backup_error_unreachable">The location couldn't be reached.</string>
-    <string name="import_backup_error_unreadable">The backup couldn't be read. It may be damaged, or made by a newer version of Keyguard.</string>
-    <string name="import_backup_error_empty">The backup has no snapshots.</string>
+    <string name="import_backup_password_text">Резервну копію зашифровано. Введіть пароль резервної копії.</string>
+    <string name="import_backup_snapshots_text">Виберіть знімок для імпорту.</string>
+    <string name="import_backup_empty_label">У знімку немає записів, які можна імпортувати.</string>
+    <string name="import_backup_error_not_found">У цьому місці зберігання немає резервної копії Keyguard.</string>
+    <string name="import_backup_error_access_denied">Облікові дані відхилено або доступ до місця зберігання заборонено.</string>
+    <string name="import_backup_error_unreachable">Не вдалося підключитися до місця зберігання.</string>
+    <string name="import_backup_error_unreadable">Не вдалося прочитати резервну копію. Вона може бути пошкоджена або створена новішою версією Keyguard.</string>
+    <string name="import_backup_error_empty">У резервній копії немає знімків.</string>
     <string name="import_source_authenticator_section">Застосунок-автентифікатор</string>
     <string name="import_source_google_authenticator_text">Скануйте QR-коди, створені під час експорту.</string>
     <string name="otp_migration_header_text">Експортуйте облікові записи в застосунку <xliff:g id="app" example="Google Authenticator">%1$s</xliff:g> і відскануйте всі показані QR-коди. До імпорту нічого не зберігається.</string>
@@ -2017,12 +2649,12 @@
     <string name="settingssearch_backup_location_keywords">місце призначення тека сервер WebDAV S3 бакет</string>
     <string name="settingssearch_backup_password_keywords">шифрування пароль налаштовано</string>
     <string name="settingssearch_build_ref_keywords">ревізія коміт джерело збірка посилання</string>
-    <string name="settingssearch_app_update_level_keywords">update release new version notification</string>
-    <string name="settingssearch_app_update_delay_keywords">update release new version delay</string>
+    <string name="settingssearch_app_update_level_keywords">оновлення випуск нова версія сповіщення</string>
+    <string name="settingssearch_app_update_delay_keywords">оновлення випуск нова версія затримка</string>
     <string name="settingssearch_license_keywords">ліцензія ліцензійний код підтвердження права доступу токен</string>
     <string name="settingssearch_search_placeholder">Пошук налаштувань</string>
     <string name="settings_appearance_header_title">Інтерфейс</string>
-    <string name="settings_behavior_header_title">Behavior</string>
+    <string name="settings_behavior_header_title">Поведінка</string>
     <string name="settings_autofill_header_title">Автозаповнення</string>
     <string name="settings_dev_header_title">Для розробників</string>
     <string name="settings_experimental_header_title">Експериментальні налаштування</string>
@@ -2084,6 +2716,7 @@
     <string name="pref_item_behavior_title">Поведінка</string>
     <string name="pref_item_behavior_desktop_text">Запуск, вікно та комбінації клавіш</string>
     <string name="pref_item_behavior_mobile_text">Посилання та екран</string>
+    <string name="pref_item_behavior_portable_text">Згортання при копіюванні, клавіатурні скорочення й автоматичне введення</string>
     <string name="pref_item_appearance_restart_note">Зміни набудуть чинності після перезапуску Keyguard.</string>
     <string name="pref_item_dev_title">Для розробників</string>
     <string name="pref_item_dev_text">Тестові параметри для розробників</string>
@@ -2098,7 +2731,7 @@
     <string name="backup_step_with_progress"><xliff:g id="step" example="Backing up attachments">%1$s</xliff:g> - <xliff:g id="progress" example="3 MB / 10 MB">%2$s</xliff:g></string>
     <string name="backup_step_preparing">Підготовка резервної копії</string>
     <string name="backup_step_opening_repository">Відкриття репозиторію резервних копій</string>
-    <string name="backup_step_upgrading_encryption">Upgrading encryption</string>
+    <string name="backup_step_upgrading_encryption">Оновлення шифрування</string>
     <string name="backup_step_exporting_vault">Експорт даних сховища</string>
     <string name="backup_step_scanning_attachments">Сканування вкладень</string>
     <string name="backup_step_backing_up_attachments">Резервне копіювання вкладень</string>
@@ -2115,6 +2748,7 @@
     <string name="pref_item_automatic_backups_status_upgrade_pending_text">Оновлення шифрування резервної копії перервано. Запустіть оновлення знову, щоб завершити його.</string>
     <string name="pref_item_automatic_backups_status_skipped_title">Останнє резервне копіювання пропущено</string>
     <string name="pref_item_automatic_backups_status_skipped_text">%1$s</string>
+    <string name="pref_item_automatic_backups_status_first_pending">Першу резервну копію ще не створено. Тримайте Keyguard відкритим і розблокованим, доки її не буде створено.</string>
     <string name="pref_item_automatic_backups_status_never_title">Резервних копій ще немає</string>
     <string name="pref_item_automatic_backups_status_never_text">Налаштуйте автоматичне резервне копіювання, а потім запустіть перше копіювання вручну або дочекайтеся змін у сховищі.</string>
     <string name="pref_item_automatic_backups_status_reason_vault_locked">Сховище було заблоковано.</string>
@@ -2134,6 +2768,7 @@
     <string name="pref_item_automatic_backups_panel_blobs_label">Блоби вкладень</string>
     <string name="pref_item_automatic_backups_panel_blobs_value">%1$d нових, %2$d повторно використаних</string>
     <string name="pref_item_automatic_backups_panel_last_change_label">Остання зміна сховища</string>
+    <string name="pref_item_automatic_backups_panel_success_label">Остання успішна резервна копія</string>
     <string name="pref_item_automatic_backups_panel_pending_changes_label">Зміни в очікуванні</string>
     <string name="pref_item_automatic_backups_run_now_title">Створити резервну копію зараз</string>
     <string name="pref_item_automatic_backups_import_title">Імпорт із резервної копії</string>
@@ -2150,7 +2785,7 @@
     <string name="pref_item_automatic_backups_details_repository_structure_title">Структура репозиторію</string>
     <string name="pref_item_automatic_backups_details_repository_structure_text">Зашифровані репозиторії використовують age для метаданих та індексів та ZIP AES-256 для знімків і блобів. Розшифруйте repo.zip.age паролем резервної копії за допомогою будь-якого інструмента age, а потім розпакуйте його; repo.json зберігає ключ індексу як keys.index. Розшифруйте найновіший файл indexes/*.zip.age цим ключем. Індекс вказує на кожен архів snapshots/*.zip і blobs/**/*.zip та зберігає його пароль ZIP як encryption.keyBase64. repo.zip — це маркер без ключів. Старіші репозиторії використовують ZIP AES-256 для всіх файлів: відкрийте repo.zip і indexes/*.zip паролем резервної копії. Якщо пароль резервної копії не встановлено, ці файли є звичайними ZIP-архівами.</string>
     <string name="pref_item_automatic_backups_details_retention_title">Зберігання знімків</string>
-    <string name="pref_item_automatic_backups_details_retention_text">Зберігання групується за періодами, тож історія — це не просто останні знімки поспіль. Keyguard зберігає найновіший знімок, потім надає перевагу щоденним контрольним точкам за останній тиждень та щотижневим контрольним точкам за останній місяць; усі інші місця займають найновіші доступні знімки.</string>
+    <string name="pref_item_automatic_backups_details_retention_text">Кожне резервне копіювання зберігає створений ним знімок, навіть якщо годинник пристрою переведено назад. Потім у межах вашого ліміту Keyguard зберігає щотижневі знімки за останній місяць, щоденні знімки за останній тиждень і стільки найновіших знімків, скільки вміститься.</string>
     <string name="pref_item_automatic_backups_details_sync_title">Хмарна синхронізація</string>
     <string name="pref_item_automatic_backups_details_sync_text">Синхронізуйте всю теку резервних копій. Використовуйте однаковий пароль резервної копії на кожному пристрої, який читає зашифровані архіви.</string>
     <string name="pref_item_automatic_backups_location_title">Розташування резервних копій</string>
@@ -2192,10 +2827,10 @@
     <string name="pref_item_app_build_ref_title">Посилання на коміт збірки застосунку</string>
     <string name="pref_item_app_changelog_title">Список змін у програмі</string>
     <string name="pref_item_app_update_level_title">Сповіщати про оновлення</string>
-    <string name="app_update_level_off">Off</string>
-    <string name="app_update_level_major">Major releases</string>
-    <string name="app_update_level_minor">Major and minor releases</string>
-    <string name="app_update_level_all">All releases</string>
+    <string name="app_update_level_off">Вимкнено</string>
+    <string name="app_update_level_major">Основні випуски</string>
+    <string name="app_update_level_minor">Основні та мінорні випуски</string>
+    <string name="app_update_level_all">Усі випуски</string>
     <!-- A title of the setting: how long a new release must be public before the app tells the user about it. -->
     <string name="pref_item_app_update_delay_title">Затримка після випуску</string>
     <string name="pref_item_app_update_delay_immediately_text">Одразу</string>
@@ -2253,13 +2888,13 @@
         regular users. -->
     <string name="pref_item_crash_title">Спровокувати виліт застосунку</string>
     <string name="pref_item_credential_provider_title">Постачальник облікових даних</string>
-    <string name="pref_item_credential_provider_text">Ключі, паролі та служби даних</string>
+    <string name="pref_item_credential_provider_text">Ключі доступу, паролі та служби даних</string>
     <string name="pref_item_credential_provider_no_feature_note">Пристрій не підтримує інтеграцію з постачальниками облікових даних. Щоб дізнатися більше, зверніться до виробника.</string>
     <string name="pref_item_privacy_policy_title">Політика конфіденційності</string>
     <string name="pref_item_contact_us_title">Зв'язатися з нами</string>
     <string name="pref_item_experimental_title">Експериментальні налаштування</string>
     <string name="pref_item_change_app_password_title">Змінити пароль застосунку</string>
-    <string name="pref_item_change_master_password_action">Змінити головний пароль…</string>
+    <string name="pref_item_change_master_password_action">Змінити пароль застосунку…</string>
     <string name="pref_item_require_app_password_title">Вимагати пароль застосунку</string>
     <string name="pref_item_require_app_password_note">На додачу до стандартних налаштувань безпеки, після цього часу або після зміни налаштувань біометрії, буде необхідно повторно ввести пароль застосунку</string>
     <string name="pref_item_require_app_password_immediately_text">Негайно</string>
@@ -2320,7 +2955,7 @@
     <string name="pref_item_network_proxy_host_label">Хост проксі-сервера</string>
     <string name="pref_item_network_proxy_port_label">Порт</string>
     <!-- The page of a two-factor method can not use the network proxy, for example a SOCKS5 proxy with a password. -->
-    <string name="network_proxy_webview_unsupported">This page can't load through the network proxy. Change the proxy in Settings &gt; Other, or use another method.</string>
+    <string name="network_proxy_webview_unsupported">Ця сторінка не може завантажитися через мережевий проксі. Змініть проксі в розділі Налаштування &gt; Інше або скористайтеся іншим способом.</string>
     <string name="pref_item_autotype_speed_title">Швидкість автоматичного введення</string>
     <string name="pref_item_autotype_speed_fast">Швидко</string>
     <string name="pref_item_autotype_speed_normal">Звичайно</string>
@@ -2374,7 +3009,7 @@
     <string name="pref_item_agent_filters_summary_active">Фільтри активні</string>
     <string name="pref_item_agent_history_title">Журнал запитів</string>
     <string name="pref_item_generator_history_retention_title">Видаляти історію генератора через</string>
-    <string name="settingssearch_history_retention_keywords">retention cleanup</string>
+    <string name="settingssearch_history_retention_keywords">зберігання очищення</string>
     <string name="pref_item_agent_history_retention_title">Видаляти журнали запитів через</string>
     <string name="pref_item_agent_history_retention_note">Застосовується до журналів запитів агента SSH, агента GPG і командного рядка.</string>
     <string name="pref_item_ssh_agent_enable_title">Увімкнути SSH-агент</string>
@@ -2431,8 +3066,8 @@
         A title of the system popup that asks a user to use his biometric to later
         be able to use it to unlock the vault. -->
     <string name="pref_item_biometric_unlock_confirm_title">Біометричне розблокування</string>
-    <string name="pref_item_biometric_unlock_timeout_title">Вимагати головний пароль через</string>
-    <string name="pref_item_biometric_unlock_description">Розблоковуйте сховище за допомогою біометрії замість введення головного пароля. Щоб увімкнути цю функцію, потрібно пройти біометричну автентифікацію.</string>
+    <string name="pref_item_biometric_unlock_timeout_title">Вимагати пароль застосунку через</string>
+    <string name="pref_item_biometric_unlock_description">Розблоковуйте сховище за допомогою біометрії замість введення пароля застосунку. Щоб увімкнути цю функцію, потрібно пройти біометричну автентифікацію.</string>
     <string name="pref_item_keep_screen_on_title">Залишати екран включеним під час перегляду записів</string>
     <string name="pref_item_autofill_service_title">Автозаповнення</string>
     <string name="pref_item_autofill_service_text">Заповнювати інформацію в інших програмах за допомогою Android Autofill Framework</string>
@@ -2452,6 +3087,8 @@
     <string name="pref_item_autofill_auto_copy_otp_title">Автоматично копіювати одноразові паролі</string>
     <string name="pref_item_autofill_auto_copy_otp_text">Автоматично копіювати одноразові паролі при заповненні логіну</string>
     <string name="pref_item_autofill_default_match_detection_title">Виявлення збігів за замовчуванням</string>
+    <string name="pref_item_autofill_locked_suggestions_title">Пропонувати логіни, коли сховище заблоковано</string>
+    <string name="pref_item_autofill_locked_suggestions_text">Зберігає назви логінів, замасковані імена користувачів, позначки обраного й дані для зіставлення із застосунками та вебсайтами поза сховищем на цьому пристрої. Щоб заповнити, розблокуйте сховище.</string>
     <string name="pref_item_autofill_inline_suggestions_title">Вбудовані підказки</string>
     <string name="pref_item_autofill_inline_suggestions_text">Вбудовує пропозиції автозаповнення безпосередньо в сумісні клавіатури</string>
     <!-- Keyguard keyboard, Android: the name of Keyguard's fill keyboard, a panel without letters that fills logins into the focused field. Titles its settings switch -->
@@ -2497,7 +3134,7 @@
     <string name="pref_item_premium_membership_benefit_support_development">Підтримуйте незалежну розробку</string>
     <string name="pref_item_premium_membership_footer">Підписка або разова покупка відкриває повний доступ до застосунку. Довічний доступ оплачується один раз.</string>
     <string name="pref_item_premium_membership_direct_note">Ця збірка містить усі функції Преміум.</string>
-    <string name="pref_item_premium_membership_included_note">З історичних причин ця збірка містить усі преміумфункції.</string>
+    <string name="pref_item_premium_membership_included_note">З історичних причин ця збірка містить деякі преміумфункції.</string>
     <string name="pref_item_premium_membership_relay_note">Ви можете редагувати сховище й користуватися кількома обліковими записами. Щоб пов’язати пристрої через ретранслятор Keyguard, придбайте ліцензію або прив’яжіть наявний токен права доступу.</string>
     <string name="pref_item_premium_membership_buy_license_title">Придбати ліцензію</string>
     <string name="pref_item_premium_status_active">Активний</string>
@@ -2579,7 +3216,7 @@
     <string name="feat_item_duplicate_items_text">Знайти й об'єднати повторювані записи.</string>
     <string name="feat_section_misc_title">Різне</string>
     <string name="feat_item_multi_selection_title">Множинний вибір</string>
-    <string name="feat_item_multi_selection_text">Об'єднати записи, пришвидшити рефакторінг з груповими операціями.</string>
+    <string name="feat_item_multi_selection_text">Об'єднати записи або впорядкувати їх за допомогою групових дій.</string>
     <string name="feat_item_show_barcode_title">Показати як штрих-код</string>
     <string name="feat_item_show_barcode_text">Показати текст у вигляді різних штрих-кодів.</string>
     <string name="feat_item_generator_title">Генератор</string>
@@ -2594,8 +3231,8 @@
     <string name="datasafety_local_settings_note">Налаштування користувача зашифровано за допомогою ключа пристрою.</string>
     <string name="datasafety_local_settings_no_app_encryption_note">Налаштування користувача зберігаються локально без шифрування на рівні застосунку.</string>
     <string name="datasafety_local_vault_section">Сховище</string>
-    <string name="datasafety_local_encryption_algorithm_intro_v2">The Vault is encrypted with a random Key. The App password protects that Key:</string>
-    <string name="datasafety_local_encryption_algorithm_outro_v2">The Salt and the Key, encrypted with the Key-encryption key, are then stored locally on a device. Unlocking derives the Key-encryption key again to decrypt the Key.</string>
+    <string name="datasafety_local_encryption_algorithm_intro_v2">Сховище шифрується випадковим ключем. Пароль застосунку захищає цей ключ:</string>
+    <string name="datasafety_local_encryption_algorithm_outro_v2">Сіль і ключ, зашифрований ключем шифрування ключа, потім зберігаються локально на пристрої. Під час розблокування ключ шифрування ключа виводиться повторно, щоб розшифрувати ключ.</string>
     <string name="datasafety_local_unlocking_vault">Розблокування сховища означає збереження коректного майстер-ключа в оперативній пам'яті пристрою, що дає можливість читати та редагувати зашифроване сховище.</string>
     <string name="datasafety_local_stored_on_device_text">Локальні дані охоплюють завантаження, налаштування користувача та сховище, що зберігається на цьому пристрої.</string>
     <string name="datasafety_local_kdf_versions_note">Виведення ключа (KDF) використовує Argon2id із параметрами, заданими в застосунку. Старіші сховища виводять ключ безпосередньо з пароля застосунку, як показано нижче: версія 1 — Argon2id зі стандартними параметрами, застаріла версія 0 — PBKDF2. Наступна зміна пароля застосунку або виведення ключа зберігає їхній ключ і захищає його, як описано вище.</string>
@@ -2603,7 +3240,7 @@
     <string name="datasafety_remote_text">Віддалені дані зберігаються на серверах Bitwarden з шифруванням з нульовим знанням.</string>
     <string name="webdav_settings_header_title">Налаштування сервера WebDAV</string>
     <string name="webdav_settings_url_title">URL-адреса WebDAV</string>
-    <string name="webdav_settings_auth_note">Якщо ваш сервер WebDAV вимагає автентифікації, введіть тут облікові дані вашого сервера. Не вводьте свій головний пароль.</string>
+    <string name="webdav_settings_auth_note">Якщо ваш сервер WebDAV вимагає автентифікації, введіть тут облікові дані вашого сервера. Не вводьте свій пароль застосунку або пароль бази даних.</string>
     <string name="webdav_settings_test_title">Перевірити з'єднання</string>
     <string name="webdav_settings_test_text">Записує та видаляє невеликий тестовий файл, щоб перевірити доступ до сервера.</string>
     <string name="webdav_settings_test_text_read_only">Читає ресурс, щоб перевірити доступ до сервера.</string>
@@ -2708,6 +3345,7 @@
     <string name="gpg_tools_public_key_invalid">Вставте коректні відкриті сертифікати у форматі ASCII armor. Непідтримувані або неповні дані не можна додати.</string>
     <string name="gpg_tools_public_key_private">Вставляйте лише відкриті сертифікати. Закриті ключі тут додати не можна.</string>
     <string name="gpg_tools_public_key_not_encryptable">Для кожного отримувача потрібен чинний ключ, придатний для шифрування.</string>
+    <string name="gpg_encryption_recipient_limit">Максимальна кількість ключів одержувачів для одного шифрування: <xliff:g id="limit" example="64">%1$d</xliff:g>.</string>
     <string name="gpg_tools_export_failed">Не вдалося зберегти результат. Спробуйте вибрати інше розташування.</string>
     <string name="gpg_tools_importing">Імпортування файлу…</string>
     <string name="gpg_tools_exporting">Збереження файлу…</string>
@@ -2732,10 +3370,10 @@
     <string name="gpg_tools_operation_decrypt_text">Розшифрувати текст або файли за допомогою збережених секретних ключів</string>
     <string name="gpg_tools_operation_sign_text">Підписати текст або файли за допомогою збереженого секретного ключа</string>
     <string name="gpg_tools_operation_verify_text">Перевірити вбудовані або відокремлені підписи</string>
-    <string name="gpg_tools_drop_file_to_encrypt">Drop a file to encrypt it</string>
-    <string name="gpg_tools_drop_file_to_decrypt">Drop a file to decrypt it</string>
-    <string name="gpg_tools_drop_file_to_sign">Drop a file to sign it</string>
-    <string name="gpg_tools_drop_file_to_verify">Drop a file to verify it</string>
+    <string name="gpg_tools_drop_file_to_encrypt">Перетягніть файл, щоб зашифрувати</string>
+    <string name="gpg_tools_drop_file_to_decrypt">Перетягніть файл, щоб розшифрувати</string>
+    <string name="gpg_tools_drop_file_to_sign">Перетягніть файл, щоб підписати</string>
+    <string name="gpg_tools_drop_file_to_verify">Перетягніть файл, щоб перевірити підпис</string>
     <string name="gpg_tools_mode_cleartext">Відкритий текст</string>
     <string name="gpg_tools_mode_inline">Вбудований</string>
     <string name="gpg_tools_mode_detached">Відокремлений</string>
@@ -2850,6 +3488,17 @@
     <string name="pref_item_automatic_backups_not_configured">Не налаштовано</string>
     <string name="pref_item_automatic_backups_choose_folder_action">Вибрати теку…</string>
     <string name="pref_item_automatic_backups_save_verify_action">Зберегти й перевірити</string>
+    <string name="pref_item_automatic_backups_wizard_destination_portable_detail">Виберіть наявну теку WebDAV або префікс S3.</string>
+    <string name="pref_item_automatic_backups_check_destination">Перевірити місце збереження</string>
+    <string name="pref_item_automatic_backups_create_repository">Це місце збереження порожнє. Якщо ввімкнути резервне копіювання, тут буде створено репозиторій.</string>
+    <string name="pref_item_automatic_backups_adopt_empty">У цьому репозиторії немає знімків. Увімкніть резервне копіювання, щоб використовувати його.</string>
+    <plurals name="pref_item_automatic_backups_adopt_repository">
+        <item quantity="one">This repository has %1$d snapshot. The latest is from %2$s. Your retention setting may delete older snapshots.</item>
+        <item quantity="few">This repository has %1$d snapshots. The latest is from %2$s. Your retention setting may delete older snapshots.</item>
+        <item quantity="many">This repository has %1$d snapshots. The latest is from %2$s. Your retention setting may delete older snapshots.</item>
+        <item quantity="other">This repository has %1$d snapshots. The latest is from %2$s. Your retention setting may delete older snapshots.</item>
+    </plurals>
+    <string name="pref_item_automatic_backups_setup_again">Налаштуйте резервне копіювання знову, щоб перевірити місце збереження перед записом.</string>
     <string name="pref_item_automatic_backups_wizard_title">Налаштувати резервне копіювання</string>
     <string name="pref_item_automatic_backups_wizard_destination_title">Виберіть місце збереження</string>
     <string name="pref_item_automatic_backups_wizard_destination_detail">Зберігайте резервні копії в теці, на сервері WebDAV або в сховищі, сумісному з S3.</string>
@@ -2857,8 +3506,10 @@
     <string name="pref_item_automatic_backups_wizard_protection_detail">Додайте пароль, щоб зашифрувати файли резервних копій. Збережіть його в надійному місці: він знадобиться для відновлення даних із цих копій.</string>
     <string name="pref_item_automatic_backups_wizard_contents_title">Виберіть, що зберігати</string>
     <string name="pref_item_automatic_backups_wizard_contents_detail">Укажіть, чи додавати вкладення, і скільки знімків зберігати.</string>
+    <string name="pref_item_automatic_backups_wizard_shared_retention">Якщо пристрої використовують спільне місце збереження, кожен пристрій може видаляти старіші знімки інших пристроїв відповідно до власного ліміту.</string>
     <string name="pref_item_automatic_backups_wizard_review_title">Перевірте налаштування</string>
     <string name="pref_item_automatic_backups_wizard_review_detail">Перед збереженням конфігурації Keyguard перевірить, чи можна читати й записувати файли у вибраному місці.</string>
+    <string name="pref_item_automatic_backups_wizard_exclusions">Резервні копії не містять відправлень і вкладень, які очікують вивантаження.</string>
     <string name="pref_item_automatic_backups_wizard_step_label">Крок %1$d із %2$d</string>
     <string name="pref_item_automatic_backups_wizard_folder_detail">Виберіть теку на цьому пристрої або в під’єднаному сховищі.</string>
     <string name="pref_item_automatic_backups_wizard_webdav_detail">Зберігайте резервні копії на власному сервері WebDAV.</string>
@@ -2921,6 +3572,7 @@
     <string name="storage_missing_configuration">У цій збірці відсутня конфігурація спільного сховища. Щоб продовжити, установіть правильно налаштовану збірку.</string>
     <string name="storage_unavailable">Keyguard не може отримати доступ до контейнера сховища. Спробуйте ще раз. Якщо проблема не зникне, перевірте підпис застосунку та конфігурацію App Group.</string>
     <string name="storage_unwritable">Keyguard не може записати дані в контейнер сховища. Перевірте наявність вільного місця та доступ до сховища, а потім спробуйте ще раз.</string>
+    <string name="portable_data_error_text">Keyguard не може відкрити теку з даними портативної версії. Запустіть застосунок із теки з правом запису на локальному диску, який підтримує права доступу до файлів. Якщо тека з даними вже існує, запускайте Keyguard від імені облікового запису користувача, який її створив.</string>
     <string name="sso_login">Увійти через SSO</string>
     <string name="sso_unlock">Продовжити</string>
     <string name="sso_unlock_note">Введіть головний пароль Bitwarden, щоб розшифрувати свій обліковий запис.</string>
@@ -2979,6 +3631,7 @@
     <string name="gpg_user_ids_empty">Немає активних ідентифікаторів користувача</string>
     <string name="gpg_user_ids_retry_at">Час підписів ключа не дозволяє внести цю зміну. Спробуйте ще раз після %1$s. Перевірте, чи правильно налаштовано годинники на ваших пристроях.</string>
     <string name="gpg_user_ids_time_conflict">Час підписів ключа не дозволяє внести цю зміну. Перевірте, чи правильно налаштовано годинники на ваших пристроях.</string>
+    <!-- Vault item picker title shared by field linking and Send to web. -->
     <string name="cipher_field_picker_items_title">Виберіть елемент</string>
     <string name="cipher_field_picker_fields_title">Виберіть поле</string>
     <string name="cipher_field_picker_items_empty">Немає елементів із паролем або власними полями</string>
@@ -3155,10 +3808,10 @@
     <string name="text_diff_removed_line">Видалений рядок</string>
     <string name="text_diff_original_line">Початковий рядок <xliff:g id="number" example="12">%1$d</xliff:g></string>
     <string name="text_diff_new_line">Новий рядок <xliff:g id="number" example="12">%1$d</xliff:g></string>
-    <string name="attachment_drag_preparing">Preparing file. Keep holding to drag.</string>
-    <string name="attachment_drag_hint">Drag attachment to another app</string>
-    <string name="attachment_drag_error">Could not prepare the attachment for dragging</string>
-    <string name="drag_out_error">Could not start dragging</string>
+    <string name="attachment_drag_preparing">Підготовка файлу. Утримуйте, щоб перетягнути.</string>
+    <string name="attachment_drag_hint">Перетягніть вкладення в інший застосунок</string>
+    <string name="attachment_drag_error">Не вдалося підготувати вкладення для перетягування</string>
+    <string name="drag_out_error">Не вдалося почати перетягування</string>
     <string name="client_certificate">Клієнтський сертифікат</string>
     <string name="client_certificate_not_configured">Не налаштовано</string>
     <string name="client_certificate_add">Додати сертифікат</string>
@@ -3249,6 +3902,8 @@
     <string name="app_link_link_device_text">Покажіть код тут або скануйте код іншого пристрою.</string>
     <string name="app_link_link_another_device">Пов'язати ще один пристрій</string>
     <string name="app_link_sync_section_title">Синхронізація на цьому пристрої</string>
+    <!-- A kind of data that linked devices sync: which Watchtower alerts were marked as read. -->
+    <string name="app_link_sync_watchtower_read_title">Позначки прочитання сповіщень Вартової вежі</string>
     <string name="app_link_other_devices_section_title">Інші пристрої</string>
     <string name="app_link_this_device">Цей пристрій</string>
     <string name="app_link_device_name_label">Назва пристрою</string>
@@ -3262,7 +3917,10 @@
     <string name="app_link_device_added_on">Додано <xliff:g id="date" example="Oct 29, 2026">%1$s</xliff:g></string>
     <string name="app_link_device_added_by">Додано <xliff:g id="date" example="Oct 29, 2026">%1$s</xliff:g>, додав: <xliff:g id="device" example="Work laptop">%2$s</xliff:g></string>
     <string name="app_link_device_last_seen">Востаннє в мережі <xliff:g id="time" example="5m ago">%1$s</xliff:g> через <xliff:g id="transport" example="relay">%2$s</xliff:g></string>
+    <string name="app_link_device_last_seen_at">Востаннє в мережі <xliff:g id="time" example="5m ago">%1$s</xliff:g></string>
     <string name="app_link_device_connected_via">Підключено через <xliff:g id="transport" example="relay">%1$s</xliff:g></string>
+    <!-- The placeholder is a lowercase connection type, such as “relay” or “local network”. -->
+    <string name="app_link_device_behind_via">Неактуальні дані. Підключено через <xliff:g id="transport" example="relay">%1$s</xliff:g></string>
     <string name="app_link_device_never_seen">Ніколи не підключався</string>
     <string name="app_link_transport_lan">локальну мережу</string>
     <string name="app_link_transport_stun">пряме з'єднання</string>
@@ -3275,9 +3933,8 @@
     <string name="app_link_unlink_title">Від'єднати цей пристрій</string>
     <string name="app_link_unlink_text">Залишити дані лише на цьому пристрої.</string>
     <string name="app_link_unlink_confirm_text">Цей пристрій більше не синхронізується з вашими пов'язаними пристроями. Його дані залишаються на ньому.</string>
-    <string name="app_link_removed_this_device_text">Цей пристрій вилучено. Додайте його знову з іншого пристрою.</string>
+    <string name="app_link_removed_relink_text">Цей пристрій вилучено. Щоб підключитися знову, від'єднайте цей пристрій, а потім знову пов'яжіть його.</string>
     <string name="app_link_authority_password_title">Введіть пароль застосунку</string>
-    <string name="app_link_authority_password_text">Щоб додати, вилучити чи від'єднати пристрій, потрібен пароль застосунку.</string>
     <string name="app_link_connection_title">Ретрансляційний сервер</string>
     <string name="app_link_connection_default_relay">Ретранслятор Keyguard</string>
     <string name="app_link_connection_lan_off">Локальну мережу вимкнено</string>
@@ -3329,6 +3986,7 @@
     <string name="app_link_pairing_connecting_text">Підключення до іншого пристрою…</string>
     <string name="app_link_pairing_transferring_text">Копіювання даних…</string>
     <string name="app_link_pairing_sas_title">Введіть ці цифри на іншому пристрої</string>
+    <string name="app_link_pairing_sas_compare_title">Переконайтеся, що на іншому пристрої ті самі цифри</string>
     <string name="app_link_pairing_sas_compare_text">Коли інший пристрій покаже ті самі цифри, виберіть «Так, збігаються».</string>
     <string name="app_link_pairing_sas_match_yes">Так, збігаються</string>
     <string name="app_link_pairing_sas_enter_title">Введіть цифри, показані на іншому пристрої</string>
@@ -3338,6 +3996,7 @@
     <string name="app_link_pairing_sas_matched_text">Тепер виберіть «Так, збігаються» на іншому пристрої.</string>
     <string name="app_link_pairing_sas_waiting_text">Очікування іншого пристрою…</string>
     <string name="app_link_pairing_done_title">Пристрої пов'язано</string>
+    <string name="app_link_pairing_done_unconfirmed_text">Додано на цьому пристрої. Тримайте обидва пристрої в мережі, доки перша синхронізація не підтвердить з'єднання.</string>
     <string name="app_link_pairing_failed_title">Не вдалося пов'язати пристрої</string>
     <string name="app_link_pairing_error_expired">Термін дії коду минув.</string>
     <string name="app_link_pairing_error_rejected">Інший пристрій відхилив запит на створення пари.</string>
@@ -3361,8 +4020,130 @@
     <string name="app_link_alert_removed_this_by_former_text">Пристрій, який більше не пов'язаний, вилучив цей пристрій. Якщо це були не ви, зв'яжіть свої пристрої знову.</string>
     <string name="app_link_alert_removed_with_text">Пристрій <xliff:g id="device" example="Phone">%1$s</xliff:g> вилучено разом із пристроєм, який його додав.</string>
     <string name="app_link_alert_left_text">Пристрій <xliff:g id="device" example="Phone">%1$s</xliff:g> вийшов.</string>
+    <!-- Temporary browser access and one-time web transfers. The phone displays the digits. -->
+    <string name="vault_share_password_safety_note">Вводьте пароль застосунку лише в Keyguard на цьому пристрої.</string>
+    <string name="vault_share_confirm_button">Так, продовжити</string>
+    <string name="vault_share_cancel_button">Ні, скасувати</string>
+    <string name="vault_share_time_remaining">Залишилося <xliff:g id="time" example="2:59">%1$s</xliff:g></string>
+    <string name="vault_share_encryption_title">Наскрізно зашифровано</string>
+    <string name="vault_share_verify_step_title">Перевірте підключення</string>
+    <string name="vault_share_relay_note">Підключення через ретранслятор Keyguard</string>
+    <!-- Share with a browser. The phone reviews each login request, even during timed access. -->
+    <string name="phone_share_title">Поділитися з браузером</string>
+    <string name="phone_share_scan_title">Заповнити логін із телефона</string>
+    <string name="phone_share_intro_text">Тимчасово підключіть розширення Keyguard. Кожне заповнення ви схвалюєте на телефоні.</string>
+    <string name="phone_share_scan_step_title">Відкрийте розширення Keyguard</string>
+    <string name="phone_share_scan_text">На комп'ютері, якому ви довіряєте, виберіть «<xliff:g id="action" example="Use phone">%1$s</xliff:g>», а потім «<xliff:g id="show" example="Show QR code">%2$s</xliff:g>», якщо з'явиться запит.</string>
+    <string name="phone_share_check_step_title">Перевірте QR-код</string>
+    <string name="phone_share_verify_step_text">Відскануйте QR-код, введіть шість цифр у розширенні, потім підтвердьте на телефоні.</string>
+    <string name="phone_share_scanned_verify_step_text">Введіть шість цифр у розширенні, потім підтвердьте на телефоні.</string>
+    <string name="phone_share_fill_step_text">На сторінці входу запросіть заповнення. Перевірте адресу й виберіть логін на телефоні.</string>
+    <string name="phone_share_encryption_text">Ретранслятор Keyguard не може прочитати ваш логін. Браузер може зберігати ваш пароль і після завершення доступу.</string>
+    <string name="phone_share_scan_warning">Скануйте лише код із розширення Keyguard. Ніколи не використовуйте код із вебсайту чи повідомлення.</string>
+    <string name="phone_share_code_title">Введіть ці цифри в розширенні Keyguard.</string>
+    <string name="phone_share_confirm_title">Чи прийняло розширення введений вами код?</string>
+    <string name="phone_share_ready_title">Готово до запитів</string>
+    <string name="phone_share_ready_text">Не закривайте цей екран. На сторінці входу попросіть розширення Keyguard заповнити дані з телефона.</string>
+    <string name="phone_share_ready_background_text">На сторінці входу попросіть розширення Keyguard заповнити дані з телефона. Торкніться сповіщення, щоб переглянути кожен запит. Блокування сховища завершує доступ.</string>
+    <string name="phone_share_fill">Заповнити з телефона</string>
+    <string name="phone_share_origin_warning">Перевірте адресу в адресному рядку браузера. Телефон не може перевірити адресу, яку повідомляє розширення.</string>
+    <string name="phone_share_choose_login_title">Виберіть логін</string>
+    <string name="phone_share_duration_title">Тривалість доступу</string>
+    <string name="phone_share_duration_once">Заповнити один раз</string>
+    <string name="phone_share_scope_note">Кожен запит ви схвалюєте на телефоні.</string>
+    <string name="phone_share_select_all_logins">Вибрати всі придатні логіни в цьому обліковому записі</string>
+    <string name="phone_share_password_retention_warning">Браузер може зберігати ваш пароль і після завершення доступу.</string>
+    <string name="phone_share_approve_button">Схвалити й заповнити</string>
+    <string name="phone_share_end_access_button">Завершити доступ</string>
+    <string name="phone_share_ended_title">Доступ завершено</string>
+    <string name="phone_share_empty_text">Немає придатних логінів для цієї адреси.</string>
+    <string name="phone_share_failed_title">Не вдалося виконати запит</string>
+    <string name="phone_share_failed_text">Запит не вдався або його термін минув. Почніть знову з новим кодом.</string>
+    <!-- Send to web. Send is a one-time action here, separate from Bitwarden Send. -->
+    <string name="web_share_title">Надіслати в браузер</string>
+    <string name="web_share_scan_title">Надіслати запис у браузер</string>
+    <string name="web_share_intro_text">Поділіться одноразовою копією вибраних полів і вкладень. Встановлювати Keyguard на комп'ютері не потрібно.</string>
+    <string name="web_share_scan_step_title">Відкрийте сторінку отримання</string>
+    <string name="web_share_address_step_title">Перевірте адресу</string>
+    <string name="web_share_verify_step_text">Відскануйте QR-код, введіть на сторінці шість цифр із телефона, потім підтвердьте на телефоні.</string>
+    <string name="web_share_scanned_verify_step_text">Введіть на сторінці шість цифр із телефона, потім підтвердьте на телефоні.</string>
+    <string name="web_share_send_step_title">Перегляньте й надішліть</string>
+    <string name="web_share_send_step_text">Виберіть один запис, перегляньте поля й вкладення, якими хочете поділитися, потім торкніться «Надіслати один раз».</string>
+    <string name="web_share_selected_step_text">Перегляньте вибране й торкніться «Надіслати один раз».</string>
+    <string name="web_share_encryption_text">Телефон шифрує вибране, а вкладка браузера його розшифровує. Ретранслятор Keyguard не може його прочитати.</string>
+    <string name="web_share_scan_text">На комп'ютері, якому ви довіряєте, відкрийте <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> і покажіть QR-код.</string>
+    <string name="web_share_code_title">Введіть ці шість цифр на сторінці <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g>.</string>
+    <string name="web_share_confirm_title">Чи прийняла сторінка <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> ваш код?</string>
+    <string name="web_share_pick_text">Виберіть один запис. Далі ви вирішите, які поля й вкладення надіслати.</string>
+    <string name="web_share_search_placeholder">Пошук записів</string>
+    <string name="web_share_unlock_text">Підтвердьте свою особу, щоб вибрати, чим поділитися з цього запису.</string>
+    <string name="web_share_select_title">Виберіть, що надіслати</string>
+    <string name="web_share_connect_button">Підключити браузер</string>
+    <string name="web_share_end_title">Завершити передачу?</string>
+    <string name="web_share_end_text">Щоб почати знову, потрібно буде відсканувати новий QR-код.</string>
+    <string name="web_share_end_button">Завершити передачу</string>
+    <!-- The field and attachment arguments are independently pluralized counts, including their nouns. -->
+    <string name="web_share_limits_title">Обмеження передачі</string>
+    <string name="web_share_limits_note">Максимум за одну передачу: <xliff:g id="fields" example="512 fields">%1$s</xliff:g> і <xliff:g id="attachments" example="5 attachments">%2$s</xliff:g> (загалом <xliff:g id="size" example="10 MiB">%3$s</xliff:g>). Надсилати можна лише синхронізовані вкладення.</string>
+    <string name="web_share_empty_note">Виберіть принаймні одне поле або вкладення.</string>
+    <string name="web_share_selection_summary"><xliff:g id="fields" example="2 fields">%1$s</xliff:g> · <xliff:g id="attachments" example="1 attachment">%2$s</xliff:g></string>
+    <string name="web_share_size_estimate">Орієнтовний розмір файлів · <xliff:g id="size" example="2.5 MiB">%1$s</xliff:g></string>
+    <string name="web_share_size_warning">Файли можуть перевищувати <xliff:g id="size" example="10 MiB">%1$s</xliff:g>. Keyguard перевіряє фактичний розмір перед надсиланням.</string>
+    <string name="web_share_review_title">Перегляд вибраного</string>
+    <string name="web_share_review_warning">Переконайтеся, що в адресному рядку показано <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g>.</string>
+    <string name="web_share_copy_note">Браузер може зберегти копію всього, що ви надсилаєте.</string>
+    <string name="web_share_send_button">Надіслати один раз</string>
+    <string name="web_share_background_button">Продовжити у фоновому режимі</string>
+    <string name="web_share_keep_open_note">Не закривайте цей екран, доки передачу не завершено.</string>
+    <string name="web_share_preparing_title">Підготовка вибраного…</string>
+    <string name="web_share_sending_title">Надсилання · <xliff:g id="percent" example="42%">%1$s</xliff:g></string>
+    <!-- A transfer can reach 100% before the browser acknowledges receipt. -->
+    <string name="web_share_waiting_for_receipt">Очікування підтвердження отримання…</string>
+    <string name="web_share_received_title">Отримано браузером</string>
+    <string name="web_share_data_sent">Надіслано даних · <xliff:g id="size" example="2.5 MiB">%1$s</xliff:g></string>
+    <string name="web_share_closing_in">Закриття через <xliff:g id="time" example="0:10">%1$s</xliff:g></string>
+    <string name="web_share_canceled_title">Передачу скасовано</string>
+    <string name="web_share_failed_title">Не вдалося надіслати цей запис</string>
+    <string name="web_share_failed_text">Перевірте вибране, розміри файлів і з'єднання, потім повторіть спробу з новим кодом.</string>
+    <string name="web_share_uncertain_title">Доставку не підтверджено</string>
+    <string name="web_share_uncertain_text">Запис міг надійти. Перевірте браузер, перш ніж повторювати спробу.</string>
     <!-- Browser extension: the name and description in the browser's extension list -->
+    <!-- Only the desktop app can fill one-time passwords and payment cards. -->
     <string name="browser_extension_description">Заповнюйте логіни, одноразові паролі та платіжні картки із застосунку Keyguard для комп'ютера.</string>
+    <!-- Browser extension. The toolbar popup, form suggestions and setup tab connect to a phone temporarily. -->
+    <string name="browser_extension_phone_setup_title">Використовуйте Keyguard у цьому браузері</string>
+    <string name="browser_extension_phone_setup_text">Спаріть із застосунком для комп'ютера або тимчасово підключіть телефон через ретранслятор Keyguard.</string>
+    <string name="browser_extension_phone_use_button">Використати телефон</string>
+    <string name="browser_extension_phone_show_qr_button">Показати QR-код</string>
+    <string name="browser_extension_phone_inline_setup_text">Відкриється вкладка Keyguard. Відскануйте її QR-код телефоном, потім поверніться на цю сторінку.</string>
+    <string name="browser_extension_phone_connecting_title">Підключення до телефона…</string>
+    <string name="browser_extension_phone_scan_title">Відскануйте телефоном</string>
+    <string name="browser_extension_phone_scan_text">У Keyguard на телефоні відкрийте сканер QR-кодів у сховищі й відскануйте цей код.</string>
+    <string name="browser_extension_phone_scan_warning">Використовуйте розширення Keyguard лише на комп'ютері, якому довіряєте. Ніколи не скануйте код із вебсайту чи повідомлення. Браузер може зберігати ваш пароль і після завершення доступу.</string>
+    <string name="browser_extension_phone_code_title">Введіть шість цифр, показаних на телефоні.</string>
+    <string name="browser_extension_phone_confirm_title">Підтвердьте підключення на телефоні.</string>
+    <string name="browser_extension_phone_confirm_text">Код прийнято. Підтвердьте підключення в Keyguard на телефоні.</string>
+    <string name="browser_extension_phone_connected_title">Телефон підключено</string>
+    <string name="browser_extension_phone_connected_text">Поверніться на сторінку входу. Виберіть заповнення з телефона в підказках або у спливному вікні Keyguard на панелі інструментів.</string>
+    <string name="browser_extension_phone_close_tab_note">Не закривайте Keyguard на телефоні. Якщо закрити цю вкладку, підключення залишиться активним.</string>
+    <string name="browser_extension_phone_close_tab_button">Закрити вкладку</string>
+    <string name="browser_extension_phone_url_note">Коли ви запитуєте заповнення, телефон отримує повну адресу сторінки.</string>
+    <string name="browser_extension_phone_fill_site_text">Заповнити логін на <xliff:g id="site" example="https://example.com">%1$s</xliff:g></string>
+    <string name="browser_extension_phone_no_page_text">Відкрийте сторінку входу HTTPS у звичайній вкладці, щоб заповнити з телефона.</string>
+    <string name="browser_extension_phone_pending_title">Перевірте телефон</string>
+    <string name="browser_extension_phone_pending_text">Виберіть логін на телефоні.</string>
+    <string name="browser_extension_phone_waiting_label">Очікування…</string>
+    <string name="browser_extension_phone_back_to_logins_button">Назад до логінів</string>
+    <string name="browser_extension_phone_filled_title">Логін заповнено</string>
+    <string name="browser_extension_phone_fill_error">Не вдалося заповнити цю сторінку.</string>
+    <string name="browser_extension_phone_failed_title">Не вдалося підключитися</string>
+    <string name="browser_extension_phone_disconnected_text">Щоб підключитися знову, відкрийте розширення Keyguard на панелі інструментів браузера й знову виберіть «Використати телефон».</string>
+    <string name="browser_extension_phone_new_code_button">Новий код</string>
+    <!-- These countdowns describe different deadlines. The time is formatted as minutes and seconds. -->
+    <string name="browser_extension_phone_code_timer">Код дійсний ще <xliff:g id="time" example="1:30">%1$s</xliff:g></string>
+    <string name="browser_extension_phone_setup_timer">Налаштування доступне ще <xliff:g id="time" example="1:30">%1$s</xliff:g></string>
+    <string name="browser_extension_phone_review_timer">Перегляньте протягом <xliff:g id="time" example="1:30">%1$s</xliff:g></string>
+    <string name="browser_extension_phone_access_timer">Доступ завершиться через <xliff:g id="time" example="1:30">%1$s</xliff:g></string>
     <string name="browser_extension_connector_missing_title">Конектор не встановлено</string>
     <string name="browser_extension_connector_missing_text">Увімкніть Налаштування → Автозаповнення → Розширення браузера в застосунку Keyguard для комп'ютера.</string>
     <string name="browser_extension_app_unavailable_title">Keyguard не запущено</string>
@@ -3444,6 +4225,7 @@
     <string name="browser_extension_suggestions_shown">Показано підказки Keyguard. Натисніть стрілку вниз, щоб переглянути.</string>
     <string name="browser_extension_menu_available">Доступне автозаповнення Keyguard. Натисніть стрілку вниз, щоб відкрити меню.</string>
     <string name="browser_extension_menu_fill_totp">Заповнити одноразовий пароль</string>
+    <string name="browser_extension_menu_no_totp">Немає відповідних одноразових паролів</string>
     <!-- Browser extension: the popup button and the inline menu row that open the app's window with a new login for the page -->
     <string name="browser_extension_new_login">Новий логін</string>
     <!-- Browser extension: marks the login filled last on the tab, listed first on the next step of a sign-in -->
@@ -3458,9 +4240,13 @@
     <!-- Browser extension options: the menu that the extension shows next to login and payment fields -->
     <string name="browser_extension_options_inline_menu_title">Показувати значок Keyguard у полях форм</string>
     <string name="browser_extension_options_auto_menu_title">Показувати підказки автозаповнення, коли поле форми у фокусі</string>
+    <string name="browser_extension_options_filter_menu_title">Фільтрувати підказки під час введення</string>
     <!-- Browser extension options: a sign-in that asks for the username on one page and for the password on the next -->
     <string name="browser_extension_options_password_step_title">Заповнювати крок із паролем</string>
     <string name="browser_extension_options_password_step_text">Після заповнення імені користувача на окремій сторінці заповнює пароль на наступній.</string>
+    <!-- Browser extension options: a sign-in that asks for an authenticator app code after the password -->
+    <string name="browser_extension_options_totp_step_title">Заповнювати крок з одноразовим паролем</string>
+    <string name="browser_extension_options_totp_step_text">Заповнює код автентифікатора після пароля. Деякі сайти виконують вхід одразу після заповнення коду.</string>
     <string name="browser_extension_options_submit_title">Входити після заповнення</string>
     <!-- Browser extension options: the save bar after a form submit; "data" because it will save more than logins -->
     <string name="browser_extension_options_save_title">Пропонувати зберегти дані</string>
@@ -3511,6 +4297,7 @@
     <string name="browser_extension_error_field_off_screen">Поле поза екраном. Прокрутіть до нього й повторіть спробу.</string>
     <string name="browser_extension_error_field_covered">Щось на сторінці закриває поле, тому Keyguard його не заповнив.</string>
     <string name="browser_extension_error_popup_covered">Сторінка закриває Keyguard. Закрийте відкрите на сторінці й повторіть спробу.</string>
+    <string name="browser_extension_error_popup_unavailable">Відкрийте Keyguard із панелі інструментів браузера або з меню розширень.</string>
     <string name="browser_extension_error_frame_hidden">Сторінка приховує або закриває фрейм із цим полем.</string>
     <string name="browser_extension_error_frame_unchecked">Keyguard не зміг перевірити сторінку навколо цього фрейму, тому не заповнив його.</string>
     <string name="browser_extension_error_page_changed">Сторінка змінилася. Повторіть спробу.</string>
@@ -3519,6 +4306,7 @@
     <string name="cli_agent_history_request_browser_pair">Створити пару з браузером</string>
     <string name="cli_agent_history_request_browser_authorize">Підтвердити браузер</string>
     <string name="cli_agent_history_request_browser_unlock">Розблокувати сховище</string>
+    <string name="cli_agent_history_request_browser_fill_identity">Заповнити особисті дані</string>
     <string name="cli_agent_history_request_browser_fill_card">Заповнити дані платіжної картки</string>
     <string name="cli_agent_history_request_browser_fill_key">Вставити відкритий ключ</string>
     <string name="cli_agent_history_request_browser_fill">Заповнити дані для входу</string>
@@ -3553,12 +4341,22 @@
     <string name="browser_extension_approval_unidentified_extension">Keyguard не може ідентифікувати розширення.</string>
     <string name="browser_extension_approval_origin">Розширення: <xliff:g id="origin" example="chrome-extension://abcdefghijklmnop/">%1$s</xliff:g></string>
     <string name="browser_extension_approval_fill_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> хоче заповнити логін на <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
+    <string name="browser_extension_approval_identity_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> хоче заповнити особисті дані на <xliff:g id="site" example="https://example.com">%2$s</xliff:g>.</string>
+    <string name="browser_extension_approval_identity_shipping">Дані доставки</string>
+    <string name="browser_extension_approval_identity_billing">Платіжні дані</string>
+    <string name="browser_extension_approval_identity_fields">Персональні дані</string>
     <string name="browser_extension_approval_card_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> хоче заповнити платіжну картку на <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
     <string name="browser_extension_approval_ssh_key_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> хоче заповнити відкритий ключ SSH на <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
     <string name="browser_extension_approval_gpg_key_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> хоче заповнити відкритий ключ GPG на <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
     <string name="browser_extension_logins">Логіни</string>
     <string name="browser_extension_more_cards">Показати більше карток</string>
-    <string name="browser_extension_vault_search_empty">Немає відповідних карток чи логінів</string>
+    <string name="browser_extension_vault_search_empty">Немає відповідних записів</string>
+    <string name="browser_extension_identities">Особисті дані</string>
+    <string name="browser_extension_identities_text">Заповнюйте імена, контактні дані й адреси на сторінках HTTPS. Кожне заповнення схвалюйте в Keyguard.</string>
+    <string name="browser_extension_identities_empty">Немає особистих даних для цієї форми.</string>
+    <string name="browser_extension_more_identities">Показати більше особистих даних</string>
+    <string name="browser_extension_identity_focus">Виберіть поле в розділі адреси чи контактних даних, яке потрібно заповнити.</string>
+    <string name="browser_extension_identity_incomplete">Деякі особисті дані не вдалося заповнити. Перевірте форму, перш ніж продовжити.</string>
     <string name="browser_extension_cards">Платіжні картки</string>
     <string name="browser_extension_cards_empty">Немає карток для цієї форми.</string>
     <string name="browser_extension_ssh_keys_empty">Немає ключів SSH.</string>
@@ -3567,7 +4365,7 @@
     <string name="browser_extension_approval_totp_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> хоче отримати одноразовий пароль для <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
     <string name="browser_extension_approval_remember_note">Keyguard запам'ятовує це схвалення для цього запису та сайту: <xliff:g id="duration" example="1 hour">%1$s</xliff:g>.</string>
     <string name="browser_extension_approval_always_ask_note">Keyguard запитує щоразу.</string>
-    <string name="browser_extension_approval_reprompt_note">This item asks for your master password every time.</string>
+    <string name="browser_extension_approval_reprompt_note">Для цього запису щоразу потрібно підтверджувати свою особу.</string>
     <string name="browser_extension_approval_top_site_note">Сайт вбудовано на сторінку <xliff:g id="site" example="https://example.net">%1$s</xliff:g>.</string>
     <!-- Browser extension: the page that asks, when its host isn't the site that the prompt names -->
     <string name="browser_extension_approval_origin_note">Запит надходить від <xliff:g id="origin" example="https://login.example.com">%1$s</xliff:g>.</string>
@@ -3637,6 +4435,9 @@
     <string name="secret_scan_dotenv_intro">Знайдіть файли .env на цьому комп’ютері та імпортуйте їх до сховища.</string>
     <!-- The list of folders is comma-separated, for example "~, /work" -->
     <string name="secret_scan_intro_where">Пошук у таких теках: <xliff:g id="folders" example="~, /work">%1$s</xliff:g>.</string>
+    <!-- One folder in the list inserted into “Searches {folders}.” It starts lowercase because it sits mid-sentence. -->
+    <string name="secret_scan_portable_home_folder">ваша домашня тека на цьому комп'ютері (~)</string>
+    <string name="secret_scan_portable_intro_import">Пошук виконується локально, а файли лишаються на місці. Імпортовані записи можуть синхронізуватися з вашим обліковим записом.</string>
     <string name="secret_scan_ssh_intro_import">Нічого не залишає цей пристрій, а файли лишаються на місці. Після налаштування агента SSH їх можна видалити.</string>
     <string name="secret_scan_dotenv_intro_import">Нічого не залишає цей пристрій, а файли лишаються на місці.</string>
     <string name="secret_scan_rescan">Сканувати повторно</string>
@@ -3652,8 +4453,10 @@
     <string name="secret_scan_passphrase_message">Файл <xliff:g id="path" example="~/.ssh/id_ed25519">%1$s</xliff:g> зашифровано. Натисніть «Скасувати», щоб пропустити цей ключ.</string>
     <string name="secret_scan_passphrase_wrong_message">Неправильна парольна фраза для <xliff:g id="path" example="~/.ssh/id_ed25519">%1$s</xliff:g>. Натисніть «Скасувати», щоб пропустити цей ключ.</string>
     <string name="auth_request_title">Запит на доступ</string>
-    <string name="auth_requests_title">Pending access requests</string>
-    <string name="auth_requests_empty_label">No pending requests</string>
+    <string name="auth_requests_title">Запити на доступ, що очікують</string>
+    <!-- Button: reload the list of login requests. -->
+    <string name="auth_requests_refresh">Оновити запити</string>
+    <string name="auth_requests_empty_label">Немає запитів, що очікують</string>
     <string name="auth_request_device">Пристрій</string>
     <string name="auth_request_ip_address">IP-адреса</string>
     <string name="auth_request_requested">Час запиту</string>
@@ -3667,4 +4470,51 @@
     <string name="auth_request_changed_note">Цей запит на доступ змінився на сервері, і його більше не можна схвалити.</string>
     <string name="auth_request_superseded_note">Пристрій надіслав новіший запит на доступ, який замінює цей.</string>
     <string name="auth_request_closed_note">Цей запит на доступ більше не очікує відповіді.</string>
+    <string name="editor_discard_title">Відкинути зміни?</string>
+    <string name="editor_discard_message">Незбережені зміни буде втрачено.</string>
+    <string name="editor_discard_action">Відкинути</string>
+    <string name="editor_draft_title">Чернетку відновлено</string>
+    <string name="editor_draft_updated">Востаннє змінено %1$s</string>
+    <string name="editor_draft_discard">Відкинути чернетку</string>
+    <string name="editor_draft_discard_title">Відкинути чернетку?</string>
+    <string name="editor_draft_discard_message">Ви втратите цю чернетку й усі нові зміни.</string>
+    <string name="editor_draft_discard_error">Не вдалося відкинути чернетку. Ваші зміни не втрачено.</string>
+    <string name="editor_draft_discarding">Відкидання чернетки…</string>
+    <string name="editor_draft_reselect_files">Виберіть нещодавно додані файли ще раз.</string>
+    <string name="editor_unmatched_draft">Деякі збережені зміни не вдалося зіставити з цією версією. Якщо використати найновішу версію, ці зміни буде відкинуто.</string>
+    <string name="editor_draft_occupied">Цей обліковий запис уже має чернетку цього типу. Зміни тут не зберігатимуться автоматично.</string>
+    <string name="editor_draft_error">Не вдалося отримати доступ до збереженої чернетки. Якщо застосунок закриється, зміни може бути втрачено.</string>
+    <string name="editor_changed">Цей запис змінено в іншому місці. Перегляньте свої зміни перед збереженням.</string>
+    <string name="editor_review">Переглянути зміни</string>
+    <string name="editor_review_count">Переглянути зміни (%1$d)</string>
+    <string name="editor_review_hint">Виберіть, які зміни залишити. Перед збереженням результат можна відредагувати.</string>
+    <string name="editor_apply_choices">Застосувати вибір</string>
+    <string name="editor_review_updated">Знову змінено. Виберіть ще раз.</string>
+    <string name="editor_review_empty">Порожньо</string>
+    <string name="editor_review_hidden">Значення приховано</string>
+    <string name="editor_review_details">Якщо використати збережені дані, суперечливі зміни в цьому розділі буде відкинуто.</string>
+    <string name="editor_review_access">Спосіб доступу, одержувачі й пароль переглядаються разом. Збережені паролі не можна показати.</string>
+    <string name="editor_save_as_new">Зберегти як копію</string>
+    <string name="editor_deleted">Оригінал видалено. Чернетку можна зберегти як новий запис.</string>
+    <string name="editor_copy_item">Створити новий запис у цьому обліковому записі? Оригінал залишиться видаленим. Наявні вкладення й ключі доступу не можна скопіювати. Нещодавно додані файли буде включено.</string>
+    <string name="editor_copy_send">Створити нове відправлення з новим посиланням? Якщо ви використовуєте пароль або файл, для нового відправлення їх потрібно вказати знову.</string>
+    <string name="editor_send_file_restored">Оригінальне відправлення знову доступне. Приберіть файл заміни, щоб продовжити його редагування.</string>
+    <string name="editor_not_ready">Ваші зміни не збережено. Форма оновлюється. Перевірте зміни й повторіть спробу.</string>
+    <string name="editor_target_changed">Запис змінився. Перевірте його поточний стан, перш ніж зберігати знову.</string>
+    <string name="editor_save_again">Зберегти знову</string>
+    <string name="editor_save_interrupted">Запис змінився до збереження. Ваші зміни не втрачено.</string>
+    <string name="editor_already_current">Ваші зміни вже є в збереженому записі.</string>
+    <string name="editor_validation_title">Перевірте ці поля</string>
+    <string name="editor_go_to_first_error">Перейти до першої помилки</string>
+    <string name="editor_saving">Збереження…</string>
+    <string name="editor_invalid_recipients">Введіть дійсні адреси електронної пошти, розділені комами.</string>
+    <string name="editor_send_future_date">Виберіть дату й час у майбутньому.</string>
+    <string name="editor_expiration_after_deletion">Дата завершення дії має бути не пізніше за дату видалення.</string>
+    <string name="editor_merge_sources_changed">Один із початкових записів змінився. Оновіть об'єднання, щоб переглянути найновіші значення. Початкові записи буде збережено, якщо ви не виберете інше.</string>
+    <string name="editor_use_latest">Використати найновіше</string>
+    <string name="editor_keep_mine">Залишити мою зміну</string>
+    <string name="editor_unavailable">Цей запис більше недоступний для редагування.</string>
+    <string name="editor_read_error">Не вдалося перевірити наявність змін. Повторіть спробу перед збереженням.</string>
+    <string name="editor_reload">Перезавантажити запис</string>
+    <string name="editor_item_details">Відомості про запис</string>
 </resources>

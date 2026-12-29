@@ -13,6 +13,10 @@ sealed interface RouteDescriptor {
     data object Environments : RouteDescriptor
 
     @Serializable
+    @SerialName("account.view")
+    data class AccountView(val accountId: String) : RouteDescriptor
+
+    @Serializable
     @SerialName("account.client_certificate")
     data class AccountClientCertificate(val accountId: String) : RouteDescriptor
 

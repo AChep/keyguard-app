@@ -175,6 +175,7 @@ internal class CipherDetailController(
                 canPreviewAttachment = get(),
                 attachmentPreviewRouteFactory = get(),
                 passkeysCredentialViewRouteFactory = get(),
+                accountViewRouteFactory = get(),
                 vaultViewRouteFactory = get(),
                 vaultRouteFactory = get(),
                 collectionsRouteFactory = get(),

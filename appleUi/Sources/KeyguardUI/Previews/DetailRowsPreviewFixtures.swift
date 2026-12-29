@@ -15,7 +15,8 @@ enum DetailRowsPreviewFixtures {
         totp: TotpFieldSnapshot? = nil, attachment: AttachmentFieldSnapshot? = nil,
         dragUrl: String? = nil, url: String? = nil, markdown: Bool = false, monospace: Bool = false,
         severity: VaultAlertSeverity? = nil, colorize: Bool = false, uriIcon: UriIconSnapshot? = nil,
-        uriOverrides: [VaultUriOverrideSnapshot] = [], reference: VaultReferenceSnapshot? = nil, label: String? = nil
+        uriOverrides: [VaultUriOverrideSnapshot] = [], reference: VaultReferenceSnapshot? = nil, label: String? = nil,
+        labelLinkRanges: [KotlinInt] = []
     ) -> VaultItemSnapshot {
         VaultItemSnapshot(
             id: id, kind: kind, title: title, text: text, concealed: concealed, monospace: monospace,
@@ -27,7 +28,7 @@ enum DetailRowsPreviewFixtures {
             cardNumberObscured: kind == .card ? "•••• •••• •••• 1111" : nil,
             isVisible: visible, revealActionId: reveal, revealLocked: locked, alertSeverity: severity,
             colorize: colorize, uriIcon: uriIcon, uriOverrides: uriOverrides, reference: reference, label: label,
-            badgeCount: nil
+            badgeCount: nil, labelLinkRanges: labelLinkRanges
         )
     }
 
@@ -238,7 +239,9 @@ enum DetailRowsPreviewFixtures {
             item("tag-section", .section, title: "Tag"),
             item("tag", .tags, actions: [action("audit", "audit")]),
             item("metadata-spacer", .spacer),
-            item("saved", .label, text: "Saved to AuditVault.kdbx"),
+            item(
+                "saved", .label, text: "Saved to AuditVault.kdbx", click: "open-account",
+                labelLinkRanges: [KotlinInt(value: 9), KotlinInt(value: 24)]),
             item("created", .label, text: "Created at 9 September 2026 at 15:30"),
             item("modified", .label, text: "Last modified at 10 September 2026 at 21:28"),
         ]

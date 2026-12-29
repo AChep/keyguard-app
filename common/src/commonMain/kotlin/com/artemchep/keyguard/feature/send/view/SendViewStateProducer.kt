@@ -61,6 +61,7 @@ import com.artemchep.keyguard.feature.home.vault.model.transformShapes
 import com.artemchep.keyguard.feature.home.vault.screen.content.CipherContentServices
 import com.artemchep.keyguard.feature.home.vault.screen.content.cipherContentServices
 import com.artemchep.keyguard.feature.home.vault.screen.content.navigateToCipher
+import com.artemchep.keyguard.feature.home.vault.screen.content.savedToAccountLabel
 import com.artemchep.keyguard.feature.home.vault.screen.toVaultItemPresentation
 import com.artemchep.keyguard.feature.largetype.LargeTypeRoute
 import com.artemchep.keyguard.feature.localization.TextHolder
@@ -88,7 +89,6 @@ import com.artemchep.keyguard.ui.icons.KeyguardCipher
 import com.artemchep.keyguard.ui.icons.KeyguardView
 import com.artemchep.keyguard.ui.icons.icon
 import com.artemchep.keyguard.ui.markdown.MarkdownParser
-import com.artemchep.keyguard.ui.text.annotate
 import io.ktor.http.Url
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.Flow
@@ -832,28 +832,7 @@ internal fun RememberStateFlowScope.sendViewItems(
         height = 24.dp,
     )
     emit(s)
-    val x = VaultViewItem.Label(
-        id = "account",
-        text = if (account.username != null) {
-            annotate(
-                Res.string.vault_view_saved_to_label,
-                account.username to SpanStyle(
-                    color = contentColor,
-                ),
-                account.host to SpanStyle(
-                    color = contentColor,
-                ),
-            )
-        } else {
-            annotate(
-                Res.string.vault_view_saved_to_account_name_label,
-                account.host to SpanStyle(
-                    color = contentColor,
-                ),
-            )
-        },
-    )
-    emit(x)
+    emit(savedToAccountLabel(account, itemContentServices.accountViewRouteFactory))
     val createdDate = send.createdDate
     if (createdDate != null) {
         val w = VaultViewItem.Label(

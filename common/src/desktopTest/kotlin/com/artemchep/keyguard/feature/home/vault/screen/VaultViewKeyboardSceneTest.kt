@@ -4,12 +4,19 @@ package com.artemchep.keyguard.feature.home.vault.screen
 
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.InternalComposeUiApi
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import com.artemchep.keyguard.feature.home.vault.model.VaultViewItem
 import com.artemchep.keyguard.feature.localization.TextHolder
 import com.artemchep.keyguard.feature.navigation.NavigationComposeHarness
+import com.artemchep.keyguard.feature.navigation.click
 import com.artemchep.keyguard.feature.navigation.press
 import com.artemchep.keyguard.ui.FlatItemAction
 import com.artemchep.keyguard.ui.focusedNode
@@ -25,6 +32,75 @@ import kotlin.test.fail
 
 /** Keyboard focus inside of an item opened from the vault list. */
 class VaultViewKeyboardSceneTest {
+    @Test
+    fun accountFooterOpensWithEnterAndRegainsFocusOnBack() {
+        val account = buildAnnotatedString {
+            append("Saved to ")
+            withStyle(SpanStyle()) {
+                append("a vault with a long name that wraps onto another line on narrow screens")
+            }
+        }
+        lateinit var openAccount: () -> Unit
+        forEachVaultListSize(
+            fields = {
+                listOf(
+                    itemField(USERNAME),
+                    VaultViewItem.Label(id = "account", text = account, onClick = { openAccount() }),
+                    VaultViewItem.Label(id = "revision", text = AnnotatedString("Last modified")),
+                )
+            },
+        ) { size ->
+            openAccount = { queueRoute(screen("account-details")) }
+            openSecondItem()
+            press(Key.DirectionDown)
+            val link = scene.focusedNode().boundsInRoot
+            press(Key.Enter)
+            assertTrue(screens.isLive("account-details"), size)
+            press(Key.Escape)
+            assertFalse(screens.isLive("account-details"), size)
+            assertEquals(link, scene.focusedNode().boundsInRoot, size)
+
+            click(scene.nodeWithText("Last modified").boundsInRoot.center)
+            clickLabelCharacter(account, 0)
+            assertFalse(screens.isLive("account-details"), size)
+            clickLabelCharacter(account, account.lastIndex)
+            assertTrue(screens.isLive("account-details"), size)
+        }
+    }
+
+    @Test
+    fun onlyTheUsernameAndHostOpenTheAccount() {
+        val account = buildAnnotatedString {
+            append("Saved to ")
+            withStyle(SpanStyle()) { append("me@example.com") }
+            append(" at ")
+            withStyle(SpanStyle()) { append("vault.example.com") }
+        }
+        var clicks = 0
+        forEachVaultListSize(
+            fields = { listOf(VaultViewItem.Label(id = "account", text = account, onClick = { clicks++ })) },
+        ) { size ->
+            clicks = 0
+            openSecondItem()
+            clickLabelCharacter(account, 2)
+            clickLabelCharacter(account, account.text.indexOf(" at ") + 1)
+            val bounds = scene.nodeWithText(account.text).boundsInRoot
+            click(Offset(bounds.center.x, bounds.top - 4f))
+            assertEquals(0, clicks, size)
+            clickLabelCharacter(account, account.text.indexOf('@'))
+            assertEquals(1, clicks, size)
+            clickLabelCharacter(account, account.text.indexOf("vault"))
+            assertEquals(2, clicks, size)
+        }
+    }
+
+    private fun NavigationComposeHarness.clickLabelCharacter(label: AnnotatedString, index: Int) {
+        val node = scene.nodeWithText(label.text)
+        val layouts = mutableListOf<TextLayoutResult>()
+        assertTrue(node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts) == true)
+        click(node.boundsInRoot.topLeft + layouts.single().getBoundingBox(index).center)
+    }
+
     @Test
     fun arrowKeysMoveBetweenTheFieldsAndSkipTheOtherRows() = forEachVaultListSize(
         fields = { MIXED_FIELDS },

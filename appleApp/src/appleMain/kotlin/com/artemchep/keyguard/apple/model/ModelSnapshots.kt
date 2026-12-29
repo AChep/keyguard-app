@@ -373,6 +373,10 @@ internal suspend fun buildVaultItemSnapshots(
                 launchUrl = null,
                 switchValue = false,
                 actions = emptyList(),
+                clickActionId = item.onClick?.let { onClick ->
+                    "${item.id}:onclick".also { id -> actionHandlers[id] = onClick }
+                },
+                labelLinkRanges = item.text.spanStyles.flatMap { listOf(it.start, it.end) },
             )
 
             is VaultViewItem.Switch -> out += VaultItemSnapshot(
@@ -1177,6 +1181,8 @@ data class VaultItemSnapshot(
     val label: String? = null,
     // ACTION only: a count shown next to the row; null when there is none.
     val badgeCount: Int? = null,
+    /** LABEL only: UTF-16 start and end pairs of the linked arguments in [text]. */
+    val labelLinkRanges: List<Int> = emptyList(),
 )
 
 /**

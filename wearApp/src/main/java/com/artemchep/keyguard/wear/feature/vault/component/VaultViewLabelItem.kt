@@ -4,7 +4,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
+import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.SurfaceTransformation
+import com.artemchep.keyguard.feature.home.vault.component.labelText
 import com.artemchep.keyguard.feature.home.vault.model.VaultViewItem
 import com.artemchep.keyguard.wear.ui.WearListLabel
 
@@ -21,7 +23,7 @@ fun WearVaultViewLabelItem(
     }
     WearListLabel(
         modifier = modifier,
-        text = item.text,
+        text = item.labelText(MaterialTheme.colorScheme.primary),
         textAlign = textAlign,
         error = item.error,
         transformation = transformation,

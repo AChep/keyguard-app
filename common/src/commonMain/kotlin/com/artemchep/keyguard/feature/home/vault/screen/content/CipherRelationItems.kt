@@ -1,6 +1,10 @@
 package com.artemchep.keyguard.feature.home.vault.screen.content
 
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.style.TextDecoration
+import com.artemchep.keyguard.common.model.DAccount
 import com.artemchep.keyguard.common.model.DSecret
+import com.artemchep.keyguard.feature.auth.AccountViewRouteFactory
 import com.artemchep.keyguard.feature.home.vault.by
 import com.artemchep.keyguard.feature.home.vault.link.resolveCipherRelations
 import com.artemchep.keyguard.feature.home.vault.model.VaultViewItem
@@ -13,7 +17,35 @@ import com.artemchep.keyguard.res.cipher_links_incoming_title
 import com.artemchep.keyguard.res.cipher_links_outgoing_title
 import com.artemchep.keyguard.res.tag
 import com.artemchep.keyguard.res.tags
+import com.artemchep.keyguard.res.vault_view_saved_to_account_name_label
+import com.artemchep.keyguard.res.vault_view_saved_to_label
+import com.artemchep.keyguard.ui.text.annotate
 import kotlinx.coroutines.flow.flow
+
+/** The account that owns a vault item or Send. */
+internal suspend fun RememberStateFlowScope.savedToAccountLabel(
+    account: DAccount,
+    accountViewRouteFactory: AccountViewRouteFactory,
+): VaultViewItem.Label {
+    val link = SpanStyle(textDecoration = TextDecoration.Underline)
+    val text = if (account.username != null) {
+        annotate(
+            Res.string.vault_view_saved_to_label,
+            account.username to link,
+            account.host to link,
+        )
+    } else {
+        annotate(Res.string.vault_view_saved_to_account_name_label, account.host to link)
+    }
+    return VaultViewItem.Label(
+        id = "account",
+        text = text,
+        onClick = {
+            val route = accountViewRouteFactory.create(account.id)
+            navigate(NavigationIntent.NavigateToRoute(route))
+        },
+    )
+}
 
 /** The tags of an item. Selecting one opens the vault filtered by it. */
 internal fun RememberStateFlowScope.cipherTagItems(

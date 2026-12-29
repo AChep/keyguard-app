@@ -318,6 +318,7 @@ sealed interface VaultViewItem {
         val horizontalArrangement: Arrangement.Horizontal = Arrangement.Center,
         val text: AnnotatedString,
         val error: Boolean = false,
+        val onClick: (() -> Unit)? = null,
     ) : VaultViewItem {
         companion object
     }

@@ -532,7 +532,7 @@ private extension String {
 
 /// Unpacks a bridged flat `[start, end]` pair list into `Range<Int>`s, skipping
 /// (and loudly logging) malformed pairs so a bad span never crashes rendering.
-private func unpackRangePairs(_ flat: [KotlinInt], what: String) -> [Range<Int>] {
+func unpackRangePairs(_ flat: [KotlinInt], what: String) -> [Range<Int>] {
     if flat.count % 2 != 0 {
         vaultLog("\(what): odd flat range list (\(flat.count) values) — dropping the tail")
     }

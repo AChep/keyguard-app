@@ -1,7 +1,10 @@
 import Foundation
 
 /// Kotlin string spans use UTF-16 offsets, including for emoji and combining marks.
-func highlightedText(_ title: String, utf16Ranges: [Range<Int>]) -> AttributedString {
+func highlightedText(
+    _ title: String, utf16Ranges: [Range<Int>],
+    style: (inout AttributedSubstring) -> Void = { $0.inlinePresentationIntent = .stronglyEmphasized }
+) -> AttributedString {
     var result = AttributedString(title)
     guard !utf16Ranges.isEmpty else { return result }
     let count = title.utf16.count
@@ -11,7 +14,7 @@ func highlightedText(_ title: String, utf16Ranges: [Range<Int>]) -> AttributedSt
             let from = AttributedString.Index(stringRange.lowerBound, within: result),
             let to = AttributedString.Index(stringRange.upperBound, within: result)
         else { continue }
-        result[from..<to].inlinePresentationIntent = .stronglyEmphasized
+        style(&result[from..<to])
     }
     return result
 }

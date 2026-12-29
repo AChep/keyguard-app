@@ -11,6 +11,7 @@ import kotlin.test.assertNull
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.io
 import com.artemchep.keyguard.common.io.ioEffect
+import com.artemchep.keyguard.common.model.DAccount
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.service.backup.FixedDateFormatter
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenService
@@ -26,6 +27,7 @@ import com.artemchep.keyguard.common.model.PatchSendRequest
 import com.artemchep.keyguard.common.usecase.PatchSendById
 import com.artemchep.keyguard.common.usecase.RemoveSendById
 import com.artemchep.keyguard.common.usecase.SendToolbox
+import com.artemchep.keyguard.feature.auth.AccountViewRoute
 import com.artemchep.keyguard.feature.confirmation.ConfirmationRouteFactoryDefault
 import com.artemchep.keyguard.feature.home.vault.apple.InMemoryScreenStateStore
 import com.artemchep.keyguard.feature.home.vault.apple.RecordingClipboardService
@@ -33,6 +35,7 @@ import com.artemchep.keyguard.feature.home.vault.apple.RecordingNavigationContro
 import com.artemchep.keyguard.feature.home.vault.apple.RecordingShowMessage
 import com.artemchep.keyguard.feature.home.vault.apple.newVaultListTestScope
 import com.artemchep.keyguard.feature.home.vault.model.VaultViewItem
+import com.artemchep.keyguard.feature.navigation.NavigationIntent
 import com.artemchep.keyguard.feature.send.util.SendUtil
 import com.artemchep.keyguard.test.createAccount
 import com.artemchep.keyguard.test.createSecret
@@ -45,6 +48,7 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 
@@ -238,12 +242,13 @@ class SendItemViewTest {
 
     @Test
     fun `an item send shows its content, then the item, then the rest`() = runTest {
+        val navigation = RecordingNavigationController(backgroundScope)
         val scope = newVaultListTestScope(
             screenName = "send-item-layout",
             screenScope = backgroundScope,
             appScope = backgroundScope,
             screenStateStore = InMemoryScreenStateStore(),
-            navigationController = RecordingNavigationController(backgroundScope),
+            navigationController = navigation,
             showMessage = RecordingShowMessage(),
             clipboardService = RecordingClipboardService(),
         )
@@ -253,6 +258,7 @@ class SendItemViewTest {
             text = null,
             item = item,
         )
+        val account = createAccount(send.accountId, AccountType.BITWARDEN)
 
         val items = scope.sendViewItems(
             markdownParser = MarkdownParser(),
@@ -271,7 +277,7 @@ class SendItemViewTest {
             },
             copy = testCopyText(),
             dateFormatter = FixedDateFormatter,
-            account = createAccount("account-id", AccountType.BITWARDEN),
+            account = account,
             send = send,
             source = null,
             ciphers = listOf(target),
@@ -293,6 +299,23 @@ class SendItemViewTest {
         // The rest of the send follows.
         assertTrue(items.subList(itemEnd, items.size).any { it.id == "url.url" })
         assertEquals(items.size, items.map { it.id }.toSet().size)
+        assertAccountFooter(items, account, navigation)
+    }
+
+    private fun assertAccountFooter(
+        items: List<VaultViewItem>,
+        account: DAccount,
+        navigation: RecordingNavigationController,
+    ) {
+        val labels = items.filterIsInstance<VaultViewItem.Label>().associateBy { it.id }
+        val savedTo = labels.getValue("account")
+        assertEquals(
+            setOf(account.username, account.host),
+            savedTo.text.spanStyles.map { savedTo.text.text.substring(it.start, it.end) }.toSet(),
+        )
+        assertNotNull(savedTo.onClick).invoke()
+        assertEquals(NavigationIntent.NavigateToRoute(AccountViewRoute(account.id)), navigation.intents.single())
+        assertNull(labels.getValue("revision").onClick)
     }
 
     @Test

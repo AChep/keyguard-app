@@ -8,7 +8,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
+import com.artemchep.keyguard.common.model.MasterKdfVersion
+import com.artemchep.keyguard.common.model.MasterKey
 import com.artemchep.keyguard.common.model.NavAnimation
 import com.artemchep.keyguard.common.model.ToastMessage
 import com.artemchep.keyguard.common.service.clipboard.ClipboardEventBus
@@ -20,6 +25,8 @@ import com.artemchep.keyguard.common.usecase.GetScreenState
 import com.artemchep.keyguard.common.usecase.PutScreenState
 import com.artemchep.keyguard.common.usecase.ShowMessage
 import com.artemchep.keyguard.common.usecase.WindowCoroutineScope
+import com.artemchep.keyguard.di.KoinVaultSessionFactory
+import com.artemchep.keyguard.feature.keyguard.VaultNavigationContent
 import com.artemchep.keyguard.feature.navigation.keyboard.KeyPress
 import com.artemchep.keyguard.feature.navigation.state.ScreenAppearance
 import com.artemchep.keyguard.platform.LeContext
@@ -46,8 +53,7 @@ import org.koin.core.Koin
 import org.koin.dsl.module
 
 /**
- * Locks and unlocks the vault the way `AppScreen` does: it saves every router
- * into the [NavigationStore], drops the "main" root node and composes it again.
+ * Locks and unlocks through the same [VaultNavigationContent] as the main screen.
  * Closes and opens a window the way the desktop app does: the whole
  * composition goes, and the next one has the same store.
  */
@@ -62,7 +68,7 @@ class NavigationLockRestoreTest {
         assertEquals("outer", before.first().id)
         assertEquals(2, before.size)
 
-        lock()
+        lock(inputBeforeFrame = true)
         assertTrue(before.all { it.isDestroyed })
         unlock()
 
@@ -211,7 +217,9 @@ class NavigationLockRestoreTest {
         private val rootCanPop = flowOf(false)
         private val rootHandle: (NavigationIntent) -> NavigationIntent? = { it }
 
-        private var unlocked by mutableStateOf(true)
+        private val factory = KoinVaultSessionFactory(koin)
+        private val masterKey = MasterKey(MasterKdfVersion.V1, byteArrayOf(1))
+        private var session by mutableStateOf(factory.create(masterKey))
         var mainRoute by mutableStateOf<Route?>(null)
 
         /** `true` if the window saves its routers when it closes. Set it before [start]. */
@@ -258,19 +266,22 @@ class NavigationLockRestoreTest {
             }
         }
 
-        /** What `AppScreen` does when the vault leaves the main state. */
-        fun lock() {
-            navigationHost.saveRouters(
-                store = store,
-            )
-            unlocked = false
+        fun lock(inputBeforeFrame: Boolean = false) {
+            session.close()
+            if (inputBeforeFrame) {
+                // Leave the window without a frame until unlock.
+                val window = checkNotNull(scene)
+                window.constraints = Constraints.fixed(300, 480)
+                window.sendPointerEvent(PointerEventType.Move, Offset(10f, 10f))
+            } else {
+                frame()
+            }
             routers.clear()
             rendered.clear()
-            frame()
         }
 
         fun unlock() {
-            unlocked = true
+            session = factory.create(masterKey)
             frame()
         }
 
@@ -320,6 +331,7 @@ class NavigationLockRestoreTest {
 
         fun close() {
             scene?.close()
+            session.close()
             scope.cancel()
             koin.close()
         }
@@ -333,8 +345,10 @@ class NavigationLockRestoreTest {
                     NavigationHost(navigationHost) {
                         NavigationController(scope = scope, canPop = rootCanPop, handle = rootHandle) {
                             val route = mainRoute
-                            if (unlocked && route != null) {
-                                NavigationNode(id = MAIN_ID, route = route)
+                            if (route != null) {
+                                VaultNavigationContent(session) {
+                                    NavigationNode(id = MAIN_ID, route = route)
+                                }
                             }
                             if (savesRoutersOnDispose) {
                                 NavigationSaveRoutersOnDispose()

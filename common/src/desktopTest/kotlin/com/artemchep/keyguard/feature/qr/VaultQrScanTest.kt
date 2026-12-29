@@ -16,8 +16,7 @@ class VaultQrScanTest {
     private val fido = "FIDO:/6767604935059062948727942671537211028307910354016841417559286341" +
         "33814168227179318566500564050807297738025421010491811870057950297627316200281471117231106"
 
-    private fun read(text: String) =
-        VaultQrScan.read(text, live = true, VaultQrCapabilities(webSharing = true, passkeys = true), now)
+    private fun read(text: String) = VaultQrScan.read(text, live = true, VaultQrCapabilities(passkeys = true), now)
 
     private fun invite(
         profile: String,
@@ -34,22 +33,18 @@ class VaultQrScanTest {
             VaultQrAction.AUTHENTICATOR to "otpauth://totp/Example?secret=JBSWY3DP",
             VaultQrAction.MIGRATION to "otpauth-migration://offline?data=CAESAg==",
         )
-        for (web in listOf(false, true)) {
-            for (passkeys in listOf(false, true)) {
-                val guide = VaultQrCapabilities(web, passkeys)
-                val enabled = codes.keys.filter {
-                    (it != VaultQrAction.WEB || web) && (it != VaultQrAction.PASSKEY || passkeys)
-                }
-                assertEquals(enabled.toSet(), guide.actions.toSet())
-                for ((action, code) in codes) {
-                    val live = VaultQrScan.read(code, true, guide, now)
-                    assertEquals(action.takeIf { it in enabled } ?: VaultQrAction.UNSUPPORTED, live.action)
-                    val file = VaultQrScan.read(code, false, guide, now)
-                    assertEquals(
-                        action in listOf(VaultQrAction.PAIR, VaultQrAction.AUTHENTICATOR, VaultQrAction.MIGRATION),
-                        file.pending,
-                    )
-                }
+        for (passkeys in listOf(false, true)) {
+            val guide = VaultQrCapabilities(passkeys = passkeys)
+            val enabled = if (passkeys) codes.keys else codes.keys - VaultQrAction.PASSKEY
+            assertEquals(enabled, guide.actions.toSet())
+            for ((action, code) in codes) {
+                val live = VaultQrScan.read(code, true, guide, now)
+                assertEquals(action.takeIf { it in enabled } ?: VaultQrAction.UNSUPPORTED, live.action)
+                val file = VaultQrScan.read(code, false, guide, now)
+                assertEquals(
+                    action in listOf(VaultQrAction.PAIR, VaultQrAction.AUTHENTICATOR, VaultQrAction.MIGRATION),
+                    file.pending,
+                )
             }
         }
     }

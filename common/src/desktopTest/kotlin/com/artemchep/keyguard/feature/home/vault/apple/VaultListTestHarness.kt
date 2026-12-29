@@ -85,6 +85,7 @@ internal val CanonicalVaultListPipeline: VaultListPipeline = { koinScope, args, 
             clipboardService = get(),
             bitwardenLoginRouteFactory = get(),
             passkeysCredentialViewRouteFactory = get(),
+            shareScanner = getOrNull(),
         )
     }
 }

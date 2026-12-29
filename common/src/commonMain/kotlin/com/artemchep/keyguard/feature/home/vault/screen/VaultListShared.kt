@@ -293,7 +293,7 @@ internal fun RememberStateFlowScope.vaultListToolbarFlow(
     // it works with a device other than this one.
     val actionHybridFlow = flowOf(
         buildContextItems {
-            this += shareScanner.takeUnless { isRelease }?.let { scanner ->
+            this += shareScanner?.let { scanner ->
                 FlatItemAction(
                     id = "vaultList.shareWeb",
                     leading = { Icon(Icons.AutoMirrored.Outlined.Send, null) },

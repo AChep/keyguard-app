@@ -7,12 +7,14 @@ import com.artemchep.keyguard.common.model.AutofillTarget
 import com.artemchep.keyguard.common.model.DFilter
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.LinkInfoPlatform
+import com.artemchep.keyguard.feature.home.vault.VaultRoute
 import com.artemchep.keyguard.feature.home.vault.model.FilterItem
 import com.artemchep.keyguard.feature.home.vault.model.VaultItem2
 import com.artemchep.keyguard.feature.home.vault.screen.FilterSection
 import com.artemchep.keyguard.feature.home.vault.screen.VaultListPersistence
 import com.artemchep.keyguard.feature.home.vault.screen.VaultListState
 import com.artemchep.keyguard.feature.home.vault.search.query.highlight.QueryHighlightRole
+import com.artemchep.keyguard.feature.qr.ScanQrRouteFactory
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.ui.FlatItemAction
@@ -230,6 +232,29 @@ class VaultListHarnessSmokeTest {
                 it.cipherIds() == beforeIds
             }
         }
+    }
+
+    @Test
+    fun `the main vault offers both browser sharing actions only with a camera scanner`() {
+        val sharingIds = setOf("vaultList.shareWeb", "vaultList.shareBrowser")
+        fun sharingActions(harness: VaultListTestHarness) = harness.run(args = VaultRoute.Args(main = true)) {
+            awaitState { it.actions.isNotEmpty() }
+                .actions
+                .filterIsInstance<FlatItemAction>()
+                .mapNotNull { it.id }
+                .intersect(sharingIds)
+        }
+
+        val withScanner = VaultListTestHarness(fixtures) {
+            single<ScanQrRouteFactory> {
+                object : ScanQrRouteFactory {
+                    override fun create() = error("The menu must not open the camera")
+                    override fun createVault(passkeys: Boolean) = error("The menu must not open the camera")
+                }
+            }
+        }
+        assertEquals(sharingIds, sharingActions(withScanner))
+        assertEquals(emptySet(), sharingActions(VaultListTestHarness(fixtures)))
     }
 
     @Test

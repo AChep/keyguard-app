@@ -9,21 +9,15 @@ struct VaultScannerView: View {
     @State private var result: VaultQrResult?
     let pair: (VaultQrResult) -> Void
 
-    #if DEBUG
-    private let scanner = VaultQrScanner(webSharing: true)
-    #else
-    private let scanner = VaultQrScanner(webSharing: false)
-    #endif
+    private let scanner = VaultQrScanner()
 
     var body: some View {
         if let result {
             switch result.kind {
             case "BROWSER":
                 PhoneShareView(initial: result)
-            #if DEBUG
             case "WEB":
                 WebShareView(itemId: nil, initial: result)
-            #endif
             case "AUTHENTICATOR", "MIGRATION":
                 ScannedAuthenticatorView(result: result)
             case "PAIR":

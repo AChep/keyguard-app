@@ -1,6 +1,7 @@
 #if os(iOS)
 import SwiftUI
 import XCTest
+import KeyguardShared
 @testable import KeyguardUI
 
 @MainActor
@@ -115,8 +116,10 @@ final class VaultSharePresentationTests: XCTestCase {
     }
 
     func testGuideAndReviewFooterFitNarrowWindows() {
+        let actions = VaultQrScanner().actions
+        XCTAssertTrue(actions.contains("WEB"))
         for size in [DynamicTypeSize.large, .accessibility2] {
-            let guide = VaultScanGuide(actions: ["PASSKEY", "BROWSER", "WEB", "PAIR", "AUTHENTICATOR", "MIGRATION"])
+            let guide = VaultScanGuide(actions: actions)
                 .environment(\.dynamicTypeSize, size)
                 .environment(\.layoutDirection, .rightToLeft)
             let footer = VStack {

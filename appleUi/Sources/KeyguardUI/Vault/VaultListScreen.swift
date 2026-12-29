@@ -342,13 +342,11 @@ struct VaultListScreen: View {
                 } label: {
                     Label(L10n.accountMainAddAccountTitle, systemImage: "person.badge.plus")
                 }
-                #if DEBUG
                 Button {
                     sendingToWeb = true
                 } label: {
                     Label(L10n.itemShareTitle, systemImage: "paperplane")
                 }
-                #endif
                 if let receiveItem {
                     Button(action: receiveItem) {
                         Label(L10n.itemReceiveAction, systemImage: "tray.and.arrow.down")

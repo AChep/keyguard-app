@@ -10,7 +10,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.artemchep.keyguard.feature.navigation.RouteForResult
 import com.artemchep.keyguard.feature.navigation.RouteResultTransmitter
-import com.artemchep.keyguard.platform.util.isRelease
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.retry
 import com.artemchep.keyguard.res.scanqr_unsupported_error
@@ -35,7 +34,7 @@ object ScanQrRouteFactoryAndroid : ScanQrRouteFactory {
 }
 
 private class VaultCameraRoute(passkeys: Boolean) : RouteForResult<VaultQrScan> {
-    private val capabilities = VaultQrCapabilities(webSharing = !isRelease, passkeys = passkeys)
+    private val capabilities = VaultQrCapabilities(passkeys = passkeys)
 
     @Composable
     override fun Content(transmitter: RouteResultTransmitter<VaultQrScan>) {

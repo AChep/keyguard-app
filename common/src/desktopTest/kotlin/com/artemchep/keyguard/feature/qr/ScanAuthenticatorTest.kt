@@ -179,7 +179,7 @@ class ScanAuthenticatorTest {
         fun start(uri: String = URI) = with(checkNotNull(vault.vaultAccess.dependencies())) {
             ScanAuthenticator(
                 scope,
-                VaultQrScan.read(uri, live = true, VaultQrCapabilities(webSharing = false, passkeys = false)),
+                VaultQrScan.read(uri, live = true, VaultQrCapabilities(passkeys = false)),
                 "Authenticator",
                 object : GetVaultSession {
                     override val valueOrNull get() = vault.session.value

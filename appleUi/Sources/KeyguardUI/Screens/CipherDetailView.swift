@@ -2,7 +2,7 @@ import SwiftUI
 import KeyguardShared
 
 struct CipherDetailView: View {
-    #if os(iOS) && DEBUG
+    #if os(iOS)
     @State private var sendingToWeb = false
     #endif
     let detail: VaultDetailSnapshot
@@ -23,9 +23,7 @@ struct CipherDetailView: View {
         detailContent
             .navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)
-            #if DEBUG
-        .sheet(isPresented: $sendingToWeb) { WebShareView(itemId: detail.cipherId) }
-            #endif
+            .sheet(isPresented: $sendingToWeb) { WebShareView(itemId: detail.cipherId) }
         #endif
     }
 
@@ -96,7 +94,7 @@ struct CipherDetailView: View {
         if !detail.actions.isEmpty {
             ToolbarItem(id: "vault.item.more", placement: actionPlacement) {
                 Menu(L10n.moreActions, systemImage: "ellipsis") {
-                    #if os(iOS) && DEBUG
+                    #if os(iOS)
                     Button(L10n.itemShareTitle, systemImage: "paperplane") { sendingToWeb = true }
                     #endif
                     listActionMenuItems(actions: detail.actions) { invoke($0) }

@@ -432,7 +432,7 @@ class LayoutVaultShareScreenTest {
         SwingUtilities.invokeAndWait {
             for (width in listOf(320, 360, 600, 840)) {
                 scene(width = width, height = if (width > 600) 410 else 800, large = width == 320) {
-                    VaultQrLayout(VaultQrCapabilities(webSharing = true, passkeys = true), true) {
+                    VaultQrLayout(VaultQrCapabilities(passkeys = true), true) {
                         Box(Modifier.aspectRatio(1f).testTag("camera"))
                     }
                 }.use { scene ->

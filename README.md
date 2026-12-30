@@ -2,7 +2,9 @@
 
 [![Crowdin](https://badges.crowdin.net/keyguard/localized.svg)](https://crowdin.com/project/keyguard)
 
-Keyguard is a third-party client for the [Bitwarden® platform](https://bitwarden.com/) and [KeePass](https://keepass.info/) (KDBX) files. It autofills your logins, supports passkeys, works offline, and runs a Watchtower that finds leaked and reused passwords and other issues. Read more in the [documentation](https://keyguard.dev/docs/).
+Keyguard is a password manager with **[peer-to-peer accounts](https://keyguard.dev/native-accounts/)**. Keep your passwords on your own devices and sync changes between them with end-to-end encryption. Create a private vault for yourself or a shared vault for family and friends.
+
+Keyguard also works with [Bitwarden®](https://bitwarden.com/) accounts and [KeePass](https://keepass.info/) (KDBX) files. It autofills your logins, supports passkeys and works offline. Watchtower finds leaked and reused passwords. Read more in the [documentation](https://keyguard.dev/docs/).
 
 _Can be used with any Bitwarden® installation. This product is not associated with the Bitwarden project nor Bitwarden, Inc. Bitwarden® is a registered trademark of Bitwarden Inc._
 
@@ -23,6 +25,8 @@ _Can be used with any Bitwarden® installation. This product is not associated w
 </a>
 
 #### Highlights
+- **[Peer-to-peer accounts](https://keyguard.dev/docs/peer-to-peer/vaults/)** sync each vault between the devices you pair.
+- **[Shared vaults](https://keyguard.dev/docs/peer-to-peer/shared-collections/)** let you choose which collections each guest can view or edit.
 - a beautiful rich and responsive **Material You** user interface;
 - a **[powerful](https://keyguard.dev/docs/search/)** and **fast search**;
 - a support for creating & using **[passkeys](https://keyguard.dev/docs/passkeys/)** - a modern alternative to passwords.
@@ -61,11 +65,15 @@ Keyguard is written using Kotlin Multiplatform + Compose Multiplatform + native 
 > There is currently no Keyguard iOS app. Please beware of downloading similar named apps as I'm not affiliated with those in any way.
 
 #### Accounts
-Keyguard is focusing to provide a full support of the Bitwarden® platform, while the KeePass support is implemented through a prism of Bitwarden's features. 
-Read more about implementation details:
 
-- [Bitwarden](https://keyguard.dev/docs/bitwarden/self-hosted/), including the [custom-field conventions](https://keyguard.dev/docs/item-extras/) Keyguard adds on top;
-- [KeePass](https://keyguard.dev/docs/keepass/);
+| Account type | How it works |
+| --- | --- |
+| [Private vault](https://keyguard.dev/docs/peer-to-peer/vaults/#create-a-vault) | Only your devices can sync this vault. You can't turn it into a shared vault later. |
+| [Shared vault](https://keyguard.dev/docs/peer-to-peer/shared-collections/) | Invite guests and share a collection of family logins. Password changes sync to everyone with access. |
+| [Bitwarden®](https://keyguard.dev/docs/bitwarden/self-hosted/) | Connect to Bitwarden or a self-hosted server such as Vaultwarden. See Keyguard's [custom-field conventions](https://keyguard.dev/docs/item-extras/). |
+| [KeePass](https://keyguard.dev/docs/keepass/) | Open or create a KeePass database (KDBX) on your device or in cloud storage. |
+
+To pair devices or invite guests, use Keyguard's relay with [Keyguard Premium](https://keyguard.dev/docs/premium/#features) on both devices or [host your own relay](https://keyguard.dev/docs/self-host-relay/) without Premium.
 
 #### Looks
 

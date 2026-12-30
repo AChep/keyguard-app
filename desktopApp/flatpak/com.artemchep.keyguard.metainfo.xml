@@ -71,6 +71,9 @@
     </p>
     <ul>
       <li>
+        <keyguard_text_res token="listing_description_highlight_shared_vaults" />
+      </li>
+      <li>
         <keyguard_text_res token="listing_description_highlight_multiple_accounts" />
       </li>
       <li>

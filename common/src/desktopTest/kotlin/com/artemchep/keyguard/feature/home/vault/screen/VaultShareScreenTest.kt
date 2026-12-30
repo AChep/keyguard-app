@@ -76,7 +76,6 @@ import com.artemchep.keyguard.feature.sharing.ShareInvite
 import com.artemchep.keyguard.feature.sharing.ShareMessage
 import com.artemchep.keyguard.feature.sharing.SharedItem
 import com.artemchep.keyguard.feature.sharing.WebLimits
-import com.artemchep.keyguard.platform.util.isRelease
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.web_share_selected_step_text
 import com.artemchep.keyguard.res.web_share_send_button
@@ -1319,7 +1318,7 @@ class ScannedAuthenticatorVaultShareScreenTest {
 
 class ItemReceiveLifecycleTest {
     @Test
-    fun onlyTheMainDevelopmentVaultOffersReceiveEvenWithoutAScanner() {
+    fun onlyTheMainVaultOffersReceiveEvenWithoutAScanner() {
         val harness = VaultListTestHarness(VaultListFixtures.benchmarkSlice(itemCount = 30))
         try {
             for (main in listOf(true, false)) {
@@ -1328,11 +1327,12 @@ class ItemReceiveLifecycleTest {
                     val actions = state.actions.filterIsInstance<FlatItemAction>()
                     assertFalse(actions.any { it.id == "vaultList.shareWeb" })
                     val receive = actions.singleOrNull { it.id == "vaultList.receiveItem" }
-                    assertEquals(main && !isRelease, receive != null)
+                    assertEquals(main, receive != null)
                     if (receive != null) {
                         assertNotNull(receive.onClick).invoke()
                         val intent = navigation.intents.single() as NavigationIntent.NavigateToRoute
-                        assertTrue(intent.route is ItemReceiveRoute)
+                        val route = intent.route as ItemReceiveRoute
+                        assertEquals(harness.koinScope.id, route.sessionId)
                     }
                 }
             }

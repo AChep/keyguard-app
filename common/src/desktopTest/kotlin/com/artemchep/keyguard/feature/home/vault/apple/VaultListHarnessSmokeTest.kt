@@ -235,8 +235,9 @@ class VaultListHarnessSmokeTest {
     }
 
     @Test
-    fun `the main vault offers both browser sharing actions only with a camera scanner`() {
-        val sharingIds = setOf("vaultList.shareWeb", "vaultList.shareBrowser")
+    fun `the main vault needs a camera scanner to send or fill but not to receive`() {
+        val receiveId = "vaultList.receiveItem"
+        val sharingIds = setOf("vaultList.shareWeb", "vaultList.shareBrowser", receiveId)
         fun sharingActions(harness: VaultListTestHarness) = harness.run(args = VaultRoute.Args(main = true)) {
             awaitState { it.actions.isNotEmpty() }
                 .actions
@@ -254,7 +255,7 @@ class VaultListHarnessSmokeTest {
             }
         }
         assertEquals(sharingIds, sharingActions(withScanner))
-        assertEquals(emptySet(), sharingActions(VaultListTestHarness(fixtures)))
+        assertEquals(setOf(receiveId), sharingActions(VaultListTestHarness(fixtures)))
     }
 
     @Test

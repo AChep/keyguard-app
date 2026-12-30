@@ -64,17 +64,15 @@ func vaultActionLabel(_ action: VaultAction) -> some View {
 /// ellipsis `Menu`.
 struct VaultToolbarOverflowMenu: View {
     let actions: [VaultAction]
-    let receive: (() -> Void)?
+    let receive: () -> Void
     let invoke: @MainActor @Sendable (String) -> Void
 
     var body: some View {
         Menu {
-            if let receive {
-                Button(action: receive) {
-                    Label(L10n.itemReceiveAction, systemImage: "tray.and.arrow.down")
-                }
-                if !actions.isEmpty { Divider() }
+            Button(action: receive) {
+                Label(L10n.itemReceiveAction, systemImage: "tray.and.arrow.down")
             }
+            if !actions.isEmpty { Divider() }
             vaultActionMenuItems(actions, invoke: invoke)
         } label: {
             Label(L10n.more, systemImage: "ellipsis.circle")

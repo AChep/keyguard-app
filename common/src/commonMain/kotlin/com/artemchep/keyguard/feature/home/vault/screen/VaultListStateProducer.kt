@@ -633,7 +633,7 @@ internal suspend fun RememberStateFlowScope.vaultListScreenStateProducer(
         queueSyncAll = queueSyncAll,
         clearVaultSession = clearVaultSession,
         shareScanner = shareScanner.takeIf { mode == AppMode.Main && args.main },
-        receiveSessionId = sessionId.takeIf { !isRelease && mode == AppMode.Main && args.main },
+        receiveSessionId = sessionId.takeIf { mode == AppMode.Main && args.main },
         passkeyHybridRouteFactory = passkeyHybridRouteFactory.takeIf { mode == AppMode.Main && args.main },
         onRename = { folders ->
             vaultRenameFoldersAction(

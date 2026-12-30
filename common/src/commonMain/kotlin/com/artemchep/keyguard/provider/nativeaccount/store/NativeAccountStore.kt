@@ -504,6 +504,7 @@ class NativeAccountStore(
     internal fun recordInstallation(
         taken: StatementsTaken,
         receivedAt: Instant,
+        firstPeer: Id?,
         read: (Id) -> Pair<StatementObject, StatementSignatures?>,
     ) {
         val before = statements()
@@ -525,9 +526,10 @@ class NativeAccountStore(
             val box = read(it.id).first.keyboxOf(person, recordedChecks(it.id))
             if (box != null) openKeybox(box, declared)
         }
-        // The helper already has and forwards the history. Only this device's enrollment is new.
-        toLeave(NativeOutboxKind.STATEMENT, own, null, receivedAt)
+        // Rank the inviter before choosing where to leave this device's own enrollment.
         recordPersons(gained.values.toList())
+        if (firstPeer != null) peers.prioritize(firstPeer, receivedAt)
+        toLeave(NativeOutboxKind.STATEMENT, own, null, receivedAt)
         if (taken.losses.isNotEmpty()) NativeKeptCopies(database, this).fix(taken.losses, receivedAt)
     }
 

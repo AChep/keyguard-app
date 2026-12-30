@@ -3,11 +3,13 @@ package com.artemchep.keyguard.integration.p2p
 import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.model.DAccount
 import com.artemchep.keyguard.common.model.DAppLinkThisDevice
+import com.artemchep.keyguard.common.model.Premium
 import com.artemchep.keyguard.common.service.file.FileServiceImpl
 import com.artemchep.keyguard.common.service.serialization.createApplicationJson
 import com.artemchep.keyguard.common.service.text.impl.Base64ServiceImpl
 import com.artemchep.keyguard.common.usecase.GetAccounts
 import com.artemchep.keyguard.common.usecase.GetAppLinkThisDevice
+import com.artemchep.keyguard.common.usecase.GetPurchased
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenService
 import com.artemchep.keyguard.core.store.bitwarden.NativeAccountToken
@@ -15,11 +17,15 @@ import com.artemchep.keyguard.crypto.NativeCipherEncryptor
 import com.artemchep.keyguard.crypto.NativeCryptoGenerator
 import com.artemchep.keyguard.feature.auth.keyguard.pairing.KeyguardPairing
 import com.artemchep.keyguard.feature.nativeaccount.body.ItemIds
+import com.artemchep.keyguard.feature.nativeaccount.model.AccountType
+import com.artemchep.keyguard.feature.nativeaccount.model.GrantLevel
 import com.artemchep.keyguard.feature.nativeaccount.model.Id
 import com.artemchep.keyguard.feature.nativeaccount.pair.PairingPurpose
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadDirProvider
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadDirectory
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadScope
+import com.artemchep.keyguard.provider.keyguard.KeyguardAuthorityKeys
+import com.artemchep.keyguard.provider.keyguard.crypto.NativeP2pCrypto
 import com.artemchep.keyguard.provider.keyguard.enroll.EnrollmentStep
 import com.artemchep.keyguard.provider.keyguard.transport.KeyguardTransportFactory
 import com.artemchep.keyguard.provider.keyguard.transport.RelayQueueBudgets
@@ -27,15 +33,19 @@ import com.artemchep.keyguard.provider.nativeaccount.NativeAccountCleanup
 import com.artemchep.keyguard.provider.nativeaccount.NativeAccountFactory
 import com.artemchep.keyguard.provider.nativeaccount.blob.NativeBlobStore
 import com.artemchep.keyguard.provider.nativeaccount.crypto.NativeAccountCryptoImpl
+import com.artemchep.keyguard.provider.nativeaccount.host.NativeHostAnswer
+import com.artemchep.keyguard.provider.nativeaccount.host.NativeHostSigner
 import com.artemchep.keyguard.provider.nativeaccount.keys.NativeKeyWrapping
 import com.artemchep.keyguard.provider.nativeaccount.keys.NoNativeHardwareKey
 import com.artemchep.keyguard.provider.nativeaccount.link.NativeLinkNetwork
 import com.artemchep.keyguard.provider.nativeaccount.link.NativeLinks
+import com.artemchep.keyguard.provider.nativeaccount.pairing.LinkedVaultInvitations
 import com.artemchep.keyguard.provider.nativeaccount.pairing.NativeAccountPairings
 import com.artemchep.keyguard.provider.nativeaccount.save.NativeAccountSave
 import com.artemchep.keyguard.provider.nativeaccount.save.NativeChange
 import com.artemchep.keyguard.provider.nativeaccount.save.NativeSave
 import com.artemchep.keyguard.provider.nativeaccount.save.NativeSaveAnswer
+import com.artemchep.keyguard.provider.nativeaccount.store.NativeOutbox
 import com.artemchep.keyguard.provider.nativeaccount.sync.NativeDeviceEnrolment
 import com.artemchep.keyguard.provider.nativeaccount.sync.NativeSessions
 import com.artemchep.keyguard.util.io.atomic.AtomicPathComponent
@@ -43,12 +53,14 @@ import com.artemchep.keyguard.util.io.atomic.AtomicRelativePath
 import com.artemchep.keyguard.util.io.toLocalPath
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Clock
+import kotlin.time.Duration
 
 /** One native account on the same encrypted on-disk database as the other P2P scenarios. */
 internal class NativeE2eDevice(
@@ -91,6 +103,26 @@ internal class NativeE2eDevice(
         clock = Clock.System,
         relayBudgets = RelayQueueBudgets(),
     )
+
+    @Volatile
+    var invitationOffset = Duration.ZERO
+
+    val invitationPremium = MutableStateFlow(Premium.PURCHASED)
+    val invitations = LinkedVaultInvitations(
+        db, NativeP2pCrypto(generator), KeyguardAuthorityKeys(generator, cipher),
+        NativeDeviceEnrolment(crypto, wrapping), wrapping, sessions,
+        NativeAccountCleanup(db, FileServiceImpl(), hardware, blobs),
+        object : GetPurchased {
+            override fun invoke() = invitationPremium
+        },
+        object : GetAccounts {
+            override fun invoke() = flowOf(emptyList<DAccount>())
+        },
+        unlocked,
+        object : Clock {
+            override fun now() = Clock.System.now() + invitationOffset
+        },
+    )
     private val pairings = NativeAccountPairings(
         db = db,
         crypto = crypto,
@@ -117,9 +149,9 @@ internal class NativeE2eDevice(
     private lateinit var token: NativeAccountToken
     val id get() = token.id
 
-    suspend fun pair(other: NativeE2eDevice) = coroutineScope {
+    suspend fun create(type: AccountType = AccountType.Private) {
         val factory = NativeAccountFactory(crypto, wrapping)
-        factory.draft("Owner").use { draft ->
+        factory.draft("Owner", type).use { draft ->
             token = factory.token(draft, MASTER_PASSWORD).copy(
                 relayUrl = app.network.relayUrl,
                 relayStorage = app.network.relayStorage,
@@ -128,8 +160,32 @@ internal class NativeE2eDevice(
                 database.transaction { factory.install(database, token, draft, Clock.System.now()) }
             }.bind()
         }
-        val shower = pairings.show(id, other.app.name, { MASTER_PASSWORD }, this)
-        val reader = other.pairings.read(PairingPurpose.AddDevice, app.name, { MASTER_PASSWORD }, this)
+    }
+
+    suspend fun queuedIntroductionFor(device: String): Boolean = db.mutate(TAG) { database ->
+        val queued = NativeOutbox(database, id).rows(Id.parseHex(device))
+        Id.parseHex(requireNotNull(token.device)) in queued.statements
+    }.bind()
+
+    suspend fun installed(): NativeAccountToken {
+        token = db.mutate(TAG) { database ->
+            database.accountQueries.get().executeAsList().mapNotNull { it.data_ as? NativeAccountToken }.single()
+        }.bind()
+        return token
+    }
+
+    suspend fun pair(
+        other: NativeE2eDevice,
+        guest: Boolean = false,
+    ) = coroutineScope {
+        create(if (guest) AccountType.Shareable else AccountType.Private)
+        val purpose = if (guest) PairingPurpose.Invite else PairingPurpose.AddDevice
+        val shower = if (guest) {
+            pairings.invite(id, "Guest", other.app.name, { MASTER_PASSWORD }, this)
+        } else {
+            pairings.show(id, other.app.name, { MASTER_PASSWORD }, this)
+        }
+        val reader = other.pairings.read(purpose, app.name, { MASTER_PASSWORD }, this)
         shower.showCode()
         reader.scanCode()
         reader.await<EnrollmentStep.Scanning>()
@@ -145,6 +201,7 @@ internal class NativeE2eDevice(
         assertEquals(token.relayUrl, other.token.relayUrl)
         assertEquals(token.relayStorage, other.token.relayStorage)
         assertTrue(token.account == other.token.account && token.device != other.token.device)
+        assertEquals(guest, token.person != other.token.person)
     }
 
     private suspend inline fun <reified T : EnrollmentStep> KeyguardPairing.await(): T {
@@ -152,9 +209,28 @@ internal class NativeE2eDevice(
         return assertIs<T>(next, app.name)
     }
 
+    suspend fun sharedCollection(guest: NativeE2eDevice? = null): String =
+        checkNotNull(wrapping.openSigningSeed(token, MASTER_PASSWORD)).use { opened ->
+            val signer = NativeHostSigner(crypto)
+            db.mutate(TAG) { database ->
+                database.transactionWithResult {
+                    val now = Clock.System.now()
+                    val created = signer.createCollection(database, id, "Shared", opened.secret, now)
+                    val collection = assertIs<NativeHostAnswer.Signed>(created).statements.single()
+                    if (guest != null) {
+                        val person = Id.parseHex(guest.token.person)
+                        val grant = signer.grant(database, id, collection, person, GrantLevel.Edit, opened.secret, now)
+                        assertIs<NativeHostAnswer.Signed>(grant)
+                    }
+                    collection.toString()
+                }
+            }.bind()
+        }
+
     suspend fun add(
         name: String,
         notes: String = "small",
+        collection: String? = null,
     ): String {
         val row = BitwardenCipher(
             accountId = id,
@@ -169,7 +245,7 @@ internal class NativeE2eDevice(
             secureNote = BitwardenCipher.SecureNote(),
         )
         val save = NativeAccountSave(db, crypto, Clock.System, sessions)
-        assertIs<NativeSaveAnswer.Saved>(save(id, NativeSave(listOf(NativeChange.NewItem(row)))).bind())
+        assertIs<NativeSaveAnswer.Saved>(save(id, NativeSave(listOf(NativeChange.NewItem(row, collection)))).bind())
         return row.cipherId
     }
 

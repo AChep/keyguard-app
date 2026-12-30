@@ -57,8 +57,6 @@ data class KeyguardDevicesSnapshot(
         val platform: String,
         val fingerprint: String,
         val isThisDevice: Boolean,
-        /** For example "Added Oct 29, 2026". */
-        val addedText: String,
         /** `null` for this device. */
         val status: Status?,
         val statusText: String?,

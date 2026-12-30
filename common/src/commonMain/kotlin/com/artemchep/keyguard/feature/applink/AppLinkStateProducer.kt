@@ -70,6 +70,7 @@ import org.koin.compose.currentKoinScope
 val AppLinkDevicesTarget = KeyguardDevicesTarget(
     groupId = P2pGroupId.AppLink,
     addDeviceRoute = ::AppLinkPairRoute,
+    deviceDetailsRoute = ::AppLinkDeviceDetailsRoute,
     texts = KeyguardDevicesTexts(
         addDeviceTitle = Res.string.app_link_link_another_device,
         removeConfirmText = Res.string.app_link_remove_confirm_text,

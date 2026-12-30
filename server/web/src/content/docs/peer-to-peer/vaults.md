@@ -83,17 +83,53 @@ Repeat if another secret needs a different password.
 
 ## Add a device
 
-To add a device, pair it separately with each peer-to-peer account you
-want to sync. Use the pairing code only for your own devices.
+Add each vault separately. Use these steps only for your own devices.
 
 If someone invited you,
 follow [Join a shared vault](/docs/peer-to-peer/shared-collections/#join-a-shared-vault).
 If you no longer have the original device, see
 [Recover from a lost device](/docs/peer-to-peer/recover-from-a-lost-device/).
 
+**For a linked device**, turn on relay storage for all
+[linked devices](/docs/linked-devices/#how-syncing-works). The two devices
+can connect at different times.
+
+1. Open the vault in **Settings**. Select the device count, then
+   **Add this account to another device**.
+2. Check the target device and its fingerprint. Select **Send invitation**
+   and approve access. Wait for **Sent** before closing Keyguard.
+3. On that device, open the sync status and select **Review** beside
+   **Vault invitations**, or open **Settings > Linked devices > Vault invitations**.
+   Check the sender and relay. Select **Accept** before the invitation expires.
+   If the vault uses a different relay, enter its access token if required.
+   Enter this device's app password and keep Keyguard open until it shows
+   **Acceptance sent**.
+4. Open Keyguard again on the sending device so it learns about the new
+   device. Vault items arrive through normal vault sync. Select **Waiting for
+   first sync** to check progress or sync again. If vault relay storage is
+   off, keep both devices online while syncing.
+
+Invitations expire within seven days. Choose **Send again** to replace an
+expired invitation or one the relay removed early. If the sender couldn't
+confirm the new device, accept a fresh invitation for the same vault
+and person. Your local items and relay settings stay on the new device.
+
+If you deleted the vault on the receiving device, open **Your devices** on
+the sender. Remove the old device from this vault before inviting it again.
+
+Each prepared device has a spare receiving key for
+one offline retry. If no key remains, unlock the receiving device with its
+app password while online before trying again.
+
+Sending authorizes the device to act as you. Withdrawing the invitation
+can't revoke a copy the device already received. Manage enrolled devices
+in the vault separately.
+
+**To use a pairing code**, keep both devices online.
+
 1. On the device that has the vault, open the account in **Settings**.
 2. Select the card with your device count.
-3. Select **Add this account to another device**. A pairing code appears.
+3. Select **Add this account to another device > Show a pairing code**.
 4. On the new device, in **Settings > Add account**, select the same vault type.
 5. Select **Add from another device**.
 6. Scan the code. If you paste it into **Pairing code**, select **Continue**.
@@ -120,7 +156,7 @@ is unavailable.
 
 With **Relay storage** on for both devices, Keyguard's relay can hold
 encrypted changes for up to seven days. New devices inherit the setting from the
-device that showed the pairing code.
+device that added them.
 
 To switch relays, open **Sync > Relay server**, enter the new URL and
 access token if required, then select **Save**. Repeat on every device in

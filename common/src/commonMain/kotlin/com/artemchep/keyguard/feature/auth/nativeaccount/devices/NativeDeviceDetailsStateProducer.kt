@@ -9,6 +9,7 @@ import com.artemchep.keyguard.feature.auth.nativeaccount.nativeShownNames
 import com.artemchep.keyguard.feature.auth.nativeaccount.shortId
 import com.artemchep.keyguard.feature.auth.nativeaccount.status
 import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDevicesState
+import com.artemchep.keyguard.feature.keyguardsync.devices.devicePlatformLabel
 import com.artemchep.keyguard.feature.nativeaccount.account.AccountFormats
 import com.artemchep.keyguard.feature.nativeaccount.model.Id
 import com.artemchep.keyguard.feature.nativeaccount.pair.SessionProfiles
@@ -23,11 +24,6 @@ import com.artemchep.keyguard.provider.nativeaccount.sync.NativePeers
 import com.artemchep.keyguard.provider.nativeaccount.sync.NativeSyncSnapshot
 import com.artemchep.keyguard.provider.nativeaccount.sync.NativeSyncStatus
 import com.artemchep.keyguard.res.Res
-import com.artemchep.keyguard.res.app_link_device_name_default_android
-import com.artemchep.keyguard.res.app_link_device_name_default_desktop
-import com.artemchep.keyguard.res.app_link_device_name_default_ios
-import com.artemchep.keyguard.res.app_link_device_name_default_macos
-import com.artemchep.keyguard.res.app_link_device_name_default_wear
 import com.artemchep.keyguard.res.app_link_device_never_seen
 import com.artemchep.keyguard.res.app_link_this_device
 import com.artemchep.keyguard.res.generic_detail_pair
@@ -127,7 +123,7 @@ internal suspend fun RememberStateFlowScope.nativeDeviceDetailsState(
         subtitle = if (platform.isBlank()) {
             person
         } else {
-            translate(Res.string.generic_detail_pair, person, platformName(platform))
+            translate(Res.string.generic_detail_pair, person, devicePlatformLabel(platform))
         },
         status = status,
         health = when {
@@ -190,16 +186,6 @@ private suspend fun RememberStateFlowScope.waitingRow(
         value = translate(Res.string.native_sync_oldest, dates.formatDateTime(wait.oldest)),
         count = translate(Res.plurals.native_sync_changes_plural, wait.count, wait.count),
     )
-}
-
-private suspend fun RememberStateFlowScope.platformName(platform: String): String = when (platform) {
-    "android" -> translate(Res.string.app_link_device_name_default_android)
-    "wear" -> translate(Res.string.app_link_device_name_default_wear)
-    "ios" -> translate(Res.string.app_link_device_name_default_ios)
-    "macos" -> translate(Res.string.app_link_device_name_default_macos)
-    "desktop" -> translate(Res.string.app_link_device_name_default_desktop)
-    "linux", "windows" -> platform.replaceFirstChar { it.uppercaseChar() }
-    else -> platform
 }
 
 private suspend fun RememberStateFlowScope.compatibilityRows(

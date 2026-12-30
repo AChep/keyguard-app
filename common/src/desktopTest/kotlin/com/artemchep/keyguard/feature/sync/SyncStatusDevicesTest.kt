@@ -447,7 +447,6 @@ class SyncStatusDevicesTest {
             platform = "linux",
             fingerprint = null,
             isThisDevice = false,
-            addedText = null,
             health = KeyguardDevicesState.Health.NEUTRAL,
             statusText = statusText,
             lastSeen = lastSeen?.let { KeyguardDevicesState.LastSeen(at = it, transportText = null) },

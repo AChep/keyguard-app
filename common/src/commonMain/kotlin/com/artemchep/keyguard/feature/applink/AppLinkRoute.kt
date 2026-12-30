@@ -15,6 +15,11 @@ data object AppLinkRoute : Route {
     }
 }
 
+internal data class AppLinkDeviceDetailsRoute(val deviceId: String) : Route {
+    @Composable
+    override fun Content() = AppLinkDeviceDetailsScreen(deviceId)
+}
+
 /**
  * Pairs this app with the app on another device; which of the two admits the other one
  * follows from their links. This device [scan]s the code of the other one, or shows its own.

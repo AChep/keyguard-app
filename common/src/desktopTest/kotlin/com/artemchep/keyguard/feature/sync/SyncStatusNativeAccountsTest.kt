@@ -60,6 +60,7 @@ class SyncStatusNativeAccountsTest {
             waiting,
             NativeSyncHeadline.Incoming,
             NativeSyncHeadline.NoExchange,
+            NativeSyncHeadline.FirstSync,
             NativeSyncHeadline.InSync,
         )
         withScreen { screen ->
@@ -72,6 +73,8 @@ class SyncStatusNativeAccountsTest {
 
     /** No `else`, so that a new headline has to pick its place. */
     private fun expected(headline: NativeSyncHeadline): SyncStatusState.Native = when (headline) {
+        NativeSyncHeadline.FirstSync -> SyncStatusState.Native(null, "linked_vault_first_sync_waiting", null)
+
         NativeSyncHeadline.InSync -> SyncStatusState.Native("native_sync_in_sync", null, at)
 
         NativeSyncHeadline.Connecting -> SyncStatusState.Native("native_sync_connecting", null, at)

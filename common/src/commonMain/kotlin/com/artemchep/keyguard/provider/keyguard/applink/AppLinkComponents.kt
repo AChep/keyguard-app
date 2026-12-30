@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.provider.keyguard.applink
 
+import com.artemchep.keyguard.provider.nativeaccount.pairing.LinkedVaultInvitations
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.service.appsync.AppSyncRecorder
 import com.artemchep.keyguard.common.service.connectivity.ConnectivityService
@@ -67,6 +68,7 @@ internal class AppLinkComponents(
     compressor: Compressor,
     connectivityService: ConnectivityService,
     logRepository: LogRepository,
+    val invitations: LinkedVaultInvitations? = null,
     rosterAlerts: KeyguardRosterAlerts = KeyguardRosterAlerts.NONE,
     sessionTimings: SyncSessionTimings = SyncSessionTimings(),
     maxEnvelopeSize: Int = SyncSessionConfig.MAX_ENVELOPE_SIZE,
@@ -177,6 +179,7 @@ internal class AppLinkComponents(
         ),
         objectDownloads = blobs.objectDownloads,
         managerTimings = managerTimings,
+        invitations = invitations,
     )
 
     private val closeActions = CloseActions()
@@ -227,6 +230,7 @@ internal class AppLinkComponents(
         now = now,
         lingerMs = enrollmentLingerMs,
         tickMs = enrollmentTickMs,
+        invitations = invitations,
     )
 
     /** Stops the sync passes and the sessions, also those that are first used later. */

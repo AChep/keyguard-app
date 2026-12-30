@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.provider.keyguard.session
 
+import com.artemchep.keyguard.common.model.P2pGroupId
 import com.artemchep.keyguard.common.io.runCatchingUnlessCancelled
 import com.artemchep.keyguard.common.model.DKeyguardRelayStorageStatus
 import com.artemchep.keyguard.core.store.bitwarden.P2pMembership
@@ -146,7 +147,7 @@ internal val RelayMailboxResult.isGone: Boolean
 @Suppress("LongParameterList", "TooManyFunctions")
 internal class KeyguardMailbox(
     val groupId: String,
-    private val membership: P2pMembership,
+    val membership: P2pMembership,
     private val dependencies: KeyguardSessionDependencies,
     /** The latest local state, once the session built it. */
     val localEnvelope: StateFlow<LocalEnvelope?>,
@@ -191,6 +192,8 @@ internal class KeyguardMailbox(
 
     /** The id of this device. */
     val selfId: String get() = membership.device.deviceId
+
+    val invitations get() = dependencies.invitations?.takeIf { groupId == P2pGroupId.APP_LINK_ID }
 
     val timings: KeyguardMailboxTimings get() = dependencies.mailboxTimings
 
@@ -536,6 +539,7 @@ internal class KeyguardMailbox(
 
     /** Asks the [peers], or every peer if `null`, for the state they left again, in full. */
     fun requestResend(peers: Set<String>?) {
+        invitations?.refresh(peers)
         workers.value
             .filterKeys { peers == null || it in peers }
             .values

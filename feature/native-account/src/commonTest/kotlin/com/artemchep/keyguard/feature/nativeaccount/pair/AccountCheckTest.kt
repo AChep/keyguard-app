@@ -140,8 +140,12 @@ class AccountCheckTest {
         assertEquals(PairingFailure.BelowMinimum, failure(check.check(reads(listOf(later)), hostKey)))
         val recovered = { extra: List<ByteArray> -> check.checkRecover(reads(extra), hostKey) }
         assertIs<AccountCheck.RecoverResult.Checked>(recovered(emptyList()))
+        val sender = LinkedSender(fixture.holdings.account, fixture.acct, fixture.made.device)
+        assertIs<AccountCheck.RecoverResult.Checked>(check.linked(reads(emptyList()), sender))
         listOf(raise.bytes, later).forEach { extra ->
             val result = assertIs<AccountCheck.RecoverResult.Failed>(recovered(listOf(extra)))
+            val linked = assertIs<AccountCheck.RecoverResult.Failed>(check.linked(reads(listOf(extra)), sender))
+            assertEquals(PairingFailure.BelowMinimum, linked.failure)
             assertEquals(PairingFailure.BelowMinimum, result.failure)
         }
 

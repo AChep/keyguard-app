@@ -49,6 +49,7 @@ internal suspend fun RememberStateFlowScope.requestNativeApproval(
     icon: @Composable () -> Unit,
     subtitle: String? = null,
     passwordError: String? = null,
+    confirmLabel: String? = null,
 ): NativeApproval? {
     val state = manager?.status(accountId)
     if (blockedByProtection(state)) return null
@@ -73,6 +74,7 @@ internal suspend fun RememberStateFlowScope.requestNativeApproval(
         icon = icon,
         subtitle = subtitle,
         message = message,
+        confirmLabel = confirmLabel,
         items = listOf(nativeHostPasswordItem().copy(initialError = passwordError)),
     )
     val dialog = nativeActionDialog(action, args)

@@ -52,6 +52,7 @@ import com.artemchep.keyguard.provider.nativeaccount.sync.NativeSessions
 import com.artemchep.keyguard.provider.nativeaccount.transport.NativePeerConnector
 import com.artemchep.keyguard.provider.nativeaccount.transport.NativePeerRoom
 import com.artemchep.keyguard.res.Res
+import com.artemchep.keyguard.res.account_changed_retry
 import com.artemchep.keyguard.res.error_account_already_exists
 import com.artemchep.keyguard.res.error_native_pair_account_unavailable
 import com.artemchep.keyguard.res.error_native_pair_changed
@@ -68,6 +69,7 @@ import com.artemchep.keyguard.res.error_native_pair_refused
 import com.artemchep.keyguard.res.error_native_pair_relay_token
 import com.artemchep.keyguard.res.error_native_pair_removed
 import com.artemchep.keyguard.res.error_native_refused_stopped
+import com.artemchep.keyguard.res.error_native_refused_too_old
 import com.artemchep.keyguard.res.native_pair_recovery_data_over_limit_text
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -423,6 +425,8 @@ class NativePairingException(val reason: Reason) :
         HISTORY_FULL,
         BOXES_FULL,
         HISTORY_INCOMPLETE,
+        UPDATE_REQUIRED,
+        ACCOUNT_CHANGED,
 
         /** The other device sent something the module refuses. */
         REFUSED,
@@ -462,15 +466,16 @@ class NativePairingException(val reason: Reason) :
 
         /** This device is no longer an active device of the account. */
         STOPPED,
-    }
+        ;
 
-    override val title: TextHolder
-        get() = TextHolder.Res(
-            when (reason) {
+        internal val text
+            get() = when (this) {
                 Reason.RELAY_TOKEN -> Res.string.error_native_pair_relay_token
                 Reason.HISTORY_FULL -> Res.string.error_native_pair_history_full
                 Reason.BOXES_FULL -> Res.string.native_pair_recovery_data_over_limit_text
                 Reason.HISTORY_INCOMPLETE -> Res.string.error_native_pair_history_incomplete
+                Reason.UPDATE_REQUIRED -> Res.string.error_native_refused_too_old
+                Reason.ACCOUNT_CHANGED -> Res.string.account_changed_retry
                 Reason.REFUSED -> Res.string.error_native_pair_refused
                 Reason.CHANGED -> Res.string.error_native_pair_changed
                 Reason.HELD -> Res.string.error_account_already_exists
@@ -484,8 +489,10 @@ class NativePairingException(val reason: Reason) :
                 Reason.KIT_RESTORES_NOBODY -> Res.string.error_native_pair_recovery_code_unmatched
                 Reason.NOT_SHAREABLE -> Res.string.error_native_pair_recovery_private_vault
                 Reason.STOPPED -> Res.string.error_native_refused_stopped
-            },
-        )
+            }
+    }
+
+    override val title: TextHolder get() = TextHolder.Res(reason.text)
 }
 
 /** A failed step: the screens say [reason], or what [NativePairingException.reason] says. */

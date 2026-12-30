@@ -7,9 +7,9 @@ import com.artemchep.keyguard.common.usecase.DateFormatter
 import com.artemchep.keyguard.common.usecase.GetCollections
 import com.artemchep.keyguard.common.usecase.SyncById
 import com.artemchep.keyguard.core.store.bitwarden.NativeAccountToken
+import com.artemchep.keyguard.feature.auth.nativeaccount.LinkedVaultRoute
 import com.artemchep.keyguard.feature.auth.nativeaccount.NativeAccountActions
 import com.artemchep.keyguard.feature.auth.nativeaccount.NativeAccountChanges
-import com.artemchep.keyguard.feature.auth.nativeaccount.NativeAccountPairRoute
 import com.artemchep.keyguard.feature.auth.nativeaccount.NativeOwnDevices
 import com.artemchep.keyguard.feature.auth.nativeaccount.nativeDevicesHeader
 import com.artemchep.keyguard.feature.auth.nativeaccount.nativeDevicesNowFlow
@@ -21,7 +21,6 @@ import com.artemchep.keyguard.feature.nativeaccount.model.Id
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
 import com.artemchep.keyguard.feature.navigation.state.produceScreenState
-import com.artemchep.keyguard.provider.bitwarden.mapper.labelRes
 import com.artemchep.keyguard.provider.nativeaccount.host.NativeHostStatements
 import com.artemchep.keyguard.provider.nativeaccount.people.NativeAccountPeople
 import com.artemchep.keyguard.provider.nativeaccount.people.NativeDevicePresence
@@ -39,7 +38,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
-import org.jetbrains.compose.resources.StringResource
 import org.koin.compose.currentKoinScope
 
 @Composable
@@ -121,7 +119,7 @@ internal fun RememberStateFlowScope.nativeAccountDevicesStateProducer(
         combine(nativeDevicesNowFlow(changes.actions), changes.state) { now, change ->
             val own = nativeOwnDevices(token, now.people, now.thisDevice)
                 ?: return@combine Loadable.Loading
-            Loadable.Ok(nativeAccountDevicesState(changes, change, own, now.presence, token.type.labelRes))
+            Loadable.Ok(nativeAccountDevicesState(changes, change, own, now.presence))
         }
     }
 
@@ -130,7 +128,6 @@ private suspend fun RememberStateFlowScope.nativeAccountDevicesState(
     change: NativeAccountChanges.State,
     own: NativeOwnDevices,
     presence: Map<Id, NativePeerPresence>,
-    vaultLabel: StringResource,
 ): NativeAccountDevicesState {
     val states = nativeOwnDeviceStates(changes, change, own, presence)
     return NativeAccountDevicesState(
@@ -149,13 +146,12 @@ private suspend fun RememberStateFlowScope.nativeAccountDevicesState(
         },
         onRemoveThis = states.onRemoveThis,
         busy = change.busy,
-        vaultLabel = vaultLabel,
     )
 }
 
-/** Opens the pairing by which this device shows a code that adds the account [accountId] to another one. */
+/** Opens the linked devices and the live pairing option for [accountId]. */
 internal fun RememberStateFlowScope.openNativePairing(accountId: String) {
-    val route = NativeAccountPairRoute(accountId)
+    val route = LinkedVaultRoute(accountId)
     navigate(NavigationIntent.NavigateToRoute(route))
 }
 

@@ -5,27 +5,38 @@ package com.artemchep.keyguard.feature.sync
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.common.model.AccountId
 import com.artemchep.keyguard.common.model.DSyncStatus
+import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.common.model.SyncFailureCause
 import com.artemchep.keyguard.common.model.SyncRecovery
+import com.artemchep.keyguard.feature.auth.nativeaccount.LinkedVaultRoute
+import com.artemchep.keyguard.feature.auth.nativeaccount.NativeFakeScreen
 import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountType
+import com.artemchep.keyguard.ui.advanceTimeBy
+import com.artemchep.keyguard.ui.assertWhole
 import com.artemchep.keyguard.ui.clickText
 import com.artemchep.keyguard.ui.mergedNodes
 import com.artemchep.keyguard.ui.nodeWithText
 import com.artemchep.keyguard.ui.nodeWithTextOrNull
+import com.artemchep.keyguard.ui.textNode
 import com.artemchep.keyguard.ui.texts
 import com.artemchep.keyguard.ui.withScene
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -38,6 +49,141 @@ import kotlin.time.Instant
 
 @Suppress("TooManyFunctions") // One test for each kind of row.
 class SyncStatusItemsTest {
+    @Test
+    fun `the invitation follows failures and replaces the popup with the inbox`() {
+        val screen = NativeFakeScreen()
+        try {
+            val scope = screen.create()
+            val retry = SyncStatusState.Issue("failed", SyncStatusState.Issue.Kind.SYNC_FAILED, true, onClick = {})
+            val update = SyncStatusState.Issue("update", SyncStatusState.Issue.Kind.APP_UPDATE, false, onClick = {})
+            val others = listOf(retry, update)
+            assertEquals(others, scope.syncStatusIssues(others, hasPendingInvitations = false))
+            val issues = scope.syncStatusIssues(others, hasPendingInvitations = true)
+            val inbox = issues[1]
+            assertEquals(listOf(retry, inbox, update), issues)
+            assertFalse(inbox.problem)
+            assertEquals(SyncStatusState.Issue.Kind.VAULT_INVITATIONS, inbox.kind)
+            // Even a device without an account can review an invitation.
+            val pending = mutableStateOf(true)
+            withScene({
+                val state = headerState(null).copy(issues = scope.syncStatusIssues(emptyList(), pending.value))
+                SyncStatusScreen(
+                    args = SyncStatusRoute.Args(SyncStatusRoute.Presentation.POPOVER),
+                    loadableState = Loadable.Ok(state),
+                )
+            }) {
+                advanceTimeBy(1_000)
+                nodeWithText("Up to date")
+                nodeWithText("Vault invitations")
+                pending.value = false
+                advanceTimeBy(1_000)
+                assertNull(nodeWithTextOrNull("Needs attention"))
+                assertNull(nodeWithTextOrNull("Review"))
+                pending.value = true
+                advanceTimeBy(1_000)
+                clickText("Review")
+            }
+            assertEquals(listOf<Any>(LinkedVaultRoute()), screen.routes.toList())
+            assertEquals(1, screen.closed.get())
+        } finally {
+            screen.scope.cancel()
+        }
+    }
+
+    @Test
+    fun `review stays reachable after scrolling past a failure at large text sizes`() {
+        var reviewed = false
+        val failure = SyncStatusState.Issue(
+            key = "failed",
+            kind = SyncStatusState.Issue.Kind.SYNC_FAILED,
+            problem = true,
+            accountTitle = "Personal",
+            onClick = {},
+        )
+        val inbox = SyncStatusState.Issue(
+            key = "inbox",
+            kind = SyncStatusState.Issue.Kind.VAULT_INVITATIONS,
+            problem = false,
+            onClick = { reviewed = true },
+        )
+        val state = headerState(null).copy(
+            status = DSyncStatus.State.FAILED,
+            problemCount = 1,
+            issues = persistentListOf(failure, inbox),
+        )
+        withScene({
+            CompositionLocalProvider(LocalDensity provides Density(1f, 2f)) {
+                SyncStatusScreen(
+                    args = SyncStatusRoute.Args(SyncStatusRoute.Presentation.POPOVER),
+                    loadableState = Loadable.Ok(state),
+                )
+            }
+        }) {
+            advanceTimeBy(1_000)
+            nodeWithText("1 problem to fix")
+            val list = mergedNodes().single { SemanticsActions.ScrollBy in it.config }
+            assertTrue(list.config[SemanticsActions.ScrollBy].action!!.invoke(0f, 5_000f))
+            advanceTimeBy(1_000)
+            val review = nodeWithText("Review")
+            assertEquals(review.size.height.toFloat(), review.boundsInRoot.height)
+            clickText("Review")
+            assertTrue(reviewed)
+        }
+    }
+
+    @Test
+    fun `the rail announces invitations without increasing the problem counter`() {
+        val problem = DSyncStatus.Issue.FailedItems(AccountId("work"), 3)
+        val status = DSyncStatus(issues = listOf(problem))
+        withScene({
+            CompositionLocalProvider(LocalDensity provides Density(1f, 2f)) {
+                SyncStatusRailBadge(status, hasPendingInvitations = true)
+            }
+        }) {
+            advanceTimeBy(1_000)
+            val badge = nodeWithText("Sync failed")
+            assertEquals("Review vault invitations", badge.config[SemanticsProperties.StateDescription])
+            assertTrue("1" in badge.texts())
+            assertWhole(textNode("Sync failed"))
+            val count = textNode("1")
+            assertEquals(count.size.height.toFloat(), count.boundsInRoot.height)
+        }
+    }
+
+    @Test
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun `the phone shows an invitation once when sync problems clear`() {
+        val dispatcher = UnconfinedTestDispatcher()
+        val failed = DSyncStatus(issues = listOf(DSyncStatus.Issue.FailedItems(AccountId("work"), 1)))
+        val status = mutableStateOf(failed)
+        val pending = mutableStateOf(true)
+        withScene(
+            content = { SyncStatusPill(status.value, hasPendingInvitations = pending.value) },
+            coroutineContext = dispatcher,
+        ) {
+            advanceTimeBy(1_000)
+            nodeWithText("1 problem to fix")
+            assertNull(nodeWithTextOrNull("Vault invitations"))
+            dispatcher.scheduler.advanceTimeBy(6_000)
+            status.value = DSyncStatus()
+            advanceTimeBy(1_000)
+            nodeWithText("Vault invitations")
+            dispatcher.scheduler.advanceTimeBy(6_000)
+            advanceTimeBy(1_000)
+            assertNull(nodeWithTextOrNull("Vault invitations"))
+            status.value = failed
+            advanceTimeBy(1_000)
+            status.value = DSyncStatus()
+            advanceTimeBy(1_000)
+            assertNull(nodeWithTextOrNull("Vault invitations"))
+            pending.value = false
+            advanceTimeBy(1_000)
+            pending.value = true
+            advanceTimeBy(1_000)
+            nodeWithText("Vault invitations")
+        }
+    }
+
     @Test
     fun `long recovery action wraps below the message on phones and stays inline when it fits`() {
         val message = "This certificate is no longer available on this device. Choose it again."

@@ -1658,8 +1658,102 @@
     <!-- Pairing, invitations and recovery -->
     <string name="native_pair_premium_required">This vault uses Keyguard’s relay server. Pairing requires a Premium purchase on both devices. To use your own relay, open Sync → Relay server on the device showing the code.</string>
     <string name="native_relay_guide_action">How to host a relay server</string>
+
+    <!-- Vault invitations are for the same person on two linked devices. Inviting another person uses a separate flow. -->
+    <string name="linked_vault_title">Vault invitations</string>
+    <string name="linked_vault_review_action">Review vault invitations</string>
+    <string name="linked_vault_refresh_requested">Refresh requested</string>
+    <string name="linked_vault_relay_settings">Relay settings</string>
+    <string name="linked_vault_relay_label">Vault relay · <xliff:g id="relay" example="https://relay.example.org">%1$s</xliff:g></string>
+
+    <!-- Receiving setup. Local means this device and remote means the other linked device. -->
+    <string name="linked_vault_setup_enable">Enable vault invitations</string>
+    <string name="linked_vault_setup_enable_action">Enable</string>
+    <string name="linked_vault_setup_required_local">Enable invitations on this device to receive vaults.</string>
+    <string name="linked_vault_setup_password_hint">To receive a vault here, enable invitations with your app password.</string>
+    <string name="linked_vault_setup_preparing">Preparing to receive invitations. Keep Keyguard open until the relay confirms.</string>
+    <string name="linked_vault_setup_remote">Set up vault invitations on the other device.</string>
+    <string name="linked_vault_setup_required_remote">Update Keyguard on the other device and unlock it with your app password to enable invitations.</string>
+    <string name="linked_vault_setup_mac">Vault invitations require the desktop edition of Keyguard on the linked Mac.</string>
+    <string name="linked_vault_setup_mac_hint">On the linked Mac, open the desktop edition of Keyguard and unlock with your app password while online. The native macOS app doesn’t support invitations.</string>
+    <string name="linked_vault_setup_unsupported">This device doesn’t support vault invitations.</string>
+    <string name="linked_vault_setup_relay_storage">Turn on relay storage for all linked devices.</string>
+
+    <!-- Send a vault invitation to another device belonging to the same person. -->
+    <string name="linked_vault_send_intro">Send an invitation to a linked device. You can accept it later, even when this device is offline.</string>
+    <string name="linked_vault_send_empty">No linked devices. You can still add a device with a code.</string>
+    <string name="linked_vault_send_pairing_code_action">Show a pairing code</string>
+    <string name="linked_vault_send_refresh_action">Refresh devices</string>
+    <string name="linked_vault_send_action">Send invitation</string>
+    <string name="linked_vault_send_again_action">Send again</string>
+    <string name="linked_vault_send_confirm_title">Review vault access</string>
+    <string name="linked_vault_send_confirm_text">Give <xliff:g id="device" example="Laptop">%1$s</xliff:g> access to “<xliff:g id="vault" example="Work">%2$s</xliff:g>”?</string>
+    <string name="linked_vault_send_access_warning"><xliff:g id="device" example="Laptop">%1$s</xliff:g> can act as you in this vault. Expiry or withdrawal can’t revoke a copy it already received.</string>
+    <!-- Withdrawing an invitation cannot remove a device that already received access. -->
+    <string name="linked_vault_send_withdraw_action">Withdraw invitation</string>
+    <string name="linked_vault_send_withdraw_warning">Withdrawing stops this invitation. It can’t revoke a copy that <xliff:g id="device" example="Laptop">%1$s</xliff:g> already received.</string>
+
+    <!-- Receive a vault invitation. The sender is the user’s other device. -->
+    <string name="linked_vault_receive_refresh_action">Check for invitations</string>
+    <string name="linked_vault_receive_empty">No pending invitations</string>
+    <string name="linked_vault_receive_from"><xliff:g id="type" example="Private vault">%1$s</xliff:g> from <xliff:g id="device" example="Phone">%2$s</xliff:g></string>
+    <string name="linked_vault_receive_accept_action">Accept</string>
+    <string name="linked_vault_receive_confirm_title">Accept invitation?</string>
+    <string name="linked_vault_receive_confirm_text">Add “<xliff:g id="vault" example="Work">%1$s</xliff:g>” from <xliff:g id="device" example="Phone">%2$s</xliff:g>?</string>
+    <string name="linked_vault_receive_access_warning">Only accept invitations you sent yourself. This device will have the same vault access as the sender.</string>
+    <string name="linked_vault_receive_relay_token_hint">If this vault relay requires an access token, enter it here. Otherwise leave it blank.</string>
+    <string name="linked_vault_receive_decline_action">Decline</string>
+    <string name="linked_vault_receive_decline_warning">Decline the invitation to “<xliff:g id="vault" example="Work">%1$s</xliff:g>”? To join later, you’ll need a new invitation from <xliff:g id="device" example="Phone">%2$s</xliff:g>.</string>
+
+    <!-- Invitation status. The relay can confirm delivery before the other device accepts. -->
+    <string name="linked_vault_status_ready">Ready to receive vault invitations</string>
+    <string name="linked_vault_status_offline">Waiting for relay storage. Check the connection in <xliff:g id="settings" example="Linked devices">%1$s</xliff:g>.</string>
+    <string name="linked_vault_status_busy">An invitation for another vault is pending.</string>
+    <string name="linked_vault_status_clock_skew">This invitation starts in the future. Check the time on both devices.</string>
+    <string name="linked_vault_status_sending">Waiting for relay confirmation</string>
+    <string name="linked_vault_status_sending_hint">Keep Keyguard open until the invitation is sent.</string>
+    <string name="linked_vault_status_sent">Sent</string>
+    <string name="linked_vault_status_sent_hint">Accept on the linked device before expiry. Then reopen Keyguard here to start syncing.</string>
+    <!-- The vault and Linked devices have separate relay storage settings. Only vault storage is off here. -->
+    <string name="linked_vault_status_sent_no_storage_hint">You can accept later. Keep both devices online together to sync items because vault relay storage is off.</string>
+    <string name="linked_vault_status_already_here">You already have this vault.</string>
+    <string name="linked_vault_status_already_added">This device is already registered in the vault.</string>
+    <string name="linked_vault_status_already_added_hint">If you deleted the vault there, remove the old device from this vault before inviting it again.</string>
+    <string name="linked_vault_status_declined">Invitation declined</string>
+    <string name="linked_vault_status_withdrawn">Invitation withdrawn. A copy already received may still work.</string>
+    <string name="linked_vault_status_expired">Invitation expired</string>
+    <string name="linked_vault_status_missed">An invitation expired. Ask the sender for a new invitation.</string>
+
+    <!-- First sync on the receiving device. Sending acceptance and waiting for the sender to confirm are separate steps. -->
+    <string name="linked_vault_first_sync_sending_title">Sending acceptance for “<xliff:g id="vault" example="Work">%1$s</xliff:g>”</string>
+    <string name="linked_vault_first_sync_sending_hint">Keep Keyguard open until the relay confirms. Then open Keyguard on <xliff:g id="device" example="Phone">%1$s</xliff:g>.</string>
+    <string name="linked_vault_first_sync_sent_title">Acceptance sent for “<xliff:g id="vault" example="Work">%1$s</xliff:g>”</string>
+    <string name="linked_vault_first_sync_awaiting_confirmation">Waiting for <xliff:g id="device" example="Phone">%1$s</xliff:g> to confirm</string>
+    <string name="linked_vault_first_sync_accepted_title">Accepted “<xliff:g id="vault" example="Work">%1$s</xliff:g>”</string>
+    <string name="linked_vault_first_sync_waiting">Waiting for first sync</string>
+    <string name="linked_vault_first_sync_storage_hint">Items appear after you open Keyguard on <xliff:g id="device" example="Phone">%1$s</xliff:g> and sync here. You can use the devices at different times.</string>
+    <string name="linked_vault_first_sync_no_storage_hint">Vault relay storage is off. Open Keyguard on <xliff:g id="device" example="Phone">%1$s</xliff:g> and keep both devices online while syncing.</string>
+    <string name="linked_vault_first_sync_rejected_title">Couldn’t connect “<xliff:g id="vault" example="Work">%1$s</xliff:g>”</string>
+    <string name="linked_vault_first_sync_rejected_hint">Your local items are safe. Send a new invitation from <xliff:g id="device" example="Phone">%1$s</xliff:g> to reconnect.</string>
+    <string name="linked_vault_first_sync_view_action">View sync</string>
+
+    <!-- The remaining time is a localized duration. The deadline is the local date and time. -->
+    <string name="linked_vault_expiry">Expires in <xliff:g id="remaining" example="3 days">%1$s</xliff:g> (<xliff:g id="deadline" example="Jan 8, 12 PM">%2$s</xliff:g>)</string>
+    <string name="linked_vault_expiry_soon">Expires in less than a minute (<xliff:g id="deadline" example="Jan 8, 12 PM">%1$s</xliff:g>)</string>
+
+    <!-- Errors and limits for vault invitations. -->
+    <string name="error_linked_vault_premium_relay">Vault invitations through Keyguard’s relay require a Premium purchase on both devices. You can also use your own relay.</string>
+    <string name="error_linked_vault_premium_account">You need Premium to add another account on this device.</string>
+    <string name="error_linked_vault_relay">Couldn’t reach the invitation relay. Check the connection and try again.</string>
+    <string name="error_linked_vault_too_large">This invitation exceeds the relay’s size limit. Try pairing by code.</string>
+    <string name="error_linked_vault_delivery_failed">The relay no longer has this invitation. Send it again.</string>
+    <string name="error_linked_vault_rejected">The other device couldn’t join the vault. Check the vault and send a new invitation.</string>
+    <string name="error_linked_vault_gone">This invitation is no longer available. Check for invitations or ask the sender to send it again.</string>
+
     <string name="native_pair_add_title">Add this account to another device</string>
     <string name="native_pair_join_title">Add from another device</string>
+    <!-- The three placeholders are the labels the user selects on the other device. -->
+    <string name="native_pair_code_instructions">On the other device, open <xliff:g id="settings" example="Settings">%1$s</xliff:g> → <xliff:g id="add_account" example="Add account">%2$s</xliff:g>, choose the same vault type, then select “<xliff:g id="option" example="Add from another device">%3$s</xliff:g>” and scan this code.</string>
     <!-- Names the other side of a pairing, on its own line under the pairing titles. Here: the user’s other device. -->
     <string name="native_pair_peer_label">Your other device</string>
     <string name="native_pair_invite_title">Invite a person</string>
@@ -1675,7 +1769,7 @@
     <!-- Names the other side of a pairing, on its own line under the pairing titles. Here: the device that helps the new device recover. -->
     <string name="native_pair_recover_helper_label">The device helping you recover</string>
     <string name="native_removal_pending">Access was removed. This device is missing part of the account history. Affected items are hidden.</string>
-    <string name="native_pair_awaiting_confirmation_text">Waiting for another device to confirm this one. Bring both devices online and sync. If the other device reported a failure, check for unsynced changes here before removing this account and joining or recovering again.</string>
+    <string name="native_pair_awaiting_confirmation_text">Waiting for first sync. Open Keyguard on the other device, then sync here. If relay storage is off, keep both devices online together. If the other device reported a failure, check for unsynced changes here before removing this account and joining or recovering again.</string>
 
     <!-- Pairing limits and account compatibility -->
     <string name="native_pair_private_history_near_limit_text">Account history on this device is close to the pairing limit. Add another device soon if you need one.</string>
@@ -1800,7 +1894,6 @@
     <string name="native_devices_removed_section_title">Removed devices</string>
     <string name="native_devices_alone_title">Only on this device</string>
     <string name="native_devices_alone_text">Add this vault to another device to keep both devices in sync.</string>
-    <string name="native_devices_add_text">Show a code here. On the other device, add an account, pick “<xliff:g id="type" example="Private vault">%1$s</xliff:g>”, then “<xliff:g id="option" example="Add from another device">%2$s</xliff:g>”.</string>
     <string name="native_devices_how_remove_title">Replaced or lost</string>
     <string name="native_devices_how_remove_text">Replacing a device stops sync. Reporting it lost also blocks further edits if you own the vault. If you’re a guest, ask the owner to cut off the device.</string>
     <string name="native_devices_how_sync_text">Your devices sync directly when possible. Otherwise, a relay forwards encrypted changes. With relay storage on for both devices, the relay can hold changes while one is offline.</string>
@@ -4118,6 +4211,23 @@
     <!-- The placeholder is a lowercase connection type, such as “relay” or “local network”. -->
     <string name="app_link_device_behind_via">Not up to date. Connected via <xliff:g id="transport" example="relay">%1$s</xliff:g></string>
     <string name="app_link_device_never_seen">Never connected</string>
+
+    <!-- Linked device details. A missing inviter name uses the standalone “Linked” label. -->
+    <string name="app_link_device_created">Link created</string>
+    <string name="app_link_device_linked_by">Linked by <xliff:g id="device" example="Pixel 9">%1$s</xliff:g></string>
+    <string name="app_link_device_linked">Linked</string>
+    <string name="app_link_device_disconnected">No live connection</string>
+    <string name="app_link_device_unavailable">This device is no longer linked.</string>
+    <!-- Identifies the device’s public key. This fingerprint is unrelated to biometric unlock. -->
+    <string name="app_link_device_fingerprint">Device fingerprint</string>
+
+    <!-- Short status under the Vault invitations heading on a linked device. -->
+    <string name="app_link_invitations_ready">Ready to receive</string>
+    <!-- Standalone summaries in the linked device list. -->
+    <string name="app_link_invitations_pending">Vault invitation pending</string>
+    <string name="app_link_invitations_setup">Vault invitations need setup</string>
+    <string name="app_link_invitations_unavailable">Vault invitations unavailable</string>
+
     <string name="app_link_transport_lan">local network</string>
     <string name="app_link_transport_stun">direct connection</string>
     <string name="app_link_transport_turn">TURN server</string>

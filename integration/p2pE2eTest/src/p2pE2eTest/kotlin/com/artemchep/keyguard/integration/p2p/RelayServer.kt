@@ -56,8 +56,12 @@ internal class RelayServer private constructor(
     }
 
     /** Stops the relay and starts it again on the same port, with the same token and storage. */
-    fun restart() {
+    fun restart(evictCachedItems: Boolean = false) {
         synchronized(processes) { processes.last() }.close()
+        if (evictCachedItems) {
+            // Only the disposable test relay's state and blob cache, never its native queues.
+            check(File(requireNotNull(mailboxDir), "items").deleteRecursively())
+        }
         launch()
     }
 

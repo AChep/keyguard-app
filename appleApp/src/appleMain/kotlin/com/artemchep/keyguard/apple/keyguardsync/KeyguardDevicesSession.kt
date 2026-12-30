@@ -113,10 +113,8 @@ private fun KeyguardDevicesState.Device.toSnapshot() = KeyguardDevicesSnapshot.D
     id = id,
     label = label,
     platform = platform,
-    // The linked apps always have both.
     fingerprint = fingerprint.orEmpty(),
     isThisDevice = isThisDevice,
-    addedText = addedText.orEmpty(),
     status = health?.toStatus(),
     statusText = statusText,
     // Swift formats the time since the last session, so it stays current.
@@ -125,7 +123,7 @@ private fun KeyguardDevicesState.Device.toSnapshot() = KeyguardDevicesSnapshot.D
     canRemove = onRemove != null,
 )
 
-private fun KeyguardDevicesState.Health.toStatus(): KeyguardDevicesSnapshot.Status = when (this) {
+internal fun KeyguardDevicesState.Health.toStatus(): KeyguardDevicesSnapshot.Status = when (this) {
     KeyguardDevicesState.Health.ERROR -> KeyguardDevicesSnapshot.Status.ERROR
     KeyguardDevicesState.Health.OK -> KeyguardDevicesSnapshot.Status.OK
     KeyguardDevicesState.Health.NEUTRAL -> KeyguardDevicesSnapshot.Status.NEUTRAL

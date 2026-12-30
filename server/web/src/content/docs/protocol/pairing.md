@@ -11,7 +11,8 @@ related: [protocol/security, protocol/keys, protocol/history, protocol/sync]
 ---
 
 Pairing adds one peer-to-peer account to a new device. This reference lists
-the messages and checks for each of the three pairing flows in format 1.
+the messages and checks for each of the three live pairing flows in format 1
+and the separate invitation for [linked devices](/docs/linked-devices/).
 
 ## Pairing roles
 
@@ -175,6 +176,25 @@ context = accountID ‖ personID ‖ deviceAddID ‖ hh
 keys    = CBOR({1: signingSeed, 2: sealingSecret})
 sealed  = Seal(newDevice.sessionKey, "person-keys", context, keys)
 ```
+
+**Linked devices** can instead exchange an invitation through relay storage.
+The receiving device publishes two single-use hybrid encryption keys
+signed by its link authority for the pair. One is a spare for an offline
+retry. The existing device approves one vault and signs a grant sealed to
+one unused key. It includes the personal keys
+and a file key for the encrypted statement history. The grant expires within
+seven days. No recovery code or relay access token travels with it.
+
+The receiving device opens its key with its app password. It checks the
+grant, account history, personal keys and sending device before signing its
+own `deviceAdd`. It saves the vault and queues that statement for the
+sender in one transaction. The sender acknowledges the reply after
+processing it. A device that accepted before expiry or withdrawal can
+still finish joining when its reply arrives later.
+
+Linked devices carry this first statement
+because the sender doesn't know the new vault device yet. After that,
+the vault uses the [Sync and relay protocol](/docs/protocol/sync/).
 
 ### Guest invitation
 

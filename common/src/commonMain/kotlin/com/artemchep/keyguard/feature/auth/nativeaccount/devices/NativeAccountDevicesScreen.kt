@@ -30,9 +30,9 @@ import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.app_link_how_sync_title
 import com.artemchep.keyguard.res.app_link_other_devices_section_title
 import com.artemchep.keyguard.res.app_link_this_device
+import com.artemchep.keyguard.res.linked_vault_send_intro
 import com.artemchep.keyguard.res.native_device_remove_self_summary
 import com.artemchep.keyguard.res.native_device_remove_self_title
-import com.artemchep.keyguard.res.native_devices_add_text
 import com.artemchep.keyguard.res.native_devices_alone_text
 import com.artemchep.keyguard.res.native_devices_alone_title
 import com.artemchep.keyguard.res.native_devices_how_remove_text
@@ -41,7 +41,6 @@ import com.artemchep.keyguard.res.native_devices_how_sync_text
 import com.artemchep.keyguard.res.native_devices_removed_section_title
 import com.artemchep.keyguard.res.native_devices_title
 import com.artemchep.keyguard.res.native_pair_add_title
-import com.artemchep.keyguard.res.native_pair_join_title
 import com.artemchep.keyguard.ui.DefaultProgressBar
 import com.artemchep.keyguard.ui.FlatSimpleNote
 import com.artemchep.keyguard.ui.ScaffoldColumn
@@ -138,7 +137,7 @@ private fun NativeAccountDevicesTop(state: NativeAccountDevicesState) {
                 text = stringResource(Res.string.native_devices_alone_text),
             )
             Spacer(Modifier.height(8.dp))
-            NativeAccountDevicesPairCard(state.vaultLabel, add)
+            NativeAccountDevicesPairCard(add)
         }
         return
     }
@@ -198,25 +197,14 @@ private fun NativeAccountDevicesNotes(notes: List<SimpleNote>) {
     }
 }
 
-/**
- * Adds the account to another device: this device shows the code, and the other one reads it as
- * an account of the type [vaultLabel] names that is on another device. Not shown where this
- * device cannot add one.
- */
+/** Offers a linked invitation first, with live code pairing as a fallback. */
 @Composable
-private fun NativeAccountDevicesPairCard(
-    vaultLabel: StringResource,
-    onClick: (() -> Unit)?,
-) {
+private fun NativeAccountDevicesPairCard(onClick: (() -> Unit)?) {
     KeyguardDevicesPairCard(
         modifier = Modifier.padding(horizontal = Dimens.horizontalPadding),
         icon = Icons.Outlined.AddLink,
         title = stringResource(Res.string.native_pair_add_title),
-        text = stringResource(
-            Res.string.native_devices_add_text,
-            stringResource(vaultLabel),
-            stringResource(Res.string.native_pair_join_title),
-        ),
+        text = stringResource(Res.string.linked_vault_send_intro),
         onClick = onClick,
     )
     Spacer(Modifier.height(8.dp))

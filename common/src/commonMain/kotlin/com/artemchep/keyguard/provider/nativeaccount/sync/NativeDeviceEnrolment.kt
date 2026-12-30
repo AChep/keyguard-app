@@ -262,8 +262,9 @@ class NativeDeviceEnrolment(
         token: NativeAccountToken,
         joined: PairingEnd.Install,
         now: Instant,
+        firstPeer: Id? = null,
     ): NativeAccountStore {
-        val store = installStatements(database, token, joined.statements, joined.deviceAdd, now)
+        val store = installStatements(database, token, joined.statements, joined.deviceAdd, now, firstPeer)
         when (joined) {
             is PairingEnd.Joined -> Unit
 
@@ -319,6 +320,7 @@ class NativeDeviceEnrolment(
         statements: List<PublicBytes>,
         deviceAdd: FinishedStatement,
         now: Instant,
+        firstPeer: Id?,
     ): NativeAccountStore {
         database.accountQueries.insert(accountId = token.id, data = token)
         database.nativeAccountStateQueries.insert(accountId = token.id, rowsModel = 0L)
@@ -348,7 +350,9 @@ class NativeDeviceEnrolment(
         }
         check(store.device == deviceAdd.statement.id)
         val taken = takeStatements(store, typed)
-        store.recordInstallation(taken, now) { id -> checkNotNull(readAt(positions.getValue(id))) to checks[id] }
+        store.recordInstallation(taken, now, firstPeer) { id ->
+            checkNotNull(readAt(positions.getValue(id))) to checks[id]
+        }
         val held = store.statements().statements
         check(store.account.host in held) { "The rules do not take the account's genesis." }
         check(Id.parseHex(token.person) in held) { "The rules do not take the person's own statement." }

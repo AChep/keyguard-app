@@ -86,6 +86,7 @@ internal suspend fun RememberStateFlowScope.syncStatusNative(model: NativeSyncMo
         // A sentence: too long for the side of the row.
         is NativeSyncHeadline.Waiting,
         NativeSyncHeadline.Incoming,
+        NativeSyncHeadline.FirstSync,
         NativeSyncHeadline.Alone,
         -> SyncStatusState.Native(title = null, text = summary.title, lastExchangeAt = null)
 

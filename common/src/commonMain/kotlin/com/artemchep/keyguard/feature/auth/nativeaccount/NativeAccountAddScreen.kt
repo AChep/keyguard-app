@@ -111,6 +111,7 @@ private fun NativeAccountAddContent(
             )
         },
     ) {
+        LinkedVaultEntry()
         NativeVaultStage(
             modifier = Modifier
                 .padding(bottom = 16.dp),

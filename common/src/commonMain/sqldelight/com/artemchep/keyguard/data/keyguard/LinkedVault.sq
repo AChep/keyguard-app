@@ -1,0 +1,24 @@
+CREATE TABLE linkedVault (
+  groupId TEXT NOT NULL,
+  peerId TEXT NOT NULL,
+  payload TEXT NOT NULL,
+  PRIMARY KEY (groupId, peerId),
+  FOREIGN KEY (groupId) REFERENCES p2pGroup(groupId) ON DELETE CASCADE
+);
+
+put:
+INSERT OR REPLACE INTO linkedVault(groupId, peerId, payload)
+VALUES (?, ?, ?);
+
+readPeer:
+SELECT payload FROM linkedVault WHERE groupId = ? AND peerId = ?;
+
+peers:
+SELECT peerId FROM linkedVault WHERE groupId = ?;
+
+withoutPeerContact:
+SELECT account.data FROM account
+WHERE NOT EXISTS (
+  SELECT 1 FROM nativePeer
+  WHERE nativePeer.accountId = account.accountId AND nativePeer.lastMet IS NOT NULL
+);

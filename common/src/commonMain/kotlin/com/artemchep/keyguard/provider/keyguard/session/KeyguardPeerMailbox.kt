@@ -17,6 +17,10 @@ import com.artemchep.keyguard.provider.keyguard.transport.RelayMailbox
 import com.artemchep.keyguard.provider.keyguard.transport.RelayMailboxRef
 import com.artemchep.keyguard.provider.keyguard.transport.RelayMailboxResult
 import com.artemchep.keyguard.provider.keyguard.transport.RelayState
+import com.artemchep.keyguard.provider.nativeaccount.pairing.Direction
+import com.artemchep.keyguard.provider.nativeaccount.pairing.LinkedVaultMailbox
+import kotlin.concurrent.Volatile
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
@@ -29,7 +33,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlin.concurrent.Volatile
 
 /**
  * Relay storage with one [peer], see [KeyguardMailbox]: the relay keeps the latest state of
@@ -189,18 +192,34 @@ internal class KeyguardPeerMailbox(
                     awaitCancellation()
                 }
                 launch { watch() }
-                loop(join)
+                val inbox = CompletableDeferred<Unit>()
+                val invitations = mailbox.invitations
+                if (invitations == null) {
+                    inbox.complete(Unit)
+                } else {
+                    launch {
+                        LinkedVaultMailbox(peer, keys, relay, mailbox, connection).serve(invitations) {
+                            inbox.complete(Unit)
+                        }
+                    }
+                }
+                loop(join) {
+                    launch {
+                        inbox.await()
+                        mailbox.markRound(peer.id)
+                    }
+                }
             }
         } finally {
             mailbox.objects.left(peer.id, connection)
         }
     }
 
-    private suspend fun loop(join: Join): Nothing {
+    private suspend fun loop(join: Join, firstRound: () -> Unit): Nothing {
         postNotBefore = 0L
         join.retry.loop(
             step = { step(join) },
-            onFirstStep = { mailbox.markRound(peer.id) },
+            onFirstStep = firstRound,
             awaitWork = { awaitWork(join) },
         )
     }
@@ -435,7 +454,7 @@ internal class KeyguardPeerMailbox(
         } else {
             relay.delete(join.stateOut)
         }
-        listOf(inbound, outbound).all { it.isGone }
+        listOf(inbound, outbound).all { it.isGone } && retireInvitations(join.connection)
     }.getOrDefault(false)
 
     /**
@@ -450,5 +469,19 @@ internal class KeyguardPeerMailbox(
         val join = Join(KeyguardMailboxJoin(checkNotNull(joined.ticket), checkNotNull(joined.limits.mailbox)))
         relay.delete(join.stateOut)
         relay.delete(join.stateIn)
+        retireInvitations(join.connection)
+    }
+
+    private suspend fun retireInvitations(connection: KeyguardMailboxJoin): Boolean {
+        val invitations = mailbox.invitations ?: return true
+        val route = Direction(mailbox.membership.groupId, mailbox.selfId, peer.id)
+        runCatchingUnlessCancelled {
+            invitations.blobs(route).forEach { blob ->
+                relay.delete(RelayMailboxRef(connection.ticket, MailboxKind.BLOB, blob))
+            }
+        }
+        val inbox = RelayMailboxRef(connection.ticket, MailboxKind.STATE, keys.inbox.invitations().stateId)
+        val outbox = RelayMailboxRef(connection.ticket, MailboxKind.STATE, keys.outbox.invitations().stateId)
+        return listOf(relay.delete(inbox), relay.delete(outbox)).all { it.isGone }
     }
 }

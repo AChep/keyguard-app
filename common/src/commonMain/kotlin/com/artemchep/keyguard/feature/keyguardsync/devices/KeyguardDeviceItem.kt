@@ -197,13 +197,7 @@ private fun KeyguardDeviceText(
                 color = secondary,
             )
         }
-        val addedText = device.addedText
-        if (addedText != null) {
-            Text(
-                text = addedText,
-                color = secondary,
-            )
-        }
+        device.invitationText?.let { Text(text = it, color = secondary) }
     }
 }
 

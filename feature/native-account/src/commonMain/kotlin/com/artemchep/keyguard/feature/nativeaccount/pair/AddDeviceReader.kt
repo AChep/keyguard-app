@@ -217,7 +217,7 @@ class AddDeviceReader(
             ?: return fail(PairingFailure.SealDoesNotOpen)
         val secrets = personKeysOf(plaintext)
         plaintext.fill(0)
-        if (secrets == null || !fits(secrets, checked.keys)) {
+        if (secrets == null || !primitives.fits(secrets, checked.keys)) {
             secrets?.wipe()
             return fail(PairingFailure.SecretsDoNotFit)
         }
@@ -235,16 +235,6 @@ class AddDeviceReader(
         return PairingStep(end = ended)
     }
 
-    private fun fits(
-        secrets: PersonSecrets,
-        keys: PersonKeys,
-    ): Boolean {
-        val signKey = PublicBytes(primitives.crypto.ed25519PublicKey(secrets.signingSeed))
-        val sealKey = SealingKeys.publicKeyOf(primitives, secrets.sealingSecret)
-        return signKey == keys.signKey && sealKey == keys.sealKey &&
-            pqSignKeyOf(primitives, secrets.signingSeed) == keys.pqSignKey
-    }
-
     private fun fail(failure: PairingFailure): PairingStep {
         val ended = PairingEnd.Failed(failure)
         end = ended
@@ -257,4 +247,14 @@ class AddDeviceReader(
         account = null
         half = null
     }
+}
+
+internal fun Primitives.fits(
+    secrets: PersonSecrets,
+    keys: PersonKeys,
+): Boolean {
+    val signKey = PublicBytes(crypto.ed25519PublicKey(secrets.signingSeed))
+    val sealKey = SealingKeys.publicKeyOf(this, secrets.sealingSecret)
+    return signKey == keys.signKey && sealKey == keys.sealKey &&
+        pqSignKeyOf(this, secrets.signingSeed) == keys.pqSignKey
 }

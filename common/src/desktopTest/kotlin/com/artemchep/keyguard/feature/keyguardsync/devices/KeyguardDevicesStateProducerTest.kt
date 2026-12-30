@@ -1,6 +1,5 @@
 package com.artemchep.keyguard.feature.keyguardsync.devices
 
-import com.artemchep.keyguard.common.model.P2pGroupId
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.model.DKeyguardDevice
 import com.artemchep.keyguard.common.model.DKeyguardPeerStatus
@@ -9,15 +8,19 @@ import com.artemchep.keyguard.common.model.DKeyguardRelayStorageStatus
 import com.artemchep.keyguard.common.model.DKeyguardSyncStatus
 import com.artemchep.keyguard.common.model.DKeyguardTransport
 import com.artemchep.keyguard.common.model.Loadable
+import com.artemchep.keyguard.common.model.P2pGroupId
 import com.artemchep.keyguard.common.model.getOrNull
+import com.artemchep.keyguard.common.usecase.ConfirmAccessByPasswordUseCase
 import com.artemchep.keyguard.common.usecase.DateFormatter
 import com.artemchep.keyguard.common.usecase.GetKeyguardDevices
 import com.artemchep.keyguard.common.usecase.GetKeyguardSyncStatus
 import com.artemchep.keyguard.common.usecase.LeaveKeyguardGroup
-import com.artemchep.keyguard.common.usecase.ConfirmAccessByPasswordUseCase
 import com.artemchep.keyguard.common.usecase.RevokeKeyguardDevice
-import com.artemchep.keyguard.feature.applink.AppLinkPairRoute
+import com.artemchep.keyguard.feature.applink.AppLinkDeviceDetailsRoute
+import com.artemchep.keyguard.feature.applink.AppLinkDeviceDetailsState
 import com.artemchep.keyguard.feature.applink.AppLinkDevicesTarget
+import com.artemchep.keyguard.feature.applink.AppLinkPairRoute
+import com.artemchep.keyguard.feature.applink.appLinkDeviceDetailsStateProducer
 import com.artemchep.keyguard.feature.auth.keyguard.KeyguardProducerTestScope
 import com.artemchep.keyguard.feature.auth.keyguard.TEST_TRANSLATED
 import com.artemchep.keyguard.feature.confirmation.ConfirmationResult
@@ -27,6 +30,9 @@ import com.artemchep.keyguard.feature.navigation.RouteResultReceiver
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.app_link_device_behind_via
 import com.artemchep.keyguard.res.app_link_device_connected_via
+import com.artemchep.keyguard.res.app_link_device_created
+import com.artemchep.keyguard.res.app_link_device_disconnected
+import com.artemchep.keyguard.res.app_link_device_linked_by
 import com.artemchep.keyguard.res.app_link_device_never_seen
 import com.artemchep.keyguard.res.app_link_status_relay_storage_paused
 import com.artemchep.keyguard.res.app_link_status_relay_storage_starting
@@ -35,6 +41,15 @@ import com.artemchep.keyguard.res.app_link_status_relay_storage_waiting_plural
 import com.artemchep.keyguard.res.app_link_transport_relay
 import com.artemchep.keyguard.res.native_sync_connecting
 import com.artemchep.keyguard.ui.FlatItemAction
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -46,15 +61,6 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertIs
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
-import kotlin.time.Duration.Companion.seconds
-import kotlin.time.Instant
 
 private val GROUP_ID = P2pGroupId.AppLink
 
@@ -165,6 +171,66 @@ class KeyguardDevicesStateProducerTest {
             ),
             state.texts,
         )
+    }
+
+    @Test
+    fun detailsOpenByIdFromTheListAndMeshWithoutRemoving() = runTest {
+        val harness = DevicesHarness(this)
+        val states = harness.states()
+        runCurrent()
+        for (device in states.ok().devices) {
+            val details = assertNotNull(device.details)
+            assertTrue(device.meshActions.first() === details)
+            assertTrue(details !in device.dropdown)
+            assertNotNull(details.onClick).invoke()
+            val intent = assertIs<NavigationIntent.NavigateToRoute>(harness.screen.navigations.last())
+            assertEquals(AppLinkDeviceDetailsRoute(device.id), intent.route)
+        }
+        assertTrue(harness.revoked.isEmpty())
+    }
+
+    @Test
+    fun detailsFollowTheRosterAndContactIndependentlyOfPresence() = runTest {
+        val harness = DevicesHarness(this)
+        harness.devices.value = listOf(SELF, PHONE.copy(addedBy = SELF.id))
+        val states = harness.details(PHONE.id)
+        runCurrent()
+        val connected = assertIs<AppLinkDeviceDetailsState.Content>(states.value)
+        assertEquals(KeyguardDevicesState.Health.OK, connected.health)
+        assertEquals(PHONE.addedAt.toString(), connected.linkedAt)
+        val linked = harness.screen.translated.indexOf(Res.string.app_link_device_linked_by)
+        assertEquals(listOf(SELF.label), harness.screen.translatedArgs[linked])
+        connected.copyFingerprint()
+        connected.copyId()
+        assertEquals(listOf(PHONE.fingerprint, PHONE.id), harness.screen.copied)
+
+        harness.devices.value = listOf(SELF, PHONE.copy(label = SELF.label))
+        harness.peers.value = mapOf(PHONE.id to peer(PHONE.id, DKeyguardPeerStatus.Connection.Offline))
+        runCurrent()
+        val offline = assertIs<AppLinkDeviceDetailsState.Content>(states.value)
+        assertEquals(SELF.label, offline.name)
+        assertEquals(PHONE.id, offline.deviceId)
+        assertEquals(LAST_SEEN_AT.toString(), offline.lastContact)
+        assertTrue(Res.string.app_link_device_disconnected in harness.screen.translated)
+        assertEquals(KeyguardDevicesState.Health.NEUTRAL, offline.health)
+
+        harness.devices.value = listOf(SELF, PHONE.copy(revoked = true))
+        runCurrent()
+        assertIs<AppLinkDeviceDetailsState.Unavailable>(states.value)
+    }
+
+    @Test
+    fun localDetailsHideContactAndDisappearWhenUnlinked() = runTest {
+        val harness = DevicesHarness(this)
+        val states = harness.details(SELF.id)
+        runCurrent()
+        val local = assertIs<AppLinkDeviceDetailsState.Content>(states.value)
+        assertTrue(local.isThisDevice)
+        assertNull(local.lastContact)
+        assertTrue(Res.string.app_link_device_created in harness.screen.translated)
+        harness.devices.value = emptyList()
+        runCurrent()
+        assertIs<AppLinkDeviceDetailsState.Unavailable>(states.value)
     }
 
     @Test
@@ -350,7 +416,7 @@ class KeyguardDevicesStateProducerTest {
         val state = states.ok()
         assertTrue(state.removed)
         assertTrue(state.addDeviceActions.isEmpty())
-        assertTrue(state.devices.all { it.onRemove == null })
+        assertTrue(state.devices.all { it.onRemove == null && it.details == null })
         assertNotNull(state.onLeave).invoke()
         runCurrent()
         harness.confirm(ConfirmationResult.Confirm(emptyMap()))
@@ -460,6 +526,15 @@ class KeyguardDevicesStateProducerTest {
 
             override fun formatTimeShort(time: LocalTime): String = time.toString()
         }
+
+        fun details(id: String) = screen.create()
+            .appLinkDeviceDetailsStateProducer(
+                deviceId = id,
+                devices = useCases.getKeyguardDevices,
+                sync = useCases.getKeyguardSyncStatus,
+                dates = dateFormatter,
+            )
+            .stateIn(screen.scope, SharingStarted.Eagerly, AppLinkDeviceDetailsState.Loading)
 
         suspend fun states(): StateFlow<Loadable<KeyguardDevicesState>?> = screen.create()
             .keyguardDevicesStateProducer(

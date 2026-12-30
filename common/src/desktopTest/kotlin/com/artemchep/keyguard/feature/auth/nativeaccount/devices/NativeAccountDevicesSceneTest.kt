@@ -20,8 +20,6 @@ import com.artemchep.keyguard.feature.auth.nativeaccount.sync.syncDevice
 import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDeviceItem
 import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDevicesState
 import com.artemchep.keyguard.feature.localization.TextHolder
-import com.artemchep.keyguard.res.Res
-import com.artemchep.keyguard.res.account_private_vault
 import com.artemchep.keyguard.ui.FlatItemAction
 import com.artemchep.keyguard.ui.advanceTimeBy
 import com.artemchep.keyguard.ui.assertWhole
@@ -46,12 +44,14 @@ class NativeAccountDevicesSceneTest {
         var opens = 0
         var removals = 0
         val device = syncDevice("Tablet").device.copy(
+            invitationText = "Ready to receive vault invitations",
             details = FlatItemAction(title = TextHolder.Value("Details"), onClick = { opens++ }),
             dropdown = persistentListOf(
                 FlatItemAction(title = TextHolder.Value("Remove"), onClick = { removals++ }),
             ),
         )
         withScene({ KeyguardDeviceItem(device) }) {
+            nodeWithText("Ready to receive vault invitations")
             assertEquals("Device details", nodeWithText("Tablet").config[SemanticsActions.OnClick].label)
             clickText("Tablet")
             assertEquals(1, opens)
@@ -75,7 +75,13 @@ class NativeAccountDevicesSceneTest {
                 NativeAccountDevicesContent(Loadable.Ok(state.copy(busy = busy)))
             }) {
                 val label = "Add this account to another device"
-                if (peers.isEmpty()) nodeWithText("Add this vault to another device to keep both devices in sync.")
+                if (peers.isEmpty()) {
+                    nodeWithText("Add this vault to another device to keep both devices in sync.")
+                    nodeWithText(
+                        "Send an invitation to a linked device. " +
+                            "You can accept it later, even when this device is offline.",
+                    )
+                }
                 val button = nodeWithText(label)
                 assertTrue(SemanticsProperties.Disabled in button.config)
                 val top = button.boundsInRoot.top
@@ -124,6 +130,5 @@ class NativeAccountDevicesSceneTest {
         onAddDevice = onAddDevice,
         onRemoveThis = null,
         busy = false,
-        vaultLabel = Res.string.account_private_vault,
     )
 }

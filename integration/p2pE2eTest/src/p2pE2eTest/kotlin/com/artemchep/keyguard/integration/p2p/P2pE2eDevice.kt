@@ -14,8 +14,8 @@ import com.artemchep.keyguard.common.service.http.configureKeyguardHttpClient
 import com.artemchep.keyguard.common.service.keyvalue.impl.SqlDelightVaultSettingsKeyValueStore
 import com.artemchep.keyguard.common.service.relays.repo.GeneratorEmailRelayRepositoryImpl
 import com.artemchep.keyguard.common.service.serialization.createApplicationJson
-import com.artemchep.keyguard.common.service.wordlist.repo.impl.GeneratorWordlistRepositoryImpl
 import com.artemchep.keyguard.common.service.text.impl.Base64ServiceImpl
+import com.artemchep.keyguard.common.service.wordlist.repo.impl.GeneratorWordlistRepositoryImpl
 import com.artemchep.keyguard.common.usecase.WindowCoroutineScope
 import com.artemchep.keyguard.core.store.DatabaseSqlManagerInFileJvm
 import com.artemchep.keyguard.core.store.bitwarden.P2pMembership
@@ -29,13 +29,15 @@ import com.artemchep.keyguard.feature.p2psync.model.EntryVersion
 import com.artemchep.keyguard.feature.p2psync.model.ObjectKey
 import com.artemchep.keyguard.feature.p2psync.model.Roster
 import com.artemchep.keyguard.feature.p2psync.model.SyncEntry
-import com.artemchep.keyguard.provider.bitwarden.usecase.RevokeKeyguardDeviceImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.LeaveKeyguardGroupImpl
+import com.artemchep.keyguard.provider.bitwarden.usecase.RevokeKeyguardDeviceImpl
 import com.artemchep.keyguard.provider.keyguard.KeyguardAuthorityKeys
 import com.artemchep.keyguard.provider.keyguard.applink.AppLinkComponents
 import com.artemchep.keyguard.provider.keyguard.applink.AppLinkWorker
+import com.artemchep.keyguard.provider.keyguard.commitReseals
 import com.artemchep.keyguard.provider.keyguard.crypto.NativeP2pCrypto
 import com.artemchep.keyguard.provider.keyguard.enroll.KeyguardEnrollmentCoordinator
+import com.artemchep.keyguard.provider.keyguard.prepareReseals
 import com.artemchep.keyguard.provider.keyguard.session.KeyguardMailboxTimings
 import com.artemchep.keyguard.provider.keyguard.session.KeyguardRoomConnector
 import com.artemchep.keyguard.provider.keyguard.session.KeyguardSessionStatus
@@ -91,6 +93,7 @@ internal class P2pE2eDevice(
     transportFactory: KeyguardTransportFactory,
     /** `true` if the user of this app turned relay storage on; it links with it. */
     relayStorage: Boolean = false,
+    invitations: Boolean = false,
 ) : AutoCloseable {
     val directory: File = Files.createTempDirectory("keyguard-p2p-e2e-").toFile()
 
@@ -149,12 +152,16 @@ internal class P2pE2eDevice(
         cipherEncryptor = NativeCipherEncryptor(cryptoGenerator, Base64ServiceImpl()),
     )
 
+    private val nativeDevice = if (invitations) NativeE2eDevice(this, transportFactory) else null
+    val native get() = checkNotNull(nativeDevice)
+
     /** Linked apps, as the vault session wires them. */
     private val appLink = AppLinkComponents(
         db = db,
         crypto = crypto,
         cryptoGenerator = cryptoGenerator,
         authorityKeys = authorityKeys,
+        invitations = nativeDevice?.invitations,
         settings = SqlDelightVaultSettingsKeyValueStore(
             databaseManager = db,
             dispatcher = Dispatchers.IO,
@@ -236,6 +243,12 @@ internal class P2pE2eDevice(
     suspend fun membership(): P2pMembership = checkNotNull(appLink.service.membership()) { "$name is not linked" }
 
     /** This app's id in its link. */
+    suspend fun resealLink(newPassword: String) {
+        val changes = authorityKeys.prepareReseals(db, MASTER_PASSWORD, newPassword)
+        check(changes.reseals.isNotEmpty() && changes.stale.isEmpty())
+        check(commitReseals(db, changes.reseals).isEmpty())
+    }
+
     suspend fun deviceId(): String = membership().device.deviceId
 
     /** How this app last reached [peerDeviceId], as `p2pPeerState.lastTransport` holds it. */
@@ -399,8 +412,12 @@ internal class P2pE2eDevice(
             withTimeoutOrNull(CLOSE_TIMEOUT) {
                 scope.coroutineContext.job.cancelAndJoin()
             }
+            appLink.close()
+            // The session has its own scope. Its last relay pass can still be
+            // reading the roster after the foreground worker has stopped.
+            withTimeoutOrNull(CLOSE_TIMEOUT) { status().first { it == null } }
         }
-        appLink.close()
+        nativeDevice?.close()
         httpClient.close()
         sqlManager.close()
         directory.deleteRecursively()

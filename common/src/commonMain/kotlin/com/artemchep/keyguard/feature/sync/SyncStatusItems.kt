@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.MarkEmailUnread
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Key
@@ -60,22 +61,7 @@ private fun syncStatusIssueText(
 ): SyncStatusIssueText {
     val accountTitle = issue.accountTitle.orEmpty()
     return when (issue.kind) {
-        SyncStatusState.Issue.Kind.SYNC_FAILED -> if (issue.recovery == SyncRecovery.SIGN_IN) {
-            SyncStatusIssueText(
-                icon = Icons.Outlined.Key,
-                title = stringResource(Res.string.syncstatus_issue_sign_in_title, accountTitle),
-                text = stringResource(Res.string.syncstatus_issue_sign_in_required_text),
-                action = stringResource(issue.recovery.statusActionTitle),
-            )
-        } else {
-            SyncStatusIssueText(
-                icon = Icons.Outlined.ErrorOutline,
-                title = stringResource(Res.string.syncstatus_issue_sync_failed_title, accountTitle),
-                text = issue.recovery.messageResource(issue.cause)?.let { stringResource(it) }
-                    ?: issue.reason ?: stringResource(Res.string.syncstatus_issue_retry_text),
-                action = stringResource(issue.recovery.statusActionTitle),
-            )
-        }
+        SyncStatusState.Issue.Kind.SYNC_FAILED -> syncStatusFailureText(issue, accountTitle)
 
         SyncStatusState.Issue.Kind.FAILED_ITEMS -> SyncStatusIssueText(
             icon = Icons.Outlined.KeyguardCipher,
@@ -110,6 +96,13 @@ private fun syncStatusIssueText(
             action = stringResource(Res.string.syncstatus_action_review),
         )
 
+        SyncStatusState.Issue.Kind.VAULT_INVITATIONS -> SyncStatusIssueText(
+            icon = Icons.Outlined.MarkEmailUnread,
+            title = stringResource(Res.string.linked_vault_title),
+            text = null,
+            action = stringResource(Res.string.syncstatus_action_review),
+        )
+
         SyncStatusState.Issue.Kind.PERMISSION -> syncStatusPermissionText(issue.permission)
 
         SyncStatusState.Issue.Kind.APP_UPDATE -> SyncStatusIssueText(
@@ -120,6 +113,28 @@ private fun syncStatusIssueText(
         )
     }
 }
+
+@Composable
+private fun syncStatusFailureText(
+    issue: SyncStatusState.Issue,
+    accountTitle: String,
+): SyncStatusIssueText =
+    if (issue.recovery == SyncRecovery.SIGN_IN) {
+        SyncStatusIssueText(
+            icon = Icons.Outlined.Key,
+            title = stringResource(Res.string.syncstatus_issue_sign_in_title, accountTitle),
+            text = stringResource(Res.string.syncstatus_issue_sign_in_required_text),
+            action = stringResource(issue.recovery.statusActionTitle),
+        )
+    } else {
+        SyncStatusIssueText(
+            icon = Icons.Outlined.ErrorOutline,
+            title = stringResource(Res.string.syncstatus_issue_sync_failed_title, accountTitle),
+            text = issue.recovery.messageResource(issue.cause)?.let { stringResource(it) }
+                ?: issue.reason ?: stringResource(Res.string.syncstatus_issue_retry_text),
+            action = stringResource(issue.recovery.statusActionTitle),
+        )
+    }
 
 @Composable
 private fun syncStatusPermissionText(
@@ -162,7 +177,7 @@ internal fun SyncStatusIssueItem(
         enabled = true,
         leading = {
             Icon(
-                modifier = Modifier.align(Alignment.Top),
+                modifier = Modifier.align(if (text.text == null) Alignment.CenterVertically else Alignment.Top),
                 imageVector = text.icon,
                 contentDescription = null,
                 // Only the problems are colored, the suggestions

@@ -17,6 +17,7 @@ import com.artemchep.keyguard.provider.keyguard.transport.GroupObjects
 import com.artemchep.keyguard.provider.keyguard.transport.KtorKeyguardRelayConnector
 import com.artemchep.keyguard.provider.keyguard.transport.KtorKeyguardRelayMailboxes
 import com.artemchep.keyguard.provider.keyguard.transport.RelayEndpoint
+import com.artemchep.keyguard.provider.keyguard.transport.RelayMailbox
 import com.artemchep.keyguard.provider.keyguard.transport.RelayMailboxRef
 import com.artemchep.keyguard.provider.keyguard.transport.RelayMailboxResult
 import com.artemchep.keyguard.provider.keyguard.transport.RelayRoom
@@ -254,7 +255,15 @@ class RelayStorageSyncE2eTest {
 }
 
 /** Whether the relay holds the blob object of each of [ids], asked over a connection of its own. */
-private suspend fun RelayServer.holdsBlobs(ids: List<String>): List<Boolean> = coroutineScope {
+private suspend fun RelayServer.holdsBlobs(ids: List<String>) = withMailbox { mailbox, ticket ->
+    ids.map { id ->
+        mailbox.head(RelayMailboxRef(ticket, MailboxKind.BLOB, id)) is RelayMailboxResult.Found
+    }
+}
+
+internal suspend fun <T> RelayServer.withMailbox(
+    block: suspend (RelayMailbox, String) -> T,
+): T = coroutineScope {
     val endpoint = RelayEndpoint(url, token = token)
     val http = HttpClient(OkHttp) {
         configureKeyguardHttpClient(createApplicationJson(), KeyguardHttpUserAgent.Curl)
@@ -271,9 +280,7 @@ private suspend fun RelayServer.holdsBlobs(ids: List<String>): List<Boolean> = c
                 .ticket
         }
         val mailbox = KtorKeyguardRelayMailboxes(http).get(endpoint)
-        ids.map { id ->
-            mailbox.head(RelayMailboxRef(checkNotNull(ticket), MailboxKind.BLOB, id)) is RelayMailboxResult.Found
-        }
+        block(mailbox, checkNotNull(ticket))
     } finally {
         joined.cancel()
         http.close()

@@ -69,7 +69,15 @@ data class NativeAccountToken(
     val pendingRewrap: PendingRewrap? = null,
     /** Invitation and recovery commit locally first. A recorded peer contact confirms enrolment. */
     val installedBeforePeer: Boolean = false,
+    /** Local names for first-sync guidance before the invited vault has a synced profile. */
+    val invitation: Invitation? = null,
 ) : ServiceToken {
+    @Serializable
+    data class Invitation(
+        val deviceName: String,
+        val vaultName: String,
+    )
+
     /** The fresh vault salts identify the two fingerprints without storing a password verifier. */
     @Serializable
     data class PendingRewrap(

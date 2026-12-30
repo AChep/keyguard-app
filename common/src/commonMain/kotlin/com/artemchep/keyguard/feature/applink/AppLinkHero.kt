@@ -9,6 +9,7 @@ import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.app_link_hero_text
 import com.artemchep.keyguard.res.app_link_hero_title
 import com.artemchep.keyguard.res.native_devices_alone_title
+import com.artemchep.keyguard.ui.FlatItemAction
 import org.jetbrains.compose.resources.stringResource
 
 /** This device, waiting for another one, and what linking devices does. */
@@ -26,6 +27,7 @@ internal fun AppLinkLinkedHero(
     thisDevice: AppLinkState.ThisDevice,
     header: KeyguardDevicesState.Header,
     peers: List<KeyguardDevicesState.Device>,
+    details: FlatItemAction?,
 ) {
     val count = header.upToDateText ?: stringResource(Res.string.native_devices_alone_title)
     val relay = header.relayText
@@ -39,7 +41,7 @@ internal fun AppLinkLinkedHero(
         KeyguardDevicesMesh(
             thisLabel = thisDevice.label,
             thisPlatform = thisDevice.platform,
-            thisDropdown = thisDevice.dropdown,
+            thisDropdown = listOfNotNull(details) + thisDevice.dropdown,
             peers = peers,
         )
     }

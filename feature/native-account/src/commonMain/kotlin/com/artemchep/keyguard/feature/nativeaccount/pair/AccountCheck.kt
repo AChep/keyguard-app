@@ -183,7 +183,24 @@ internal class AccountCheck(primitives: Primitives) {
         return RecoverResult.Checked(held, read.makers, read.checked)
     }
 
-    /** What [checkRecover] gives. */
+    /** The exact sending device and person must both be active in this signed history. */
+    @Suppress("ReturnCount") // Stop at the first failed history check, as in checkRecover.
+    fun linked(
+        statements: List<Read<StatementObject>>,
+        sender: LinkedSender,
+    ): RecoverResult {
+        if (waits(statements)) return RecoverResult.Failed(PairingFailure.BelowMinimum)
+        val read = read(statements) ?: return RecoverResult.Failed(PairingFailure.BadStatements)
+        if (read.account != sender.account) return RecoverResult.Failed(PairingFailure.BadStatements)
+        val held = take(read.account, read.objects, read.checked, sender.person)
+        held.state.refusal()?.let { return RecoverResult.Failed(it) }
+        if (!held.state.isActiveDeviceOf(sender.device, sender.person)) {
+            return RecoverResult.Failed(PairingFailure.NotADevice)
+        }
+        return RecoverResult.Checked(held, read.makers, read.checked)
+    }
+
+    /** What [checkRecover] and [linked] give. */
     sealed interface RecoverResult {
         /** The [holdings] of the account, and the original [makers] indexed by person. */
         class Checked(

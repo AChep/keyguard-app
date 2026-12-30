@@ -248,7 +248,20 @@ class UnlockUseCaseImplTest {
             val unlock = awaitState<VaultState.Unlock>()
             val wrong = unlock.unlockWithMasterPassword.getCreateIo("4321").attempt().bind()
             assertIs<PasswordMismatchException>(assertIs<Either.Left<Throwable>>(wrong).value)
+            assertEquals(emptyList(), passwordUnlocks)
             assertIs<Either.Right<Unit>>(unlock.unlockWithMasterPassword.getCreateIo("1234").attempt().bind())
+            assertEquals(listOf("1234"), passwordUnlocks)
+        }
+
+    @Test
+    fun biometricUnlockSkipsPasswordPreparation() =
+        withFixture(biometric = true, crypto = true) {
+            createAndOpen("1234", CUSTOM_KDF)
+            fingerprints.value = assertNotNull(savedFingerprint).copy(biometric = BIOMETRIC)
+            sessions.value = lockedSession()
+            val unlock = awaitState<VaultState.Unlock>()
+            assertNotNull(unlock.unlockWithBiometric).getCreateIo().bind()
+            assertEquals(emptyList(), passwordUnlocks)
         }
 
     @Test
@@ -714,8 +727,13 @@ class UnlockUseCaseImplTest {
                 rekeys += newMasterKey
             }
         }
+        val passwordUnlocks = mutableListOf<String>()
         private val useCase = UnlockUseCaseImpl(
             sessionFactory = object : VaultSessionFactory {
+                override fun onPasswordUnlock(session: VaultSession, password: String) {
+                    assertEquals(session, (publishes.last() as MasterSession.Key).session)
+                    passwordUnlocks += password
+                }
                 override fun create(masterKey: MasterKey): VaultSession = error("Unexpected restoration")
                 override suspend fun createAuthenticated(masterKey: MasterKey): VaultSession {
                     assertNotNull(savedFingerprint)
@@ -784,7 +802,7 @@ class UnlockUseCaseImplTest {
                 override fun invoke() = flowOf(Duration.INFINITE)
             },
             biometricKeyEncryptUseCase = BiometricKeyEncryptUseCaseImpl(),
-            decryptBiometricKeyUseCase = unused(),
+            decryptBiometricKeyUseCase = BiometricKeyDecryptUseCaseImpl(),
             authConfirmMasterKeyUseCase = object : AuthConfirmMasterKeyUseCase {
                 override fun invoke(
                     token: FingerprintPassword,

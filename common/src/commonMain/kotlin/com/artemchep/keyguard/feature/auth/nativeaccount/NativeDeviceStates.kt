@@ -6,15 +6,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.MobileOff
 import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.artemchep.keyguard.feature.auth.nativeaccount.devices.NativeDeviceDetailsRoute
 import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDevicesState
+import com.artemchep.keyguard.feature.keyguardsync.devices.deviceDetailsAction
 import com.artemchep.keyguard.feature.localization.wrap
 import com.artemchep.keyguard.feature.nativeaccount.model.Id
-import com.artemchep.keyguard.feature.navigation.NavigationIntent
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
 import com.artemchep.keyguard.feature.navigation.state.onClick
 import com.artemchep.keyguard.provider.nativeaccount.people.NativeDeviceRemoval
@@ -24,7 +23,6 @@ import com.artemchep.keyguard.res.app_link_device_never_seen
 import com.artemchep.keyguard.res.native_device_connected
 import com.artemchep.keyguard.res.native_device_cut_pending
 import com.artemchep.keyguard.res.native_device_cut_status
-import com.artemchep.keyguard.res.native_device_details
 import com.artemchep.keyguard.res.native_device_remove_self_title
 import com.artemchep.keyguard.res.native_device_removed
 import com.artemchep.keyguard.res.native_device_reported_lost
@@ -145,7 +143,6 @@ internal suspend fun RememberStateFlowScope.nativeDeviceState(
         // The fallback label already contains the short ID.
         fingerprint = row.label?.let { shortId(row.device) },
         isThisDevice = row.isThis,
-        addedText = null,
         health = if (peer) nativePeerHealth(connected) else null,
         statusText = statusText,
         lastSeen = lastSeen,
@@ -159,16 +156,7 @@ internal suspend fun RememberStateFlowScope.nativeDeviceState(
 private fun RememberStateFlowScope.nativeDetailsAction(
     accountId: String?,
     device: Id,
-): FlatItemAction? {
-    if (accountId == null) return null
-    val route = NativeDeviceDetailsRoute(accountId, device)
-    return FlatItemAction(
-        id = "details",
-        icon = Icons.Outlined.Info,
-        title = Res.string.native_device_details.wrap(),
-        onClick = { navigate(NavigationIntent.NavigateToRoute(route)) },
-    )
-}
+): FlatItemAction? = accountId?.let { deviceDetailsAction(NativeDeviceDetailsRoute(it, device)) }
 
 internal val NativeDeviceRemoval?.status
     get() = when (this) {

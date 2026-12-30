@@ -75,6 +75,10 @@ final class SessionFactory {
     /// The devices of the link of this app.
     func makeAppLinkDevicesSession() -> KeyguardDevicesSession { core.appLink.makeAppLinkDevicesSession() }
 
+    func makeAppLinkDeviceDetailsSession(deviceId: String) -> AppLinkDeviceDetailsSession {
+        core.appLink.makeAppLinkDeviceDetailsSession(deviceId: deviceId)
+    }
+
     /// Pairs this app with the app of another device; this device scans the code of the other one,
     /// if `scan`, or shows its own.
     func makeAppLinkPairingSession(scan: Bool) -> KeyguardPairingSession {

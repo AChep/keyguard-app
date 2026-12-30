@@ -7,8 +7,9 @@ import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.common.model.SyncFailureCause
 import com.artemchep.keyguard.common.model.getOrNull
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenMeta
+import com.artemchep.keyguard.core.store.bitwarden.NativeAccountToken
 import com.artemchep.keyguard.core.store.bitwarden.NativeAttachmentDownloads
-import com.artemchep.keyguard.feature.auth.nativeaccount.NativeAccountPairRoute
+import com.artemchep.keyguard.feature.auth.nativeaccount.LinkedVaultRoute
 import com.artemchep.keyguard.feature.auth.nativeaccount.NativeFakeScreen
 import com.artemchep.keyguard.feature.auth.nativeaccount.peopleQuery
 import com.artemchep.keyguard.feature.auth.nativeaccount.shortId
@@ -102,6 +103,20 @@ class NativeAccountSyncStateProducerTest {
     }
 
     @Test
+    fun `a linked invitation names the sender until first exchange and offers sync now`() = runBlocking {
+        val laptop = firstDevice("Laptop")
+        val phone = pairDevice(laptop, "Phone")
+        withScreen { screen ->
+            val waiting = screen.sync(laptop, live, invitedBy = "Phone")
+            assertEquals("linked_vault_first_sync_waiting", waiting.title)
+            assertEquals("linked_vault_first_sync_storage_hint:Phone", waiting.text)
+            assertNotNull(waiting.onSyncNow)
+            val met = live.copy(presence = mapOf(phone.device to NativePeerPresence(connected = false, lastMet = at)))
+            assertEquals("native_sync_in_sync", screen.sync(laptop, met, invitedBy = "Phone").title)
+        }
+    }
+
+    @Test
     fun `what waits for one device is counted and named, and for more the devices are counted`() = runBlocking {
         val a = firstDevice("A")
         val b = pairDevice(a, "B", label = "Pixel 9", platform = "android")
@@ -163,7 +178,7 @@ class NativeAccountSyncStateProducerTest {
             assertNull(hero.peersText)
             assertNull(hero.lastExchangeAt)
             assertNotNull(hero.onAddDevice).invoke()
-            assertEquals(NativeAccountPairRoute(a.accountId), screen.routes.single())
+            assertEquals(LinkedVaultRoute(a.accountId), screen.routes.single())
 
             // The route's node of the other devices cannot be clicked: it adds nothing.
             assertEquals("native_sync_no_other_device", screen.sync(a, live).route.peersLabel)
@@ -791,6 +806,7 @@ private suspend fun NativeFakeScreen.sync(
     snapshot: NativeSyncSnapshot = NativeSyncSnapshot(),
     storage: NativeStorage? = null,
     downloads: NativeAttachmentDownloads = device.token.attachmentDownloads,
+    invitedBy: String? = null,
     save: suspend (NativeAttachmentDownloads) -> Unit = {},
 ): NativeAccountSyncState = withTimeout(30.seconds) {
     create()
@@ -798,7 +814,13 @@ private suspend fun NativeFakeScreen.sync(
             accountId = device.accountId,
             people = device.peopleQuery(),
             snapshots = flowOf(snapshot),
-            tokenFlow = flowOf(device.token.copy(attachmentDownloads = downloads)),
+            tokenFlow = flowOf(
+                device.token.copy(
+                    attachmentDownloads = downloads,
+                    invitation = invitedBy?.let { NativeAccountToken.Invitation(it, "Work") },
+                    installedBeforePeer = invitedBy != null,
+                ),
+            ),
             storage = flowOf(storage),
             onAttachmentDownloadsChange = save,
             onSyncNow = {},

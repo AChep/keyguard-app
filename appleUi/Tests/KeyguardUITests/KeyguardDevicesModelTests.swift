@@ -4,6 +4,20 @@ import XCTest
 @testable import KeyguardUI
 
 final class KeyguardDevicesModelTests: XCTestCase {
+    func testLastContactWithoutKnownTransportStillShowsTime() {
+        let device = KeyguardDevicesSnapshot.Device(
+            id: "peer", label: "Laptop", platform: "macos", fingerprint: "1234 5678 9abc def0", isThisDevice: false,
+            status: .neutral, statusText: nil, lastSeenAtMs: KotlinLong(value: 1000), lastTransportText: nil,
+            canRemove: true)
+        let now = Date(timeIntervalSince1970: 3601)
+        let locale = Locale(identifier: "en_US")
+        let formatter = RelativeDateTimeFormatter()
+        formatter.locale = locale
+        formatter.unitsStyle = .abbreviated
+        let time = formatter.localizedString(for: Date(timeIntervalSince1970: 1), relativeTo: now)
+        XCTAssertEqual(device.statusLine(now: now, locale: locale), L10n.appLinkDeviceLastSeenAt(time))
+    }
+
     @MainActor
     func testScreenKeepsOneSessionAndRoutesActions() async throws {
         var sources: [KeyguardDevicesSourceProbe] = []
@@ -42,7 +56,7 @@ final class KeyguardDevicesModelTests: XCTestCase {
         let devices = ids.map { id in
             KeyguardDevicesSnapshot.Device(
                 id: id, label: id, platform: "macos", fingerprint: "0000 0000 0000 0000", isThisDevice: id == ids.first,
-                addedText: "Added", status: nil, statusText: nil, lastSeenAtMs: nil, lastTransportText: nil,
+                status: nil, statusText: nil, lastSeenAtMs: nil, lastTransportText: nil,
                 canRemove: true)
         }
         return KeyguardDevicesSnapshot(

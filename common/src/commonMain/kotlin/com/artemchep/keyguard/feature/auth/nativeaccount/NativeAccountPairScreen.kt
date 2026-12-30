@@ -21,8 +21,11 @@ import com.artemchep.keyguard.feature.navigation.LocalNavigationEntry
 import com.artemchep.keyguard.feature.navigation.NavigationIcon
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
 import com.artemchep.keyguard.res.Res
+import com.artemchep.keyguard.res.account_main_add_account_title
+import com.artemchep.keyguard.res.home_settings_label
 import com.artemchep.keyguard.res.native_grant_title
 import com.artemchep.keyguard.res.native_pair_add_title
+import com.artemchep.keyguard.res.native_pair_code_instructions
 import com.artemchep.keyguard.res.native_pair_invite_title
 import com.artemchep.keyguard.res.native_pair_invited_title
 import com.artemchep.keyguard.res.native_pair_join_title
@@ -76,6 +79,7 @@ fun NativeAccountPairScreen(
     NativeAccountPairContent(
         loadableState = loadableState,
         title = stringResource(title),
+        addingDevice = accountId != null && !helpsRecover && invitee == null,
         onDone = complete,
         onBack = back,
     )
@@ -104,6 +108,7 @@ private class PairCompletion(private val close: () -> Unit) : () -> Unit {
 private fun NativeAccountPairContent(
     loadableState: Loadable<NativeAccountPairState>,
     title: String,
+    addingDevice: Boolean,
     onDone: () -> Unit,
     onBack: (() -> Unit)?,
 ) {
@@ -137,6 +142,18 @@ private fun NativeAccountPairContent(
                 )
             },
             ifOk = { state ->
+                if (addingDevice && state.step is PairingStep.ShowCode) {
+                    Text(
+                        text = stringResource(
+                            Res.string.native_pair_code_instructions,
+                            stringResource(Res.string.home_settings_label),
+                            stringResource(Res.string.account_main_add_account_title),
+                            stringResource(Res.string.native_pair_join_title),
+                        ),
+                        modifier = Modifier.padding(horizontal = Dimens.textHorizontalPadding),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
                 PairingStepContent(
                     step = state.step,
                     doneActions = {

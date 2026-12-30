@@ -151,6 +151,22 @@ class MailboxKeys internal constructor(
         const val ITEM_INFO = "keyguard/p2p/mailbox-item/v1"
     }
 
+    /** Vault invitations occupy their own state item and never use the sync envelope's keys. */
+    internal fun invitations(): MailboxKeys = MailboxKeys(
+        cryptoGenerator.hkdf(
+            seed = idKey,
+            info = "keyguard/vault-inbox/id/v1".encodeToByteArray(),
+            length = idKey.size,
+        ),
+        cryptoGenerator.hkdf(
+            seed = sealKey,
+            info = "keyguard/vault-inbox/seal/v1".encodeToByteArray(),
+            length = sealKey.size,
+        ),
+        kem,
+        cryptoGenerator,
+    )
+
     /** The id of the state item of the direction: `HMAC-SHA256(idKey, "state")`, in hex. */
     val stateId: String = P2pEncoding.hex(cryptoGenerator.hmacSha256(idKey, STATE_LABEL.encodeToByteArray()))
 

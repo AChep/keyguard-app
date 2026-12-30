@@ -26,6 +26,9 @@ interface VaultSessionFactory {
 
     /** Opens the database before the authenticated session can be published. */
     suspend fun createAuthenticated(masterKey: MasterKey): VaultSession
+
+    /** A successful password unlock may prepare password-protected services in this session. */
+    fun onPasswordUnlock(session: VaultSession, password: String) = Unit
 }
 
 fun interface VaultDatabaseSessionAccess {

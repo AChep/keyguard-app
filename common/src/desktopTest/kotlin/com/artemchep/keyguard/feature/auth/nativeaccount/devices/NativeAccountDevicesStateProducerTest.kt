@@ -1,7 +1,7 @@
 package com.artemchep.keyguard.feature.auth.nativeaccount.devices
 
 import com.artemchep.keyguard.common.model.Loadable
-import com.artemchep.keyguard.feature.auth.nativeaccount.NativeAccountPairRoute
+import com.artemchep.keyguard.feature.auth.nativeaccount.LinkedVaultRoute
 import com.artemchep.keyguard.feature.auth.nativeaccount.NativeFakeScreen
 import com.artemchep.keyguard.feature.auth.nativeaccount.accountChanges
 import com.artemchep.keyguard.feature.auth.nativeaccount.answerPassword
@@ -131,7 +131,6 @@ class NativeAccountDevicesStateProducerTest {
                     assertEquals(KeyguardDevicesState.Health.NEUTRAL, peer.health)
                     assertEquals("app_link_device_never_seen", peer.statusText)
                     assertNull(peer.lastSeen)
-                    assertNull(peer.addedText)
                 }
                 // A replaced device can still be cut off without counting as a peer.
                 val removed = state.removed.single()
@@ -261,7 +260,7 @@ class NativeAccountDevicesStateProducerTest {
             // Alone: the screen shows the card that adds one.
             assertEquals(emptyList(), state.peers)
             state.onAddDevice!!()
-            assertEquals(NativeAccountPairRoute(a.accountId), screen.routes.single())
+            assertEquals(LinkedVaultRoute(a.accountId), screen.routes.single())
         } finally {
             screen.scope.cancel()
         }

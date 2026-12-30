@@ -429,7 +429,7 @@ class NativeMailboxLeave(
         val peers = NativePeers(database, accountId)
         val now = clock.now().toEpochMilliseconds()
         val notActive = giverState.isNotActive(giver)
-        if (!notActive && !isMailboxActiveReceiver(giverState, giver, peers::lastMet, now)) return
+        if (!notActive && !isMailboxActiveReceiver(giverState, giver, { peers.mailboxRank(it, now) }, now)) return
         val outbox = NativeOutbox(database, accountId)
         val person = peers.person(giver)
         if (notActive) {
@@ -2127,10 +2127,11 @@ class NativeMailboxLeave(
     ): Boolean {
         val peers = NativePeers(database, accountId)
         val met = HashMap<Id, Long?>()
+        val now = clock.now().toEpochMilliseconds()
         val lastMet = { device: Id ->
-            if (device in met) met[device] else peers.lastMet(device).also { met[device] = it }
+            if (device in met) met[device] else peers.mailboxRank(device, now).also { met[device] = it }
         }
-        return isMailboxActiveReceiver(snapshot.giverState, receiver, lastMet, clock.now().toEpochMilliseconds())
+        return isMailboxActiveReceiver(snapshot.giverState, receiver, lastMet, now)
     }
 
     /**

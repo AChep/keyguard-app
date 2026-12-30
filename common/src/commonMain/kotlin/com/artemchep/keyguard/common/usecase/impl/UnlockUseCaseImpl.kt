@@ -404,7 +404,7 @@ class UnlockUseCaseImpl(
                         // Try to unlock the vault using generated
                         // master key.
                         .map { it.key }
-                        .flatMap(::unlock)
+                        .flatMap { key -> unlock(key) { sessionFactory.onPasswordUnlock(it, password) } }
                         .flatTap {
                             writeLastPasswordUseTimestamp()
                         }
@@ -812,6 +812,7 @@ class UnlockUseCaseImpl(
 
     private fun unlock(
         masterKey: MasterKey,
+        onUnlocked: (VaultSession) -> Unit = {},
     ): IO<Unit> = ioEffect {
         val session = sessionFactory.createAuthenticated(masterKey)
         putVaultSession(
@@ -822,6 +823,7 @@ class UnlockUseCaseImpl(
                 createdAt = Clock.System.now(),
             ),
         ).bind()
+        onUnlocked(session)
     }
 
     private fun writeLastPasswordUseTimestamp(): IO<Unit> = sessionMetadataReadWriteRepository

@@ -1,5 +1,8 @@
 package com.artemchep.keyguard.di
 
+import com.artemchep.keyguard.provider.nativeaccount.pairing.LinkedVaultInvitations
+import com.artemchep.keyguard.platform.Platform
+import com.artemchep.keyguard.platform.CurrentPlatform
 import com.artemchep.keyguard.common.service.appsync.AppSyncRecorder
 import com.artemchep.keyguard.common.service.exposedaccount.ExposedAccountSyncer
 import com.artemchep.keyguard.common.service.exposedaccount.impl.ExposedAccountSyncerImpl
@@ -426,6 +429,21 @@ internal class VaultSyncModule {
                 )
             }
 
+            scoped<LinkedVaultInvitations> {
+                LinkedVaultInvitations(
+                    db = get(),
+                    crypto = get(),
+                    authorityKeys = get(),
+                    enrolment = get(),
+                    wrapping = get(),
+                    sessions = get(),
+                    cleanup = get(),
+                    getPurchased = get(),
+                    getAccounts = get(),
+                    unlocked = requireNotNull(getSource<VaultScopeSource>()).coroutineScope.coroutineContext.job,
+                )
+            }
+
             // Linked apps, wired once.
             scoped<AppLinkComponents> {
                 AppLinkComponents(
@@ -439,6 +457,11 @@ internal class VaultSyncModule {
                     compressor = get(),
                     connectivityService = get(),
                     logRepository = get(),
+                    invitations = when (val platform = CurrentPlatform) {
+                        is Platform.Apple -> null
+                        is Platform.Mobile.Android -> if (platform.isWatch) null else get<LinkedVaultInvitations>()
+                        else -> get<LinkedVaultInvitations>()
+                    },
                     rosterAlerts = KeyguardRosterAlertsImpl(
                         crypto = get(),
                         context = get(),

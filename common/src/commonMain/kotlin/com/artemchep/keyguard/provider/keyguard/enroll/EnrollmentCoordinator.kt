@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.provider.keyguard.enroll
 
+import com.artemchep.keyguard.provider.nativeaccount.pairing.LinkedVaultInvitations
 import com.artemchep.keyguard.common.io.runCatchingUnlessCancelled
 import com.artemchep.keyguard.common.model.P2pGroupId
 import com.artemchep.keyguard.core.store.bitwarden.P2pDevice
@@ -86,6 +87,7 @@ class KeyguardEnrollmentCoordinator internal constructor(
     /** How long a finished enrollment stays connected so its last frames arrive. */
     private val lingerMs: Long = LINGER_MS,
     private val tickMs: Long = KeyguardPeerSession.TICK_MS,
+    private val invitations: LinkedVaultInvitations? = null,
 ) {
     companion object {
         /** How long the devices may take to connect and finish the handshake. */
@@ -228,6 +230,7 @@ class KeyguardEnrollmentCoordinator internal constructor(
                 "The bundle was not approved."
             }
             vault.saveAdmission(member, signed)
+            runCatchingUnlessCancelled { invitations?.prepare(checkNotNull(authority)) }
         }
 
         override suspend fun persist(bundle: EnrollmentBundle): P2pGroupId =
@@ -256,6 +259,7 @@ class KeyguardEnrollmentCoordinator internal constructor(
         private val syncScope: SyncScope,
     ) : Side {
         private lateinit var device: P2pDevice
+        private var authority: KeyguardAuthorityKey? = null
 
         private var groupId: P2pGroupId? = null
 
@@ -263,7 +267,9 @@ class KeyguardEnrollmentCoordinator internal constructor(
 
         override suspend fun prepare(masterPassword: String): Identity {
             vault.checkJoinable(syncScope)
-            device = vault.newDevice(deviceLabel, masterPassword)
+            device = vault.newDevice(deviceLabel, masterPassword) {
+                if (invitations != null) authority = KeyguardAuthorityKey(it.authority, it.seed.copyOf())
+            }
             val signKey = device.signPrivateKey()
             return Identity(
                 deviceId = device.deviceId,
@@ -290,7 +296,15 @@ class KeyguardEnrollmentCoordinator internal constructor(
 
         override suspend fun persist(bundle: EnrollmentBundle): P2pGroupId = vault
             .import(bundle, device, network, syncScope)
-            .also { groupId = it }
+            .also {
+                groupId = it
+                runCatchingUnlessCancelled { invitations?.prepare(checkNotNull(authority)) }
+            }
+
+        override fun close() {
+            authority?.close()
+            authority = null
+        }
 
         override suspend fun complete(): P2pGroupId = checkNotNull(groupId) {
             "The group was not stored."

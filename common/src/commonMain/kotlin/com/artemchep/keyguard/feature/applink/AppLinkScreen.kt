@@ -35,6 +35,9 @@ import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDevicesState
 import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDevicesStatusSkeleton
 import com.artemchep.keyguard.feature.localization.textResource
 import com.artemchep.keyguard.feature.navigation.NavigationIcon
+import com.artemchep.keyguard.feature.auth.nativeaccount.LinkedVaultInbox
+import com.artemchep.keyguard.feature.auth.nativeaccount.invitationSummary
+import com.artemchep.keyguard.feature.auth.nativeaccount.linkedVaultOverview
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.app_link_link_device_text
 import com.artemchep.keyguard.res.app_link_link_device_title
@@ -150,16 +153,24 @@ private fun AppLinkLinked(
     val peers = devices.devices.filterNot { it.isThisDevice }
     KeyguardDevicesRemovedNote(state = devices)
     if (!devices.removed || peers.isNotEmpty()) {
-        AppLinkLinkedHero(state.thisDevice, devices.header, peers)
+        AppLinkLinkedHero(state.thisDevice, devices.header, peers, thisDevice?.details)
     }
     if (!devices.removed && state.premiumRequired) {
         Spacer(Modifier.height(8.dp))
         AppLinkPremiumNote()
     }
-    AppLinkOtherDevices(devices, peers)
+    val overview = if (devices.removed) null else linkedVaultOverview()
+    val byId = overview?.peers.orEmpty().associateBy { it.route.to }
+    val rows = peers.map { peer ->
+        val readiness = byId[peer.id]?.invitationSummary()
+        if (readiness == null) peer else peer.copy(invitationText = stringResource(readiness))
+    }
+    AppLinkOtherDevices(devices, rows)
     AppLinkThisDeviceSection(
         thisDevice = state.thisDevice,
         fingerprint = thisDevice?.fingerprint,
+        onDetails = thisDevice?.details?.onClick,
+        inbox = overview?.let { { LinkedVaultInbox(it) } },
     )
     AppLinkCategories(categories = state.categories)
     Section(divider = false)

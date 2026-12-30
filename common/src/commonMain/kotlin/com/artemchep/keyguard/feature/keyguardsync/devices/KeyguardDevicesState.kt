@@ -58,8 +58,6 @@ data class KeyguardDevicesState(
         /** `null` where the group shows none. */
         val fingerprint: String?,
         val isThisDevice: Boolean,
-        /** For example "Added Oct 29, 2026"; `null` where the group does not know. */
-        val addedText: String?,
         /** How this device reaches the device; `null` for this device. */
         val health: Health?,
         /**
@@ -73,6 +71,8 @@ data class KeyguardDevicesState(
         /** [onRemove] as a menu item. */
         val dropdown: ImmutableList<ContextItem>,
         val details: FlatItemAction? = null,
+        /** Whether this linked device can receive a vault, independently of live presence. */
+        val invitationText: String? = null,
     ) {
         /** The mesh has one menu per device. List rows open details directly. */
         val meshActions: List<ContextItem> get() = details?.let { listOf(it) + dropdown } ?: dropdown

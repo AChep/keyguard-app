@@ -29,7 +29,6 @@ internal fun syncDevice(
         platform = platform,
         fingerprint = "12ab 34cd",
         isThisDevice = false,
-        addedText = null,
         health = if (connected) KeyguardDevicesState.Health.OK else KeyguardDevicesState.Health.NEUTRAL,
         statusText = statusText,
         lastSeen = lastSeen?.let { KeyguardDevicesState.LastSeen(at = it, transportText = null) },

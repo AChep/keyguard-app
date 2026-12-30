@@ -206,7 +206,7 @@ internal fun RememberStateFlowScope.nativeAccountItemsFlow(
                                 VaultViewItem.Label(
                                     id = "native_first_contact",
                                     text = AnnotatedString(
-                                        translate(Res.string.native_pair_awaiting_confirmation_text),
+                                        firstSyncText(token),
                                     ),
                                     error = false,
                                 ),
@@ -219,6 +219,15 @@ internal fun RememberStateFlowScope.nativeAccountItemsFlow(
                 )
         }
     }
+
+internal suspend fun RememberStateFlowScope.firstSyncText(token: NativeAccountToken): String {
+    val sender = token.invitation?.deviceName ?: return translate(Res.string.native_pair_awaiting_confirmation_text)
+    return translate(firstSyncGuidance(token.relayStorage), sender)
+}
+
+/** How the first items arrive after joining, with or without relay [storage] for the vault. */
+internal fun firstSyncGuidance(storage: Boolean) =
+    if (storage) Res.string.linked_vault_first_sync_storage_hint else Res.string.linked_vault_first_sync_no_storage_hint
 
 // An open connection alone does not establish that the remote device recognizes us.
 internal fun NativeAccountToken.awaitingFirstContact(peers: Map<Id, NativePeerPresence>): Boolean =

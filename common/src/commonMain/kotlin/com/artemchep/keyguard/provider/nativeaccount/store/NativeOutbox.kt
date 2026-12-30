@@ -209,7 +209,7 @@ internal fun leaveActiveReceivers(
             .map { devices -> devices.filter { it != me } }
             .filter { it.size > 1 }
             .flatten()
-        NativePeers(database, accountId).lastMetOf(ranked)
+        NativePeers(database, accountId).lastMetOf(ranked, mailboxNow = now)
     }
     return mailboxActiveReceivers(giverState, { met[it] }, now)
 }

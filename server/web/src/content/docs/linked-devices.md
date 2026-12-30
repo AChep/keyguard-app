@@ -13,7 +13,8 @@ related: [blocked-uris, email-relays, generator, security, url-overrides, watcht
 
 Linked devices syncs app settings, such as email forwarders and wordlists,
 between the Keyguard apps on your devices. Vault items sync through their
-own accounts. To sync a private or shared vault, see
+own accounts. Linking alone gives a device no vault access. To send an
+invitation to a linked Android or desktop device, see
 [Add a device](/docs/peer-to-peer/vaults/#add-a-device).
 
 ### Before you begin
@@ -31,6 +32,20 @@ If they can't connect directly, a relay forwards the changes.
 **Relay storage** lets devices sync without being online together. It's on by
 default and works only while every linked device has it on. Turn it off in
 **Settings > Linked devices > Relay server**.
+
+When an invitation arrives, open the sync status and select **Review**
+beside **Vault invitations**. On phones, the shortcut appears briefly.
+You can always open **Settings > Linked devices > Vault invitations**.
+
+The two devices you link prepare automatically. On other devices in
+the group or after updating an existing link, unlock Keyguard on the
+receiving device with its app password.
+If you use biometrics, open **Vault invitations** and choose
+**Enable vault invitations**. Enter your app password when prompted.
+Keep Keyguard online until it says **Ready to receive invitations**.
+Check each device’s readiness under **Linked devices**.
+On a Mac, use the desktop edition. The native macOS app doesn’t support
+vault invitations.
 
 ## Choose what a device syncs
 
@@ -95,14 +110,18 @@ select **No** or **Cancel**.
 
 ## Manage devices
 
-The **Other devices** list shows each device's name, fingerprint, date added,
-and last connection. Select a device for its actions. **This device** shows
-this device's name and fingerprint.
+Select a device under **Other devices** or **This device** to open **Device details**.
+You can see when it joined the link and which device added it. Select the
+fingerprint or device ID to copy it.
+
+For another device, you can also check the last contact and connection method.
+On Android and desktop, **Vault invitations** shows whether that device can
+receive an invitation, even without a live connection.
 
 | Action | Result |
 | --- | --- |
-| **Rename** | Under **This device**, select **Device name**. Your other devices show the new name after they sync. |
-| **Remove** | On other devices. Confirm, then enter your app password. The device stops syncing with your linked devices, and so do the devices it added that you select. If it connects to one of them within 7 days, it learns that it was removed. It can't find your other devices on the relay. To link it again, add it from another device. |
+| **Rename** | Under **This device**, select the pencil beside the device name. Your other devices show the new name after they sync. |
+| **Remove** | Open the menu beside another device and select **Remove**. Confirm, then enter your app password. The device stops syncing with your linked devices, and so do the devices it added that you select. If it connects to one of them within 7 days, it learns that it was removed. It can't find your other devices on the relay. To link it again, add it from another device. |
 | **Unlink this device** | Enter your app password. This device stops syncing and tries to notify connected devices. Its data, name and relay server stay. |
 
 Offline devices learn from a notified device. Otherwise, remove the unlinked

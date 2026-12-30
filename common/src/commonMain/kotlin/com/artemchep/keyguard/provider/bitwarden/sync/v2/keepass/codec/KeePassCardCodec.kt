@@ -552,6 +552,11 @@ internal class KeePassCardCodec {
     )
 
     companion object {
+        /** A custom field with this name can fill an otherwise empty card slot on decode. */
+        fun isCardFieldName(name: String): Boolean =
+            name in STRONGBOX_ALIAS_FIELD_KEYS || name == STRONGBOX_EXPIRY_DATE_FIELD_KEY ||
+                    CARD_PROJECTION_FIELDS.values.any { name in it.values }
+
         private const val KEYGUARD_CARD_PREFIX = "card_"
         private const val STRONGBOX_MIN_CANONICAL_MATCHES = 2
 

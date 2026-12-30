@@ -77,6 +77,17 @@ class WebShareSnapshotTest {
     }
 
     @Test
+    fun duplicateLabelPreviewsKeepTheOriginalNamesAndSelectionIndices() {
+        val prefix = "a".repeat(512)
+        val rows = listOf(WebRow(prefix + "one", "first"), WebRow(prefix + "two", "second"))
+        val snapshot = WebShareSnapshot(WebView(WebStage.SELECT, rows = rows, selected = setOf(1)), 1)
+        assertTrue(snapshot.rows.all { it.labelPreview == "$prefix…" })
+        assertEquals(rows.map { it.label }, snapshot.rows.map { it.label })
+        assertEquals(listOf("1"), snapshot.selected)
+        assertEquals(1, snapshot.summary(snapshot.selected).fields)
+    }
+
+    @Test
     fun groupedRowsKeepTheirIndicesAndCountOnlySelectedParts() {
         val view = WebView(
             stage = WebStage.SELECT,

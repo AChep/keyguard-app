@@ -1,7 +1,7 @@
 # Keyguard sharing protocol
 
 [Browser fill (B1)](../../../browserShared/src/sharing/fill.ts) and
-[Send to web (W1)](../web-item-transfer.md) use this session protocol. Each scan
+[Send to another device (W1)](../web-item-transfer.md) use this session protocol. Each scan
 fixes one profile. A phone never changes profiles, enrolls a device or grants access
 because the peer advertised a capability. The [desktop browser protocol](../../../browserExtension/protocol/README.md)
 uses separate connections, messages and identities.
@@ -13,7 +13,7 @@ optional suffix described below. The expiry is a 13-digit Unix timestamp in
 milliseconds, at most 120 seconds ahead. The receiver's one-time X25519 public
 key and the pre-shared secret are each 32 bytes in padded standard Base64.
 
-The browser joins an empty room on the [relay](../../../server/relay/README.md#protocol)
+The receiver (a browser or, for W1, the Keyguard app) joins an empty room on the [relay](../../../server/relay/README.md#protocol)
 at `wss://relay.keyguard.dev/v1/ws` and accepts one peer. The room ID is the
 lowercase hex encoding of HMAC-SHA256 over the profile's UTF-8 room label,
 keyed by the secret. Each binary relay message carries a 49-byte header and
@@ -21,8 +21,8 @@ one record of at most 16,384 bytes including any Noise tag.
 
 The phone sends the suite byte `04`, then initiates the handshake. It pins the
 receiver key from the invitation before sending the third message. Over the
-encrypted channel, the browser sends its nonce commitment, the phone sends
-its nonce and the browser reveals its nonce. Each value is 32 bytes. See
+encrypted channel, the receiver sends its nonce commitment, the phone sends
+its nonce and the receiver reveals its nonce. Each value is 32 bytes. See
 [profile labels and prologues](../../../browserShared/src/sharing/protocol.ts)
 and [commitment and code derivation](../../../browserShared/src/crypto/pairing.ts).
 
@@ -40,7 +40,7 @@ the Noise prologue. No types are assigned yet. Send no suffix by default.
 
 ## Negotiation
 
-After the encrypted nonce reveal, the browser sends `hello`. The phone checks
+After the encrypted nonce reveal, the receiver sends `hello`. The phone checks
 the profile and version range and answers `hello_ack` before either device
 shows a verification code. There is one negotiation per connection. All
 commands below are UTF-8 JSON objects, one per encrypted record. The only
@@ -54,25 +54,25 @@ binary application records are the W1 manifest and file chunks.
 - The session version is independent of KGS1, profile, suite and relay versions.
   Both peers currently support 1 through 1. The phone chooses the lower
   maximum if it is at least the higher minimum. Otherwise send
-  `unsupported_version` and stop. The browser checks that the answer falls
+  `unsupported_version` and stop. The receiver checks that the answer falls
   within its offer. Versions are positive 32-bit signed integers.
 - A capability list contains up to 32 distinct strings matching
   `[a-z][a-z0-9_]{0,47}`. Return the intersection in offer order. Ignore
-  unknown offers and reject duplicate or unsolicited selections. Both profiles
-  currently send empty lists. New optional operations need mutual support
-  and their own authorization checks.
+  unknown offers and reject duplicate or unsolicited selections. B1 and the
+  W1 website offer no capabilities. Native W1 receivers offer `typed_fields`.
+  An empty acknowledgement keeps the original format.
 - W1 requires `limits` in both messages. The [W1 fixture](fixtures/W1.json)
   gives the four positive integer ceilings. Take each minimum independently.
   Enforce the negotiated values on both sides. Never raise a local limit,
   silently drop approved data or truncate a file. B1 omits `limits`.
-- Agreement carries no vault information. The browser still checks the typed
+- Agreement carries no vault information. The receiver still checks the typed
   digits before sending `{"type":"verified"}`. The phone still requires
   confirmation before replying `{"type":"ready"}`. Negotiation and heartbeats
   never reset the two-minute setup window.
 
 ## Active session
 
-Send `ping` every 10 seconds from the browser starting at the code step.
+Send `ping` every 10 seconds from the receiver starting at the code step.
 The phone answers `pong`, including during approval. End on 30 seconds of
 peer inactivity, any unexpected message, a lost connection or vault lock.
 The browser sends `end` on close when possible. A close is never a receipt.
@@ -87,10 +87,18 @@ The browser sends `end` on close when possible. A close is never a receipt.
   grant milliseconds and both nullable values. Never disclose an unrequested
   field or distinguish rejection from no match. See [B1 messages](fixtures/B1.json).
 - W1 sends `preparing`, then `transfer_start` with `manifestBytes`, followed by
-  the ordered binary parts. The browser acknowledges cumulative bytes via
+  the ordered binary parts. The receiver acknowledges cumulative bytes via
   `ack`. Only `finish` followed by `received` completes the transfer. Preserve
   the existing four-chunk window, empty-file handling, digest checks and
-  one-use authorization. See [W1 messages](fixtures/W1.json).
+  one-use authorization. See [W1 messages](fixtures/W1.json) for the website
+  exchange and the native app's optional field types under `native`.
+- When both W1 peers select `typed_fields`, each approved manifest field may
+  also carry a `kind` string matching `[a-z][A-Za-z0-9.]{0,63}`, for example
+  `{"label":"Username","value":"alice","kind":"login.username"}`. Reject
+  this key without agreement. The hint describes just that value. No item
+  type, account, IDs or match rules are added to the manifest. If hints would
+  exceed the manifest limit, omit them all. Unknown hints preserve the
+  literal field. See [item selection and import](../web-item-transfer.md).
 - A terminal `error` may carry one code from the [control fixture](fixtures/control.json).
   Send errors best effort without a reason string, vault details, request
   contents or automatic retries. Peer errors are terminal. Ordinary denial

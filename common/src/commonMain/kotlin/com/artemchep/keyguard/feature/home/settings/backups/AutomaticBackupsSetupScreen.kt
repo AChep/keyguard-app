@@ -1,17 +1,22 @@
 package com.artemchep.keyguard.feature.home.settings.backups
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import com.artemchep.keyguard.common.model.fold
 import com.artemchep.keyguard.common.service.backup.BackupStoreConfig
+import com.artemchep.keyguard.common.service.backup.BackupStoreKind
 import com.artemchep.keyguard.feature.filepicker.FilePickerEffect
-import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
+import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.ui.wizard.WizardBackButton
 import com.artemchep.keyguard.ui.wizard.WizardBottomBar
 import com.artemchep.keyguard.ui.wizard.WizardDiscardDialog
-import com.artemchep.keyguard.ui.wizard.WizardHeader
-import com.artemchep.keyguard.ui.wizard.WizardScaffold
+import com.artemchep.keyguard.ui.wizard.WizardStepHeader
+import com.artemchep.keyguard.ui.wizard.WizardStepScaffold
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -28,9 +33,10 @@ internal fun AutomaticBackupsSetupScreen() {
 
 @Composable
 internal fun AutomaticBackupsSetupContent(state: AutomaticBackupsSetupState?) {
-    WizardScaffold(
+    WizardStepScaffold(
         title = stringResource(Res.string.pref_item_automatic_backups_wizard_title),
         step = state?.data?.step,
+        header = { step -> state?.let { backupSetupHeader(step, it.data) } },
         navigationIcon = {
             WizardBackButton(
                 onBack = state?.onBack,
@@ -42,7 +48,6 @@ internal fun AutomaticBackupsSetupContent(state: AutomaticBackupsSetupState?) {
         },
     ) { step ->
         if (state != null) {
-            BackupSetupHeader(step, state.data.portable)
             when (step) {
                 BackupSetupStep.Destination -> BackupSetupDestination(state)
                 BackupSetupStep.Protection -> BackupSetupProtection(state)
@@ -64,9 +69,11 @@ internal fun AutomaticBackupsSetupContent(state: AutomaticBackupsSetupState?) {
 
 @Composable
 private fun BackupSetupBottomBar(state: AutomaticBackupsSetupState) {
+    val retry = state.data.step == BackupSetupStep.Review && state.data.error != null
     val text = stringResource(
         when {
             state.data.isSaving -> Res.string.pref_item_automatic_backups_wizard_verifying_status
+            retry -> Res.string.retry
             state.data.step == BackupSetupStep.Review && state.data.portable && state.data.review == null ->
                 Res.string.pref_item_automatic_backups_check_destination
             state.data.step == BackupSetupStep.Review ->
@@ -77,12 +84,14 @@ private fun BackupSetupBottomBar(state: AutomaticBackupsSetupState) {
     WizardBottomBar(
         text = text,
         onClick = state.onContinue,
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         loading = state.data.isSaving,
+        tonal = retry,
     )
 }
 
 @Composable
-private fun BackupSetupHeader(step: BackupSetupStep, portable: Boolean) {
+private fun backupSetupHeader(step: BackupSetupStep, data: BackupSetupData): WizardStepHeader {
     val title = when (step) {
         BackupSetupStep.Destination -> Res.string.pref_item_automatic_backups_wizard_destination_title
         BackupSetupStep.Protection -> Res.string.pref_item_automatic_backups_wizard_protection_title
@@ -90,21 +99,25 @@ private fun BackupSetupHeader(step: BackupSetupStep, portable: Boolean) {
         BackupSetupStep.Review -> Res.string.pref_item_automatic_backups_wizard_review_title
     }
     val detail = when (step) {
-        BackupSetupStep.Destination -> if (portable) {
-            Res.string.pref_item_automatic_backups_wizard_destination_portable_detail
-        } else {
-            Res.string.pref_item_automatic_backups_wizard_destination_detail
-        }
+        BackupSetupStep.Destination -> backupDestinationDetail(data)
         BackupSetupStep.Protection -> Res.string.pref_item_automatic_backups_wizard_protection_detail
         BackupSetupStep.Contents -> Res.string.pref_item_automatic_backups_wizard_contents_detail
         BackupSetupStep.Review -> Res.string.pref_item_automatic_backups_wizard_review_detail
+            .takeIf { data.error == null && data.review == null }
     }
-    WizardHeader(
+    return WizardStepHeader(
         stepNumber = step.ordinal + 1,
         stepCount = BackupSetupStep.entries.size,
         title = stringResource(title),
-        detail = stringResource(detail),
+        detail = detail?.let { stringResource(it) },
+        detailBelowInCompact = step == BackupSetupStep.Protection || step == BackupSetupStep.Review,
     )
+}
+
+private fun backupDestinationDetail(data: BackupSetupData) = when {
+    data.portable -> Res.string.pref_item_automatic_backups_wizard_destination_portable_detail
+    BackupStoreKind.GoogleDrive in data.storeKinds -> Res.string.pref_item_automatic_backups_wizard_destination_access
+    else -> Res.string.pref_item_automatic_backups_wizard_destination_detail
 }
 
 @Composable

@@ -61,7 +61,7 @@ struct ExportView: View {
 
     private func page(_ step: ExportWizardStep) -> some View {
         Form {
-            Section {
+            WizardHeaderSection {
                 WizardHeader(
                     title: step.title,
                     subtitle: step.subtitle,
@@ -69,8 +69,6 @@ struct ExportView: View {
                     step: step.number,
                     stepCount: ExportWizardStep.allCases.count
                 )
-                .padding(.vertical, 8)
-                .listRowBackground(Color.clear)
             }
             switch step {
             case .format: formatSection
@@ -79,7 +77,7 @@ struct ExportView: View {
             case .review: reviewSection
             }
         }
-        .formStyle(.grouped)
+        .wizardFormStyle()
         .scrollDismissesKeyboard(.interactively)
         // Before the footer, so Cancel stays enabled.
         .disabled(snapshot.running)
@@ -196,32 +194,19 @@ struct ExportView: View {
                 }
         } footer: {
             if let error = passwordError {
-                // Pair the message with a leading glyph so the error is not
-                // conveyed by color alone (color-blind / VoiceOver users).
-                Label {
-                    Text(error)
-                } icon: {
-                    Image(systemName: "exclamationmark.circle")
-                }
-                .foregroundStyle(Color(platform: .platformDanger))
+                WizardErrorLabel(message: error)
             }
         }
     }
 
     private var reviewSection: some View {
-        Section {
-            LabeledContent(L10n.exportaccountFormatTitle, value: snapshot.formatTitle)
-            if snapshot.canToggleBitwardenCompatibility {
-                LabeledContent(
-                    L10n.exportaccountBitwardenCompatibility,
-                    value: snapshot.bitwardenCompatibility ? L10n.enabled : L10n.disabled
-                )
-            }
-            LabeledContent(L10n.items, value: L10n.exportaccountItemsCountPlural(Int(snapshot.itemsCount)))
-            if snapshot.canToggleAttachments {
-                LabeledContent(L10n.exportaccountIncludeAttachmentsTitle, value: attachmentsSummary)
-            }
-        }
+        ExportReviewSection(
+            format: snapshot.formatTitle,
+            symbol: snapshot.formats.first(where: \.selected).map { formatSystemImage($0.id) } ?? "doc",
+            compatible: snapshot.canToggleBitwardenCompatibility ? snapshot.bitwardenCompatibility : nil,
+            itemCount: Int(snapshot.itemsCount),
+            attachments: snapshot.canToggleAttachments ? attachmentsSummary : nil
+        )
     }
 
     @ViewBuilder
@@ -243,7 +228,7 @@ struct ExportView: View {
                 advance(from: step)
             } label: {
                 if step == .review {
-                    Label(L10n.exportaccountExportButton, systemImage: "square.and.arrow.down")
+                    Label(L10n.exportaccountExportButton, systemImage: "square.and.arrow.up")
                 } else {
                     Text(L10n.continue)
                 }
@@ -267,7 +252,11 @@ struct ExportView: View {
     }
 
     private func formatSystemImage(_ id: String) -> String {
-        id == "export:format:kdbx" ? "key.horizontal" : "doc.zipper"
+        switch id {
+        case "export:format:kdbx": "key.horizontal"
+        case "export:format:zip.age": "lock.shield"
+        default: "doc.zipper"
+        }
     }
 
     private func canAdvance(from step: ExportWizardStep) -> Bool {
@@ -292,5 +281,30 @@ struct ExportView: View {
 
     private func invoke(_ id: String) {
         navigationModel.invokeEntryAction(instanceId: entry.instanceId, actionId: id)
+    }
+}
+
+struct ExportReviewSection: View {
+    let format: String
+    let symbol: String
+    let compatible: Bool?
+    let itemCount: Int
+    let attachments: String?
+
+    var body: some View {
+        Section {
+            WizardSummaryRow(title: L10n.exportaccountFormatTitle, value: format, systemImage: symbol)
+            if let compatible {
+                WizardSummaryRow(
+                    title: L10n.exportaccountBitwardenCompatibility, value: compatible ? L10n.enabled : L10n.disabled,
+                    systemImage: "slider.horizontal.3")
+            }
+            WizardSummaryRow(
+                title: L10n.items, value: L10n.exportaccountItemsCountPlural(itemCount), systemImage: "list.bullet")
+            if let attachments {
+                WizardSummaryRow(
+                    title: L10n.exportaccountIncludeAttachmentsTitle, value: attachments, systemImage: "paperclip")
+            }
+        }
     }
 }

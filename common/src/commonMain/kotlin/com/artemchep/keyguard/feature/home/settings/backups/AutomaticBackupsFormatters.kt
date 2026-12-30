@@ -56,7 +56,7 @@ internal fun backupLocationText(
         ?.let { uri ->
             val host = s3EndpointHostOrNull(store.endpoint)
                 ?: return@let uri
-            stringResource(Res.string.s3_location_summary, uri, host)
+            stringResource(Res.string.s3_location_summary, "\u2066$uri\u2069", "\u2066$host\u2069")
         }
 
     is BackupStoreConfig.GoogleDrive -> store.folderName
@@ -64,7 +64,7 @@ internal fun backupLocationText(
         ?.let { folder ->
             val account = store.account?.email
                 ?: return@let folder
-            stringResource(Res.string.google_drive_location_summary, folder, account)
+            stringResource(Res.string.google_drive_location_summary, folder, "\u2066$account\u2069")
         }
 }
 

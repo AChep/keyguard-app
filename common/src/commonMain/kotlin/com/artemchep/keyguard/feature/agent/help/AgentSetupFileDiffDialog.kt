@@ -49,6 +49,7 @@ import com.artemchep.keyguard.ui.icons.IconBox
 import com.artemchep.keyguard.ui.screenMaxWidth
 import com.artemchep.keyguard.ui.theme.Dimens
 import com.artemchep.keyguard.ui.wizard.WizardPreview
+import com.artemchep.keyguard.ui.wizard.wizardStartAlignment
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -62,7 +63,11 @@ internal fun AgentWizardFile(edit: AgentSetupEdit) {
         rowModifier = Modifier.semantics { stateDescription = actionText },
         leading = { IconBox(main = Icons.Outlined.Description, secondary = action.icon) },
         content = {
-            Text(edit.path, style = MaterialTheme.typography.titleMedium)
+            Text(
+                text = edit.path,
+                style = MaterialTheme.typography.titleMedium.copy(textDirection = TextDirection.Ltr),
+                textAlign = wizardStartAlignment(),
+            )
         },
         trailing = { Icon(Icons.AutoMirrored.Outlined.ArrowForward, null) },
         onClick = { showDiff = true },
@@ -112,6 +117,7 @@ internal fun AgentSetupFileDiffDialogContent(
             SelectionContainer {
                 Text(
                     text = edit.path,
+                    textAlign = wizardStartAlignment(),
                     modifier = Modifier.padding(vertical = Dimens.verticalPadding),
                     style = MaterialTheme.typography.bodyMedium.copy(
                         fontFamily = FontFamily.Monospace,

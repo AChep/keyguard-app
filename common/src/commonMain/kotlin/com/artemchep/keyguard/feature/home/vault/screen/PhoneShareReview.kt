@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.feature.home.vault.screen
 
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
@@ -10,17 +11,30 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccessTime
 import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.LinkOff
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.LooksOne
+import androidx.compose.material.icons.outlined.SelectAll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.ParagraphStyle
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.common.model.getShapeState
@@ -31,20 +45,20 @@ import com.artemchep.keyguard.feature.home.vault.component.ItemGroup
 import com.artemchep.keyguard.feature.home.vault.component.Section
 import com.artemchep.keyguard.feature.home.vault.component.itemGroup
 import com.artemchep.keyguard.res.*
-import com.artemchep.keyguard.ui.icons.ExpandableIcon
 import com.artemchep.keyguard.ui.icons.icon
 import com.artemchep.keyguard.ui.theme.Dimens
 import com.artemchep.keyguard.ui.wizard.WizardChoice
+import com.artemchep.keyguard.ui.wizard.WizardLoading
+import com.artemchep.keyguard.ui.wizard.WizardNote
+import com.artemchep.keyguard.ui.wizard.WizardWarning
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-private const val EXPANDED_ROTATION = 180f
-
 @Composable
 internal fun PhoneReviewPage(
     review: PhoneReview,
-    seconds: Int,
+    seconds: () -> Int,
     compact: Boolean,
     end: () -> Unit,
 ) {
@@ -55,28 +69,32 @@ internal fun PhoneReviewPage(
     val matches = remember(review) { review.logins.filter { it.matches } }
     val suggestions = remember(review) { review.logins.filter { it.suggested } }
     val select: (PhoneLogin) -> Unit = { login = it }
-    val account = remember(choice, timed) {
-        if (!timed) return@remember emptyList()
-        review.logins.filter { it.accountId == choice?.accountId }.sortedBy { it.title.lowercase() }
-    }
+    val account = rememberPhoneAccount(review, choice?.accountId?.takeIf { timed })
     ShareList(
         title = stringResource(Res.string.phone_share_fill),
+        adaptiveActions = true,
         action = {
-            TextButton(onClick = end) {
-                Text(stringResource(Res.string.phone_share_end_access_button), color = MaterialTheme.colorScheme.error)
-            }
+            ShareToolbarAction(
+                label = Res.string.phone_share_end_access_button,
+                icon = Icons.Outlined.LinkOff,
+                onClick = end,
+                tint = MaterialTheme.colorScheme.error,
+            )
         },
         belowTitle = {
-            if (!compact) ReviewCountdown(seconds)
+            if (!compact) ReviewCountdown(seconds())
         },
         bottomBar = {
-            PhoneReviewActions(review, choice, timed, scope, compact)
+            PhoneReviewActions(review, choice.takeIf { account != null }, timed, scope, compact)
         },
     ) {
         item("request") {
-            if (compact) ReviewCountdown(seconds)
+            if (compact) ReviewCountdown(seconds())
             PhoneRequestHeader(review)
-            if (compact) ShareWarning(Res.string.phone_share_origin_warning)
+            if (compact) {
+                Section(divider = false)
+                WizardNote(stringResource(Res.string.phone_share_origin_note))
+            }
         }
         phoneMatches(Res.string.phone_share_choose_login_title, matches, choice, select)
         phoneMatches(Res.string.autofill_suggested, suggestions, choice, select, review.origin)
@@ -87,13 +105,17 @@ internal fun PhoneReviewPage(
             }
             if (timed) {
                 if (compact) item("selected") { PhoneSelectionCount(scope.size) }
-                phoneScope(account, choice, scope) { scope = it }
+                if (account == null) {
+                    item("loading") { WizardLoading(stringResource(Res.string.loading)) }
+                } else {
+                    phoneScope(account, choice, scope) { scope = it }
+                }
             }
         }
         if (review.password) {
             item("retention") {
                 Section(divider = false)
-                ShareWarning(Res.string.phone_share_password_retention_warning)
+                WizardNote(stringResource(Res.string.phone_share_password_retention_warning))
             }
         }
     }
@@ -114,19 +136,17 @@ private fun PhoneReviewActions(
     }
     ShareActionBar(
         text = stringResource(approve),
+        wide = true,
+        secondary = ShareAction(Res.string.ipc_approval_deny) { review.decide(null, emptyList()) },
         onClick = if (choice != null) {
             { review.decide(choice, if (timed) scope.toList() else emptyList()) }
         } else {
             null
         },
     ) {
-        if (!compact) {
-            ShareBarWarning(stringResource(Res.string.phone_share_origin_warning))
-            if (timed) PhoneSelectionCount(scope.size)
-        }
-        ShareDecline(Res.string.ipc_approval_deny) {
-            review.decide(null, emptyList())
-        }
+        val check = if (compact) Res.string.phone_share_address_warning else Res.string.phone_share_origin_warning
+        ShareBarWarning(stringResource(check))
+        if (!compact && timed) PhoneSelectionCount(scope.size)
     }
 }
 
@@ -164,7 +184,7 @@ private fun LazyListScope.phoneMatches(
             if (choice != item) select(item)
         }
         if (item == choice && suggestedFor != null) {
-            ShareWarning(Res.string.browser_extension_approval_unmatched_note, suggestedFor)
+            WizardWarning(Res.string.browser_extension_approval_unmatched_note, suggestedFor)
         }
     }
 }
@@ -176,45 +196,73 @@ private fun LazyListScope.phoneMatches(
  */
 @Composable
 private fun PhoneRequestHeader(review: PhoneReview) {
-    Column {
-        FlatItemSimpleExpressive(
-            leading = icon<RowScope>(Icons.Outlined.Language),
-            title = {
-                Text(
-                    text = review.origin,
-                    style = MaterialTheme.typography.titleSmall.copy(textDirection = TextDirection.Ltr),
-                )
-            },
-            text = {
-                val username = stringResource(Res.string.username)
-                val password = stringResource(Res.string.password)
-                Text(
-                    listOfNotNull(
-                        username.takeIf { review.username },
-                        password.takeIf { review.password },
-                    ).joinToString(" · "),
-                )
-            },
-            // A static row, not a disabled one.
-            enabled = true,
-        )
-        review.url.takeUnless { it == review.origin + "/" }?.let { url ->
-            var expanded by remember(review) { mutableStateOf(false) }
-            TextButton(
-                onClick = { expanded = !expanded },
-                modifier = Modifier.padding(horizontal = Dimens.textHorizontalPadding),
-            ) {
-                Text(stringResource(Res.string.url))
-                ExpandableIcon(Modifier.rotate(if (expanded) EXPANDED_ROTATION else 0f))
+    val url = review.url.takeUnless { it == review.origin + "/" }
+    val largeText = LocalDensity.current.fontScale > SHARE_LARGE_TEXT_SCALE
+    FlatItemSimpleExpressive(
+        leading = if (largeText) null else icon<RowScope>(Icons.Outlined.Language),
+        title = { PhoneRequestOrigin(review.origin) },
+        text = {
+            val username = stringResource(Res.string.username)
+            val password = stringResource(Res.string.password)
+            val requested = when {
+                review.username && review.password -> stringResource(Res.string.generic_detail_pair, username, password)
+                review.username -> username
+                review.password -> password
+                else -> ""
             }
-            if (expanded) {
-                Text(
-                    text = url,
-                    style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Ltr),
-                    modifier = Modifier.padding(horizontal = Dimens.textHorizontalPadding),
-                )
-            }
+            Text(requested)
+        },
+        enabled = true,
+        footer = if (url == null) null else ({ PhoneRequestUrl(url) }),
+    )
+}
+
+@Composable
+private fun PhoneRequestOrigin(origin: String) {
+    val style = MaterialTheme.typography.titleSmall.copy(textDirection = TextDirection.Ltr)
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints {
+        val width = constraints.maxWidth
+        val text = remember(origin, style, width, measurer) {
+            measurer.measure(origin, style, softWrap = false).wrapOrigin(width)
         }
+        Text(text = text, style = style)
+    }
+}
+
+/**
+ * Fit host labels from the right so the domain and port stay together when possible.
+ * Paragraph boundaries leave the address intact for selection and accessibility.
+ * A label wider than the entire row can still wrap normally.
+ */
+private fun TextLayoutResult.wrapOrigin(width: Int): AnnotatedString {
+    val origin = layoutInput.text
+    if (size.width <= width || lineCount != 1) return origin
+    val starts = origin.indices.filter { i ->
+        i == 0 || origin[i - 1] == '.' || (origin[i - 1] == '/' && origin[i] != '/')
+    }
+    val lines = mutableListOf<AnnotatedString.Range<ParagraphStyle>>()
+    val style = ParagraphStyle(textDirection = TextDirection.Ltr)
+    var end = origin.length
+    var previous = end
+    for (start in starts.asReversed()) {
+        if (previous < end && getHorizontalPosition(end, true) - getHorizontalPosition(start, true) > width) {
+            lines += AnnotatedString.Range(style, previous, end)
+            end = previous
+        }
+        previous = start
+    }
+    return AnnotatedString(origin.text, paragraphStyles = lines.asReversed())
+}
+
+@Composable
+private fun PhoneRequestUrl(url: String) {
+    ShareDisclosure(stringResource(Res.string.phone_share_full_address_label)) {
+        Text(
+            text = url,
+            style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Ltr),
+            modifier = Modifier.padding(horizontal = Dimens.contentPadding).padding(bottom = 12.dp),
+        )
     }
 }
 
@@ -247,7 +295,7 @@ private fun PhoneDuration(
             }
         }
         if (timed) {
-            ShareNote(
+            WizardNote(
                 text = stringResource(Res.string.phone_share_scope_note),
                 modifier = Modifier.padding(top = 8.dp),
             )
@@ -262,13 +310,16 @@ private fun LazyListScope.phoneScope(
     scope: Set<PhoneLogin>,
     select: (Set<PhoneLogin>) -> Unit,
 ) {
-    item("scope") { Section(text = choice.account) }
+    item("scope") {
+        Section(text = stringResource(Res.string.phone_share_scope_title, choice.account))
+    }
     if (account.size > 1) {
         item("scope_all") {
             val all = scope.size == account.size
             Column {
                 ShareRow(
                     title = stringResource(Res.string.phone_share_select_all_logins),
+                    leading = icon<RowScope>(Icons.Outlined.SelectAll),
                     detail = "",
                     checked = all,
                     partial = scope.size > 1,
@@ -280,17 +331,30 @@ private fun LazyListScope.phoneScope(
         }
     }
     itemGroup(account) { item ->
-        val included = item in scope
-        ShareRow(
-            title = item.title,
-            detail = item.account,
-            leading = icon<RowScope>(Icons.Outlined.Key),
-            checked = included,
-            onClick = if (item == choice) {
-                null
-            } else {
-                { select(if (included) scope - item else scope + item) }
-            },
-        )
+        if (item == choice) {
+            // This login is part of the request and cannot be removed from the grant.
+            FlatItemSimpleExpressive(
+                enabled = true,
+                backgroundColor = MaterialTheme.colorScheme.secondaryContainer,
+                rowModifier = Modifier.semantics(mergeDescendants = true) {
+                    role = Role.Checkbox
+                    toggleableState = ToggleableState.On
+                    disabled()
+                },
+                leading = icon<RowScope>(Icons.Outlined.Key),
+                title = { Text(item.title) },
+                text = { Text(stringResource(Res.string.phone_share_required_login_note)) },
+                trailing = { Icon(Icons.Outlined.Lock, null) },
+            )
+        } else {
+            val included = item in scope
+            ShareRow(
+                title = item.title,
+                detail = "",
+                leading = icon<RowScope>(Icons.Outlined.Key),
+                checked = included,
+                onClick = { select(if (included) scope - item else scope + item) },
+            )
+        }
     }
 }

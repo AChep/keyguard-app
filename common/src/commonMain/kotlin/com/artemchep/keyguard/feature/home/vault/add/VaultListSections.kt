@@ -44,7 +44,7 @@ internal suspend fun VaultPage.uris(): RepeatableRows<EditorItem, DSecret.Uri> {
     return fields.vaultRows(
         section = VaultSectionRegistry.uris.rows,
         initial = kotlin.run {
-            val existingUris = args.initialValue?.uris.orEmpty()
+            val existingUris = form.received?.uris ?: args.initialValue?.uris.orEmpty()
                 .map { if (keepIds) it else it.copy(elementId = ElementId.Empty) }
             existingUris.autofill(
                 applicationId = args.autofill?.applicationId,
@@ -151,7 +151,7 @@ internal suspend fun VaultPage.links(): RepeatableRows<EditorItem, DSecret.Link>
 
 internal suspend fun VaultPage.customFields(): RepeatableRows<EditorItem, DSecret.Field> = fields.vaultRows(
     section = VaultSectionRegistry.fields.rows,
-    initial = args.initialValue?.fields.orEmpty()
+    initial = form.received?.fields ?: args.initialValue?.fields.orEmpty()
         .map { if (keepIds) it else it.copy(elementId = ElementId.Empty) },
     initialType = { field ->
         when (field.type) {

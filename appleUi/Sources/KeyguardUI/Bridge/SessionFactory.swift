@@ -56,6 +56,8 @@ final class SessionFactory {
 
     func makeAppLinkSession() -> AppLinkSession { core.appLink.makeAppLinkSession() }
 
+    func makeItemReceiveSession() -> ItemReceiveSession { core.appLink.makeItemReceiveSession() }
+
     func makeWebShareSession(itemId: String?) -> WebShareSession {
         core.appLink.makeWebShareSession(itemId: itemId)
     }

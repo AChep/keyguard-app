@@ -1,13 +1,14 @@
 package com.artemchep.keyguard.ui.wizard
 
 import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
@@ -17,17 +18,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -47,36 +46,48 @@ import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalInputModeManager
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.feature.navigation.LocalNavigationNodeFinishing
+import com.artemchep.keyguard.feature.navigation.NavigationBackButton
 import com.artemchep.keyguard.feature.navigation.NavigationIcon
-import com.artemchep.keyguard.res.Res
+import com.artemchep.keyguard.platform.leNavigationBars
 import com.artemchep.keyguard.res.*
+import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.ui.FabScope
 import com.artemchep.keyguard.ui.FabState
 import com.artemchep.keyguard.ui.KeyguardLoadingIndicator
+import com.artemchep.keyguard.ui.MediumEmphasisAlpha
 import com.artemchep.keyguard.ui.ScaffoldLazyColumn
 import com.artemchep.keyguard.ui.focus.arrowKeyFocusNavigation
 import com.artemchep.keyguard.ui.focus.focusOnDialogOpen
 import com.artemchep.keyguard.ui.focus.rememberScaffoldContentFocus
 import com.artemchep.keyguard.ui.scaffoldContentWindowInsets
+import com.artemchep.keyguard.ui.screenMaxWidth
 import com.artemchep.keyguard.ui.screenMaxWidthCompact
+import com.artemchep.keyguard.ui.surface.LocalSurfaceColor
 import com.artemchep.keyguard.ui.theme.Dimens
 import com.artemchep.keyguard.ui.toolbar.LargeToolbar
+import com.artemchep.keyguard.ui.toolbar.SmallToolbar
 import com.artemchep.keyguard.ui.toolbar.util.ToolbarBehavior
 import org.jetbrains.compose.resources.stringResource
 
 /**
  * A screen that shows one step of a multi-step flow at a time.
- * The [content] of a step starts with a [WizardHeader]; a `null`
+ * The [content] of a step starts with a [WizardHeading]; a `null`
  * [step] shows a loading indicator. The primary action is either
  * a [bottomBar] or a floating action button.
+ * The [compactToolbar] follows the [WizardLayout] around it. Use a
+ * null [title] if the step provides its own navigation controls.
  *
  * In keyboard input mode a step that opens focuses its selected
  * choice, else its first control, else the [WizardBottomBar] action.
@@ -85,13 +96,14 @@ import org.jetbrains.compose.resources.stringResource
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun <T : Any> WizardScaffold(
-    title: String,
+    title: String?,
     step: T?,
     navigationIcon: @Composable () -> Unit,
     bottomBar: @Composable () -> Unit = {},
     floatingActionState: State<FabState?> = rememberUpdatedState(newValue = null),
     floatingActionButton: @Composable FabScope.() -> Unit = {},
     listVerticalArrangement: Arrangement.Vertical = Arrangement.Top,
+    compactToolbar: Boolean = LocalCompactWizard.current,
     content: @Composable ColumnScope.(T) -> Unit,
 ) {
     val scrollBehavior = ToolbarBehavior.behavior()
@@ -109,16 +121,27 @@ fun <T : Any> WizardScaffold(
         expressive = true,
         topAppBarScrollBehavior = scrollBehavior,
         listState = listState,
+        insetList = LocalCompactWizard.current,
         // The column of a step is narrow and in the middle.
         maxContentWidth = Dp.Unspecified,
         listVerticalArrangement = listVerticalArrangement,
         contentFocus = rememberScaffoldContentFocus(stepsFocus, enabled = hasContent),
         topBar = {
-            LargeToolbar(
-                title = { Text(title) },
-                navigationIcon = navigationIcon,
-                scrollBehavior = scrollBehavior,
-            )
+            if (title != null) {
+                if (compactToolbar) {
+                    SmallToolbar(
+                        title = { WizardCompactHeading(title) },
+                        navigationIcon = navigationIcon,
+                        scrollBehavior = scrollBehavior,
+                    )
+                } else {
+                    LargeToolbar(
+                        title = { Text(title) },
+                        navigationIcon = navigationIcon,
+                        scrollBehavior = scrollBehavior,
+                    )
+                }
+            }
         },
         bottomBar = {
             CompositionLocalProvider(LocalWizardPrimaryFocus provides primaryFocus) {
@@ -131,7 +154,7 @@ fun <T : Any> WizardScaffold(
         item("wizard") {
             WizardColumn {
                 if (step == null) {
-                    KeyguardLoadingIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
+                    WizardLoading(stringResource(Res.string.loading))
                 } else {
                     WizardSteps(
                         step = step,
@@ -234,27 +257,22 @@ fun WizardBackButton(
     if (onBack == null) {
         NavigationIcon()
     } else {
-        IconButton(
-            enabled = enabled,
-            onClick = {
-                focusManager.clearFocus()
-                onBack()
-            },
-        ) {
-            Icon(
-                Icons.AutoMirrored.Outlined.ArrowBack,
-                contentDescription = stringResource(Res.string.additem_key_generator_back_title),
-            )
+        NavigationBackButton(enabled = enabled) {
+            focusManager.clearFocus()
+            onBack()
         }
     }
 }
 
 @Composable
-fun WizardColumn(content: @Composable ColumnScope.() -> Unit) {
+fun WizardColumn(
+    maxContentWidth: Dp = if (LocalCompactWizard.current) screenMaxWidth else screenMaxWidthCompact,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
         Column(
-            modifier = Modifier.widthIn(max = screenMaxWidthCompact).fillMaxWidth()
-                .padding(vertical = Dimens.verticalPadding),
+            modifier = Modifier.widthIn(max = maxContentWidth).fillMaxWidth()
+                .padding(vertical = if (LocalCompactWizard.current) 8.dp else Dimens.verticalPadding),
             content = content,
         )
     }
@@ -273,13 +291,19 @@ fun WizardBottomBar(
     loading: Boolean = false,
     modifier: Modifier = Modifier,
     tonal: Boolean = false,
-    containerColor: Color = MaterialTheme.colorScheme.surface,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
+    icon: ImageVector? = null,
+    colors: ButtonColors? = null,
+    maxContentWidth: Dp = if (LocalCompactWizard.current) screenMaxWidth else screenMaxWidthCompact,
+    secondaryAction: (@Composable (Modifier) -> Unit)? = null,
     guidance: @Composable ColumnScope.() -> Unit = {},
 ) {
     val focusManager = LocalFocusManager.current
     val primaryFocus = LocalWizardPrimaryFocus.current
     Surface(
-        modifier = modifier,
+        modifier = modifier
+            .background(LocalSurfaceColor.current)
+            .windowInsetsPadding(WindowInsets.leNavigationBars),
         color = containerColor,
         contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
@@ -288,26 +312,89 @@ fun WizardBottomBar(
                 scaffoldContentWindowInsets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
             ),
         ) {
-            WizardColumn {
+            WizardColumn(maxContentWidth) {
                 guidance()
-                Button(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = Dimens.fieldHorizontalPadding)
-                        .then(primaryFocus?.let { Modifier.focusRequester(it) } ?: Modifier),
-                    shapes = ButtonDefaults.shapes(),
-                    colors = if (tonal) ButtonDefaults.filledTonalButtonColors() else ButtonDefaults.buttonColors(),
-                    enabled = onClick != null,
-                    onClick = {
-                        focusManager.clearFocus()
-                        onClick?.invoke()
-                    },
-                ) {
-                    if (loading) {
-                        KeyguardLoadingIndicator(modifier = Modifier.size(ButtonDefaults.IconSize))
-                        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                val focus = primaryFocus?.let { Modifier.focusRequester(it) } ?: Modifier
+                val button = @Composable { buttonModifier: Modifier ->
+                    Button(
+                        modifier = buttonModifier,
+                        shapes = ButtonDefaults.shapes(),
+                        colors = colors ?: wizardButtonColors(tonal),
+                        enabled = onClick != null,
+                        onClick = {
+                            focusManager.clearFocus()
+                            onClick?.invoke()
+                        },
+                    ) {
+                        if (loading) {
+                            KeyguardLoadingIndicator(modifier = Modifier.size(ButtonDefaults.IconSize))
+                            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                        } else if (icon != null) {
+                            val scale = LocalDensity.current.fontScale.coerceIn(1f, 1.35f)
+                            Icon(icon, null, modifier = Modifier.size(ButtonDefaults.IconSize * scale))
+                            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                        }
+                        Text(text, textAlign = TextAlign.Center)
                     }
-                    Text(text)
+                }
+                val padding = Modifier.fillMaxWidth().padding(horizontal = Dimens.buttonHorizontalPadding)
+                if (secondaryAction == null) {
+                    button(padding.then(focus))
+                } else {
+                    // Enter must never approve a request just because the step opened.
+                    WizardDecision(padding) {
+                        secondaryAction(focus)
+                        button(Modifier)
+                    }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun wizardButtonColors(tonal: Boolean): ButtonColors {
+    val disabled = MaterialTheme.colorScheme.onSurface.copy(alpha = MediumEmphasisAlpha)
+    return if (tonal) {
+        ButtonDefaults.filledTonalButtonColors(disabledContentColor = disabled)
+    } else {
+        ButtonDefaults.buttonColors(disabledContentColor = disabled)
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun WizardSecondaryButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    OutlinedButton(modifier = modifier, shapes = ButtonDefaults.shapes(), onClick = onClick) {
+        Text(text, textAlign = TextAlign.Center)
+    }
+}
+
+/** Share spare room between two buttons. Stack them if either label would wrap. */
+@Composable
+private fun WizardDecision(
+    modifier: Modifier,
+    content: @Composable () -> Unit,
+) {
+    Layout(content = content, modifier = modifier) { (secondary, primary), constraints ->
+        val gap = 8.dp.roundToPx()
+        val width = constraints.maxWidth
+        val secondaryWidth = secondary.maxIntrinsicWidth(Constraints.Infinity)
+        val primaryWidth = primary.maxIntrinsicWidth(Constraints.Infinity)
+        val extra = width - gap - secondaryWidth - primaryWidth
+        val stacked = extra < 0
+        val first = if (stacked) width else secondaryWidth + extra / 2
+        val second = if (stacked) width else width - first - gap
+        val a = secondary.measure(Constraints.fixedWidth(first))
+        val b = primary.measure(Constraints.fixedWidth(second))
+        val height = if (stacked) a.height + gap + b.height else maxOf(a.height, b.height)
+        layout(width, height) {
+            a.placeRelative(0, 0)
+            b.placeRelative(width - b.width, height - b.height)
         }
     }
 }
@@ -340,74 +427,4 @@ fun WizardDiscardDialog(
             }
         },
     )
-}
-
-/**
- * The step label, progress, title and detail of a step.
- */
-@Composable
-fun WizardHeader(
-    stepNumber: Int,
-    stepCount: Int,
-    title: String,
-    detail: String?,
-) {
-    Column(
-        modifier = Modifier.padding(horizontal = Dimens.textHorizontalPadding),
-        verticalArrangement = Arrangement.spacedBy(Dimens.verticalPadding),
-    ) {
-        WizardProgress(stepNumber, stepCount)
-        WizardStepTitle(title, detail)
-    }
-}
-
-@Composable
-internal fun WizardProgress(
-    stepNumber: Int,
-    stepCount: Int,
-    trailing: (@Composable () -> Unit)? = null,
-) {
-    FlowRow(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        itemVerticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            // The label is shared by every wizard, the key
-            // keeps its name to keep the translations.
-            text = stringResource(
-                Res.string.pref_item_automatic_backups_wizard_step_label,
-                stepNumber,
-                stepCount,
-            ),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary,
-        )
-        trailing?.invoke()
-    }
-    LinearProgressIndicator(
-        modifier = Modifier.fillMaxWidth(),
-        progress = { stepNumber.toFloat() / stepCount },
-    )
-}
-
-@Composable
-internal fun WizardStepTitle(
-    title: String,
-    detail: String?,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(Dimens.verticalPadding)) {
-        Text(
-            modifier = Modifier.semantics { heading() },
-            text = title,
-            style = MaterialTheme.typography.headlineMedium,
-        )
-        if (detail != null) {
-            Text(
-                text = detail,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
 }

@@ -3,13 +3,25 @@ import SwiftUI
 import KeyguardShared
 
 extension L10n {
+    static func transferCounts(fields: Int, files: Int) -> String {
+        if files == 0 { return webShareFieldsCountPlural(fields) }
+        if fields == 0 { return webShareAttachmentsCountPlural(files) }
+        return genericDetailPair(webShareFieldsCountPlural(fields), webShareAttachmentsCountPlural(files))
+    }
+
     static var isolatedWebShareAddress: String { "\u{2066}\(webShareAddress)\u{2069}" }
 }
 
 private extension WebShareSummary {
     var countsText: String {
-        L10n.webShareSelectionSummary(
-            L10n.webShareFieldsCountPlural(Int(fields)), L10n.webShareAttachmentsCountPlural(Int(files)))
+        L10n.transferCounts(fields: Int(fields), files: Int(files))
+    }
+
+    var limitWarning: String {
+        let limit =
+            fields > maxFields
+            ? L10n.webShareFieldsCountPlural(Int(maxFields)) : L10n.webShareAttachmentsCountPlural(Int(maxFiles))
+        return L10n.itemShareLimitExceeded(limit)
     }
 
     var limitsText: String {
@@ -29,7 +41,7 @@ struct WebShareView: View {
     @State private var snapshot: WebShareSnapshot?
     @State private var scanning = false
     @State private var leaving = false
-    @State private var clock = WebShareClock()
+    @State private var clock = ShareClock()
 
     var body: some View {
         NavigationStack {
@@ -40,7 +52,7 @@ struct WebShareView: View {
                     LoadingIndicator()
                 }
             }
-            .navigationTitle(L10n.webShareTitle)
+            .navigationTitle(L10n.itemShareTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 if let state = snapshot, state.canGoBack {
@@ -122,8 +134,8 @@ struct WebShareView: View {
         case "CODE", "CONFIRM":
             ShareVerification(
                 title: state.stage == "CODE"
-                    ? L10n.webShareCodeTitle(L10n.isolatedWebShareAddress)
-                    : L10n.webShareConfirmTitle(L10n.isolatedWebShareAddress),
+                    ? L10n.itemShareCodeTitle(L10n.isolatedWebShareAddress)
+                    : L10n.itemShareConfirmTitle(L10n.isolatedWebShareAddress),
                 digits: state.title,
                 confirm: state.stage == "CONFIRM"
                     ? { session.submit(revision: state.revision, value: "", selection: []) } : nil,
@@ -134,34 +146,28 @@ struct WebShareView: View {
             WebTransferProgress(progress: state.stage == "SENDING" ? Int(state.progress) : nil)
                 .keepScreenAwake(requiresPreference: false)
         case "RECEIVED":
-            BrowserShareResult(title: L10n.webShareReceivedTitle, outcome: .received, receipt: state.receipt)
+            ShareResult(title: L10n.itemShareDeliveredTitle, outcome: .received, receipt: state.receipt)
         case "CANCELED":
-            BrowserShareResult(title: L10n.webShareCanceledTitle)
+            ShareResult(title: L10n.webShareCanceledTitle, outcome: .canceled)
         case "FAILED":
-            BrowserShareResult(title: L10n.webShareFailedTitle, detail: L10n.webShareFailedText, outcome: .failed)
+            ShareResult(title: L10n.webShareFailedTitle, detail: L10n.webShareFailedText, outcome: .failed)
         case "UNCERTAIN":
-            BrowserShareResult(
-                title: L10n.webShareUncertainTitle, detail: L10n.webShareUncertainText, outcome: .uncertain)
+            ShareResult(
+                title: L10n.webShareUncertainTitle, detail: L10n.itemShareUncertainText, outcome: .uncertain)
         default:
-            LoadingIndicator().accessibilityLabel(L10n.loading)
+            ShareStatus(systemImage: nil, title: L10n.loading)
         }
     }
-}
-
-@MainActor
-@Observable
-private final class WebShareClock {
-    var seconds = 0
 }
 
 private struct WebShareWizard: View {
     let state: WebShareSnapshot
     let session: WebShareSession
-    let clock: WebShareClock
+    let clock: ShareClock
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var search = WebPickerSearch()
     @State private var previousStep: Int32?
-    @Environment(\.compactShareLayout) private var compact
+    @Environment(\.compactWizardLayout) private var compact
 
     var body: some View {
         VStack(spacing: 0) {
@@ -191,46 +197,41 @@ private struct WebShareWizard: View {
 
 private struct WebStepProgress: View {
     let state: WebShareSnapshot
-    let clock: WebShareClock
+    let clock: ShareClock
 
     var body: some View {
         WizardProgress(step: Int(state.step), stepCount: Int(state.steps)) {
-            if state.connected { ShareCountdown(seconds: clock.seconds) }
+            if state.connected { LiveShareCountdown(clock: clock) }
         }
     }
 }
 
 private struct WebPickerSearch {
     var query = ""
-    var anchor: String?
+    var anchor: Int?
 }
 
 private struct WebItemPicker: View {
     let rows: [WebShareRow]
     let choose: (String, WebPickerSearch) -> Void
-    private let anchor: String?
+    @Environment(\.locale) private var locale
+    @State private var anchor: Int?
     @State private var query: String
-    @State private var visible = Set<String>()
+    @State private var index: WebPickerIndex?
+    @State private var result: (query: WebPickerIndex.Query, offsets: [Int])?
+    @State private var visible = Set<Int>()
     @State private var headerVisible = true
 
     init(rows: [WebShareRow], search: WebPickerSearch, choose: @escaping (String, WebPickerSearch) -> Void) {
         self.rows = rows
         self.choose = choose
-        anchor = search.anchor
+        _anchor = State(initialValue: search.anchor)
         _query = State(initialValue: search.query)
     }
 
-    private var matches: [WebShareRow] {
-        let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        return term.isEmpty
-            ? rows
-            : rows.filter {
-                $0.label.localizedCaseInsensitiveContains(term) || $0.detail.localizedCaseInsensitiveContains(term)
-            }
-    }
-
     var body: some View {
-        let items = matches
+        let search = WebPickerIndex.Query(query, locale: locale)
+        let matches = result?.query == search ? result?.offsets : nil
         ScrollViewReader { reader in
             List {
                 WizardStepTitle(
@@ -240,42 +241,70 @@ private struct WebItemPicker: View {
                 )
                 .listRowBackground(Color.clear)
                 .onScrollVisibilityChange { headerVisible = $0 }
-                if items.isEmpty {
-                    ContentUnavailableView.search(text: query)
-                        .listRowBackground(Color.clear)
+                if search.term.isEmpty {
+                    items(rows.indices)
+                } else if let matches {
+                    items(matches)
                 } else {
-                    Section {
-                        ForEach(items, id: \.index) { row in
-                            Button {
-                                let top = headerVisible ? nil : items.first { visible.contains($0.index) }?.index
-                                choose(row.index, WebPickerSearch(query: query, anchor: top))
-                            } label: {
-                                HStack {
-                                    WebItemAvatar(icon: row.icon, type: row.typeIcon, size: 30)
-                                    ShareRowLabel(title: row.label, detail: row.detail)
-                                    if row.icon?.reprompt == true {
-                                        Image(systemName: "lock.fill")
-                                            .font(.caption)
-                                            .foregroundStyle(.secondary)
-                                            .accessibilityLabel(L10n.filterAuthRepromptItems)
-                                    }
-                                    Image(systemName: "chevron.forward").font(.footnote).foregroundStyle(.tertiary)
-                                        .accessibilityHidden(true)
-                                }
-                                .contentShape(Rectangle())
+                    ProgressView(L10n.loading)
+                        .listRowBackground(Color.clear)
+                }
+            }
+            .onChange(of: search.term.isEmpty || matches != nil, initial: true) { _, ready in
+                guard ready, let anchor else { return }
+                self.anchor = nil
+                reader.scrollTo(anchor, anchor: .top)
+            }
+            .onChange(of: query) { anchor = nil }
+            .listSearchable(text: $query, prompt: Text(L10n.webShareSearchPlaceholder))
+        }
+        // The wizard keys the entire picker by revision. Each query cancels its predecessor.
+        .task(id: search) {
+            guard !search.term.isEmpty else {
+                result = nil
+                return
+            }
+            let catalog = index ?? WebPickerIndex(rows)
+            if index == nil { index = catalog }
+            guard let offsets = try? await catalog.matches(search), !Task.isCancelled else { return }
+            result = (search, offsets)
+        }
+    }
+
+    // Offsets stay in catalog order and give the list IDs without reading every Kotlin row.
+    @ViewBuilder
+    private func items(_ offsets: some RandomAccessCollection<Int>) -> some View {
+        if offsets.isEmpty {
+            ContentUnavailableView.search(text: query)
+                .listRowBackground(Color.clear)
+        } else {
+            Section {
+                ForEach(offsets, id: \.self) { offset in
+                    let row = rows[offset]
+                    Button {
+                        let top = headerVisible ? nil : visible.min()
+                        choose(row.index, WebPickerSearch(query: query, anchor: top))
+                    } label: {
+                        HStack {
+                            WebItemAvatar(icon: row.icon, type: row.typeIcon, size: 30)
+                            ShareRowLabel(title: row.label, detail: row.detail)
+                            if row.icon?.reprompt == true {
+                                Image(systemName: "lock.fill")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                                    .accessibilityLabel(L10n.filterAuthRepromptItems)
                             }
-                            .buttonStyle(.plain)
-                            .onScrollVisibilityChange { shown in
-                                if shown { visible.insert(row.index) } else { visible.remove(row.index) }
-                            }
+                            Image(systemName: "chevron.forward").font(.footnote).foregroundStyle(.tertiary)
+                                .accessibilityHidden(true)
                         }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .onScrollVisibilityChange { shown in
+                        if shown { visible.insert(offset) } else { visible.remove(offset) }
                     }
                 }
             }
-            .onAppear {
-                if let anchor { reader.scrollTo(anchor, anchor: .top) }
-            }
-            .listSearchable(text: $query, prompt: Text(L10n.webShareSearchPlaceholder))
         }
     }
 }
@@ -285,9 +314,9 @@ private struct WebContents: View {
     let session: WebShareSession
     @State private var selection: Set<String>
 
-    let compactClock: WebShareClock?
+    let compactClock: ShareClock?
 
-    init(state: WebShareSnapshot, session: WebShareSession, compactClock: WebShareClock?) {
+    init(state: WebShareSnapshot, session: WebShareSession, compactClock: ShareClock?) {
         self.state = state
         self.session = session
         self.compactClock = compactClock
@@ -301,14 +330,14 @@ private struct WebContents: View {
     var body: some View {
         let rows = state.rows
         let summary = state.summary(indices: selecting ? Array(selection) : rows.map(\.index))
-        List {
+        ShareReviewList(showsActions: !unlocking) {
             if let compactClock {
                 WebStepProgress(state: state, clock: compactClock)
                     .listRowBackground(Color.clear)
             }
             WizardStepTitle(
                 title: unlocking
-                    ? L10n.unlockButtonUnlock : selecting ? L10n.webShareSelectTitle : L10n.webShareReviewTitle,
+                    ? L10n.itemShareUnlockTitle : selecting ? L10n.webShareSelectTitle : L10n.webShareReviewTitle,
                 subtitle: unlocking ? L10n.webShareUnlockText : "",
                 systemImage: unlocking ? "lock" : selecting ? "checklist" : "paperplane"
             )
@@ -327,27 +356,26 @@ private struct WebContents: View {
                 ShareInfoNote(title: L10n.webShareLimitsTitle, text: summary.limitsText)
                     .listRowBackground(Color.clear)
             } else if !selecting && !unlocking {
-                VStack(spacing: 12) {
-                    counts(summary)
-                    if compactFooter { Text(L10n.webShareCopyNote).font(.footnote).foregroundStyle(.secondary) }
-                }
-                .listRowBackground(Color.clear)
+                counts(summary).listRowBackground(Color.clear)
             }
-        }
-        .shareFooter {
-            if !unlocking {
-                VStack(spacing: 8) {
-                    if selecting {
-                        if !compactFooter { counts(summary) }
-                        ShareButton(title: state.connected ? L10n.webShareReviewTitle : L10n.webShareConnectButton) {
-                            session.submit(revision: state.revision, value: "", selection: Array(selection))
-                        }
-                        .disabled(!summary.canReview)
-                    } else {
-                        WebReviewWarning(compact: compactFooter)
-                        ShareButton(title: L10n.webShareSendButton) {
-                            session.submit(revision: state.revision, value: "", selection: [])
-                        }
+        } actions: {
+            VStack(spacing: 8) {
+                if selecting {
+                    if !compactFooter {
+                        counts(summary)
+                    } else if summary.tooMany {
+                        ShareWarning(text: summary.limitWarning)
+                    } else if !summary.canReview {
+                        Text(L10n.webShareEmptyNote).font(.subheadline).foregroundStyle(.secondary)
+                    }
+                    ShareButton(title: state.connected ? L10n.webShareReviewTitle : L10n.itemShareConnectButton) {
+                        session.submit(revision: state.revision, value: "", selection: Array(selection))
+                    }
+                    .disabled(!summary.canReview)
+                } else {
+                    ShareWarning(text: L10n.itemShareReviewWarning)
+                    ShareButton(title: L10n.webShareSendButton, systemImage: "paperplane") {
+                        session.submit(revision: state.revision, value: "", selection: [])
                     }
                 }
             }
@@ -359,19 +387,24 @@ private struct WebContents: View {
         if !rows.isEmpty {
             Section(title) {
                 ForEach(rows, id: \.index) { row in
-                    let detail = row.sizeLabel ?? row.detail
-                    let symbol: String? = row.sizeLabel == nil ? nil : "paperclip"
-                    if selecting {
-                        let checked = selection.contains(row.index)
-                        Button {
-                            if checked { selection.remove(row.index) } else { selection.insert(row.index) }
-                        } label: {
-                            ShareRowLabel(title: row.label, detail: detail, systemImage: symbol, selected: checked)
+                    ShareFieldRow(index: Int(row.index), preview: row.labelPreview, name: { row.label }) { label in
+                        let detail = row.sizeLabel ?? row.detail
+                        let symbol: String? = row.sizeLabel == nil ? nil : "paperclip"
+                        if selecting {
+                            let checked = selection.contains(row.index)
+                            Button {
+                                if checked { selection.remove(row.index) } else { selection.insert(row.index) }
+                            } label: {
+                                ShareRowLabel(
+                                    title: label, detail: detail, systemImage: symbol, selected: checked,
+                                    field: row.sizeLabel == nil)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityAddTraits(checked ? .isSelected : [])
+                        } else {
+                            ShareRowLabel(
+                                title: label, detail: detail, systemImage: symbol, field: row.sizeLabel == nil)
                         }
-                        .buttonStyle(.plain)
-                        .accessibilityAddTraits(checked ? .isSelected : [])
-                    } else {
-                        ShareRowLabel(title: row.label, detail: detail, systemImage: symbol)
                     }
                 }
             }
@@ -401,25 +434,7 @@ private struct WebTransferProgress: View {
 
     var body: some View {
         if let progress {
-            // As the pairing shows its transfer: the percentage the browser acknowledged,
-            // then a wait for its receipt. Only the receipt tells that the item arrived.
-            SharePage(centered: true) {
-                PairingStageView(phase: .transferring)
-                VStack(spacing: 16) {
-                    if progress >= 100 {
-                        ShareHeading(title: L10n.webShareWaitingForReceipt)
-                    } else {
-                        let percent = (Double(progress) / 100).formatted(.percent)
-                        Text(L10n.webShareSendingTitle(percent))
-                            .font(.title2.bold().monospacedDigit())
-                            .accessibilityAddTraits(.isHeader)
-                    }
-                    ProgressView(value: Double(min(progress, 100)), total: 100)
-                    Text(L10n.webShareKeepOpenNote)
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                }
-            }
+            ShareTransfer(progress: progress, sending: true)
         } else {
             ShareStatus(systemImage: nil, title: L10n.webSharePreparingTitle, detail: L10n.webShareKeepOpenNote)
         }

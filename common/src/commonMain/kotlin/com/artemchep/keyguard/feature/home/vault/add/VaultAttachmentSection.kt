@@ -33,7 +33,7 @@ internal suspend fun VaultPage.attachments(): RepeatableRows<EditorItem, Skeleto
     }.distinctUntilChanged()
     return fields.vaultRows(
         section = VaultSectionRegistry.attachmentRows,
-        initial = args.initialValue?.attachments.orEmpty().mapNotNull { it.toSkeleton() },
+        initial = form.received?.files ?: args.initialValue?.attachments.orEmpty().mapNotNull { it.toSkeleton() },
         initialType = { "attachment" },
         confirmationRouteFactory = dependencies.confirmationRouteFactory,
         factories = listOf(AttachmentRowFactory()),

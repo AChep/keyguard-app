@@ -12,13 +12,32 @@ import kotlinx.serialization.json.jsonPrimitive
 /** The invitation fixes the profile and handshake. Only the application protocol is negotiated. */
 object ShareProtocol {
     val versions = 1..1
+    const val TYPED_FIELDS = "typed_fields"
     private const val MAX_CAPABILITIES = 32
     private val capability = Regex("[a-z][a-z0-9_]{0,47}")
+
+    fun webOffer() = ShareMessage.Hello(
+        profile = ShareProfile.Web.prefix,
+        min = versions.first,
+        version = versions.last,
+        capabilities = listOf(TYPED_FIELDS),
+        limits = WebLimits.local,
+    )
+
+    /** Older phones decline the extension. No unsolicited or duplicate selections are valid. */
+    fun acceptWebAgreement(reply: ShareMessage): WebLimits {
+        require(reply is ShareMessage.HelloAck && reply.profile == ShareProfile.Web.prefix)
+        if (reply.version !in versions) throw ShareViolation(ShareError.UNSUPPORTED_VERSION)
+        require(reply.capabilities.isEmpty() || reply.capabilities == listOf(TYPED_FIELDS))
+        val limits = requireNotNull(reply.limits)
+        require(limits == limits.bounded())
+        return limits
+    }
 
     fun negotiate(
         offer: ShareMessage.Hello,
         profile: ShareProfile,
-        supported: Set<String> = emptySet(),
+        supported: Set<String> = if (profile == ShareProfile.Web) setOf(TYPED_FIELDS) else emptySet(),
         localVersions: IntRange = versions,
     ): ShareMessage.HelloAck {
         require(offer.profile == profile.prefix)

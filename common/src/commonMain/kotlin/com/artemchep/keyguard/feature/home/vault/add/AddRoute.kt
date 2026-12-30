@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.GeneratedGpgKey
 import com.artemchep.keyguard.common.model.KeyPair
+import com.artemchep.keyguard.common.service.browser.ItemReceiveReview
 import com.artemchep.keyguard.feature.environments.edit.EnvironmentEditRoute
 import com.artemchep.keyguard.feature.navigation.Route
 
@@ -58,7 +59,12 @@ interface AddRoute {
         val gpgKey: GeneratedGpgKey? = null,
         val gpgKeyValue: DSecret.GpgKey? = null,
         val autofill: Autofill? = null,
+        val received: ItemReceiveReview? = null,
     ) {
+        init {
+            require(received == null || (initialValue == null && merge == null && !ownershipRo))
+        }
+
         data class Behavior(
             val autoShowKeyboard: Boolean = true,
             val launchEditedCipher: Boolean = true,

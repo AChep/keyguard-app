@@ -15,12 +15,12 @@ import com.artemchep.keyguard.common.service.deeplink.DeeplinkService
 import com.artemchep.keyguard.copy.formatPercentage
 import com.artemchep.keyguard.feature.auth.keyguard.pairing.formatPairingCountdown
 import com.artemchep.keyguard.res.Res
-import com.artemchep.keyguard.res.notification_vault_share_channel_name
+import com.artemchep.keyguard.res.notification_vault_share_active_title
+import com.artemchep.keyguard.res.notification_vault_share_channel_label
 import com.artemchep.keyguard.res.notification_vault_share_connected
 import com.artemchep.keyguard.res.notification_vault_share_requested
 import com.artemchep.keyguard.res.notification_vault_share_review
 import com.artemchep.keyguard.res.notification_vault_share_stop
-import com.artemchep.keyguard.res.notification_vault_share_title
 import com.artemchep.keyguard.res.web_share_preparing_title
 import com.artemchep.keyguard.res.web_share_sending_title
 import com.artemchep.keyguard.res.web_share_waiting_for_receipt
@@ -125,8 +125,8 @@ internal class VaultShareNotifications private constructor(
         // Resolve the initial notification before launching the service. Promotion must be synchronous.
         suspend fun create(context: Context) = VaultShareNotifications(
             context = context,
-            channelName = getString(Res.string.notification_vault_share_channel_name),
-            title = getString(Res.string.notification_vault_share_title),
+            channelName = getString(Res.string.notification_vault_share_channel_label),
+            title = getString(Res.string.notification_vault_share_active_title),
             reviewLabel = getString(Res.string.notification_vault_share_review),
             stopLabel = getString(Res.string.notification_vault_share_stop),
         )

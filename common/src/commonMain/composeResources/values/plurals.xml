@@ -433,6 +433,10 @@
         <item quantity="other"><xliff:g id="number">%1$d</xliff:g> attachments</item>
     </plurals>
     <!-- Automatic backups -->
+    <plurals name="pref_item_automatic_backups_repository_snapshots_plural">
+        <item quantity="one">This repository has <xliff:g id="count" example="1">%1$d</xliff:g> snapshot.</item>
+        <item quantity="other">This repository has <xliff:g id="count" example="3">%1$d</xliff:g> snapshots.</item>
+    </plurals>
     <plurals name="pref_item_automatic_backups_retention_keep_snapshot_count">
         <item quantity="one">Keep %1$d snapshot</item>
         <item quantity="other">Keep %1$d snapshots</item>

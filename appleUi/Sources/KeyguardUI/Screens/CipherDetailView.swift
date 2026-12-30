@@ -97,7 +97,7 @@ struct CipherDetailView: View {
             ToolbarItem(id: "vault.item.more", placement: actionPlacement) {
                 Menu(L10n.moreActions, systemImage: "ellipsis") {
                     #if os(iOS) && DEBUG
-                    Button(L10n.webShareTitle, systemImage: "paperplane") { sendingToWeb = true }
+                    Button(L10n.itemShareTitle, systemImage: "paperplane") { sendingToWeb = true }
                     #endif
                     listActionMenuItems(actions: detail.actions) { invoke($0) }
                 }

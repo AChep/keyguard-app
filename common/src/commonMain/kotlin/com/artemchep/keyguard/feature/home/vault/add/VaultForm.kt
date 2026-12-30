@@ -168,6 +168,7 @@ internal class VaultForm(
     private val args: AddRoute.Args,
     private val draft: EditorDraft? = null,
     val ownership: PreparedOwnership<VaultOwnershipData>? = null,
+    val received: ReceivedVaultItem? = null,
 ) : EditorForm<VaultInput> {
     val draftLease get() = draft?.lease?.token
     private val newItem = args.isNewItem
@@ -189,14 +190,17 @@ internal class VaultForm(
         )
     }
     private val loginPrefill = args.autofill?.takeIf { args.editorType == DSecret.Type.Login }
+    private val receivedValues = received?.values.orEmpty()
     private val seed = VaultInput(
-        args.name ?: existing?.name ?: args.autofill?.webDomain.orEmpty(),
-        args.note ?: existing?.notes.orEmpty(),
+        received?.title ?: args.name ?: existing?.name ?: args.autofill?.webDomain.orEmpty(),
+        receivedValues["notes"] ?: args.note ?: existing?.notes.orEmpty(),
         existing?.favorite == true, existing?.reprompt == true,
-        args.username ?: loginPrefill?.username ?: existing?.login?.username.orEmpty(),
-        existing?.login?.password.orEmpty(), existing?.login?.totpRaw.orEmpty(),
+        receivedValues["login.username"] ?: args.username ?: loginPrefill?.username
+            ?: existing?.login?.username.orEmpty(),
+        receivedValues["login.password"] ?: existing?.login?.password.orEmpty(),
+        existing?.login?.totpRaw.orEmpty(),
         baseline?.editorInput(baseline)?.details ?: VaultDetails(null),
-        vaultFields(args.editorType).associateWith { it.initial(args) },
+        vaultFields(args.editorType).associateWith { receivedValues[it.id] ?: it.initial(args) },
         existing.editorIcon(),
     )
     val icon = scope.mutablePersistedFlow<EditorIcon, String>(
@@ -251,7 +255,8 @@ internal class VaultForm(
         groups.map { it.id }.toSet(),
         prefix = prefix,
         textRevision = textRevision,
-        newItem = newItem,
+        // A received selection is the initial state of this editor. It has no recoverable draft.
+        newItem = newItem && received == null,
         restored = draft?.takeUnless { it.warm }?.restored?.takeIf { generation.value == restoredGeneration }
             ?.let { restoration.controls() }.orEmpty(),
     ).also {

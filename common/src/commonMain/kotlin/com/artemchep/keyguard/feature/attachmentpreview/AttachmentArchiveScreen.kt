@@ -26,15 +26,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.artemchep.keyguard.common.model.ToastMessage
-import com.artemchep.keyguard.common.service.file.FileService
-import com.artemchep.keyguard.common.usecase.ShowMessage
-import com.artemchep.keyguard.common.usecase.WindowCoroutineScope
-import com.artemchep.keyguard.common.util.flow.EventFlow
 import com.artemchep.keyguard.feature.EmptyView
 import com.artemchep.keyguard.feature.auth.common.TextFieldModel
-import com.artemchep.keyguard.feature.filepicker.FilePickerEffect
-import com.artemchep.keyguard.feature.filepicker.FilePickerIntent
+import com.artemchep.keyguard.feature.filepicker.rememberDocumentSavePicker
 import com.artemchep.keyguard.feature.filepicker.humanReadableByteCountSI
 import com.artemchep.keyguard.feature.home.vault.component.FlatItemSimpleExpressive
 import com.artemchep.keyguard.feature.home.vault.component.itemGroup
@@ -44,12 +38,8 @@ import com.artemchep.keyguard.ui.ProvideScaffoldLocalValues
 import com.artemchep.keyguard.ui.breadcrumbsItem
 import com.artemchep.keyguard.ui.focus.FocusRequester2
 import com.artemchep.keyguard.ui.focus.focusRequester2
-import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
-import org.koin.compose.koinInject
 
 @Composable
 internal fun AttachmentArchiveContent(
@@ -165,27 +155,12 @@ fun AttachmentArchiveItem.summary(
 /** Android and desktop effects: the archive save picker and the password prompt. */
 @Composable
 internal fun AttachmentArchiveEffects(state: AttachmentPreviewState) {
-    val events = remember { EventFlow<FilePickerIntent<*>>() }
-    val fileService: FileService = koinInject()
-    val showMessage: ShowMessage = koinInject()
-    val windowScope: WindowCoroutineScope = koinInject()
-    FilePickerEffect(events)
+    val picker = rememberDocumentSavePicker()
     val export = state.export
     LaunchedEffect(export) {
         if (export == null) return@LaunchedEffect
-        val onCleanupFailure: suspend () -> Unit = {
-            showMessage.copy(ToastMessage(
-                type = ToastMessage.Type.ERROR,
-                title = getString(Res.string.attachment_archive_error_export_cleanup),
-            ))
-        }
-        saveAttachmentArchiveExport(export, fileService, onCleanupFailure) {
-            selectAttachmentArchiveDestination(export.name, events::emit) { abandoned ->
-                // The picker may return after the composition and its job have gone away.
-                windowScope.launch(start = CoroutineStart.UNDISPATCHED) {
-                    discardAttachmentArchiveDestination(abandoned, fileService, onCleanupFailure)
-                }
-            }
+        saveAttachmentArchiveExport(export, picker.fileService, picker::cleanupFailure) {
+            picker.select(export.name)
         }
     }
     state.password?.let { AttachmentArchivePasswordDialog(it) }

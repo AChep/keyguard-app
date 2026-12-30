@@ -29,6 +29,8 @@ class KeyguardAppLinkCore internal constructor(
             navigationInterceptorProvider = { navigationStackController.interceptor(it) }
         }
 
+    fun makeItemReceiveSession(): ItemReceiveSession = ItemReceiveSession(context)
+
     fun makeWebShareSession(itemId: String?): WebShareSession =
         WebShareSession(context, itemId, navigationStackController::interceptor)
 

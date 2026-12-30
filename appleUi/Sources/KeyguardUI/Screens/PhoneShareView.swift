@@ -10,6 +10,7 @@ struct PhoneShareView: View {
     @State private var session: PhoneShareSession?
     @State private var snapshot: PhoneShareSnapshot?
     @State private var scanning = false
+    @State private var clock = ShareClock()
 
     private var live: Bool {
         guard let stage = snapshot?.stage else { return false }
@@ -32,9 +33,9 @@ struct PhoneShareView: View {
                     switch snapshot?.stage {
                     case "SCAN", nil:
                         Button(L10n.close) { dismiss() }
-                    case "CONNECTING", "CODE", "CHECKING":
+                    case "CONNECTING", "CODE":
                         Button(L10n.cancel) { session?.end() }
-                    case "REVIEW":
+                    case "CHECKING", "REVIEW":
                         Button(L10n.phoneShareEndAccessButton, role: .destructive) { session?.end() }
                     default:
                         EmptyView()
@@ -51,7 +52,11 @@ struct PhoneShareView: View {
             guard session == nil else { return }
             let owner = sessions.makePhoneShareSession()
             session = owner
-            _ = owner.observe(onChange: { snapshot = $0 }, onClose: { dismiss() })
+            _ = owner.observe(
+                onChange: { snapshot = $0 },
+                onSeconds: { clock.seconds = $0.intValue },
+                onClose: { dismiss() }
+            )
         }
         .onChange(of: phase) { _, next in
             if live && next.endsVaultShare(verifying: snapshot?.stage == "CHECKING") { session?.end() }
@@ -77,37 +82,38 @@ struct PhoneShareView: View {
         case "CODE", "CONFIRM":
             ShareVerification(
                 title: state.stage == "CODE" ? L10n.phoneShareCodeTitle : L10n.phoneShareConfirmTitle,
-                digits: state.digits, seconds: Int(state.seconds),
+                digits: state.digits, seconds: clock.seconds,
                 confirm: state.stage == "CONFIRM" ? { session.confirm() } : nil,
                 cancel: { session.end() })
         case "READY":
             ShareStatus(
-                systemImage: "laptopcomputer.and.iphone",
+                systemImage: "macwindow",
                 title: L10n.phoneShareReadyTitle,
                 detail: L10n.phoneShareReadyText
             ) {
-                ShareCountdown(seconds: Int(state.seconds))
+                LiveShareCountdown(clock: clock)
             }
-            .shareFooter {
+            .wizardFooter {
                 Button(role: .destructive) {
                     session.end()
                 } label: {
-                    Text(L10n.phoneShareEndAccessButton).frame(maxWidth: .infinity)
+                    Label(L10n.phoneShareEndAccessButton, systemImage: ShareOutcome.ended.symbol)
+                        .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.large)
             }
         case "REVIEW":
-            PhoneShareReview(session: session, state: state)
+            PhoneShareReview(session: session, state: state, clock: clock)
                 .id(state.request)
         case "ENDED":
-            BrowserShareResult(title: L10n.phoneShareEndedTitle)
+            ShareResult(title: L10n.phoneShareEndedTitle, outcome: .ended)
         case "FAILED":
-            BrowserShareResult(title: L10n.phoneShareFailedTitle, detail: L10n.phoneShareFailedText, outcome: .failed)
+            ShareResult(title: L10n.phoneShareFailedTitle, detail: L10n.phoneShareFailedText, outcome: .failed)
         case "EMPTY":
-            BrowserShareResult(title: L10n.autofillNoMatchingLogins, detail: L10n.phoneShareEmptyText)
+            ShareResult(title: L10n.autofillNoMatchingLogins, detail: L10n.phoneShareEmptyText, outcome: .empty)
         case "CHECKING":
-            LoadingIndicator().accessibilityLabel(L10n.loading)
+            ShareStatus(systemImage: nil, title: L10n.phoneShareCheckingTitle)
         default:
             ShareStatus(
                 systemImage: nil, title: L10n.passkeyHybridConnecting, detail: L10n.passkeyHybridConnectingText)
@@ -123,17 +129,17 @@ struct PhoneShareIntro: View {
         ShareIntro(
             steps: [
                 (
-                    scanned ? L10n.phoneShareCheckStepTitle : L10n.phoneShareScanStepTitle,
+                    "puzzlepiece.extension", scanned ? L10n.phoneShareCheckStepTitle : L10n.phoneShareScanStepTitle,
                     scanned
                         ? L10n.scanqrConfirmBrowserText
                         : L10n.phoneShareScanText(
                             L10n.browserExtensionPhoneUseButton, L10n.browserExtensionPhoneShowQrButton)
                 ),
                 (
-                    L10n.vaultShareVerifyStepTitle,
+                    "checkmark.shield", L10n.vaultShareVerifyStepTitle,
                     scanned ? L10n.phoneShareScannedVerifyStepText : L10n.phoneShareVerifyStepText
                 ),
-                (L10n.phoneShareFill, L10n.phoneShareFillStepText),
+                ("key", L10n.phoneShareFill, L10n.phoneShareFillStepText),
             ],
             infoText: L10n.phoneShareEncryptionText,
             warning: L10n.phoneShareScanWarning, scanned: scanned, scan: scan
@@ -146,25 +152,36 @@ struct PhoneShareIntro: View {
 private struct PhoneShareReview: View {
     let session: PhoneShareSession
     let state: PhoneShareSnapshot
-    @Environment(\.compactShareLayout) private var compact
+    let clock: ShareClock
+    @Environment(\.locale) private var locale
+    @Environment(\.compactWizardLayout) private var compact
     @State private var selected: PhoneShareLogin?
     @State private var timed = false
     @State private var selection: Set<String> = []
+    @State private var accounts: [PhoneScopeLogin.Key: [PhoneScopeLogin]] = [:]
+
+    private var scopeKey: PhoneScopeLogin.Key? {
+        guard timed, let selected else { return nil }
+        return PhoneScopeLogin.Key(accountId: selected.accountId, locale: locale)
+    }
 
     var body: some View {
-        List {
+        ShareReviewList {
             // The website that asks, as the access requests show where a request comes
             // from: the full address left to right, wrapped rather than cut, with a
             // plain globe instead of an icon from the web.
             Section {
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    Image(systemName: "globe")
-                        .font(.title3)
-                        .foregroundStyle(.tint)
-                        .frame(width: 28)
-                        .accessibilityHidden(true)
+                    if !compact {
+                        Image(systemName: "globe")
+                            .font(.title3)
+                            .foregroundStyle(.tint)
+                            .frame(width: 28)
+                            .accessibilityHidden(true)
+                    }
                     VStack(alignment: .leading, spacing: 2) {
                         Text(verbatim: state.origin)
+                            .typesettingLanguage(.nonLinguistic)
                             .font(.headline)
                             .environment(\.layoutDirection, .leftToRight)
                             .fixedSize(horizontal: false, vertical: true)
@@ -180,20 +197,21 @@ private struct PhoneShareReview: View {
                 }
                 .accessibilityElement(children: .combine)
                 .padding(.vertical, 4)
-                if compact { ShareCountdown(seconds: Int(state.seconds)) }
+                if compact { LiveShareCountdown(clock: clock) }
                 if let url = state.url, url != state.origin + "/" {
-                    DisclosureGroup(L10n.url) {
+                    DisclosureGroup(L10n.phoneShareFullAddressLabel) {
                         Text(verbatim: url)
+                            .typesettingLanguage(.nonLinguistic)
                             .font(.footnote)
                             .environment(\.layoutDirection, .leftToRight)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
-                if compact { DetailNoteRow(text: L10n.phoneShareOriginWarning, severity: .warning) }
+                if compact { Text(L10n.phoneShareOriginNote).font(.subheadline).foregroundStyle(.secondary) }
             }
 
-            loginChoices(state.logins.filter(\.matches), title: L10n.phoneShareChooseLoginTitle)
-            loginChoices(state.logins.filter(\.suggested), title: L10n.autofillSuggested)
+            loginChoices(state.matches, title: L10n.phoneShareChooseLoginTitle)
+            loginChoices(state.suggestions, title: L10n.autofillSuggested)
             if let selected {
                 if state.canExtend {
                     Section {
@@ -204,25 +222,21 @@ private struct PhoneShareReview: View {
                     } footer: {
                         if timed { Text(L10n.phoneShareScopeNote) }
                     }
-                    if timed { scope(selected) }
+                    if let scopeKey {
+                        if let account = accounts[scopeKey] {
+                            scope(selected, account)
+                        } else {
+                            ProgressView(L10n.loading)
+                        }
+                    }
                 }
                 if state.password {
                     Section {
-                        DetailNoteRow(text: L10n.phoneSharePasswordRetentionWarning, severity: .warning)
+                        Text(L10n.phoneSharePasswordRetentionWarning).font(.subheadline).foregroundStyle(.secondary)
                     }
                 }
             }
-        }
-        .safeAreaInset(edge: .top, spacing: 0) {
-            if !compact && state.seconds > 0 {
-                ShareCountdown(seconds: Int(state.seconds))
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 8)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(.bar)
-            }
-        }
-        .shareFooter {
+        } actions: {
             PhoneReviewActions(
                 compact: compact, count: timed ? selection.count : nil,
                 approve: state.canExtend && !timed ? L10n.phoneShareDurationOnce : L10n.phoneShareApproveButton,
@@ -231,10 +245,28 @@ private struct PhoneShareReview: View {
                     session.decide(request: state.request, login: nil, selection: [])
                 })
         }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if !compact {
+                LiveShareCountdown(clock: clock)
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 8)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(.bar)
+            }
+        }
+        .task(id: scopeKey) {
+            guard let scopeKey, accounts[scopeKey] == nil else { return }
+            let rows = state.scope(accountId: scopeKey.accountId).map(PhoneScopeLogin.init)
+            guard let ordered = try? await PhoneScopeLogin.sorted(rows, locale: scopeKey.locale),
+                !Task.isCancelled
+            else { return }
+            accounts[scopeKey] = ordered
+        }
     }
 
     private var approve: (() -> Void)? {
         guard let selected else { return nil }
+        if let scopeKey, accounts[scopeKey] == nil { return nil }
         return {
             session.decide(
                 request: state.request, login: selected.id,
@@ -245,7 +277,7 @@ private struct PhoneShareReview: View {
     private func duration(_ extend: Bool, _ login: PhoneShareLogin) -> some View {
         WizardChoiceRow(
             title: extend ? L10n.phoneShareDurationTimedPlural(Int(state.grantMinutes)) : L10n.phoneShareDurationOnce,
-            systemImage: extend ? "timer" : "1.circle",
+            systemImage: extend ? "clock" : "1.circle",
             selected: timed == extend
         ) {
             guard extend != timed else { return }
@@ -269,18 +301,15 @@ private struct PhoneShareReview: View {
                         selection = [login.id]
                     }
                     if login.suggested && selected?.id == login.id {
-                        DetailNoteRow(
-                            text: L10n.browserExtensionApprovalUnmatchedNote(state.origin), severity: .warning)
+                        ShareWarning(text: L10n.browserExtensionApprovalUnmatchedNote(state.origin))
                     }
                 }
             }
         }
     }
 
-    private func scope(_ selected: PhoneShareLogin) -> some View {
-        let account = state.logins.filter { $0.accountId == selected.accountId }
-            .sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
-        return Section {
+    private func scope(_ selected: PhoneShareLogin, _ account: [PhoneScopeLogin]) -> some View {
+        Section {
             if account.count > 1 {
                 Toggle(
                     L10n.phoneShareSelectAllLogins,
@@ -292,18 +321,26 @@ private struct PhoneShareReview: View {
                     ))
             }
             ForEach(account, id: \.id) { login in
-                let included = selection.contains(login.id)
-                Button {
-                    if included { selection.remove(login.id) } else { selection.insert(login.id) }
-                } label: {
-                    ShareRowLabel(title: login.title, detail: login.account, systemImage: "key", selected: included)
+                if login.id == selected.id {
+                    HStack {
+                        ShareRowLabel(title: login.title, detail: L10n.phoneShareRequiredLoginNote, systemImage: "key")
+                        Image(systemName: "lock").accessibilityHidden(true)
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isSelected)
+                } else {
+                    let included = selection.contains(login.id)
+                    Button {
+                        if included { selection.remove(login.id) } else { selection.insert(login.id) }
+                    } label: {
+                        ShareRowLabel(title: login.title, detail: "", systemImage: "key", selected: included)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(included ? .isSelected : [])
                 }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(included ? .isSelected : [])
-                .disabled(login.id == selected.id)
             }
         } header: {
-            Text(verbatim: selected.account)
+            Text(verbatim: L10n.phoneShareScopeTitle(selected.account))
             if compact { Text(L10n.phoneShareSelectedLoginsPlural(selection.count)) }
         }
     }
@@ -318,13 +355,11 @@ struct PhoneReviewActions: View {
 
     var body: some View {
         VStack(spacing: 8) {
-            if !compact {
-                ShareBarWarning(text: L10n.phoneShareOriginWarning)
-                if let count {
-                    Text(L10n.phoneShareSelectedLoginsPlural(count))
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
+            ShareWarning(text: compact ? L10n.phoneShareAddressWarning : L10n.phoneShareOriginWarning)
+            if !compact, let count {
+                Text(L10n.phoneShareSelectedLoginsPlural(count))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
             }
             ShareDecision(
                 decline: L10n.ipcApprovalDeny, onDecline: onDecline,

@@ -17,7 +17,7 @@ import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun agentSetupErrorText(error: AgentSetupError): String {
-    val path = error.path.orEmpty()
+    val path = error.path?.let { "\u2066$it\u2069" }.orEmpty()
     return when (error.kind) {
         AgentSetupError.Kind.CHANGED -> stringResource(Res.string.agent_auto_setup_error_files_changed)
         AgentSetupError.Kind.BUSY -> stringResource(Res.string.agent_auto_setup_error_busy)
@@ -37,5 +37,5 @@ internal fun agentSetupConflictText(conflict: AgentSetupConflict): String {
         AgentSetupConflict.Kind.CHANGED_BLOCK -> Res.string.agent_auto_setup_conflict_changed_block
         AgentSetupConflict.Kind.UNRECORDED_BLOCK -> Res.string.agent_auto_setup_conflict_unrecorded_block
     }
-    return stringResource(text, conflict.path)
+    return stringResource(text, "\u2066${conflict.path}\u2069")
 }

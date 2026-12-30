@@ -119,6 +119,7 @@ class AutomaticBackupsSetupScreenTest {
             }
             val expected = when {
                 data.isSaving -> "Verifying destination"
+                data.step == BackupSetupStep.Review && data.error != null -> "Retry"
                 data.step == BackupSetupStep.Review -> "Enable backups"
                 else -> "Continue"
             }

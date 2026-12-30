@@ -5,9 +5,12 @@
 
 package com.artemchep.keyguard.feature.attachmentpreview
 
+import com.artemchep.keyguard.common.service.file.FileAccessToken
+import com.artemchep.keyguard.common.service.file.FileMetadata
 import com.artemchep.keyguard.common.service.file.FileService
 import com.artemchep.keyguard.feature.filepicker.FilePickerIntent
 import com.artemchep.keyguard.feature.filepicker.FilePickerResult
+import com.artemchep.keyguard.feature.filepicker.selectNewDocument
 import com.artemchep.keyguard.platform.leParseUri
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.currentCoroutineContext
@@ -71,6 +74,17 @@ class AttachmentArchiveSaveTest {
     }
 
     @Test
+    fun confirmedReplacementIsNotDeletedAfterAnInPlaceWriteFails() = runTest {
+        val fixture = Fixture()
+        fixture.service.initialSize = 25L
+        fixture.service.failOnClose = true
+        fixture.save()
+        assertTrue(fixture.service.opened)
+        assertFalse(fixture.service.deleted)
+        fixture.assertFinished(AttachmentPreviewExportOutcome.Failed)
+    }
+
+    @Test
     fun cancellationBeforeIoStillDeletesTheSelectedDocument() = runTest {
         val fixture = Fixture()
         val task = launch {
@@ -123,7 +137,7 @@ class AttachmentArchiveSaveTest {
         var intent: FilePickerIntent.NewDocument? = null
         val abandoned = mutableListOf<FilePickerResult>()
         val task = launch {
-            selectAttachmentArchiveDestination("file.bin", { intent = it }, abandoned::add)
+            selectNewDocument("file.bin", { intent = it }, abandoned::add)
         }
         runCurrent()
         task.cancelAndJoin()
@@ -137,7 +151,7 @@ class AttachmentArchiveSaveTest {
         var intent: FilePickerIntent.NewDocument? = null
         val abandoned = mutableListOf<FilePickerResult>()
         val task = launch {
-            selectAttachmentArchiveDestination("file.bin", { intent = it }, abandoned::add)
+            selectNewDocument("file.bin", { intent = it }, abandoned::add)
         }
         runCurrent()
         val selected = destination()
@@ -178,11 +192,13 @@ private fun destination(created: Boolean = true) = FilePickerResult(
 
 private class DocumentFileService : FileService {
     val output = Buffer()
+    var initialSize = 0L
     var opened = false
     var deleted = false
     var canDelete = true
     var failOnClose = false
     override fun exists(uri: String) = !deleted
+    override fun metadata(uri: String, accessToken: FileAccessToken?) = FileMetadata(null, initialSize + output.size)
     override fun readFromFile(uri: String): Source = error("Not used")
     override fun writeToFile(uri: String): Sink {
         opened = true

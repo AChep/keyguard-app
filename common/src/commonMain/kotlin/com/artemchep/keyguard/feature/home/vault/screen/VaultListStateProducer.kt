@@ -54,6 +54,7 @@ import com.artemchep.keyguard.feature.auth.common.TextCell
 import com.artemchep.keyguard.feature.auth.common.TextFieldModel
 import com.artemchep.keyguard.feature.confirmation.ConfirmationRouteFactory
 import com.artemchep.keyguard.feature.duplicates.list.createCipherSelectionFlow
+import com.artemchep.keyguard.di.LocalVaultSessionId
 import com.artemchep.keyguard.feature.home.vault.VaultRoute
 import com.artemchep.keyguard.feature.home.vault.add.AddRoute
 import com.artemchep.keyguard.feature.home.vault.add.LeAddRoute
@@ -253,6 +254,7 @@ internal fun vaultListScreenState(
     passkeysCredentialViewRouteFactory: PasskeysCredentialViewRouteFactory,
     shareScanner: ScanQrRouteFactory?,
     passkeyHybridRouteFactory: PasskeyHybridRouteFactory?,
+    sessionId: String? = LocalVaultSessionId.current,
 ): VaultListState = produceScreenState(
     key = VaultListPersistence.SCREEN_COMPOSE,
     initial = VaultListState(),
@@ -306,6 +308,7 @@ internal fun vaultListScreenState(
         passkeysCredentialViewRouteFactory = passkeysCredentialViewRouteFactory,
         shareScanner = shareScanner,
         passkeyHybridRouteFactory = passkeyHybridRouteFactory,
+        sessionId = sessionId,
     )
 }
 
@@ -351,6 +354,7 @@ internal suspend fun RememberStateFlowScope.vaultListScreenStateProducer(
     passkeysCredentialViewRouteFactory: PasskeysCredentialViewRouteFactory,
     shareScanner: ScanQrRouteFactory? = null,
     passkeyHybridRouteFactory: PasskeyHybridRouteFactory? = null,
+    sessionId: String?,
 ): Flow<VaultListState> {
     // Start all repository-backed session sources before the disk restore. The
     // hub invokes each use case once and owns replay only for this screen/session
@@ -629,6 +633,7 @@ internal suspend fun RememberStateFlowScope.vaultListScreenStateProducer(
         queueSyncAll = queueSyncAll,
         clearVaultSession = clearVaultSession,
         shareScanner = shareScanner.takeIf { mode == AppMode.Main && args.main },
+        receiveSessionId = sessionId.takeIf { !isRelease && mode == AppMode.Main && args.main },
         passkeyHybridRouteFactory = passkeyHybridRouteFactory.takeIf { mode == AppMode.Main && args.main },
         onRename = { folders ->
             vaultRenameFoldersAction(

@@ -91,7 +91,7 @@ class ExportWizardScreenTest {
         val data = ExportPreviewData.review().copy(permissionDeclined = true)
         SwingUtilities.invokeAndWait {
             renderWizard(Variant("permission", 390, 844), data, "review-permission") { nodes ->
-                assertTrue(nodes.any { it.hasText("Grant write external storage permission") })
+                assertTrue(nodes.any { it.hasText("Allow storage access to save the export") })
                 assertTrue(isDisabled(primaryAction(nodes, ExportStep.Review)))
             }
         }

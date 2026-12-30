@@ -10,6 +10,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.use
+import com.artemchep.keyguard.ui.mergedNodes
 import com.artemchep.keyguard.ui.wizard.WizardPreview
 import com.artemchep.keyguard.ui.writeReportPng
 import kotlinx.collections.immutable.persistentListOf
@@ -45,9 +46,7 @@ class AgentAutomaticSetupScreenTest {
     @Test
     fun `lines that can take precedence render separately from file edits`() {
         SwingUtilities.invokeAndWait {
-            val review = agentSetupPreviewData(AgentSetupStep.REVIEW).copy(
-                selectedShells = persistentSetOf(SetupShell.ZSH),
-            )
+            val review = agentSetupPreviewData(AgentSetupStep.REVIEW)
             val plan = review.plan!!.copy(
                 edits = persistentListOf(review.plan.edits.first()),
                 overrides = persistentListOf(AgentSetupOverride(
@@ -86,9 +85,10 @@ class AgentAutomaticSetupScreenTest {
                 "review-required" to review.copy(plan = null),
                 "review-empty" to review.copy(plan = review.plan.copy(edits = persistentListOf())),
                 "review-disabled" to review.copy(enabled = false, plan = null),
-                "review-one-file" to review.copy(plan = review.plan.copy(
-                    edits = persistentListOf(review.plan.edits.first()),
-                )),
+                "review-one-file" to review.copy(
+                    selectedShells = persistentSetOf(),
+                    plan = review.plan.copy(edits = persistentListOf(review.plan.edits.first())),
+                ),
                 "removed-file" to review.copy(plan = review.plan.copy(
                     edits = persistentListOf(AgentSetupEdit("/home/alex/.ssh/config", "Host *\n", null)),
                 )),
@@ -152,7 +152,7 @@ class AgentAutomaticSetupScreenTest {
             ).forEach { (data, expected) ->
                 scene(Variant("host", 390, 844), data).use { scene ->
                     scene.render(0).close()
-                    val nodes = nodes(scene)
+                    val nodes = scene.mergedNodes()
                     assertTrue(nodes.any { text(it).contains(expected) }, expected)
                     assertTrue(nodes.none { text(it).contains("Termux") })
                     assertTrue(nodes.none { text(it).contains("requires the bundled Keyguard CLI") })
@@ -176,6 +176,14 @@ class AgentAutomaticSetupScreenTest {
                 Triple(review.copy(plan = review.plan.copy(edits = persistentListOf())),
                     "Check agent connection", false),
                 Triple(review.copy(mode = AgentSetupMode.UNDO), "Remove configuration", false),
+                Triple(
+                    review.copy(
+                        mode = AgentSetupMode.UNDO,
+                        plan = review.plan.copy(undo = true, edits = persistentListOf()),
+                    ),
+                    "Remove setup record",
+                    false,
+                ),
             )
             cases.forEach { (data, label, recovery) ->
                 var refreshes = 0
@@ -186,12 +194,33 @@ class AgentAutomaticSetupScreenTest {
                 )
                 scene(Variant("primary", 390, 844), data, state).use { scene ->
                     scene.render(0).close()
-                    val action = nodes(scene).single { text(it) == label }
+                    val action = scene.mergedNodes().single { text(it) == label }
                     assertTrue(action.config.getOrNull(SemanticsProperties.Disabled) == null)
                     assertTrue(action.config.getOrNull(SemanticsActions.OnClick)?.action?.invoke() == true)
                     assertEquals(if (recovery) 1 else 0, refreshes)
                     assertEquals(if (recovery) 0 else 1, continues)
                 }
+            }
+        }
+    }
+
+    @Test
+    fun failedConnectionOffersRetryAndDoneAsSeparateActions() {
+        SwingUtilities.invokeAndWait {
+            val data = agentSetupPreviewData(AgentSetupStep.RESULT).copy(verified = false)
+            var retries = 0
+            var done = 0
+            val state = agentSetupPreviewState(data).copy(onRetry = { retries++ }, onContinue = { done++ })
+            scene(Variant("retry", 390, 844), data, state).use { scene ->
+                scene.render(0).close()
+                scene.render(1_000_000_000).close()
+                val retry = scene.mergedNodes().single { text(it) == "Retry connection check" }
+                val finish = scene.mergedNodes().single { text(it) == "Done" }
+                assertTrue(retry.config[SemanticsActions.OnClick].action!!.invoke())
+                assertEquals(1, retries)
+                assertEquals(0, done)
+                assertTrue(finish.config[SemanticsActions.OnClick].action!!.invoke())
+                assertEquals(1, done)
             }
         }
     }
@@ -203,8 +232,8 @@ class AgentAutomaticSetupScreenTest {
         SwingUtilities.invokeAndWait {
             scene = scene(Variant("dialog", 900, 900), data)
             scene.render(0).close()
-            assertTrue(nodes(scene).none { text(it) == "File changes" })
-            val file = nodes(scene).first { text(it).contains("/home/alex/.ssh/config") }
+            assertTrue(scene.mergedNodes().none { text(it) == "File changes" })
+            val file = scene.mergedNodes().first { text(it).contains("/home/alex/.ssh/config") }
             assertTrue(file.config.getOrNull(SemanticsActions.OnClick)?.action?.invoke() == true)
         }
         try {
@@ -212,7 +241,7 @@ class AgentAutomaticSetupScreenTest {
             for (frame in 1..100) {
                 SwingUtilities.invokeAndWait {
                     scene.render(frame * 1_000_000_000L).close()
-                    ready = nodes(scene).any {
+                    ready = scene.mergedNodes().any {
                         it.config.getOrNull(SemanticsProperties.StateDescription) == "Added line"
                     }
                 }
@@ -223,18 +252,18 @@ class AgentAutomaticSetupScreenTest {
                 assertTrue(ready, "background diff completes")
                 scene.render(101_000_000_000L).close()
                 scene.render(102_000_000_000L).use { save(it, "file-diff-dialog") }
-                val lines = nodes(scene).filter {
+                val lines = scene.mergedNodes().filter {
                     it.config.getOrNull(SemanticsProperties.StateDescription) == "Added line"
                 }
                 assertEquals(2, lines.size)
                 assertTrue(lines.all { it.boundsInRoot.height > 0 })
-                assertTrue(nodes(scene).any { text(it) == "File changes" })
-                val close = nodes(scene).first { text(it) == "Close" }
+                assertTrue(scene.mergedNodes().any { text(it) == "File changes" })
+                val close = scene.mergedNodes().first { text(it) == "Close" }
                 assertTrue(close.config.getOrNull(SemanticsActions.OnClick)?.action?.invoke() == true)
                 scene.render(103_000_000_000L).close()
                 scene.render(104_000_000_000L).close()
-                assertTrue(nodes(scene).none { text(it) == "File changes" })
-                assertTrue(nodes(scene).none {
+                assertTrue(scene.mergedNodes().none { text(it) == "File changes" })
+                assertTrue(scene.mergedNodes().none {
                     it.config.getOrNull(SemanticsProperties.StateDescription) == "Added line"
                 })
             }
@@ -261,7 +290,7 @@ private fun render(variant: Variant, data: AgentSetupData, name: String) {
     scene(variant, data).use { scene ->
         scene.render(0).close()
         scene.render(1_000_000_000).use { save(it, name) }
-        val nodes = nodes(scene)
+        val nodes = scene.mergedNodes()
         assertTrue(nodes.none { text(it).contains("Terminal environment") })
         assertTrue(nodes.none { text(it).contains("Enable the GPG agent first") })
         assertTrue(nodes.none { text(it) == "Setup notes" })
@@ -271,6 +300,8 @@ private fun render(variant: Variant, data: AgentSetupData, name: String) {
             return@use
         }
         assertFileCount(nodes, data, name)
+        val back = nodes.single { it.config.getOrNull(SemanticsProperties.ContentDescription) == listOf("Back") }
+        assertEquals(data.mutating, back.config.contains(SemanticsProperties.Disabled), "$name: Back during writes")
         val expected = expectedAction(data)
         val action = assertNotNull(nodes.firstOrNull { text(it) == expected }, "$name: primary action")
         val bounds = action.boundsInRoot
@@ -282,6 +313,7 @@ private fun render(variant: Variant, data: AgentSetupData, name: String) {
         assertReviewGuidance(nodes, data, variant, name)
         if (data.step == AgentSetupStep.SETTINGS && data.available && data.setupAllowed) {
             val choices = nodes.filter { it.config.getOrNull(SemanticsProperties.ToggleableState) != null }
+            assertTrue(nodes.none { text(it) == "Terminals" }, "$name: no redundant terminal heading")
             assertEquals(data.shells.size, choices.size)
             choices.forEach {
                 assertNotNull(it.config.getOrNull(SemanticsActions.OnClick)?.action)
@@ -296,16 +328,23 @@ private fun assertTranslatedMessages(nodes: List<SemanticsNode>, data: AgentSetu
     data.error?.detail?.let { detail ->
         assertTrue(nodes.none { text(it).contains(detail) }, "$name: details collapsed")
     }
+    if (data.termux && data.step == AgentSetupStep.REVIEW && data.mode == AgentSetupMode.CONFIGURE) {
+        assertTrue(nodes.any { text(it).contains("Run this command in Termux") })
+        assertTrue(nodes.none { text(it).contains("Run the command in your terminal") })
+    }
     if (data.reviewStatus == null || !data.setupAllowed || data.confirmingDiscard) return
     val expected = listOfNotNull(
         AGENT_NOTES.getValue(data.agent).takeIf { data.plan?.undo == false },
         data.error?.let { error -> ERROR_TEXTS[error.kind]?.format(error.path) },
     ) + data.plan?.conflicts.orEmpty().map { CONFLICT_TEXTS.getValue(it.kind).format(it.path) }
-    expected.forEach { message -> assertTrue(nodes.any { text(it).contains(message) }, "$name: $message") }
+    expected.forEach { message ->
+        val visible = nodes.map { text(it).replace("\u2066", "").replace("\u2069", "") }
+        assertTrue(visible.any { it.contains(message) }, "$name: $message")
+    }
 }
 
 private val AGENT_NOTES = mapOf(
-    SetupAgent.SSH to "SSH configuration applies",
+    SetupAgent.SSH to "Other clients and ssh-add may also need a shell selected in the previous step.",
     SetupAgent.GPG to "Selected terminals will use",
 )
 private val CONFLICT_TEXTS = mapOf(
@@ -318,8 +357,11 @@ private val ERROR_TEXTS = mapOf(
     AgentSetupError.Kind.UNSAFE_FILE to "Keyguard can't safely edit %s.",
 )
 
-private fun stateEnabled(data: AgentSetupData) =
-    if (data.reviewStatus?.recovery == true) data.canRefresh else data.canContinue
+private fun stateEnabled(data: AgentSetupData) = when {
+    !data.setupAllowed -> true // Back leaves an unavailable step.
+    data.reviewStatus?.recovery == true -> data.canRefresh
+    else -> data.canContinue
+}
 
 private fun assertReviewGuidance(nodes: List<SemanticsNode>, data: AgentSetupData, variant: Variant, name: String) {
     assertTrue(nodes.none { text(it).startsWith("Resolve the issues listed above") })
@@ -335,8 +377,8 @@ private fun assertReviewGuidance(nodes: List<SemanticsNode>, data: AgentSetupDat
         val bounds = message.boundsInRoot
         assertTrue(bounds.left >= 0 && bounds.right <= variant.width, "$name: guidance horizontal fit")
         assertTrue(bounds.top >= 0 && bounds.bottom <= variant.height, "$name: guidance vertical fit")
-        val footer = nodes.first { node -> node.config.getOrNull(SemanticsProperties.LiveRegion) != null }
-        assertTrue(footer.boundsInRoot.contains(bounds.topLeft), "$name: guidance is in the fixed footer")
+        val action = nodes.first { node -> text(node) == expectedAction(data) }
+        assertTrue(bounds.bottom <= action.boundsInRoot.top, "$name: guidance appears above the action")
     }
     if (data.reviewStatus == AgentSetupReviewStatus.CONFLICTS) {
         assertTrue(nodes.any { text(it).contains("Action required") })
@@ -348,8 +390,15 @@ private fun assertFileCount(nodes: List<SemanticsNode>, data: AgentSetupData, na
         val count = data.plan.edits.size
         val label = if (count == 1) "1 file to change" else "$count files to change"
         assertEquals(count > 0, nodes.any { text(it) == label }, "$name: formatted file count only for changes")
+        if (data.plan.undo && count == 0 && data.plan.conflicts.isEmpty()) {
+            assertTrue(nodes.any { text(it).contains("Your configuration files won't change") })
+            assertTrue(nodes.none { text(it).contains("Review the files before continuing") })
+        }
         if (data.plan.overrides.isNotEmpty()) {
-            assertTrue(nodes.any { text(it).contains("Check these lines") }, "$name: override information")
+            val warning = nodes.first { text(it).contains("Check these lines") }
+            val summary = nodes.first { text(it).contains("Terminals") }
+            assertTrue(warning.positionInRoot.y < summary.positionInRoot.y, "$name: warning precedes the summary")
+            assertTrue(warning.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().contains("Warning"))
             data.plan.overrides.forEach { override ->
                 val location = "${override.path}:${override.line}"
                 assertTrue(nodes.any { text(it).contains(location) }, "$name: source location")
@@ -369,12 +418,19 @@ private fun assertFileCount(nodes: List<SemanticsNode>, data: AgentSetupData, na
 }
 
 private fun expectedAction(data: AgentSetupData) = when {
-    !data.available || data.step == AgentSetupStep.RESULT -> "Done"
+    data.step == AgentSetupStep.RESULT && data.canRetry -> "Retry connection check"
+    !data.available || !data.setupAllowed && data.step != AgentSetupStep.RESULT -> "Back"
+    data.step == AgentSetupStep.RESULT -> "Done"
     data.operation == AgentSetupOperation.REVIEWING -> "Reviewing changes"
     data.operation == AgentSetupOperation.APPLYING -> "Applying changes"
     data.step == AgentSetupStep.SETTINGS || data.external -> "Continue"
+    else -> expectedReviewAction(data)
+}
+
+private fun expectedReviewAction(data: AgentSetupData) = when {
     data.reviewStatus == AgentSetupReviewStatus.FAILED -> "Retry review"
     data.reviewStatus?.recovery == true -> "Refresh review"
+    data.mode == AgentSetupMode.UNDO && data.plan?.edits?.isEmpty() == true -> "Remove setup record"
     data.mode == AgentSetupMode.UNDO -> "Remove configuration"
     data.plan?.edits?.isEmpty() == true -> "Check agent connection"
     else -> "Apply changes"
@@ -401,9 +457,6 @@ private fun save(image: org.jetbrains.skia.Image, name: String) {
 
 private fun text(node: SemanticsNode) =
     node.config.getOrNull(SemanticsProperties.Text)?.joinToString { it.text }.orEmpty()
-private fun nodes(scene: ImageComposeScene) = scene.semanticsOwners.flatMap { descendants(it.rootSemanticsNode) }
-private fun descendants(node: SemanticsNode): List<SemanticsNode> =
-    listOf(node) + node.children.flatMap(::descendants)
 
 private data class Variant(
     val name: String,

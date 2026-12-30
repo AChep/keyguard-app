@@ -11,7 +11,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
@@ -79,8 +78,8 @@ internal class VaultShareSession(
 
     private suspend fun promote() {
         val status = when (val owner = client) {
-            is VaultShareClient.Fill -> owner.share.state.map {
-                VaultShareStatus.Connected(it.seconds, it.stage == PhoneStage.REVIEW)
+            is VaultShareClient.Fill -> combine(owner.share.state, owner.share.seconds) { state, seconds ->
+                VaultShareStatus.Connected(seconds, state.stage == PhoneStage.REVIEW)
             }
 
             is VaultShareClient.Web -> combine(owner.share.state, owner.share.seconds) { view, seconds ->

@@ -10,6 +10,7 @@ import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Keyboard
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.MoveToInbox
 import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material.icons.outlined.SortByAlpha
@@ -102,6 +103,7 @@ internal fun RememberStateFlowScope.vaultListToolbarFlow(
     clearVaultSession: ClearVaultSession,
     onRename: (List<DFolder>) -> Unit,
     shareScanner: ScanQrRouteFactory? = null,
+    receiveSessionId: String? = null,
     passkeyHybridRouteFactory: PasskeyHybridRouteFactory? = null,
 ): Flow<List<ContextItem>> {
     val actionArchiveItem = FlatItemAction(
@@ -295,11 +297,20 @@ internal fun RememberStateFlowScope.vaultListToolbarFlow(
                 FlatItemAction(
                     id = "vaultList.shareWeb",
                     leading = { Icon(Icons.AutoMirrored.Outlined.Send, null) },
-                    title = Res.string.web_share_title.wrap(),
+                    title = Res.string.item_share_title.wrap(),
                     trailing = { ChevronIcon() },
                     onClick = {
                         navigate(NavigationIntent.NavigateToRoute(VaultShareRoute(scanner, ShareProfile.Web)))
                     },
+                )
+            }
+            if (receiveSessionId != null) {
+                this += FlatItemAction(
+                    id = "vaultList.receiveItem",
+                    leading = { Icon(Icons.Outlined.MoveToInbox, null) },
+                    title = Res.string.item_receive_action.wrap(),
+                    trailing = { ChevronIcon() },
+                    onClick = { navigate(NavigationIntent.NavigateToRoute(ItemReceiveRoute(receiveSessionId))) },
                 )
             }
             this += shareScanner?.let { scanner ->

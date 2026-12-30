@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.koin.core.qualifier.named
 import org.koin.core.scope.Scope
 import kotlin.time.Clock
@@ -71,6 +72,7 @@ class WebRow(
     val avatar: WebAvatar? = null,
 ) {
     val sizeLabel = bytes?.let(::humanReadableByteCountBin)
+    val labelPreview = if (type == null && bytes == null) shareFieldNamePreview(label) else null
 }
 
 /** Only aggregates survive delivery. Size includes the manifest and the actual file contents. */
@@ -193,7 +195,7 @@ class WebShare internal constructor(
             if (itemId == null) {
                 connect(null)
             } else {
-                val item = vault.items().single { it.ref.id == itemId }
+                val item = vault.item(itemId)
                 withItem(item) { draft -> connect(draft) }
             }
         } finally {
@@ -258,7 +260,8 @@ class WebShare internal constructor(
         while (true) {
             val items = vault.items()
             check(items.isNotEmpty())
-            val pick = prompt(WebStage.PICK, rows = items.map { it.row() }, connected = true) as WebDecision.Submit
+            val rows = withContext(Dispatchers.Default) { items.map { it.row() } }
+            val pick = prompt(WebStage.PICK, rows = rows, connected = true) as WebDecision.Submit
             val item = items[pick.indices.single()]
             val sent = withItem(item) { draft ->
                 val selected = chooser.review(draft, limits) ?: return@withItem null
@@ -306,7 +309,10 @@ class WebShare internal constructor(
         deadline = WebDeadline(WebTransfer.TIMEOUT_MS)
         mutable.value = WebView(WebStage.PREPARING)
         peer.write(ShareMessage.Preparing)
-        vault.withPayload(draft.item, selected, ::checkActive, limits) { metadata, attachments ->
+        vault.withPayload(draft.item, selected, ::checkActive, limits, peer.agreement.typedFields) {
+                metadata,
+                attachments,
+            ->
             vault.validate(draft.item, draft.parts)
             checkActive()
             mutable.value = WebView(WebStage.SENDING)
@@ -468,7 +474,7 @@ class WebShare internal constructor(
     }
 }
 
-private class WebDeadline(private val duration: Long) {
+internal class WebDeadline(private val duration: Long) {
     private val start = Clock.System.now()
     private val mark = TimeSource.Monotonic.markNow()
 

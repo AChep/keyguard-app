@@ -12,6 +12,6 @@ data class FilePickerResult(
      * bookmark for persisted file URIs.
      */
     val accessToken: String? = null,
-    /** True only when this picker request created the document, so an abandoned write may delete it. */
+    /** A create-document result allows in-place writing. It may also be a confirmed replacement. */
     val created: Boolean = false,
 )

@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.artemchep.keyguard.ui.wizard.WizardPreview
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
 
 internal fun agentSetupPreviewData(
@@ -14,16 +15,23 @@ internal fun agentSetupPreviewData(
     enabled = true,
     shells = SetupShell.entries.toImmutableList(),
     step = step,
+    selectedShells = persistentSetOf(SetupShell.ZSH),
     plan = AgentSetupPlan(
         json = "",
-        edits = persistentListOf(
-            AgentSetupEdit("/home/alex/.ssh/config", null, "Host *\n    IdentityAgent ~/.keyguard/ssh-agent.sock"),
-            AgentSetupEdit(
-                "/home/alex/.zshrc",
-                "# My profile",
-                "# My profile\nexport SSH_AUTH_SOCK=~/.keyguard/ssh-agent.sock",
-            ),
-        ),
+        edits = if (agent == SetupAgent.GPG) {
+            persistentListOf(
+                AgentSetupEdit("/home/alex/.zshrc", "# My profile", "# My profile\nexport GNUPGHOME=~/.keyguard/gnupg"),
+            )
+        } else {
+            persistentListOf(
+                AgentSetupEdit("/home/alex/.ssh/config", null, "Host *\n    IdentityAgent ~/.keyguard/ssh-agent.sock"),
+                AgentSetupEdit(
+                    "/home/alex/.zshrc",
+                    "# My profile",
+                    "# My profile\nexport SSH_AUTH_SOCK=~/.keyguard/ssh-agent.sock",
+                ),
+            )
+        },
         conflicts = persistentListOf(),
         undo = false,
     ).takeIf { step == AgentSetupStep.REVIEW },

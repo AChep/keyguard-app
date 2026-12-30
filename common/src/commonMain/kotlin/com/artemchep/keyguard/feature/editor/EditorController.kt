@@ -353,37 +353,36 @@ internal class EditorController<D : Any, V : Any>(
         val (candidate, page) = synchronized(lock) { prepareSave(copy, capture, validatePage) } ?: return
         val release = lease()
         scope.appScope.launch {
-            try {
-                val result = runCatchingUnlessCancelled {
-                    write(candidate.input, candidate.version, page).also { check(it.isNotEmpty()) }
-                }
-                withContext(Dispatchers.Main.immediate) {
-                    val error = result.exceptionOrNull()
-                    if (error == null) {
-                        synchronized(lock) {
-                            session.saved()
-                            publish()
-                        }
-                        onSaved(result.getOrThrow(), page)
-                        return@withContext
-                    }
-                    synchronized(lock) {
-                        if (session.phase == EditorPhase.Saving) {
-                            if (source == null) {
-                                session.failed()
-                            } else {
-                                feedback.staleWrite = error is StaleEditException
-                                session.failed(fresh = null)
-                                retry()
-                            }
-                            publish()
-                        }
-                    }
-                    if (error !is StaleEditException) scope.message(error)
-                }
-            } finally {
-                release()
+            val result = runCatchingUnlessCancelled {
+                write(candidate.input, candidate.version, page).also { check(it.isNotEmpty()) }
             }
+            withContext(Dispatchers.Main.immediate) {
+                val error = result.exceptionOrNull()
+                if (error == null) {
+                    synchronized(lock) {
+                        session.saved()
+                        publish()
+                    }
+                    onSaved(result.getOrThrow(), page)
+                    return@withContext
+                }
+                synchronized(lock) {
+                    if (session.phase == EditorPhase.Saving) {
+                        if (source == null) {
+                            session.failed()
+                        } else {
+                            feedback.staleWrite = error is StaleEditException
+                            session.failed(fresh = null)
+                            retry()
+                        }
+                        publish()
+                    }
+                }
+                if (error !is StaleEditException) scope.message(error)
+            }
+        }.invokeOnCompletion {
+            // A cancelled screen scope may never enter the coroutine body.
+            release()
         }
     }
 }

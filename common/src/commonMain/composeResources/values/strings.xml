@@ -1161,7 +1161,6 @@
     <string name="scanqr_supported_title">What you can scan</string>
     <string name="scanqr_passkey_text">Sign in or create a passkey on a nearby device.</string>
     <string name="scanqr_browser_text">Fill a login in the Keyguard browser extension.</string>
-    <string name="scanqr_web_text">Send selected fields and attachments to a browser.</string>
     <string name="scanqr_link_text">Sync app settings with another device running Keyguard.</string>
     <string name="scanqr_authenticator_text">Add a one-time password to a new or existing login.</string>
     <string name="scanqr_migration_text">Import accounts from an export QR code.</string>
@@ -1169,7 +1168,7 @@
     <string name="scanqr_unsupported_error">This QR code is invalid, expired or unsupported here.</string>
     <string name="scanqr_ios_passkey_camera_note">Scan this code with the iPhone Camera app to use a nearby passkey.</string>
     <string name="scanqr_confirm_browser_text">Continue only if you started a phone connection in the Keyguard extension on a computer you trust.</string>
-    <string name="scanqr_confirm_web_text">Continue only if you opened <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> on a computer you trust.</string>
+    <string name="scanqr_confirm_item_share_text">Only continue if you see the QR code in Keyguard or at <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> on a device you trust.</string>
     <!-- An authenticator key is the setup secret used to generate one-time passwords. -->
     <string name="scanqr_authenticator_title">Add authenticator key</string>
     <string name="scanqr_authenticator_suggested_logins">Suggested logins</string>
@@ -2631,9 +2630,9 @@
     <string name="watchtower_alerts_unread_label">Unread</string>
     <string name="watchtower_mark_all_as_read_title">Mark all as read</string>
 
-    <!-- Android foreground notification for both sharing flows. Do not include vault or website details. -->
-    <string name="notification_vault_share_channel_name">Browser sharing</string>
-    <string name="notification_vault_share_title">Sharing with a browser</string>
+    <!-- Android foreground notification for browser access and item transfers. Omit vault and website details. -->
+    <string name="notification_vault_share_channel_label">Vault sharing</string>
+    <string name="notification_vault_share_active_title">Sharing with another device</string>
     <string name="notification_vault_share_connected">Connected · <xliff:g id="time" example="4:59">%1$s</xliff:g> remaining</string>
     <string name="notification_vault_share_requested">Review a fill request · <xliff:g id="time" example="0:59">%1$s</xliff:g> remaining</string>
     <string name="notification_vault_share_review">Review</string>
@@ -2672,6 +2671,7 @@
     <string name="exportaccount_wizard_items_detail">Use the filters to choose which items to export.</string>
     <string name="exportaccount_wizard_password_title">Protect the file</string>
     <string name="exportaccount_wizard_password_detail">Keyguard encrypts the file with this password. You need it to open the file.</string>
+    <string name="exportaccount_wizard_storage_permission">Allow storage access to save the export</string>
     <string name="exportaccount_wizard_review_title">Review the export</string>
     <string name="exportaccount_wizard_review_detail">Check your choices, then export the file.</string>
     <string name="exportaccount_review_attachments_enabled">Enabled, <xliff:g id="size" example="12 MB">%1$s</xliff:g></string>
@@ -3668,14 +3668,14 @@
     <string name="pref_item_automatic_backups_check_destination">Check destination</string>
     <string name="pref_item_automatic_backups_create_repository">This destination is empty. Enabling backups will create a repository here.</string>
     <string name="pref_item_automatic_backups_adopt_empty">This repository has no snapshots. Enable backups to use it.</string>
-    <plurals name="pref_item_automatic_backups_adopt_repository">
-        <item quantity="one">This repository has %1$d snapshot. The latest is from %2$s. Your retention setting may delete older snapshots.</item>
-        <item quantity="other">This repository has %1$d snapshots. The latest is from %2$s. Your retention setting may delete older snapshots.</item>
-    </plurals>
+    <string name="pref_item_automatic_backups_adopt_retention_warning">Your retention setting may delete older snapshots.</string>
+    <!-- The first argument is a full sentence from pref_item_automatic_backups_repository_snapshots_plural. -->
+    <string name="pref_item_automatic_backups_repository_summary"><xliff:g id="snapshots" example="This repository has 3 snapshots.">%1$s</xliff:g> The latest is from <xliff:g id="date" example="1 January 2026, 12:30">%2$s</xliff:g>.</string>
     <string name="pref_item_automatic_backups_setup_again">Set up backups again to verify the destination before writing.</string>
     <string name="pref_item_automatic_backups_wizard_title">Set up backups</string>
     <string name="pref_item_automatic_backups_wizard_destination_title">Choose a destination</string>
     <string name="pref_item_automatic_backups_wizard_destination_detail">Save backups to a folder, a WebDAV server, or S3-compatible storage.</string>
+    <string name="pref_item_automatic_backups_wizard_destination_access">Keyguard needs read and write access to the backup location.</string>
     <string name="pref_item_automatic_backups_wizard_protection_title">Protect your backups</string>
     <string name="pref_item_automatic_backups_wizard_protection_detail">Add a password to encrypt your backup files. Keep it somewhere safe; you will need it to restore them.</string>
     <string name="pref_item_automatic_backups_wizard_contents_title">Choose what to keep</string>
@@ -3806,7 +3806,7 @@
     <string name="gpg_user_ids_retry_at">The key’s signature times prevent this change. Try again after %1$s. Check that your devices’ clocks are correct.</string>
     <string name="gpg_user_ids_time_conflict">The key’s signature times prevent this change. Check that your devices’ clocks are correct.</string>
 
-    <!-- Vault item picker title shared by field linking and Send to web. -->
+    <!-- Vault item picker title shared by field linking and Send to another device. -->
     <string name="cipher_field_picker_items_title">Choose an item</string>
     <string name="cipher_field_picker_fields_title">Choose a field</string>
     <string name="cipher_field_picker_items_empty">No items with a password or custom fields</string>
@@ -3920,25 +3920,29 @@
     <string name="agent_auto_setup_discard_action">Discard</string>
     <string name="agent_auto_setup_step_settings_title">Choose settings</string>
     <string name="agent_auto_setup_step_settings_detail">Choose the connections and terminals that should use Keyguard.</string>
+    <string name="agent_auto_setup_step_terminals_detail">Choose which terminals should use Keyguard.</string>
     <string name="agent_auto_setup_step_review_title">Review changes</string>
     <string name="agent_auto_setup_step_review_detail">Check the files below before applying.</string>
     <string name="agent_auto_setup_step_review_no_changes_detail">No file changes are needed. Check the agent connection to continue.</string>
     <string name="agent_auto_setup_step_undo_title">Review removal</string>
+    <string name="agent_auto_setup_step_undo_record_detail">Keyguard will remove its record of this setup. Your configuration files won't change.</string>
     <string name="agent_auto_setup_step_undo_detail">Remove the settings recorded by Keyguard. Review the files before continuing.</string>
     <string name="agent_auto_setup_step_run_title">Run setup</string>
     <string name="agent_auto_setup_step_run_detail">Run the command in your terminal. It shows the changes and asks before applying them.</string>
     <string name="agent_auto_setup_step_check_title">Check connection</string>
     <string name="agent_auto_setup_step_check_detail">Open a new terminal to use the configuration. Signing and remote authentication still need a test with your chosen key.</string>
     <string name="agent_auto_setup_step_finish_title">Finish</string>
+    <string name="agent_auto_setup_hosts_label">SSH hosts</string>
+    <string name="agent_auto_setup_terminals_label">Terminals</string>
     <string name="agent_auto_setup_hosts_all">All SSH hosts</string>
     <string name="agent_auto_setup_hosts_one">One SSH host or alias</string>
     <string name="agent_auto_setup_host_label">Host or alias</string>
     <string name="agent_auto_setup_host_error">Enter a host or alias using letters, numbers, dots, hyphens, or underscores.</string>
-    <string name="agent_auto_setup_ssh_config_only">SSH configuration only</string>
     <string name="agent_auto_setup_reviewing_status">Reviewing changes</string>
     <string name="agent_auto_setup_applying_status">Applying changes</string>
     <string name="agent_auto_setup_review_required_note">Review the current configuration before continuing.</string>
     <string name="agent_auto_setup_apply_action">Apply changes</string>
+    <string name="agent_auto_setup_remove_record_action">Remove setup record</string>
     <string name="agent_auto_setup_remove_action">Remove configuration</string>
     <string name="agent_auto_setup_check_action">Check agent connection</string>
     <string name="agent_auto_setup_refresh_action">Refresh review</string>
@@ -4212,16 +4216,19 @@
     <string name="app_link_alert_removed_this_by_former_text">A device that is no longer linked removed this device. If you didn't do this, link your devices again.</string>
     <string name="app_link_alert_removed_with_text"><xliff:g id="device" example="Phone">%1$s</xliff:g> was removed with the device that added it.</string>
     <string name="app_link_alert_left_text"><xliff:g id="device" example="Phone">%1$s</xliff:g> left.</string>
-    <!-- Temporary browser access and one-time web transfers. The phone displays the digits. -->
+    <!-- Shared by browser access and one-time item transfers. The phone displays the digits. -->
+    <string name="vault_share_verify_step_title">Verify the connection</string>
     <string name="vault_share_password_safety_note">Enter your app password only in Keyguard on this device.</string>
     <string name="vault_share_confirm_button">Yes, continue</string>
     <string name="vault_share_cancel_button">No, cancel</string>
-    <string name="vault_share_time_remaining"><xliff:g id="time" example="2:59">%1$s</xliff:g> remaining</string>
     <string name="vault_share_encryption_title">End-to-end encrypted</string>
-    <string name="vault_share_verify_step_title">Verify the connection</string>
     <string name="vault_share_relay_note">Connects through the Keyguard relay</string>
+    <string name="vault_share_time_remaining"><xliff:g id="time" example="2:59">%1$s</xliff:g> remaining</string>
+    <string name="vault_share_full_field_name">Full name of field <xliff:g id="number" example="2">%1$d</xliff:g></string>
+    <!-- Shown on both the sending and receiving devices. -->
+    <string name="web_share_keep_open_note">Keep this screen open until the transfer finishes.</string>
 
-    <!-- Share with a browser. The phone reviews each login request, even during timed access. -->
+    <!-- Temporary browser access. The phone approves each fill, even during timed access. -->
     <string name="phone_share_title">Share with a browser</string>
     <string name="phone_share_scan_title">Fill a login from your phone</string>
     <string name="phone_share_intro_text">Connect the Keyguard extension temporarily. You approve each fill on your phone.</string>
@@ -4235,73 +4242,120 @@
     <string name="phone_share_scan_warning">Only scan a code from the Keyguard extension. Never use one from a website or message.</string>
     <string name="phone_share_code_title">Type these digits into the Keyguard extension.</string>
     <string name="phone_share_confirm_title">Did the extension accept the code you entered?</string>
+
+    <!-- Waiting for a browser request and reviewing the requested login. -->
     <string name="phone_share_ready_title">Ready for requests</string>
     <string name="phone_share_ready_text">Keep this screen open. On the login page, ask the Keyguard extension to fill from your phone.</string>
     <string name="phone_share_ready_background_text">On the login page, ask the Keyguard extension to fill from your phone. Tap the notification to review each request. Locking your vault ends access.</string>
+    <string name="phone_share_checking_title">Checking the request…</string>
     <string name="phone_share_fill">Fill from phone</string>
+    <string name="phone_share_full_address_label">Full address</string>
     <string name="phone_share_origin_warning">Check the address in the browser’s address bar. Your phone can’t verify the address reported by the extension.</string>
+    <!-- On compact screens the address warning and the note about verification appear separately. -->
+    <string name="phone_share_address_warning">Check the browser’s address bar.</string>
+    <string name="phone_share_origin_note">Your phone can’t verify the address reported by the extension.</string>
     <string name="phone_share_choose_login_title">Choose a login</string>
+    <string name="phone_share_empty_text">No eligible login matches this address.</string>
+
+    <!-- Access duration and the logins available during timed access. -->
     <string name="phone_share_duration_title">Access duration</string>
     <string name="phone_share_duration_once">Fill once</string>
+    <string name="phone_share_scope_title">Eligible logins in <xliff:g id="account" example="Work">%1$s</xliff:g></string>
     <string name="phone_share_scope_note">You approve each request on your phone.</string>
     <string name="phone_share_select_all_logins">Select all eligible logins in this account</string>
+    <string name="phone_share_required_login_note">Required for this fill</string>
     <string name="phone_share_password_retention_warning">The browser can keep your password after access ends.</string>
     <string name="phone_share_approve_button">Approve and fill</string>
     <string name="phone_share_end_access_button">End access</string>
     <string name="phone_share_ended_title">Access ended</string>
-    <string name="phone_share_empty_text">No eligible login matches this address.</string>
     <string name="phone_share_failed_title">Could not complete the request</string>
     <string name="phone_share_failed_text">The request failed or expired. Start again with a new code.</string>
 
-    <!-- Send to web. Send is a one-time action here, separate from Bitwarden Send. -->
+    <!-- Send to another device. Send is a one-time action here, separate from Bitwarden Send. -->
     <string name="web_share_address" translatable="false">keyguard.dev/receive/</string>
-    <string name="web_share_title">Send to web</string>
-    <string name="web_share_scan_title">Send an item to your browser</string>
-    <string name="web_share_intro_text">Share a one-time copy of selected fields and attachments. You don’t need Keyguard installed on the computer.</string>
-    <string name="web_share_scan_step_title">Open the receiving page</string>
-    <string name="web_share_address_step_title">Check the address</string>
-    <string name="web_share_verify_step_text">Scan the QR code, enter the six digits from your phone on the page, then confirm on your phone.</string>
-    <string name="web_share_scanned_verify_step_text">Enter the six digits from your phone on the page, then confirm on your phone.</string>
+    <string name="item_share_title">Send to another device</string>
+    <string name="item_share_scan_title">Send a one-time copy</string>
+    <string name="item_share_description">Share selected fields and attachments with Keyguard or a browser.</string>
+    <string name="item_share_scan_step_title">Show a QR code on the other device</string>
+    <!-- The first three arguments are menu labels in Keyguard. The last is the browser address. -->
+    <string name="item_share_scan_text">In Keyguard, choose <xliff:g id="vault" example="Vault">%1$s</xliff:g> → <xliff:g id="more" example="More">%2$s</xliff:g> → <xliff:g id="receive" example="Receive from another device">%3$s</xliff:g>. In a browser, open <xliff:g id="address" example="keyguard.dev/receive/">%4$s</xliff:g>.</string>
+    <string name="item_share_check_device_step_title">Check the receiving device</string>
+    <string name="item_share_verify_step_text">Scan the QR code. Enter the six digits on the receiving device, then confirm on your phone.</string>
+    <string name="item_share_scanned_verify_step_text">Enter the six digits on the receiving device, then confirm on your phone.</string>
     <string name="web_share_send_step_title">Review and send</string>
-    <string name="web_share_send_step_text">Choose one item, review the fields and attachments you want to share, then tap Send once.</string>
-    <string name="web_share_selected_step_text">Review your selection and tap Send once.</string>
-    <string name="web_share_encryption_text">Your phone encrypts your selection and the browser tab decrypts it. The Keyguard relay can’t read it.</string>
-    <string name="web_share_scan_text">On a computer you trust, open <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> and display the QR code.</string>
-    <string name="web_share_code_title">Enter these six digits at <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g>.</string>
-    <string name="web_share_confirm_title">Did the page at <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> accept your code?</string>
-    <string name="web_share_pick_text">Choose one item. You’ll decide which fields and attachments to send next.</string>
+    <string name="web_share_send_step_text">Choose an item, review the fields and attachments, then tap “<xliff:g id="send" example="Send once">%1$s</xliff:g>”.</string>
+    <!-- Shown when the user has already selected an item. -->
+    <string name="web_share_selected_step_text">Review your selection and tap “<xliff:g id="send" example="Send once">%1$s</xliff:g>”.</string>
+    <string name="item_share_encryption_text">Only the receiving device can decrypt your selection. The Keyguard relay can’t read it.</string>
+    <string name="item_share_scan_warning">Never scan a forwarded code. Scan only from a device you trust.</string>
+    <string name="item_share_code_title">Enter these six digits in Keyguard or at <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> on the other device.</string>
+    <string name="item_share_confirm_title">Did Keyguard or <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> accept the code on the other device?</string>
+
+    <!-- Choose an item, select fields and attachments, then review the transfer. -->
+    <string name="web_share_pick_text">Next, choose which fields and attachments to send.</string>
     <string name="web_share_search_placeholder">Search items</string>
-    <string name="web_share_unlock_text">Confirm your identity to choose what to share from this item.</string>
+    <string name="item_share_unlock_title">Confirm your identity</string>
+    <string name="web_share_unlock_text">Verify it’s you before choosing what to share from this item.</string>
     <string name="web_share_select_title">Choose what to send</string>
-    <string name="web_share_connect_button">Connect browser</string>
-    <string name="web_share_end_title">End transfer?</string>
-    <string name="web_share_end_text">You’ll need to scan a new QR code to start again.</string>
-    <string name="web_share_end_button">End transfer</string>
-    <!-- The field and attachment arguments are independently pluralized counts, including their nouns. -->
+    <string name="item_share_connect_button">Connect device</string>
     <string name="web_share_limits_title">Transfer limits</string>
+    <!-- The field and attachment arguments are independently pluralized counts, including their nouns. -->
     <string name="web_share_limits_note">Up to <xliff:g id="fields" example="512 fields">%1$s</xliff:g> and <xliff:g id="attachments" example="5 attachments">%2$s</xliff:g> per transfer (<xliff:g id="size" example="10 MiB">%3$s</xliff:g> total). Only synced attachments can be sent.</string>
+    <!-- The limit includes the noun, for example 512 fields or 5 attachments. -->
+    <string name="item_share_limit_exceeded">Select up to <xliff:g id="limit" example="5 attachments">%1$s</xliff:g>.</string>
     <string name="web_share_empty_note">Select at least one field or attachment.</string>
-    <string name="web_share_selection_summary"><xliff:g id="fields" example="2 fields">%1$s</xliff:g> · <xliff:g id="attachments" example="1 attachment">%2$s</xliff:g></string>
     <string name="web_share_size_estimate">Estimated file size · <xliff:g id="size" example="2.5 MiB">%1$s</xliff:g></string>
     <string name="web_share_size_warning">Files may exceed <xliff:g id="size" example="10 MiB">%1$s</xliff:g>. Keyguard checks the actual size before sending.</string>
     <string name="web_share_review_title">Review selection</string>
-    <string name="web_share_review_warning">Check that the address bar shows <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g>.</string>
-    <string name="web_share_copy_note">The browser can keep a copy of everything you send.</string>
+    <string name="item_share_review_warning">Check that you’re sending this data to the right device.</string>
     <string name="web_share_send_button">Send once</string>
+
+    <!-- Sending progress, cancellation and delivery status. -->
     <string name="web_share_background_button">Continue in background</string>
-    <string name="web_share_keep_open_note">Keep this screen open until the transfer finishes.</string>
+    <string name="web_share_end_title">End transfer?</string>
+    <string name="web_share_end_text">You’ll need to scan a new QR code to start again.</string>
+    <string name="web_share_end_button">End transfer</string>
     <string name="web_share_preparing_title">Preparing your selection…</string>
     <string name="web_share_sending_title">Sending · <xliff:g id="percent" example="42%">%1$s</xliff:g></string>
-    <!-- A transfer can reach 100% before the browser acknowledges receipt. -->
+    <!-- A transfer can reach 100% before the other device acknowledges receipt. -->
     <string name="web_share_waiting_for_receipt">Waiting for receipt…</string>
-    <string name="web_share_received_title">Received by browser</string>
+    <string name="item_share_delivered_title">Item delivered</string>
     <string name="web_share_data_sent">Data sent · <xliff:g id="size" example="2.5 MiB">%1$s</xliff:g></string>
     <string name="web_share_closing_in">Closing in <xliff:g id="time" example="0:10">%1$s</xliff:g></string>
     <string name="web_share_canceled_title">Transfer canceled</string>
     <string name="web_share_failed_title">Could not send this item</string>
     <string name="web_share_failed_text">Check your selection, file sizes and connection, then try again with a new code.</string>
     <string name="web_share_uncertain_title">Delivery unconfirmed</string>
-    <string name="web_share_uncertain_text">The item may have arrived. Check the browser before trying again.</string>
+    <string name="item_share_uncertain_text">The item may have arrived. Check the receiving device before trying again.</string>
+
+    <!-- Receive an item in an unlocked vault. The sending phone scans the code. -->
+    <string name="item_receive_action">Receive from another device</string>
+    <string name="item_receive_title">Receive an item</string>
+    <string name="item_receive_scan_title">Scan this code</string>
+    <string name="item_receive_scan_text">On the sending phone, open the Keyguard vault and tap <xliff:g id="scan" example="Scan QR code">%1$s</xliff:g>.</string>
+    <string name="item_receive_code_text">Enter the six digits shown in Keyguard on the sending phone.</string>
+    <string name="item_receive_confirm_title">Confirm on the sending phone</string>
+    <string name="item_receive_waiting_title">Waiting for the sender</string>
+    <string name="item_receive_waiting_text">Keep this screen open while the sender chooses what to share.</string>
+    <string name="item_receive_preparing_title">Preparing on the sending phone…</string>
+    <string name="item_receive_receiving_title">Receiving item…</string>
+    <string name="item_receive_progress_title">Receiving · <xliff:g id="percent" example="42%">%1$s</xliff:g></string>
+
+    <!-- Review the temporary copy. Only Save in the editor writes to the vault. -->
+    <string name="item_receive_result_title">Item received</string>
+    <string name="item_receive_save_button">Save to vault</string>
+    <!-- Clear the temporary copy of the received item. -->
+    <string name="item_receive_clear_button">Clear</string>
+    <string name="item_receive_default_name">Received item</string>
+    <!-- Accessibility labels include the name of the field or file. -->
+    <string name="item_receive_reveal_field">Reveal <xliff:g id="field" example="Username">%1$s</xliff:g></string>
+    <string name="item_receive_hide_field">Hide <xliff:g id="field" example="Username">%1$s</xliff:g></string>
+    <string name="item_receive_copy_field">Copy <xliff:g id="field" example="Username">%1$s</xliff:g></string>
+    <string name="item_receive_save_file">Save <xliff:g id="file" example="Recovery.pdf">%1$s</xliff:g></string>
+    <string name="item_receive_copy_error">Could not copy to the clipboard.</string>
+    <string name="item_receive_cleared_title">Temporary copy cleared</string>
+    <string name="item_receive_failed_title">Could not receive the item</string>
+    <string name="item_receive_failed_text">Check the connection and start again with a new QR code.</string>
 
     <!-- Browser extension: the name and description in the browser's extension list -->
     <string name="browser_extension_name" translatable="false">Keyguard</string>

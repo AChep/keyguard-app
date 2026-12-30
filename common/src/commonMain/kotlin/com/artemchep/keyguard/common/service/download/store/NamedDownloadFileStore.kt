@@ -86,10 +86,19 @@ internal fun downloadDisplayFileName(name: String): String {
         }
     }.trim().trim('.')
         .ifEmpty { "attachment" }
-    val extension = sanitized.substringAfterLast('.', "")
-        .takeIf { it.isNotEmpty() && it.length <= 32 }
-        ?.let { ".$it" }.orEmpty()
-    var stem = sanitized.removeSuffix(extension)
+    if (sanitized.length <= MAX_FILE_NAME_BYTES && sanitized.encodeToByteArray().size <= MAX_FILE_NAME_BYTES) {
+        return sanitized
+    }
+    val suffix = sanitized.substringAfterLast('.', "")
+    val extension = when {
+        suffix.isEmpty() -> ""
+        suffix.length <= 32 -> ".$suffix"
+        // Cutting through a long suffix could expose an unrelated file type.
+        else -> ".bin"
+    }
+    // A remote name can fill an entire manifest. Bound the per-byte trimming work
+    // without dropping the extension, even when the name is far over the limit.
+    var stem = sanitized.removeSuffix(extension).take(MAX_FILE_NAME_BYTES)
     // Leave room below common 255-byte component limits, preserving the suffix.
     while ((stem + extension).encodeToByteArray().size > MAX_FILE_NAME_BYTES) stem = stem.dropLast(1)
     return stem + extension

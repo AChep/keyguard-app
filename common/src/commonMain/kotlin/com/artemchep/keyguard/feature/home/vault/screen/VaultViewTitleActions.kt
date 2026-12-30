@@ -87,7 +87,7 @@ internal fun RowScope.VaultViewCipherTitleActions(
     val share = scanner?.takeUnless { state.data.deleted || state.data.archived }?.let {
         FlatItemAction(
             id = "vaultView.shareWeb",
-            title = Res.string.web_share_title.wrap(),
+            title = Res.string.item_share_title.wrap(),
             leading = { Icon(Icons.AutoMirrored.Outlined.Send, null) },
             onClick = {
                 controller.queue(NavigationIntent.NavigateToRoute(VaultShareRoute(it, ShareProfile.Web, state.data.id)))

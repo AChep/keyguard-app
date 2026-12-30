@@ -7,6 +7,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFails
 import kotlin.test.assertIs
 
 /** Shared with browserShared. New fixtures can change while each supported version stays frozen. */
@@ -14,6 +15,23 @@ class ShareFixturesTest {
     @Test
     fun currentMessages() {
         checkProfiles(fixture("fixtures/B1"), fixture("fixtures/W1"), fixture("fixtures/control"))
+    }
+
+    @Test
+    fun nativeFieldKindsRequireTheAdvertisedCapability() {
+        val web = fixture("fixtures/W1")
+        val native = web.getValue("native").jsonObject
+        val offer = assertIs<ShareMessage.Hello>(read(native.getValue("hello")))
+        assertEquals(offer, ShareProtocol.webOffer())
+        val agreement = assertIs<ShareMessage.HelloAck>(read(native.getValue("agreement")))
+        assertEquals(agreement, ShareProtocol.negotiate(offer, ShareProfile.Web))
+        val limits = ShareProtocol.acceptWebAgreement(agreement)
+        val bytes = native.getValue("manifest").toString().encodeToByteArray()
+        val manifest = WebManifest.decode(bytes, limits, agreement.typedFields)
+        assertEquals(listOf("login.username", null), manifest.fields.map { it.kind })
+        assertEquals(native.getValue("manifest"), Json.parseToJsonElement(manifest.encode().decodeToString()))
+        val legacy = assertIs<ShareMessage.HelloAck>(read(web.getValue("agreement")))
+        assertFails { WebManifest.decode(bytes, ShareProtocol.acceptWebAgreement(legacy), legacy.typedFields) }
     }
 
     @Test

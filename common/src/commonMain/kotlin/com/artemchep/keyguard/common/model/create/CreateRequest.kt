@@ -11,6 +11,7 @@ import com.artemchep.keyguard.platform.LeUri
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadFile
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.io.Source
 import kotlin.time.Instant
 
 @optics
@@ -52,6 +53,8 @@ data class CreateRequest(
     val draftLease: String? = null,
     val expectedVersion: CipherVersion? = null,
     val copyOfDeleted: DeletedItem? = null,
+    /** Revalidate a temporary source after waiting for storage and immediately before writing. */
+    val checkBeforeCommit: (() -> Unit)? = null,
 ) {
     companion object;
 
@@ -109,6 +112,8 @@ data class CreateRequest(
             val name: String,
             val size: Long? = null,
             val keyBase64: String? = null,
+            /** An in-memory selection has no file to open or delete at [uri]. Only used during this save. */
+            val openSource: (suspend () -> Source)? = null,
         ) : Attachment {
             companion object
         }

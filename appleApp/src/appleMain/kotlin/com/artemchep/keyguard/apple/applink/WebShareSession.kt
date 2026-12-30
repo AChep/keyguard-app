@@ -33,6 +33,7 @@ class WebShareIcon internal constructor(
 class WebShareRow(
     val index: String,
     val label: String,
+    val labelPreview: String?,
     val detail: String,
     val sizeLabel: String?,
     val typeIcon: String?,
@@ -71,6 +72,7 @@ class WebShareSnapshot internal constructor(
         WebShareRow(
             index.toString(),
             row.label,
+            row.labelPreview,
             row.detail,
             row.sizeLabel,
             row.type?.name,
@@ -111,15 +113,20 @@ class WebShareSession internal constructor(
         onSeconds: (Int) -> Unit,
         onClose: () -> Unit,
     ): KeyguardCancellable = session.observe(onChange, onClose) { publish, finish ->
+        val tick = session.gated(onSeconds)
         context.launchSessionObserver(onLocked = finish) { vault ->
             val owner = vault.sessionKoin.webShare(this, itemId)
             // Ticks do not rebuild the row list or change the current prompt's identity.
-            launch { owner.seconds.collectOnMain { onSeconds(it) } }
+            launch { owner.seconds.collectOnMain(tick) }
             var revision = 0
-            owner.state.collectOnMain { view ->
+            owner.state.collect { view ->
                 revision++
-                publish(WebShareSnapshot(view, revision), Actions(owner, view, revision))
-                view.unlock?.showAccessDialog { interceptor(vault.sessionKoin)(it) }
+                val snapshot = WebShareSnapshot(view, revision)
+                context.publishOnMain {
+                    if (owner.state.value !== view) return@publishOnMain
+                    publish(snapshot, Actions(owner, view, revision))
+                    view.unlock?.showAccessDialog { interceptor(vault.sessionKoin)(it) }
+                }
             }
         }
     }

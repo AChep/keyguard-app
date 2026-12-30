@@ -1,6 +1,17 @@
 import SwiftUI
 import KeyguardShared
 
+private enum AddFieldMaskKey: EnvironmentKey {
+    static let defaultValue = 0
+}
+
+extension EnvironmentValues {
+    var addFieldMaskGeneration: Int {
+        get { self[AddFieldMaskKey.self] }
+        set { self[AddFieldMaskKey.self] = newValue }
+    }
+}
+
 /// Renders one `AddTextFieldSnapshot` as a labelled text / secure / multiline
 /// field, forwarding edits by id. Hidden fields get a reveal toggle.
 struct AddFieldEditor: View {
@@ -13,7 +24,9 @@ struct AddFieldEditor: View {
     let onChange: (String) -> Void
     let onAutofill: (String) -> Void
 
-    @State private var reveal = false
+    @Environment(\.addFieldMaskGeneration) private var maskGeneration
+    @State private var revealedAt: Int?
+    private var reveal: Bool { revealedAt == maskGeneration }
 
     @State private var showAutofill = false
 
@@ -133,7 +146,7 @@ struct AddFieldEditor: View {
                     title: reveal ? L10n.hide : L10n.fileActionRevealTitle,
                     systemImage: reveal ? "eye.slash" : "eye"
                 ) {
-                    reveal.toggle()
+                    revealedAt = reveal ? nil : maskGeneration
                 }
                 if field.autofill != nil {
                     autofillButton

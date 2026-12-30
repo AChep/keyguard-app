@@ -67,7 +67,6 @@ class PhoneReview internal constructor(
 
 data class PhoneShareState(
     val stage: PhoneStage = PhoneStage.SCAN,
-    val seconds: Int = 0,
     val digits: String? = null,
     val confirm: (() -> Unit)? = null,
     val review: PhoneReview? = null,
@@ -86,6 +85,10 @@ class PhoneShare internal constructor(
 ) {
     private val mutable = MutableStateFlow(PhoneShareState())
     val state: StateFlow<PhoneShareState> = mutable.asStateFlow()
+
+    // A clock tick must not replace the current review or its actions.
+    private val remaining = MutableStateFlow(0)
+    val seconds = remaining.asStateFlow()
     private var job: Job? = null
     private val key = session.valueOrNull as? MasterSession.Key
 
@@ -121,10 +124,10 @@ class PhoneShare internal constructor(
         fun elapsed() = maxOf(mark.elapsedNow().inWholeMilliseconds, wall() - start)
         val timer = launch {
             while (!grant.ended) {
-                val remaining = grant.remaining(elapsed())
-                check(remaining > 0)
-                mutable.value = mutable.value.copy(seconds = ((remaining + SECOND - 1) / SECOND).toInt())
-                delay(minOf(SECOND, remaining))
+                val left = grant.remaining(elapsed())
+                check(left > 0)
+                remaining.value = ((left + SECOND - 1) / SECOND).toInt()
+                delay(minOf(SECOND, left))
             }
             // Allow the final response to reach the browser, even if it never acknowledges it.
             delay(SharePeer.IDLE_MS)
@@ -143,6 +146,7 @@ class PhoneShare internal constructor(
             invite.secret.fill(0)
             grant.end()
             timer.cancel()
+            remaining.value = 0
             lock.cancel()
             account.cancel()
         }
@@ -165,7 +169,7 @@ class PhoneShare internal constructor(
         check(grant.remaining(now()) > 0)
         var response: ShareMessage = ShareMessage.Ready
         while (true) {
-            mutable.value = PhoneShareState(PhoneStage.READY, mutable.value.seconds)
+            mutable.value = PhoneShareState(PhoneStage.READY)
             val request = peer.nextFill(response)
             grant.begin(request.id, now())
             val result = review(request, grant, now)
@@ -188,7 +192,7 @@ class PhoneShare internal constructor(
         val choice = choose(request, grant)
         val item = choice.login
         if (item != null) {
-            mutable.value = PhoneShareState(PhoneStage.CHECKING, mutable.value.seconds)
+            mutable.value = PhoneShareState(PhoneStage.CHECKING)
             val current = vault.resolve(request, grant, item)
             checkCurrent()
             if (current != null) {
@@ -219,7 +223,7 @@ class PhoneShare internal constructor(
             val review = PhoneReview(request, grant.account == null, logins) { selected, scope ->
                 decision.complete(Decision(selected, scope.toList()))
             }
-            mutable.value = PhoneShareState(PhoneStage.REVIEW, mutable.value.seconds, review = review)
+            mutable.value = PhoneShareState(PhoneStage.REVIEW, review = review)
             val choice = decision.await()
             val item = choice.login
             if (item != null) {
@@ -234,7 +238,7 @@ class PhoneShare internal constructor(
     // A timed grant never carries authentication from one fill to the next.
     private suspend fun unlock(): Boolean {
         val unlock = ShareUnlock()
-        mutable.value = PhoneShareState(PhoneStage.CHECKING, mutable.value.seconds, unlock = unlock)
+        mutable.value = PhoneShareState(PhoneStage.CHECKING, unlock = unlock)
         val allowed = unlock.await()
         checkCurrent()
         return allowed

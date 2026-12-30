@@ -10,6 +10,7 @@ import com.artemchep.keyguard.feature.environments.EnvironmentVariable
 import com.artemchep.keyguard.feature.home.vault.model.VaultItemIcon
 import com.artemchep.keyguard.feature.sharing.ShareMessage
 import com.artemchep.keyguard.feature.sharing.WebAttachment
+import com.artemchep.keyguard.feature.sharing.WebLimits
 import com.artemchep.keyguard.feature.sharing.WebTransfer
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.test.Test
@@ -41,6 +42,38 @@ class WebShareVaultTest {
         apps.value = false
         assertTrue(vault.items().last().avatar.icon is VaultItemIcon.WebsiteIcon)
         assertTrue(vault.items().first().avatar.icon is VaultItemIcon.TextIcon)
+    }
+
+    @Test
+    fun directSendResolvesExactlyOneEligibleItemAndKeepsItsPresentation() = browserTest { scope ->
+        val fixture = BrowserFixture(scope)
+        fixture.login("other")
+        val selected = fixture.login("selected", name = "Payroll", reprompt = true)
+        val vault = with(checkNotNull(fixture.vaultAccess.dependencies())) {
+            val prepare = PrepareAttachmentContent { _, _ -> error("No attachment requests") }
+            WebShareVault(getProfiles, getCiphers, getCollections, prepare)
+        }
+        val item = vault.item(selected.id)
+        val picked = vault.items().single { it.ref == item.ref }
+        assertEquals(picked.name, item.name)
+        assertEquals(picked.account, item.account)
+        assertEquals(picked.type, item.type)
+        assertEquals(picked.avatar.icon, item.avatar.icon)
+        assertTrue(item.reprompt)
+        assertTrue(item.avatar.reprompt)
+        assertEquals(selected, vault.current(item))
+        assertFailsWith<NoSuchElementException> { vault.item("missing") }
+
+        val restricted = selected.copy(collectionIds = setOf("unknown"))
+        fixture.ciphers.value = listOf(selected, restricted)
+        assertEquals(item.ref, vault.item(selected.id).ref)
+        fixture.ciphers.value = listOf(selected, selected.copy(name = "Duplicate"))
+        assertFailsWith<IllegalArgumentException> { vault.item(selected.id) }
+        fixture.ciphers.value = listOf(restricted)
+        assertFailsWith<NoSuchElementException> { vault.item(selected.id) }
+        fixture.ciphers.value = listOf(selected)
+        fixture.profiles.value = fixture.profiles.value.map { it.copy(hidden = true) }
+        assertFailsWith<NoSuchElementException> { vault.item(selected.id) }
     }
 
     @Test
@@ -87,6 +120,30 @@ class WebShareVaultTest {
     }
 
     @Test
+    fun unsentTypeAndTitleNeverLeakAndOversizedHintsAreOptional() = browserTest { scope ->
+        val fixture = BrowserFixture(scope)
+        val source = fixture.login("entry").copy(
+            fields = listOf(DSecret.Field("login.password", "text", type = DSecret.Field.Type.Hidden)),
+        )
+        fixture.ciphers.value = listOf(source)
+        val prepare = PrepareAttachmentContent { _, _ -> error("Unexpected attachment") }
+        val vault = with(checkNotNull(fixture.vaultAccess.dependencies())) {
+            WebShareVault(getProfiles, getCiphers, getCollections, prepare)
+        }
+        val item = vault.items().single()
+        val selected = WebCatalog().build(source).filter { it.value == "text" }
+        val original = """{"fields":[{"label":"login.password","value":"text"}],"files":[]}"""
+        val budget = WebLimits.local.copy(manifestBytes = original.encodeToByteArray().size)
+        vault.withPayload(item, selected, {}, typedFields = true) { metadata, _ ->
+            val expected = original.replace("\"text\"", """"text","kind":"custom.hidden"""")
+            assertEquals(expected, metadata.decodeToString())
+        }
+        vault.withPayload(item, selected, {}, budget, typedFields = true) { metadata, _ ->
+            assertEquals(original, metadata.decodeToString())
+        }
+    }
+
+    @Test
     fun selectionIsBoundToTheVisibleItemAndRecheckedBeforeRelease() = browserTest { scope ->
         val fixture = BrowserFixture(scope)
         val entry = fixture.login("entry")
@@ -102,7 +159,14 @@ class WebShareVaultTest {
             assertTrue(text.contains("alice"))
             assertFalse(text.contains("secret-entry"))
             assertFalse(text.contains(entry.name))
+            assertFalse(text.contains("kind"))
             assertTrue(files.isEmpty())
+        }
+        vault.withPayload(item, selected, {}, typedFields = true) { metadata, _ ->
+            val text = metadata.decodeToString()
+            assertTrue(text.contains("login.username"))
+            assertFalse(text.contains("password"))
+            assertFalse(text.contains(entry.name))
         }
         fixture.ciphers.value = listOf(entry.copy(reprompt = true))
         assertFailsWith<NoSuchElementException> { vault.validate(item, parts) }

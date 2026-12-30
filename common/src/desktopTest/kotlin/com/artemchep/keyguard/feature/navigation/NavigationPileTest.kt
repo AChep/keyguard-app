@@ -81,6 +81,30 @@ class NavigationPileTest {
     }
 
     @Test
+    fun `withdrawing a vote dismisses only the prompt belonging to that guard`() {
+        val host = ExitPrompt()
+        lateinit var withdraw: ExitReply
+        val first: ExitGuard = { vote ->
+            withdraw = vote
+            vote.present(vote)
+        }
+        val second: ExitGuard = { it.present(it) }
+        var closed = 0
+        listOf(first).requestExit(host) { closed++ }
+        val stale = assertNotNull(host.question)
+        withdraw(false)
+        assertNull(host.question)
+        listOf(second).requestExit(host) { closed++ }
+        val current = assertNotNull(host.question)
+        stale(true)
+        withdraw(false)
+        assertSame(current, host.question)
+        assertEquals(0, closed)
+        current(true)
+        assertEquals(1, closed)
+    }
+
+    @Test
     fun `a covered editor only discards after all guards and the final validation agree`() {
         val host = ExitPrompt()
         var valid = true

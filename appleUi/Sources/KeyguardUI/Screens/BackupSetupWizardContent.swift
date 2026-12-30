@@ -122,17 +122,26 @@ struct BackupSetupWizardContent: View {
     }
 
     private func page(_ step: BackupSetupStep) -> some View {
+        ScrollViewReader { proxy in
+            form(step)
+                .onChange(of: s.error) { _, error in
+                    guard step == .review, let error, !error.isEmpty else { return }
+                    proxy.scrollTo(BackupSetupReviewSection.errorID, anchor: .top)
+                    AccessibilityNotification.Announcement(error).post()
+                }
+        }
+    }
+
+    private func form(_ step: BackupSetupStep) -> some View {
         Form {
-            Section {
+            WizardHeaderSection {
                 WizardHeader(
                     title: step.title,
-                    subtitle: step.subtitle,
+                    subtitle: subtitle(for: step),
                     systemImage: step.systemImage,
                     step: step.number,
                     stepCount: BackupSetupStep.allCases.count
                 )
-                .padding(.vertical, 8)
-                .listRowBackground(Color.clear)
             }
             switch step {
             case .destination: destinationSections
@@ -141,7 +150,7 @@ struct BackupSetupWizardContent: View {
             case .review: reviewSection
             }
         }
-        .formStyle(.grouped)
+        .wizardFormStyle()
         .scrollDismissesKeyboard(.interactively)
         .navigationTitle(L10n.prefItemAutomaticBackupsWizardTitle)
         #if os(iOS)
@@ -154,21 +163,22 @@ struct BackupSetupWizardContent: View {
             } label: {
                 HStack {
                     if s.isTestingLocation { ProgressView().controlSize(.small) }
-                    Text(
-                        s.isTestingLocation
-                            ? L10n.prefItemAutomaticBackupsWizardVerifyingStatus
-                            : step == .review
-                                ? (s.enabled
-                                    ? L10n.prefItemAutomaticBackupsSaveVerifyAction
-                                    : L10n.prefItemAutomaticBackupsEnableButton)
-                                : L10n.continue
-                    )
-                    .frame(maxWidth: .infinity)
+                    Text(actionTitle(for: step))
+                        .frame(maxWidth: .infinity)
                 }
             }
             .disabled(!canAdvance(from: step) || s.isTestingLocation || !s.loaded)
         }
         .disabled(s.isTestingLocation)
+    }
+
+    // A saved Google Drive destination stays visible in a build without it.
+    private var showsGoogleDrive: Bool { s.isGoogleDriveAvailable || s.storeKind == "googledrive" }
+
+    private func subtitle(for step: BackupSetupStep) -> String {
+        if step == .destination && showsGoogleDrive { return L10n.prefItemAutomaticBackupsWizardDestinationAccess }
+        if step == .review && s.error?.isEmpty == false { return "" }
+        return step.subtitle
     }
 
     @ViewBuilder
@@ -183,8 +193,7 @@ struct BackupSetupWizardContent: View {
             destinationChoice(
                 kind: "s3", title: L10n.prefItemAutomaticBackupsS3Title,
                 detail: L10n.prefItemAutomaticBackupsWizardS3Detail, symbol: "shippingbox")
-            // A saved Google Drive destination stays visible in a build without it.
-            if s.isGoogleDriveAvailable || s.storeKind == "googledrive" {
+            if showsGoogleDrive {
                 destinationChoice(
                     kind: "googledrive", title: L10n.prefItemAutomaticBackupsGoogleDriveTitle,
                     detail: L10n.googleDriveSettingsNote, symbol: "externaldrive")
@@ -280,8 +289,7 @@ struct BackupSetupWizardContent: View {
             } else if (!initialHasPassword || replacePassword) && !confirmationPassword.isEmpty
                 && encryptionPassword != confirmationPassword
             {
-                Label(L10n.prefItemAutomaticBackupsWizardPasswordMismatchError, systemImage: "exclamationmark.circle")
-                    .foregroundStyle(.red)
+                WizardErrorLabel(message: L10n.prefItemAutomaticBackupsWizardPasswordMismatchError)
             } else {
                 Text(L10n.prefItemAutomaticBackupsPasswordMessage)
             }
@@ -320,25 +328,11 @@ struct BackupSetupWizardContent: View {
     }
 
     private var reviewSection: some View {
-        Section {
-            BackupLocationLabel(kind: s.storeKind, location: reviewLocation)
-            Label(
-                hasEncryptionPassword
-                    ? L10n.prefItemAutomaticBackupsPasswordSet : L10n.prefItemAutomaticBackupsPasswordNotSet,
-                systemImage: hasEncryptionPassword ? "lock.shield" : "lock.open")
-            LabeledContent(
-                L10n.prefItemAutomaticBackupsIncludeAttachmentsTitle,
-                value: s.includeAttachments
-                    ? L10n.prefItemAutomaticBackupsIncludeAttachmentsEnabledSummary
-                    : L10n.prefItemAutomaticBackupsIncludeAttachmentsDisabledSummary)
-            LabeledContent(L10n.prefItemAutomaticBackupsRetentionLabel, value: retentionSummary)
-            if let error = s.error, !error.isEmpty {
-                Label(error, systemImage: "exclamationmark.triangle")
-                    .foregroundStyle(.red)
-            }
-        } footer: {
-            Text(L10n.prefItemAutomaticBackupsWizardExclusions)
-        }
+        BackupSetupReviewSection(
+            kind: s.storeKind, location: reviewLocation,
+            encrypted: hasEncryptionPassword, includeAttachments: s.includeAttachments,
+            retention: retentionSummary, error: s.error
+        )
     }
 
     private var retentionSummary: String {
@@ -349,6 +343,13 @@ struct BackupSetupWizardContent: View {
 
     private var hasEncryptionPassword: Bool {
         (initialHasPassword && !replacePassword) || !encryptionPassword.isEmpty
+    }
+
+    private func actionTitle(for step: BackupSetupStep) -> String {
+        if s.isTestingLocation { return L10n.prefItemAutomaticBackupsWizardVerifyingStatus }
+        guard step == .review else { return L10n.continue }
+        if s.error?.isEmpty == false { return L10n.retry }
+        return s.enabled ? L10n.prefItemAutomaticBackupsSaveVerifyAction : L10n.prefItemAutomaticBackupsEnableButton
     }
 
     private func canAdvance(from step: BackupSetupStep) -> Bool {
@@ -404,5 +405,56 @@ struct BackupSetupWizardContent: View {
 
     private func cancel() {
         if hasEdits { confirmingDiscard = true } else { dismiss() }
+    }
+}
+
+struct BackupSetupReviewSection: View {
+    static let errorID = "backup.setup.review.error"
+    let kind: String
+    let location: String?
+    let encrypted: Bool
+    let includeAttachments: Bool
+    let retention: String
+    let error: String?
+
+    var body: some View {
+        Section {
+            if let error, !error.isEmpty {
+                WizardErrorLabel(message: error)
+                    .id(Self.errorID)
+            }
+            WizardSummaryRow(
+                title: L10n.prefItemAutomaticBackupsLocationTitle,
+                value: BackupLocationLabel.displayName(kind: kind, location: location), systemImage: locationSymbol
+            )
+            .help(location ?? L10n.prefItemAutomaticBackupsNotConfigured)
+            WizardSummaryRow(
+                title: L10n.prefItemAutomaticBackupsPasswordTitle,
+                value: encrypted
+                    ? L10n.prefItemAutomaticBackupsPasswordSet : L10n.prefItemAutomaticBackupsPasswordNotSet,
+                systemImage: encrypted ? "lock.shield" : "exclamationmark.triangle", warning: !encrypted)
+            WizardSummaryRow(
+                title: L10n.prefItemAutomaticBackupsIncludeAttachmentsTitle,
+                value: includeAttachments
+                    ? L10n.prefItemAutomaticBackupsIncludeAttachmentsEnabledSummary
+                    : L10n.prefItemAutomaticBackupsIncludeAttachmentsDisabledSummary,
+                systemImage: "paperclip")
+            WizardSummaryRow(
+                title: L10n.prefItemAutomaticBackupsRetentionLabel, value: retention,
+                systemImage: "clock.arrow.circlepath"
+            )
+        } footer: {
+            Text(L10n.prefItemAutomaticBackupsWizardExclusions)
+                .foregroundStyle(.wizardDetail)
+        }
+    }
+
+    private var locationSymbol: String {
+        switch kind {
+        case "webdav": "network"
+        case "s3": "shippingbox"
+        case "googledrive": "externaldrive"
+        default: "folder"
+        }
     }
 }

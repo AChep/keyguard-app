@@ -19,58 +19,51 @@ struct AgentSetupWizard: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    WizardHeader(
-                        title: heading,
-                        subtitle: subtitle,
-                        systemImage: "terminal",
-                        step: state.stepNumber,
-                        stepCount: state.stepCount
-                    )
-                    .padding(.vertical, 8)
-                }
                 if setupAllowed {
+                    WizardHeaderSection {
+                        WizardHeader(
+                            title: heading,
+                            subtitle: subtitle,
+                            systemImage: stepSymbol,
+                            step: state.stepNumber,
+                            stepCount: state.stepCount
+                        )
+                    }
                     switch state.step {
                     case .settings: settings
                     case .run: run
                     case .check: check
                     }
                 } else {
-                    Text(
-                        L10n.agentAutoSetupEnableRequired(
-                            state.agent.protocolName)
-                    )
-                    .foregroundStyle(.secondary)
+                    Label(L10n.agentAutoSetupEnableRequired(state.agent.protocolName), systemImage: "info.circle")
+                        .foregroundStyle(.wizardDetail)
                 }
             }
-            .formStyle(.grouped)
+            .wizardFormStyle()
             .navigationTitle(title)
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                Button {
-                    guard setupAllowed else { return }
-                    if state.step == .check { dismiss() } else { state.next() }
-                } label: {
-                    Text(state.step == .check ? L10n.done : L10n.continue)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 4)
+            .wizardFooter {
+                if setupAllowed {
+                    WizardPrimaryButton(defaultAction: false) {
+                        if state.step == .check { dismiss() } else { state.next() }
+                    } label: {
+                        Text(state.step == .check ? L10n.done : L10n.continue)
+                    }
+                    .disabled(!state.canContinue)
+                } else {
+                    Button(action: goBack) {
+                        Text(L10n.additemKeyGeneratorBackTitle)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 4)
+                    }
+                    .controlSize(.large)
+                    .buttonStyle(.bordered)
                 }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-                .disabled(!state.canContinue || !setupAllowed)
-                .padding()
-                .background(.bar)
             }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(
                         state.step == .run && state.mode == .configure ? L10n.additemKeyGeneratorBackTitle : L10n.cancel
-                    ) {
-                        switch state.back() {
-                        case .stay: break
-                        case .dismiss: dismiss()
-                        case .confirmDiscard: confirmingDiscard = true
-                        }
-                    }
+                    ) { goBack() }
                 }
             }
             .confirmationDialog(L10n.agentAutoSetupDiscardTitle, isPresented: $confirmingDiscard) {
@@ -84,12 +77,20 @@ struct AgentSetupWizard: View {
         .frame(minWidth: 480, idealWidth: 540, minHeight: 520, idealHeight: 660)
     }
 
+    private func goBack() {
+        switch state.back() {
+        case .stay: break
+        case .dismiss: dismiss()
+        case .confirmDiscard: confirmingDiscard = true
+        }
+    }
+
     private var settings: some View {
         Group {
             if state.agent.isSsh {
-                Section {
+                Section(L10n.agentAutoSetupHostsLabel) {
                     Picker(
-                        L10n.agentAutoSetupStepSettingsTitle,
+                        L10n.agentAutoSetupHostLabel,
                         selection: Binding(
                             get: { state.oneHost }, set: { state.setOneHost($0) }
                         )
@@ -98,6 +99,7 @@ struct AgentSetupWizard: View {
                         Text(L10n.agentAutoSetupHostsOne).tag(true)
                     }
                     .pickerStyle(.radioGroup)
+                    .labelsHidden()
                     if state.oneHost {
                         TextField(
                             L10n.agentAutoSetupHostLabel,
@@ -105,7 +107,7 @@ struct AgentSetupWizard: View {
                                 get: { state.host }, set: { state.setHost($0) }
                             ))
                         if !state.host.isEmpty && !state.hostValid {
-                            Text(L10n.agentAutoSetupHostError).foregroundStyle(.red)
+                            WizardErrorLabel(message: L10n.agentAutoSetupHostError)
                         }
                     }
                 }
@@ -128,15 +130,16 @@ struct AgentSetupWizard: View {
     private var run: some View {
         Group {
             Section {
-                Text(L10n.agentAutoSetupMacosShellNote).foregroundStyle(.secondary)
+                Label(L10n.agentAutoSetupMacosShellNote, systemImage: "info.circle")
+                    .foregroundStyle(.wizardDetail)
             }
             if state.mode == .configure, case .gpg(_, let command) = state.agent, let command {
                 Section(L10n.agentAutoSetupMacosGpgPrepareTitle) {
-                    Text(L10n.agentAutoSetupMacosGpgPrepareDetail).foregroundStyle(.secondary)
+                    Text(L10n.agentAutoSetupMacosGpgPrepareDetail).foregroundStyle(.wizardDetail)
                     GpgAgentCommandBlock(text: command)
                 }
             }
-            Section(state.mode == .undo ? L10n.agentAutoSetupStepUndoTitle : L10n.agentAutoSetupStepRunTitle) {
+            Section {
                 GpgAgentCommandBlock(text: state.command(executable: executable))
             }
         }
@@ -145,12 +148,12 @@ struct AgentSetupWizard: View {
     private var check: some View {
         Section {
             Label(L10n.agentAutoSetupExternalUnverifiedNote, systemImage: "info.circle")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.wizardDetail)
             if state.mode == .configure {
                 Text(L10n.agentAutoSetupExternalCheckText)
-                Text(L10n.agentAutoSetupMacosShellNote).foregroundStyle(.secondary)
+                Text(L10n.agentAutoSetupMacosShellNote).foregroundStyle(.wizardDetail)
                 GpgAgentCommandBlock(text: state.checkCommand)
-                Text(L10n.agentAutoSetupStepCheckDetail).foregroundStyle(.secondary)
+                Text(L10n.agentAutoSetupStepCheckDetail).foregroundStyle(.wizardDetail)
             }
         }
     }
@@ -158,6 +161,14 @@ struct AgentSetupWizard: View {
     private var title: String {
         let name = state.agent.protocolName
         return state.mode == .undo ? L10n.agentAutoSetupWizardUndoTitle(name) : L10n.agentAutoSetupWizardTitle(name)
+    }
+
+    private var stepSymbol: String {
+        switch state.step {
+        case .settings: "slider.horizontal.3"
+        case .run: "terminal"
+        case .check: state.mode == .undo ? "checkmark" : "network"
+        }
     }
 
     private var heading: String {
@@ -170,7 +181,8 @@ struct AgentSetupWizard: View {
 
     private var subtitle: String {
         switch state.step {
-        case .settings: L10n.agentAutoSetupStepSettingsDetail
+        case .settings:
+            state.agent.isSsh ? L10n.agentAutoSetupStepSettingsDetail : L10n.agentAutoSetupStepTerminalsDetail
         case .run: state.mode == .undo ? L10n.agentAutoSetupStepUndoDetail : L10n.agentAutoSetupStepRunDetail
         case .check: ""
         }

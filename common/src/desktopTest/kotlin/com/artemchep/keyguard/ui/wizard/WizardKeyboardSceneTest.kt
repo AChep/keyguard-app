@@ -42,6 +42,7 @@ import com.artemchep.keyguard.ui.withScene
 import javax.swing.SwingUtilities
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -146,6 +147,36 @@ class WizardKeyboardSceneTest {
 
             press(Key.Enter)
             assertEquals(1, continued)
+        }
+    }
+
+    @Test
+    fun emptyBackupPasswordHasNoConfirmationAndNextOnlyMovesFocus() {
+        var continued = false
+        val data = AutomaticBackupsPreviewData.setup(step = BackupSetupStep.Protection)
+        withSetup({ data }, onContinue = { continued = true }) {
+            val password = textFields().single()
+            assertEquals(password.id, focusedNode().id)
+            press(Key.Enter)
+            assertTrue(focusedNode().id != password.id)
+            assertFalse(continued)
+        }
+    }
+
+    @Test
+    fun confirmationDoneCannotUseAStaleContinueActionAfterAMismatch() {
+        var continued = false
+        var data by mutableStateOf(
+            AutomaticBackupsPreviewData.setup(step = BackupSetupStep.Protection, password = "test"),
+        )
+        withSetup({ data }, onContinue = { continued = true }) {
+            press(Key.Enter)
+            assertEquals(textFields().last().id, focusedNode().id)
+            data = data.copy(confirmationPassword = "different")
+            draw()
+            assertTrue(SemanticsProperties.Error in focused())
+            press(Key.Enter)
+            assertFalse(continued)
         }
     }
 

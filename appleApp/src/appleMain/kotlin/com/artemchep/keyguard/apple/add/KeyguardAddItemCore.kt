@@ -1,9 +1,11 @@
 package com.artemchep.keyguard.apple.add
 
 import com.artemchep.keyguard.apple.KeyguardCore
+import com.artemchep.keyguard.apple.applink.ItemReceiveSession
 import com.artemchep.keyguard.apple.core.CoreControllers
 import com.artemchep.keyguard.apple.core.KeyguardCancellable
 import com.artemchep.keyguard.apple.dialog.DialogController
+import com.artemchep.keyguard.feature.home.vault.add.AddRoute
 import org.koin.core.scope.Scope
 
 /**
@@ -14,8 +16,6 @@ class KeyguardAddItemCore internal constructor(
 ) {
     private val context get() = controllers.context
     private val addItemController get() = controllers.addItemController
-
-    private fun newFormDialogController() = controllers.newFormDialogController()
 
     private fun DialogController.formNavigationInterceptor(sessionKoin: Scope) =
         controllers.formNavigationInterceptor(this, sessionKoin)
@@ -35,6 +35,13 @@ class KeyguardAddItemCore internal constructor(
         controller.observeAddSend(type, onClose, publish)
     }
 
+    fun makeReceivedItemSession(receiver: ItemReceiveSession): AddFormSession? {
+        val review = receiver.beginReview() ?: return null
+        return makeAddFormSession(onDispose = review::close) { controller, publish, onClose ->
+            controller.observeCipherForm(AddRoute.Args(received = review), publish, onClose)
+        }
+    }
+
     fun makeEditCipherSession(requestId: String): AddFormSession =
         makeAddFormSession(requestId) { controller, publish, onClose ->
             controller.observeEditCipher(requestId, onClose, publish)
@@ -47,13 +54,14 @@ class KeyguardAddItemCore internal constructor(
 
     private fun makeAddFormSession(
         requestId: String? = null,
+        onDispose: () -> Unit = {},
         observe: (
             AddItemController,
             (AddItemFormSnapshot, AddFormActions) -> Unit,
             () -> Unit,
         ) -> KeyguardCancellable,
     ): AddFormSession {
-        val dialogs = newFormDialogController()
+        val dialogs = controllers.newFormDialogController()
         val controller = AddItemController(context).apply {
             navigationInterceptorProvider = { sessionKoin -> dialogs.formNavigationInterceptor(sessionKoin) }
         }
@@ -63,7 +71,10 @@ class KeyguardAddItemCore internal constructor(
             controller = controller,
             dialogController = dialogs,
             subscribe = { publish, onClose -> observe(controller, publish, onClose) },
-            onDispose = { if (requestId != null) addItemController.clearEditForm(requestId) },
+            onDispose = {
+                if (requestId != null) addItemController.clearEditForm(requestId)
+                onDispose()
+            },
         )
     }
 

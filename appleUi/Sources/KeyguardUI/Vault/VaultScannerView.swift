@@ -109,7 +109,7 @@ struct VaultScanGuide: View {
         switch action {
         case "PASSKEY": tile("person.badge.key", L10n.passkeys, L10n.scanqrIosPasskeyCameraNote)
         case "BROWSER": tile("macwindow", L10n.phoneShareTitle, L10n.scanqrBrowserText)
-        case "WEB": tile("paperplane", L10n.webShareTitle, L10n.scanqrWebText)
+        case "WEB": tile("paperplane", L10n.itemShareTitle, L10n.itemShareDescription)
         case "PAIR": tile("link", L10n.appLinkLinkDeviceTitle, L10n.scanqrLinkText)
         case "AUTHENTICATOR": tile("timer", L10n.scanqrAuthenticatorTitle, L10n.scanqrAuthenticatorText)
         case "MIGRATION":

@@ -25,6 +25,17 @@ class ClipboardServiceMacos(
     companion object {
         /** http://nspasteboard.org/ — opt-out marker for clipboard managers. */
         private const val CONCEALED_TYPE = "org.nspasteboard.ConcealedType"
+
+        internal fun writeClipboardText(
+            value: String,
+            concealed: Boolean,
+            set: (String, String) -> Boolean,
+        ): Boolean {
+            val textType = NSPasteboardTypeString ?: return false
+            // Never publish the value if the pasteboard refused its concealment marker.
+            val ready = !concealed || set("", CONCEALED_TYPE)
+            return ready && set(value, textType)
+        }
     }
 
     private val copyEventsSink = MutableSharedFlow<Unit>(
@@ -43,9 +54,17 @@ class ClipboardServiceMacos(
         value: String,
         concealed: Boolean,
     ) {
-        val changeCount = internalSetPrimaryClip(value, concealed)
+        trySetPrimaryClip(value, concealed)
+    }
+
+    override fun trySetPrimaryClip(
+        value: String,
+        concealed: Boolean,
+    ): Boolean {
+        val changeCount = internalSetPrimaryClip(value, concealed) ?: return false
         scheduleAutoClear(changeCount)
         copyEventsSink.tryEmit(Unit)
+        return true
     }
 
     override fun clearPrimaryClip() {
@@ -60,14 +79,13 @@ class ClipboardServiceMacos(
     private fun internalSetPrimaryClip(
         value: String,
         concealed: Boolean,
-    ): Long {
-        var changeCount = 0L
+    ): Long? {
+        var changeCount: Long? = null
         runOnMainThread {
             val pasteboard = NSPasteboard.generalPasteboard
-            changeCount = pasteboard.clearContents()
-            pasteboard.setString(value, NSPasteboardTypeString)
-            if (concealed) {
-                pasteboard.setString("", CONCEALED_TYPE)
+            val count = pasteboard.clearContents()
+            if (writeClipboardText(value, concealed) { text, type -> pasteboard.setString(text, type) }) {
+                changeCount = count
             }
         }
         return changeCount

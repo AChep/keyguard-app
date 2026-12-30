@@ -32,6 +32,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.CacheDrawScope
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
@@ -41,6 +42,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.common.model.BarcodeImageFormat
@@ -74,6 +76,8 @@ private val QR_RING_INSET = 10.dp
 private val QR_RING_WIDTH = 4.dp
 
 private val QR_RING_RADIUS = 28.dp
+
+private const val MAX_COUNTDOWN_ICON_SCALE = 1.35f
 
 private const val CODE_MAX_LINES = 3
 
@@ -176,7 +180,7 @@ private fun PairingCodeExpired(
 }
 
 /** How long a code has left, and what part of its life that is. */
-private class PairingCodeRemaining(
+internal class PairingCodeRemaining(
     val left: Duration,
     /** From 1 when the code was first shown, to 0 once it expires. */
     val fraction: Float,
@@ -207,7 +211,7 @@ private fun rememberPairingCodeRemaining(
 }
 
 @Composable
-private fun PairingCodeQr(
+internal fun PairingCodeQr(
     code: String,
     remaining: PairingCodeRemaining,
 ) {
@@ -217,23 +221,14 @@ private fun PairingCodeQr(
             .padding(horizontal = Dimens.horizontalPadding),
         contentAlignment = Alignment.Center,
     ) {
-        val ringInset = QR_RING_INSET
+        // The encoder already reserves a quiet zone. Keep the extra inset only when it
+        // won't cost a whole pixel per module on a small display.
+        val small = maxWidth < 240.dp
+        val imagePadding = if (small) 0.dp else 10.dp
+        val ringInset = if (small) 6.dp else QR_RING_INSET
         val imageSize = minOf(maxWidth - ringInset * 2, QR_MAX_SIZE)
-        val imageSizePx = with(LocalDensity.current) { imageSize.roundToPx() }
-        // Keep the same lambda, so the image is not
-        // generated again on every recomposition.
-        val imageModel: () -> BarcodeImageRequest? = remember(code, imageSizePx) {
-            val request = BarcodeImageRequest(
-                format = BarcodeImageFormat.QR_CODE,
-                size = BarcodeImageRequest.Size(
-                    width = imageSizePx,
-                    height = imageSizePx,
-                ),
-                data = code,
-            )
-            val model: () -> BarcodeImageRequest? = { request }
-            model
-        }
+        val imageSizePx = with(LocalDensity.current) { (imageSize - imagePadding * 2).roundToPx() }
+        val imageModel = rememberQrModel(code, imageSizePx)
         // The ring runs out with the code, and warns once it is almost gone.
         val fraction by animateFloatAsState(
             targetValue = remaining.fraction,
@@ -264,12 +259,29 @@ private fun PairingCodeQr(
                 modifier = Modifier
                     .size(imageSize)
                     // The code must stay readable in the dark theme.
-                    .background(Color.White, MaterialTheme.shapes.large)
-                    .padding(10.dp),
+                    .clip(MaterialTheme.shapes.large)
+                    .background(Color.White)
+                    .padding(imagePadding),
                 imageModel = imageModel,
+                sensitive = true,
             )
         }
     }
+}
+
+// Keep the same lambda so ticking the countdown does not regenerate the image.
+@Composable
+private fun rememberQrModel(
+    code: String,
+    sizePx: Int,
+): () -> BarcodeImageRequest = remember(code, sizePx) {
+    val request = BarcodeImageRequest(
+        format = BarcodeImageFormat.QR_CODE,
+        size = BarcodeImageRequest.Size(width = sizePx, height = sizePx),
+        data = code,
+    )
+    val model = { request }
+    model
 }
 
 /** A ring around the bounds that runs out from twelve o'clock as the [fraction] drops. */
@@ -376,7 +388,7 @@ internal fun PairingCodeCountdown(
     ) {
         Icon(
             modifier = Modifier
-                .size(16.dp),
+                .size(16.dp * LocalDensity.current.fontScale.coerceIn(1f, MAX_COUNTDOWN_ICON_SCALE)),
             imageVector = Icons.Outlined.Timer,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -387,7 +399,7 @@ internal fun PairingCodeCountdown(
                 label,
                 formatPairingCountdown(remaining),
             ),
-            style = MaterialTheme.typography.labelLarge,
+            style = MaterialTheme.typography.labelLarge.copy(textDirection = TextDirection.Content),
             color = MaterialTheme.colorScheme.onSecondaryContainer,
             textAlign = TextAlign.Center,
         )

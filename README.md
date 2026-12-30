@@ -25,8 +25,8 @@ _Can be used with any Bitwarden® installation. This product is not associated w
 </a>
 
 #### Highlights
-- **[Peer-to-peer accounts](https://keyguard.dev/docs/peer-to-peer/vaults/)** sync each vault between the devices you pair.
-- **[Shared vaults](https://keyguard.dev/docs/peer-to-peer/shared-collections/)** let you choose which collections each guest can view or edit.
+- **[peer-to-peer accounts](https://keyguard.dev/docs/peer-to-peer/vaults/)** sync each vault between the devices you pair.
+- **[shared vaults](https://keyguard.dev/docs/peer-to-peer/shared-collections/)** let you choose which collections each guest can view or edit.
 - a beautiful rich and responsive **Material You** user interface;
 - a **[powerful](https://keyguard.dev/docs/search/)** and **fast search**;
 - a support for creating & using **[passkeys](https://keyguard.dev/docs/passkeys/)** - a modern alternative to passwords.
@@ -44,6 +44,7 @@ _Can be used with any Bitwarden® installation. This product is not associated w
 - a support for an [SSH agent](https://keyguard.dev/docs/ssh-agent/) - interacting with SSH-based services on Android and Desktop platform;
 - a support for a [GPG agent](https://keyguard.dev/docs/gpg-agent/) - interacting with GPG-based services on Android ([OpenKeychain-compatible](https://github.com/open-keychain/open-keychain) provider) and Desktop platform; GPG tools are available on all platforms;
 - a [browser extension](https://keyguard.dev/docs/browser-extension/) for Chrome, Edge, Firefox and other browsers - fills logins, one-time passwords and passkeys from the desktop app;
+- [vault sharing](https://keyguard.dev/features/vault-sharing/) from mobile app. Fill logins with the browser extension or [send selected fields and files](https://keyguard.dev/docs/send-to-another-device/) to another Keyguard app or a browser.
 - a support for [Environments](https://keyguard.dev/docs/environments/) - store environment variables, such as API keys and database URLs on Desktop platforms;
 - a support for the [credential exchange](https://keyguard.dev/docs/credential-exchange/) protocol on Android;
 - a built-in [CLI and MCP server](https://keyguard.dev/docs/cli/);

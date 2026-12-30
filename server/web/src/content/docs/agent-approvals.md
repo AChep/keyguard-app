@@ -44,9 +44,9 @@ Each approval covers one key for callers within scope. GPG signing and decryptio
 need separate approvals. Locking clears all approvals. Changing a setting
 clears affected approvals.
 
-Browser approvals cover one item on one site until restart or reconfirmation.
-Pairing, browser confirmation, card and identity fills, and cross-site
-frame fills always ask.
+Paired browser approvals cover one item on one site until restart or
+reconfirmation. Pairing, confirmation and fills for cards,
+identities or cross-site frames always ask.
 
 ## Approval scope
 

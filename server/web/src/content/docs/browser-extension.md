@@ -5,11 +5,11 @@ section: autofill
 type: feature
 order: 70
 platforms: [linux, macos, windows]
-related: [agent-approvals, url-matching, blocked-uris, passkeys, cli]
+related: [vault-sharing, agent-approvals, url-matching, blocked-uris, passkeys, cli]
 ---
 
-Fills are end-to-end encrypted. **Use phone** connects through Keyguard’s
-relay without desktop pairing.
+The extension fills logins from your phone or Keyguard desktop.
+Fills are end-to-end encrypted.
 
 Confirmed browsers fill matching logins from unlocked Keyguard desktop.
 **Auth re-prompt** items, unmatched logins and cross-site frames need
@@ -33,9 +33,10 @@ outside frames. Approve each fill, including shipping and billing separately.
 
 ## Set up the extension
 
-Select **Use phone**, then **Show QR code** if prompted. Use **Scan QR code**
-on your phone to scan a trusted computer’s extension tab. Enter the six
-digits there and confirm on your phone.
+For **Use phone**, see [Vault sharing](/docs/vault-sharing/). You can skip
+desktop pairing.
+
+To pair with Keyguard desktop, follow these steps.
 
 1. On desktop, open **Settings > Autofill > Browser extension**.
 2. Keep **Enable browser extension** on. Keyguard installs connectors for
@@ -84,17 +85,11 @@ Keyguard couldn’t check the program that connected."
 
 ## Fill a login
 
-Choose **Fill from phone** on an HTTPS form. Your phone receives the full
-address, including query and fragment. Check it and any warning before
-approving. See [URL matching](/docs/url-matching/).
+If you connected a phone, see
+[Fill a login from your phone](/docs/vault-sharing/#fill-a-login-from-your-phone).
 
-Choose **Fill once** or allow requests for five minutes. Approve each fill.
-For **Auth re-prompt** logins, confirm separately with your app password or biometrics.
-
-**End access** cannot erase filled passwords.
-
-On desktop, focus a login field or select its Keyguard icon. Choose a
-login and **Approve** if prompted. Typing filters by username, then name.
+With a paired desktop app, focus a login field or select its Keyguard icon.
+Choose a login and **Approve** if prompted. Typing filters by username, then name.
 **Show all items** restores loaded suggestions until you edit the username.
 
 Down Arrow opens or enters suggestions. Screen readers announce the shortcut.

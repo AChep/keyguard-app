@@ -1,0 +1,36 @@
+---
+title: "Vault sharing"
+summary: "Fill logins from your phone or send selected fields and files to another device."
+icon: "📲"
+group: "Your data"
+order: 15
+featured: false
+doc: vault-sharing
+---
+
+import phoneFill from '../../assets/screenshots/vault-sharing-fill.png';
+import itemSelection from '../../assets/screenshots/vault-sharing-send.png';
+
+Sign in to work email on your personal laptop while keeping your work vault
+on your phone. A QR code connects the Keyguard browser extension to your
+phone for a temporary, end-to-end encrypted session. The browser gets only
+the fields you approve and can't browse your vault.
+
+<Screenshot
+  src={phoneFill}
+  alt="Fill from phone shows the mail website, the requested username and password, and the work login selected for a single fill."
+  caption="You check the site, choose a login and approve each fill on your phone."
+/>
+
+Use [Send to another device](/docs/send-to-another-device/) to copy a
+passport number and a scan to Keyguard on your laptop or to a
+[browser tab](/receive/) without the extension. Your phone encrypts your
+selection and the receiving device decrypts it.
+For ongoing access with family or teammates, use
+[shared collections](/docs/peer-to-peer/shared-collections/).
+
+<Screenshot
+  src={itemSelection}
+  alt="Send to another device with the passport number and passport.pdf selected and both date fields unchecked."
+  caption="Choose which fields and attachments to send, then review the selection on your phone."
+/>

@@ -1,9 +1,10 @@
 # Send selected item data to another device
 
-In development builds, Keyguard on Android and iOS can send a one-time copy
-of selected fields and attachments to another unlocked Keyguard app or to
-the [website receiver](../../server/web/receiver/main.ts). Both devices need
-to be online. The receiver cannot browse the vault or request more data.
+**Send to another device** lets you send a one-time copy of selected fields
+and attachments from Keyguard on Android or iOS to the
+[website receiver](../../server/web/receiver/main.ts) or another unlocked
+Keyguard app. Both devices need to be online. The receiver cannot browse
+the vault or request more data.
 
 For example, I open my passport item on my phone and send its number, expiry date and a scan to my laptop. The title, date of birth, notes, national ID and other attachments stay on the phone. I can also send only the scan.
 

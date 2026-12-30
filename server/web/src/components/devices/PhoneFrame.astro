@@ -15,9 +15,9 @@ const {
 } = Astro.props;
 ---
 
-<div class="w-full select-none">
-  <div class="device-shadow relative aspect-[9/19.5] rounded-[2rem] border border-white/10 bg-[#0e0e10] p-[3.5%]">
-    <div class="relative h-full w-full overflow-hidden rounded-[1.45rem] bg-surface-container">
+<div class="@container w-full select-none">
+  <div class="device-shadow relative aspect-[9/19.5] rounded-[min(23cqw,2rem)] border border-white/10 bg-[#0e0e10] p-[3.5%]">
+    <div class="relative h-full w-full overflow-hidden rounded-[min(17cqw,1.45rem)] bg-surface-container">
       {/* hole-punch camera */}
       <span class="absolute left-1/2 top-[3.5%] z-10 h-2 w-2 -translate-x-1/2 rounded-full bg-black/70 ring-1 ring-white/10"></span>
       {/* h-full! beats Astro's unlayered height:auto on [data-astro-image], so

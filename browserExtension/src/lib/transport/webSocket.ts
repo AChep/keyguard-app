@@ -1,6 +1,7 @@
 // The WebSocket to the CLI agent, protocol/README.md §1.2: binary messages
 // carry Noise frames, text messages JSON control. One socket at a time for the
 // background's lifetime, reconnected with backoff when it drops.
+import { errorDetail } from "../util/errorDetail";
 import { MAX_MESSAGE_SIZE } from "@keyguard/browser-shared/noise";
 import {
   parseHostMessage,
@@ -75,20 +76,20 @@ export class WebSocketConnection implements Transport {
     let socket: WebSocketLike;
     try {
       socket = this.options.open(this.options.url);
-    } catch {
+    } catch (error) {
       // A URL or port the browser refuses.
-      this.closed({ cause: "unreachable" });
+      this.closed({ cause: "unreachable", detail: `WebSocket: ${errorDetail(error)}` });
       return;
     }
     this.socket = socket;
     this.status = "none";
     socket.binaryType = "arraybuffer";
-    this.deadline = setTimeout(() => this.dropped(socket), OPEN_TIMEOUT_MS);
+    this.deadline = setTimeout(() => this.dropped(socket, "open timeout"), OPEN_TIMEOUT_MS);
     socket.addEventListener("open", () => {
       if (this.socket !== socket) return;
       // The agent always sends a status first; it waits up to 30 seconds for the app.
       clearTimeout(this.deadline);
-      this.deadline = setTimeout(() => this.dropped(socket), STATUS_TIMEOUT_MS);
+      this.deadline = setTimeout(() => this.dropped(socket, "status timeout"), STATUS_TIMEOUT_MS);
       this.ping = setInterval(() => {
         if (this.socket !== socket) return;
         this.write(PING);
@@ -100,8 +101,8 @@ export class WebSocketConnection implements Transport {
     });
     // Chromium fires `error` without `close` when the CSP blocks the socket:
     // either one ends it.
-    socket.addEventListener("error", () => this.dropped(socket));
-    socket.addEventListener("close", () => this.dropped(socket));
+    socket.addEventListener("error", () => this.dropped(socket, "error"));
+    socket.addEventListener("close", () => this.dropped(socket, "close"));
   }
 
   reconnectNow(): void {
@@ -165,12 +166,15 @@ export class WebSocketConnection implements Transport {
   }
 
   /** The socket closed or failed, or missed its deadline. Its later events do nothing. */
-  private dropped(socket: WebSocketLike) {
+  private dropped(socket: WebSocketLike, event: string) {
     if (this.socket !== socket) return;
     const status = this.status;
     this.release();
     close(socket);
-    this.closed({ cause: status === "none" ? "unreachable" : status === "ready" ? "closed" : "status" });
+    this.closed({
+      cause: status === "none" ? "unreachable" : status === "ready" ? "closed" : "status",
+      detail: `WebSocket: ${event} (status: ${status})`,
+    });
   }
 
   /** Forgets the socket and its timers. */

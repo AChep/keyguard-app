@@ -17,6 +17,7 @@ const val URL_DOCS_GENERATOR_CUSTOM_WORDLISTS = "https://keyguard.dev/docs/gener
 const val URL_DOCS_YUBIKEY_LINUX = "https://keyguard.dev/docs/lock-and-unlock/#linux"
 const val URL_DOCS_MIGRATING = "https://keyguard.dev/docs/migrating/"
 const val URL_DOCS_URL_OVERRIDES = "https://keyguard.dev/docs/url-overrides/"
+const val URL_DOCS_BROWSER_EXTENSION = "https://keyguard.dev/docs/browser-extension/#set-up-the-extension"
 const val URL_BROWSER_EXTENSION_CHROME = "https://chromewebstore.google.com/detail/pbgoonibllaljhcpadklliddccmhdehh"
 const val URL_BROWSER_EXTENSION_EDGE =
     "https://microsoftedge.microsoft.com/addons/detail/jmiinenokkmkljkgaahelgacgkjemebb"

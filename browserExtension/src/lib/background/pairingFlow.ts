@@ -18,6 +18,7 @@ import { fromBase64, randomBytes, toBase64 } from "@keyguard/browser-shared/byte
 import type { CallError, ExtensionStatus, PairingProgress } from "./api";
 import { identityRecovery, notPaired, unconfirmed, vaultStatus, type ActiveSession } from "./appSession";
 import { CallFailure, callErrorOf } from "./calls";
+import { protocolFailure } from "./connectionReport";
 
 /** `pair_commit` takes a name of 1 to 64 characters. */
 const MAX_NAME_LENGTH = 64;
@@ -177,7 +178,7 @@ export class PairingFlow {
 
   private pairingWriteFailed(active: ActiveSession, error: unknown) {
     if (error instanceof DamagedIdentity) this.host.halt(identityRecovery(error, active.transport));
-    else this.host.restartSession({ kind: "protocol_error" });
+    else this.host.restartSession(protocolFailure("pair", error));
   }
 
   /**

@@ -56,24 +56,27 @@ export const CAPABILITIES: readonly Capability[] = [
 ];
 
 /** The error codes of §9. Unknown codes are failures without a retry. */
-export type ProtocolErrorCode =
-  | "vault_locked"
-  | "unpaired"
+export const PROTOCOL_ERROR_CODES = [
+  "vault_locked",
+  "unpaired",
   /** The session is paired, but holds no run token of this run of the browser. */
-  | "unauthorized"
-  | "update_required"
-  | "user_denied"
-  | "approval_timeout"
-  | "not_allowed"
-  | "security"
-  | "not_supported"
+  "unauthorized",
+  "update_required",
+  "user_denied",
+  "approval_timeout",
+  "not_allowed",
+  "security",
+  "not_supported",
   /** A passkey of `excludeCredentials` is already in the vault. */
-  | "invalid_state"
-  | "invalid_request"
-  | "too_large"
-  | "busy"
+  "invalid_state",
+  "invalid_request",
+  "too_large",
+  "busy",
   /** The extension cancelled the request. */
-  | "cancelled";
+  "cancelled",
+] as const;
+
+export type ProtocolErrorCode = (typeof PROTOCOL_ERROR_CODES)[number];
 
 export interface HelloRequest {
   protocol: number;

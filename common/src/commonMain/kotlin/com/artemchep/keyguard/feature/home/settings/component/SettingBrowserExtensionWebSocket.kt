@@ -1,29 +1,47 @@
 package com.artemchep.keyguard.feature.home.settings.component
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.AddLink
 import androidx.compose.material.icons.outlined.Lan
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.artemchep.keyguard.URL_DOCS_BROWSER_EXTENSION
 import com.artemchep.keyguard.common.service.browser.BrowserExtensionService
 import com.artemchep.keyguard.common.service.browser.BrowserExtensionState
 import com.artemchep.keyguard.common.service.browser.BrowserWebSocketListener
 import com.artemchep.keyguard.common.usecase.WindowCoroutineScope
 import com.artemchep.keyguard.feature.browserextension.protocol.BrowserProtocol
 import com.artemchep.keyguard.feature.home.settings.LocalSettingPaneComponents
+import com.artemchep.keyguard.feature.home.vault.component.SmartBadge
+import com.artemchep.keyguard.feature.navigation.LocalNavigationController
+import com.artemchep.keyguard.feature.navigation.NavigationIntent
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.browser_extension_websocket_failed
 import com.artemchep.keyguard.res.browser_extension_websocket_listening
+import com.artemchep.keyguard.res.browser_extension_websocket_pair_next
 import com.artemchep.keyguard.res.browser_extension_websocket_pair_open_text
 import com.artemchep.keyguard.res.browser_extension_websocket_pair_stop_title
 import com.artemchep.keyguard.res.browser_extension_websocket_pair_text_plural
 import com.artemchep.keyguard.res.browser_extension_websocket_pair_title
 import com.artemchep.keyguard.res.browser_extension_websocket_port_in_use
+import com.artemchep.keyguard.res.browser_extension_websocket_setup
 import com.artemchep.keyguard.res.browser_extension_websocket_text
 import com.artemchep.keyguard.res.browser_extension_websocket_title
+import com.artemchep.keyguard.res.learn_more
+import com.artemchep.keyguard.ui.ExpandedIfNotEmpty
+import com.artemchep.keyguard.ui.MediumEmphasisAlpha
 import com.artemchep.keyguard.ui.rememberCountdownText
+import com.artemchep.keyguard.ui.theme.Dimens
+import com.artemchep.keyguard.ui.theme.combineAlpha
 import com.artemchep.keyguard.ui.theme.ok
 import com.artemchep.keyguard.ui.theme.warning
 import kotlin.time.Duration.Companion.milliseconds
@@ -90,11 +108,55 @@ fun settingBrowserExtensionWebSocketProvider(
                         }
                     }
                 },
+                footer = {
+                    ExpandedIfNotEmpty(
+                        valueOrNull = Unit.takeIf { model.checked },
+                    ) {
+                        BrowserWebSocketSetupNote()
+                    }
+                },
                 checked = model.checked,
                 onCheckedChange = onCheckedChange,
             )
         }
     }
+
+@Composable
+private fun BrowserWebSocketSetupNote() {
+    val navigationController = LocalNavigationController.current
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(
+                start = getSettingsTextStartPadding(),
+                end = Dimens.contentPadding,
+                top = 4.dp,
+                bottom = 8.dp,
+            ),
+    ) {
+        Text(
+            text = stringResource(Res.string.browser_extension_websocket_setup),
+            style = MaterialTheme.typography.bodyMedium,
+            color = LocalContentColor.current.combineAlpha(MediumEmphasisAlpha),
+        )
+        SmartBadge(
+            modifier = Modifier.padding(top = 8.dp),
+            icon = {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Outlined.OpenInNew,
+                    contentDescription = null,
+                )
+            },
+            title = stringResource(Res.string.learn_more),
+            text = null,
+            onClick = {
+                navigationController.queue(
+                    NavigationIntent.NavigateToBrowser(url = URL_DOCS_BROWSER_EXTENSION),
+                )
+            },
+        )
+    }
+}
 
 fun settingBrowserExtensionWebSocketPairingProvider(
     koinScope: Scope,
@@ -174,12 +236,14 @@ private fun SettingBrowserExtensionWebSocketPairingOpen(
             Text(stringResource(Res.string.browser_extension_websocket_pair_stop_title))
         },
         text = {
-            // Read here, so that each tick recomposes the text only.
-            val timeLeft = rememberCountdownText(until)
-            Text(
-                text = stringResource(Res.string.browser_extension_websocket_pair_open_text, timeLeft),
-                color = MaterialTheme.colorScheme.ok,
-            )
+            Column {
+                Text(stringResource(Res.string.browser_extension_websocket_pair_next))
+                val timeLeft = rememberCountdownText(until)
+                Text(
+                    text = stringResource(Res.string.browser_extension_websocket_pair_open_text, timeLeft),
+                    color = MaterialTheme.colorScheme.ok,
+                )
+            }
         },
         onClick = onStop,
     )

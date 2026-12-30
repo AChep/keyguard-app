@@ -19,6 +19,7 @@ import {
   type OffscreenApi,
 } from "../src/lib/background/clipboard";
 import { callErrorOf } from "../src/lib/background/calls";
+import { connectionReport } from "../src/lib/background/connectionReport";
 import { BackgroundController } from "../src/lib/background/controller";
 import { isOwnPage, safariFrameTarget, TabWatch } from "../src/lib/background/frames";
 import { HostAccessRequests } from "../src/lib/background/hostAccess";
@@ -189,6 +190,10 @@ export default defineBackground(() => {
       loadNoise(() => extensionWasmOptions((path) => browser.runtime.getURL(path as PublicPath), SAFARI)),
   };
 
+  const postStatus = (port: Browser.runtime.Port, status: ExtensionStatus) => {
+    const report = connectionReport(status, controller.transport, browserName(), browser.runtime.getManifest().version);
+    post(port, { kind: "status", status: { ...status, report } });
+  };
   const controller: BackgroundController = new BackgroundController({
     connectNative: (application) => browser.runtime.connectNative(application) as unknown as NativePort,
     lastError: () => browser.runtime.lastError?.message,
@@ -210,7 +215,7 @@ export default defineBackground(() => {
     mayCopyPassword: (tabId, handle) => pages.mayCopyPassword(tabId, handle),
     onStatus: (status) => {
       showStatus(status, controller.keyExchange);
-      for (const port of popups) post(port, { kind: "status", status });
+      for (const port of popups) postStatus(port, status);
       passkeys.statusChanged();
       pages.statusChanged();
       hostAccess?.statusChanged();
@@ -335,7 +340,7 @@ export default defineBackground(() => {
         (error: unknown) => post(port, { kind: "result", id: message.id, ok: false, error: callErrorOf(error) }),
       );
     });
-    post(port, { kind: "status", status: controller.snapshot });
+    postStatus(port, controller.snapshot);
   });
 
   // Content scripts. Extension pages get no answer here.

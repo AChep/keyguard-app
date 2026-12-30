@@ -13,7 +13,7 @@
   import { browser } from "wxt/browser";
   import { t, type I18nKey } from "../../src/lib/i18n";
   import type { IconName } from "../../src/lib/ui/icons";
-  import type { TransportKind } from "../../src/lib/transport/transport";
+  import ConnectionSelect from "../../src/lib/ui/components/ConnectionSelect.svelte";
   import Icon from "../../src/lib/ui/components/Icon.svelte";
   import Logo from "../../src/lib/ui/components/Logo.svelte";
   import Wordmark from "../../src/lib/ui/components/Wordmark.svelte";
@@ -29,7 +29,6 @@
   import {
     DEFAULT_OPTIONS,
     OptionsStore,
-    transportOf,
     watchOptions,
     type ExtensionOptions,
     type ObservableStorageArea,
@@ -134,21 +133,6 @@
     title: "pref_item_autofill_passkeys_enabled_title",
   };
 
-  // How the extension reaches the app, protocol/README.md §1: one transport at a time.
-  const connections: { kind: TransportKind; title: I18nKey; text: I18nKey }[] = [
-    {
-      kind: "native",
-      title: "browser_extension_options_connection_native",
-      text: "browser_extension_options_connection_native_text",
-    },
-    {
-      kind: "websocket",
-      title: "browser_extension_options_connection_websocket",
-      text: "browser_extension_options_websocket_text",
-    },
-  ];
-  const connection = $derived(connections.find((it) => it.kind === transportOf(options))!);
-
   $effect(() => watchOptions(storage, (next) => (options = next)));
   // A grant from the button comes back through `permissions.onAdded`, and
   // from the request itself, where Safari lacks the event.
@@ -171,11 +155,6 @@
   function onToggleChange(input: HTMLInputElement, key: keyof ExtensionOptions) {
     // A failed write leaves the options as they were, so Svelte wouldn't reset the input.
     store.setOptions({ [key]: input.checked }).catch(() => (input.checked = options[key]));
-  }
-
-  function onConnectionChange(select: HTMLSelectElement) {
-    // A failed write leaves the options as they were, so Svelte wouldn't reset the select.
-    store.setOptions({ webSocket: select.value === "websocket" }).catch(() => (select.value = transportOf(options)));
   }
 
   async function onBrowserSavingChange(input: HTMLInputElement) {
@@ -324,22 +303,17 @@
         <div class="row setting">
           <span class="leading"><Icon name="link" /></span>
           <span class="row-content">
-            <span class="body-large" id="connection-title">{t("browser_extension_options_connection_title")}</span>
-            <span class="body-medium medium">{t(connection.text)}</span>
+            <span class="body-large">{t("browser_extension_options_connection_title")}</span>
+            <span class="body-medium medium"
+              >{t(
+                options.webSocket
+                  ? "browser_extension_options_websocket_text"
+                  : "browser_extension_options_connection_native_text",
+              )}</span
+            >
             <!-- Under the text, so that the text keeps its width in the narrow dialog of chrome://extensions. -->
             <span class="row-actions">
-              <span class="choice">
-                <select
-                  aria-labelledby="connection-title"
-                  value={connection.kind}
-                  onchange={(event) => onConnectionChange(event.currentTarget)}
-                >
-                  {#each connections as choice (choice.kind)}
-                    <option value={choice.kind}>{t(choice.title)}</option>
-                  {/each}
-                </select>
-                <Icon name="expand_more" class="chevron" />
-              </span>
+              <ConnectionSelect {store} {options} />
             </span>
           </span>
         </div>

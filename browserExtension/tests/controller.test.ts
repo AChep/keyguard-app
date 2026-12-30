@@ -17,7 +17,7 @@ import { loadNoise, WasmUnavailable } from "@keyguard/browser-shared/wasm";
 import { NATIVE_HOST_NAME } from "../src/lib/native/connection";
 import { OptionsStore } from "../src/lib/options/store";
 import { PROTOCOL_VERSIONS, RUN_TOKEN_VERSION, type FramePage } from "../src/lib/protocol/messages";
-import { SessionClosed } from "../src/lib/protocol/session";
+import { HANDSHAKE_TIMEOUT_MS, SessionClosed } from "../src/lib/protocol/session";
 import { BrowserSuites, SIGNED, XX } from "../src/lib/protocol/suites";
 import type { TransportKind } from "../src/lib/transport/transport";
 import { prologueOrigin, SAFARI_WEBSOCKET_ORIGIN } from "../src/lib/util/browserInfo";
@@ -303,6 +303,7 @@ function setup(
     fills,
     copies,
     tabWatch,
+    storage,
     writes,
     holdWrites,
     session,
@@ -556,7 +557,11 @@ describe("BackgroundController", () => {
       host.app = null;
       await until(() => host.sent.length === 2);
       host.status("app_unavailable");
-      expect(context.status()).toEqual({ kind: "protocol_error", identityInterrupted: true });
+      expect(context.status()).toEqual({
+        kind: "protocol_error",
+        reason: "identity_interrupted",
+        detail: "identity: connection closed",
+      });
     });
 
     it("reports the app going away on a direct signed reconnect", async () => {
@@ -871,7 +876,11 @@ describe("BackgroundController", () => {
       const interrupted = context.host().ready();
       await until(() => interrupted.requests.length > 0);
       context.host().status("app_unavailable");
-      expect(context.status()).toEqual({ kind: "protocol_error", suiteError: true });
+      expect(context.status()).toEqual({
+        kind: "protocol_error",
+        reason: "suite",
+        detail: "upgrade: connection closed",
+      });
       expect(interrupted.requests.map((it) => it.type)).toEqual(["hello"]);
       interrupt = false;
       const retry = context.host().ready();
@@ -890,6 +899,11 @@ describe("BackgroundController", () => {
       try {
         const discovery = context.host().ready();
         await context.waitFor("protocol_error");
+        expect(context.status()).toEqual({
+          kind: "protocol_error",
+          reason: "storage",
+          detail: "IndexedDB.write: Error",
+        });
         expect(discovery.requests.map((it) => it.type)).toEqual(["hello"]);
         await reconnectsAfter(context, 5);
         const failed = context.host().ready();
@@ -931,7 +945,7 @@ describe("BackgroundController", () => {
       await discover(context.host);
       context.host().ready();
       await context.waitFor("protocol_error");
-      expect(context.status()).toEqual({ kind: "protocol_error", suiteError: true });
+      expect(context.status()).toEqual({ kind: "protocol_error", reason: "suite", detail: "hello: suite rejected" });
       await context.controller.calls.retry({});
       const retry = context.host().ready();
       await context.waitFor("protocol_error");
@@ -1461,11 +1475,15 @@ describe("BackgroundController", () => {
 
     app.vault = "unlocked";
     context.writes.error = new Error("QuotaExceededError");
-    await expect(context.controller.calls.pair({})).rejects.toThrow("QuotaExceededError");
+    await expect(context.controller.calls.pair({})).rejects.toMatchObject({ cause: context.writes.error });
     expect(await fakeBrowser.storage.session.get(null)).toEqual({});
     // No second `pair_commit`, which the now paired app refuses: the session ends.
     expect(app.requests.map((it) => it.type)).toEqual(["hello", "pair_commit", "pair_reveal"]);
-    expect(context.status()).toEqual({ kind: "protocol_error" });
+    expect(context.status()).toEqual({
+      kind: "protocol_error",
+      reason: "storage",
+      detail: "IndexedDB.write: QuotaExceededError",
+    });
     await until(() => context.ports.length === 3, "a new port");
 
     context.writes.error = null;
@@ -1675,6 +1693,54 @@ describe("BackgroundController", () => {
     await until(() => context.ports.length >= 3, "retries");
   });
 
+  it.each(["native", "websocket"] as const)(
+    "reports inaccessible pairing storage over %s and retries",
+    async (transport) => {
+      const context = setup({ transport });
+      vi.spyOn(context.storage, "get").mockRejectedValueOnce(new DOMException("Private browser path", "UnknownError"));
+      const app = context.link().ready();
+      await context.waitFor("protocol_error");
+      expect(context.status()).toEqual({
+        kind: "protocol_error",
+        reason: "storage",
+        detail: "IndexedDB.read: UnknownError",
+      });
+      expect(app.requests).toEqual([]);
+      await context.controller.calls.retry({});
+      context.link().ready();
+      await context.waitFor("not_paired");
+    },
+  );
+
+  it("distinguishes encryption initialization failure from blocked WebAssembly", async () => {
+    const context = setup({
+      transport: "websocket",
+      noiseError: new WebAssembly.CompileError("Module failed to load"),
+    });
+    context.agent().ready();
+    await context.waitFor("protocol_error");
+    expect(context.status()).toEqual({ kind: "protocol_error", reason: "crypto", detail: "loadNoise: CompileError" });
+  });
+
+  it("reports a handshake timeout after the WebSocket agent is ready", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      const context = setup({ transport: "websocket" });
+      const agent = context.agent();
+      agent.ready();
+      agent.app = null;
+      await until(() => agent.socket.sent.length === 2);
+      await vi.advanceTimersByTimeAsync(HANDSHAKE_TIMEOUT_MS);
+      expect(context.status()).toEqual({
+        kind: "protocol_error",
+        reason: "handshake_timeout",
+        detail: "handshake: 20000 ms",
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("waits for Retry when the browser blocks WebAssembly", async () => {
     const options: { noiseError?: Error } = { noiseError: new WasmUnavailable() };
     const context = setup(options);
@@ -1721,6 +1787,7 @@ describe("BackgroundController", () => {
     await context.waitFor("not_paired");
     app.write({ id: 42, ok: true });
     await context.waitFor("protocol_error");
+    expect(context.status()).toEqual({ kind: "protocol_error", detail: "A response has no valid ID" });
     expect(context.ports[0]!.disconnected).toBe(true);
     await until(() => context.ports.length === 2, "a new port");
   });
@@ -1737,6 +1804,7 @@ describe("BackgroundController", () => {
       // The wait doubles from 5 ms.
       for (let i = 0; i < 4; i++) {
         await refuseSession(context);
+        expect(context.status()).toEqual({ kind: "protocol_error", reason: "handshake", detail: "hello: not_allowed" });
         await reconnectsAfter(context, 5 * 2 ** i);
       }
 
@@ -2567,7 +2635,7 @@ describe("BackgroundController", () => {
     it("shows that nothing answers, retries with backoff, and at once on request", async () => {
       const context = setup({ transport: "websocket", backoffMs: 60_000 });
       context.sockets[0]!.refuse();
-      expect(context.status()).toEqual({ kind: "websocket_unavailable" });
+      expect(context.status()).toEqual({ kind: "websocket_unavailable", detail: "WebSocket: error (status: none)" });
       await context.controller.calls.retry({});
       expect(context.sockets).toHaveLength(2);
       expect(context.status()).toEqual({ kind: "starting" });

@@ -36,6 +36,7 @@
       addListener: (listener) => listeners.add(listener),
       removeListener: (listener) => listeners.delete(listener),
       hasListener: (listener) => listeners.has(listener),
+      emit: (value) => listeners.forEach((listener) => listener(value)),
     };
   };
 
@@ -79,7 +80,11 @@
 
   const storage = {
     get: async () => ({ options: stub.options }),
-    set: async () => {},
+    set: async ({ options }) => {
+      if (!options) return;
+      stub.options = options;
+      storage.onChanged.emit({ options: { newValue: options } });
+    },
     remove: async () => {},
     onChanged: event(),
   };

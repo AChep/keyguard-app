@@ -4345,8 +4345,8 @@
 
     <string name="browser_extension_connector_missing_title">Connector not installed</string>
     <string name="browser_extension_connector_missing_text">Turn on Settings → Autofill → Browser extension in the Keyguard desktop app.</string>
-    <string name="browser_extension_app_unavailable_title">Keyguard isn’t running</string>
-    <string name="browser_extension_app_unavailable_text">Open the Keyguard desktop app.</string>
+    <string name="browser_extension_connection_failed_title">Can’t connect to Keyguard</string>
+    <string name="browser_extension_connection_failed_text">Open the Keyguard desktop app and make sure the browser extension is enabled in Settings → Autofill.</string>
     <string name="browser_extension_integration_disabled_title">Browser extension is off</string>
     <string name="browser_extension_integration_disabled_text">Turn it on in the Keyguard app: Settings → Autofill → Browser extension.</string>
     <string name="browser_extension_update_required_title">Connector needs an update</string>
@@ -4361,6 +4361,16 @@
     <string name="browser_extension_too_many_sessions_text">Close Keyguard in another browser, then try again.</string>
     <string name="browser_extension_wasm_unavailable_title">WebAssembly is blocked</string>
     <string name="browser_extension_wasm_unavailable_text">Keyguard needs WebAssembly for encryption. Allow it for this extension in the browser’s settings, then restart the browser.</string>
+    <string name="browser_extension_pairing_storage_title">Can’t access pairing data</string>
+    <string name="browser_extension_crypto_failed_title">Encryption couldn’t start</string>
+    <string name="browser_extension_handshake_failed_title">Secure connection failed</string>
+    <string name="browser_extension_handshake_timeout_title">Secure connection timed out</string>
+    <string name="browser_extension_suite_error_title">Encryption negotiation failed</string>
+    <string name="browser_extension_identity_interrupted_title">Browser verification interrupted</string>
+    <string name="browser_extension_error_details">Error details</string>
+    <string name="browser_extension_copy_details">Copy details</string>
+    <string name="browser_extension_details_copied">Details copied</string>
+    <string name="browser_extension_details_copy_failed">Couldn’t copy details</string>
     <string name="browser_extension_websocket_unavailable_title">Can’t reach Keyguard</string>
     <string name="browser_extension_websocket_unavailable_text">Open the Keyguard desktop app and turn on Connect over WebSocket in Settings → Autofill → Browser extension.</string>
     <string name="browser_extension_not_paired_title">Pair with Keyguard</string>
@@ -4396,7 +4406,6 @@
     <string name="browser_extension_error_not_allowed">Keyguard refused the request.</string>
     <string name="browser_extension_error_busy">Keyguard is busy. Try again.</string>
     <string name="browser_extension_key_exchange">Connection security · %1$s</string>
-    <string name="browser_extension_suite_error_text">Couldn’t agree on an encryption method. Check that both Keyguard and the extension are up to date, then retry.</string>
     <string name="browser_extension_error_disconnected">Lost the connection to Keyguard.</string>
     <string name="browser_extension_pair_locked_text">Unlock Keyguard in the app, then pair.</string>
     <string name="browser_extension_unconfirmed_title">Confirm this browser</string>
@@ -4458,7 +4467,6 @@
     <string name="browser_extension_identity_missing_text">Resetting the key removes this extension’s post-quantum pairings for both connection methods. Remove the affected pairings in Keyguard too, then compare codes again.</string>
     <string name="browser_extension_identity_conflict_title">Browser pairing conflict</string>
     <string name="browser_extension_identity_conflict_text">Check that the correct copy of Keyguard is running. Remove this browser’s pairing for this connection method in Keyguard, then retry and compare codes again.</string>
-    <string name="browser_extension_identity_interrupted">The connection closed during browser verification. Check that Keyguard is running and up to date. If this keeps happening, check the browser pairings in Keyguard.</string>
     <string name="browser_extension_identity_other_native">The browser connector pairing is unreadable. Pair again to clear that pairing only. WebSocket is unaffected.</string>
     <string name="browser_extension_identity_other_websocket">The WebSocket pairing is unreadable. Pair again to clear that pairing only. The browser connector is unaffected.</string>
     <string name="browser_extension_identity_reset">Reset key and remove pairings</string>
@@ -4577,11 +4585,15 @@
     <string name="browser_extension_status_connector_failed">A browser connector failed. See Browser connectors.</string>
     <string name="browser_extension_websocket_title">Connect over WebSocket</string>
     <string name="browser_extension_websocket_text">Lets the extension connect without the browser connector. Any app on this computer can then ask to pair.</string>
+    <!-- Connection is the name of the dropdown in the browser extension. -->
+    <string name="browser_extension_websocket_setup">In the browser extension, set Connection to WebSocket if available.</string>
     <string name="browser_extension_websocket_listening">Listening on port <xliff:g id="port" example="27584">%1$s</xliff:g></string>
     <string name="browser_extension_websocket_port_in_use">Another app uses port <xliff:g id="port" example="27584">%1$s</xliff:g></string>
     <string name="browser_extension_websocket_failed">Can’t listen on port <xliff:g id="port" example="27584">%1$s</xliff:g></string>
     <string name="browser_extension_websocket_pair_title">Pair over WebSocket</string>
     <string name="browser_extension_websocket_pair_stop_title">Stop pairing over WebSocket</string>
+    <!-- The same pairing window allows an existing browser to verify its pairing. -->
+    <string name="browser_extension_websocket_pair_next">Open the browser extension and select Pair or Verify.</string>
     <!-- Browser extension: the time left to pair over WebSocket, such as 4:59 or 42 (seconds) -->
     <string name="browser_extension_websocket_pair_open_text">Pairing is open. Time left: <xliff:g id="time" example="4:59">%1$s</xliff:g></string>
     <string name="browser_extension_connectors_title">Browser connectors</string>

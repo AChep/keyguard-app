@@ -20,6 +20,20 @@ describe("error texts", () => {
 });
 
 describe("status texts", () => {
+  it.each([
+    ["storage", "browser_extension_pairing_storage_title"],
+    ["crypto", "browser_extension_crypto_failed_title"],
+    ["handshake", "browser_extension_handshake_failed_title"],
+    ["handshake_timeout", "browser_extension_handshake_timeout_title"],
+    ["identity_interrupted", "browser_extension_identity_interrupted_title"],
+    ["suite", "browser_extension_suite_error_title"],
+    [undefined, "browser_extension_error_disconnected"],
+  ] as const)("uses the same %s error title in the popup and toolbar", (reason, title) => {
+    const status = reason ? ({ kind: "protocol_error", reason } as const) : ({ kind: "protocol_error" } as const);
+    expect(statusTitle(status)).toBe(title);
+    expect(toolbarTitle(status)).toBe(title);
+  });
+
   it.each([false, true])("distinguishes an existing pairing from first-time setup (WebSocket %s)", (webSocket) => {
     const pairing = { kind: "not_paired", pairing: { phase: "idle" }, webSocket, signed: true } as const;
     expect(statusTitle(pairing)).toBe("browser_extension_not_paired_title");

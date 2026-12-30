@@ -26,6 +26,7 @@ export interface Disconnect {
    * applies; `closed` otherwise.
    */
   cause: "connector_missing" | "unreachable" | "status" | "closed";
+  detail?: string;
 }
 
 export interface TransportListener {

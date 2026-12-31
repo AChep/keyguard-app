@@ -1712,6 +1712,12 @@ internal enum class PasskeyAlgorithmProto {
 
     @ProtoNumber(4)
     ML_DSA_65,
+
+    @ProtoNumber(5)
+    EDDSA,
+
+    @ProtoNumber(6)
+    RS256,
 }
 
 @Serializable
@@ -1730,6 +1736,12 @@ internal enum class PasskeyKeyProfileProto {
 
     @ProtoNumber(4)
     ML_DSA_65,
+
+    @ProtoNumber(5)
+    ED25519,
+
+    @ProtoNumber(6)
+    RSA,
 }
 
 @Serializable

@@ -17,24 +17,22 @@ val PasskeyCrypto.registrationAlgorithms: Set<PasskeySignatureAlgorithm>
             PasskeySignatureAlgorithm.ES384 -> ENABLE_ES384_PASSKEY_CREATION
             PasskeySignatureAlgorithm.ML_DSA_44,
             PasskeySignatureAlgorithm.ML_DSA_65 -> ENABLE_ML_DSA_PASSKEY_CREATION
+            PasskeySignatureAlgorithm.EDDSA,
+            PasskeySignatureAlgorithm.RS256 -> false
         }
     }
 
 internal const val PUBLIC_KEY_CREDENTIAL_TYPE = "public-key"
 
-private const val COSE_ALGORITHM_ES256 = -7
-private const val COSE_ALGORITHM_RS256 = -257
-
 private val DEFAULT_PUB_KEY_CRED_PARAMS = listOf(
+    PasskeySignatureAlgorithm.ES256,
+    PasskeySignatureAlgorithm.RS256,
+).map { algorithm ->
     CreatePasskeyPubKeyCredParams(
-        alg = COSE_ALGORITHM_ES256.toDouble(),
+        alg = algorithm.coseValue.toDouble(),
         type = PUBLIC_KEY_CREDENTIAL_TYPE,
-    ),
-    CreatePasskeyPubKeyCredParams(
-        alg = COSE_ALGORITHM_RS256.toDouble(),
-        type = PUBLIC_KEY_CREDENTIAL_TYPE,
-    ),
-)
+    )
+}
 
 fun CreatePasskey.pubKeyCredParamsOrDefaults(): List<CreatePasskeyPubKeyCredParams> {
     if (pubKeyCredParams.isNotEmpty()) {

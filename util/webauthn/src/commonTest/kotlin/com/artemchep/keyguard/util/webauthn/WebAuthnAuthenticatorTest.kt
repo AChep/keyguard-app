@@ -158,11 +158,10 @@ class WebAuthnAuthenticatorTest {
     @Test
     fun `unsupported parameters and excluded credentials fail before key generation`() {
         val fixture = Fixture()
+        // RS256 and EdDSA passkeys sign in, but are not created.
+        val signInOnly = listOf(-257.0, -8.0).map { CreatePasskeyPubKeyCredParams(it, "public-key") }
         assertFailsWith<WebAuthnNotSupportedException> {
-            val options = creationOptions().copy(
-                pubKeyCredParams = listOf(CreatePasskeyPubKeyCredParams(-257.0, "public-key")),
-            )
-            fixture.create(options)
+            fixture.create(creationOptions().copy(pubKeyCredParams = signInOnly))
         }
         assertFailsWith<WebAuthnInvalidStateException> {
             fixture.authenticator.createCredential(
@@ -181,6 +180,11 @@ class WebAuthnAuthenticatorTest {
             )
         }
         assertEquals(0, fixture.crypto.generateCalls)
+
+        // Another algorithm of the site is used, even if it comes later.
+        val es256 = CreatePasskeyPubKeyCredParams(-7.0, "public-key")
+        val created = fixture.create(creationOptions().copy(pubKeyCredParams = signInOnly + es256))
+        assertEquals("ECDSA", created.credential.keyAlgorithm)
     }
 
     @Test
@@ -320,6 +324,10 @@ class WebAuthnAuthenticatorTest {
             credential().copy(keyAlgorithm = "ML-DSA-44", keyCurve = ""),
             credential().copy(keyAlgorithm = "ML-DSA-65", keyCurve = ""),
             credential().copy(keyAlgorithm = "ML-DSA-44", keyCurve = "P-256"),
+            credential().copy(keyAlgorithm = "EdDSA", keyCurve = "Ed25519"),
+            credential().copy(keyAlgorithm = "EdDSA", keyCurve = ""),
+            credential().copy(keyAlgorithm = "RSASSA-PKCS1-v1_5", keyCurve = ""),
+            credential().copy(keyAlgorithm = "RSA", keyCurve = ""),
             credential().copy(keyValue = ""),
             credential().copy(keyValue = "x".repeat(PasskeyBase64.MAX_ENCODED_KEY_CHARS + 1)),
             credential().copy(credentialId = "%%%"),
@@ -419,6 +427,8 @@ class WebAuthnAuthenticatorTest {
                     PasskeyPublicKey.MlDsa(PasskeyKeyProfile.ML_DSA_44, ByteArray(1312), spki)
                 PasskeySignatureAlgorithm.ML_DSA_65 ->
                     PasskeyPublicKey.MlDsa(PasskeyKeyProfile.ML_DSA_65, ByteArray(1952), spki)
+                PasskeySignatureAlgorithm.EDDSA,
+                PasskeySignatureAlgorithm.RS256 -> error("Never created")
             }
             return PasskeyKeyMaterial(byteArrayOf(1, 2, 3), key).also { generated = it }
         }

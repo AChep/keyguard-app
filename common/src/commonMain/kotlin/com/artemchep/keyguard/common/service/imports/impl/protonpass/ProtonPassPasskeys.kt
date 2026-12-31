@@ -196,8 +196,8 @@ private data class ProtonPassHmacSecret(
 }
 
 /**
- * The passkeys of a login. One that cannot be rebuilt, such as an Ed25519 key
- * Keyguard cannot sign with, is counted.
+ * The passkeys of a login. One that cannot be rebuilt, such as one with an
+ * Ed25519 key, is counted.
  */
 internal fun List<JsonElement>.protonPasskeys(
     title: String?,

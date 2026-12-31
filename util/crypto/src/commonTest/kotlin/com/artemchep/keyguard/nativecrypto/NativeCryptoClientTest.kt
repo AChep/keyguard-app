@@ -338,12 +338,12 @@ class NativeCryptoClientTest {
 
     @Test
     fun prefixedSha256IsNotAskedOfALibraryBuiltBeforeIt() {
-        // ABI 1, protocol 3, every capability through bit 57: the mask of a library without the
+        // ABI 1, protocol 3, every capability but bit 58: the mask of a library without the
         // direct digest, whose JNI call is missing.
         var dispatched = 0
         val client = NativeCryptoClient(
             FakeBridge(
-                capabilities = 0x03FF_FFFF_7FFF_FFFFL,
+                capabilities = 0x0BFF_FFFF_7FFF_FFFFL,
                 fastSha256Prefixed = {
                     dispatched += 1
                     throw NativeCryptoPlatformException(NativeCryptoErrorCode.LIBRARY_UNAVAILABLE)
@@ -700,7 +700,8 @@ class NativeCryptoClientTest {
         assertEquals(1L shl 56, NativeCryptoCapability.ML_DSA_65.bit)
         assertEquals(1L shl 57, NativeCryptoCapability.BROWSER_IDENTITY.bit)
         assertEquals(1L shl 58, NativeCryptoCapability.SHA256_PREFIXED_FAST_PATH.bit)
-        assertEquals(0x07FF_FFFF_7FFF_FFFFL, allNativeCryptoCapabilitiesMask)
+        assertEquals(1L shl 59, NativeCryptoCapability.PASSKEYS_EDDSA_RS256.bit)
+        assertEquals(0x0FFF_FFFF_7FFF_FFFFL, allNativeCryptoCapabilitiesMask)
     }
 
     private fun openPgpProtocolExtensions(): List<

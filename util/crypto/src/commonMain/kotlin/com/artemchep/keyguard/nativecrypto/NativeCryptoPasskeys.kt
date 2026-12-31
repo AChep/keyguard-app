@@ -13,20 +13,34 @@ public enum class NativePasskeyAlgorithm(
     ES384(NativePasskeyKeyProfile.EC_P384),
     ML_DSA_44(NativePasskeyKeyProfile.ML_DSA_44),
     ML_DSA_65(NativePasskeyKeyProfile.ML_DSA_65),
+
+    /** Signs with existing keys only, as does [RS256]: [NativeCryptoPasskeys.generate] refuses both. */
+    EDDSA(NativePasskeyKeyProfile.ED25519),
+    RS256(NativePasskeyKeyProfile.RSA),
 }
 
 private const val P256_COORDINATE_BYTES = 32
 private const val P384_COORDINATE_BYTES = 48
+private const val ED25519_SIGNATURE_BYTES = 64
+private const val RSA_2048_SIGNATURE_BYTES = 256
+private const val RSA_3072_SIGNATURE_BYTES = 384
 
 public enum class NativePasskeyKeyProfile(
     internal val coordinateBytes: Int = 0,
     internal val rawPublicKeyBytes: Int = 0,
-    internal val rawSignatureBytes: Int? = null,
+    /** The sizes a raw signature may have; empty for a DER one. */
+    internal val rawSignatureBytes: Set<Int> = emptySet(),
 ) {
     EC_P256(P256_COORDINATE_BYTES),
     EC_P384(P384_COORDINATE_BYTES),
-    ML_DSA_44(rawPublicKeyBytes = ML_DSA_44_PUBLIC_KEY_BYTES, rawSignatureBytes = ML_DSA_44_SIGNATURE_BYTES),
-    ML_DSA_65(rawPublicKeyBytes = ML_DSA_65_PUBLIC_KEY_BYTES, rawSignatureBytes = ML_DSA_65_SIGNATURE_BYTES),
+    ML_DSA_44(rawPublicKeyBytes = ML_DSA_44_PUBLIC_KEY_BYTES, rawSignatureBytes = setOf(ML_DSA_44_SIGNATURE_BYTES)),
+    ML_DSA_65(rawPublicKeyBytes = ML_DSA_65_PUBLIC_KEY_BYTES, rawSignatureBytes = setOf(ML_DSA_65_SIGNATURE_BYTES)),
+
+    /** Only the SPKI holds the public key, as for [RSA]. */
+    ED25519(rawSignatureBytes = setOf(ED25519_SIGNATURE_BYTES)),
+
+    /** A modulus of 2048 or 3072 bits, which is also the size of a signature. */
+    RSA(rawSignatureBytes = setOf(RSA_2048_SIGNATURE_BYTES, RSA_3072_SIGNATURE_BYTES)),
 }
 
 public data class NativePasskeyKeyMaterial(
@@ -215,7 +229,7 @@ public object NativeCryptoPasskeys {
     }
 
     private fun NativePasskeyKeyProfile.acceptsSignature(bytes: ByteArray): Boolean {
-        rawSignatureBytes?.let { return bytes.size == it }
+        if (rawSignatureBytes.isNotEmpty()) return bytes.size in rawSignatureBytes
         val maxSize = DER_SIGNATURE_OVERHEAD + 2 * coordinateBytes
         return bytes.size in DER_SIGNATURE_OVERHEAD..maxSize && bytes.first() == 0x30.toByte()
     }
@@ -232,6 +246,8 @@ public object NativeCryptoPasskeys {
                 PasskeyKeyProfileProto.EC_P384 -> NativePasskeyKeyProfile.EC_P384
                 PasskeyKeyProfileProto.ML_DSA_44 -> NativePasskeyKeyProfile.ML_DSA_44
                 PasskeyKeyProfileProto.ML_DSA_65 -> NativePasskeyKeyProfile.ML_DSA_65
+                PasskeyKeyProfileProto.ED25519 -> NativePasskeyKeyProfile.ED25519
+                PasskeyKeyProfileProto.RSA -> NativePasskeyKeyProfile.RSA
                 PasskeyKeyProfileProto.UNSPECIFIED -> malformed(operation)
             }
             if (expectedProfile != null && profile != expectedProfile) {
@@ -294,6 +310,8 @@ private fun NativePasskeyAlgorithm.toProto(): PasskeyAlgorithmProto = when (this
     NativePasskeyAlgorithm.ES384 -> PasskeyAlgorithmProto.ES384
     NativePasskeyAlgorithm.ML_DSA_44 -> PasskeyAlgorithmProto.ML_DSA_44
     NativePasskeyAlgorithm.ML_DSA_65 -> PasskeyAlgorithmProto.ML_DSA_65
+    NativePasskeyAlgorithm.EDDSA -> PasskeyAlgorithmProto.EDDSA
+    NativePasskeyAlgorithm.RS256 -> PasskeyAlgorithmProto.RS256
 }
 
 private fun PasskeyKeyErrorProto.toPublic(

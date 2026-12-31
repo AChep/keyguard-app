@@ -1,7 +1,7 @@
 package com.artemchep.keyguard.common.service.credentialexchange
 
 import com.artemchep.keyguard.common.model.DSecret
-import com.artemchep.keyguard.util.webauthn.crypto.NativePasskeyCrypto
+import com.artemchep.keyguard.common.util.useAndClear
 import com.artemchep.keyguard.util.webauthn.crypto.PasskeyKeyProfile
 import kotlin.io.encoding.Base64
 import kotlin.test.Test
@@ -38,12 +38,7 @@ class CxfRoundTripViewTest {
     }
 
     private fun checkPasskeyRoundTrip(profile: PasskeyKeyProfile) {
-        val material = NativePasskeyCrypto.generate(profile.signatureAlgorithm)
-        val key = try {
-            Base64.Default.encode(material.privateKeyPkcs8)
-        } finally {
-            material.clear()
-        }
+        val key = passkeyPkcs8(profile).useAndClear { Base64.Default.encode(it) }
         harness.assertRoundTrips(
             cxfLoginSecret(
                 login = DSecret.Login(

@@ -17,6 +17,8 @@ class PasskeyKeyAlgorithmFormatterTest {
         )
         assertEquals("ML-DSA-44", formatPasskeyKeyAlgorithm("ML-DSA-44", ""))
         assertEquals("ML-DSA-65", formatPasskeyKeyAlgorithm("ML-DSA-65", ""))
+        assertEquals("EdDSA Ed25519", formatPasskeyKeyAlgorithm("EdDSA", "Ed25519"))
+        assertEquals("RS256 (RSASSA-PKCS1-v1_5)", formatPasskeyKeyAlgorithm("RSASSA-PKCS1-v1_5", ""))
     }
 
     @Test
@@ -30,8 +32,8 @@ class PasskeyKeyAlgorithmFormatterTest {
     @Test
     fun `unknown key profile shows the stored parts`() {
         assertEquals(
-            "EdDSA Ed25519",
-            formatPasskeyKeyAlgorithm(keyAlgorithm = "EdDSA", keyCurve = "Ed25519"),
+            "EdDSA Ed448",
+            formatPasskeyKeyAlgorithm(keyAlgorithm = "EdDSA", keyCurve = "Ed448"),
         )
         assertEquals(
             "ECDSA P-521",

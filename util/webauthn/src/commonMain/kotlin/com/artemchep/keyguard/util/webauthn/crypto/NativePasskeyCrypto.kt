@@ -54,6 +54,8 @@ private fun PasskeySignatureAlgorithm.toNative(): NativePasskeyAlgorithm = when 
     PasskeySignatureAlgorithm.ES384 -> NativePasskeyAlgorithm.ES384
     PasskeySignatureAlgorithm.ML_DSA_44 -> NativePasskeyAlgorithm.ML_DSA_44
     PasskeySignatureAlgorithm.ML_DSA_65 -> NativePasskeyAlgorithm.ML_DSA_65
+    PasskeySignatureAlgorithm.EDDSA -> NativePasskeyAlgorithm.EDDSA
+    PasskeySignatureAlgorithm.RS256 -> NativePasskeyAlgorithm.RS256
 }
 
 private fun NativePasskeyKeyMaterial.toDomain(): PasskeyKeyMaterial {
@@ -64,6 +66,8 @@ private fun NativePasskeyKeyMaterial.toDomain(): PasskeyKeyMaterial {
             PasskeyPublicKey.MlDsa(PasskeyKeyProfile.ML_DSA_44, publicKeyRaw, publicKeySpki)
         NativePasskeyKeyProfile.ML_DSA_65 ->
             PasskeyPublicKey.MlDsa(PasskeyKeyProfile.ML_DSA_65, publicKeyRaw, publicKeySpki)
+        NativePasskeyKeyProfile.ED25519 -> PasskeyPublicKey.SignInOnly(PasskeyKeyProfile.ED25519, publicKeySpki)
+        NativePasskeyKeyProfile.RSA -> PasskeyPublicKey.SignInOnly(PasskeyKeyProfile.RSA, publicKeySpki)
     }
     return PasskeyKeyMaterial(
         privateKeyPkcs8 = privateKeyPkcs8,

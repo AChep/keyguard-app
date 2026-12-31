@@ -2,10 +2,11 @@
 
 use aws_lc_rs::{
     constant_time,
-    encoding::{AsDer, AsRawBytes as _},
+    encoding::{AsDer, AsRawBytes as _, Pkcs8V1Der, PublicKeyX509Der},
     rand::{SecureRandom, SystemRandom},
     signature::{
-        KeyPair, ML_DSA_44_SIGNING, ML_DSA_65_SIGNING, PqdsaKeyPair, PqdsaSigningAlgorithm,
+        Ed25519KeyPair, KeyPair, ML_DSA_44_SIGNING, ML_DSA_65_SIGNING, PqdsaKeyPair,
+        PqdsaSigningAlgorithm, RSA_PKCS1_SHA256, RsaKeyPair,
     },
 };
 use p256::{
@@ -19,6 +20,7 @@ use p256::{
     pkcs8::{AssociatedOid, EncodePrivateKey as _, EncodePublicKey as _},
 };
 use p384::NistP384;
+use pkcs1::RsaPrivateKey;
 use pkcs8::{
     ObjectIdentifier, PrivateKeyInfo,
     der::{
@@ -31,6 +33,7 @@ use sec1::{EcParameters, EcPrivateKey};
 use zeroize::Zeroizing;
 
 use crate::{
+    pem::public_key::{OID_ED25519, OID_RSA_ENCRYPTION, is_null_or_absent, rsa_modulus_bits},
     primitives::PrimitiveError,
     protocol::{
         PasskeyAlgorithm, PasskeyKeyError, PasskeyKeyInspection, PasskeyKeyMaterial,
@@ -55,6 +58,8 @@ enum PasskeySecret {
     P384(SecretKey<NistP384>),
     MlDsa44(PqdsaKeyPair),
     MlDsa65(PqdsaKeyPair),
+    Ed25519(Ed25519KeyPair),
+    Rsa(RsaKeyPair),
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -77,6 +82,7 @@ pub(crate) fn generate(algorithm: i32) -> Result<Vec<u8>, PrimitiveError> {
             PqdsaKeyPair::generate(&ML_DSA_65_SIGNING)
                 .map_err(|_| PrimitiveError::CryptoFailure)?,
         ),
+        // EdDSA and RS256 only sign with existing keys.
         _ => return Err(PrimitiveError::InvalidArgument),
     };
     Ok(encode_material(&key)?.encode_to_vec())
@@ -155,6 +161,23 @@ pub(crate) fn sign(
             }
             Ok(signature)
         }
+        (PasskeyAlgorithm::Eddsa, Ok(PasskeySecret::Ed25519(key))) => {
+            let signature = key
+                .try_sign(&data)
+                .map_err(|_| PrimitiveError::CryptoFailure)?;
+            Ok(signature.as_ref().to_vec())
+        }
+        (PasskeyAlgorithm::Rs256, Ok(PasskeySecret::Rsa(key))) => {
+            let mut signature = vec![0; key.public_modulus_len()];
+            key.sign(
+                &RSA_PKCS1_SHA256,
+                &SystemRandom::new(),
+                &data,
+                &mut signature,
+            )
+            .map_err(|_| PrimitiveError::CryptoFailure)?;
+            Ok(signature)
+        }
         (_, Err(issue)) => Err(issue),
         _ => Err(KeyIssue::Unsupported),
     };
@@ -197,6 +220,13 @@ fn parse_private_key(input: &[u8]) -> Result<PasskeySecret, KeyIssue> {
             )
             .map(PasskeySecret::MlDsa65);
         }
+        OID_ED25519 => {
+            // AWS-LC also checks a public key in the document against the seed.
+            return Ed25519KeyPair::from_pkcs8(input)
+                .map(PasskeySecret::Ed25519)
+                .map_err(|_| KeyIssue::Malformed);
+        }
+        OID_RSA_ENCRYPTION => return parse_rsa(&private_key_info).map(PasskeySecret::Rsa),
         EC_PUBLIC_KEY_OID => (),
         _ => return Err(KeyIssue::Unsupported),
     }
@@ -275,6 +305,29 @@ fn parse_ml_dsa(
     Ok(key)
 }
 
+/// RFC 8017 appendix A: a two-prime key with every CRT value. The NULL
+/// parameters may be missing on input; inspection always emits them.
+fn parse_rsa(info: &PrivateKeyInfo<'_>) -> Result<RsaKeyPair, KeyIssue> {
+    if !is_null_or_absent(info.algorithm.parameters) {
+        return Err(KeyIssue::Malformed);
+    }
+    // AWS-LC ignores bytes after the key, which this parser refuses.
+    let modulus = RsaPrivateKey::from_der(info.private_key)
+        .map_err(|_| KeyIssue::Malformed)?
+        .modulus;
+    if !matches!(rsa_modulus_bits(modulus.as_bytes()), 2048 | 3072) {
+        return Err(KeyIssue::Unsupported);
+    }
+    let key = RsaKeyPair::from_der(info.private_key).map_err(|_| KeyIssue::Malformed)?;
+    if info
+        .public_key
+        .is_some_and(|public| public != key.public_key().as_ref())
+    {
+        return Err(KeyIssue::Malformed);
+    }
+    Ok(key)
+}
+
 /// Parses a fixed-width private scalar and checks that every embedded SEC1
 /// public key, compressed or not, matches it.
 fn parse_secret_key<C>(
@@ -306,7 +359,34 @@ fn encode_material(key: &PasskeySecret) -> Result<PasskeyKeyMaterial, PrimitiveE
         PasskeySecret::P384(key) => encode_key_material(key, PasskeyKeyProfile::EcP384),
         PasskeySecret::MlDsa44(key) => encode_ml_dsa(key, PasskeyKeyProfile::MlDsa44),
         PasskeySecret::MlDsa65(key) => encode_ml_dsa(key, PasskeyKeyProfile::MlDsa65),
+        PasskeySecret::Ed25519(key) => encode_sign_in_only(key, PasskeyKeyProfile::Ed25519),
+        PasskeySecret::Rsa(key) => encode_sign_in_only(key, PasskeyKeyProfile::Rsa),
     }
+}
+
+/// The material of a key that is never created. Registration alone needs the
+/// public key outside of its SPKI. The v1 document is the one most apps read.
+fn encode_sign_in_only<K>(
+    key: &K,
+    profile: PasskeyKeyProfile,
+) -> Result<PasskeyKeyMaterial, PrimitiveError>
+where
+    K: KeyPair + AsDer<Pkcs8V1Der<'static>>,
+    K::PublicKey: AsDer<PublicKeyX509Der<'static>>,
+{
+    let pkcs8: Pkcs8V1Der<'_> = key.as_der().map_err(|_| PrimitiveError::CryptoFailure)?;
+    let spki = key
+        .public_key()
+        .as_der()
+        .map_err(|_| PrimitiveError::CryptoFailure)?;
+    Ok(PasskeyKeyMaterial {
+        profile: profile as i32,
+        private_key_pkcs8: pkcs8.as_ref().to_vec(),
+        public_key_spki: spki.as_ref().to_vec(),
+        public_key_raw: Vec::new(),
+        public_key_x: Vec::new(),
+        public_key_y: Vec::new(),
+    })
 }
 
 fn encode_ml_dsa(
@@ -373,8 +453,10 @@ impl KeyIssue {
 
 #[cfg(test)]
 mod tests {
+    use aws_lc_rs::rsa::KeySize;
     use base64ct::{Base64UrlUnpadded, Encoding as _};
     use p256::ecdsa::{Signature, VerifyingKey, signature::Verifier as _};
+    use pkcs8::der::asn1::AnyRef;
 
     use super::*;
 
@@ -630,7 +712,7 @@ mod tests {
             KeyIssue::Malformed
         );
         info.public_key = None;
-        info.algorithm.parameters = Some(pkcs8::der::asn1::AnyRef::NULL);
+        info.algorithm.parameters = Some(AnyRef::NULL);
         assert_eq!(
             parse_private_key(&info.to_der().unwrap()).unwrap_err(),
             KeyIssue::Malformed
@@ -645,6 +727,246 @@ mod tests {
         info.private_key = &info.private_key[2..];
         assert_eq!(
             parse_private_key(&info.to_der().unwrap()).unwrap_err(),
+            KeyIssue::Malformed
+        );
+    }
+
+    // RFC 8410 §10.3, the private key without attributes, and §10.1, its public key.
+    const RFC8410_KEY: &str = "302e020100300506032b657004220420d4ee72dbf913584ad5b6d8f1f769f8ad3afe7c28cbf1d4fbe097a88f44755842";
+    const RFC8410_SPKI: &str =
+        "302a300506032b657003210019bf44096984cdfe8541bac167dc3b96c85086aa30b6b6cb0c5c38ad703166e1";
+
+    fn sign_with(algorithm: PasskeyAlgorithm, pkcs8: &[u8], data: &[u8]) -> PasskeySignResult {
+        let signed = sign(algorithm as i32, pkcs8.to_vec(), data.to_vec()).expect("sign");
+        PasskeySignResult::decode(signed.as_slice()).expect("sign result")
+    }
+
+    fn inspected(pkcs8: &[u8]) -> PasskeyKeyMaterial {
+        let payload = inspect(pkcs8.to_vec()).expect("inspect");
+        let result = PasskeyKeyInspection::decode(payload.as_slice()).expect("inspection");
+        result.key_material.clone().expect("usable key")
+    }
+
+    fn issue(pkcs8: &[u8]) -> KeyIssue {
+        parse_private_key(pkcs8).expect_err("unusable key")
+    }
+
+    #[test]
+    fn eddsa_and_rs256_keys_are_never_generated() {
+        for algorithm in [PasskeyAlgorithm::Eddsa, PasskeyAlgorithm::Rs256] {
+            assert_eq!(
+                generate(algorithm as i32),
+                Err(PrimitiveError::InvalidArgument)
+            );
+        }
+    }
+
+    #[test]
+    fn ed25519_signs_the_rfc_8032_vector() {
+        // RFC 8032 §7.1, test 2.
+        let seed = "4ccd089b28ff96da9db6c346ec114e0f5b8a319f35aba624da8cf6ed4fb8a6fb";
+        let key = crate::test_support::hex(&format!("302e020100300506032b657004220420{seed}"));
+        let result = sign_with(PasskeyAlgorithm::Eddsa, &key, &[0x72]);
+        assert_eq!(
+            result.signature,
+            Some(PasskeySignature {
+                algorithm: PasskeyAlgorithm::Eddsa as i32,
+                signature: crate::test_support::hex(
+                    "92a009a9f0d4cab8720e820b5f642540a2b27b5416503f8fb3762223ebdb69da\
+                     085ac1e43e15996e458f3613d0f11d8c387b2eaeb4302aeeb00d291612bb0c00"
+                ),
+            })
+        );
+        for other in [PasskeyAlgorithm::Es256, PasskeyAlgorithm::Rs256] {
+            let result = sign_with(other, &key, &[0x72]);
+            assert_eq!(result.error, PasskeyKeyError::Unsupported as i32);
+            assert!(result.signature.is_none());
+        }
+    }
+
+    #[test]
+    fn ed25519_inspection_checks_the_document_and_drops_the_public_key() {
+        use pkcs8::der::Encode as _;
+
+        let der = crate::test_support::hex(RFC8410_KEY);
+        let spki = crate::test_support::hex(RFC8410_SPKI);
+        let material = inspected(&der);
+        assert_eq!(material.profile, PasskeyKeyProfile::Ed25519 as i32);
+        assert_eq!(material.private_key_pkcs8, der);
+        assert_eq!(material.public_key_spki, spki);
+        assert!(material.public_key_x.is_empty() && material.public_key_y.is_empty());
+        assert!(material.public_key_raw.is_empty());
+
+        let info = PrivateKeyInfo::from_der(&der).expect("PKCS#8");
+        let mut with_public = info.clone();
+        with_public.public_key = Some(&spki[12..]);
+        let encoded = with_public.to_der().expect("PKCS#8");
+        assert_ne!(encoded, der);
+        assert!(inspected(&encoded) == material, "noncanonical inspection");
+
+        with_public.public_key = Some(&[1; 32]);
+        assert_eq!(
+            issue(&with_public.to_der().expect("PKCS#8")),
+            KeyIssue::Malformed
+        );
+        let mut with_parameters = info.clone();
+        with_parameters.algorithm.parameters = Some(AnyRef::NULL);
+        assert_eq!(
+            issue(&with_parameters.to_der().expect("PKCS#8")),
+            KeyIssue::Malformed
+        );
+        for seed in [&[1_u8; 31][..], &[1; 33], &[]] {
+            let inner = OctetStringRef::new(seed)
+                .and_then(|seed| seed.to_der())
+                .expect("seed");
+            let encoded = PrivateKeyInfo::new(info.algorithm, &inner).to_der();
+            assert_eq!(issue(&encoded.expect("PKCS#8")), KeyIssue::Malformed);
+        }
+        // The seed without its own octet string.
+        let bare = PrivateKeyInfo::new(info.algorithm, &[1; 32]).to_der();
+        assert_eq!(issue(&bare.expect("PKCS#8")), KeyIssue::Malformed);
+
+        // Ed448 and X25519 are not passkey algorithms.
+        for oid in ["1.3.101.113", "1.3.101.110"] {
+            let mut other = info.clone();
+            other.algorithm.oid = ObjectIdentifier::new_unwrap(oid);
+            assert_eq!(
+                issue(&other.to_der().expect("PKCS#8")),
+                KeyIssue::Unsupported
+            );
+        }
+    }
+
+    fn rsa_pkcs8(size: KeySize) -> Vec<u8> {
+        let key = RsaKeyPair::generate(size).expect("RSA key");
+        let pkcs8: Pkcs8V1Der<'_> = key.as_der().expect("PKCS#8");
+        pkcs8.as_ref().to_vec()
+    }
+
+    #[test]
+    fn rs256_signs_with_2048_and_3072_bit_keys() {
+        use aws_lc_rs::signature::{RSA_PKCS1_2048_8192_SHA256, UnparsedPublicKey};
+        use pkcs8::{SubjectPublicKeyInfoRef, der::Encode as _};
+
+        for size in [KeySize::Rsa2048, KeySize::Rsa3072] {
+            let der = rsa_pkcs8(size);
+            let material = inspected(&der);
+            assert_eq!(material.profile, PasskeyKeyProfile::Rsa as i32);
+            assert_eq!(material.private_key_pkcs8, der);
+            assert!(material.public_key_x.is_empty() && material.public_key_y.is_empty());
+            assert!(material.public_key_raw.is_empty());
+            let spki = SubjectPublicKeyInfoRef::from_der(&material.public_key_spki).expect("SPKI");
+            assert_eq!(spki.algorithm.oid, OID_RSA_ENCRYPTION);
+            assert_eq!(spki.algorithm.parameters, Some(AnyRef::NULL));
+
+            let result = sign_with(PasskeyAlgorithm::Rs256, &der, b"assertion");
+            let signature = result.signature.clone().expect("signature");
+            assert_eq!(signature.algorithm, PasskeyAlgorithm::Rs256 as i32);
+            assert_eq!(signature.signature.len(), size.len());
+            let public_key = spki.subject_public_key.raw_bytes();
+            UnparsedPublicKey::new(&RSA_PKCS1_2048_8192_SHA256, public_key)
+                .verify(b"assertion", &signature.signature)
+                .expect("valid signature");
+            for other in [PasskeyAlgorithm::Es256, PasskeyAlgorithm::Eddsa] {
+                let result = sign_with(other, &der, b"assertion");
+                assert_eq!(result.error, PasskeyKeyError::Unsupported as i32);
+            }
+
+            // The parameters may be missing and the public key may be embedded.
+            let mut info = PrivateKeyInfo::from_der(&der).expect("PKCS#8");
+            info.algorithm.parameters = None;
+            info.public_key = Some(public_key);
+            let encoded = info.to_der().expect("PKCS#8");
+            assert!(inspected(&encoded) == material, "noncanonical inspection");
+        }
+    }
+
+    #[test]
+    fn rs256_rejects_other_sizes_and_inconsistent_keys() {
+        use pkcs1::{RsaPublicKey, UintRef};
+        use pkcs8::der::Encode as _;
+
+        let der = rsa_pkcs8(KeySize::Rsa2048);
+        let info = PrivateKeyInfo::from_der(&der).expect("PKCS#8");
+        let issue_of = |pkcs1: &[u8]| {
+            let pkcs8 = PrivateKeyInfo::new(info.algorithm, pkcs1).to_der();
+            issue(&pkcs8.expect("PKCS#8"))
+        };
+        let key = RsaPrivateKey::from_der(info.private_key).expect("PKCS#1");
+        for bytes in [128, 512] {
+            let modulus = vec![0xff; bytes];
+            let resized = RsaPrivateKey {
+                modulus: UintRef::new(&modulus).expect("modulus"),
+                ..key.clone()
+            };
+            let pkcs1 = resized.to_der().expect("PKCS#1");
+            assert_eq!(issue_of(&pkcs1), KeyIssue::Unsupported);
+        }
+        let zero = UintRef::new(&[0]).expect("zero");
+        for (broken, why) in [
+            (
+                RsaPrivateKey {
+                    exponent1: key.exponent2,
+                    exponent2: key.exponent1,
+                    ..key.clone()
+                },
+                "swapped CRT exponents",
+            ),
+            (
+                RsaPrivateKey {
+                    private_exponent: key.exponent1,
+                    ..key.clone()
+                },
+                "another private exponent",
+            ),
+            (
+                RsaPrivateKey {
+                    coefficient: zero,
+                    ..key.clone()
+                },
+                "no CRT coefficient",
+            ),
+            (
+                RsaPrivateKey {
+                    public_exponent: zero,
+                    prime1: zero,
+                    prime2: zero,
+                    exponent1: zero,
+                    exponent2: zero,
+                    coefficient: zero,
+                    ..key.clone()
+                },
+                "only the modulus and the private exponent",
+            ),
+            (
+                RsaPrivateKey {
+                    public_exponent: UintRef::new(&[1, 0, 0]).expect("even"),
+                    ..key.clone()
+                },
+                "even public exponent",
+            ),
+        ] {
+            let pkcs1 = broken.to_der().expect("PKCS#1");
+            assert_eq!(issue_of(&pkcs1), KeyIssue::Malformed, "{why}");
+        }
+        let trailing = [info.private_key, &[0]].concat();
+        assert_eq!(issue_of(&trailing), KeyIssue::Malformed);
+
+        let other = RsaPublicKey {
+            modulus: key.modulus,
+            public_exponent: UintRef::new(&[3]).expect("exponent"),
+        };
+        let other = other.to_der().expect("PKCS#1");
+        let mut mismatched = info.clone();
+        mismatched.public_key = Some(&other);
+        assert_eq!(
+            issue(&mismatched.to_der().expect("PKCS#8")),
+            KeyIssue::Malformed
+        );
+        let mut parameters = info.clone();
+        parameters.algorithm.parameters = Some(AnyRef::from(&OID_ED25519));
+        assert_eq!(
+            issue(&parameters.to_der().expect("PKCS#8")),
             KeyIssue::Malformed
         );
     }

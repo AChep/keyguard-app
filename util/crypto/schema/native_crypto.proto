@@ -938,6 +938,9 @@ enum PasskeyAlgorithm {
   PASSKEY_ALGORITHM_ES384 = 2;
   PASSKEY_ALGORITHM_ML_DSA_44 = 3;
   PASSKEY_ALGORITHM_ML_DSA_65 = 4;
+  // Signs with existing keys only; generation is an invalid argument.
+  PASSKEY_ALGORITHM_EDDSA = 5;
+  PASSKEY_ALGORITHM_RS256 = 6;
 }
 
 enum PasskeyKeyProfile {
@@ -946,6 +949,9 @@ enum PasskeyKeyProfile {
   PASSKEY_KEY_PROFILE_EC_P384 = 2;
   PASSKEY_KEY_PROFILE_ML_DSA_44 = 3;
   PASSKEY_KEY_PROFILE_ML_DSA_65 = 4;
+  PASSKEY_KEY_PROFILE_ED25519 = 5;
+  // A modulus of 2048 or 3072 bits.
+  PASSKEY_KEY_PROFILE_RSA = 6;
 }
 
 enum PasskeyKeyError {
@@ -976,7 +982,8 @@ message PasskeyKeyMaterial {
   bytes public_key_x = 3;
   bytes public_key_y = 4;
   bytes public_key_spki = 5;
-  // Raw AKP public key for ML-DSA. EC keys use x and y instead.
+  // Raw AKP public key for ML-DSA. EC keys use x and y instead, and Ed25519
+  // and RSA keys have only the SPKI.
   bytes public_key_raw = 6;
 }
 
@@ -988,7 +995,7 @@ message PasskeyKeyInspection {
 
 message PasskeySignature {
   PasskeyAlgorithm algorithm = 1;
-  // WebAuthn signature, DER for ECDSA and raw for ML-DSA.
+  // WebAuthn signature, DER for ECDSA and raw for the others.
   bytes signature = 2;
 }
 

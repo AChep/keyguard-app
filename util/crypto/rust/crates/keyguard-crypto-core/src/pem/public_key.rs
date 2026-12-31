@@ -21,12 +21,12 @@ use crate::protocol::{PemKeyFormat, PemPublicKey, pem_block};
 
 use super::sha256;
 
-pub(super) const OID_RSA_ENCRYPTION: ObjectIdentifier =
+pub(crate) const OID_RSA_ENCRYPTION: ObjectIdentifier =
     ObjectIdentifier::new_unwrap("1.2.840.113549.1.1.1");
 pub(crate) const OID_EC_PUBLIC_KEY: ObjectIdentifier =
     ObjectIdentifier::new_unwrap("1.2.840.10045.2.1");
 pub(super) const OID_DSA: ObjectIdentifier = ObjectIdentifier::new_unwrap("1.2.840.10040.4.1");
-pub(super) const OID_ED25519: ObjectIdentifier = ObjectIdentifier::new_unwrap("1.3.101.112");
+pub(crate) const OID_ED25519: ObjectIdentifier = ObjectIdentifier::new_unwrap("1.3.101.112");
 pub(super) const OID_ED448: ObjectIdentifier = ObjectIdentifier::new_unwrap("1.3.101.113");
 pub(super) const OID_X25519: ObjectIdentifier = ObjectIdentifier::new_unwrap("1.3.101.110");
 pub(super) const OID_X448: ObjectIdentifier = ObjectIdentifier::new_unwrap("1.3.101.111");
@@ -164,7 +164,7 @@ pub(super) fn inspect_pkcs1_rsa(der: &[u8]) -> Option<pem_block::Payload> {
 }
 
 /// Returns true when algorithm parameters are absent or ASN.1 `NULL`.
-pub(super) fn is_null_or_absent(parameters: Option<AnyRef<'_>>) -> bool {
+pub(crate) fn is_null_or_absent(parameters: Option<AnyRef<'_>>) -> bool {
     parameters.is_none_or(|any| any.decode_as::<Null>().is_ok())
 }
 
@@ -248,7 +248,7 @@ pub(super) fn ec_curve_oid(params: Option<AnyRef<'_>>) -> Option<ObjectIdentifie
     params?.decode_as().ok()
 }
 
-pub(super) fn rsa_modulus_bits(modulus_bytes: &[u8]) -> usize {
+pub(crate) fn rsa_modulus_bits(modulus_bytes: &[u8]) -> usize {
     let trimmed = modulus_bytes
         .iter()
         .position(|&b| b != 0)

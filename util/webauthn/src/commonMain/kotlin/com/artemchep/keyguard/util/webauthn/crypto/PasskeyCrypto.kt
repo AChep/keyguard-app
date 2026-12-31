@@ -2,11 +2,14 @@ package com.artemchep.keyguard.util.webauthn.crypto
 
 enum class PasskeySignatureAlgorithm(
     val coseValue: Int,
+    val coseName: String,
 ) {
-    ES256(coseValue = -7),
-    ES384(coseValue = -35),
-    ML_DSA_44(coseValue = -48),
-    ML_DSA_65(coseValue = -49),
+    ES256(coseValue = -7, coseName = "ES256"),
+    ES384(coseValue = -35, coseName = "ES384"),
+    ML_DSA_44(coseValue = -48, coseName = "ML-DSA-44"),
+    ML_DSA_65(coseValue = -49, coseName = "ML-DSA-65"),
+    EDDSA(coseValue = -8, coseName = "EdDSA"),
+    RS256(coseValue = -257, coseName = "RS256"),
     ;
 
     companion object {
@@ -31,7 +34,11 @@ enum class PasskeyKeyProfile(
         signatureAlgorithm = PasskeySignatureAlgorithm.ES384,
     ),
     ML_DSA_44("ML-DSA-44", "", PasskeySignatureAlgorithm.ML_DSA_44),
-    ML_DSA_65("ML-DSA-65", "", PasskeySignatureAlgorithm.ML_DSA_65);
+    ML_DSA_65("ML-DSA-65", "", PasskeySignatureAlgorithm.ML_DSA_65),
+    ED25519("EdDSA", "Ed25519", PasskeySignatureAlgorithm.EDDSA),
+
+    /** A modulus of 2048 or 3072 bits. The WebCrypto name, as RSA keys sign in other ways too. */
+    RSA("RSASSA-PKCS1-v1_5", "", PasskeySignatureAlgorithm.RS256);
 
     companion object {
         fun fromStored(keyAlgorithm: String, keyCurve: String): PasskeyKeyProfile? =
@@ -59,6 +66,19 @@ sealed interface PasskeyPublicKey {
     ) : PasskeyPublicKey {
         init {
             require(profile == PasskeyKeyProfile.ML_DSA_44 || profile == PasskeyKeyProfile.ML_DSA_65)
+        }
+    }
+
+    /**
+     * The key of a passkey that signs in but is never created. Only registration
+     * needs the public key outside of its [spki].
+     */
+    data class SignInOnly(
+        override val profile: PasskeyKeyProfile,
+        override val spki: ByteArray,
+    ) : PasskeyPublicKey {
+        init {
+            require(profile == PasskeyKeyProfile.ED25519 || profile == PasskeyKeyProfile.RSA)
         }
     }
 
@@ -93,6 +113,7 @@ data class PasskeyKeyMaterial(
                 publicKey.y.fill(0)
             }
             is PasskeyPublicKey.MlDsa -> publicKey.raw.fill(0)
+            is PasskeyPublicKey.SignInOnly -> Unit
         }
         publicKey.spki.fill(0)
     }
@@ -136,6 +157,8 @@ interface PasskeyCrypto {
     /**
      * Returns caller-owned key material. The caller must invoke
      * [PasskeyKeyMaterial.clear] after copying the representations it needs.
+     *
+     * Throws for an algorithm that only signs in, EdDSA or RS256.
      */
     fun generate(
         algorithm: PasskeySignatureAlgorithm,

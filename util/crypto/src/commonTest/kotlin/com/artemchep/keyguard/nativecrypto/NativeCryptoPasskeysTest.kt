@@ -62,6 +62,75 @@ class NativeCryptoPasskeysTest {
         }
     }
 
+    @Test
+    fun `EdDSA signs with the RFC 8032 key and only its SPKI has the public key`() {
+        // RFC 8032 section 7.1, TEST 2.
+        val pkcs8 = "302e020100300506032b6570042204204ccd089b28ff96da9db6c346ec114e0f5b8a319f35aba624da8cf6ed4fb8a6fb"
+            .hexToByteArray()
+        val key = inspect(pkcs8)
+        assertEquals(NativePasskeyKeyProfile.ED25519, key.profile)
+        assertContentEquals(pkcs8, key.privateKeyPkcs8)
+        assertContentEquals(
+            "302a300506032b65700321003d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c"
+                .hexToByteArray(),
+            key.publicKeySpki,
+        )
+        assertTrue(key.publicKeyX.isEmpty() && key.publicKeyY.isEmpty() && key.publicKeyRaw.isEmpty())
+        assertEquals(
+            "92a009a9f0d4cab8720e820b5f642540a2b27b5416503f8fb3762223ebdb69da" +
+                "085ac1e43e15996e458f3613d0f11d8c387b2eaeb4302aeeb00d291612bb0c00",
+            sign(NativePasskeyAlgorithm.EDDSA, pkcs8).toHexString(),
+        )
+    }
+
+    @Test
+    fun `RS256 signs with 2048 and 3072 bit keys`() {
+        for (bits in listOf(2048, 3072)) {
+            val pkcs8 = rsaPkcs8(bits)
+            val key = inspect(pkcs8)
+            assertEquals(NativePasskeyKeyProfile.RSA, key.profile)
+            assertContentEquals(pkcs8, key.privateKeyPkcs8)
+            assertTrue(key.publicKeySpki.size > bits / 8)
+            assertTrue(key.publicKeyX.isEmpty() && key.publicKeyY.isEmpty() && key.publicKeyRaw.isEmpty())
+            assertEquals(bits / 8, sign(NativePasskeyAlgorithm.RS256, pkcs8).size)
+            assertEquals(
+                NativePasskeySignResult.Error(NativePasskeyKeyError.UNSUPPORTED),
+                NativeCrypto.passkeys.sign(NativePasskeyAlgorithm.EDDSA, pkcs8, byteArrayOf(0x72)),
+            )
+        }
+    }
+
+    @Test
+    fun `X25519 keys are unsupported`() {
+        val x25519 = "302e020100300506032b656e04220420".hexToByteArray() + ByteArray(32) { 1 }
+        assertEquals(
+            NativePasskeyKeyInspectionResult.Error(NativePasskeyKeyError.UNSUPPORTED),
+            NativeCrypto.passkeys.inspect(x25519),
+        )
+    }
+
+    @Test
+    fun `EdDSA and RS256 keys are never generated`() {
+        for (algorithm in listOf(NativePasskeyAlgorithm.EDDSA, NativePasskeyAlgorithm.RS256)) {
+            val error = assertFailsWith<NativeCryptoException> { NativeCrypto.passkeys.generate(algorithm) }
+            assertEquals(NativeCryptoErrorCode.INVALID_ARGUMENT, error.code)
+        }
+    }
+
+    private fun inspect(pkcs8: ByteArray): NativePasskeyKeyMaterial =
+        assertIs<NativePasskeyKeyInspectionResult.Success>(NativeCrypto.passkeys.inspect(pkcs8)).keyMaterial
+
+    private fun sign(algorithm: NativePasskeyAlgorithm, pkcs8: ByteArray): ByteArray =
+        assertIs<NativePasskeySignResult.Success>(
+            NativeCrypto.passkeys.sign(algorithm, pkcs8, byteArrayOf(0x72)),
+        ).signature
+
+    private fun rsaPkcs8(bits: Int): ByteArray {
+        val key = NativeCrypto.ssh.generate(NativeSshKeyType.RSA, bits)
+        val text = NativeCrypto.ssh.describe(NativeSshKeyType.RSA, key.privateKey, key.publicKey)
+        return NativeCrypto.ssh.exportCxf(text.privateKeyPem, text.publicKeyOpenSsh).privateKeyPkcs8
+    }
+
     private fun checkKey(algorithm: NativePasskeyAlgorithm, profile: NativePasskeyKeyProfile, size: Int) {
         val generated = NativeCrypto.passkeys.generate(algorithm)
         try {
@@ -143,16 +212,23 @@ class NativeCryptoPasskeysTest {
     }
 
     @Test
-    fun `ML-DSA rejects and scrubs truncated signatures`() {
-        val truncated = ByteArray(3308) { 1 }
-        assertFailsWith<NativeCryptoException> {
-            NativeCryptoPasskeys.decodeSignResult(
-                "sign",
-                NativePasskeyAlgorithm.ML_DSA_65,
-                PasskeySignResultProto(signature = PasskeySignatureProto(PasskeyAlgorithmProto.ML_DSA_65, truncated)),
-            )
+    fun `raw signatures of another size are rejected and scrubbed`() {
+        for ((algorithm, proto, size) in listOf(
+            Triple(NativePasskeyAlgorithm.ML_DSA_65, PasskeyAlgorithmProto.ML_DSA_65, 3308),
+            Triple(NativePasskeyAlgorithm.EDDSA, PasskeyAlgorithmProto.EDDSA, 63),
+            Triple(NativePasskeyAlgorithm.RS256, PasskeyAlgorithmProto.RS256, 255),
+            Triple(NativePasskeyAlgorithm.RS256, PasskeyAlgorithmProto.RS256, 512),
+        )) {
+            val signature = ByteArray(size) { 1 }
+            assertFailsWith<NativeCryptoException> {
+                NativeCryptoPasskeys.decodeSignResult(
+                    "sign",
+                    algorithm,
+                    PasskeySignResultProto(signature = PasskeySignatureProto(proto, signature)),
+                )
+            }
+            assertTrue(signature.all { it == 0.toByte() }, "$algorithm, $size")
         }
-        assertTrue(truncated.all { it == 0.toByte() })
     }
 
     @Test

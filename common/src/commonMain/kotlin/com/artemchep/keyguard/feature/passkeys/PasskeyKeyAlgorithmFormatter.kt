@@ -9,9 +9,9 @@ fun DSecret.Login.Fido2Credentials.formatKeyAlgorithm(): String? = formatPasskey
 )
 
 /**
- * Adds the COSE name for recognized elliptic curve keys, e.g. `ES256 (ECDSA P-256)`.
- * ML-DSA names already include the parameter set. Other profiles keep their stored
- * identifiers. Returns `null` if both parts are blank.
+ * Adds the COSE name of a recognized key, e.g. `ES256 (ECDSA P-256)`, unless the
+ * key is stored under it. Other keys keep their stored identifiers. Returns
+ * `null` if both parts are blank.
  */
 fun formatPasskeyKeyAlgorithm(
     keyAlgorithm: String,
@@ -25,7 +25,9 @@ fun formatPasskeyKeyAlgorithm(
         ?: return null
 
     return PasskeyKeyProfile.fromStored(keyAlgorithm, keyCurve)
-        ?.takeIf { it.keyCurve.isNotEmpty() }
-        ?.let { "${it.signatureAlgorithm.name} ($description)" }
+        ?.signatureAlgorithm
+        ?.coseName
+        ?.takeIf { it != keyAlgorithm }
+        ?.let { "$it ($description)" }
         ?: description
 }

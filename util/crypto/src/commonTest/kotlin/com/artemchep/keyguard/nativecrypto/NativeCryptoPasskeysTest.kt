@@ -26,6 +26,7 @@ class NativeCryptoPasskeysTest {
     fun `generated ECDSA keys inspect and sign through the native boundary`() {
         checkKey(NativePasskeyAlgorithm.ES256, NativePasskeyKeyProfile.EC_P256, 32)
         checkKey(NativePasskeyAlgorithm.ES384, NativePasskeyKeyProfile.EC_P384, 48)
+        checkKey(NativePasskeyAlgorithm.ES512, NativePasskeyKeyProfile.EC_P521, 66)
     }
 
     @Test
@@ -209,6 +210,19 @@ class NativeCryptoPasskeysTest {
             }
             assertScrubbed(key)
         }
+    }
+
+    @Test
+    fun `the longest ES512 signature is accepted`() {
+        // Two 66-byte integers. Their highest bit is clear, so they need no sign byte.
+        val integer = "024201".hexToByteArray() + ByteArray(65) { -1 }
+        val signature = "308188".hexToByteArray() + integer + integer
+        val result = NativeCryptoPasskeys.decodeSignResult(
+            "sign",
+            NativePasskeyAlgorithm.ES512,
+            PasskeySignResultProto(signature = PasskeySignatureProto(PasskeyAlgorithmProto.ES512, signature)),
+        )
+        assertEquals(139, assertIs<NativePasskeySignResult.Success>(result).signature.size)
     }
 
     @Test

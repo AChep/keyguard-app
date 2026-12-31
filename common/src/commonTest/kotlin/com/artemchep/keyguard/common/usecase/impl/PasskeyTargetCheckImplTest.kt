@@ -181,7 +181,7 @@ class PasskeyTargetCheckImplTest {
         val target = PasskeyTarget(rpId = "example.com")
         val unusable = listOf(
             credential(rpId = "example.com", discoverable = true).copy(keyValue = ""),
-            credential(rpId = "example.com", discoverable = true).copy(keyCurve = "P-521"),
+            credential(rpId = "example.com", discoverable = true).copy(keyCurve = "secp256k1"),
             credential(credentialId = "%%%", rpId = "example.com", discoverable = true),
         )
         for (credential in unusable) {

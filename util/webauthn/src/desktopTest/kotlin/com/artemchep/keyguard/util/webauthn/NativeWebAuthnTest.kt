@@ -27,6 +27,9 @@ class NativeWebAuthnTest {
         if (ENABLE_ES384_PASSKEY_CREATION) {
             verifyRegistration(-35, "P-384", "SHA384withECDSA")
         }
+        if (ENABLE_ES512_PASSKEY_CREATION) {
+            verifyRegistration(-36, "P-521", "SHA512withECDSA")
+        }
     }
 
     private fun verifyRegistration(algorithm: Int, curve: String, signatureAlgorithm: String) {
@@ -83,9 +86,14 @@ class NativeWebAuthnTest {
     }
 
     @Test
-    fun `an external P-384 PKCS8 key in Bitwarden fields signs without registration`() {
+    fun `an external P-384 or P-521 PKCS8 key in Bitwarden fields signs without registration`() {
+        verifyExternalKey("P-384", "secp384r1", "SHA384withECDSA")
+        verifyExternalKey("P-521", "secp521r1", "SHA512withECDSA")
+    }
+
+    private fun verifyExternalKey(curve: String, curveSpec: String, signatureAlgorithm: String) {
         val pair = KeyPairGenerator.getInstance("EC").run {
-            initialize(ECGenParameterSpec("secp384r1"))
+            initialize(ECGenParameterSpec(curveSpec))
             generateKeyPair()
         }
         val der = pair.private.encoded
@@ -93,7 +101,7 @@ class NativeWebAuthnTest {
             credentialId = "b64.6NiHiekW4ZY8vYHa-ucbvA",
             keyType = "public-key",
             keyAlgorithm = "ECDSA",
-            keyCurve = "P-384",
+            keyCurve = curve,
             keyValue = try {
                 Base64.getUrlEncoder().withoutPadding().encodeToString(der)
             } finally {
@@ -110,7 +118,7 @@ class NativeWebAuthnTest {
         assertTrue(credential.canAnswer(request.rpId, request.allowedCredentials))
         val authenticator = WebAuthnAuthenticator(Json, WebAuthnAuthenticatorDataFactory(ByteArray(16)))
         val assertion = authenticator.getAssertion(request, credential, true)
-        val verifier = Signature.getInstance("SHA384withECDSA")
+        val verifier = Signature.getInstance(signatureAlgorithm)
         verifier.initVerify(pair.public)
         verifier.update(assertion.authenticatorData + hash)
         assertTrue(verifier.verify(assertion.signature))

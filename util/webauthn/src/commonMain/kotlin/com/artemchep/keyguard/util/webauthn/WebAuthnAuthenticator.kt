@@ -268,6 +268,7 @@ class WebAuthnAuthenticator(
             val coseKey = when (publicKey) {
                 is PasskeyPublicKey.EcP256 -> coseKeyEs256(publicKey.x, publicKey.y)
                 is PasskeyPublicKey.EcP384 -> coseKeyEs384(publicKey.x, publicKey.y)
+                is PasskeyPublicKey.EcP521 -> coseKeyEs512(publicKey.x, publicKey.y)
                 is PasskeyPublicKey.MlDsa -> coseKeyMlDsa(publicKey)
                 is PasskeyPublicKey.SignInOnly -> error("${publicKey.profile} passkeys are not created")
             }

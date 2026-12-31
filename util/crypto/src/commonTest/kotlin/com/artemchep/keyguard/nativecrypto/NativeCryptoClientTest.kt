@@ -343,7 +343,7 @@ class NativeCryptoClientTest {
         var dispatched = 0
         val client = NativeCryptoClient(
             FakeBridge(
-                capabilities = 0x0BFF_FFFF_7FFF_FFFFL,
+                capabilities = 0x1BFF_FFFF_7FFF_FFFFL,
                 fastSha256Prefixed = {
                     dispatched += 1
                     throw NativeCryptoPlatformException(NativeCryptoErrorCode.LIBRARY_UNAVAILABLE)
@@ -701,7 +701,8 @@ class NativeCryptoClientTest {
         assertEquals(1L shl 57, NativeCryptoCapability.BROWSER_IDENTITY.bit)
         assertEquals(1L shl 58, NativeCryptoCapability.SHA256_PREFIXED_FAST_PATH.bit)
         assertEquals(1L shl 59, NativeCryptoCapability.PASSKEYS_EDDSA_RS256.bit)
-        assertEquals(0x0FFF_FFFF_7FFF_FFFFL, allNativeCryptoCapabilitiesMask)
+        assertEquals(1L shl 60, NativeCryptoCapability.PASSKEYS_ES512.bit)
+        assertEquals(0x1FFF_FFFF_7FFF_FFFFL, allNativeCryptoCapabilitiesMask)
     }
 
     private fun openPgpProtocolExtensions(): List<

@@ -123,6 +123,7 @@ public enum class NativeCryptoCapability(
 
     /** Signing with existing Ed25519 and RSA (2048 or 3072 bits) passkeys, without generation. */
     PASSKEYS_EDDSA_RS256(bit = 1L shl 59),
+    PASSKEYS_ES512(bit = 1L shl 60),
 }
 
 /** Capabilities the client uses where the library has them, and does without where it does not. */

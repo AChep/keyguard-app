@@ -252,7 +252,7 @@ class CxfRoundTripViewTest {
                     fido2Credentials = listOf(
                         cxfFido2Credential(keyType = "not-public-key"),
                         cxfFido2Credential(keyAlgorithm = "RSA"),
-                        cxfFido2Credential(keyCurve = "P-521"),
+                        cxfFido2Credential(keyCurve = "secp256k1"),
                     ),
                 ),
             ),

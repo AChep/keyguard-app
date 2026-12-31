@@ -11,6 +11,7 @@ public enum class NativePasskeyAlgorithm(
 ) {
     ES256(NativePasskeyKeyProfile.EC_P256),
     ES384(NativePasskeyKeyProfile.EC_P384),
+    ES512(NativePasskeyKeyProfile.EC_P521),
     ML_DSA_44(NativePasskeyKeyProfile.ML_DSA_44),
     ML_DSA_65(NativePasskeyKeyProfile.ML_DSA_65),
 
@@ -21,6 +22,7 @@ public enum class NativePasskeyAlgorithm(
 
 private const val P256_COORDINATE_BYTES = 32
 private const val P384_COORDINATE_BYTES = 48
+private const val P521_COORDINATE_BYTES = 66
 private const val ED25519_SIGNATURE_BYTES = 64
 private const val RSA_2048_SIGNATURE_BYTES = 256
 private const val RSA_3072_SIGNATURE_BYTES = 384
@@ -33,6 +35,7 @@ public enum class NativePasskeyKeyProfile(
 ) {
     EC_P256(P256_COORDINATE_BYTES),
     EC_P384(P384_COORDINATE_BYTES),
+    EC_P521(P521_COORDINATE_BYTES),
     ML_DSA_44(rawPublicKeyBytes = ML_DSA_44_PUBLIC_KEY_BYTES, rawSignatureBytes = setOf(ML_DSA_44_SIGNATURE_BYTES)),
     ML_DSA_65(rawPublicKeyBytes = ML_DSA_65_PUBLIC_KEY_BYTES, rawSignatureBytes = setOf(ML_DSA_65_SIGNATURE_BYTES)),
 
@@ -100,7 +103,8 @@ public object NativeCryptoPasskeys {
     public const val MAX_PRIVATE_KEY_INPUT_BYTES: Int = 8 * 1024
     private const val MAX_CANONICAL_KEY_BYTES: Int = 4 * 1024
     private const val MAX_SIGN_DATA_BYTES: Int = 64 * 1024
-    // SEQUENCE and two INTEGER headers, with up to one sign byte per scalar.
+    // SEQUENCE and two INTEGER headers, with up to one sign byte per scalar. P-521
+    // needs a longer SEQUENCE header, but no sign bytes.
     private const val DER_SIGNATURE_OVERHEAD: Int = 8
 
     public fun generate(
@@ -244,6 +248,7 @@ public object NativeCryptoPasskeys {
             val profile = when (value.profile) {
                 PasskeyKeyProfileProto.EC_P256 -> NativePasskeyKeyProfile.EC_P256
                 PasskeyKeyProfileProto.EC_P384 -> NativePasskeyKeyProfile.EC_P384
+                PasskeyKeyProfileProto.EC_P521 -> NativePasskeyKeyProfile.EC_P521
                 PasskeyKeyProfileProto.ML_DSA_44 -> NativePasskeyKeyProfile.ML_DSA_44
                 PasskeyKeyProfileProto.ML_DSA_65 -> NativePasskeyKeyProfile.ML_DSA_65
                 PasskeyKeyProfileProto.ED25519 -> NativePasskeyKeyProfile.ED25519
@@ -308,6 +313,7 @@ public object NativeCryptoPasskeys {
 private fun NativePasskeyAlgorithm.toProto(): PasskeyAlgorithmProto = when (this) {
     NativePasskeyAlgorithm.ES256 -> PasskeyAlgorithmProto.ES256
     NativePasskeyAlgorithm.ES384 -> PasskeyAlgorithmProto.ES384
+    NativePasskeyAlgorithm.ES512 -> PasskeyAlgorithmProto.ES512
     NativePasskeyAlgorithm.ML_DSA_44 -> PasskeyAlgorithmProto.ML_DSA_44
     NativePasskeyAlgorithm.ML_DSA_65 -> PasskeyAlgorithmProto.ML_DSA_65
     NativePasskeyAlgorithm.EDDSA -> PasskeyAlgorithmProto.EDDSA

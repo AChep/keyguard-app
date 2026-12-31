@@ -6,6 +6,7 @@ enum class PasskeySignatureAlgorithm(
 ) {
     ES256(coseValue = -7, coseName = "ES256"),
     ES384(coseValue = -35, coseName = "ES384"),
+    ES512(coseValue = -36, coseName = "ES512"),
     ML_DSA_44(coseValue = -48, coseName = "ML-DSA-44"),
     ML_DSA_65(coseValue = -49, coseName = "ML-DSA-65"),
     EDDSA(coseValue = -8, coseName = "EdDSA"),
@@ -32,6 +33,11 @@ enum class PasskeyKeyProfile(
         keyAlgorithm = "ECDSA",
         keyCurve = "P-384",
         signatureAlgorithm = PasskeySignatureAlgorithm.ES384,
+    ),
+    EC_P521(
+        keyAlgorithm = "ECDSA",
+        keyCurve = "P-521",
+        signatureAlgorithm = PasskeySignatureAlgorithm.ES512,
     ),
     ML_DSA_44("ML-DSA-44", "", PasskeySignatureAlgorithm.ML_DSA_44),
     ML_DSA_65("ML-DSA-65", "", PasskeySignatureAlgorithm.ML_DSA_65),
@@ -96,6 +102,14 @@ sealed interface PasskeyPublicKey {
         override val spki: ByteArray,
     ) : Ec {
         override val profile = PasskeyKeyProfile.EC_P384
+    }
+
+    data class EcP521(
+        override val x: ByteArray,
+        override val y: ByteArray,
+        override val spki: ByteArray,
+    ) : Ec {
+        override val profile = PasskeyKeyProfile.EC_P521
     }
 }
 

@@ -24,6 +24,12 @@ internal fun coseKeyEs384(
     y: ByteArray,
 ): ByteArray = "A501020338222002215830".hexToByteArray() + x + "225830".hexToByteArray() + y
 
+/** EC2, ES512 (-36), P-521 (3), followed by two 66-byte affine coordinates. */
+internal fun coseKeyEs512(
+    x: ByteArray,
+    y: ByteArray,
+): ByteArray = "A501020338232003215842".hexToByteArray() + x + "225842".hexToByteArray() + y
+
 /** RFC 9964 AKP public COSE_Key, {1: 7, 3: alg, -1: pub}, in CTAP2 canonical order. */
 internal fun coseKeyMlDsa(key: PasskeyPublicKey.MlDsa): ByteArray {
     val algorithm = key.profile.signatureAlgorithm.coseValue

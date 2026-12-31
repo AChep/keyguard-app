@@ -28,12 +28,32 @@ import kotlin.test.assertTrue
 
 class WebAuthnAuthenticatorTest {
     @Test
-    fun `ES384 registration honors the creation flag before generating any key`() {
+    fun `ES384 and ES512 registration honor their creation flags before generating any key`() {
+        checkRegistration(
+            algorithm = PasskeySignatureAlgorithm.ES384,
+            enabled = ENABLE_ES384_PASSKEY_CREATION,
+            curve = "P-384",
+            coseKey = "a501020338222002215830" + "11".repeat(48) + "225830" + "22".repeat(48),
+        )
+        checkRegistration(
+            algorithm = PasskeySignatureAlgorithm.ES512,
+            enabled = ENABLE_ES512_PASSKEY_CREATION,
+            curve = "P-521",
+            coseKey = "a501020338232003215842" + "11".repeat(66) + "225842" + "22".repeat(66),
+        )
+    }
+
+    private fun checkRegistration(
+        algorithm: PasskeySignatureAlgorithm,
+        enabled: Boolean,
+        curve: String,
+        coseKey: String,
+    ) {
         val fixture = Fixture()
         val request = creationOptions().toRegistrationRequest(caller.rpId).copy(
-            pubKeyCredParams = listOf(CreatePasskeyPubKeyCredParams(-35.0, "public-key")),
+            pubKeyCredParams = listOf(CreatePasskeyPubKeyCredParams(algorithm.coseValue.toDouble(), "public-key")),
         )
-        if (!ENABLE_ES384_PASSKEY_CREATION) {
+        if (!enabled) {
             assertFailsWith<WebAuthnNotSupportedException> {
                 fixture.authenticator.createCredential(request, true)
             }
@@ -43,17 +63,16 @@ class WebAuthnAuthenticatorTest {
             pubKeyCredParams = request.pubKeyCredParams + CreatePasskeyPubKeyCredParams(-7.0, "public-key"),
         )
         val result = fixture.authenticator.createCredential(mixed, true)
-        if (!ENABLE_ES384_PASSKEY_CREATION) {
+        if (!enabled) {
             assertEquals(-7, result.publicKeyAlgorithm)
             assertEquals("P-256", result.credential.keyCurve)
             return
         }
-        assertEquals(-35, result.publicKeyAlgorithm)
-        assertEquals("P-384", result.credential.keyCurve)
-        val expected = "a501020338222002215830" + "11".repeat(48) + "225830" + "22".repeat(48)
+        assertEquals(algorithm.coseValue, result.publicKeyAlgorithm)
+        assertEquals(curve, result.credential.keyCurve)
         val authData = result.authenticatorData
-        assertContentEquals(expected.hexToByteArray(), authData.copyOfRange(71, authData.size))
-        val publicKey = fixture.crypto.generated.publicKey as PasskeyPublicKey.EcP384
+        assertContentEquals(coseKey.hexToByteArray(), authData.copyOfRange(71, authData.size))
+        val publicKey = fixture.crypto.generated.publicKey as PasskeyPublicKey.Ec
         assertTrue(publicKey.x.all { it == 0.toByte() } && publicKey.y.all { it == 0.toByte() })
         assertTrue(fixture.crypto.generated.privateKeyPkcs8.all { it == 0.toByte() })
     }
@@ -264,7 +283,7 @@ class WebAuthnAuthenticatorTest {
     fun `key size and profile are checked before storage decoding`() {
         val unsupported = listOf(
             credential().copy(keyValue = "x".repeat(PasskeyBase64.MAX_ENCODED_KEY_CHARS + 1)),
-            credential().copy(keyCurve = "P-521"),
+            credential().copy(keyCurve = "secp256k1"),
         )
         for (credential in unsupported) {
             val fixture = Fixture()
@@ -321,6 +340,7 @@ class WebAuthnAuthenticatorTest {
             credential().copy(userHandle = null),
             credential().copy(keyCurve = "P-384"),
             credential().copy(keyCurve = "P-521"),
+            credential().copy(keyCurve = "secp256k1"),
             credential().copy(keyAlgorithm = "ML-DSA-44", keyCurve = ""),
             credential().copy(keyAlgorithm = "ML-DSA-65", keyCurve = ""),
             credential().copy(keyAlgorithm = "ML-DSA-44", keyCurve = "P-256"),
@@ -423,6 +443,8 @@ class WebAuthnAuthenticatorTest {
                     PasskeyPublicKey.EcP256(ByteArray(32) { 0x11 }, ByteArray(32) { 0x22 }, spki)
                 PasskeySignatureAlgorithm.ES384 ->
                     PasskeyPublicKey.EcP384(ByteArray(48) { 0x11 }, ByteArray(48) { 0x22 }, spki)
+                PasskeySignatureAlgorithm.ES512 ->
+                    PasskeyPublicKey.EcP521(ByteArray(66) { 0x11 }, ByteArray(66) { 0x22 }, spki)
                 PasskeySignatureAlgorithm.ML_DSA_44 ->
                     PasskeyPublicKey.MlDsa(PasskeyKeyProfile.ML_DSA_44, ByteArray(1312), spki)
                 PasskeySignatureAlgorithm.ML_DSA_65 ->

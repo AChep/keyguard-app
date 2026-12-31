@@ -13,6 +13,7 @@ import com.artemchep.keyguard.platform.util.hasAutofill
 import com.artemchep.keyguard.platform.withTestAppleStorage
 import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.util.webauthn.ENABLE_ES384_PASSKEY_CREATION
+import com.artemchep.keyguard.util.webauthn.ENABLE_ES512_PASSKEY_CREATION
 import com.artemchep.keyguard.util.webauthn.ENABLE_ML_DSA_PASSKEY_CREATION
 import com.artemchep.keyguard.util.webauthn.PasskeyCredentialId
 import com.artemchep.keyguard.util.webauthn.WebAuthnAllowedCredentialDescriptors
@@ -147,6 +148,7 @@ class AutofillMetadataTest {
         val id = "59e2144e-f203-48dd-8aa1-65986c24d87d"
         assertTrue(KeyguardAutofillCore.supportsPasskeyRegistration(-7))
         assertEquals(ENABLE_ES384_PASSKEY_CREATION, KeyguardAutofillCore.supportsPasskeyRegistration(-35))
+        assertEquals(ENABLE_ES512_PASSKEY_CREATION, KeyguardAutofillCore.supportsPasskeyRegistration(-36))
         assertEquals(ENABLE_ML_DSA_PASSKEY_CREATION, KeyguardAutofillCore.supportsPasskeyRegistration(-48))
         assertEquals(ENABLE_ML_DSA_PASSKEY_CREATION, KeyguardAutofillCore.supportsPasskeyRegistration(-49))
         // EdDSA and RS256 passkeys sign in, but are not created.
@@ -154,6 +156,7 @@ class AutofillMetadataTest {
         assertFalse(KeyguardAutofillCore.supportsPasskeyRegistration(-257))
         val credentials = listOf(
             passkey(id).copy(keyCurve = "P-384"),
+            passkey(id).copy(keyCurve = "P-521"),
             passkey(id).copy(keyAlgorithm = "ML-DSA-44", keyCurve = ""),
             passkey(id).copy(keyAlgorithm = "ML-DSA-65", keyCurve = ""),
             passkey(id).copy(keyAlgorithm = "EdDSA", keyCurve = "Ed25519"),
@@ -176,7 +179,7 @@ class AutofillMetadataTest {
     fun malformedPasskeyCannotBlockValidPasswordAndPasskeyIndexing() {
         val id = "59e2144e-f203-48dd-8aa1-65986c24d87d"
         // Keys the authenticator cannot sign with.
-        val unsignable = listOf(passkey(id).copy(keyValue = ""), passkey(id).copy(keyCurve = "P-521"))
+        val unsignable = listOf(passkey(id).copy(keyValue = ""), passkey(id).copy(keyCurve = "secp256k1"))
         val cipher = cipher(BitwardenCipher.Login(uris = listOf(uri), password = "password", fido2Credentials = listOf(
             passkey(null), passkey("not-a-uuid").copy(userHandle = "%%%"),
             // A padded user handle carries the same bytes as the canonical one.

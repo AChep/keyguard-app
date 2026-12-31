@@ -12,10 +12,11 @@ import com.artemchep.keyguard.common.model.MasterSession
 import com.artemchep.keyguard.common.model.MatchDetection
 import com.artemchep.keyguard.common.model.UrlBlockScope
 import com.artemchep.keyguard.common.service.agent.AGENT_APPROVAL_WINDOW_NEVER_ASK
-import com.artemchep.keyguard.util.webauthn.ENABLE_ES384_PASSKEY_CREATION
-import com.artemchep.keyguard.util.webauthn.ENABLE_ML_DSA_PASSKEY_CREATION
 import com.artemchep.keyguard.util.webauthn.PasskeyBase64
 import com.artemchep.keyguard.util.webauthn.PasskeyCredentialId
+import com.artemchep.keyguard.util.webauthn.crypto.NativePasskeyCrypto
+import com.artemchep.keyguard.util.webauthn.crypto.PasskeySignatureAlgorithm
+import com.artemchep.keyguard.util.webauthn.registrationAlgorithms
 import java.security.KeyFactory
 import java.security.MessageDigest
 import java.security.Signature
@@ -874,15 +875,11 @@ class BrowserPasskeyTest {
         fixture.lock()
         client.send(passkeyCreate(18, options = createOptions(userId = "")))
         assertEquals("invalid_request", client.receiveResponse(18).string("error"))
-        if (!ENABLE_ES384_PASSKEY_CREATION) {
-            client.send(passkeyCreate(19, options = createOptions(alg = -35)))
-            assertEquals("not_supported", client.receiveResponse(19).string("error"))
-        }
-        if (!ENABLE_ML_DSA_PASSKEY_CREATION) {
-            client.send(passkeyCreate(20, options = createOptions(alg = -48)))
-            assertEquals("not_supported", client.receiveResponse(20).string("error"))
-            client.send(passkeyCreate(21, options = createOptions(alg = -49)))
-            assertEquals("not_supported", client.receiveResponse(21).string("error"))
+        val refused = PasskeySignatureAlgorithm.entries - NativePasskeyCrypto.registrationAlgorithms
+        for ((index, algorithm) in refused.withIndex()) {
+            val id = 19 + index
+            client.send(passkeyCreate(id, options = createOptions(alg = algorithm.coseValue)))
+            assertEquals("not_supported", client.receiveResponse(id.toLong()).string("error"), algorithm.coseName)
         }
         assertTrue(fixture.service.approvals.value.isEmpty())
     }

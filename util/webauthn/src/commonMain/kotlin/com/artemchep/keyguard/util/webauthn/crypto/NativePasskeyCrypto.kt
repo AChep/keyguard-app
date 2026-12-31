@@ -52,6 +52,7 @@ object NativePasskeyCrypto : PasskeyCrypto {
 private fun PasskeySignatureAlgorithm.toNative(): NativePasskeyAlgorithm = when (this) {
     PasskeySignatureAlgorithm.ES256 -> NativePasskeyAlgorithm.ES256
     PasskeySignatureAlgorithm.ES384 -> NativePasskeyAlgorithm.ES384
+    PasskeySignatureAlgorithm.ES512 -> NativePasskeyAlgorithm.ES512
     PasskeySignatureAlgorithm.ML_DSA_44 -> NativePasskeyAlgorithm.ML_DSA_44
     PasskeySignatureAlgorithm.ML_DSA_65 -> NativePasskeyAlgorithm.ML_DSA_65
     PasskeySignatureAlgorithm.EDDSA -> NativePasskeyAlgorithm.EDDSA
@@ -62,6 +63,7 @@ private fun NativePasskeyKeyMaterial.toDomain(): PasskeyKeyMaterial {
     val publicKey = when (profile) {
         NativePasskeyKeyProfile.EC_P256 -> PasskeyPublicKey.EcP256(publicKeyX, publicKeyY, publicKeySpki)
         NativePasskeyKeyProfile.EC_P384 -> PasskeyPublicKey.EcP384(publicKeyX, publicKeyY, publicKeySpki)
+        NativePasskeyKeyProfile.EC_P521 -> PasskeyPublicKey.EcP521(publicKeyX, publicKeyY, publicKeySpki)
         NativePasskeyKeyProfile.ML_DSA_44 ->
             PasskeyPublicKey.MlDsa(PasskeyKeyProfile.ML_DSA_44, publicKeyRaw, publicKeySpki)
         NativePasskeyKeyProfile.ML_DSA_65 ->

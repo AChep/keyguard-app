@@ -28,21 +28,13 @@ pub(crate) const MAX_DESCRIPTORS: usize = 1024;
 pub(crate) const MAX_ALGORITHMS: usize = 128;
 pub(crate) const ES256: i32 = -7;
 pub(crate) const ES384: i32 = -35;
+pub(crate) const ES512: i32 = -36;
 pub(crate) const ML_DSA_44: i32 = -48;
 pub(crate) const ML_DSA_65: i32 = -49;
 // Temporary mirror of WebAuthnPublicKeyCredentialParameters.kt, checked below.
 pub(crate) const ENABLE_ES384_PASSKEY_CREATION: bool = true;
+pub(crate) const ENABLE_ES512_PASSKEY_CREATION: bool = false;
 pub(crate) const ENABLE_ML_DSA_PASSKEY_CREATION: bool = false;
-/// COSE algorithms advertised to Windows and accepted during registration.
-pub(crate) const PASSKEY_ALGORITHMS: &[i32] = match (
-    ENABLE_ES384_PASSKEY_CREATION,
-    ENABLE_ML_DSA_PASSKEY_CREATION,
-) {
-    (false, false) => &[ES256],
-    (true, false) => &[ES256, ES384],
-    (false, true) => &[ES256, ML_DSA_44, ML_DSA_65],
-    (true, true) => &[ES256, ES384, ML_DSA_44, ML_DSA_65],
-};
 /// The RP ID hash, flags, and signature counter that start authenticator data.
 const MIN_AUTHENTICATOR_DATA: usize = 37;
 /// A PRF salt or output: one HMAC-SHA-256 block.
@@ -50,6 +42,19 @@ const PRF_BYTES: usize = 32;
 pub(crate) const AAGUID: [u8; 16] = [
     0xd5, 0x48, 0x82, 0x6e, 0x79, 0xb4, 0xdb, 0x40, 0xa3, 0xd8, 0x11, 0x11, 0x6f, 0x7e, 0x83, 0x49,
 ];
+
+/// COSE algorithms advertised to Windows and accepted during registration.
+pub(crate) fn passkey_algorithms() -> impl Iterator<Item = i32> {
+    [
+        (ES256, true),
+        (ES384, ENABLE_ES384_PASSKEY_CREATION),
+        (ES512, ENABLE_ES512_PASSKEY_CREATION),
+        (ML_DSA_44, ENABLE_ML_DSA_PASSKEY_CREATION),
+        (ML_DSA_65, ENABLE_ML_DSA_PASSKEY_CREATION),
+    ]
+    .into_iter()
+    .filter_map(|(algorithm, enabled)| enabled.then_some(algorithm))
+}
 
 /// The bounds of index entries. Kotlin checks entries against the same values before a sync.
 pub(crate) fn limits() -> Limits {
@@ -263,9 +268,8 @@ pub(crate) fn authenticator_info() -> Result<Vec<u8>, Error> {
         (
             number(10),
             Value::Array(
-                PASSKEY_ALGORITHMS
-                    .iter()
-                    .map(|&algorithm| {
+                passkey_algorithms()
+                    .map(|algorithm| {
                         Value::Map(vec![
                             (text("alg"), number(algorithm)),
                             (text("type"), text("public-key")),
@@ -322,6 +326,7 @@ mod tests {
         );
         for (name, enabled) in [
             ("ES384", ENABLE_ES384_PASSKEY_CREATION),
+            ("ES512", ENABLE_ES512_PASSKEY_CREATION),
             ("ML_DSA", ENABLE_ML_DSA_PASSKEY_CREATION),
         ] {
             let declaration = format!("const val ENABLE_{name}_PASSKEY_CREATION = {enabled}");
@@ -345,6 +350,9 @@ mod tests {
         let mut algorithms = vec![public_key(-7)];
         if ENABLE_ES384_PASSKEY_CREATION {
             algorithms.push(public_key(-35));
+        }
+        if ENABLE_ES512_PASSKEY_CREATION {
+            algorithms.push(public_key(-36));
         }
         if ENABLE_ML_DSA_PASSKEY_CREATION {
             algorithms.extend([public_key(-48), public_key(-49)]);

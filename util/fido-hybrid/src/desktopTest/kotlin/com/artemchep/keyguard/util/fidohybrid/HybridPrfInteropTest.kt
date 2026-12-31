@@ -1,6 +1,7 @@
 package com.artemchep.keyguard.util.fidohybrid
 
 import com.artemchep.keyguard.util.webauthn.ENABLE_ES384_PASSKEY_CREATION
+import com.artemchep.keyguard.util.webauthn.ENABLE_ES512_PASSKEY_CREATION
 import com.artemchep.keyguard.util.webauthn.ENABLE_ML_DSA_PASSKEY_CREATION
 import com.artemchep.keyguard.util.webauthn.PasskeyBase64
 import com.artemchep.keyguard.util.webauthn.WebAuthnAllowedCredentialDescriptors
@@ -46,6 +47,7 @@ class HybridPrfInteropTest {
             val expected = buildList {
                 add(-7L)
                 if (ENABLE_ES384_PASSKEY_CREATION) add(-35L)
+                if (ENABLE_ES512_PASSKEY_CREATION) add(-36L)
                 if (ENABLE_ML_DSA_PASSKEY_CREATION) addAll(listOf(-48L, -49L))
             }
             assertEquals(expected, algorithms.map { (it as Map<*, *>)["alg"] })

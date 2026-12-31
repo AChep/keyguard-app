@@ -941,6 +941,8 @@ enum PasskeyAlgorithm {
   // Signs with existing keys only; generation is an invalid argument.
   PASSKEY_ALGORITHM_EDDSA = 5;
   PASSKEY_ALGORITHM_RS256 = 6;
+  // ECDSA on P-521 with SHA-512.
+  PASSKEY_ALGORITHM_ES512 = 7;
 }
 
 enum PasskeyKeyProfile {
@@ -952,6 +954,7 @@ enum PasskeyKeyProfile {
   PASSKEY_KEY_PROFILE_ED25519 = 5;
   // A modulus of 2048 or 3072 bits.
   PASSKEY_KEY_PROFILE_RSA = 6;
+  PASSKEY_KEY_PROFILE_EC_P521 = 7;
 }
 
 enum PasskeyKeyError {

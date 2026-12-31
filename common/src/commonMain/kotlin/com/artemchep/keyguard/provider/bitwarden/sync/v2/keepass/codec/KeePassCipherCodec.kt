@@ -681,15 +681,7 @@ class KeePassCipherCodec(
             gpgKeyCodec.detects(remote) -> return BitwardenCipher.Type.GpgKey
         }
 
-        val isLogin = run {
-            val hasCredentials = remote.fields.any { entry ->
-                val credentialsField = entry.key == BasicField.Password() ||
-                        entry.key == BasicField.UserName()
-                credentialsField && !entry.value.isEmpty()
-            }
-            if (hasCredentials) return@run true
-            remote.fields.notes == null
-        }
+        val isLogin = remote.hasCredentials() || passkeyCodec.detects(remote) || remote.fields.notes == null
         return if (isLogin) BitwardenCipher.Type.Login else BitwardenCipher.Type.SecureNote
     }
 
@@ -712,6 +704,7 @@ class KeePassCipherCodec(
         val passkeys = passkeyCodec.encode(
             credentials = login.fido2Credentials,
             sourceData = totp.sourceData,
+            customFields = local.fields,
         )
         passkeys.writes.forEach { write ->
             scope.setValue(write.key, write.value)
@@ -1055,4 +1048,10 @@ private fun BitwardenCipher.Attachment.keepassFileName(): String = when (this) {
 private fun BitwardenCipher.Attachment.keepassFileSize(): Long? = when (this) {
     is BitwardenCipher.Attachment.Remote -> size
     is BitwardenCipher.Attachment.Local -> size
+}
+
+private fun Entry.hasCredentials(): Boolean = fields.any { entry ->
+    val credentialsField = entry.key == BasicField.Password() ||
+            entry.key == BasicField.UserName()
+    credentialsField && !entry.value.isEmpty()
 }

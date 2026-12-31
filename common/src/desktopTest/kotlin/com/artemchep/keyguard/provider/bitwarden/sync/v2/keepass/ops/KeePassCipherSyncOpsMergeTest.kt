@@ -7,13 +7,18 @@ import app.keemobile.kotpass.models.Group
 import app.keemobile.kotpass.models.Entry
 import app.keemobile.kotpass.models.EntryValue
 import app.keemobile.kotpass.models.TimeData
+import com.artemchep.keyguard.common.service.credentialexchange.passkeyPkcs8
 import com.artemchep.keyguard.common.service.crypto.GpgPublicKeyParseResult
+import com.artemchep.keyguard.common.util.useAndClear
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
+import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher.Login.Fido2Credentials
 import com.artemchep.keyguard.crypto.NativeGpgCertificateMaterialReconciler
 import com.artemchep.keyguard.crypto.NativeGpgKeyMetadataResolver
 import com.artemchep.keyguard.crypto.NativeGpgPublicKeyParser
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.ACCOUNT_ID
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.assertGpgMetadataHasComponents
+import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.ED25519_PKCS8
+import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.ED25519_PKCS8_WITH_PUBLIC_KEY
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.KeePassDbMutator
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.KeePassWriteBackBuffer
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.buildEntry
@@ -23,13 +28,17 @@ import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.createTestCiphe
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.createTestDatabase
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.createTestKeePassDatabase
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.entity.KeePassCipher
+import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.keePassXcPasskeyFields
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.strategy.KeePassCipherSyncStrategy
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.testBitwardenCipher
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.testCryptoGenerator
+import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.testPasskey
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.toKeePassDiffKey
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.pipeline.EntitySyncPlanBuilder
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.pipeline.RemoteWriteOutcome
 import com.artemchep.keyguard.provider.bitwarden.usecase.refreshRevocationCertificates
+import com.artemchep.keyguard.util.webauthn.PasskeyBase64
+import com.artemchep.keyguard.util.webauthn.crypto.PasskeyKeyProfile
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -119,6 +128,52 @@ class KeePassCipherSyncOpsMergeTest {
 
         assertKeePassSyncConverged(mutator, merged, publishedEntry)
     }
+
+    // Older versions cached every passkey of the file as a P-256 one, in any form of the key.
+    @Test
+    fun `conflict matches a passkey cached under the wrong algorithm`() = runTest {
+        val codec = createTestCipherCodec()
+        val fields = keePassXcPasskeyFields(ED25519_PKCS8)
+        val baseEntry = buildEntry(title = "Base name", username = "alice", extraFields = fields)
+            .copy(times = TimeData.create(BASE_REVISION))
+        val remoteEntry = buildEntry(baseEntry.uuid, title = "Remote name", username = "alice", extraFields = fields)
+            .copy(times = TimeData.create(BASE_REVISION).copy(lastModificationTime = REMOTE_REVISION))
+        val decoded = decode(codec, baseEntry, BASE_REVISION)
+        val passkey = assertNotNull(decoded.login).fido2Credentials.single()
+        val cached = passkey.copy(
+            keyAlgorithm = "ECDSA",
+            keyCurve = "P-256",
+            keyValue = PasskeyBase64.encodeToString(ED25519_PKCS8_WITH_PUBLIC_KEY),
+        )
+        val added = passkeyPkcs8(PasskeyKeyProfile.EC_P256)
+            .useAndClear { testPasskey(PasskeyKeyProfile.EC_P256, it) }
+            .copy(credentialId = "BwgJ", creationDate = passkey.creationDate)
+
+        // The user removes the passkey, or adds another one.
+        listOf(emptyList<Fido2Credentials>() to emptyList(), listOf(cached, added) to listOf(passkey, added))
+            .forEach { (edited, expected) ->
+                val local = decoded.withPasskeys(edited).copy(
+                    revisionDate = LOCAL_REVISION,
+                    remoteEntity = decoded.remoteEntity?.withPasskeys(listOf(cached)),
+                )
+                val mutator = KeePassDbMutator(createTestKeePassDatabase()).also { it.addEntry(remoteEntry) }
+                val outcome = assertIs<RemoteWriteOutcome.Upsert<*>>(
+                    createOps(codec, mutator)
+                        .mergeConflict(local, remoteCipher(mutator, remoteEntry, REMOTE_REVISION)),
+                )
+
+                val merged = assertIs<BitwardenCipher>(outcome.local)
+                assertEquals("Remote name", merged.name)
+                assertEquals(expected, merged.login?.fido2Credentials)
+                val published = mutator.database.content.group.entries.single().fields
+                fields.forEach { (key, value) ->
+                    assertEquals(value.content.takeIf { expected.isNotEmpty() }, published[key]?.content, key)
+                }
+            }
+    }
+
+    private fun BitwardenCipher.withPasskeys(passkeys: List<Fido2Credentials>) =
+        copy(login = login?.copy(fido2Credentials = passkeys))
 
     @Test
     fun `conflict reconciles GPG certificate material writes KDBX and converges`() = runTest {

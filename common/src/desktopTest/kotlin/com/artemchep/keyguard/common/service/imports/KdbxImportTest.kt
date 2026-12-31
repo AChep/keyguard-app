@@ -18,10 +18,14 @@ import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.Password
 import com.artemchep.keyguard.common.model.icon.EntryImage
 import com.artemchep.keyguard.common.model.icon.encodeIcon
+import com.artemchep.keyguard.common.service.credentialexchange.passkeyPkcs8
+import com.artemchep.keyguard.common.util.useAndClear
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.buildEntry
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.createTestCipherCodec
+import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.keePassXcPasskeyFields
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.testBitwardenCipher
+import com.artemchep.keyguard.util.webauthn.crypto.PasskeyKeyProfile
 import kotlin.io.encoding.Base64
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -199,6 +203,19 @@ class KdbxImportTest {
             assertEquals("123", this.card.code)
             assertEquals(listOf("Branch" to "Main street"), fields.map { it.name to it.value })
         }
+    }
+
+    @Test
+    fun `an entry with only an EdDSA passkey imports as a login`() = runTest {
+        val fields = passkeyPkcs8(PasskeyKeyProfile.ED25519).useAndClear(::keePassXcPasskeyFields)
+        val bytes = database(PASSWORD_CREDENTIALS) {
+            copy(entries = listOf(buildEntry(title = "Login", extraFields = fields)))
+        }
+
+        val request = parsePlan(bytes, password = PASSWORD).items.single().request
+        assertEquals(DSecret.Type.Login, request.type)
+        val passkey = request.fido2Credentials.single()
+        assertEquals("EdDSA" to "Ed25519", passkey.keyAlgorithm to passkey.keyCurve)
     }
 
     private suspend fun parseFailure(

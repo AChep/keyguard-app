@@ -1,11 +1,16 @@
 package com.artemchep.keyguard.feature.qr
 
+import com.artemchep.keyguard.feature.nativeaccount.codec.PublicBytes
+import com.artemchep.keyguard.feature.nativeaccount.pair.CodeRead
+import com.artemchep.keyguard.feature.nativeaccount.pair.NativePairingCode
+import com.artemchep.keyguard.feature.nativeaccount.pair.PairingPurpose
 import com.artemchep.keyguard.feature.p2psync.model.PairingCode
 import com.artemchep.keyguard.feature.p2psync.model.SyncScope
 import kotlin.io.encoding.Base64
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -85,6 +90,28 @@ class VaultQrScanTest {
             val scan = read(it)
             assertEquals(VaultQrAction.UNSUPPORTED, scan.action)
             assertNull(scan.take())
+        }
+    }
+
+    @Test
+    fun refusesTheCodesOfVaultsForEveryPurpose() {
+        // These are read on the screen that asks for them: a scan elsewhere must not start a pairing.
+        for (purpose in PairingPurpose.entries) {
+            val text = NativePairingCode(
+                secret = ByteArray(32) { 1 },
+                showerKey = PublicBytes(ByteArray(32) { 2 }),
+                expiresAt = now / 1000 + 60,
+                relay = null,
+                ice = null,
+                purpose = purpose,
+            ).toText()
+            assertIs<CodeRead.Ok>(NativePairingCode.readText(text))
+            for (live in listOf(true, false)) {
+                val scan = VaultQrScan.read(text, live, VaultQrCapabilities(passkeys = true), now)
+                assertEquals(VaultQrAction.UNSUPPORTED, scan.action, "$purpose")
+                assertFalse(scan.pending)
+                assertNull(scan.take())
+            }
         }
     }
 

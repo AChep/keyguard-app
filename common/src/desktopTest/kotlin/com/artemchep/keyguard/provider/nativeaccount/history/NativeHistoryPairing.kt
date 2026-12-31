@@ -11,8 +11,8 @@ import com.artemchep.keyguard.feature.nativeaccount.codec.Read
 import com.artemchep.keyguard.feature.nativeaccount.codec.Statements
 import com.artemchep.keyguard.feature.nativeaccount.give.GiveQuestions
 import com.artemchep.keyguard.feature.nativeaccount.give.takeStatements
-import com.artemchep.keyguard.feature.nativeaccount.pair.AddDeviceReader
-import com.artemchep.keyguard.feature.nativeaccount.pair.AddDeviceShower
+import com.artemchep.keyguard.feature.nativeaccount.pair.AddDeviceJoiner
+import com.artemchep.keyguard.feature.nativeaccount.pair.AddDeviceMember
 import com.artemchep.keyguard.feature.nativeaccount.pair.NativePairingCode
 import com.artemchep.keyguard.feature.nativeaccount.pair.PairingAsk
 import com.artemchep.keyguard.feature.nativeaccount.pair.PairingEnd
@@ -152,7 +152,7 @@ internal fun measureAddDevicePairing(
     }
 
     val keys = testEnrolment.newDeviceKeys("Benchmark", "linux")
-    // In a transaction, on the vault's snapshot, as the app reads them (`NativeShowerPairing.prepare`).
+    // In a transaction, on the vault's snapshot, as the app reads them (`NativeMemberPairing.prepare`).
     val inputs = step(app, "inputs under the lock") {
         checkNotNull(
             shower.locked { database ->
@@ -172,7 +172,7 @@ internal fun measureAddDevicePairing(
     )
     val hh = PublicBytes(crypto.randomBytes(KEY_SIZE))
     val showerSide = step(sides[0], "made of the statements") {
-        AddDeviceShower(
+        AddDeviceMember(
             primitives,
             code,
             PairingHandshake(hh, inputs.handshakeKey, keys.handshakeKey),
@@ -183,7 +183,7 @@ internal fun measureAddDevicePairing(
             countLimit = Int.MAX_VALUE,
         )
     }
-    val readerSide = AddDeviceReader(
+    val readerSide = AddDeviceJoiner(
         primitives,
         code,
         PairingHandshake(hh, keys.handshakeKey, inputs.handshakeKey),
@@ -215,6 +215,7 @@ internal fun measureAddDevicePairing(
             is PairingAsk.ShowDigits -> queue += side to PairingInput.DigitsConfirmed
             PairingAsk.AppPassword -> queue += side to shower.personKeys()
             PairingAsk.HeldNow -> error("Flow 1 never asks for the holdings")
+            is PairingAsk.AcceptAccount -> error("A device that read the code never asks to accept the account")
             null -> Unit
         }
         out.end?.let { ends[side] = it }
@@ -299,7 +300,7 @@ internal fun measureReaderAlone(shower: SyncDevice): ReaderAlone {
         PairingPurpose.AddDevice,
     )
     val hh = PublicBytes(crypto.randomBytes(KEY_SIZE))
-    val showing = AddDeviceShower(
+    val showing = AddDeviceMember(
         primitives,
         code,
         PairingHandshake(hh, inputs.handshakeKey, keys.handshakeKey),
@@ -307,7 +308,7 @@ internal fun measureReaderAlone(shower: SyncDevice): ReaderAlone {
         inputs.statements,
         inputs.basis,
     )
-    val reader = AddDeviceReader(
+    val reader = AddDeviceJoiner(
         primitives,
         code,
         PairingHandshake(hh, keys.handshakeKey, inputs.handshakeKey),
@@ -339,7 +340,7 @@ internal fun measureReaderAlone(shower: SyncDevice): ReaderAlone {
                 given.sealingSecret.fill(0)
             }
 
-            PairingAsk.HeldNow, null -> Unit
+            is PairingAsk.AcceptAccount, PairingAsk.HeldNow, null -> Unit
         }
     }
 

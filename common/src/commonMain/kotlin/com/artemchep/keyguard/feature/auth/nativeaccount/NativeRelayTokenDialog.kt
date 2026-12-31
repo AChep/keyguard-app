@@ -9,6 +9,7 @@ import com.artemchep.keyguard.feature.confirmation.awaitConfirmation
 import com.artemchep.keyguard.feature.localization.TextHolder
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
 import com.artemchep.keyguard.provider.keyguard.transport.RelayEndpoint
+import com.artemchep.keyguard.provider.nativeaccount.pairing.NativeRelayTokenReason
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.app_link_connection_relay_token_error_invalid
 import com.artemchep.keyguard.res.app_link_connection_relay_token_label
@@ -18,24 +19,23 @@ import com.artemchep.keyguard.res.native_relay_token_prompt
 import com.artemchep.keyguard.res.native_relay_token_rejected
 import com.artemchep.keyguard.ui.icons.icon
 
-/** A different invitation relay may need its own token before the first sync. */
+/** Asks for the access token of the relay at [relayUrl]; one may be needed before the first sync. */
 internal suspend fun RememberStateFlowScope.requestNativeRelayToken(
     factory: ConfirmationRouteFactory,
     relayUrl: String,
-    retry: Boolean = false,
-    optional: Boolean = false,
+    reason: NativeRelayTokenReason,
 ): String? {
     val field = ConfirmationRoute.Args.Item.StringItem(
         key = "relay_token",
         title = translate(Res.string.app_link_connection_relay_token_label),
         type = ConfirmationRoute.Args.Item.StringItem.Type.Password,
-        canBeEmpty = optional,
+        canBeEmpty = reason == NativeRelayTokenReason.OPTIONAL,
         ephemeral = true,
     )
-    val explanation = when {
-        optional -> Res.string.linked_vault_receive_relay_token_hint
-        retry -> Res.string.native_relay_token_rejected
-        else -> Res.string.native_relay_token_prompt
+    val explanation = when (reason) {
+        NativeRelayTokenReason.OPTIONAL -> Res.string.linked_vault_receive_relay_token_hint
+        NativeRelayTokenReason.REJECTED -> Res.string.native_relay_token_rejected
+        NativeRelayTokenReason.MISSING -> Res.string.native_relay_token_prompt
     }
     val args = ConfirmationRoute.Args(
         title = translate(Res.string.app_link_connection_title),

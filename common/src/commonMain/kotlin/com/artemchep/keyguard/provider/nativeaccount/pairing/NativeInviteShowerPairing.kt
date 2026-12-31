@@ -28,7 +28,7 @@ internal const val NATIVE_PERSON_NAME_LIMIT = 256
 
 /**
  * The host's device that invites a person into the shareable account [accountId], as
- * [NativeShowerPairing] adds a device: only an active device of the host shows the code
+ * [NativeAddDeviceMemberPairing] adds a device: only an active device of the host shows the code
  * (`InviteShower.refusal`, asked before a code is made); the code names the invitation's
  * purpose, this device's handshake key, the account's relay, and an expiry
  * [NativePairingTimings.inviteLifetimeMs] away; the first completed handshake in its room uses

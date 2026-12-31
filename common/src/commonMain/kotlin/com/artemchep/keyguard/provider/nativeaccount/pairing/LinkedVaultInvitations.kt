@@ -22,7 +22,7 @@ import com.artemchep.keyguard.feature.nativeaccount.codec.PersonPublicKey
 import com.artemchep.keyguard.feature.nativeaccount.codec.PublicBytes
 import com.artemchep.keyguard.feature.nativeaccount.give.owedByEnds
 import com.artemchep.keyguard.feature.nativeaccount.model.Id
-import com.artemchep.keyguard.feature.nativeaccount.pair.AddDeviceShower
+import com.artemchep.keyguard.feature.nativeaccount.pair.AddDeviceMember
 import com.artemchep.keyguard.feature.nativeaccount.pair.LinkedSender
 import com.artemchep.keyguard.feature.nativeaccount.pair.PairingFailure
 import com.artemchep.keyguard.feature.nativeaccount.pair.PairingPurpose
@@ -170,6 +170,9 @@ internal class LinkedVaultInvitations(
 
     val hasPending = inbox.map { it.hasPending }.distinctUntilChanged()
 
+    /** Whether a vault can be offered to another device by an invitation: it needs a link to that device. */
+    val hasLinkedDevices = inbox.map { it.peers.isNotEmpty() }.distinctUntilChanged()
+
     fun overview(accountId: String? = null) = if (accountId == null) inbox else observe(accountId)
 
     suspend fun connected(
@@ -308,7 +311,7 @@ internal class LinkedVaultInvitations(
 
     private fun NativeAccountStore.invitationRefusal(): Reason? {
         if (isStopped()) return Reason.STOPPED
-        return when (AddDeviceShower.refusal(statements())) {
+        return when (AddDeviceMember.refusal(statements())) {
             PairingFailure.BelowMinimum -> Reason.UPDATE_REQUIRED
             null -> null
             else -> Reason.HISTORY_INCOMPLETE

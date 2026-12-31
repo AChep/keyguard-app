@@ -16,6 +16,7 @@ import com.artemchep.keyguard.common.service.database.vault.VaultDatabaseManager
 import com.artemchep.keyguard.common.usecase.QueueSyncById
 import com.artemchep.keyguard.core.store.bitwarden.NativeAccountToken
 import com.artemchep.keyguard.core.store.bitwarden.NativeAttachmentDownloads
+import com.artemchep.keyguard.feature.auth.nativeaccount.NativeAddDevice
 import com.artemchep.keyguard.feature.auth.nativeaccount.nativeDeviceName
 import com.artemchep.keyguard.feature.auth.nativeaccount.nativeDevicePlatform
 import com.artemchep.keyguard.feature.auth.nativeaccount.nativePeerHealth
@@ -33,6 +34,7 @@ import com.artemchep.keyguard.feature.navigation.state.produceScreenState
 import com.artemchep.keyguard.feature.sync.problemMessage
 import com.artemchep.keyguard.provider.keyguard.transport.RelayHoldState
 import com.artemchep.keyguard.provider.nativeaccount.blob.NativeAttachmentDownloadSettings
+import com.artemchep.keyguard.provider.nativeaccount.pairing.LinkedVaultInvitations
 import com.artemchep.keyguard.provider.nativeaccount.people.NativeAccountPeople
 import com.artemchep.keyguard.provider.nativeaccount.people.NativePerson
 import com.artemchep.keyguard.provider.nativeaccount.people.NativeStorage
@@ -106,6 +108,7 @@ internal fun produceNativeAccountSyncScreenState(accountId: String): Loadable<Na
             db = get(),
             people = get(),
             sync = get(),
+            hasLinkedDevices = get<LinkedVaultInvitations>().hasLinkedDevices,
             storage = get(),
             downloadSettings = get(),
             queueSyncById = get(),
@@ -118,6 +121,7 @@ internal fun produceNativeAccountSyncScreenState(
     db: VaultDatabaseManager,
     people: NativeAccountPeople,
     sync: NativeSyncStatus,
+    hasLinkedDevices: Flow<Boolean>,
     storage: NativeStorageUsage,
     downloadSettings: NativeAttachmentDownloadSettings,
     queueSyncById: QueueSyncById,
@@ -129,6 +133,7 @@ internal fun produceNativeAccountSyncScreenState(
         db,
         people,
         sync,
+        hasLinkedDevices,
         storage,
         downloadSettings,
         queueSyncById,
@@ -140,6 +145,7 @@ internal fun produceNativeAccountSyncScreenState(
         people = people,
         snapshots = sync.status(accountId),
         tokenFlow = tokenFlow,
+        hasLinkedDevices = hasLinkedDevices,
         storage = storage.usage(accountId),
         onAttachmentDownloadsChange = { rule -> downloadSettings.set(accountId, rule) },
         onSyncNow = {
@@ -151,13 +157,15 @@ internal fun produceNativeAccountSyncScreenState(
 
 /**
  * The sync screen follows the account token, [people], sync [snapshots] and local [storage]. It
- * waits for the local device before showing the account. [onSyncNow] starts a sync.
+ * waits for the local device before showing the account. [onSyncNow] starts a sync. A device is
+ * added another way where the app [hasLinkedDevices], see [NativeAddDevice].
  */
 internal fun RememberStateFlowScope.nativeAccountSyncStateProducer(
     accountId: String,
     people: NativeAccountPeople,
     snapshots: Flow<NativeSyncSnapshot>,
     tokenFlow: Flow<NativeAccountToken?>,
+    hasLinkedDevices: Flow<Boolean>,
     storage: Flow<NativeStorage?> = flowOf(null),
     onAttachmentDownloadsChange: suspend (NativeAttachmentDownloads) -> Unit = {},
     onSyncNow: () -> Unit,
@@ -166,16 +174,18 @@ internal fun RememberStateFlowScope.nativeAccountSyncStateProducer(
     return combine(
         nativeSyncInputsFlow(people.peopleNow(accountId), snapshots, tokenFlow),
         storage.onStart { emit(null) }.distinctUntilChanged(),
-    ) { inputs, stored ->
+        hasLinkedDevices,
+    ) { inputs, stored, linked ->
         val model = inputs?.let(::nativeSyncModel)
             ?: return@combine Loadable.Loading
-        Loadable.Ok(nativeAccountSyncState(model, stored, choose, onSyncNow))
+        Loadable.Ok(nativeAccountSyncState(model, stored, linked, choose, onSyncNow))
     }
 }
 
 private suspend fun RememberStateFlowScope.nativeAccountSyncState(
     model: NativeSyncModel,
     storage: NativeStorage?,
+    hasLinkedDevices: Boolean,
     onAttachmentDownloadsChange: (NativeAttachmentDownloads) -> Unit,
     onSyncNow: () -> Unit,
 ): NativeAccountSyncState {
@@ -216,7 +226,7 @@ private suspend fun RememberStateFlowScope.nativeAccountSyncState(
         notes = nativeSyncNotes,
         syncing = model.headline == NativeSyncHeadline.Syncing,
         onSyncNow = onSyncNow.takeIf { nativeSyncCanSyncNow(model) },
-        onAddDevice = nativeSyncAddDevice(model),
+        addDevice = nativeSyncAddDevice(model, hasLinkedDevices),
     )
 }
 

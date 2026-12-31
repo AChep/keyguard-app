@@ -8,6 +8,8 @@ import com.artemchep.keyguard.core.store.bitwarden.NativeAccountToken.Secret
 import com.artemchep.keyguard.feature.auth.nativeaccount.NativeFakeScreen
 import com.artemchep.keyguard.feature.auth.nativeaccount.answerPassword
 import com.artemchep.keyguard.feature.auth.nativeaccount.requestNativeApproval
+import com.artemchep.keyguard.feature.auth.nativeaccount.requestPairApproval
+import com.artemchep.keyguard.feature.confirmation.ConfirmationRoute
 import com.artemchep.keyguard.feature.confirmation.ConfirmationRouteFactoryDefault
 import com.artemchep.keyguard.platform.LeContext
 import com.artemchep.keyguard.provider.keyguard.session.SerializedTestDatabaseManager
@@ -126,6 +128,64 @@ internal class NativeApprovalDialogTest : NativeApprovalFixture() {
             screen.answers += { it.answerPassword(password) }
             assertIs<NativeApproval.Password>(screen.request())
             assertEquals(0, store.prompts)
+        } finally {
+            screen.scope.cancel()
+        }
+    }
+
+    private suspend fun NativeFakeScreen.requestPair(invitee: String?) = create().requestPairApproval(
+        accountId = id,
+        invitee = invitee,
+        vaultName = "Work",
+        manager = manager,
+        factory = ConfirmationRouteFactoryDefault,
+        action = action,
+        retry = false,
+    )
+
+    @Test
+    fun `the system prompt names the vault a device is added to, or the person invited`() = runBlocking {
+        assertTrue(enroll())
+        val screen = NativeFakeScreen()
+        try {
+            assertIs<NativeApproval.Device>(screen.requestPair(invitee = null))
+            assertEquals("Work", store.lastSubtitle)
+            assertIs<NativeApproval.Device>(screen.requestPair(invitee = "Ann"))
+            assertEquals("Ann", store.lastSubtitle)
+        } finally {
+            screen.scope.cancel()
+        }
+    }
+
+    @Test
+    fun `the password dialog says what an added device gets, and why the system prompt did not work`() = runBlocking {
+        assertTrue(enroll())
+        val screen = NativeFakeScreen()
+        var asked: ConfirmationRoute.Args? = null
+
+        suspend fun ask(invitee: String?): ConfirmationRoute.Args {
+            screen.answers += { args ->
+                asked = args
+                args.answerPassword(password)
+            }
+            assertIs<NativeApproval.Password>(screen.requestPair(invitee))
+            return checkNotNull(asked)
+        }
+        try {
+            store.usePassword = true
+            val device = ask(invitee = null)
+            assertEquals("native_pair_add_title", device.title)
+            assertEquals("Work", device.subtitle)
+            assertEquals("native_pair_access_warning:Work", device.message)
+            val person = ask(invitee = "Ann")
+            assertEquals("native_pair_invite_title", person.title)
+            assertEquals("Ann", person.subtitle)
+            assertNull(person.message)
+
+            store.invalid = true
+            val lines = assertNotNull(ask(invitee = null).message).split("\n\n")
+            assertEquals(2, lines.size)
+            assertEquals("native_pair_access_warning:Work", lines.last())
         } finally {
             screen.scope.cancel()
         }

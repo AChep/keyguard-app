@@ -13,6 +13,7 @@ import com.artemchep.keyguard.common.usecase.GetAppLinkThisDevice
 import com.artemchep.keyguard.core.store.bitwarden.NativeAccountToken
 import com.artemchep.keyguard.core.store.bitwarden.P2pNetwork
 import com.artemchep.keyguard.feature.auth.keyguard.KeyguardProducerTestScope
+import com.artemchep.keyguard.feature.auth.keyguard.pairing.PairingMode
 import com.artemchep.keyguard.feature.auth.nativeaccount.sync.NativeAccountAddRelayRoute
 import com.artemchep.keyguard.feature.auth.nativeaccount.sync.NativeAccountRelayState
 import com.artemchep.keyguard.feature.auth.nativeaccount.sync.nativeAccountRelayStateProducer
@@ -47,7 +48,7 @@ class NativeAccountAddStateProducerTest {
         assertNotNull(editor.loaded().network.relayUrl.onChange).invoke("wss://other.example.com")
         runCurrent()
         assertNotNull(editor.loaded().onSave)
-        assertNotNull(states.loaded().onJoinClick)
+        assertEquals(2, states.loaded().joinActions.size)
         harness.add(states, name = "Ann")
         assertEquals(P2pNetwork(), harness.added.single().network)
     }
@@ -55,16 +56,20 @@ class NativeAccountAddStateProducerTest {
     @Test
     @Suppress("UNCHECKED_CAST")
     fun `joining and recovering target the stable add screen id on completion`() = runTest {
-        repeat(3) { mode ->
+        repeat(4) { mode ->
             val harness = AddHarness(this, NativeAccountToken.Type.Shareable)
             val states = harness.states()
             runCurrent()
             val state = states.loaded()
             val routes = harness.screen.navigations
-            val click = listOf(state.onJoinClick, state.onJoinInvitedClick, state.onRecoverClick)[mode]
-            assertNotNull(click).invoke()
+            when (mode) {
+                0 -> state.joinActions.pickMethod(scan = true)
+                1 -> state.joinActions.pickMethod(scan = false)
+                2 -> assertNotNull(state.onJoinInvitedClick).invoke()
+                else -> assertNotNull(state.onRecoverClick).invoke()
+            }
             runCurrent()
-            if (mode == 2) {
+            if (mode == 3) {
                 val intent = assertIs<NavigationIntent.NavigateToRoute>(routes.last())
                 val dialog = intent.route as RouteResultReceiver<ConfirmationResult>
                 val key = assertIs<ConfirmationRoute>(dialog.innerRoute).args.items.single().key
@@ -72,8 +77,41 @@ class NativeAccountAddStateProducerTest {
                 runCurrent()
             }
             val route = assertIs<NavigationIntent.NavigateToRoute>(routes.last()).route
-            assertEquals("screen", assertIs<NativeAccountPairRoute>(route).addScreenId)
+            assertIs<NativeAccountPairRoute>(route)
+            assertEquals("screen", route.addScreenId)
+            assertNull(route.accountId)
+            // Only a device of one's own may show the code before it has the vault.
+            assertEquals(if (mode == 1) PairingMode.SHOW_CODE else PairingMode.SCAN_CODE, route.mode)
+            assertEquals(mode == 1, route.codeRelay != null)
+            assertEquals(mode == 2, route.invited)
+            assertEquals(mode == 3, route.kit != null)
         }
+    }
+
+    @Test
+    fun `the code this device shows goes to the relay chosen here, and the route hides its token`() = runTest {
+        val linked = P2pNetwork(relayUrl = "wss://relay.example.com", accessToken = "linked-token")
+        val harness = AddHarness(this, NativeAccountToken.Type.Private, network = linked)
+        val states = harness.states()
+        runCurrent()
+        fun show(): NativeAccountPairRoute {
+            states.loaded().joinActions.pickMethod(scan = false)
+            runCurrent()
+            val route = assertIs<NavigationIntent.NavigateToRoute>(harness.screen.navigations.last()).route
+            return assertIs<NativeAccountPairRoute>(route)
+        }
+        assertEquals(P2pNetwork(), show().codeRelay?.network)
+
+        val editor = harness.edit(states)
+        assertNotNull(editor.loaded().onCopyRelay).invoke()
+        runCurrent()
+        // Not saved yet: the relay is still the one of before.
+        assertEquals(P2pNetwork(), show().codeRelay?.network)
+        assertNotNull(editor.loaded().onSave).invoke()
+        runCurrent()
+        val route = show()
+        assertEquals(linked, route.codeRelay?.network)
+        assertFalse("linked-token" in route.toString())
     }
 
     @Test
@@ -83,7 +121,7 @@ class NativeAccountAddStateProducerTest {
         runCurrent()
 
         val state = states.loaded()
-        assertNotNull(state.onJoinClick)
+        assertEquals(2, state.joinActions.size)
         assertNull(state.onJoinInvitedClick)
         assertNull(state.onRecoverClick)
 
@@ -102,7 +140,7 @@ class NativeAccountAddStateProducerTest {
         runCurrent()
 
         val state = states.loaded()
-        assertNotNull(state.onJoinClick)
+        assertEquals(2, state.joinActions.size)
         assertNotNull(state.onJoinInvitedClick)
         assertNotNull(state.onRecoverClick)
 

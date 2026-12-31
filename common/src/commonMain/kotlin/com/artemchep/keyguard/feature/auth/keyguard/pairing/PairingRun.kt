@@ -172,7 +172,7 @@ internal fun PairingProgress.toPairingStep(
     EnrollmentStep.Connecting -> PairingStep.Connecting
     // The device that showed the code types the digits of the other one,
     // and shows them only once they match.
-    is EnrollmentStep.Verify -> if (s.display == DisplayMode.DISPLAYER && !s.confirmed && !s.bothShow) {
+    is EnrollmentStep.Verify -> if (s.display == DisplayMode.DISPLAYER && !s.confirmed) {
         enterSas(s)
     } else {
         s.toVerifyStep(run)
@@ -246,8 +246,7 @@ private fun EnrollmentStep.Verify.toVerifyStep(run: PairingRun): PairingStep.Ver
     },
     onReject = if (confirmed) run.pairing::cancel else run::rejectAsMismatch,
     confirmed = confirmed,
-    entered = display == DisplayMode.DISPLAYER && !bothShow,
-    bothShow = bothShow,
+    entered = display == DisplayMode.DISPLAYER,
 )
 
 /**

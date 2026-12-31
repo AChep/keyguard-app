@@ -1,6 +1,7 @@
 package com.artemchep.keyguard.feature.auth.nativeaccount
 
 import com.artemchep.keyguard.common.model.getOrNull
+import com.artemchep.keyguard.core.store.bitwarden.P2pNetwork
 import com.artemchep.keyguard.feature.auth.keyguard.FakePairing
 import com.artemchep.keyguard.feature.auth.keyguard.KeyguardProducerTestScope
 import com.artemchep.keyguard.feature.auth.keyguard.pairing.KeyguardPairing
@@ -59,6 +60,7 @@ class NativeAccountRecoverPairTest {
             peerLabel: String,
             scope: CoroutineScope,
             approval: NativePairApproval,
+            relayToken: NativeRelayTokenPrompt?,
             onJoined: (Id) -> Unit,
         ): KeyguardPairing = pairing("show")
 
@@ -68,6 +70,7 @@ class NativeAccountRecoverPairTest {
             password: KeyguardPasswordPrompt,
             scope: CoroutineScope,
             relayToken: NativeRelayTokenPrompt?,
+            codeNetwork: P2pNetwork,
         ): KeyguardPairing = pairing("read:$purpose")
 
         override fun showRecovery(

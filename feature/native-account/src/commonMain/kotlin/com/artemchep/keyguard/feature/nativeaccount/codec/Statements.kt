@@ -295,7 +295,7 @@ class Statements(private val primitives: Primitives) {
      * `PSign(device, "sig/device-add", body)`, then the [person] signs the body and the device's
      * signature, `PSign(person, "sig/device-add-person", body ‖ deviceSig)`. It is
      * [deviceAddBody], [signDeviceAdd] and [finishDeviceAdd] in a row: a device that joins in a
-     * pairing makes the first two, and the device of the person that shows the code the last.
+     * pairing makes the first two, and the existing device of the person the last.
      */
     fun writeDeviceAdd(
         common: StatementCommon,

@@ -253,6 +253,7 @@ class RecoverFlowTest {
                         is PairingAsk.ShowDigits -> PairingInput.DigitsConfirmed
                         PairingAsk.HeldNow -> atSend()
                         PairingAsk.AppPassword -> error("Flow 3 never asks for the app password")
+                        is PairingAsk.AcceptAccount -> error("Flow 3 never asks to accept the account")
                     }
                 },
                 onInput = { printed += it.toString() },
@@ -523,10 +524,10 @@ class RecoverFlowTest {
         val recover = code(helper.key)
         // Flow 1's machines take no code of another purpose.
         assertFailsWith<IllegalArgumentException> {
-            AddDeviceReader(primitives, recover, PairingHandshake(hh, nKey, recover.showerKey), random(), nDevice)
+            AddDeviceJoiner(primitives, recover, PairingHandshake(hh, nKey, recover.showerKey), random(), nDevice)
         }
         assertFailsWith<IllegalArgumentException> {
-            AddDeviceShower(
+            AddDeviceMember(
                 primitives,
                 recover,
                 PairingHandshake(hh, recover.showerKey, nKey),

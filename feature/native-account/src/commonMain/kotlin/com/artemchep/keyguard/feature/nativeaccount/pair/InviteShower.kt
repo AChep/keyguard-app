@@ -23,7 +23,7 @@ import com.artemchep.keyguard.feature.nativeaccount.write.hostKindRefusal
 
 /**
  * Flow 2 of a pairing, on the host's device that shows the code: H. A state machine with no
- * I/O, as [AddDeviceShower] is: [start] it, then hand each [PairingInput] to [step], send what
+ * I/O, as [AddDeviceMember] is: [start] it, then hand each [PairingInput] to [step], send what
  * each step gives in order, and do what it asks. It never holds, asks for or is sent a secret
  * of the invitee's.
  *
@@ -79,7 +79,7 @@ class InviteShower(
 ) : PairingMachine {
     private enum class State { New, Confirming, AwaitJoin, AwaitSigner, AwaitDeviceAdd }
 
-    private val confirmation = ShowerConfirmation(primitives, code, handshake, nonce)
+    private val confirmation = Confirmation(primitives, code, handshake, nonce, PairingRole.Member)
     private val codec = Statements(primitives)
     private val joins = JoinSignatures(primitives)
     private val hosts = HostStatementWriter(primitives)
@@ -107,7 +107,7 @@ class InviteShower(
         if (code.purpose != PairingPurpose.Invite) return fail(PairingFailure.OtherPurpose)
         refusal(primitives, held, atStart.originals(), handshake.ownKey)?.let { return fail(it) }
         state = State.Confirming
-        return confirmation.start()
+        return confirmation.start(::fail)
     }
 
     /** The step for [input]. A successful end is handed out once. */
@@ -116,7 +116,7 @@ class InviteShower(
         return if (input is PairingInput.Signer && state == State.AwaitSigner) {
             sign(input)
         } else {
-            confirmation.step(input, ::fail, ::proceed, ::arrived)
+            confirmation.step(input, ::fail, ::arrived, ::proceed)
         }
     }
 

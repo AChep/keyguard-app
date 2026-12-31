@@ -269,6 +269,7 @@ private class InMemoryPairing(
             is PairingAsk.ShowDigits -> queue += side to PairingInput.DigitsConfirmed
             PairingAsk.AppPassword -> queue += side to signer()
             PairingAsk.HeldNow -> error("Flow 2 never asks for the holdings")
+            is PairingAsk.AcceptAccount -> error("Flow 2 never asks to accept the account")
             null -> Unit
         }
         step.end?.let { ends[side] = it }

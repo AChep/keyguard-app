@@ -30,8 +30,8 @@ import kotlinx.coroutines.CoroutineScope
  * shareable account shows the code (`RecoverShower.refusal`, asked before a code is made); the
  * code names the recovery's purpose, this device's handshake key, the account's relay, and an
  * expiry minutes away ([NativePairingTimings.codeLifetimeMs]); the first completed handshake in
- * its room uses it up; then `RecoverShower` step by step. Both devices show the digits, and its
- * person's confirmation authorizes recovery.
+ * its room uses it up; then `RecoverShower` step by step. Its person types the digits the new
+ * device shows, which authorizes recovery.
  *
  * The pairing is registered with its account, this device and its person from the first hold of
  * the lock, the one that reads before a code is shown ([NativePairingGuard], watching the
@@ -56,7 +56,7 @@ internal class NativeRecoverShowerPairing(
     scope: CoroutineScope,
     accountId: String,
     peerLabel: String,
-) : NativeShowingPairing(parts, scope, accountId, peerLabel, PairingPurpose.Recover) {
+) : NativeMemberPairing(parts, scope, accountId, peerLabel, PairingPurpose.Recover) {
     /** What reading the holdings gave. */
     private sealed interface Held {
         /** Message 1 to send, once the account still holds exactly [statements], the ones it carries. */

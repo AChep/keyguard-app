@@ -7,22 +7,25 @@ import com.artemchep.keyguard.feature.nativeaccount.codec.FrameWriter
 import com.artemchep.keyguard.feature.nativeaccount.codec.Joined
 import com.artemchep.keyguard.feature.nativeaccount.codec.MessageBytes
 import com.artemchep.keyguard.feature.nativeaccount.codec.PublicBytes
+import com.artemchep.keyguard.feature.nativeaccount.pair.CodeRead
 import com.artemchep.keyguard.feature.nativeaccount.pair.NativePairingCode
 import com.artemchep.keyguard.feature.nativeaccount.pair.PairingAsk
 import com.artemchep.keyguard.feature.nativeaccount.pair.PairingHandshake
 import com.artemchep.keyguard.feature.nativeaccount.pair.PairingInput
 import com.artemchep.keyguard.feature.nativeaccount.pair.PairingMachine
+import com.artemchep.keyguard.feature.nativeaccount.pair.PairingPurpose
+import com.artemchep.keyguard.feature.nativeaccount.pair.PairingRelay
 import com.artemchep.keyguard.feature.nativeaccount.pair.PairingStep
 import com.artemchep.keyguard.feature.p2psync.enroll.DisplayMode
 import com.artemchep.keyguard.feature.p2psync.enroll.EnrollmentRole
 import com.artemchep.keyguard.feature.p2psync.transport.ByteStream
 import com.artemchep.keyguard.provider.keyguard.enroll.EnrollmentStep
 import com.artemchep.keyguard.provider.keyguard.enroll.KeyguardPairingError
+import com.artemchep.keyguard.provider.keyguard.transport.KeyguardRelayDefaults
 import com.artemchep.keyguard.provider.keyguard.transport.RelayEndpoint
 import com.artemchep.keyguard.provider.keyguard.transport.RelayError
 import com.artemchep.keyguard.provider.keyguard.transport.RelayState
 import com.artemchep.keyguard.provider.keyguard.transport.TransportException
-import com.artemchep.keyguard.provider.nativeaccount.keys.NativeApproval
 import com.artemchep.keyguard.provider.nativeaccount.transport.NativePeerException
 import com.artemchep.keyguard.provider.nativeaccount.transport.NativePeerRoom
 import com.artemchep.keyguard.provider.nativeaccount.transport.NativePeerStream
@@ -42,6 +45,7 @@ import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.concurrent.Volatile
+import kotlin.time.Instant
 
 /** What a side of a pairing waits for: its person, the other device, or its stream's end. */
 internal sealed interface NativePairingEvent {
@@ -62,9 +66,9 @@ internal sealed interface NativePairingEvent {
     /** The stream ended, or broke its framing. */
     data object Closed : NativePairingEvent
 
-    /** The person gave the app password, or did not ([password] is null). */
-    class Password(val password: NativeApproval?) : NativePairingEvent {
-        override fun toString(): String = "Password"
+    /** The person answered a prompt of this device ([NativePairingRun.openPrompt]): [take] acts on the answer. */
+    class Answered(val take: suspend () -> EnrollmentStep?) : NativePairingEvent {
+        override fun toString(): String = "Answered"
     }
 }
 
@@ -143,10 +147,11 @@ internal class NativePairingEvents(ahead: Int = ARRIVALS_AHEAD) {
  * One pairing of a native account as the pairing screens drive it ([KeyguardPairing]): its
  * [run] goes from the first step to its last, [EnrollmentStep.Done] or [EnrollmentStep.Failed],
  * and what the person does, and what the stream gives ([NativePairingWire.listen]), reaches it
- * as [events]. Both devices show the digits and each person confirms them:
- * nothing is typed.
+ * as [events]. The side that read the code pinned the other one's key from it: it shows the
+ * digits, and its person confirms them. The side that showed the code can not know who read it:
+ * its person types the digits the other device shows, as linked devices do.
  */
-@Suppress("TooManyFunctions") // What a person does, what the steps show, and the bounded wait.
+@Suppress("TooManyFunctions") // What a person does, the code's two sides, the steps, and the bounded wait.
 internal abstract class NativePairingRun(
     protected val parts: NativePairingParts,
     scope: CoroutineScope,
@@ -154,7 +159,22 @@ internal abstract class NativePairingRun(
 ) : KeyguardPairing {
     private companion object {
         const val MILLIS_PER_SECOND = 1_000L
+
+        /** The bytes of a code's secret. */
+        const val SECRET_SIZE = 32
     }
+
+    /** What the person waits at while the pairing goes on, and how the pairing ends where they never answer. */
+    private class Prompt(
+        val job: Job,
+        val unanswered: EnrollmentStep.Failed,
+    )
+
+    /** The side of the code this device takes, once its person chose. */
+    private val display = MutableStateFlow<DisplayMode?>(null)
+
+    /** `true` where this device shows the code, `false` where it reads the other one's. */
+    protected val showsCode: Boolean get() = display.value == DisplayMode.DISPLAYER
 
     private val stepSink = MutableStateFlow<EnrollmentStep>(EnrollmentStep.Method)
 
@@ -165,8 +185,8 @@ internal abstract class NativePairingRun(
     /** `true` once this side showed the digits. */
     private var digitsShown = false
 
-    /** A signing device asks for its password only after the peer has approved the digits. */
-    protected open val waitingForPassword: Boolean get() = false
+    /** The prompt of this device that is open: none before both persons confirmed the digits. */
+    private var prompt: Prompt? = null
 
     /**
      * How the pairing ends once this device installed the account, from the moment the install's
@@ -191,9 +211,10 @@ internal abstract class NativePairingRun(
 
                 else -> failedStep(e.reason)
             }
-        } catch (_: NativePeerException) {
+        } catch (e: NativePeerException) {
             // Nothing of the failure is kept: it may name a room.
-            failedStep(KeyguardPairingError.NETWORK)
+            val wrongKey = e.reason == NativePeerException.Reason.PEER_KEY
+            failedStep(if (wrongKey) KeyguardPairingError.MISMATCH else KeyguardPairingError.NETWORK)
         } catch (_: TransportException) {
             failedStep(KeyguardPairingError.NETWORK)
         } catch (_: NativePairingIdleException) {
@@ -229,10 +250,10 @@ internal abstract class NativePairingRun(
         job.invokeOnCompletion { block() }
     }
 
-    /** Bound silence after the handshake, including the wait for a local password. */
+    /** Bound silence after the handshake, including the wait for a prompt of this device. */
     private suspend fun nextEvent(transferring: Boolean): NativePairingEvent? {
         val timings = parts.timings
-        val timeout = if (waitingForPassword) timings.passwordIdleMs ?: timings.idleMs else timings.idleMs
+        val timeout = timings.promptIdleMs?.takeIf { prompt != null } ?: timings.idleMs
         return if (transferring) events.receiveTransfer(timeout) else withTimeoutOrNull(timeout) { events.receive() }
     }
 
@@ -242,64 +263,154 @@ internal abstract class NativePairingRun(
      */
     protected open val drainGuard: NativePairingGuard? get() = null
 
-    /** The showing side retries any failed handshake. A reader must stop on a peer key mismatch. */
+    /**
+     * Runs [pair] with a new code of [purpose], which names this device's key [ownKey] and the
+     * [relay] the devices meet at. The code's secret is wiped on every way out.
+     */
+    protected suspend fun withNewCode(
+        purpose: PairingPurpose,
+        ownKey: PublicBytes,
+        relay: PairingRelay,
+        lifetimeMs: Long = parts.timings.codeLifetimeMs,
+        pair: suspend (NativePairingCode) -> EnrollmentStep,
+    ): EnrollmentStep {
+        val expiresAt = (parts.nowMillis() + lifetimeMs) / MILLIS_PER_SECOND
+        val secret = parts.crypto.randomBytes(SECRET_SIZE)
+        try {
+            val code = NativePairingCode(
+                secret = secret,
+                showerKey = ownKey,
+                expiresAt = expiresAt,
+                relay = relay.url,
+                ice = relay.ice,
+                relayStorage = relay.storage,
+                purpose = purpose,
+            )
+            return pair(code)
+        } finally {
+            secret.fill(0)
+        }
+    }
+
+    /**
+     * Waits for the text of a code, and runs [pair] with it where this device [accepts] it and it
+     * has not expired. The code's secret is wiped on every way out.
+     */
+    @Suppress("ReturnCount") // Each refusal of a code ends the pairing.
+    protected suspend fun withScannedCode(
+        accepts: (NativePairingCode) -> Boolean,
+        pair: suspend (NativePairingCode) -> EnrollmentStep,
+    ): EnrollmentStep {
+        show(EnrollmentStep.Scanning)
+        var text: String? = null
+        while (text == null) {
+            text = (events.receive() as? NativePairingEvent.Code)?.text
+        }
+        val code = when (val read = NativePairingCode.readText(text)) {
+            is CodeRead.Ok -> read.code
+            is CodeRead.Refused -> return failedStep(read.reason.toError())
+        }
+        try {
+            // The person chose what this device does: a code of another purpose does not change it.
+            if (!accepts(code)) return failedStep(KeyguardPairingError.WRONG_KIND)
+            if (code.isExpired(parts.nowMillis())) return failedStep(KeyguardPairingError.EXPIRED)
+            return pair(code)
+        } finally {
+            code.secret.fill(0)
+        }
+    }
+
+    /**
+     * Runs [meet] at [endpoint], the relay of [code]. Where the relay refuses this device before
+     * it joins the room, it asks [relayToken] for an access token and tries again with it, until
+     * the code expires. A failure after that, during enrolment, is never retried.
+     */
+    @Suppress("ReturnCount") // The pairing's end, a cancelled prompt, or the expiry.
+    protected suspend fun atRelay(
+        endpoint: RelayEndpoint,
+        code: NativePairingCode,
+        relayToken: NativeRelayTokenPrompt?,
+        meet: suspend (RelayEndpoint) -> EnrollmentStep,
+    ): EnrollmentStep {
+        var current = endpoint
+        while (!code.isExpired(parts.nowMillis())) {
+            try {
+                return meet(current)
+            } catch (e: NativePairingException) {
+                val token = current.requestTokenAfter(e, relayToken)
+                    ?: return failedStep(KeyguardPairingError.CANCELLED)
+                current = KeyguardRelayDefaults.endpoint(code.relay, code.ice, token)
+            }
+        }
+        return failedStep(KeyguardPairingError.EXPIRED)
+    }
+
+    /**
+     * Meets the other device in the room of [code], this one with [ownKey] and its secret half
+     * [privateKey]. The showing side shows the code, and retries any failed handshake. The side
+     * that read it must stop where the other one does not have the code's key.
+     */
     protected suspend fun inPairingRoom(
         endpoint: RelayEndpoint,
         code: NativePairingCode,
         privateKey: ByteArray,
-        readerKey: PublicBytes?,
+        ownKey: PublicBytes,
         drive: suspend CoroutineScope.(PairingHandshake, NativePairingWire) -> EnrollmentStep,
-    ): EnrollmentStep = parts.inRoom(
-        endpoint = endpoint,
-        codeSecret = code.secret,
-        showsCode = readerKey == null,
-        privateKey = privateKey,
-        expectedPeerKey = if (readerKey == null) null else code.showerKey.toByteArray(),
-        purpose = code.purpose,
-        profile = code.profile,
-        drain = { wait ->
-            val guard = drainGuard
-            if (guard != null) guard.drain(wait) else wait()
-        },
-    ) { room ->
-        val stream = room.connectUntil(parts, code.expiresAt * MILLIS_PER_SECOND) { e ->
-            readerKey == null || e.reason == NativePeerException.Reason.CONNECT
-        } ?: return@inRoom failedStep(KeyguardPairingError.EXPIRED)
-        try {
-            if (readerKey == null) show(EnrollmentStep.Connecting)
-            val handshake = PairingHandshake(
-                hh = PublicBytes(stream.handshakeHash),
-                ownKey = readerKey ?: code.showerKey,
-                peerKey = PublicBytes(stream.remoteStatic),
-            )
-            val wire = NativePairingWire(stream, parts.timings.idleMs)
-            val listening = wire.listen(this, events)
+    ): EnrollmentStep {
+        if (showsCode) {
+            show(EnrollmentStep.ShowCode(code.toText(), Instant.fromEpochSeconds(code.expiresAt)))
+        } else {
+            show(EnrollmentStep.Connecting)
+        }
+        return parts.inRoom(
+            endpoint = endpoint,
+            codeSecret = code.secret,
+            showsCode = showsCode,
+            privateKey = privateKey,
+            expectedPeerKey = if (showsCode) null else code.showerKey.toByteArray(),
+            purpose = code.purpose,
+            profile = code.profile,
+            drain = { wait ->
+                val guard = drainGuard
+                if (guard != null) guard.drain(wait) else wait()
+            },
+        ) { room ->
+            val stream = room.connectUntil(parts, code.expiresAt * MILLIS_PER_SECOND) { e ->
+                showsCode || e.reason == NativePeerException.Reason.CONNECT
+            } ?: return@inRoom failedStep(KeyguardPairingError.EXPIRED)
             try {
-                drive(handshake, wire)
+                show(EnrollmentStep.Connecting)
+                val handshake = PairingHandshake(
+                    hh = PublicBytes(stream.handshakeHash),
+                    ownKey = ownKey,
+                    peerKey = PublicBytes(stream.remoteStatic),
+                )
+                val wire = NativePairingWire(stream, parts.timings.idleMs)
+                val listening = wire.listen(this, events)
+                try {
+                    drive(handshake, wire)
+                } finally {
+                    listening.cancel()
+                    prompt?.job?.cancel()
+                }
             } finally {
-                listening.cancel()
+                stream.close()
             }
-        } finally {
-            stream.close()
         }
     }
 
-    /** Each role decides when to store and send a step. The next input is common to all six sides. */
-    @Suppress("ReturnCount") // A terminal step, timeout, closed stream or password result ends the loop.
+    /** Each role decides when to store and send a step. The next input is common to all sides. */
+    @Suppress("ReturnCount") // A terminal step, timeout, closed stream or a prompt's answer ends the loop.
     protected suspend fun converse(
         machine: PairingMachine,
         role: EnrollmentRole,
-        onPassword: suspend (NativeApproval?) -> EnrollmentStep? = { null },
         handle: suspend (PairingStep) -> EnrollmentStep?,
     ): EnrollmentStep {
         var step = machine.start()
         var transferring = false
         while (true) {
             handle(step)?.let { return it }
-            (step.ask as? PairingAsk.ShowDigits)?.let { ask ->
-                val display = if (role == EnrollmentRole.MEMBER) DisplayMode.DISPLAYER else DisplayMode.SCANNER
-                showDigits(ask.digits, role, display)
-            }
+            (step.ask as? PairingAsk.ShowDigits)?.let { showDigits(it.digits, role) }
             step = when (val event = nextEvent(transferring)) {
                 null -> return idleStep()
 
@@ -317,19 +428,35 @@ internal abstract class NativePairingRun(
 
                 is NativePairingEvent.Code -> PairingStep()
 
-                is NativePairingEvent.Password -> {
-                    onPassword(event.password)?.let { return it }
+                is NativePairingEvent.Answered -> {
+                    prompt = null
+                    event.take()?.let { return it }
                     PairingStep()
                 }
             }
         }
     }
 
-    private fun idleStep(): EnrollmentStep = if (waitingForPassword) {
-        failedStep(NativePairingException.Reason.PASSWORD_TIMEOUT)
-    } else {
-        failedStep(KeyguardPairingError.NETWORK)
+    /**
+     * Opens [prompt] for this device's person in [scope], that of the room, while [converse] goes
+     * on: the other device that leaves, or nobody doing anything, still ends the pairing, and
+     * dismisses the prompt. [take] acts on the answer in the pairing's own turn, and returns the
+     * last step where it ends the pairing. Where no answer comes in time it ends as [unanswered].
+     */
+    protected fun <T> openPrompt(
+        scope: CoroutineScope,
+        prompt: suspend () -> T,
+        unanswered: EnrollmentStep.Failed = failedStep(KeyguardPairingError.NETWORK),
+        take: suspend (T) -> EnrollmentStep?,
+    ) {
+        val job = scope.launch {
+            val answer = prompt()
+            events.act(NativePairingEvent.Answered { take(answer) })
+        }
+        this.prompt = Prompt(job, unanswered)
     }
+
+    private fun idleStep(): EnrollmentStep = prompt?.unanswered ?: failedStep(KeyguardPairingError.NETWORK)
 
     protected suspend fun awaitClose() {
         withTimeoutOrNull(parts.timings.lingerMs) {
@@ -339,7 +466,9 @@ internal abstract class NativePairingRun(
         }
     }
 
-    protected fun begin() {
+    /** Starts the pairing with this device on the [side] of the code its person chose; the first choice stays. */
+    protected fun begin(side: DisplayMode) {
+        display.compareAndSet(null, side)
         job.start()
     }
 
@@ -351,15 +480,13 @@ internal abstract class NativePairingRun(
     private fun showDigits(
         digits: String,
         role: EnrollmentRole,
-        display: DisplayMode,
     ) {
         digitsShown = true
         stepSink.value = EnrollmentStep.Verify(
             sas = digits,
             peerLabel = peerLabel,
             role = role,
-            display = display,
-            bothShow = true,
+            display = if (showsCode) DisplayMode.DISPLAYER else DisplayMode.SCANNER,
         )
     }
 
@@ -369,17 +496,35 @@ internal abstract class NativePairingRun(
         stepSink.value = verify.copy(confirmed = true)
     }
 
-    /** A close during the password prompt cannot be a rejection of the digits. */
+    /** A close during a prompt cannot be a rejection of the digits: both persons confirmed them. */
     private fun closedStep(): EnrollmentStep.Failed = failedStep(
-        if (digitsShown && !waitingForPassword) KeyguardPairingError.REJECTED else KeyguardPairingError.NETWORK,
+        if (digitsShown && prompt == null) KeyguardPairingError.REJECTED else KeyguardPairingError.NETWORK,
     )
 
+    /** The side that read the code confirms the digits; the side that showed it types them. */
     override fun approve() {
-        events.act(NativePairingEvent.Confirmed)
+        val verify = stepSink.value as? EnrollmentStep.Verify
+        if (verify?.display == DisplayMode.SCANNER && !verify.confirmed) {
+            events.act(NativePairingEvent.Confirmed)
+        }
     }
 
-    /** Both devices show the digits: nothing is typed. */
-    override fun enterDigits(digits: String) = Unit
+    /**
+     * The person of the side that showed the code typed the digits the other device shows: the
+     * right ones confirm them, others count as a miss. The digits never change, so typing again
+     * tells an attacker nothing.
+     */
+    override fun enterDigits(digits: String) {
+        val verify = stepSink.value as? EnrollmentStep.Verify
+        if (verify?.display != DisplayMode.DISPLAYER || verify.confirmed) return
+        if (digits.filterNot(Char::isWhitespace) == verify.sas) {
+            events.act(NativePairingEvent.Confirmed)
+        } else {
+            stepSink.update { now ->
+                if (now is EnrollmentStep.Verify) now.copy(misses = now.misses + 1) else now
+            }
+        }
+    }
 
     override fun reject() {
         events.act(NativePairingEvent.Rejected)

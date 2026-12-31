@@ -587,7 +587,8 @@ def codes():
     for name, purpose, relay_url, ice in (('a code to add a device, default URLs', 1, b'', b''),
                                           ('a code to invite, with both URLs', 2, b'wss://relay.example.com',
                                            'stun:stun.example.com'.encode()),
-                                          ('a code to recover', 3, b'', b'')):
+                                          ('a code to recover', 3, b'', b''),
+                                          ('a code of a new device to be added', 4, b'', b'')):
         b = code_bytes(secret, key, expiry, relay_url, ice, extensions=((0x81, bytes([purpose])),))
         accepted.append({'name': name, 'hex': b.hex(), 'text': text(b), 'secret': secret.hex(), 'key': key.hex(),
                          'expiresAt': expiry, 'relay': relay_url.decode(), 'ice': ice.decode(), 'purpose': purpose})
@@ -601,7 +602,7 @@ def codes():
         ('a code with two purposes', code_bytes(secret, key, expiry, extensions=((0x81, b'\x01'), (0x81, b'\x01'))),
          'TwoPurposes'),
         ('a code without a purpose', code_bytes(secret, key, expiry, extensions=()), 'NoPurpose'),
-        ('a code whose purpose is 4', code_bytes(secret, key, expiry, extensions=((0x81, b'\x04'),)), 'UnknownPurpose'),
+        ('a code whose purpose is 5', code_bytes(secret, key, expiry, extensions=((0x81, b'\x05'),)), 'UnknownPurpose'),
         ('a code whose purpose is two bytes', code_bytes(secret, key, expiry, extensions=((0x81, b'\x01\x00'),)),
          'UnknownPurpose'),
         ('a code with another extension a reader must know',
@@ -624,19 +625,23 @@ PAIR_MESSAGE_LENGTHS = [32 + 1568 + 16 + 16, 32 + 1568 + 16 + 32 + 16 + 16, 32 +
 def pairing():
     acct, initiator, responder = fill(32), fill(32), fill(32)
     prologues = [{'name': 'pairing, purpose %d' % p, 'purpose': p,
-                  'hex': (label('pair') + bytes([p, PAIR_SUITE])).hex()} for p in (1, 2, 3)]
+                  'hex': (label('pair') + bytes([p, PAIR_SUITE])).hex()} for p in (1, 2, 3, 4)]
     prologues.append({'name': 'session', 'acct': acct.hex(), 'initiator': initiator.hex(), 'responder': responder.hex(),
                       'hex': (label('session-hybrid') + acct + initiator + responder + b'\x02').hex()})
     secret, hh = fill(32), fill(32)
     reader_key, shower_key = fill(32), fill(32)
     reader_nonce, shower_nonce = fill(32), fill(32)
     lower, higher = sorted([reader_key, shower_key])
-    info = label('sas') + b'\x01' + lower + higher + reader_nonce + shower_nonce
-    okm = hkdf_salted(secret, hh, info, 4)
-    digits = {'codeSecret': secret.hex(), 'hh': hh.hex(), 'purpose': 1, 'readerKey': reader_key.hex(),
-              'showerKey': shower_key.hex(), 'readerNonce': reader_nonce.hex(), 'showerNonce': shower_nonce.hex(),
-              'okm': okm.hex(), 'digits': '%06d' % (int.from_bytes(okm, 'big') % 1000000),
-              'commitment': H('sas-commit', shower_nonce).hex()}
+
+    def digits_of(purpose):
+        info = label('sas') + bytes([purpose]) + lower + higher + reader_nonce + shower_nonce
+        okm = hkdf_salted(secret, hh, info, 4)
+        return {'codeSecret': secret.hex(), 'hh': hh.hex(), 'purpose': purpose, 'readerKey': reader_key.hex(),
+                'showerKey': shower_key.hex(), 'readerNonce': reader_nonce.hex(), 'showerNonce': shower_nonce.hex(),
+                'okm': okm.hex(), 'digits': '%06d' % (int.from_bytes(okm, 'big') % 1000000),
+                'commitment': H('sas-commit', shower_nonce).hex()}
+    # The same inputs with the purpose of a code the new device shows give other digits.
+    digits, digits_join = digits_of(1), digits_of(4)
     other = fill(32)
     nonce_refused = {'why': 'a nonce that does not fit its commitment', 'commitment': digits['commitment'],
                      'revealed': other.hex()}
@@ -654,6 +659,11 @@ def pairing():
     flow = [
         {'name': 'flow 1, message 1', 'hex': cbor.encode([1, n, prev]).hex()},
         {'name': 'flow 1, message 1, no prev', 'hex': cbor.encode([1, 2, []]).hex()},
+        {'name': 'flow 1, message 1, purpose 4', 'purpose': 4, 'relay': 'wss://relay.example.com',
+         'ice': 'stun:stun.example.com', 'storage': False,
+         'hex': cbor.encode([1, n, prev, 'wss://relay.example.com', 'stun:stun.example.com', False]).hex()},
+        {'name': 'flow 1, message 1, purpose 4, default relay', 'purpose': 4, 'relay': '', 'ice': '', 'storage': True,
+         'hex': cbor.encode([1, n, prev, '', '', True]).hex()},
         {'name': 'flow 1, message 2', 'hex': cbor.encode([2, added, device_sig]).hex()},
         {'name': 'flow 1, message 3', 'hex': cbor.encode([3, sizes.device_add(), sizes.person_keys()]).hex()},
         {'name': 'statements', 'type': 0x44, 'hex': cbor.encode([sizes.genesis(), sizes.device_add()]).hex()},
@@ -661,8 +671,8 @@ def pairing():
     handshake = {'protocolName': PAIR_PROTOCOL, 'suite': PAIR_SUITE, 'messageLengths': PAIR_MESSAGE_LENGTHS,
                  'note': 'the stream starts with the suite byte; with empty payloads the three handshake messages '
                          'have these lengths'}
-    return {'prologues': prologues, 'digits': digits, 'nonceRefused': nonce_refused, 'personKeys': keys,
-            'messages': flow, 'handshake': handshake}
+    return {'prologues': prologues, 'digits': digits, 'digitsJoin': digits_join, 'nonceRefused': nonce_refused,
+            'personKeys': keys, 'messages': flow, 'handshake': handshake}
 
 
 def session():

@@ -9,7 +9,9 @@ import com.artemchep.keyguard.common.model.getOrNull
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenMeta
 import com.artemchep.keyguard.core.store.bitwarden.NativeAccountToken
 import com.artemchep.keyguard.core.store.bitwarden.NativeAttachmentDownloads
+import com.artemchep.keyguard.feature.auth.keyguard.pairing.PairingMode
 import com.artemchep.keyguard.feature.auth.nativeaccount.LinkedVaultRoute
+import com.artemchep.keyguard.feature.auth.nativeaccount.NativeAccountPairRoute
 import com.artemchep.keyguard.feature.auth.nativeaccount.NativeFakeScreen
 import com.artemchep.keyguard.feature.auth.nativeaccount.peopleQuery
 import com.artemchep.keyguard.feature.auth.nativeaccount.shortId
@@ -40,6 +42,7 @@ import com.artemchep.keyguard.provider.nativeaccount.sync.firstDevice
 import com.artemchep.keyguard.provider.nativeaccount.sync.laterBuildSettings
 import com.artemchep.keyguard.provider.nativeaccount.sync.pairDevice
 import com.artemchep.keyguard.provider.nativeaccount.sync.takeByHand
+import com.artemchep.keyguard.ui.FlatItemAction
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -93,7 +96,7 @@ class NativeAccountSyncStateProducerTest {
             assertEquals("native_sync_peer_connected:Pixel 9", hero.peersText)
             // Connected now: no time since.
             assertNull(hero.lastExchangeAt)
-            assertNull(hero.onAddDevice)
+            assertNull(hero.addDevice)
 
             assertNotNull(hero.onSyncNow).invoke()
             assertEquals(1, synced.get())
@@ -177,8 +180,9 @@ class NativeAccountSyncStateProducerTest {
             assertTrue(hero.route.peerPlatforms.isEmpty())
             assertNull(hero.peersText)
             assertNull(hero.lastExchangeAt)
-            assertNotNull(hero.onAddDevice).invoke()
-            assertEquals(LinkedVaultRoute(a.accountId), screen.routes.single())
+            assertNotNull(hero.addDevice?.onClick).invoke()
+            assertNotNull(screen.sync(a, live).addDevice?.onClick).invoke()
+            assertEquals(List(2) { LinkedVaultRoute(a.accountId) }, screen.routes.toList())
 
             // The route's node of the other devices cannot be clicked: it adds nothing.
             assertEquals("native_sync_no_other_device", screen.sync(a, live).route.peersLabel)
@@ -289,7 +293,7 @@ class NativeAccountSyncStateProducerTest {
             assertEquals("native_sync_read_only", hero.text)
             assertEquals(KeyguardDevicesState.Health.ERROR, hero.health)
             assertNull(hero.onSyncNow)
-            assertNull(hero.onAddDevice)
+            assertNull(hero.addDevice)
             val state = screen.sync(a, stale)
             assertNull(state.peersText)
             assertEquals(at, state.lastExchangeAt)
@@ -330,6 +334,7 @@ class NativeAccountSyncStateProducerTest {
                 people = device.peopleQuery(),
                 snapshots = flowOf(live),
                 tokenFlow = flowOf(device.token),
+                hasLinkedDevices = flowOf(true),
                 storage = MutableSharedFlow(),
                 onSyncNow = {},
             )
@@ -377,7 +382,7 @@ class NativeAccountSyncStateProducerTest {
             // Nothing read of what it takes here: nothing shown of it.
             assertNull(state.storage)
             assertNotNull(state.onSyncNow)
-            assertNull(state.onAddDevice)
+            assertNull(state.addDevice)
         }
     }
 
@@ -771,6 +776,29 @@ class NativeAttachmentDownloadSettingTest {
     }
 }
 
+/** How the hero and the sync screen of an account add its first other device. */
+class NativeSyncAddDeviceTest {
+    @Test
+    fun `alone and without linked devices, the hero and the sync screen ask who shows the code`() = runBlocking {
+        val a = firstDevice("A")
+        val live = NativeSyncSnapshot(running = true, relay = RelayHoldState.Open(self = "me"))
+        withScreen { screen ->
+            val hero = screen.hero(a, live, hasLinkedDevices = false)
+            val sync = screen.sync(a, live, hasLinkedDevices = false)
+            for (add in listOf(hero.addDevice, sync.addDevice)) {
+                assertNull(assertNotNull(add).onClick)
+                screen.routes.clear()
+                add.actions.forEach { (it as FlatItemAction).onClick!!() }
+                assertEquals(
+                    listOf(PairingMode.SCAN_CODE, PairingMode.SHOW_CODE)
+                        .map { NativeAccountPairRoute(a.accountId, mode = it) },
+                    screen.routes.toList(),
+                )
+            }
+        }
+    }
+}
+
 private suspend fun withScreen(block: suspend (NativeFakeScreen) -> Unit) {
     val screen = NativeFakeScreen()
     try {
@@ -788,6 +816,7 @@ private fun SyncDevice.summaryText(devices: Int): String =
 private suspend fun NativeFakeScreen.hero(
     device: SyncDevice,
     snapshot: NativeSyncSnapshot,
+    hasLinkedDevices: Boolean = true,
     onSyncNow: () -> Unit = {},
 ): NativeVaultHeroState = withTimeout(30.seconds) {
     create()
@@ -795,6 +824,7 @@ private suspend fun NativeFakeScreen.hero(
             people = device.peopleQuery().peopleNow(device.accountId),
             snapshots = flowOf(snapshot),
             tokenFlow = flowOf(device.token),
+            hasLinkedDevices = flowOf(hasLinkedDevices),
             onSyncNow = onSyncNow,
         )
         .mapNotNull { it }
@@ -807,6 +837,7 @@ private suspend fun NativeFakeScreen.sync(
     storage: NativeStorage? = null,
     downloads: NativeAttachmentDownloads = device.token.attachmentDownloads,
     invitedBy: String? = null,
+    hasLinkedDevices: Boolean = true,
     save: suspend (NativeAttachmentDownloads) -> Unit = {},
 ): NativeAccountSyncState = withTimeout(30.seconds) {
     create()
@@ -821,6 +852,7 @@ private suspend fun NativeFakeScreen.sync(
                     installedBeforePeer = invitedBy != null,
                 ),
             ),
+            hasLinkedDevices = flowOf(hasLinkedDevices),
             storage = flowOf(storage),
             onAttachmentDownloadsChange = save,
             onSyncNow = {},

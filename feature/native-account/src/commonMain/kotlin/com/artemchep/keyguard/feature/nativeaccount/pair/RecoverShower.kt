@@ -77,7 +77,7 @@ class RecoverShower(
         val objects: List<StatementObject>,
     )
 
-    private val confirmation = ShowerConfirmation(primitives, code, handshake, nonce)
+    private val confirmation = Confirmation(primitives, code, handshake, nonce, PairingRole.Member)
     private val codec = Statements(primitives)
     private val signatures = Signatures(primitives)
 
@@ -102,7 +102,7 @@ class RecoverShower(
         if (code.purpose != PairingPurpose.Recover) return fail(PairingFailure.OtherPurpose)
         refusal(primitives, held, atStart.originals(), handshake.ownKey)?.let { return fail(it) }
         state = State.Confirming
-        return confirmation.start()
+        return confirmation.start(::fail)
     }
 
     /** The step for [input]. A successful end is handed out once. */
@@ -111,7 +111,7 @@ class RecoverShower(
         return if (input is PairingInput.Held && state == State.AwaitHeld) {
             first(input)
         } else {
-            confirmation.step(input, ::fail, ::proceed, ::arrived)
+            confirmation.step(input, ::fail, ::arrived, ::proceed)
         }
     }
 

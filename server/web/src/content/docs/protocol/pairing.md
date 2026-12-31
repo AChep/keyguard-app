@@ -16,17 +16,19 @@ and the separate invitation for [linked devices](/docs/linked-devices/).
 
 ## Pairing roles
 
-The **existing device** shows a temporary pairing code. The **new device**
-reads it and generates fresh device keys. The purpose in the code determines
-whose personal keys the new device will use.
+The **existing device** has the account. The **new device** generates fresh
+device keys and joins it. The **showing device** shows a temporary pairing
+code and the **reading device** reads it. The purpose in the code determines
+who shows it and whose personal keys the new device will use.
 
 | Purpose | Who shows the code | Where the personal keys come from |
 | --- | --- | --- |
 | `1` [Add a device](/docs/peer-to-peer/vaults/#add-a-device) | Your active device in a private or shared vault | Your existing device seals your keys to your new device. |
 | `2` [Invite a person](/docs/peer-to-peer/shared-collections/#invite-a-person) | The shared vault's owner | The guest's device generates a new identity. |
 | `3` [Recover a shared vault](/docs/peer-to-peer/recover-from-a-lost-device/#recover-a-shared-vault) | Any active member, including a guest | Your new device opens a recovery box with your saved recovery code. |
+| `4` [Add a device](/docs/peer-to-peer/vaults/#add-a-device) | Your new device | Your existing device seals your keys to your new device. |
 
-In all three flows the new device asks for its own app password before the
+In every flow the new device asks for its own app password before the
 handshake. The password stays local. See [Keys and cryptography](/docs/protocol/keys/)
 for key roles and [Keys at rest](/docs/protocol/keys/#keys-at-rest) for password wrapping.
 
@@ -40,7 +42,7 @@ accepts either case and ignores surrounding whitespace.
 | --- | --- |
 | Header | `0x4B`, version `0x01`, flags `0x04`. Bits 1–3 of the flags give scope 2 for peer-to-peer accounts. All other bits are zero. |
 | Secret | 32 random bytes used as the Noise pre-shared key and in the six-digit check |
-| Existing device key | 32-byte X25519 public key from this account's `sessionKey` |
+| Showing device key | 32-byte X25519 public key from that device's `sessionKey` for this account |
 | Expiry | Unsigned 32-bit Unix time in seconds |
 | Relay URL, then ICE URL | Each has an unsigned 16-bit length followed by up to 1,024 UTF-8 bytes. Zero length selects the default. |
 | Extensions | Up to 256 bytes total. Each has a one-byte type, an unsigned 16-bit length and the value. |
@@ -56,25 +58,29 @@ with the high bit set and skips other unknown extensions.
 - `0x02` with a single zero byte turns off **Relay storage** on the new
   device. Otherwise storage defaults to on.
 
+With purpose `4` the showing device doesn't know the account's relay yet. Its
+code names only the relay for the pairing. The account's relay settings
+arrive later. See [Adding your own device](#adding-your-own-device).
+
 The first completed handshake consumes the code, even if someone rejects
-the digits. The existing device must keep the pairing open. For the
+the digits. The showing device must keep the pairing open. For the
 expiry times, see [The devices won't pair](/docs/troubleshoot-peer-to-peer-sync/#the-devices-wont-pair).
 
 ## Noise handshake
 
 Pairing uses relay forwarding only. Both devices join a temporary room
-derived from the code secret. The ICE URL and storage preference apply
-to later sync.
+derived from the code secret. With purposes `1` to `3`, the ICE URL and
+storage preference apply to later sync.
 
-The new device starts the stream with byte `0x04` to select the Noise
+The reading device starts the stream with byte `0x04` to select the Noise
 `XXhfs+psk3` profile. Keyguard uses ML-KEM-1024 for the exchange named
 `Kyber1024` in the profile.
 
 | Sender | Bytes | Handshake |
 | --- | ---: | --- |
-| New device | 1,632 | Starts the exchange with fresh X25519 and ML-KEM-1024 public keys. |
-| Existing device | 1,680 | Returns the ML-KEM ciphertext and its ephemeral and encrypted static X25519 public keys. |
-| New device | 64 | Sends its static key under encryption after checking the existing device's static key against the code. |
+| Reading device | 1,632 | Starts the exchange with fresh X25519 and ML-KEM-1024 public keys. |
+| Showing device | 1,680 | Returns the ML-KEM ciphertext and its ephemeral and encrypted static X25519 public keys. |
+| Reading device | 64 | Sends its static key under encryption after checking the showing device's static key against the code. |
 
 All three messages have empty application payloads. Each device uses the
 X25519 part of its account-specific session key as its Noise static key.
@@ -82,8 +88,8 @@ Both retain the final 32-byte handshake hash, `hh`, for this pairing.
 
 :::details[Room and handshake inputs]
 `‖` concatenates bytes. The relay room ID is the hexadecimal encoding of
-the HMAC result. Within the room the existing device uses name `0` and
-the new device uses `1`.
+the HMAC result. Within the room the showing device uses name `0` and
+the reading device uses `1`.
 
 ```text
 profile = Noise_XXhfs+psk3_25519+Kyber1024_ChaChaPoly_SHA256
@@ -96,18 +102,20 @@ prologue = "kg-native/v1/pair" ‖ 0x00 ‖ purpose ‖ 0x04
 
 The digits let you compare the two ends of a handshake.
 Each device generates a fresh 32-byte random value called a nonce.
-The existing device commits to its nonce before learning the other one.
+The showing device commits to its nonce before learning the other one.
 
 | Type | Sender | Content |
 | --- | --- | --- |
-| `0x40` Commit | Existing | Hash of its nonce with the label `sas-commit` |
-| `0x41` Nonce | New | Its own nonce |
-| `0x42` Reveal | Existing | The nonce it committed to |
+| `0x40` Commit | Showing | Hash of its nonce with the label `sas-commit` |
+| `0x41` Nonce | Reading | Its own nonce |
+| `0x42` Reveal | Showing | The nonce it committed to |
 | `0x43` Confirm | New | Empty message after local approval |
 
-The new device checks the revealed nonce against the commitment.
-Both screens show six digits. You compare the screens directly or
-read the digits to the other person over a separate channel.
+The reading device checks the revealed nonce against the commitment.
+It then shows six digits. You enter them on the showing device, or read
+them to the other person over a separate channel. The showing device can't
+know who read its code, so it approves only when the entered digits match its
+own. On the reading device, you confirm that the digits match.
 
 The existing device waits for both local approval and `Confirm`, in either
 order, before releasing account records. Its first response signals that
@@ -116,12 +124,12 @@ both sides approved. For the separate check of vault identity, see
 
 :::details[Digit derivation]
 `low` and `high` are the two static X25519 public keys in ascending byte
-order. Nonces stay in role order. The purpose occupies one byte.
+order. The reading device's nonce comes first. The purpose occupies one byte.
 
 ```text
-commit = SHA-256("kg-native/v1/sas-commit" ‖ 0x00 ‖ existingNonce)
+commit = SHA-256("kg-native/v1/sas-commit" ‖ 0x00 ‖ showingNonce)
 info   = "kg-native/v1/sas" ‖ 0x00 ‖ purpose ‖ low ‖ high
-         ‖ newNonce ‖ existingNonce
+         ‖ readingNonce ‖ showingNonce
 output = HKDF-SHA256(ikm=secret, salt=hh, info=info, length=4)
 digits = unsignedBigEndian(output) mod 1000000
 ```
@@ -133,7 +141,7 @@ The display pads the decimal result on the left with zeros to six digits.
 
 All messages after the handshake use the encrypted, padded frames in
 [Sync and relay protocol](/docs/protocol/sync/). Pairing skips the sync
-`Hello` message. The pairing code version fixes the layouts.
+`Hello` message. The version and purpose in the pairing code fix the layouts.
 
 | Type | CBOR payload |
 | --- | --- |
@@ -156,6 +164,7 @@ Each `PSign` combines an Ed25519 signature and an ML-DSA-65 signature.
 
 ### Adding your own device
 
+Purposes `1` and `4` use these messages.
 Both devices act for the same person. The existing device supplies
 the next statement number `n` and the previous statement IDs `prev`.
 The new device signs a `deviceAdd` body containing those values, its public
@@ -166,6 +175,13 @@ keys and any device label and platform.
 | Existing | Statements, then `[1, n, prev]` | The new device checks the history and identifies the person behind the existing device. |
 | New | `[2, body, deviceSig]` | The existing device reconstructs the proposed `deviceAdd` body byte for byte. It checks the keys, device signature and match to the new device's Noise key. |
 | Existing | `[3, deviceAdd, sealed]` | The new device checks its original body and signature, then the person's signature. It opens the sealed keys and checks them against the person's public keys. |
+
+With purpose `4`, message 1 is `[1, n, prev, relay, ice, storage]`. `relay`
+and `ice` are the account's URLs as text, each up to 1,024 UTF-8 bytes and
+empty for the default. `storage` is the **Relay storage** setting as a boolean.
+The new device learns only now which account it joins. Before it sends
+message 2, it stops if it already has the account or can't use the relay.
+The existing device has signed nothing by then.
 
 After checking message 2, the existing device asks for approval.
 It signs and stores the enrollment before sending message 3.
@@ -310,15 +326,15 @@ The totals count encoded object bytes only. Array headers, byte string
 prefixes, frames, padding and numbered Flow messages don't count.
 The reader rejects the first batch that exceeds either limit.
 
-- The reader stops if the existing device's key differs from the code.
+- The reading device stops if the showing device's key differs from the code.
   A failed handshake can leave the code available for another attempt
   until expiry.
 - An invalid commitment, rejected digits, malformed message, unknown type
   or out-of-order message ends the exchange.
 - A device below the account's minimum version can't pair. A removal that
   takes away a participant's authority can stop a pairing in progress.
-- The existing device checks the limits before showing a code for your
-  own device, signing an invitation or sending recovery data.
+- The existing device checks the limits before it connects to your own new
+  device, signs an invitation or sends recovery data.
 - A failed recovery can mean the helper lacks the matching box or the
   person lost access. The app gives the same message for both.
 - A disconnect doesn't undo a local transaction. One device can retain a

@@ -1009,6 +1009,7 @@ class NativeAccountPeopleStateProducerTest {
                 .nativeAccountDevicesStateProducer(
                     changes = device.accountChanges(),
                     tokenFlow = flowOf(device.token),
+                    hasLinkedDevices = flowOf(true),
                 )
                 .mapNotNull { (it as? Loadable.Ok)?.value }
                 .first()

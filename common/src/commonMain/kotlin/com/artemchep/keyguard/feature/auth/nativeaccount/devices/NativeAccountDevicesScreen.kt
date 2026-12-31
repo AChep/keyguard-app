@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.common.model.fold
 import com.artemchep.keyguard.common.model.getOrNull
+import com.artemchep.keyguard.feature.auth.nativeaccount.NativeAddDevice
 import com.artemchep.keyguard.feature.home.vault.component.Section
 import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDeviceItem
 import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDevicesAloneHero
@@ -28,6 +29,7 @@ import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDevicesStatus
 import com.artemchep.keyguard.feature.navigation.NavigationIcon
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.app_link_how_sync_title
+import com.artemchep.keyguard.res.app_link_link_device_text
 import com.artemchep.keyguard.res.app_link_other_devices_section_title
 import com.artemchep.keyguard.res.app_link_this_device
 import com.artemchep.keyguard.res.linked_vault_send_intro
@@ -128,16 +130,19 @@ private fun NativeAccountDevicesBody(state: NativeAccountDevicesState) {
 
 @Composable
 private fun NativeAccountDevicesTop(state: NativeAccountDevicesState) {
-    val add = state.onAddDevice.takeUnless { state.busy }
+    val add = state.addDevice.takeUnless { state.busy }
     NativeAccountDevicesNotes(state.notes)
     if (state.peers.isEmpty()) {
-        if (state.onAddDevice != null) {
+        if (state.addDevice != null) {
             KeyguardDevicesAloneHero(
                 title = stringResource(Res.string.native_devices_alone_title),
                 text = stringResource(Res.string.native_devices_alone_text),
             )
             Spacer(Modifier.height(8.dp))
-            NativeAccountDevicesPairCard(add)
+            NativeAccountDevicesPairCard(
+                add = add,
+                invites = state.addDevice.onClick != null,
+            )
         }
         return
     }
@@ -154,11 +159,12 @@ private fun NativeAccountDevicesTop(state: NativeAccountDevicesState) {
     }
     Section(text = stringResource(Res.string.app_link_other_devices_section_title))
     // Keep pairing within reach even when the device list is long.
-    val addTitle = state.onAddDevice?.let { stringResource(Res.string.native_pair_add_title) }
+    val addTitle = state.addDevice?.let { stringResource(Res.string.native_pair_add_title) }
     KeyguardDevicesList(
         devices = state.peers,
         addDeviceTitle = addTitle,
-        onAddDevice = add,
+        addDeviceActions = add?.actions.orEmpty(),
+        onAddDevice = add?.onClick,
         busy = state.busy,
     )
 }
@@ -197,15 +203,21 @@ private fun NativeAccountDevicesNotes(notes: List<SimpleNote>) {
     }
 }
 
-/** Offers a linked invitation first, with live code pairing as a fallback. */
+/** Says how the account gets to another device: by an invitation where this device [invites], else by a code. */
 @Composable
-private fun NativeAccountDevicesPairCard(onClick: (() -> Unit)?) {
+private fun NativeAccountDevicesPairCard(
+    add: NativeAddDevice?,
+    invites: Boolean,
+) {
     KeyguardDevicesPairCard(
         modifier = Modifier.padding(horizontal = Dimens.horizontalPadding),
         icon = Icons.Outlined.AddLink,
         title = stringResource(Res.string.native_pair_add_title),
-        text = stringResource(Res.string.linked_vault_send_intro),
-        onClick = onClick,
+        text = stringResource(
+            if (invites) Res.string.linked_vault_send_intro else Res.string.app_link_link_device_text,
+        ),
+        actions = add?.actions.orEmpty(),
+        onClick = add?.onClick,
     )
     Spacer(Modifier.height(8.dp))
 }

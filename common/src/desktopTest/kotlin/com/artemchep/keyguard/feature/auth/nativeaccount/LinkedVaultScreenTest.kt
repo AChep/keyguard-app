@@ -10,6 +10,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.copy.DateFormatterJvm
 import com.artemchep.keyguard.core.store.bitwarden.NativeAccountToken
+import com.artemchep.keyguard.feature.auth.keyguard.pairing.PairingMode
 import com.artemchep.keyguard.feature.localization.wrap
 import com.artemchep.keyguard.feature.navigation.state.TranslatorScope
 import com.artemchep.keyguard.feature.p2psync.clock.Hlc
@@ -43,13 +44,16 @@ import com.artemchep.keyguard.res.linked_vault_status_already_added_hint
 import com.artemchep.keyguard.res.linked_vault_status_clock_skew
 import com.artemchep.keyguard.res.linked_vault_status_ready
 import com.artemchep.keyguard.res.linked_vault_status_sent
+import com.artemchep.keyguard.ui.clickMenuOption
 import com.artemchep.keyguard.ui.clickText
 import com.artemchep.keyguard.ui.draw
 import com.artemchep.keyguard.ui.nodeWithDescription
 import com.artemchep.keyguard.ui.nodeWithText
 import com.artemchep.keyguard.ui.nodeWithTextOrNull
 import com.artemchep.keyguard.ui.withScene
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
@@ -177,7 +181,7 @@ class LinkedVaultScreenTest {
             busy = false,
             hasPending = false,
             firstSyncs = emptyList(),
-            onCode = null,
+            codeActions = persistentListOf(),
             onEnable = { enabled = true },
             receiving = LinkedVaultState.Status(
                 Res.string.linked_vault_setup_password_hint,
@@ -203,6 +207,40 @@ class LinkedVaultScreenTest {
                 clickText("Enable vault invitations")
                 assertTrue(enabled)
             }
+        }
+    }
+
+    @Test
+    fun thePairingCodeRowAsksWhichDeviceShowsTheCode() {
+        val screen = NativeFakeScreen()
+        var busy by mutableStateOf(true)
+        val send = LinkedVaultState(
+            rows = emptyList(),
+            busy = false,
+            hasPending = false,
+            firstSyncs = emptyList(),
+            codeActions = screen.create().pairingCodeActions("vault"),
+            onEnable = null,
+            receiving = null,
+            onRefresh = null,
+        )
+        try {
+            withScene({ LinkedVaultContent(sending = true, state = Loadable.Ok(send.copy(busy = busy))) {} }) {
+                assertTrue(SemanticsProperties.Disabled in nodeWithText("Use a pairing code").config)
+                busy = false
+                for (method in listOf("Scan a code", "Show a code")) {
+                    draw()
+                    clickText("Use a pairing code")
+                    draw()
+                    clickMenuOption(method)
+                }
+            }
+            assertEquals(
+                listOf(PairingMode.SCAN_CODE, PairingMode.SHOW_CODE).map { NativeAccountPairRoute("vault", mode = it) },
+                screen.routes.toList(),
+            )
+        } finally {
+            screen.scope.cancel()
         }
     }
 
@@ -257,7 +295,7 @@ class LinkedVaultScreenTest {
             busy = false,
             hasPending = true,
             firstSyncs = emptyList(),
-            onCode = null,
+            codeActions = persistentListOf(),
             onEnable = null,
             receiving = null,
             onRefresh = null,

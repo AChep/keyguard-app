@@ -8,6 +8,10 @@ import com.artemchep.keyguard.provider.keyguard.enroll.KeyguardPairingError
 data class NativeAccountPairState(
     /** The pairing in progress, or `null` until it starts. */
     val step: PairingStep? = null,
+    /** Where to go on the other device, while a code shows or is read; only where a device is added. */
+    val instructions: String? = null,
+    /** What the device whose code is read here gets, while this device, which has the account, reads it. */
+    val warning: String? = null,
     val onGiveAccess: (() -> Unit)? = null,
 ) {
     val pairingRequiresPremium: Boolean

@@ -17,6 +17,8 @@ import com.artemchep.keyguard.feature.auth.common.Validated
 import com.artemchep.keyguard.feature.auth.common.textFieldHandle
 import com.artemchep.keyguard.feature.auth.common.util.validatedTitle
 import com.artemchep.keyguard.feature.auth.keyguard.awaitKeyguardAuthorityPassword
+import com.artemchep.keyguard.feature.auth.keyguard.pairing.PairingMode
+import com.artemchep.keyguard.feature.auth.keyguard.pairing.pairingMethodActions
 import com.artemchep.keyguard.feature.auth.keyguard.translateKeyguardRelayName
 import com.artemchep.keyguard.feature.auth.nativeaccount.sync.NativeAccountAddRelayRoute
 import com.artemchep.keyguard.feature.confirmation.ConfirmationRoute
@@ -34,6 +36,7 @@ import com.artemchep.keyguard.res.addnative_shared_header_title
 import com.artemchep.keyguard.res.native_pair_recover_title
 import com.artemchep.keyguard.res.native_recovery_code_title
 import com.artemchep.keyguard.ui.icons.icon
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -79,9 +82,9 @@ suspend fun RememberStateFlowScope.nativeAccountAddStateProducer(
 ): Flow<Loadable<NativeAccountAddState>> {
     val actionExecutor = screenExecutor()
 
-    // The account is on another device, or the person was invited to one: this one reads its code.
-    fun onJoin(invited: Boolean) {
-        val route = NativeAccountPairRoute(accountId = null, invited = invited, addScreenId = screenId)
+    // The person was invited to an account on another device: this one reads its code.
+    fun onJoinInvited() {
+        val route = NativeAccountPairRoute(accountId = null, invited = true, addScreenId = screenId)
         navigate(NavigationIntent.NavigateToRoute(route))
     }
 
@@ -131,6 +134,8 @@ suspend fun RememberStateFlowScope.nativeAccountAddStateProducer(
     }
 
     val selection = MutableStateFlow(P2pNetwork())
+    val joinActions = joinActions { selection.value }
+
     fun editRelay() {
         val route = registerRouteResultReceiver(NativeAccountAddRelayRoute { selection.value }) {
             selection.value = it
@@ -171,13 +176,27 @@ suspend fun RememberStateFlowScope.nativeAccountAddStateProducer(
             } else {
                 null
             },
-            onJoinClick = { onJoin(invited = false) }.takeUnless { isLoading },
-            onJoinInvitedClick = { onJoin(invited = true) }.takeIf { canJoinShared },
+            joinActions = joinActions.takeUnless { isLoading } ?: persistentListOf(),
+            onJoinInvitedClick = ::onJoinInvited.takeIf { canJoinShared },
             onRecoverClick = onClick { onRecover() }.takeIf { canJoinShared },
             onGuideClick = ::onGuide,
         )
         Loadable.Ok(state)
     }
+}
+
+/**
+ * Adds an account that another device of the person has: either device shows the code, this one at
+ * the [relay] chosen on the screen by then.
+ */
+private fun RememberStateFlowScope.joinActions(relay: () -> P2pNetwork) = pairingMethodActions { scan ->
+    val route = NativeAccountPairRoute(
+        accountId = null,
+        addScreenId = screenId,
+        mode = if (scan) PairingMode.SCAN_CODE else PairingMode.SHOW_CODE,
+        codeRelay = if (scan) null else NativeCodeRelay(relay()),
+    )
+    navigate(NavigationIntent.NavigateToRoute(route))
 }
 
 /** The code of a recovery kit as the person types it: kept only in the live dialog. */

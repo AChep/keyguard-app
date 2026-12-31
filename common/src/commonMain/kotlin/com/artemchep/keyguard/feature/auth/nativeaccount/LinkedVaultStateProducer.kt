@@ -35,6 +35,7 @@ import com.artemchep.keyguard.provider.nativeaccount.pairing.InvitationOverview
 import com.artemchep.keyguard.provider.nativeaccount.pairing.InvitationRecord
 import com.artemchep.keyguard.provider.nativeaccount.pairing.InvitationSource
 import com.artemchep.keyguard.provider.nativeaccount.pairing.LinkedVaultInvitations
+import com.artemchep.keyguard.provider.nativeaccount.pairing.NativeRelayTokenReason
 import com.artemchep.keyguard.provider.nativeaccount.pairing.VaultDestination
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.app_link_device_fingerprint
@@ -93,6 +94,7 @@ import com.artemchep.keyguard.res.minutes_plural
 import com.artemchep.keyguard.res.native_devices_title
 import com.artemchep.keyguard.res.pref_item_app_link_title
 import com.artemchep.keyguard.ui.icons.icon
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -131,6 +133,7 @@ internal fun produceLinkedVaultState(accountId: String?): Loadable<LinkedVaultSt
             invitations.refresh()
             message(ToastMessage(title = translate(Res.string.linked_vault_refresh_requested)))
         }
+        val codeActions = accountId?.let(::pairingCodeActions) ?: persistentListOf()
         val enable = invitationSetup(invitations, dialogs, password, actions.executor)
         combine(overview, actions.executor.isExecutingFlow) { snapshot, busy ->
             val peers = snapshot.peers
@@ -146,9 +149,7 @@ internal fun produceLinkedVaultState(accountId: String?): Loadable<LinkedVaultSt
                 hasPending = snapshot.hasPending,
                 firstSyncs = snapshot.firstSyncs,
                 busy = busy,
-                onCode = accountId?.let { id ->
-                    { navigate(NavigationIntent.NavigateToRoute(NativeAccountPairRoute(id))) }
-                },
+                codeActions = codeActions,
                 onEnable = enable.takeIf { accountId == null && peers.any { it.needsSetup } },
                 receiving = if (accountId == null) snapshot.inboxStatus() else null,
                 onRefresh = refresh.takeIf { peers.any { it.ready && !it.unsupported } },
@@ -235,7 +236,8 @@ private class LinkedVaultStateProducer(
             val header = requireNotNull(peer.pending).header
             val name = header.name.ifBlank { scope.translate(header.type.labelRes) }
             val token = if (peer.needsRelayToken) {
-                scope.requestNativeRelayToken(dialogs, requireNotNull(header.relay), optional = true)
+                val relay = requireNotNull(header.relay)
+                scope.requestNativeRelayToken(dialogs, relay, NativeRelayTokenReason.OPTIONAL)
                     ?: return@withEligibility
             } else {
                 null

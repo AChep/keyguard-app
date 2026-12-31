@@ -103,12 +103,30 @@ data class NativePairingTimings(
      * nothing, before the pairing ends: as long as linked devices give a person to approve.
      */
     val idleMs: Long = EnrollmentTimings.APPROVAL_TIMEOUT_MS,
-    /** Override [idleMs] only while this device waits for its own password prompt. */
-    val passwordIdleMs: Long? = null,
+    /** Override [idleMs] only while a prompt of this device is open. */
+    val promptIdleMs: Long? = null,
 )
 
-/** Called only when the relay rejects a joining device. A null answer cancels pairing. */
-typealias NativeRelayTokenPrompt = suspend (relayUrl: String, retry: Boolean) -> String?
+/** Why this device asks for the access token of a relay. */
+enum class NativeRelayTokenReason {
+    /** The relay the devices meet at wants a token, and this device gave none. */
+    MISSING,
+
+    /** The relay the devices meet at rejected the token this device gave. */
+    REJECTED,
+
+    /**
+     * The account this device is being added to is at another relay than the one it learned of the
+     * account through, and may need a token before the first sync. A blank answer goes on without one.
+     */
+    OPTIONAL,
+}
+
+/**
+ * Asks for the access token of the relay at [relayUrl], which the other device named: a person
+ * gives one only where they recognize the address. A null answer cancels the pairing.
+ */
+typealias NativeRelayTokenPrompt = suspend (relayUrl: String, reason: NativeRelayTokenReason) -> String?
 
 /** A retry follows an incorrect app password on this same pairing attempt. */
 typealias NativePairApproval = suspend (action: NativeSigningAction.Pair, retry: Boolean) -> NativeApproval?
@@ -117,15 +135,25 @@ typealias NativePairApproval = suspend (action: NativeSigningAction.Pair, retry:
  * Starts the pairings of a native account, as the pairing screens drive
  * them: adding the account to another device (flow 1), inviting a person (flow 2), and
  * recovering a person with their recovery kit (flow 3).
+ *
+ * In flow 1 either device may show the code: [KeyguardPairing.showCode] or
+ * [KeyguardPairing.scanCode] picks the side of this one, and the other device takes the other.
+ * An invitation and a recovery have one direction, and ignore the other.
  */
 interface NativeAccountPairingLauncher {
-    /** Show an add-device or invitation code. Report the new person only after a successful invitation. */
+    /**
+     * This device has the account [accountId] and signs: it adds a new device of its person, or,
+     * with an [invitee], shows an invitation. To add a device it can also read the new device's
+     * code; [relayToken] is asked only then, where the relay of that code refuses this device.
+     * Reports the new person ([onJoined]) only after a successful invitation.
+     */
     fun signingPairing(
         accountId: String,
         invitee: String?,
         peerLabel: String,
         scope: CoroutineScope,
         approval: NativePairApproval,
+        relayToken: NativeRelayTokenPrompt? = null,
         onJoined: (Id) -> Unit = {},
     ): KeyguardPairing
 
@@ -136,6 +164,14 @@ interface NativeAccountPairingLauncher {
      * before the handshake, a recovery's too: [recover] reads that. Its app [password] is asked
      * for once a code is read, before the handshake, and wraps the person's signing seed (and,
      * joining, the kit's code) once the account is checked.
+     *
+     * To be added to an account it can show a code instead, at the relay of [codeNetwork], once
+     * the app [password] was given. The settings of that relay are not the account's: those come
+     * from the device that reads the code.
+     *
+     * @param relayToken asked where the relay of the code refuses this device, and, where this
+     * device showed the code, for the account's relay if that is another one
+     * ([NativeRelayTokenReason.OPTIONAL]).
      */
     fun read(
         purpose: PairingPurpose,
@@ -143,14 +179,15 @@ interface NativeAccountPairingLauncher {
         password: KeyguardPasswordPrompt,
         scope: CoroutineScope,
         relayToken: NativeRelayTokenPrompt? = null,
+        codeNetwork: P2pNetwork = P2pNetwork(),
     ): KeyguardPairing
 
     /**
      * This device, an active device of anyone in the shareable account [accountId], helps a person
-     * recover with their kit on a new device: it shows a code, both devices show six digits, and
-     * once both persons confirmed it hands the new device the account's statements and every
-     * recovery box it holds, read then. It ends with the new device's `deviceAdd` stored. It signs
-     * nothing, and asks for no password: nothing secret passes.
+     * recover with their kit on a new device: it shows a code, its person types the six digits the
+     * new device shows, and once both persons confirmed it hands the new device the account's
+     * statements and every recovery box it holds, read then. It ends with the new device's
+     * `deviceAdd` stored. It signs nothing, and asks for no password: nothing secret passes.
      *
      * @param peerLabel what the screens call the new device.
      */
@@ -245,7 +282,9 @@ class NativeAccountPairings(
         password: KeyguardPasswordPrompt,
         scope: CoroutineScope,
         relayToken: NativeRelayTokenPrompt?,
-    ): KeyguardPairing = NativeReaderPairing(parts, scope, purpose, peerLabel, password, relayToken)
+        codeNetwork: P2pNetwork,
+    ): KeyguardPairing =
+        NativeJoinerPairing(parts, scope, purpose, peerLabel, password, relayToken, codeNetwork = codeNetwork)
 
     fun invite(
         accountId: String,
@@ -262,9 +301,10 @@ class NativeAccountPairings(
         peerLabel: String,
         scope: CoroutineScope,
         approval: NativePairApproval,
+        relayToken: NativeRelayTokenPrompt?,
         onJoined: (Id) -> Unit,
     ): KeyguardPairing = if (invitee == null) {
-        NativeShowerPairing(parts, scope, accountId, peerLabel, approval)
+        NativeAddDeviceMemberPairing(parts, scope, accountId, peerLabel, approval, relayToken)
     } else {
         NativeInviteShowerPairing(parts, scope, accountId, invitee, peerLabel, onJoined, approval)
     }
@@ -284,7 +324,7 @@ class NativeAccountPairings(
     ): KeyguardPairing {
         val code = RecoveryKit(parts.primitives).codeOf(kit)
         val typed = code?.let(NativeKitRead::Code) ?: NativeKitRead.Mistyped
-        return NativeReaderPairing(parts, scope, PairingPurpose.Recover, peerLabel, password, relayToken, typed)
+        return NativeJoinerPairing(parts, scope, PairingPurpose.Recover, peerLabel, password, relayToken, typed)
     }
 }
 

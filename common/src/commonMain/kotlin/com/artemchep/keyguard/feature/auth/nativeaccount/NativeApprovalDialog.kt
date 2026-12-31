@@ -38,7 +38,10 @@ internal suspend fun RememberStateFlowScope.ensureScreenOpen() = withContext(Dis
     screenScope.ensureActive()
 }
 
-/** Request one approval for the already reviewed action. No form values travel through this dialog. */
+/**
+ * Request one approval for the already reviewed action. No form values travel through this dialog.
+ * The system prompt shows the title and the [subtitle], the password dialog the [message] too.
+ */
 @Suppress("LongParameterList", "ReturnCount")
 internal suspend fun RememberStateFlowScope.requestNativeApproval(
     accountId: String,
@@ -48,18 +51,19 @@ internal suspend fun RememberStateFlowScope.requestNativeApproval(
     action: NativeSigningAction,
     icon: @Composable () -> Unit,
     subtitle: String? = null,
+    message: String? = null,
     passwordError: String? = null,
     confirmLabel: String? = null,
 ): NativeApproval? {
     val state = manager?.status(accountId)
     if (blockedByProtection(state)) return null
-    var message: String? = null
+    var unavailable: String? = null
     val allowDevice = action !is NativeSigningAction.Rename && passwordError == null
     if (allowDevice && state?.enabled == true && manager.available) {
         val result = runCatchingUnlessCancelled {
             manager.authorize(accountId, context, title, action, subtitle)
         }.getOrElse {
-            message = translate(Res.string.native_approve_unavailable)
+            unavailable = translate(Res.string.native_approve_unavailable)
             NativePromptResult.UsePassword
         }
         when (result) {
@@ -73,7 +77,7 @@ internal suspend fun RememberStateFlowScope.requestNativeApproval(
         title = title,
         icon = icon,
         subtitle = subtitle,
-        message = message,
+        message = listOfNotNull(unavailable, message).joinToString("\n\n").ifEmpty { null },
         confirmLabel = confirmLabel,
         items = listOf(nativeHostPasswordItem().copy(initialError = passwordError)),
     )

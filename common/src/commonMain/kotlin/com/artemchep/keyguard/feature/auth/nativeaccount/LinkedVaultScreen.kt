@@ -35,6 +35,7 @@ import com.artemchep.keyguard.common.model.fold
 import com.artemchep.keyguard.common.model.getOrNull
 import com.artemchep.keyguard.feature.applink.AppLinkRoute
 import com.artemchep.keyguard.feature.auth.nativeaccount.sync.NativeAccountSyncRoute
+import com.artemchep.keyguard.feature.home.vault.component.FlatDropdownSimpleExpressive
 import com.artemchep.keyguard.feature.home.vault.component.FlatItemSimpleExpressive
 import com.artemchep.keyguard.feature.home.vault.component.ItemGroup
 import com.artemchep.keyguard.feature.home.vault.component.Section
@@ -282,14 +283,14 @@ internal fun LinkedVaultContent(
                         item { LinkedVaultRow(row, model.busy) }
                     }
                 }
-                model.onCode?.let { show ->
+                if (model.codeActions.isNotEmpty()) {
                     Section()
-                    FlatItemSimpleExpressive(
+                    FlatDropdownSimpleExpressive(
                         elevation = 1.dp,
                         leading = { Icon(Icons.Outlined.QrCode2, null) },
                         title = { Text(stringResource(Res.string.linked_vault_send_pairing_code_action)) },
-                        trailing = { ChevronIcon() },
-                        onClick = show.takeUnless { model.busy },
+                        dropdown = model.codeActions,
+                        enabled = !model.busy,
                     )
                 }
             },

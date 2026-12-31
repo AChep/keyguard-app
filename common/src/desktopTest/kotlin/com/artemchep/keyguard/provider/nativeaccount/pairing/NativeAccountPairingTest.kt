@@ -8,7 +8,6 @@ import com.artemchep.keyguard.common.model.Premium
 import com.artemchep.keyguard.common.usecase.GetAccounts
 import com.artemchep.keyguard.common.usecase.GetPurchased
 import com.artemchep.keyguard.core.store.bitwarden.P2pNetwork
-import com.artemchep.keyguard.feature.auth.keyguard.pairing.KeyguardPairing
 import com.artemchep.keyguard.feature.auth.keyguard.testPairingCode
 import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountType
 import com.artemchep.keyguard.feature.nativeaccount.account.IMPLEMENTED_VERSION
@@ -22,7 +21,6 @@ import com.artemchep.keyguard.feature.nativeaccount.pair.PairingPurpose
 import com.artemchep.keyguard.provider.keyguard.enroll.EnrollmentStep
 import com.artemchep.keyguard.provider.keyguard.enroll.KeyguardPairingError
 import com.artemchep.keyguard.provider.keyguard.session.eventually
-import com.artemchep.keyguard.provider.keyguard.session.realTime
 import com.artemchep.keyguard.provider.keyguard.sync.openDriver
 import com.artemchep.keyguard.provider.keyguard.transport.TestRelay
 import com.artemchep.keyguard.provider.keyguard.transport.TransportException
@@ -799,10 +797,10 @@ class NativeRelayEligibilityTest {
                 attempts += it.token
                 it.token == "accepted-token"
             }
-            val prompts = mutableListOf<Pair<String, Boolean>>()
-            val run = Pairing(a, b, relay, scope, relayToken = { url, retry ->
-                prompts += url to retry
-                if (retry) "accepted-token" else "wrong-token"
+            val prompts = mutableListOf<Pair<String, NativeRelayTokenReason>>()
+            val run = Pairing(a, b, relay, scope, relayToken = { url, reason ->
+                prompts += url to reason
+                if (reason == NativeRelayTokenReason.REJECTED) "accepted-token" else "wrong-token"
             })
             scope.person(run.shower)
             scope.person(run.reader)
@@ -811,7 +809,8 @@ class NativeRelayEligibilityTest {
             assertIs<EnrollmentStep.Done>(run.shower.awaitEnd())
             assertEquals(listOf(null, "wrong-token", "accepted-token"), attempts)
             val url = "wss://custom.example.org/v1/ws"
-            assertEquals(listOf(url to false, url to true), prompts)
+            val reasons = listOf(NativeRelayTokenReason.MISSING, NativeRelayTokenReason.REJECTED)
+            assertEquals(reasons.map { url to it }, prompts)
             assertEquals("accepted-token", b.tokens().single().relayAccessToken)
         }
 
@@ -1050,7 +1049,7 @@ class NativeAccountPairingPromptTest {
             relay,
             scope,
             passwordA = waiting.password,
-            timings = TEST_PAIRING_TIMINGS.copy(passwordIdleMs = 1_000L),
+            timings = TEST_PAIRING_TIMINGS.copy(promptIdleMs = 1_000L),
         )
         scope.person(run.shower)
         scope.person(run.reader)
@@ -1101,30 +1100,6 @@ private class Pairing(
         reader.scanCode()
         withTimeout(PAIRING_TIMEOUT) { reader.step.first { it == EnrollmentStep.Scanning } }
         reader.submitCode(code ?: code())
-    }
-}
-
-private inline fun pairingTest(crossinline block: suspend (TestRelay, CoroutineScope) -> Unit) = realTime {
-    val relay = TestRelay()
-    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    try {
-        block(relay, scope)
-    } finally {
-        scope.cancel()
-    }
-}
-
-/** Checks that [pairing] ends because its device has no purchase for the hosted relay. */
-private suspend fun assertPremiumRequired(pairing: KeyguardPairing) {
-    val failed = assertIs<EnrollmentStep.Failed>(pairing.awaitEnd())
-    assertEquals(KeyguardPairingError.RELAY_PREMIUM_REQUIRED, failed.reason)
-}
-
-/** Checks that [b] holds nothing of a pairing: no account, no keys, no row of a native table. */
-private fun assertNothingOn(b: ReadingVault) {
-    assertEquals(emptyList(), b.tokens(), "$b")
-    listOf("account", "nativeStatement", "nativeAccountState", "nativePeer").forEach {
-        assertEquals(0L, b.driver.count(it), "$b: $it")
     }
 }
 

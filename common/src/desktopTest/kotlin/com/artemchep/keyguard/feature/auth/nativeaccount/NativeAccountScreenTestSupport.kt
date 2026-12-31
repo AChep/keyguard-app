@@ -44,6 +44,8 @@ import com.artemchep.keyguard.provider.nativeaccount.share.inviteGuest
 import com.artemchep.keyguard.provider.nativeaccount.share.person
 import com.artemchep.keyguard.provider.nativeaccount.sync.SyncDevice
 import com.artemchep.keyguard.provider.nativeaccount.testNativeCrypto
+import com.artemchep.keyguard.ui.ContextItem
+import com.artemchep.keyguard.ui.FlatItemAction
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -351,6 +353,13 @@ internal class NativeFakeScreen {
             else -> error("Unexpected screen call: $method")
         }
     }
+}
+
+/** Picks "Scan a code" or "Show a code" in the popup that asks which device shows it. */
+internal fun List<ContextItem>.pickMethod(scan: Boolean) {
+    val id = if (scan) "scan" else "show"
+    val action = filterIsInstance<FlatItemAction>().single { it.id == id }
+    checkNotNull(action.onClick).invoke()
 }
 
 /** Only the verification dialog can receive the password. */

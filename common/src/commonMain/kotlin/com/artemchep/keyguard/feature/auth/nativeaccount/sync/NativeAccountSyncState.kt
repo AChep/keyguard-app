@@ -3,6 +3,7 @@ package com.artemchep.keyguard.feature.auth.nativeaccount.sync
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.artemchep.keyguard.core.store.bitwarden.NativeAttachmentDownloads
+import com.artemchep.keyguard.feature.auth.nativeaccount.NativeAddDevice
 import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDevicesState
 import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardSyncRouteState
 import kotlinx.collections.immutable.ImmutableList
@@ -46,7 +47,7 @@ data class NativeAccountSyncState(
     /** Syncs the account now; `null` while it syncs, or where this device can no longer sync. */
     val onSyncNow: (() -> Unit)?,
     /** Adds the account to another device; only while it has no other device, and this one can. */
-    val onAddDevice: (() -> Unit)?,
+    val addDevice: NativeAddDevice?,
 ) {
     /** The relay the account's link reaches the others through: its [name], and how the link reaches it. */
     @Immutable

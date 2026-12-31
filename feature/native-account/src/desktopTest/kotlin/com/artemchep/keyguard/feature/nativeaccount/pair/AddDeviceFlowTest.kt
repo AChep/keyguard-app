@@ -112,12 +112,12 @@ class AddDeviceFlowTest {
     private fun shower(
         peerKey: PublicBytes = bKey,
         statements: List<ByteArray> = this.statements,
-    ) = AddDeviceShower(primitives, code, PairingHandshake(hh, aKey, peerKey), random(), statements, basis)
+    ) = AddDeviceMember(primitives, code, PairingHandshake(hh, aKey, peerKey), random(), statements, basis)
 
     private fun reader(
         handshakeHash: PublicBytes = hh,
         device: JoiningDevice = bDevice,
-    ) = AddDeviceReader(primitives, code, PairingHandshake(handshakeHash, bKey, aKey), random(), device)
+    ) = AddDeviceJoiner(primitives, code, PairingHandshake(handshakeHash, bKey, aKey), random(), device)
 
     private fun personKeys(seed: ByteArray = personSeed) = PairingInput.PersonKeys(
         PersonSigner(person, personSignKey, sealing.publicKey, personPqSignKey),
@@ -127,8 +127,8 @@ class AddDeviceFlowTest {
 
     /** Either person may leave the digits unanswered. The shower uses [keys] when asked. */
     private inner class Run(
-        val shower: AddDeviceShower = shower(),
-        val reader: AddDeviceReader = reader(),
+        val shower: AddDeviceMember = shower(),
+        val reader: AddDeviceJoiner = reader(),
         val confirm: Map<Side, Boolean?> = mapOf(Side.Shower to true, Side.Reader to true),
         val keys: () -> PairingInput.PersonKeys = { personKeys() },
         val tamper: (Side, MessageBytes) -> MessageBytes = { _, message -> message },
@@ -149,7 +149,7 @@ class AddDeviceFlowTest {
 
                         PairingAsk.AppPassword -> keys()
 
-                        PairingAsk.HeldNow -> null
+                        is PairingAsk.AcceptAccount, PairingAsk.HeldNow -> null
                     }
                 },
             )
@@ -171,8 +171,8 @@ class AddDeviceFlowTest {
     @Test
     fun `a device below the minimum helps no pairing - no code, and its side ends before Commit`() {
         val raised = held.copy(statements = held.statements + (raise.statement.id to raise.statement))
-        assertNull(AddDeviceShower.refusal(held))
-        assertEquals(PairingFailure.BelowMinimum, AddDeviceShower.refusal(raised))
+        assertNull(AddDeviceMember.refusal(held))
+        assertEquals(PairingFailure.BelowMinimum, AddDeviceMember.refusal(raised))
         val start = shower(statements = statements + raise.bytes).start()
         assertEquals(PairingEnd.Failed(PairingFailure.BelowMinimum), start.end)
         assertTrue(start.send.isEmpty())
@@ -302,7 +302,7 @@ class AddDeviceFlowTest {
     }
 
     /** [reader], its digits confirmed by its person, by hand: it awaits the statements. */
-    private fun awaitingStatements(reader: AddDeviceReader = reader()): AddDeviceReader {
+    private fun awaitingStatements(reader: AddDeviceJoiner = reader()): AddDeviceJoiner {
         val shower = shower()
         var toReader = shower.start().send
         assertNull(reader.start().end)
@@ -317,7 +317,7 @@ class AddDeviceFlowTest {
 
     /** Hands [reader] [statements] in as many Statements messages as they need; its end, where one came. */
     private fun takes(
-        reader: AddDeviceReader,
+        reader: AddDeviceJoiner,
         statements: List<PublicBytes>,
     ): PairingEnd? = PairingMessages.statements(statements).firstNotNullOfOrNull { message ->
         val step = reader.step(PairingInput.Arrived(write(message)))
@@ -329,7 +329,7 @@ class AddDeviceFlowTest {
     private fun limited(
         bytes: Int = PAIRING_STATEMENTS_LIMIT,
         count: Int = PAIRING_STATEMENTS_COUNT_LIMIT,
-    ) = AddDeviceReader(primitives, code, PairingHandshake(hh, bKey, aKey), random(), bDevice, bytes, count)
+    ) = AddDeviceJoiner(primitives, code, PairingHandshake(hh, bKey, aKey), random(), bDevice, bytes, count)
 
     @Test
     fun `a statement that does not read ends the pairing as it arrives, one that waits at message 1`() {
@@ -392,25 +392,25 @@ class AddDeviceFlowTest {
         val deviceAdd = made.deviceAdd.bytes
         val fit = (PAIRING_STATEMENTS_LIMIT - statements.sumOf { it.size }) / deviceAdd.size
         val upTo = statements + List(fit) { deviceAdd }
-        assertNull(AddDeviceShower.refusal(held, upTo))
+        assertNull(AddDeviceMember.refusal(held, upTo))
         assertNotNull(shower(statements = upTo).start().send.singleOrNull())
         val past = listOf(upTo + deviceAdd, statements + List(PAIRING_STATEMENTS_COUNT_LIMIT - 1) { byteArrayOf(1) })
         past.forEach { many ->
-            assertEquals(PairingFailure.TooLarge, AddDeviceShower.refusal(held, many))
+            assertEquals(PairingFailure.TooLarge, AddDeviceMember.refusal(held, many))
             val start = shower(statements = many).start()
             assertEquals(PairingEnd.Failed(PairingFailure.TooLarge), start.end)
             assertTrue(start.send.isEmpty())
         }
         // Below the minimum is said first.
         val raised = held.copy(statements = held.statements + (raise.statement.id to raise.statement))
-        assertEquals(PairingFailure.BelowMinimum, AddDeviceShower.refusal(raised, past.first()))
+        assertEquals(PairingFailure.BelowMinimum, AddDeviceMember.refusal(raised, past.first()))
     }
 
     @Test
     fun `the deviceAdd a pairing signs fits an object`() {
         val many = basis.prev + List(12_000) { Id.of(random(32)) }
         val handshake = PairingHandshake(hh, aKey, bKey)
-        val shower = AddDeviceShower(primitives, code, handshake, random(), statements, basis.copy(prev = many))
+        val shower = AddDeviceMember(primitives, code, handshake, random(), statements, basis.copy(prev = many))
         val run = Run(shower = shower).go()
         val joined = assertIs<PairingEnd.Joined>(run.ends[Side.Reader])
         assertIs<PairingEnd.Added>(run.ends[Side.Shower])
@@ -432,7 +432,7 @@ class AddDeviceFlowTest {
     fun `the prev a shower gives leaves room for the largest label and platform`() {
         val many = basis.prev + List(12_000) { Id.of(random(32)) }
         val handshake = PairingHandshake(hh, aKey, bKey)
-        val shower = AddDeviceShower(primitives, code, handshake, random(), statements, basis.copy(prev = many))
+        val shower = AddDeviceMember(primitives, code, handshake, random(), statements, basis.copy(prev = many))
         val largest = bDevice("é".repeat(128), "x".repeat(32))
         val run = Run(shower = shower, reader = reader(device = largest)).go()
         val joined = assertIs<PairingEnd.Joined>(run.ends[Side.Reader])
@@ -537,7 +537,7 @@ class AddDeviceFlowTest {
         val other = x25519Half(SealingKeys.of(primitives, random()).publicKey)
         assertEquals(PairingFailure.WrongKey, Run(shower = shower(peerKey = other)).go().failure(Side.Shower))
         // The reader checks the shower's key against the code.
-        val wrongCode = AddDeviceReader(primitives, code, PairingHandshake(hh, bKey, other), random(), bDevice)
+        val wrongCode = AddDeviceJoiner(primitives, code, PairingHandshake(hh, bKey, other), random(), bDevice)
         assertEquals(PairingFailure.WrongKey, (wrongCode.start().end as PairingEnd.Failed).failure)
     }
 

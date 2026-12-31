@@ -38,6 +38,8 @@ import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.common.model.fold
 import com.artemchep.keyguard.common.model.getOrNull
 import com.artemchep.keyguard.feature.auth.keyguard.pairing.rememberMotionEnabled
+import com.artemchep.keyguard.feature.auth.nativeaccount.NativeActionMenu
+import com.artemchep.keyguard.feature.auth.nativeaccount.NativeAddDevice
 import com.artemchep.keyguard.feature.home.vault.component.FlatItemSimpleExpressive
 import com.artemchep.keyguard.feature.home.vault.component.ItemGroup
 import com.artemchep.keyguard.feature.home.vault.component.Section
@@ -178,7 +180,7 @@ private fun NativeAccountSyncBody(state: NativeAccountSyncState) {
     ) {
         KeyguardSyncRoute(state = state.route)
     }
-    NativeAccountSyncAddDevice(onAddDevice = state.onAddDevice)
+    NativeAccountSyncAddDevice(add = state.addDevice)
     NativeAccountSyncDevices(
         devices = state.devices,
     )
@@ -224,8 +226,8 @@ private fun NativeAccountSyncBody(state: NativeAccountSyncState) {
 
 /** Adds the account to another device, under the headline of an account that has no other one. */
 @Composable
-private fun NativeAccountSyncAddDevice(onAddDevice: (() -> Unit)?) {
-    if (onAddDevice == null) {
+private fun NativeAccountSyncAddDevice(add: NativeAddDevice?) {
+    if (add == null) {
         return
     }
     Spacer(Modifier.height(8.dp))
@@ -234,19 +236,21 @@ private fun NativeAccountSyncAddDevice(onAddDevice: (() -> Unit)?) {
             .fillMaxWidth(),
         contentAlignment = Alignment.Center,
     ) {
-        FilledTonalButton(
-            onClick = onAddDevice,
-        ) {
-            Icon(
-                modifier = Modifier
-                    .size(ButtonDefaults.IconSize),
-                imageVector = Icons.Outlined.Add,
-                contentDescription = null,
-            )
-            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-            Text(
-                text = stringResource(Res.string.native_sync_add_device),
-            )
+        NativeActionMenu(add.onClick, add.actions) { onClick ->
+            FilledTonalButton(
+                onClick = onClick,
+            ) {
+                Icon(
+                    modifier = Modifier
+                        .size(ButtonDefaults.IconSize),
+                    imageVector = Icons.Outlined.Add,
+                    contentDescription = null,
+                )
+                Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                Text(
+                    text = stringResource(Res.string.native_sync_add_device),
+                )
+            }
         }
     }
 }

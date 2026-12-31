@@ -125,19 +125,27 @@ Sending authorizes the device to act as you. Withdrawing the invitation
 can't revoke a copy the device already received. Manage enrolled devices
 in the vault separately.
 
-**To use a pairing code**, keep both devices online.
+**To use a pairing code**, keep both devices online. Either device can show
+the code. Let the one with a camera scan it.
 
 1. On the device that has the vault, open the account in **Settings**.
 2. Select the card with your device count.
-3. Select **Add this account to another device > Show a pairing code**.
+3. Select **Add this account to another device**. If you have linked devices,
+   then select **Use a pairing code**.
 4. On the new device, in **Settings > Add account**, select the same vault type.
+   If you use your own relay and will show the code here, set it in
+   **Relay server** first.
 5. Select **Add from another device**.
-6. Scan the code. If you paste it into **Pairing code**, select **Continue**.
-7. Enter the new device's app password. If asked for a relay access token,
-   verify the relay address before entering it. Both devices show six digits.
-8. Compare all six digits. If they differ, select **No** and stop.
-9. On both devices, select **Yes, they match**.
-10. On the original device, approve the new device.
+6. Select **Show a code** on one device and **Scan a code** on the other.
+   The new device asks for its app password before it shows a code or
+   after it scans one.
+7. Scan the code. If you paste it into **Pairing code**, select **Continue**.
+   If asked for a relay access token, verify the relay address before entering it.
+8. The scanning device shows six digits. Enter them into **Digits** on the
+   other device and select **Continue**.
+9. When the other device shows **The digits match**, select **Yes, they match**
+   on the scanning device. If it rejects the correct digits, select **No** and stop.
+10. On the device that has the vault, approve the new device.
 11. When **Devices linked** appears, select **Done** on both devices.
 
 Keep Keyguard open and unlocked on both devices until the first sync finishes.

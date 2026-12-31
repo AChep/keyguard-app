@@ -12,9 +12,13 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.use
 import com.artemchep.keyguard.common.model.Loadable
+import com.artemchep.keyguard.feature.auth.keyguard.pairing.pairingMethodActions
+import com.artemchep.keyguard.feature.auth.nativeaccount.NativeAddDevice
 import com.artemchep.keyguard.feature.localization.TextHolder
 import com.artemchep.keyguard.ui.FlatItemAction
+import com.artemchep.keyguard.ui.advanceTimeBy
 import com.artemchep.keyguard.ui.assertWhole
+import com.artemchep.keyguard.ui.clickMenuOption
 import com.artemchep.keyguard.ui.clickText
 import com.artemchep.keyguard.ui.draw
 import com.artemchep.keyguard.ui.focusedTexts
@@ -136,10 +140,19 @@ class NativeAccountSyncScreenTest {
             nodeWithText("OTHER DEVICES")
             nodeWithText("Pixel 9")
         }
-        withScreen(syncState(emptyList(), onAddDevice = {})) {
-            nodeWithText("Add a device")
+        // Without linked devices, the button asks who shows the code.
+        val picked = mutableListOf<Boolean>()
+        val add = NativeAddDevice(actions = pairingMethodActions { picked += it })
+        withScreen(syncState(emptyList(), addDevice = add)) {
             assertNull(nodeWithTextOrNull("OTHER DEVICES"))
             assertNull(nodeWithTextOrNull("ACTIVITY"))
+            for (method in listOf("Scan a code", "Show a code")) {
+                clickText("Add a device")
+                advanceTimeBy(300)
+                clickMenuOption(method)
+                advanceTimeBy(300)
+            }
+            assertEquals(listOf(true, false), picked)
         }
     }
 

@@ -1037,7 +1037,7 @@ class NativeRecoverPairingTest {
             fun reader(
                 scope: CoroutineScope,
                 kit: ByteArray,
-            ) = NativeReaderPairing(
+            ) = NativeJoinerPairing(
                 parts = parts,
                 scope = scope,
                 purpose = PairingPurpose.Recover,

@@ -30,6 +30,7 @@ import com.artemchep.keyguard.common.model.fold
 import com.artemchep.keyguard.common.model.getOrNull
 import com.artemchep.keyguard.core.store.bitwarden.NativeAccountToken
 import com.artemchep.keyguard.feature.auth.common.TextFieldModel
+import com.artemchep.keyguard.feature.auth.keyguard.pairing.pairingMethodActions
 import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardRelayItem
 import com.artemchep.keyguard.feature.navigation.NavigationIcon
 import com.artemchep.keyguard.platform.isPortable
@@ -46,6 +47,7 @@ import com.artemchep.keyguard.res.generic_name
 import com.artemchep.keyguard.res.native_pair_invited_title
 import com.artemchep.keyguard.res.native_pair_join_title
 import com.artemchep.keyguard.res.native_pair_recover_title
+import com.artemchep.keyguard.ui.ContextItem
 import com.artemchep.keyguard.ui.DefaultFab
 import com.artemchep.keyguard.ui.FabScope
 import com.artemchep.keyguard.ui.FabState
@@ -201,7 +203,7 @@ private fun NativeAccountJoinButtons(
 ) {
     NativeAccountJoinButton(
         text = stringResource(Res.string.native_pair_join_title),
-        onClick = state.onJoinClick,
+        actions = state.joinActions,
     )
     if (type == NativeAccountToken.Type.Shareable) {
         NativeAccountJoinButton(
@@ -217,28 +219,32 @@ private fun NativeAccountJoinButtons(
     }
 }
 
-/** One way in beside making a new account. */
+/** One way in beside making a new account: a click runs [onClick], or opens the popup of [actions]. */
 @Composable
 private fun NativeAccountJoinButton(
     text: String,
-    onClick: (() -> Unit)?,
+    onClick: (() -> Unit)? = null,
+    actions: List<ContextItem> = emptyList(),
     top: Dp = 16.dp,
 ) {
     Spacer(
         modifier = Modifier
             .height(top),
     )
-    TextButton(
+    NativeActionMenu(
         modifier = Modifier
             .padding(horizontal = Dimens.buttonHorizontalPadding),
-        enabled = onClick != null,
-        onClick = {
-            onClick?.invoke()
-        },
-    ) {
-        Text(
-            text = text,
-        )
+        onClick = onClick,
+        actions = actions,
+    ) { open ->
+        TextButton(
+            enabled = onClick != null || actions.isNotEmpty(),
+            onClick = open,
+        ) {
+            Text(
+                text = text,
+            )
+        }
     }
 }
 
@@ -320,7 +326,7 @@ private fun previewState(relayStorage: Boolean) = Loadable.Ok(
         onRelaySettings = {},
         onGuideClick = {},
         onAddClick = {},
-        onJoinClick = {},
+        joinActions = pairingMethodActions {},
         onJoinInvitedClick = {},
         onRecoverClick = {},
     ),

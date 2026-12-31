@@ -88,8 +88,8 @@ guests. Recovery skips the relay purchase requirement. See [Premium](/docs/premi
 5. In the three-dot menu, they select **Help someone recover**. A pairing code appears.
 6. Scan the code or paste it into **Pairing code** and select **Continue**.
 7. Enter your app password. Verify the relay address before entering any access token.
-8. Compare the six digits in person or by phone. If any differ, select **No** and stop.
-9. On both devices, select **Yes, they match**.
+8. In person or by phone, give your helper the six digits to enter.
+9. If they match, select **Yes, they match**. Otherwise, select **No** and stop.
 10. When **Devices linked** appears, select **Done** on both devices.
 11. Keep Keyguard open and unlocked on both devices until the first sync finishes.
 

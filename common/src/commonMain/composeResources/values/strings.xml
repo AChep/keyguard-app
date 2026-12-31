@@ -1656,7 +1656,7 @@
     <string name="addnative_relay_storage_text">With relay storage on for both devices, the relay can hold encrypted changes for up to <xliff:g id="retention" example="7 days">%1$s</xliff:g>. Otherwise, both devices must be online to sync. New devices inherit this setting.</string>
 
     <!-- Pairing, invitations and recovery -->
-    <string name="native_pair_premium_required">This vault uses Keyguard’s relay server. Pairing requires a Premium purchase on both devices. To use your own relay, open Sync → Relay server on the device showing the code.</string>
+    <string name="native_pair_premium_required">Pairing through Keyguard’s relay server requires a Premium purchase on both devices. To use your own relay, change Relay server on the device that has the vault. If the new device shows the code, change it there too.</string>
     <string name="native_relay_guide_action">How to host a relay server</string>
 
     <!-- Vault invitations are for the same person on two linked devices. Inviting another person uses a separate flow. -->
@@ -1682,7 +1682,7 @@
     <!-- Send a vault invitation to another device belonging to the same person. -->
     <string name="linked_vault_send_intro">Send an invitation to a linked device. You can accept it later, even when this device is offline.</string>
     <string name="linked_vault_send_empty">No linked devices. You can still add a device with a code.</string>
-    <string name="linked_vault_send_pairing_code_action">Show a pairing code</string>
+    <string name="linked_vault_send_pairing_code_action">Use a pairing code</string>
     <string name="linked_vault_send_refresh_action">Refresh devices</string>
     <string name="linked_vault_send_action">Send invitation</string>
     <string name="linked_vault_send_again_action">Send again</string>
@@ -1701,7 +1701,7 @@
     <string name="linked_vault_receive_confirm_title">Accept invitation?</string>
     <string name="linked_vault_receive_confirm_text">Add “<xliff:g id="vault" example="Work">%1$s</xliff:g>” from <xliff:g id="device" example="Phone">%2$s</xliff:g>?</string>
     <string name="linked_vault_receive_access_warning">Only accept invitations you sent yourself. This device will have the same vault access as the sender.</string>
-    <string name="linked_vault_receive_relay_token_hint">If this vault relay requires an access token, enter it here. Otherwise leave it blank.</string>
+    <string name="linked_vault_receive_relay_token_hint">If this relay requires an access token and you recognize its address, enter the token. Otherwise leave it blank.</string>
     <string name="linked_vault_receive_decline_action">Decline</string>
     <string name="linked_vault_receive_decline_warning">Decline the invitation to “<xliff:g id="vault" example="Work">%1$s</xliff:g>”? To join later, you’ll need a new invitation from <xliff:g id="device" example="Phone">%2$s</xliff:g>.</string>
 
@@ -1752,8 +1752,12 @@
 
     <string name="native_pair_add_title">Add this account to another device</string>
     <string name="native_pair_join_title">Add from another device</string>
-    <!-- The three placeholders are the labels the user selects on the other device. -->
-    <string name="native_pair_code_instructions">On the other device, open <xliff:g id="settings" example="Settings">%1$s</xliff:g> → <xliff:g id="add_account" example="Add account">%2$s</xliff:g>, choose the same vault type, then select “<xliff:g id="option" example="Add from another device">%3$s</xliff:g>” and scan this code.</string>
+    <!-- Shown on the device that has the vault. The placeholders are the labels the user selects on the other device. -->
+    <string name="native_pair_code_instructions">On the other device, open <xliff:g id="settings" example="Settings">%1$s</xliff:g> → <xliff:g id="add_account" example="Add account">%2$s</xliff:g>, choose the same vault type, then select “<xliff:g id="option" example="Add from another device">%3$s</xliff:g>” → “<xliff:g id="method" example="Scan a code">%4$s</xliff:g>”.</string>
+    <!-- Shown on the device that is being added. The placeholders are the labels the user selects on the other device. -->
+    <string name="native_pair_join_code_instructions">On a device that has the vault, open the vault in <xliff:g id="settings" example="Settings">%1$s</xliff:g> and add a device. Select “<xliff:g id="option" example="Use a pairing code">%2$s</xliff:g>” if it’s offered, then “<xliff:g id="method" example="Scan a code">%3$s</xliff:g>”.</string>
+    <!-- Shown before a new device is added to a vault. "It" is that device. -->
+    <string name="native_pair_access_warning">Add only your own device. It gets your full access to “<xliff:g id="vault" example="Work">%1$s</xliff:g>”.</string>
     <!-- Names the other side of a pairing, on its own line under the pairing titles. Here: the user’s other device. -->
     <string name="native_pair_peer_label">Your other device</string>
     <string name="native_pair_invite_title">Invite a person</string>
@@ -1788,7 +1792,7 @@
     <string name="error_native_pair_history_incomplete">Some removal records are missing. Sync with another active device before pairing.</string>
     <string name="error_native_pair_cleanup_pending">This device is still removing data from the previous installation of this account. Wait for removal to finish, then pair again.</string>
     <string name="error_native_pair_password_timeout">Password confirmation timed out. Start pairing again.</string>
-    <string name="error_native_pair_changed">The account changed during pairing. Show a new code.</string>
+    <string name="error_native_pair_changed">The account changed during pairing. Pair again with a new code.</string>
     <string name="error_native_pair_refused">This device couldn’t accept the pairing data from the other device.</string>
     <string name="error_native_pair_account_unavailable">This account is unavailable for pairing on this device.</string>
     <string name="error_native_pair_removed">The new device was removed from the vault during pairing.</string>
@@ -1975,7 +1979,7 @@
     <string name="native_sync_too_old">Update Keyguard to sync this vault</string>
     <string name="native_sync_relay_error_network">Check your connection. Keyguard will try to reconnect to the relay.</string>
     <string name="native_sync_relay_error_refused">The relay refused the connection. Check the access token in Relay server settings.</string>
-    <string name="error_native_pair_relay_token">The relay requires a valid access token. Check this vault’s Relay server settings.</string>
+    <string name="error_native_pair_relay_token">The relay requires a valid access token. Check the Relay server settings.</string>
     <string name="native_relay_token_prompt">Enter the access token for this relay only if you recognize its address.</string>
     <string name="native_relay_token_rejected">The relay rejected the access token. Check the address and try again.</string>
     <string name="native_sync_relay_error_busy">The relay is busy. Keyguard will try to reconnect.</string>
@@ -4292,7 +4296,6 @@
     <string name="app_link_pairing_connecting_text">Connecting to the other device…</string>
     <string name="app_link_pairing_transferring_text">Copying the data…</string>
     <string name="app_link_pairing_sas_title">Enter these digits on the other device</string>
-    <string name="app_link_pairing_sas_compare_title">Check that the other device shows the same digits</string>
     <string name="app_link_pairing_sas_compare_text">Once the other device shows the same digits, select Yes, they match.</string>
     <string name="app_link_pairing_sas_match_yes">Yes, they match</string>
     <string name="app_link_pairing_sas_enter_title">Enter the digits shown on the other device</string>

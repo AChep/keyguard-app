@@ -24,8 +24,8 @@ import com.artemchep.keyguard.feature.nativeaccount.codec.SessionRead
 import com.artemchep.keyguard.feature.nativeaccount.codec.pqSignKeyOf
 import com.artemchep.keyguard.feature.nativeaccount.give.PeerHas
 import com.artemchep.keyguard.feature.nativeaccount.model.Id
-import com.artemchep.keyguard.feature.nativeaccount.pair.AddDeviceReader
-import com.artemchep.keyguard.feature.nativeaccount.pair.AddDeviceShower
+import com.artemchep.keyguard.feature.nativeaccount.pair.AddDeviceJoiner
+import com.artemchep.keyguard.feature.nativeaccount.pair.AddDeviceMember
 import com.artemchep.keyguard.feature.nativeaccount.pair.NativePairingCode
 import com.artemchep.keyguard.feature.nativeaccount.pair.PairingAsk
 import com.artemchep.keyguard.feature.nativeaccount.pair.PairingEnd
@@ -688,7 +688,7 @@ private fun pairOnShower(
     )
     // The two sides of one Noise handshake share its hash.
     val hh = PublicBytes(crypto.randomBytes(32))
-    val showerSide = AddDeviceShower(
+    val showerSide = AddDeviceMember(
         primitives,
         code,
         PairingHandshake(hh, inputs.handshakeKey, keys.handshakeKey),
@@ -696,7 +696,7 @@ private fun pairOnShower(
         inputs.statements,
         inputs.basis,
     )
-    val readerSide = AddDeviceReader(
+    val readerSide = AddDeviceJoiner(
         primitives,
         code,
         PairingHandshake(hh, keys.handshakeKey, inputs.handshakeKey),
@@ -716,8 +716,8 @@ private fun pairOnShower(
 
 /** Runs the two sides of flow 1 against each other, every message cut into frames and joined. */
 private fun runPairing(
-    shower: AddDeviceShower,
-    reader: AddDeviceReader,
+    shower: AddDeviceMember,
+    reader: AddDeviceJoiner,
     personKeys: () -> PairingInput.PersonKeys,
 ): Pair<PairingEnd?, PairingEnd?> {
     val run = PairingRun(personKeys)
@@ -753,6 +753,7 @@ private class PairingRun(private val personKeys: () -> PairingInput.PersonKeys) 
             is PairingAsk.ShowDigits -> queue += side to PairingInput.DigitsConfirmed
             PairingAsk.AppPassword -> queue += side to personKeys()
             PairingAsk.HeldNow -> error("Flow 1 never asks for the holdings")
+            is PairingAsk.AcceptAccount -> error("A device that read the code never asks to accept the account")
             null -> Unit
         }
         step.end?.let { ends[side] = it }

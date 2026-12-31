@@ -2,6 +2,7 @@ package com.artemchep.keyguard.feature.nativeaccount.codec
 
 import com.artemchep.keyguard.feature.nativeaccount.model.ChainId
 import com.artemchep.keyguard.feature.nativeaccount.model.Id
+import com.artemchep.keyguard.feature.nativeaccount.pair.AddDeviceFirst
 import com.artemchep.keyguard.feature.nativeaccount.pair.CodeRead
 import com.artemchep.keyguard.feature.nativeaccount.pair.Handshakes
 import com.artemchep.keyguard.feature.nativeaccount.pair.NativePairingCode
@@ -9,6 +10,7 @@ import com.artemchep.keyguard.feature.nativeaccount.pair.PairingMessage
 import com.artemchep.keyguard.feature.nativeaccount.pair.PairingMessages
 import com.artemchep.keyguard.feature.nativeaccount.pair.PairingPurpose
 import com.artemchep.keyguard.feature.nativeaccount.pair.PairingRead
+import com.artemchep.keyguard.feature.nativeaccount.pair.PairingRelay
 import com.artemchep.keyguard.feature.nativeaccount.pair.PairingTypes
 import com.artemchep.keyguard.feature.nativeaccount.pair.SessionProofs
 import com.artemchep.keyguard.feature.nativeaccount.pair.personKeysContext
@@ -16,6 +18,7 @@ import com.artemchep.keyguard.feature.nativeaccount.pair.personKeysOf
 import com.artemchep.keyguard.feature.nativeaccount.pair.personKeysPlaintext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -301,20 +304,51 @@ class SessionVectorsTest {
         val digits = pairing.getValue("digits").jsonObject
         fun public(key: String) = PublicBytes(digits.string(key).hexToByteArray())
         assertEquals(public("commitment"), handshakes.commitment(public("showerNonce").toByteArray()))
+        assertDigits(PairingPurpose.AddDevice, digits)
+        assertDigits(PairingPurpose.Join, pairing.getValue("digitsJoin").jsonObject)
+        val refused = pairing.getValue("nonceRefused").jsonObject
+        val commitment = PublicBytes(refused.string("commitment").hexToByteArray())
+        assertFalse(handshakes.fits(commitment, PublicBytes(refused.string("revealed").hexToByteArray())))
+        assertTrue(handshakes.fits(public("commitment"), public("showerNonce")))
+    }
+
+    private fun assertDigits(
+        purpose: PairingPurpose,
+        case: JsonObject,
+    ) {
+        fun public(key: String) = PublicBytes(case.string(key).hexToByteArray())
+        assertEquals(purpose.code, case.getValue("purpose").jsonPrimitive.int)
         val computed = handshakes.digits(
-            codeSecret = digits.string("codeSecret").hexToByteArray(),
+            codeSecret = case.string("codeSecret").hexToByteArray(),
             hh = public("hh"),
-            purpose = PairingPurpose.AddDevice,
+            purpose = purpose,
             readerKey = public("readerKey"),
             showerKey = public("showerKey"),
             readerNonce = public("readerNonce"),
             showerNonce = public("showerNonce"),
         )
-        assertEquals(digits.string("digits"), computed)
-        val refused = pairing.getValue("nonceRefused").jsonObject
-        val commitment = PublicBytes(refused.string("commitment").hexToByteArray())
-        assertFalse(handshakes.fits(commitment, PublicBytes(refused.string("revealed").hexToByteArray())))
-        assertTrue(handshakes.fits(public("commitment"), public("showerNonce")))
+        assertEquals(case.string("digits"), computed, "$purpose")
+    }
+
+    @Test
+    fun `message 1 of flow 1 reads and is written back with the relay settings of a code the new device shows`() {
+        val cases = session.getValue("pairing").jsonObject.getValue("messages").jsonArray.map { it.jsonObject }
+            .filter { it["purpose"] != null }
+        assertEquals(2, cases.size)
+        cases.forEach { case ->
+            val name = case.string("name")
+            val read = PairingMessages.read(MessageBytes(PairingTypes.FLOW, case.string("hex").hexToByteArray()))
+            val flow = assertIs<PairingMessage.Flow>(assertIs<PairingRead.Ok>(read, name).message)
+            val first = assertNotNull(AddDeviceFirst.read(flow.items, PairingPurpose.Join), name)
+            val relay = PairingRelay(
+                url = case.string("relay").ifEmpty { null },
+                ice = case.string("ice").ifEmpty { null },
+                storage = case.getValue("storage").jsonPrimitive.boolean,
+            )
+            assertEquals(relay, first.relay, name)
+            assertEquals(case.string("hex"), PairingMessages.write(first.toMessage()).bytes.toHexString(), name)
+            assertNull(AddDeviceFirst.read(flow.items, PairingPurpose.AddDevice), name)
+        }
     }
 
     @Test

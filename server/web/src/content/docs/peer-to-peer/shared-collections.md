@@ -106,10 +106,11 @@ If you're the guest, start on your device with the owner's invitation.
 2. Select **Accept an invitation**.
 3. Scan the code. If you paste it into **Pairing code**, select **Continue**.
 4. Enter your app password. If asked for a relay access token,
-   verify the relay address before entering it. Both devices show six digits.
-5. Compare all six digits with the owner in person or on a call.
-   If they differ, select **No** and stop.
-6. On both devices, select **Yes, they match**.
+   verify the relay address before entering it. Your device shows six digits.
+5. Read the digits to the owner in person or on a call. The owner enters them
+   into **Digits** and selects **Continue**.
+6. When the owner sees **The digits match**, select **Yes, they match**.
+   If the owner's device rejects the correct digits, select **No** and stop.
 7. The owner approves the invitation on their device.
 8. On both devices, select **Done**.
 

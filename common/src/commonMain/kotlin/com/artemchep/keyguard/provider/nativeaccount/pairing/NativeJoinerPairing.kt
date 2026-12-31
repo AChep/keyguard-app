@@ -13,21 +13,24 @@ import com.artemchep.keyguard.feature.nativeaccount.codec.PublicBytes
 import com.artemchep.keyguard.feature.nativeaccount.codec.Read
 import com.artemchep.keyguard.feature.nativeaccount.codec.Statements
 import com.artemchep.keyguard.feature.nativeaccount.model.Id
-import com.artemchep.keyguard.feature.nativeaccount.pair.AddDeviceReader
-import com.artemchep.keyguard.feature.nativeaccount.pair.CodeRead
+import com.artemchep.keyguard.feature.nativeaccount.pair.AddDeviceJoiner
 import com.artemchep.keyguard.feature.nativeaccount.pair.InviteReader
 import com.artemchep.keyguard.feature.nativeaccount.pair.NativePairingCode
+import com.artemchep.keyguard.feature.nativeaccount.pair.PairingAsk
 import com.artemchep.keyguard.feature.nativeaccount.pair.PairingEnd
 import com.artemchep.keyguard.feature.nativeaccount.pair.PairingHandshake
+import com.artemchep.keyguard.feature.nativeaccount.pair.PairingInput
 import com.artemchep.keyguard.feature.nativeaccount.pair.PairingMachine
 import com.artemchep.keyguard.feature.nativeaccount.pair.PairingPurpose
+import com.artemchep.keyguard.feature.nativeaccount.pair.PairingRelay
+import com.artemchep.keyguard.feature.nativeaccount.pair.PairingStep
 import com.artemchep.keyguard.feature.nativeaccount.pair.RecoverReader
+import com.artemchep.keyguard.feature.p2psync.enroll.DisplayMode
 import com.artemchep.keyguard.feature.p2psync.enroll.EnrollmentRole
 import com.artemchep.keyguard.provider.keyguard.KeyguardPasswordPrompt
 import com.artemchep.keyguard.provider.keyguard.enroll.EnrollmentStep
 import com.artemchep.keyguard.provider.keyguard.enroll.KeyguardPairingError
 import com.artemchep.keyguard.provider.keyguard.enroll.KeyguardPairingNotice
-import com.artemchep.keyguard.provider.keyguard.relayHostOrNull
 import com.artemchep.keyguard.provider.keyguard.transport.KeyguardRelayDefaults
 import com.artemchep.keyguard.provider.keyguard.transport.RelayEndpoint
 import com.artemchep.keyguard.provider.nativeaccount.NativeDeviceLabel
@@ -38,7 +41,6 @@ import com.artemchep.keyguard.provider.nativeaccount.nativeAccountTokens
 import com.artemchep.keyguard.provider.nativeaccount.store.NativeAccountStore
 import com.artemchep.keyguard.provider.nativeaccount.sync.NativeDeviceKeys
 import com.artemchep.keyguard.provider.nativeaccount.sync.NativeJoiningPerson
-import com.artemchep.keyguard.provider.nativeaccount.transport.NativePeerException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -51,8 +53,8 @@ private const val NONCE_SIZE = 32
 private const val HANDSHAKE_KEY_SIZE = 32
 
 /**
- * The device that reads a code of the [purpose] its person chose: a code to add a device makes
- * this device a device of the code's account; an invitation makes
+ * The new device of a pairing for the [purpose] its person chose. It reads a code: one that adds
+ * a device makes it a device of the code's account; an invitation makes
  * it the first device of a new person in a shareable account (flow 2, G); a recovery, with the
  * code of the person's recovery [kit] typed in, makes it a device of that person again (flow 3,
  * N). A code of any other purpose is refused before the handshake, as a code of the wrong kind:
@@ -66,12 +68,20 @@ private const val HANDSHAKE_KEY_SIZE = 32
  * person's name record and recovery box, before the `deviceAdd` is sent), and runs the first
  * rebuild: the account shows, and its link starts.
  *
+ * To be added to an account ([PairingPurpose.AddDevice]) it can show a code instead
+ * ([showCode]), of [PairingPurpose.Join], at the relay of [codeNetwork]. Nothing shows before
+ * the app password was given; the code's secret and the device keys are new for each pairing.
+ * It learns the account only from the device that read the code, so it refuses one it holds
+ * already then, before that device is asked to add it ([accept]). The account comes with relay
+ * settings of its own, and a relay that is not the code's may need another access token.
+ *
  * The device keys reach the token only at installation. The install wraps the person's
  * seed and the new kit's code before writing them to the database, using
  * the app password. A recovery kit's code never reaches it: it is in memory
  * until the pairing ends, and wiped then, whatever the end.
  */
-internal class NativeReaderPairing(
+@Suppress("TooManyFunctions") // The code's two sides, the account it learns of, and the install.
+internal class NativeJoinerPairing(
     parts: NativePairingParts,
     scope: CoroutineScope,
     private val purpose: PairingPurpose,
@@ -80,6 +90,8 @@ internal class NativeReaderPairing(
     private val relayToken: NativeRelayTokenPrompt? = null,
     /** What the person typed of their recovery kit, with [PairingPurpose.Recover] only. */
     private val kit: NativeKitRead? = null,
+    /** The relay this device shows its code at, with the access token for it. */
+    private val codeNetwork: P2pNetwork = P2pNetwork(),
 ) : NativePairingRun(parts, scope, peerLabel) {
     /**
      * Hears a removal of the account this pairing installed, from the install on: registered
@@ -92,9 +104,12 @@ internal class NativeReaderPairing(
     @Volatile
     private var stopGuard: (() -> Unit)? = null
 
-    override fun showCode() = Unit
+    /** Only a device that is added to an account shows a code: an invitation or a recovery has one direction. */
+    override fun showCode() {
+        if (purpose == PairingPurpose.AddDevice) begin(DisplayMode.DISPLAYER)
+    }
 
-    override fun scanCode() = begin()
+    override fun scanCode() = begin(DisplayMode.SCANNER)
 
     override val drainGuard: NativePairingGuard? get() = guard
 
@@ -104,58 +119,65 @@ internal class NativeReaderPairing(
         whenOver { kit?.wipe() }
     }
 
-    override suspend fun run(): EnrollmentStep {
+    override suspend fun run(): EnrollmentStep = when {
         // A kit's code that fails its check is refused before anything else.
-        if (kit == NativeKitRead.Mistyped) return failedStep(NativePairingException.Reason.KIT_MISTYPED)
-        show(EnrollmentStep.Scanning)
-        while (true) {
-            val event = events.receive()
-            if (event is NativePairingEvent.Code) return read(event.text)
+        kit == NativeKitRead.Mistyped -> failedStep(NativePairingException.Reason.KIT_MISTYPED)
+
+        showsCode -> showing()
+
+        else -> withScannedCode(::isReadable, ::reading)
+    }
+
+    private suspend fun showing(): EnrollmentStep {
+        val network = codeNetwork.normalized()
+        val endpoint = namedRelay(network.relayUrl, network.iceUrl, network)
+            ?: return failedStep(KeyguardPairingError.NETWORK)
+        return withKeys(network.relayUrl) { password, keys, _ ->
+            // The account's relay storage is not this device's to say: message 1 does.
+            val relay = PairingRelay(network.relayUrl, network.iceUrl, storage = true)
+            withNewCode(PairingPurpose.Join, keys.handshakeKey, relay) { code ->
+                atRelay(endpoint, code, relayToken) { join(code, it, password, keys, person = null) }
+            }
         }
     }
 
     @Suppress("ReturnCount") // Each refusal of a code ends the pairing.
-    private suspend fun read(text: String): EnrollmentStep {
-        val code = when (val read = NativePairingCode.readText(text)) {
-            is CodeRead.Ok -> read.code
-            is CodeRead.Refused -> return failedStep(read.reason.toError())
+    private suspend fun reading(code: NativePairingCode): EnrollmentStep {
+        // The code determines the relay, even if this device saved a different one.
+        val endpoint = namedRelay(code.relay, code.ice, parts.thisDevice().network)
+            ?: return failedStep(KeyguardPairingError.INVALID_CODE)
+        // A device of an account this device holds shows the code.
+        if (parts.locked { database -> holdsDeviceOf(database, code.showerKey) }) {
+            return failedStep(NativePairingException.Reason.HELD)
         }
-        try {
-            // The person chose what this device does: a code of another purpose does not change it.
-            if (!isReadable(code)) {
-                return failedStep(KeyguardPairingError.WRONG_KIND)
-            }
-            if (code.isExpired(parts.nowMillis())) return failedStep(KeyguardPairingError.EXPIRED)
-            val device = parts.thisDevice()
-            var endpoint = code.relayEndpoint(device.network) ?: return failedStep(KeyguardPairingError.INVALID_CODE)
-            // A device of an account this device holds shows the code.
-            if (parts.locked { database -> holdsDeviceOf(database, code.showerKey) }) {
-                return failedStep(NativePairingException.Reason.HELD)
-            }
-            // The code determines the relay, even if this device saved a different one.
-            parts.pairingRefusal(purpose, code.relay, checkAccountLimit = true)?.let { return it }
-            // Finish interrupted removals before the other device can enroll us. The code
-            // has no account id, so the install transaction still checks this account.
-            parts.cleanup.finish().bind()
-            show(EnrollmentStep.Connecting)
-            // The app password is asked for before the handshake, not when the seed arrives: a
-            // prompt cancelled after the other device stored this device's `deviceAdd` would
-            // leave a device that was added and never came.
-            val given = password() ?: return failedStep(KeyguardPairingError.CANCELLED)
-            val label = NativeDeviceLabel(device.label)
-            // Retry only a refusal before joining the room, never a failure during enrolment.
-            while (!code.isExpired(parts.nowMillis())) {
-                try {
-                    return join(code, given, endpoint, label)
-                } catch (e: NativePairingException) {
-                    val token = endpoint.requestTokenAfter(e, relayToken)
-                        ?: return failedStep(KeyguardPairingError.CANCELLED)
-                    endpoint = KeyguardRelayDefaults.endpoint(code.relay, code.ice, token)
-                }
-            }
-            return failedStep(KeyguardPairingError.EXPIRED)
-        } finally {
-            code.secret.fill(0)
+        return withKeys(code.relay) { password, keys, person ->
+            atRelay(endpoint, code, relayToken) { join(code, it, password, keys, person) }
+        }
+    }
+
+    /**
+     * Runs [pair] with the app password and new keys of this device, and of the person an
+     * invitation makes, once nothing keeps this device from pairing at [relayUrl]. The keys
+     * remain in memory only for this pairing, including any failed connection.
+     */
+    @Suppress("ReturnCount") // Each way this device does not pair.
+    private suspend fun withKeys(
+        relayUrl: String?,
+        pair: suspend (String, NativeDeviceKeys, NativeJoiningPerson?) -> EnrollmentStep,
+    ): EnrollmentStep {
+        parts.pairingRefusal(purpose, relayUrl, checkAccountLimit = true)?.let { return it }
+        // Finish interrupted removals before the other device can enroll us. No account is
+        // known yet, so the install transaction still checks this account.
+        parts.cleanup.finish().bind()
+        if (!showsCode) show(EnrollmentStep.Connecting)
+        // The app password is asked for before the handshake, not when the seed arrives: a
+        // prompt cancelled after the other device stored this device's `deviceAdd` would
+        // leave a device that was added and never came.
+        val given = password() ?: return failedStep(KeyguardPairingError.CANCELLED)
+        val device = NativeDeviceLabel(parts.thisDevice().label)
+        return parts.enrolment.newDeviceKeys(device.label, device.platform).use { keys ->
+            val person = if (purpose == PairingPurpose.Invite) parts.enrolment.newJoiningPerson() else null
+            person.use { pair(given, keys, it) }
         }
     }
 
@@ -166,74 +188,115 @@ internal class NativeReaderPairing(
     private fun isReadable(code: NativePairingCode): Boolean {
         val withKit = when (code.purpose) {
             PairingPurpose.AddDevice, PairingPurpose.Invite -> kit == null
+
             PairingPurpose.Recover -> kit is NativeKitRead.Code
+
+            // Another new device shows that code, and a device of the account reads it.
+            PairingPurpose.Join -> false
         }
         return withKit && code.purpose == purpose
     }
 
-    /** Keys remain in memory only for this pairing, including any failed connection. */
+    /** Meets the other device in the room of [code] at [endpoint], and ends with the account installed. */
     private suspend fun join(
         code: NativePairingCode,
-        password: String,
         endpoint: RelayEndpoint,
-        device: NativeDeviceLabel,
-    ): EnrollmentStep = parts.enrolment.newDeviceKeys(device.label, device.platform).use { keys ->
-        val person = if (purpose == PairingPurpose.Invite) parts.enrolment.newJoiningPerson() else null
-        person.use {
-            val nonce = parts.crypto.randomBytes(NONCE_SIZE)
-            var privateKey: ByteArray? = null
-            try {
-                privateKey = handshakeSecret(parts.primitives, keys.sessionSecret)
-                inPairingRoom(endpoint, code, privateKey, keys.handshakeKey) { handshake, wire ->
-                    val machine = reader(code, handshake, nonce, keys, person)
-                    converse(machine, EnrollmentRole.JOINER) { step ->
-                        when (val end = step.end) {
-                            null -> {
-                                // Once the reader confirms, the other device can commit an addition.
-                                if (step.send.isNotEmpty()) {
-                                    parts.pairingRefusal(purpose, code.relay)?.let { return@converse it }
-                                }
+        password: String,
+        keys: NativeDeviceKeys,
+        person: NativeJoiningPerson?,
+    ): EnrollmentStep {
+        val nonce = parts.crypto.randomBytes(NONCE_SIZE)
+        var privateKey: ByteArray? = null
+        try {
+            privateKey = handshakeSecret(parts.primitives, keys.sessionSecret)
+            return inPairingRoom(endpoint, code, privateKey, keys.handshakeKey) { handshake, wire ->
+                val machine = machine(code, handshake, nonce, keys, person)
+                // The devices meet at the account's relay, unless the other one names another.
+                var accountToken = endpoint.token
+
+                suspend fun take(step: PairingStep): EnrollmentStep? = when (val end = step.end) {
+                    null -> {
+                        // Once this device confirms, the other device can commit an addition.
+                        val refusal = if (step.send.isEmpty()) null else parts.pairingRefusal(purpose, code.relay)
+                        val ask = step.ask
+                        when {
+                            refusal != null -> refusal
+
+                            ask is PairingAsk.AcceptAccount -> accept(this, ask, endpoint) { token ->
+                                accountToken = token
+                                take(machine.step(PairingInput.AccountAccepted))
+                            }
+
+                            else -> {
                                 wire.send(step.send)
                                 null
                             }
-
-                            is PairingEnd.Failed -> if (purpose == PairingPurpose.Recover) {
-                                end.failure.toRecoveryStep()
-                            } else {
-                                end.failure.toStep()
-                            }
-
-                            is PairingEnd.Install -> {
-                                val result = install(end, keys, person, code, password, endpoint.token)
-                                afterInstall(end, result, wire, step.send)
-                            }
-
-                            else -> failedStep(KeyguardPairingError.FAILED)
                         }
                     }
+
+                    is PairingEnd.Failed -> if (purpose == PairingPurpose.Recover) {
+                        end.failure.toRecoveryStep()
+                    } else {
+                        end.failure.toStep()
+                    }
+
+                    is PairingEnd.Install -> {
+                        val result = install(end, keys, person, code, password, accountToken)
+                        afterInstall(end, result, wire, step.send)
+                    }
+
+                    else -> failedStep(KeyguardPairingError.FAILED)
                 }
-            } catch (e: NativePeerException) {
-                if (e.reason == NativePeerException.Reason.PEER_KEY) {
-                    failedStep(KeyguardPairingError.MISMATCH)
-                } else {
-                    failedStep(KeyguardPairingError.NETWORK)
-                }
-            } finally {
-                stopGuard?.invoke()
-                privateKey?.fill(0)
-                nonce.fill(0)
+                converse(machine, EnrollmentRole.JOINER, ::take)
             }
+        } finally {
+            stopGuard?.invoke()
+            privateKey?.fill(0)
+            nonce.fill(0)
         }
     }
 
-    private fun reader(
+    /**
+     * Decides whether this device, which showed the code, takes the account of [ask], which it
+     * learns only here: the other device has signed nothing yet, so a refusal leaves no device
+     * behind. [accepted] goes on with the access token for the account's relay. The one this
+     * device [met] the other at goes only to that relay, and one saved for another relay goes
+     * nowhere; where there is none, the person may give one, or leave it blank.
+     */
+    @Suppress("ReturnCount") // Each reason to refuse the account.
+    private suspend fun accept(
+        scope: CoroutineScope,
+        ask: PairingAsk.AcceptAccount,
+        met: RelayEndpoint,
+        accepted: suspend (accessToken: String?) -> EnrollmentStep?,
+    ): EnrollmentStep? {
+        parts.locked { database -> refusal(database, ask.account) }?.let { return it }
+        val relay = ask.relay
+        val endpoint = namedRelay(relay.url, relay.ice, parts.thisDevice().network)
+            ?: return failedStep(NativePairingException.Reason.REFUSED)
+        parts.pairingRefusal(purpose, relay.url)?.let { return it }
+        if (endpoint.webSocketUrl == met.webSocketUrl) return accepted(met.token)
+        if (endpoint.token != null || relayToken == null || !endpoint.supportsAccessToken) {
+            return accepted(endpoint.token)
+        }
+        openPrompt(scope, { relayToken(endpoint.webSocketUrl, NativeRelayTokenReason.OPTIONAL) }) { token ->
+            if (token == null) {
+                failedStep(KeyguardPairingError.CANCELLED)
+            } else {
+                accepted(KeyguardRelayDefaults.endpoint(relay.url, relay.ice, token).token)
+            }
+        }
+        return null
+    }
+
+    private fun machine(
         code: NativePairingCode,
         handshake: PairingHandshake,
         nonce: ByteArray,
         keys: NativeDeviceKeys,
         person: NativeJoiningPerson?,
     ): PairingMachine = when (purpose) {
-        PairingPurpose.AddDevice -> AddDeviceReader(
+        PairingPurpose.AddDevice -> AddDeviceJoiner(
             parts.primitives,
             code,
             handshake,
@@ -263,12 +326,16 @@ internal class NativeReaderPairing(
             statementStorage = stages.create(),
             boxStorage = stages.create(),
         )
+
+        PairingPurpose.Join -> error("The purpose of a code, not of a device.")
     }
 
     /**
      * Wrap outside the lock. Only the transaction decides if cleanup finished and the account
-     * is still absent. Mark success after commit, before releasing the lock. Invitations and
-     * recoveries wait for peer contact even if the final message was written successfully.
+     * is still absent. The relay settings are the code's, or those the other device sent with the
+     * account; [accessToken] was given for that relay. Mark success after commit, before releasing
+     * the lock. Invitations and recoveries wait for peer contact even if the final message was
+     * written successfully.
      */
     private suspend fun install(
         joined: PairingEnd.Install,
@@ -278,35 +345,29 @@ internal class NativeReaderPairing(
         password: String,
         accessToken: String?,
     ): EnrollmentStep {
+        val relay = (joined as? PairingEnd.Joined)?.relay ?: PairingRelay(code.relay, code.ice, code.relayStorage)
         val secrets = when (joined) {
             is PairingEnd.Joined -> joined.secrets
             is PairingEnd.Recovered -> joined.secrets
             is PairingEnd.JoinedAsGuest -> null // Owned by the joining person until the room closes.
         }
         try {
-            parts.pairingRefusal(purpose, code.relay)?.let { return it }
+            parts.pairingRefusal(purpose, relay.url)?.let { return it }
             show(EnrollmentStep.Transferring)
             val token = withContext(Dispatchers.Default) {
                 parts.enrolment.token(joined, keys, person, password)
             }.copy(
-                relayUrl = code.relay,
-                iceUrl = code.ice,
+                relayUrl = relay.url,
+                iceUrl = relay.ice,
                 relayAccessToken = accessToken,
-                relayStorage = code.relayStorage,
+                relayStorage = relay.storage,
                 installedBeforePeer = joined !is PairingEnd.Joined,
             )
             return parts.locked { database ->
                 database.transactionWithResult {
-                    when {
-                        holdsAccount(database, joined.account) -> failedStep(NativePairingException.Reason.HELD)
-
-                        !parts.cleanup.isFinished(database, token.account) ->
-                            failedStep(NativePairingException.Reason.CLEANUP_PENDING)
-
-                        else -> {
-                            parts.enrolment.install(database, token, joined, parts.clock.now())
-                            database.completedPairing(token.id)
-                        }
+                    refusal(database, joined.account) ?: run {
+                        parts.enrolment.install(database, token, joined, parts.clock.now())
+                        database.completedPairing(token.id)
                     }
                 }.also { result ->
                     if (result is EnrollmentStep.Done) {
@@ -337,6 +398,19 @@ internal class NativeReaderPairing(
         return result.unheard()
     }
 
+    /** Why this vault can not take [account] now, or null where it can. */
+    private fun refusal(
+        database: Database,
+        account: Id,
+    ): EnrollmentStep? = when {
+        holdsAccount(database, account) -> failedStep(NativePairingException.Reason.HELD)
+
+        !parts.cleanup.isFinished(database, account.toString()) ->
+            failedStep(NativePairingException.Reason.CLEANUP_PENDING)
+
+        else -> null
+    }
+
     /** `true` where an account of this vault holds [account]. */
     private fun holdsAccount(
         database: Database,
@@ -361,27 +435,6 @@ internal class NativeReaderPairing(
                 key != null && PublicBytes(key) == showerKey
             }
         }
-    }
-}
-
-private suspend fun RelayEndpoint.requestTokenAfter(
-    failure: NativePairingException,
-    prompt: NativeRelayTokenPrompt?,
-): String? {
-    if (failure.reason != NativePairingException.Reason.RELAY_TOKEN || prompt == null || !supportsAccessToken) {
-        throw failure
-    }
-    return prompt(webSocketUrl, token != null)
-}
-
-private fun NativePairingCode.relayEndpoint(network: P2pNetwork): RelayEndpoint? {
-    // Validate what the code supplied before the endpoint strips a default port.
-    val url = relay?.trim().orEmpty()
-    if (url.isNotEmpty() && relayHostOrNull(url) == null) return null
-    return try {
-        KeyguardRelayDefaults.endpointOfCode(relay, ice, network.normalized())
-    } catch (_: IllegalArgumentException) {
-        null
     }
 }
 

@@ -97,11 +97,6 @@ sealed interface PairingStep {
         val confirmed: Boolean = false,
         /** `true` if this device showed the code, so its user typed the digits. */
         val entered: Boolean = false,
-        /**
-         * `true` where both devices show the digits, and the user of each confirms that the
-         * other shows the same: nothing is entered on either.
-         */
-        val bothShow: Boolean = false,
     ) : PairingStep
 
     /** Moving the group to the joining device. */

@@ -21,17 +21,19 @@ a separate code to sync app settings.
 
 | Where the code comes from | Select on the new device | Code expires after |
 | --- | --- | --- |
-| Your own device ([Add a device](/docs/peer-to-peer/vaults/#add-a-device)) | **Add from another device** | 3 minutes |
+| Your device that has the vault ([Add a device](/docs/peer-to-peer/vaults/#add-a-device)) | **Add from another device > Scan a code** | 3 minutes |
+| Your new device ([Add a device](/docs/peer-to-peer/vaults/#add-a-device)) | **Add from another device > Show a code** | 3 minutes |
 | The vault owner ([Invite a person](/docs/peer-to-peer/shared-collections/#invite-a-person)) | **Accept an invitation** | 1 hour |
 | A member who selects **Help someone recover** ([Recover a shared vault](/docs/peer-to-peer/recover-from-a-lost-device/#recover-a-shared-vault)) | **Use a recovery code** | 3 minutes |
 
 - If Keyguard asks for [Premium](/docs/premium/#features), check the account
   limit on the joining device. For a device addition or invitation through
-  Keyguard's relay, also check the purchase on both devices.
+  Keyguard's relay, also check the purchase on both devices. A code from the
+  new device uses the relay chosen in **Relay server** on that device.
 - If the code expires or password confirmation times out, select **New code**
   on the device that showed it.
-- If the six digits differ, select **No**. Check who showed the code
-  before you try again.
+- If the device that showed the code rejects the correct digits, select **No**
+  on the other device. Check who showed the code before you try again.
 - If Keyguard warns that the account history is close to the pairing limit,
   add a device soon. If it's already too large, try another active device
   of yours with less history.

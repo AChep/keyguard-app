@@ -143,6 +143,7 @@ import com.artemchep.keyguard.platform.util.hasWatch
 import com.artemchep.keyguard.provider.nativeaccount.host.NativeHostStatements
 import com.artemchep.keyguard.provider.nativeaccount.keep.NativeKeptCopyDiscard
 import com.artemchep.keyguard.provider.nativeaccount.keys.NativeWaitingKit
+import com.artemchep.keyguard.provider.nativeaccount.pairing.LinkedVaultInvitations
 import com.artemchep.keyguard.provider.nativeaccount.people.NativeAccountPeople
 import com.artemchep.keyguard.provider.nativeaccount.people.NativeDevicePresence
 import com.artemchep.keyguard.provider.nativeaccount.people.NativeStorageUsage
@@ -221,6 +222,7 @@ fun accountState(
         nativeKeptCopyDiscard = get(),
         nativePresence = get(),
         nativeSync = get(),
+        hasLinkedDevices = get<LinkedVaultInvitations>().hasLinkedDevices,
         nativeFingerprints = get(),
         nativeStorage = get(),
     )
@@ -295,6 +297,7 @@ fun accountState(
     nativeKeptCopyDiscard: NativeKeptCopyDiscard? = null,
     nativePresence: NativeDevicePresence? = null,
     nativeSync: NativeSyncStatus? = null,
+    hasLinkedDevices: Flow<Boolean> = flowOf(true),
     nativeFingerprints: NativeVaultFingerprints? = null,
     nativeStorage: NativeStorageUsage? = null,
 ): AccountViewState = produceScreenState(
@@ -343,6 +346,7 @@ fun accountState(
         nativeKeptCopyDiscard = nativeKeptCopyDiscard,
         nativePresence = nativePresence,
         nativeSync = nativeSync,
+        hasLinkedDevices = hasLinkedDevices,
         nativeFingerprints = nativeFingerprints,
         nativeStorage = nativeStorage,
     )
@@ -391,6 +395,8 @@ suspend fun RememberStateFlowScope.accountStateProducer(
     nativePresence: NativeDevicePresence? = null,
     /** How the sync of a native account is doing; without it, the screen does not say. */
     nativeSync: NativeSyncStatus? = null,
+    /** Whether a native account can be offered to a linked device, or only paired with a code. */
+    hasLinkedDevices: Flow<Boolean> = flowOf(true),
     /** The fingerprint of a native account's vault; without it, it is not offered. */
     nativeFingerprints: NativeVaultFingerprints? = null,
     /** What a native account takes on this device; without it, it is not shown. */
@@ -747,6 +753,7 @@ suspend fun RememberStateFlowScope.accountStateProducer(
                 people = peopleFlow,
                 snapshots = nativeSync.status(accountId.id, presenceFlow),
                 tokenFlow = tokenFlow.map { it as? NativeAccountToken },
+                hasLinkedDevices = hasLinkedDevices,
                 // The hero says it syncs.
                 onSyncNow = {
                     queueSyncById(accountId)

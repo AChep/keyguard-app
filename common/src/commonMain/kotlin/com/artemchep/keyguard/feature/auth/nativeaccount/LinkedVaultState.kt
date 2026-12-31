@@ -3,6 +3,8 @@ package com.artemchep.keyguard.feature.auth.nativeaccount
 import com.artemchep.keyguard.feature.localization.TextHolder
 import com.artemchep.keyguard.feature.localization.wrap
 import com.artemchep.keyguard.provider.nativeaccount.pairing.FirstVaultSync
+import com.artemchep.keyguard.ui.ContextItem
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.flow.Flow
 import org.jetbrains.compose.resources.StringResource
 
@@ -11,7 +13,8 @@ internal data class LinkedVaultState(
     val busy: Boolean,
     val hasPending: Boolean,
     val firstSyncs: List<FirstVaultSync>,
-    val onCode: (() -> Unit)?,
+    /** Adds a device without an invitation: a popup asks which of the two devices shows the code. */
+    val codeActions: ImmutableList<ContextItem>,
     val onEnable: (() -> Unit)?,
     val receiving: Status?,
     val onRefresh: (() -> Unit)?,

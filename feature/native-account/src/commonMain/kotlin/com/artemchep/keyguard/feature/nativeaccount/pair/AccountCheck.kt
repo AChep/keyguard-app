@@ -45,7 +45,7 @@ internal class CheckedAccount(
  * its id, every other is of that account, each signature whose key is there checks, and the
  * statements are taken one by one as `account.takeStatement` takes each, in one table
  * ([StatementTable]). Of those taken, a `deviceAdd` whose `sessionKey` holds the key the
- * showing device used must be active by the account's state.
+ * existing device used must be active by the account's state.
  *
  * A new device does not join an account it is too old for: where no
  * statement is malformed but one waits, each check fails with [PairingFailure.BelowMinimum].
@@ -66,19 +66,19 @@ internal class AccountCheck(primitives: Primitives) {
     }
 
     /**
-     * Flow 1's checks, over [statements], the account's as the showing device sent them, each
-     * read as it arrived: see the class.
+     * Flow 1's checks, over [statements], the account's as the existing device sent them, each
+     * read as it arrived, and [memberKey], the key that device used in the handshake: see the class.
      */
     @Suppress("ReturnCount") // Each check of the statements ends the pairing.
     fun check(
         statements: List<Read<StatementObject>>,
-        showerKey: PublicBytes,
+        memberKey: PublicBytes,
     ): Result {
         if (waits(statements)) return failed(PairingFailure.BelowMinimum)
         val read = read(statements) ?: return failed(PairingFailure.BadStatements)
         val held = take(read.account, read.objects, read.checked, read.account.host)
         held.state.refusal()?.let { return failed(it) }
-        val shower = shower(read.objects, held, showerKey) ?: return failed(PairingFailure.NotADevice)
+        val shower = shower(read.objects, held, memberKey) ?: return failed(PairingFailure.NotADevice)
         val keys = read.makers[shower.by]?.keys ?: return failed(PairingFailure.NotADevice)
         return Result.Checked(
             CheckedAccount(

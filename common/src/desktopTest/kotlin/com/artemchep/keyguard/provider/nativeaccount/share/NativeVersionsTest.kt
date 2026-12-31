@@ -13,7 +13,7 @@ import com.artemchep.keyguard.feature.nativeaccount.codec.SessionMessage
 import com.artemchep.keyguard.feature.nativeaccount.codec.Statements
 import com.artemchep.keyguard.feature.nativeaccount.model.GrantLevel
 import com.artemchep.keyguard.feature.nativeaccount.model.Id
-import com.artemchep.keyguard.feature.nativeaccount.pair.AddDeviceShower
+import com.artemchep.keyguard.feature.nativeaccount.pair.AddDeviceMember
 import com.artemchep.keyguard.feature.nativeaccount.pair.InviteShower
 import com.artemchep.keyguard.feature.nativeaccount.pair.PairingFailure
 import com.artemchep.keyguard.feature.nativeaccount.pair.RecoverShower
@@ -201,7 +201,7 @@ class NativeVersionsTest {
         assertFalse(runBlocking { host().isRekeyNeeded(accountId).bind() })
         // Each pairing it would help: refused before a code is shown.
         val inputs = checkNotNull(locked { testEnrolment.showerInputs(it, accountId) })
-        assertEquals(PairingFailure.BelowMinimum, AddDeviceShower.refusal(inputs.held))
+        assertEquals(PairingFailure.BelowMinimum, AddDeviceMember.refusal(inputs.held))
         assertEquals(
             PairingFailure.BelowMinimum,
             InviteShower.refusal(primitives, inputs.held, inputs.statements, inputs.handshakeKey),

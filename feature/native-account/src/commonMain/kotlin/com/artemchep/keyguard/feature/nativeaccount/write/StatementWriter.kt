@@ -557,7 +557,7 @@ class StatementWriter internal constructor(
     /**
      * The half of a `deviceAdd` that a new device makes: the body, with the device's [signKey],
      * [sessionKey] and [pqSignKey], and its [label] and [platform] where given, in [acct], for the
-     * person [by] with the [n] and [prev] the showing device gave, and the device's signature of
+     * person [by] with the [n] and [prev] the existing device gave, and the device's signature of
      * it by [device], `PSign` by its two keys, checked against [signKey] and [pqSignKey]. The body
      * is the bytes the person signs in [finishDeviceAdd], as they are. Null, and nothing signed,
      * where [minimum], the account's minimum version as the statements the device was sent give

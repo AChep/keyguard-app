@@ -127,6 +127,7 @@ class LinkedVaultE2eTest {
             val invite = receiver.await { it.ready && it.pending != null }
             laptop.unlink()
             assertTrue(receiver.invitations.overview().first().peers.isEmpty())
+            assertFalse(receiver.invitations.hasLinkedDevices.first())
             assertFails { receiver.invitations.accept(invite, MASTER_PASSWORD) }
             assertFails { receiver.invitations.decline(invite) }
         }
@@ -417,6 +418,7 @@ class LinkedVaultE2eTest {
             sender.await(sender.id) { !it.ready }
             awaitConverged(phone, laptop)
             assertNull(receiver.invitations.overview().first().peers.single().pending)
+            assertTrue(receiver.invitations.hasLinkedDevices.first())
             settings(P2pGroupId.AppLink, network).bind()
             val restored = receiver.await { it.ready && it.pending != null }
             assertEquals(sent.sent, restored.pending)

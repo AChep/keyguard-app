@@ -2,6 +2,7 @@ package com.artemchep.keyguard.feature.auth.nativeaccount.sync
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Key
+import com.artemchep.keyguard.feature.auth.nativeaccount.NativeAddDevice
 import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDevicesState
 import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardSyncRouteState
 import com.artemchep.keyguard.res.Res
@@ -59,7 +60,7 @@ internal fun syncState(
     devices: List<NativeSyncDevice>,
     waiting: List<NativeAccountSyncState.Waiting> = emptyList(),
     mailbox: NativeAccountSyncState.Mailbox? = null,
-    onAddDevice: (() -> Unit)? = null,
+    addDevice: NativeAddDevice? = null,
 ): NativeAccountSyncState {
     val connected = devices.any { it.device.health == KeyguardDevicesState.Health.OK }
     val health = if (connected) KeyguardDevicesState.Health.OK else KeyguardDevicesState.Health.NEUTRAL
@@ -95,6 +96,6 @@ internal fun syncState(
         notes = persistentListOf(Res.string.app_link_how_sync_title to Res.string.native_devices_how_sync_text),
         syncing = false,
         onSyncNow = {},
-        onAddDevice = onAddDevice,
+        addDevice = addDevice,
     )
 }

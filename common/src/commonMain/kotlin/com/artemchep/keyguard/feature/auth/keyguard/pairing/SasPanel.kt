@@ -63,7 +63,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.app_link_pairing_sas_compare_text
-import com.artemchep.keyguard.res.app_link_pairing_sas_compare_title
 import com.artemchep.keyguard.res.app_link_pairing_sas_enter_label
 import com.artemchep.keyguard.res.app_link_pairing_sas_enter_title
 import com.artemchep.keyguard.res.app_link_pairing_sas_match_yes
@@ -90,21 +89,15 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * Shows the digits both devices must agree on. Until its user confirmed, this device
  * scanned the code: the user enters the digits on the other device, then confirms that
- * both show the same, or rejects. Where [PairingStep.Verify.bothShow], both devices show
- * the digits, whichever showed the code, and the user only compares them. Once confirmed,
- * it shows the digits as matching and waits for the other device.
+ * both show the same, or rejects. Once confirmed, it shows the digits as matching and waits
+ * for the other device.
  */
 @Composable
 fun SasPanel(
     step: PairingStep.Verify,
 ) {
-    val title = if (step.bothShow) {
-        Res.string.app_link_pairing_sas_compare_title
-    } else {
-        Res.string.app_link_pairing_sas_title
-    }
     PairingVerificationPanel(
-        prompt = stringResource(title),
+        prompt = stringResource(Res.string.app_link_pairing_sas_title),
         digits = step.sas,
         matched = step.confirmed,
         details = {

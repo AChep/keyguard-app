@@ -1,7 +1,9 @@
 package com.artemchep.keyguard.feature.auth.nativeaccount.devices
 
 import com.artemchep.keyguard.common.model.Loadable
+import com.artemchep.keyguard.feature.auth.keyguard.pairing.PairingMode
 import com.artemchep.keyguard.feature.auth.nativeaccount.LinkedVaultRoute
+import com.artemchep.keyguard.feature.auth.nativeaccount.NativeAccountPairRoute
 import com.artemchep.keyguard.feature.auth.nativeaccount.NativeFakeScreen
 import com.artemchep.keyguard.feature.auth.nativeaccount.accountChanges
 import com.artemchep.keyguard.feature.auth.nativeaccount.answerPassword
@@ -45,6 +47,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.mapNotNull
@@ -245,22 +248,36 @@ class NativeAccountDevicesStateProducerTest {
             // This device removes itself, from its row and the mesh, and adds the account to another.
             assertEquals(listOf("remove_self"), host.thisDevice.menuIds())
             assertNotNull(host.onRemoveThis)
-            assertNotNull(host.onAddDevice)
+            assertNotNull(host.addDevice)
         } finally {
             screen.scope.cancel()
         }
     }
 
     @Test
-    fun `adding a device opens the pairing that shows a code`() = runBlocking {
+    fun `adding a device opens the linked devices, or without any asks at once who shows the code`() = runBlocking {
         val a = firstDevice("A")
         val screen = NativeFakeScreen()
         try {
-            val state = screen.devices(a)
+            val linked = MutableStateFlow(true)
+            val states = screen.devicesFlow(a, hasLinkedDevices = linked)
+            val invite = withTimeout(30.seconds) { states.first() }
             // Alone: the screen shows the card that adds one.
-            assertEquals(emptyList(), state.peers)
-            state.onAddDevice!!()
+            assertEquals(emptyList(), invite.peers)
+            val add = assertNotNull(invite.addDevice)
+            assertTrue(add.actions.isEmpty())
+            add.onClick!!()
             assertEquals(LinkedVaultRoute(a.accountId), screen.routes.single())
+
+            // The last linked device goes while the screen is open.
+            linked.value = false
+            val code = withTimeout(30.seconds) { states.first { it.addDevice?.onClick == null } }
+            assertNotNull(code.addDevice).actions.forEach { (it as FlatItemAction).onClick!!() }
+            assertEquals(
+                listOf(PairingMode.SCAN_CODE, PairingMode.SHOW_CODE)
+                    .map { NativeAccountPairRoute(a.accountId, mode = it) },
+                screen.routes.drop(1),
+            )
         } finally {
             screen.scope.cancel()
         }
@@ -410,28 +427,30 @@ class NativeAccountDevicesStateProducerTest {
         try {
             var gate = CompletableDeferred<Unit>()
             val syncs = AtomicInteger()
+            val linked = MutableStateFlow(false)
             val states = screen
-                .devicesFlow(host) {
+                .devicesFlow(host, linked) {
                     syncs.incrementAndGet()
                     gate.await()
                 }
                 .stateIn(screen.scope)
-            val shown = states.value
-            listOf(
-                "Cut" to "native_device_cut_title",
-                "LostAndCut" to "native_device_lost_title",
-            ).forEachIndexed { index, (action, title) ->
+            val popup = assertNotNull(states.value.addDevice).actions
+            linked.value = true
+            val shown = withTimeout(30.seconds) { states.first { it.addDevice?.onClick != null } }
+            val cuts = listOf("Cut" to "native_device_cut_title", "LostAndCut" to "native_device_lost_title")
+            cuts.forEachIndexed { index, (action, title) ->
                 gate = CompletableDeferred()
                 shown.peers.single().menuItem(action)()
                 val waiting = withTimeout(30.seconds) {
                     states.first { it.peers.single().statusText == "syncstatus_status_syncing" }
                 }
                 assertTrue(waiting.busy)
-                assertNotNull(waiting.onAddDevice)
+                assertNotNull(waiting.addDevice)
                 assertTrue((waiting.peers + waiting.thisDevice).all { it.dropdown.isEmpty() })
                 // One change at a time: what was on the screen before does nothing.
                 shown.onRemoveThis!!()
-                shown.onAddDevice!!()
+                shown.addDevice!!.onClick!!()
+                popup.forEach { (it as FlatItemAction).onClick!!() }
                 assertTrue(screen.routes.isEmpty())
                 screen.answers += { args ->
                     assertEquals(title, args.title)
@@ -441,8 +460,7 @@ class NativeAccountDevicesStateProducerTest {
                 screen.click {}
                 screen.assertQuiet()
                 assertEquals(index + 1, syncs.get())
-                val ready = withTimeout(30.seconds) { states.first { !it.busy } }
-                assertNotNull(ready.onAddDevice)
+                assertNotNull(withTimeout(30.seconds) { states.first { !it.busy } }.addDevice)
             }
             // Neither of these names what a device wrote: nothing to wait for.
             listOf(
@@ -482,7 +500,7 @@ class NativeAccountDevicesStateProducerTest {
             assertEquals(true, a.peopleQuery().thisDevice(a.accountId).first()?.stopped)
             val state = screen.devices(a)
             assertEquals(listOf(SimpleNote("native_device_this_removed_text", SimpleNote.Type.ERROR)), state.notes)
-            assertNull(state.onAddDevice)
+            assertNull(state.addDevice)
             assertNull(state.onRemoveThis)
             assertEquals("native_device_removed", state.thisDevice.statusText)
             assertEquals(emptyList(), state.thisDevice.dropdown)
@@ -508,7 +526,7 @@ class NativeAccountDevicesStateProducerTest {
         try {
             val before = runBlocking { screen.devices(h2) }
             assertTrue(before.peers.single().dropdown.isNotEmpty())
-            assertNotNull(before.onAddDevice)
+            assertNotNull(before.addDevice)
 
             takeByHand(h2, h1, Bundle(statements = listOf(h1.laterBuildSettings(2uL))))
             val state = runBlocking { screen.devices(h2) }
@@ -516,7 +534,7 @@ class NativeAccountDevicesStateProducerTest {
             // Its devices show; none offers a removal, this one's included.
             assertEquals(before.peers.map { it.id }, state.peers.map { it.id })
             assertTrue((state.peers + state.thisDevice).all { it.dropdown.isEmpty() })
-            assertNull(state.onAddDevice)
+            assertNull(state.addDevice)
             assertNull(state.onRemoveThis)
             // The account's screen still links to them.
             val row = runBlocking { screen.items(h2) }.devices.single() as VaultViewItem.Action
@@ -531,11 +549,13 @@ class NativeAccountDevicesStateProducerTest {
     /** The devices screen of [device], each time it changes, once loaded. */
     private fun NativeFakeScreen.devicesFlow(
         device: SyncDevice,
+        hasLinkedDevices: Flow<Boolean> = flowOf(true),
         sync: suspend () -> Unit = {},
     ): Flow<NativeAccountDevicesState> = create()
         .nativeAccountDevicesStateProducer(
             changes = device.accountChanges(sync = sync),
             tokenFlow = flowOf(device.token),
+            hasLinkedDevices = hasLinkedDevices,
         )
         .mapNotNull { (it as? Loadable.Ok)?.value }
 

@@ -13,6 +13,7 @@ import com.artemchep.keyguard.common.usecase.GetPurchased
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenService
 import com.artemchep.keyguard.core.store.bitwarden.NativeAccountToken
+import com.artemchep.keyguard.core.store.bitwarden.P2pNetwork
 import com.artemchep.keyguard.crypto.NativeCipherEncryptor
 import com.artemchep.keyguard.crypto.NativeCryptoGenerator
 import com.artemchep.keyguard.feature.auth.keyguard.pairing.KeyguardPairing
@@ -174,24 +175,33 @@ internal class NativeE2eDevice(
         return token
     }
 
+    /**
+     * Makes an account and adds [other] to it, or, as a [guest], invites its person. This device
+     * shows the code, unless [codeNetwork] is given: then [other] shows its own at that relay.
+     */
     suspend fun pair(
         other: NativeE2eDevice,
         guest: Boolean = false,
+        codeNetwork: P2pNetwork? = null,
     ) = coroutineScope {
+        require(!guest || codeNetwork == null) { "An invitation is shown by the device that has the account." }
         create(if (guest) AccountType.Shareable else AccountType.Private)
         val purpose = if (guest) PairingPurpose.Invite else PairingPurpose.AddDevice
-        val shower = if (guest) {
+        val member = if (guest) {
             pairings.invite(id, "Guest", other.app.name, { MASTER_PASSWORD }, this)
         } else {
             pairings.show(id, other.app.name, { MASTER_PASSWORD }, this)
         }
-        val reader = other.pairings.read(purpose, app.name, { MASTER_PASSWORD }, this)
+        val network = codeNetwork ?: P2pNetwork()
+        val joiner = other.pairings.read(purpose, app.name, { MASTER_PASSWORD }, this, codeNetwork = network)
+        val (shower, reader) = if (codeNetwork == null) member to joiner else joiner to member
         shower.showCode()
         reader.scanCode()
         reader.await<EnrollmentStep.Scanning>()
         reader.submitCode(shower.await<EnrollmentStep.ShowCode>().code)
-        assertTrue(shower.await<EnrollmentStep.Verify>().sas == reader.await<EnrollmentStep.Verify>().sas)
-        shower.approve()
+        val digits = reader.await<EnrollmentStep.Verify>().sas
+        assertTrue(shower.await<EnrollmentStep.Verify>().sas == digits)
+        shower.enterDigits(digits)
         reader.approve()
         shower.await<EnrollmentStep.Done>()
         reader.await<EnrollmentStep.Done>()

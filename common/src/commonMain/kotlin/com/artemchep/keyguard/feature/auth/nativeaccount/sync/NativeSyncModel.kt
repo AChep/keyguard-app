@@ -15,11 +15,12 @@ import androidx.compose.material.icons.outlined.SyncDisabled
 import androidx.compose.material.icons.outlined.Update
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.artemchep.keyguard.core.store.bitwarden.NativeAccountToken
+import com.artemchep.keyguard.feature.auth.nativeaccount.NativeAddDevice
 import com.artemchep.keyguard.feature.auth.nativeaccount.NativeDeviceRow
 import com.artemchep.keyguard.feature.auth.nativeaccount.NativeOwnDevices
 import com.artemchep.keyguard.feature.auth.nativeaccount.awaitingFirstContact
-import com.artemchep.keyguard.feature.auth.nativeaccount.devices.openNativePairing
 import com.artemchep.keyguard.feature.auth.nativeaccount.firstSyncText
+import com.artemchep.keyguard.feature.auth.nativeaccount.nativeAddDevice
 import com.artemchep.keyguard.feature.auth.nativeaccount.nativeDeviceName
 import com.artemchep.keyguard.feature.auth.nativeaccount.nativeDeviceOrder
 import com.artemchep.keyguard.feature.auth.nativeaccount.nativeOwnDevices
@@ -154,12 +155,14 @@ internal fun nativeSyncCanSyncNow(model: NativeSyncModel): Boolean =
     !model.snapshot.syncing && !model.own.stopped && !model.own.tooOld
 
 /** Adds the account to another device: while it has none, where this device can. */
-internal fun RememberStateFlowScope.nativeSyncAddDevice(model: NativeSyncModel): (() -> Unit)? =
-    if (model.headline == NativeSyncHeadline.Alone && model.own.signs) {
-        { openNativePairing(model.inputs.token.id) }
-    } else {
-        null
-    }
+internal fun RememberStateFlowScope.nativeSyncAddDevice(
+    model: NativeSyncModel,
+    hasLinkedDevices: Boolean,
+): NativeAddDevice? = if (model.headline == NativeSyncHeadline.Alone && model.own.signs) {
+    nativeAddDevice(model.inputs.token.id, hasLinkedDevices)
+} else {
+    null
+}
 
 /** The active devices of the active [people] but [thisDevice]: this person's first, each by name. */
 internal fun nativeSyncPeers(

@@ -68,7 +68,7 @@ sealed interface PairingMessage {
     /**
      * A Flow message: [number], then the [items] of its places, each filled, with an empty
      * list where there is nothing. Each flow reads its own items, for example
-     * [AddDeviceReader] and [AddDeviceShower] for flow 1.
+     * [AddDeviceMember] and [AddDeviceJoiner] for flow 1.
      */
     data class Flow(
         val number: ULong,

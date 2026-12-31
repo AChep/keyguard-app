@@ -16,6 +16,8 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.common.model.Loadable
+import com.artemchep.keyguard.feature.auth.keyguard.pairing.pairingMethodActions
+import com.artemchep.keyguard.feature.auth.nativeaccount.NativeAddDevice
 import com.artemchep.keyguard.feature.auth.nativeaccount.sync.syncDevice
 import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDeviceItem
 import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDevicesState
@@ -95,6 +97,35 @@ class NativeAccountDevicesSceneTest {
     }
 
     @Test
+    fun `without linked devices the add card and row ask at once who shows the code`() {
+        val phone = syncDevice("Phone").device
+        for (peers in listOf(persistentListOf(), persistentListOf(phone))) {
+            val picked = mutableListOf<Boolean>()
+            val add = NativeAddDevice(actions = pairingMethodActions { picked += it })
+            var busy by mutableStateOf(false)
+            val state = devicesState(peers) { error("There is no one to invite") }.copy(addDevice = add)
+            withScene({
+                NativeAccountDevicesContent(Loadable.Ok(state.copy(busy = busy)))
+            }) {
+                val label = "Add this account to another device"
+                if (peers.isEmpty()) {
+                    nodeWithText("Show a code here, or scan the code of the other device.")
+                }
+                for (method in listOf("Scan a code", "Show a code")) {
+                    clickText(label)
+                    advanceTimeBy(300)
+                    clickMenuOption(method)
+                    advanceTimeBy(300)
+                }
+                assertEquals(listOf(true, false), picked)
+                busy = true
+                draw()
+                assertTrue(SemanticsProperties.Disabled in nodeWithText(label).config)
+            }
+        }
+    }
+
+    @Test
     fun `device names keep their distinguishing suffixes at double text size`() {
         val name = "Studio laptop number 11"
         val state = devicesState(persistentListOf(syncDevice(name).device)) {}
@@ -127,7 +158,7 @@ class NativeAccountDevicesSceneTest {
             storageText = null,
         ),
         notes = persistentListOf(),
-        onAddDevice = onAddDevice,
+        addDevice = NativeAddDevice(onClick = onAddDevice),
         onRemoveThis = null,
         busy = false,
     )

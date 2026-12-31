@@ -71,8 +71,8 @@ private fun NativePasskeyKeyMaterial.toDomain(): PasskeyKeyMaterial {
             PasskeyPublicKey.MlDsa(PasskeyKeyProfile.ML_DSA_65, publicKeyRaw, publicKeySpki)
         NativePasskeyKeyProfile.ML_DSA_87 ->
             PasskeyPublicKey.MlDsa(PasskeyKeyProfile.ML_DSA_87, publicKeyRaw, publicKeySpki)
-        NativePasskeyKeyProfile.ED25519 -> PasskeyPublicKey.SignInOnly(PasskeyKeyProfile.ED25519, publicKeySpki)
-        NativePasskeyKeyProfile.RSA -> PasskeyPublicKey.SignInOnly(PasskeyKeyProfile.RSA, publicKeySpki)
+        NativePasskeyKeyProfile.ED25519 -> PasskeyPublicKey.Ed25519(publicKeyRaw, publicKeySpki)
+        NativePasskeyKeyProfile.RSA -> PasskeyPublicKey.Rsa(publicKeyN, publicKeyE, publicKeySpki)
     }
     return PasskeyKeyMaterial(
         privateKeyPkcs8 = privateKeyPkcs8,

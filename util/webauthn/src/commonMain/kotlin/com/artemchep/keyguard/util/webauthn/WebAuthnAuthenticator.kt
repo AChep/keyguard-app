@@ -270,7 +270,8 @@ class WebAuthnAuthenticator(
                 is PasskeyPublicKey.EcP384 -> coseKeyEs384(publicKey.x, publicKey.y)
                 is PasskeyPublicKey.EcP521 -> coseKeyEs512(publicKey.x, publicKey.y)
                 is PasskeyPublicKey.MlDsa -> coseKeyMlDsa(publicKey)
-                is PasskeyPublicKey.SignInOnly -> error("${publicKey.profile} passkeys are not created")
+                is PasskeyPublicKey.Ed25519 -> coseKeyEdDsa(publicKey.raw)
+                is PasskeyPublicKey.Rsa -> coseKeyRs256(publicKey.modulus, publicKey.exponent)
             }
             return RegistrationKey(
                 profile = material.profile,

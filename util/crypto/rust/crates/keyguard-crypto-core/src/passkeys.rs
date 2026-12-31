@@ -4,6 +4,7 @@ use aws_lc_rs::{
     constant_time,
     encoding::{AsDer, AsRawBytes as _, Pkcs8V1Der, PublicKeyX509Der},
     rand::{SecureRandom, SystemRandom},
+    rsa::KeySize,
     signature::{
         ECDSA_P521_SHA512_ASN1_SIGNING, EcdsaKeyPair, Ed25519KeyPair, KeyPair, ML_DSA_44_SIGNING,
         ML_DSA_65_SIGNING, ML_DSA_87_SIGNING, PqdsaKeyPair, PqdsaSigningAlgorithm,
@@ -23,7 +24,7 @@ use p256::{
 };
 use p384::NistP384;
 use p521::NistP521;
-use pkcs1::RsaPrivateKey;
+use pkcs1::{RsaPrivateKey, RsaPublicKey};
 use pkcs8::{
     ObjectIdentifier, PrivateKeyInfo,
     der::{
@@ -85,8 +86,13 @@ pub(crate) fn generate(algorithm: i32) -> Result<Vec<u8>, PrimitiveError> {
         Ok(PasskeyAlgorithm::MlDsa44) => PasskeySecret::MlDsa44(random_ml_dsa(&ML_DSA_44_SIGNING)?),
         Ok(PasskeyAlgorithm::MlDsa65) => PasskeySecret::MlDsa65(random_ml_dsa(&ML_DSA_65_SIGNING)?),
         Ok(PasskeyAlgorithm::MlDsa87) => PasskeySecret::MlDsa87(random_ml_dsa(&ML_DSA_87_SIGNING)?),
-        // EdDSA and RS256 only sign with existing keys.
-        _ => return Err(PrimitiveError::InvalidArgument),
+        Ok(PasskeyAlgorithm::Eddsa) => PasskeySecret::Ed25519(
+            Ed25519KeyPair::generate().map_err(|_| PrimitiveError::CryptoFailure)?,
+        ),
+        Ok(PasskeyAlgorithm::Rs256) => PasskeySecret::Rsa(
+            RsaKeyPair::generate(KeySize::Rsa2048).map_err(|_| PrimitiveError::CryptoFailure)?,
+        ),
+        Ok(PasskeyAlgorithm::Unspecified) | Err(_) => return Err(PrimitiveError::InvalidArgument),
     };
     Ok(encode_material(&key)?.encode_to_vec())
 }
@@ -372,64 +378,61 @@ where
 
 fn encode_material(key: &PasskeySecret) -> Result<PasskeyKeyMaterial, PrimitiveError> {
     match key {
-        PasskeySecret::P256(key) => encode_key_material(key, PasskeyKeyProfile::EcP256),
-        PasskeySecret::P384(key) => encode_key_material(key, PasskeyKeyProfile::EcP384),
-        PasskeySecret::P521(key) => encode_key_material(key, PasskeyKeyProfile::EcP521),
+        PasskeySecret::P256(key) => encode_ec(key, PasskeyKeyProfile::EcP256),
+        PasskeySecret::P384(key) => encode_ec(key, PasskeyKeyProfile::EcP384),
+        PasskeySecret::P521(key) => encode_ec(key, PasskeyKeyProfile::EcP521),
         PasskeySecret::MlDsa44(key) => encode_ml_dsa(key, PasskeyKeyProfile::MlDsa44),
         PasskeySecret::MlDsa65(key) => encode_ml_dsa(key, PasskeyKeyProfile::MlDsa65),
         PasskeySecret::MlDsa87(key) => encode_ml_dsa(key, PasskeyKeyProfile::MlDsa87),
-        PasskeySecret::Ed25519(key) => encode_sign_in_only(key, PasskeyKeyProfile::Ed25519),
-        PasskeySecret::Rsa(key) => encode_sign_in_only(key, PasskeyKeyProfile::Rsa),
+        PasskeySecret::Ed25519(key) => {
+            encode_raw(key, key.public_key(), PasskeyKeyProfile::Ed25519)
+        }
+        PasskeySecret::Rsa(key) => encode_rsa(key),
     }
-}
-
-/// The material of a key that is never created. Registration alone needs the
-/// public key outside of its SPKI. The v1 document is the one most apps read.
-fn encode_sign_in_only<K>(
-    key: &K,
-    profile: PasskeyKeyProfile,
-) -> Result<PasskeyKeyMaterial, PrimitiveError>
-where
-    K: KeyPair + AsDer<Pkcs8V1Der<'static>>,
-    K::PublicKey: AsDer<PublicKeyX509Der<'static>>,
-{
-    let pkcs8: Pkcs8V1Der<'_> = key.as_der().map_err(|_| PrimitiveError::CryptoFailure)?;
-    let spki = key
-        .public_key()
-        .as_der()
-        .map_err(|_| PrimitiveError::CryptoFailure)?;
-    Ok(PasskeyKeyMaterial {
-        profile: profile as i32,
-        private_key_pkcs8: pkcs8.as_ref().to_vec(),
-        public_key_spki: spki.as_ref().to_vec(),
-        public_key_raw: Vec::new(),
-        public_key_x: Vec::new(),
-        public_key_y: Vec::new(),
-    })
 }
 
 fn encode_ml_dsa(
     key: &PqdsaKeyPair,
     profile: PasskeyKeyProfile,
 ) -> Result<PasskeyKeyMaterial, PrimitiveError> {
-    let pkcs8 = key
-        .to_pkcs8v1()
-        .map_err(|_| PrimitiveError::CryptoFailure)?;
-    let spki = key
-        .public_key()
-        .as_der()
-        .map_err(|_| PrimitiveError::CryptoFailure)?;
-    Ok(PasskeyKeyMaterial {
-        profile: profile as i32,
-        private_key_pkcs8: pkcs8.as_ref().to_vec(),
-        public_key_raw: key.public_key().as_ref().to_vec(),
-        public_key_spki: spki.as_ref().to_vec(),
-        public_key_x: Vec::new(),
-        public_key_y: Vec::new(),
-    })
+    encode_raw(&key.private_key(), key.public_key(), profile)
 }
 
-fn encode_key_material<C>(
+fn encode_raw(
+    private_key: &impl AsDer<Pkcs8V1Der<'static>>,
+    public_key: &(impl AsDer<PublicKeyX509Der<'static>> + AsRef<[u8]>),
+    profile: PasskeyKeyProfile,
+) -> Result<PasskeyKeyMaterial, PrimitiveError> {
+    let mut material = encode_documents(private_key, public_key, profile)?;
+    material.public_key_raw = public_key.as_ref().to_vec();
+    Ok(material)
+}
+
+fn encode_rsa(key: &RsaKeyPair) -> Result<PasskeyKeyMaterial, PrimitiveError> {
+    let mut material = encode_documents(key, key.public_key(), PasskeyKeyProfile::Rsa)?;
+    let public_key = RsaPublicKey::from_der(key.public_key().as_ref())
+        .map_err(|_| PrimitiveError::CryptoFailure)?;
+    material.public_key_n = public_key.modulus.as_bytes().to_vec();
+    material.public_key_e = public_key.public_exponent.as_bytes().to_vec();
+    Ok(material)
+}
+
+/// The v1 private key is the one most apps read.
+fn encode_documents(
+    private_key: &impl AsDer<Pkcs8V1Der<'static>>,
+    public_key: &impl AsDer<PublicKeyX509Der<'static>>,
+    profile: PasskeyKeyProfile,
+) -> Result<PasskeyKeyMaterial, PrimitiveError> {
+    let pkcs8 = private_key
+        .as_der()
+        .map_err(|_| PrimitiveError::CryptoFailure)?;
+    let spki = public_key
+        .as_der()
+        .map_err(|_| PrimitiveError::CryptoFailure)?;
+    Ok(documents(profile, pkcs8.as_ref(), spki.as_ref()))
+}
+
+fn encode_ec<C>(
     secret_key: &SecretKey<C>,
     profile: PasskeyKeyProfile,
 ) -> Result<PasskeyKeyMaterial, PrimitiveError>
@@ -441,22 +444,29 @@ where
     let private_key = secret_key
         .to_pkcs8_der()
         .map_err(|_| PrimitiveError::CryptoFailure)?;
-    let public_key = secret_key.public_key().to_encoded_point(false);
-    let public_key_spki = secret_key
-        .public_key()
+    let public_key = secret_key.public_key();
+    let spki = public_key
         .to_public_key_der()
         .map_err(|_| PrimitiveError::CryptoFailure)?;
-    let public_key_x = public_key.x().ok_or(PrimitiveError::CryptoFailure)?;
-    let public_key_y = public_key.y().ok_or(PrimitiveError::CryptoFailure)?;
+    let point = public_key.to_encoded_point(false);
+    let mut material = documents(profile, private_key.as_bytes(), spki.as_bytes());
+    material.public_key_x = point.x().ok_or(PrimitiveError::CryptoFailure)?.to_vec();
+    material.public_key_y = point.y().ok_or(PrimitiveError::CryptoFailure)?.to_vec();
+    Ok(material)
+}
 
-    Ok(PasskeyKeyMaterial {
+/// Key material without the form of the public key that its COSE key needs.
+fn documents(profile: PasskeyKeyProfile, pkcs8: &[u8], spki: &[u8]) -> PasskeyKeyMaterial {
+    PasskeyKeyMaterial {
         profile: profile as i32,
-        private_key_pkcs8: private_key.as_bytes().to_vec(),
+        private_key_pkcs8: pkcs8.to_vec(),
+        public_key_spki: spki.to_vec(),
         public_key_raw: Vec::new(),
-        public_key_x: public_key_x.to_vec(),
-        public_key_y: public_key_y.to_vec(),
-        public_key_spki: public_key_spki.as_bytes().to_vec(),
-    })
+        public_key_x: Vec::new(),
+        public_key_y: Vec::new(),
+        public_key_n: Vec::new(),
+        public_key_e: Vec::new(),
+    }
 }
 
 impl KeyIssue {
@@ -472,7 +482,6 @@ impl KeyIssue {
 
 #[cfg(test)]
 mod tests {
-    use aws_lc_rs::rsa::KeySize;
     use base64ct::{Base64UrlUnpadded, Encoding as _};
     use p256::ecdsa::{Signature, VerifyingKey, signature::Verifier as _};
     use pkcs8::der::asn1::AnyRef;
@@ -782,12 +791,25 @@ mod tests {
     }
 
     #[test]
-    fn eddsa_and_rs256_keys_are_never_generated() {
+    fn unknown_algorithms_generate_no_key() {
+        for algorithm in [PasskeyAlgorithm::Unspecified as i32, 1000] {
+            assert_eq!(generate(algorithm), Err(PrimitiveError::InvalidArgument));
+        }
+    }
+
+    #[test]
+    fn generated_eddsa_and_rs256_keys_are_canonical() {
         for algorithm in [PasskeyAlgorithm::Eddsa, PasskeyAlgorithm::Rs256] {
-            assert_eq!(
-                generate(algorithm as i32),
-                Err(PrimitiveError::InvalidArgument)
+            let payload = generate(algorithm as i32).expect("generate");
+            let key = PasskeyKeyMaterial::decode(payload.as_slice()).expect("material");
+            assert!(
+                inspected(&key.private_key_pkcs8) == key,
+                "noncanonical inspection"
             );
+            if algorithm == PasskeyAlgorithm::Rs256 {
+                assert_eq!(key.public_key_n.len(), 256);
+                assert_eq!(key.public_key_e, [1, 0, 1]);
+            }
         }
     }
 
@@ -825,7 +847,8 @@ mod tests {
         assert_eq!(material.private_key_pkcs8, der);
         assert_eq!(material.public_key_spki, spki);
         assert!(material.public_key_x.is_empty() && material.public_key_y.is_empty());
-        assert!(material.public_key_raw.is_empty());
+        assert!(material.public_key_n.is_empty() && material.public_key_e.is_empty());
+        assert_eq!(material.public_key_raw, spki[12..]);
 
         let info = PrivateKeyInfo::from_der(&der).expect("PKCS#8");
         let mut with_public = info.clone();
@@ -894,6 +917,10 @@ mod tests {
             assert_eq!(signature.algorithm, PasskeyAlgorithm::Rs256 as i32);
             assert_eq!(signature.signature.len(), size.len());
             let public_key = spki.subject_public_key.raw_bytes();
+            let components = RsaPublicKey::from_der(public_key).expect("PKCS#1");
+            assert_eq!(material.public_key_n, components.modulus.as_bytes());
+            assert_eq!(material.public_key_n.len(), size.len());
+            assert_eq!(material.public_key_e, components.public_exponent.as_bytes());
             UnparsedPublicKey::new(&RSA_PKCS1_2048_8192_SHA256, public_key)
                 .verify(b"assertion", &signature.signature)
                 .expect("valid signature");
@@ -913,7 +940,7 @@ mod tests {
 
     #[test]
     fn rs256_rejects_other_sizes_and_inconsistent_keys() {
-        use pkcs1::{RsaPublicKey, UintRef};
+        use pkcs1::UintRef;
         use pkcs8::der::Encode as _;
 
         let der = rsa_pkcs8(KeySize::Rsa2048);

@@ -86,13 +86,21 @@ class WebAuthnCreateCredentialTest {
     }
 
     @Test
-    fun `registration selects the first supported algorithm in site order`() {
+    fun `registration prefers ES384 then ES256 then the order of the site`() {
         val supported = PasskeySignatureAlgorithm.entries.toSet()
-        val es256 = CreatePasskeyPubKeyCredParams(-7.0, "public-key")
+        fun select(vararg algorithms: Double) = findPasskeyAlgorithmOrNull(
+            pubKeyCredParams = algorithms.map { CreatePasskeyPubKeyCredParams(it, "public-key") },
+            supportedAlgorithms = supported,
+        )
+        assertEquals(PasskeySignatureAlgorithm.ES384, select(-48.0, -257.0, -7.0, -35.0))
+        assertEquals(PasskeySignatureAlgorithm.ES256, select(-48.0, -8.0, -35.1, -7.0))
+        assertEquals(PasskeySignatureAlgorithm.RS256, select(-37.0, -257.0, -8.0))
+        assertEquals(PasskeySignatureAlgorithm.EDDSA, select(-8.0, -48.0, -257.0))
+        assertNull(select(-37.0))
         val es384 = CreatePasskeyPubKeyCredParams(-35.0, "public-key")
-        val invalid = CreatePasskeyPubKeyCredParams(-35.1, "public-key")
-        assertEquals(PasskeySignatureAlgorithm.ES384, requirePasskeyAlgorithm(listOf(es384, es256), supported))
-        assertEquals(PasskeySignatureAlgorithm.ES256, requirePasskeyAlgorithm(listOf(invalid, es256, es384), supported))
+        val otherType = CreatePasskeyPubKeyCredParams(-35.0, "other")
+        val es256 = CreatePasskeyPubKeyCredParams(-7.0, "public-key")
+        assertEquals(PasskeySignatureAlgorithm.ES256, findPasskeyAlgorithmOrNull(listOf(otherType, es256), supported))
         assertNull(findPasskeyAlgorithmOrNull(listOf(es384), setOf(PasskeySignatureAlgorithm.ES256)))
         // Only the creation options turn an empty list into the default algorithms.
         assertNull(findPasskeyAlgorithmOrNull(emptyList(), supported))

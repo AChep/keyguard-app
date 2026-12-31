@@ -1187,10 +1187,14 @@ pub struct PasskeyKeyMaterial {
     pub public_key_y: ::prost::alloc::vec::Vec<u8>,
     #[prost(bytes = "vec", tag = "5")]
     pub public_key_spki: ::prost::alloc::vec::Vec<u8>,
-    /// Raw AKP public key for ML-DSA. EC keys use x and y instead, and Ed25519
-    /// and RSA keys have only the SPKI.
+    /// ML-DSA and Ed25519. EC keys use x and y instead, and RSA keys n and e.
     #[prost(bytes = "vec", tag = "6")]
     pub public_key_raw: ::prost::alloc::vec::Vec<u8>,
+    /// Big-endian, without leading zeros.
+    #[prost(bytes = "vec", tag = "7")]
+    pub public_key_n: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes = "vec", tag = "8")]
+    pub public_key_e: ::prost::alloc::vec::Vec<u8>,
 }
 /// Exactly one of key_material and error must be populated.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -3010,7 +3014,7 @@ pub enum PasskeyAlgorithm {
     Es384 = 2,
     MlDsa44 = 3,
     MlDsa65 = 4,
-    /// Signs with existing keys only; generation is an invalid argument.
+    /// On Ed25519.
     Eddsa = 5,
     Rs256 = 6,
     /// ECDSA on P-521 with SHA-512.

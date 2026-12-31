@@ -38,6 +38,18 @@ internal fun coseKeyMlDsa(key: PasskeyPublicKey.MlDsa): ByteArray {
         "20".hexToByteArray() + cborByteStringHeader(key.raw.size) + key.raw
 }
 
+/** OKP, EdDSA (-8), Ed25519 (6), followed by the 32-byte public key. */
+internal fun coseKeyEdDsa(
+    x: ByteArray,
+): ByteArray = "A4010103272006215820".hexToByteArray() + x
+
+/** RFC 8230 RSA public COSE_Key, {1: 3, 3: -257, -1: n, -2: e}, in CTAP2 canonical order. */
+internal fun coseKeyRs256(
+    modulus: ByteArray,
+    exponent: ByteArray,
+): ByteArray = "A401030339010020".hexToByteArray() + cborByteStringHeader(modulus.size) + modulus +
+    "21".hexToByteArray() + cborByteStringHeader(exponent.size) + exponent
+
 /**
  * The WebAuthn attestation object for "none" attestation:
  * CBOR `{ "fmt": "none", "attStmt": {}, "authData": <authData> }`

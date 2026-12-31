@@ -47,21 +47,30 @@ the public key and the credential ID.
 
 A passkey is part of a login item. It's encrypted with the rest of your vault
 and syncs with that item's account. Bitwarden accounts store it in Bitwarden's
-passkey format, and the PRF secret in a hidden custom field. Bitwarden clients
-limited to ES256 can't use P-384 or ML-DSA passkeys.
+passkey format, and the PRF secret in a hidden custom field. Bitwarden's own
+clients can sign in with ES256 passkeys, and since December 2026 with ES384 ones.
 
-In a KeePass database, Keyguard writes the first passkey to KeePassXC fields
-if it's a compatible P-256 passkey. It stores all other passkeys in concealed
-Keyguard fields.
+In a KeePass database, Keyguard shares the first passkey of an entry with
+KeePassXC and other KeePass apps, and can sign in with passkeys they add. It
+stores the rest in concealed fields that only Keyguard reads. The first passkey
+goes there too if the shared fields can't hold it, for example if it has no user
+handle. KeePassXC 2.8.0 and earlier can't sign in with ES384, ES512 or ML-DSA
+passkeys.
+
+If Keyguard doesn't support the key of a shared passkey, it keeps the passkey as
+custom fields and doesn't offer it.
 
 ## How Keyguard handles passkeys
 
-- **Algorithm.** Keyguard creates ES256 passkeys (ECDSA on P-256). The site
-  must accept ES256 to register a passkey. You can also sign in with existing
-  ES384 (ECDSA on P-384), ML-DSA-44 and ML-DSA-65 passkeys you import or
-  sync. ML-DSA keys must contain a seed. If the PKCS#8 key also includes
-  the expanded key, Keyguard checks that it matches the seed. An expanded
-  key alone can appear in the picker after sync, but can't sign you in.
+- **Algorithm.** Keyguard creates ES384 (ECDSA on P-384) passkeys, or ES256
+  (ECDSA on P-256) ones if the site doesn't accept ES384. If it accepts neither,
+  Keyguard uses the first supported algorithm in the site's list: ES512 (ECDSA
+  on P-521), EdDSA (Ed25519), RS256 (RSA), ML-DSA-44, ML-DSA-65 or ML-DSA-87.
+  New RSA keys have 2048 bits. You can also sign in with 3072-bit ones.
+- **ML-DSA keys.** The key must contain a seed. An expanded key alone can appear
+  in the picker after a Bitwarden sync, but can't sign you in. If a key has both,
+  Keyguard checks that they match. Credential exchange, gopass import and the
+  shared KeePass fields keep only the seed.
 - **Attestation.** Keyguard uses "none" attestation: it sends no attestation
   statement.
 - **Signature counter.** WebAuthn defines a

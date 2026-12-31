@@ -123,7 +123,7 @@ class MlDsaPasskeyTest {
     }
 
     @Test
-    fun `creation policy filters ML-DSA before applying site preference`() {
+    fun `a created passkey carries the ML-DSA key it signs with`() {
         for (parameters in parameterSets) {
             val algorithm = parameters.algorithm
             val request = WebAuthnRegistrationRequest(
@@ -132,18 +132,10 @@ class MlDsaPasskeyTest {
                 pubKeyCredParams = listOf(CreatePasskeyPubKeyCredParams(algorithm.toDouble(), "public-key")),
                 discoverable = true,
             )
-            if (!ENABLE_ML_DSA_PASSKEY_CREATION) {
-                assertFailsWith<WebAuthnNotSupportedException> { authenticator.createCredential(request, true) }
-            }
-            val mixed = request.copy(
-                pubKeyCredParams = request.pubKeyCredParams + CreatePasskeyPubKeyCredParams(-7.0, "public-key"),
-            )
-            val created = authenticator.createCredential(mixed, true)
+            val created = authenticator.createCredential(request, true)
             try {
-                assertEquals(if (ENABLE_ML_DSA_PASSKEY_CREATION) algorithm else -7, created.publicKeyAlgorithm)
-                if (ENABLE_ML_DSA_PASSKEY_CREATION) {
-                    checkRegistration(created, parameters)
-                }
+                assertEquals(algorithm, created.publicKeyAlgorithm)
+                checkRegistration(created, parameters)
             } finally {
                 created.clear()
             }

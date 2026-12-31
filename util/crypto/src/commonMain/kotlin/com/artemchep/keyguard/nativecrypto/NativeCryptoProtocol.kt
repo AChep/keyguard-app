@@ -1807,6 +1807,10 @@ internal data class PasskeyKeyMaterialProto(
     val publicKeySpki: ByteArray = byteArrayOf(),
     @ProtoNumber(6)
     val publicKeyRaw: ByteArray = byteArrayOf(),
+    @ProtoNumber(7)
+    val publicKeyN: ByteArray = byteArrayOf(),
+    @ProtoNumber(8)
+    val publicKeyE: ByteArray = byteArrayOf(),
 )
 
 @Serializable

@@ -9,7 +9,7 @@ use crate::{
     error::Error,
     protocol::{
         Descriptor, MAX_ALGORITHMS, MAX_CREDENTIAL_ID, MAX_DESCRIPTORS, MAX_REQUEST, MAX_USER_ID,
-        Request, User, UserVerification, passkey_algorithms, prf,
+        PASSKEY_ALGORITHMS, Request, User, UserVerification, prf,
     },
 };
 use std::{ptr, slice};
@@ -249,7 +249,10 @@ impl Provider {
             })
             .map(|parameter| parameter.lAlg)
             .collect();
-        if !passkey_algorithms().any(|alg| algorithms.contains(&alg)) {
+        if !PASSKEY_ALGORITHMS
+            .iter()
+            .any(|alg| algorithms.contains(alg))
+        {
             return Err(Error::Invalid);
         }
         Ok(Request {

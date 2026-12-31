@@ -1269,6 +1269,7 @@ checks:
   most recently used first, where the user picks one. Approving it approves the
   release, as the prompt of `fill` does. The prompt always asks: no approval
   window covers a pick.
+- The signature is DER for ECDSA and raw for the other algorithms.
 - If, while the user was asked, the item got master-password re-prompt and
   the user didn't confirm their identity, `not_allowed`.
 
@@ -1276,11 +1277,8 @@ checks:
 
 - An empty `pubKeyCredParams` means ES256 (`-7`) and RS256 (`-257`), as
   WebAuthn says. If the app supports none of the resulting list, it answers
-  `not_supported`. This build creates ES256 passkeys. It can also sign in
-  with existing ES384 (`-35`), ML-DSA-44 (`-48`) and ML-DSA-65 (`-49`)
-  passkeys. ML-DSA requires a PKCS#8 seed, optionally accompanied by the
-  matching expanded key. The app encodes raw ML-DSA signatures and DER
-  ECDSA signatures as base64url.
+  `not_supported`. The app picks ES384 (`-35`) if the list has it, then ES256,
+  then the first algorithm of the list that it supports.
 - The app opens a window where the user picks the login that stores the
   passkey. The user can add a login there first.
 - An `attestation` that WebAuthn doesn't know counts as `"none"`, the default.

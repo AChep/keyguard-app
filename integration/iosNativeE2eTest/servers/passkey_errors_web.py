@@ -102,7 +102,7 @@ class Handler(base.Handler):
             options.update(
                 rp=dict(id="localhost", name="Keyguard local error E2E"),
                 user=dict(id=base.encode(base.USER), name="ios-passkey-errors@keyguard.test", displayName="iPhone E2E Passkey Errors"),
-                pubKeyCredParams=[dict(type="public-key", alg=-257 if mode == "unsupported" else -7)],
+                pubKeyCredParams=[dict(type="public-key", alg=-37 if mode == "unsupported" else -7)],
                 excludeCredentials=identifiers if mode == "exclude" else [],
                 attestation="none",
                 authenticatorSelection=dict(residentKey="required", userVerification="required"),

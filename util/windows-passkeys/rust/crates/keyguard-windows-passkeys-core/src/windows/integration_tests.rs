@@ -1,8 +1,7 @@
 //! Real Windows codec/provider checks. Explicitly selected; missing APIs are failures.
 use super::*;
 use crate::protocol::{
-    ES256, ES384, ES512, MAX_REQUEST, ML_DSA_44, ML_DSA_65, ML_DSA_87, UserVerification, cbor,
-    number, text,
+    ES256, ES384, MAX_REQUEST, PASSKEY_ALGORITHMS, UserVerification, cbor, number, text,
 };
 use ciborium::value::Value as Cbor;
 use windows::Win32::{
@@ -358,16 +357,11 @@ fn windows_decoder_preserves_raw_rp_hash_and_credential_ids() {
 #[test]
 #[ignore = "requires Windows passkey plugin exports"]
 fn windows_decoder_reads_registration_user_and_supported_algorithms() {
-    for (algorithm, enabled) in [
-        (ES384, protocol::ENABLE_ES384_PASSKEY_CREATION),
-        (ES512, protocol::ENABLE_ES512_PASSKEY_CREATION),
-        (ML_DSA_44, protocol::ENABLE_ML_DSA_PASSKEY_CREATION),
-        (ML_DSA_65, protocol::ENABLE_ML_DSA_PASSKEY_CREATION),
-        (ML_DSA_87, protocol::ENABLE_ML_DSA_PASSKEY_CREATION),
-    ] {
-        assert_eq!(decode_registration(&[algorithm]).is_ok(), enabled);
+    for algorithm in PASSKEY_ALGORITHMS {
+        assert!(decode_registration(&[algorithm]).is_ok());
     }
-    for algorithms in [&[ES256][..], &[-257, ES384, ES256], &[-48, -49, ES256]] {
+    // PS256 is not supported.
+    for algorithms in [&[ES256][..], &[-37, ES384, ES256], &[-48, -49, ES256]] {
         let request = decode_registration(algorithms).unwrap();
         assert_eq!(request.rp_id, "example.com");
         assert_eq!(request.rp_name.as_deref(), Some("Example"));
@@ -375,7 +369,7 @@ fn windows_decoder_reads_registration_user_and_supported_algorithms() {
         assert_eq!(request.user.unwrap().display_name, "Alice");
         assert!(request.discoverable);
     }
-    assert!(matches!(decode_registration(&[-257]), Err(Error::Invalid)));
+    assert!(matches!(decode_registration(&[-37]), Err(Error::Invalid)));
 }
 
 fn decode_registration(algorithms: &[i32]) -> Result<protocol::Request, Error> {

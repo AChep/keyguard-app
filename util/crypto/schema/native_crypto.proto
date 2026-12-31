@@ -938,7 +938,7 @@ enum PasskeyAlgorithm {
   PASSKEY_ALGORITHM_ES384 = 2;
   PASSKEY_ALGORITHM_ML_DSA_44 = 3;
   PASSKEY_ALGORITHM_ML_DSA_65 = 4;
-  // Signs with existing keys only; generation is an invalid argument.
+  // On Ed25519.
   PASSKEY_ALGORITHM_EDDSA = 5;
   PASSKEY_ALGORITHM_RS256 = 6;
   // ECDSA on P-521 with SHA-512.
@@ -987,9 +987,11 @@ message PasskeyKeyMaterial {
   bytes public_key_x = 3;
   bytes public_key_y = 4;
   bytes public_key_spki = 5;
-  // Raw AKP public key for ML-DSA. EC keys use x and y instead, and Ed25519
-  // and RSA keys have only the SPKI.
+  // ML-DSA and Ed25519. EC keys use x and y instead, and RSA keys n and e.
   bytes public_key_raw = 6;
+  // Big-endian, without leading zeros.
+  bytes public_key_n = 7;
+  bytes public_key_e = 8;
 }
 
 // Exactly one of key_material and error must be populated.

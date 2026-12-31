@@ -45,7 +45,7 @@ enum class PasskeyKeyProfile(
     ML_DSA_87("ML-DSA-87", "", PasskeySignatureAlgorithm.ML_DSA_87),
     ED25519("EdDSA", "Ed25519", PasskeySignatureAlgorithm.EDDSA),
 
-    /** A modulus of 2048 or 3072 bits. The WebCrypto name, as RSA keys sign in other ways too. */
+    /** A modulus of 2048 or 3072 bits, 2048 for a new key. The WebCrypto name, as RSA keys sign in other ways too. */
     RSA("RSASSA-PKCS1-v1_5", "", PasskeySignatureAlgorithm.RS256);
 
     companion object {
@@ -81,17 +81,20 @@ sealed interface PasskeyPublicKey {
         }
     }
 
-    /**
-     * The key of a passkey that signs in but is never created. Only registration
-     * needs the public key outside of its [spki].
-     */
-    data class SignInOnly(
-        override val profile: PasskeyKeyProfile,
+    data class Ed25519(
+        val raw: ByteArray,
         override val spki: ByteArray,
     ) : PasskeyPublicKey {
-        init {
-            require(profile == PasskeyKeyProfile.ED25519 || profile == PasskeyKeyProfile.RSA)
-        }
+        override val profile = PasskeyKeyProfile.ED25519
+    }
+
+    /** The [modulus] and the [exponent] are big-endian, without leading zeros. */
+    data class Rsa(
+        val modulus: ByteArray,
+        val exponent: ByteArray,
+        override val spki: ByteArray,
+    ) : PasskeyPublicKey {
+        override val profile = PasskeyKeyProfile.RSA
     }
 
     data class EcP256(
@@ -133,7 +136,11 @@ data class PasskeyKeyMaterial(
                 publicKey.y.fill(0)
             }
             is PasskeyPublicKey.MlDsa -> publicKey.raw.fill(0)
-            is PasskeyPublicKey.SignInOnly -> Unit
+            is PasskeyPublicKey.Ed25519 -> publicKey.raw.fill(0)
+            is PasskeyPublicKey.Rsa -> {
+                publicKey.modulus.fill(0)
+                publicKey.exponent.fill(0)
+            }
         }
         publicKey.spki.fill(0)
     }
@@ -177,8 +184,6 @@ interface PasskeyCrypto {
     /**
      * Returns caller-owned key material. The caller must invoke
      * [PasskeyKeyMaterial.clear] after copying the representations it needs.
-     *
-     * Throws for an algorithm that only signs in, EdDSA or RS256.
      */
     fun generate(
         algorithm: PasskeySignatureAlgorithm,

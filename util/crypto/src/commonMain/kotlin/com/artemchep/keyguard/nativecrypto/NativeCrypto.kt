@@ -123,7 +123,7 @@ public enum class NativeCryptoCapability(
      */
     SHA256_PREFIXED_FAST_PATH(bit = 1L shl 58),
 
-    /** Signing with existing Ed25519 and RSA (2048 or 3072 bits) passkeys, without generation. */
+    /** Ed25519 and RSA (2048 or 3072 bits) passkeys. */
     PASSKEYS_EDDSA_RS256(bit = 1L shl 59),
     PASSKEYS_ES512_ML_DSA_87(bit = 1L shl 60),
 }

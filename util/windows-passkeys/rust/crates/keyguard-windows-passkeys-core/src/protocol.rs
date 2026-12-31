@@ -28,14 +28,18 @@ pub(crate) const MAX_DESCRIPTORS: usize = 1024;
 pub(crate) const MAX_ALGORITHMS: usize = 128;
 pub(crate) const ES256: i32 = -7;
 pub(crate) const ES384: i32 = -35;
-pub(crate) const ES512: i32 = -36;
-pub(crate) const ML_DSA_44: i32 = -48;
-pub(crate) const ML_DSA_65: i32 = -49;
-pub(crate) const ML_DSA_87: i32 = -50;
-// Temporary mirror of WebAuthnPublicKeyCredentialParameters.kt, checked below.
-pub(crate) const ENABLE_ES384_PASSKEY_CREATION: bool = true;
-pub(crate) const ENABLE_ES512_PASSKEY_CREATION: bool = false;
-pub(crate) const ENABLE_ML_DSA_PASSKEY_CREATION: bool = false;
+const ES512: i32 = -36;
+const ML_DSA_44: i32 = -48;
+const ML_DSA_65: i32 = -49;
+const ML_DSA_87: i32 = -50;
+const EDDSA: i32 = -8;
+const RS256: i32 = -257;
+/// COSE algorithms advertised to Windows and accepted during registration, the most
+/// preferred first, as WebAuthnPublicKeyCredentialParameters.kt orders them. The app picks
+/// the one a new passkey uses.
+pub(crate) const PASSKEY_ALGORITHMS: [i32; 8] = [
+    ES384, ES256, ES512, ML_DSA_44, ML_DSA_65, ML_DSA_87, EDDSA, RS256,
+];
 /// The RP ID hash, flags, and signature counter that start authenticator data.
 const MIN_AUTHENTICATOR_DATA: usize = 37;
 /// A PRF salt or output: one HMAC-SHA-256 block.
@@ -43,20 +47,6 @@ const PRF_BYTES: usize = 32;
 pub(crate) const AAGUID: [u8; 16] = [
     0xd5, 0x48, 0x82, 0x6e, 0x79, 0xb4, 0xdb, 0x40, 0xa3, 0xd8, 0x11, 0x11, 0x6f, 0x7e, 0x83, 0x49,
 ];
-
-/// COSE algorithms advertised to Windows and accepted during registration.
-pub(crate) fn passkey_algorithms() -> impl Iterator<Item = i32> {
-    [
-        (ES256, true),
-        (ES384, ENABLE_ES384_PASSKEY_CREATION),
-        (ES512, ENABLE_ES512_PASSKEY_CREATION),
-        (ML_DSA_44, ENABLE_ML_DSA_PASSKEY_CREATION),
-        (ML_DSA_65, ENABLE_ML_DSA_PASSKEY_CREATION),
-        (ML_DSA_87, ENABLE_ML_DSA_PASSKEY_CREATION),
-    ]
-    .into_iter()
-    .filter_map(|(algorithm, enabled)| enabled.then_some(algorithm))
-}
 
 /// The bounds of index entries. Kotlin checks entries against the same values before a sync.
 pub(crate) fn limits() -> Limits {
@@ -270,7 +260,8 @@ pub(crate) fn authenticator_info() -> Result<Vec<u8>, Error> {
         (
             number(10),
             Value::Array(
-                passkey_algorithms()
+                PASSKEY_ALGORITHMS
+                    .into_iter()
                     .map(|algorithm| {
                         Value::Map(vec![
                             (text("alg"), number(algorithm)),
@@ -322,25 +313,31 @@ mod tests {
     }
 
     #[test]
-    fn creation_flag_matches_shared_webauthn() {
-        let shared = include_str!(
+    fn algorithms_match_shared_webauthn() {
+        let algorithms = include_str!(
+            "../../../../../webauthn/src/commonMain/kotlin/com/artemchep/keyguard/util/webauthn/crypto/PasskeyCrypto.kt"
+        );
+        let policy = include_str!(
             "../../../../../webauthn/src/commonMain/kotlin/com/artemchep/keyguard/util/webauthn/WebAuthnPublicKeyCredentialParameters.kt"
         );
-        for (name, enabled) in [
-            ("ES384", ENABLE_ES384_PASSKEY_CREATION),
-            ("ES512", ENABLE_ES512_PASSKEY_CREATION),
-            ("ML_DSA", ENABLE_ML_DSA_PASSKEY_CREATION),
-        ] {
-            let declaration = format!("const val ENABLE_{name}_PASSKEY_CREATION = {enabled}");
-            assert!(
-                shared.lines().any(|line| line == declaration),
-                "Windows and Kotlin {name} creation flags differ"
-            );
-        }
+        let (_, preferred) = policy.split_once("PREFERRED_ALGORITHMS = listOf(").unwrap();
+        let (preferred, _) = preferred.split_once(')').unwrap();
+        // The preferred ones first, then the others in the order of the enum.
+        let mut kotlin: Vec<(usize, i32)> = algorithms
+            .lines()
+            .filter_map(|line| line.trim().split_once("(coseValue = "))
+            .map(|(name, entry)| {
+                let rank = preferred.find(&format!(".{name},")).unwrap_or(usize::MAX);
+                (rank, entry.split_once(',').unwrap().0.parse().unwrap())
+            })
+            .collect();
+        kotlin.sort_by_key(|(rank, _)| *rank);
+        let kotlin: Vec<i32> = kotlin.into_iter().map(|(_, value)| value).collect();
+        assert_eq!(kotlin, PASSKEY_ALGORITHMS);
     }
 
     #[test]
-    fn authenticator_info_advertises_enabled_registration_algorithms() {
+    fn authenticator_info_advertises_every_algorithm() {
         let bytes = authenticator_info().unwrap();
         let info: Value = ciborium::from_reader(bytes.as_slice()).unwrap();
         let public_key = |alg| {
@@ -349,16 +346,7 @@ mod tests {
                 (text("type"), text("public-key")),
             ])
         };
-        let mut algorithms = vec![public_key(-7)];
-        if ENABLE_ES384_PASSKEY_CREATION {
-            algorithms.push(public_key(-35));
-        }
-        if ENABLE_ES512_PASSKEY_CREATION {
-            algorithms.push(public_key(-36));
-        }
-        if ENABLE_ML_DSA_PASSKEY_CREATION {
-            algorithms.extend([public_key(-48), public_key(-49), public_key(-50)]);
-        }
+        let algorithms = [-35, -7, -36, -48, -49, -50, -8, -257].map(public_key);
         let aaguid = 0xd548826e_79b4_db40_a3d8_11116f7e8349_u128;
         assert_eq!(
             info,
@@ -376,7 +364,7 @@ mod tests {
                 ),
                 (number(5), number(65_536)),
                 (number(9), Value::Array(vec![text("internal")])),
-                (number(10), Value::Array(algorithms)),
+                (number(10), Value::Array(algorithms.to_vec())),
             ])
         );
     }

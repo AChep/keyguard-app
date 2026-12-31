@@ -15,24 +15,30 @@ public enum class NativePasskeyAlgorithm(
     ML_DSA_44(NativePasskeyKeyProfile.ML_DSA_44),
     ML_DSA_65(NativePasskeyKeyProfile.ML_DSA_65),
     ML_DSA_87(NativePasskeyKeyProfile.ML_DSA_87),
-
-    /** Signs with existing keys only, as does [RS256]: [NativeCryptoPasskeys.generate] refuses both. */
     EDDSA(NativePasskeyKeyProfile.ED25519),
+
+    /** [NativeCryptoPasskeys.generate] makes a key of 2048 bits. */
     RS256(NativePasskeyKeyProfile.RSA),
 }
 
 private const val P256_COORDINATE_BYTES = 32
 private const val P384_COORDINATE_BYTES = 48
 private const val P521_COORDINATE_BYTES = 66
+private const val ED25519_PUBLIC_KEY_BYTES = 32
 private const val ED25519_SIGNATURE_BYTES = 64
-private const val RSA_2048_SIGNATURE_BYTES = 256
-private const val RSA_3072_SIGNATURE_BYTES = 384
+private const val RSA_2048_BYTES = 256
+private const val RSA_3072_BYTES = 384
+
+/** AWS-LC takes no RSA exponent above 33 bits. */
+private const val RSA_MAX_EXPONENT_BYTES = 5
 
 public enum class NativePasskeyKeyProfile(
     internal val coordinateBytes: Int = 0,
     internal val rawPublicKeyBytes: Int = 0,
     /** The sizes a raw signature may have; empty for a DER one. */
     internal val rawSignatureBytes: Set<Int> = emptySet(),
+    internal val modulusBytes: Set<Int> = setOf(0),
+    internal val exponentBytes: IntRange = 0..0,
 ) {
     EC_P256(P256_COORDINATE_BYTES),
     EC_P384(P384_COORDINATE_BYTES),
@@ -40,14 +46,20 @@ public enum class NativePasskeyKeyProfile(
     ML_DSA_44(rawPublicKeyBytes = ML_DSA_44_PUBLIC_KEY_BYTES, rawSignatureBytes = setOf(ML_DSA_44_SIGNATURE_BYTES)),
     ML_DSA_65(rawPublicKeyBytes = ML_DSA_65_PUBLIC_KEY_BYTES, rawSignatureBytes = setOf(ML_DSA_65_SIGNATURE_BYTES)),
     ML_DSA_87(rawPublicKeyBytes = ML_DSA_87_PUBLIC_KEY_BYTES, rawSignatureBytes = setOf(ML_DSA_87_SIGNATURE_BYTES)),
-
-    /** Only the SPKI holds the public key, as for [RSA]. */
-    ED25519(rawSignatureBytes = setOf(ED25519_SIGNATURE_BYTES)),
+    ED25519(rawPublicKeyBytes = ED25519_PUBLIC_KEY_BYTES, rawSignatureBytes = setOf(ED25519_SIGNATURE_BYTES)),
 
     /** A modulus of 2048 or 3072 bits, which is also the size of a signature. */
-    RSA(rawSignatureBytes = setOf(RSA_2048_SIGNATURE_BYTES, RSA_3072_SIGNATURE_BYTES)),
+    RSA(
+        rawSignatureBytes = setOf(RSA_2048_BYTES, RSA_3072_BYTES),
+        modulusBytes = setOf(RSA_2048_BYTES, RSA_3072_BYTES),
+        exponentBytes = 1..RSA_MAX_EXPONENT_BYTES,
+    ),
 }
 
+/**
+ * The public key is in [publicKeySpki] and in the form its COSE key needs: X and Y for an EC key,
+ * the modulus N and the exponent E for an RSA one, and [publicKeyRaw] for the others.
+ */
 public data class NativePasskeyKeyMaterial(
     val profile: NativePasskeyKeyProfile,
     val privateKeyPkcs8: ByteArray,
@@ -55,6 +67,8 @@ public data class NativePasskeyKeyMaterial(
     val publicKeyY: ByteArray,
     val publicKeySpki: ByteArray,
     val publicKeyRaw: ByteArray,
+    val publicKeyN: ByteArray,
+    val publicKeyE: ByteArray,
 ) {
     public fun clear() {
         privateKeyPkcs8.fill(0)
@@ -62,6 +76,8 @@ public data class NativePasskeyKeyMaterial(
         publicKeyY.fill(0)
         publicKeySpki.fill(0)
         publicKeyRaw.fill(0)
+        publicKeyN.fill(0)
+        publicKeyE.fill(0)
     }
 
     override fun toString(): String = "NativePasskeyKeyMaterial(" +
@@ -70,6 +86,8 @@ public data class NativePasskeyKeyMaterial(
         "publicKeyX=<redacted>, " +
         "publicKeyY=<redacted>, " +
         "publicKeyRaw=<redacted>, " +
+        "publicKeyN=<redacted>, " +
+        "publicKeyE=<redacted>, " +
         "publicKeySpki=<redacted>" +
         ")"
 }
@@ -271,6 +289,8 @@ public object NativeCryptoPasskeys {
                 publicKeyY = value.publicKeyY,
                 publicKeySpki = value.publicKeySpki,
                 publicKeyRaw = value.publicKeyRaw,
+                publicKeyN = value.publicKeyN,
+                publicKeyE = value.publicKeyE,
             )
             ownershipTransferred = true
             decoded
@@ -286,7 +306,9 @@ public object NativeCryptoPasskeys {
             publicKeySpki.size in 1..MAX_CANONICAL_KEY_BYTES &&
             publicKeyX.size == expected.coordinateBytes &&
             publicKeyY.size == expected.coordinateBytes &&
-            publicKeyRaw.size == expected.rawPublicKeyBytes
+            publicKeyRaw.size == expected.rawPublicKeyBytes &&
+            publicKeyN.size in expected.modulusBytes &&
+            publicKeyE.size in expected.exponentBytes
 
     private fun PasskeyKeyMaterialProto.scrub() {
         privateKeyPkcs8.fill(0)
@@ -294,6 +316,8 @@ public object NativeCryptoPasskeys {
         publicKeyY.fill(0)
         publicKeySpki.fill(0)
         publicKeyRaw.fill(0)
+        publicKeyN.fill(0)
+        publicKeyE.fill(0)
     }
 
     private inline fun <reified T> decodePayload(

@@ -65,7 +65,7 @@ class NativeCryptoPasskeysTest {
     }
 
     @Test
-    fun `EdDSA signs with the RFC 8032 key and only its SPKI has the public key`() {
+    fun `EdDSA signs with the RFC 8032 key`() {
         // RFC 8032 section 7.1, TEST 2.
         val pkcs8 = "302e020100300506032b6570042204204ccd089b28ff96da9db6c346ec114e0f5b8a319f35aba624da8cf6ed4fb8a6fb"
             .hexToByteArray()
@@ -77,7 +77,9 @@ class NativeCryptoPasskeysTest {
                 .hexToByteArray(),
             key.publicKeySpki,
         )
-        assertTrue(key.publicKeyX.isEmpty() && key.publicKeyY.isEmpty() && key.publicKeyRaw.isEmpty())
+        assertContentEquals(key.publicKeySpki.copyOfRange(12, 44), key.publicKeyRaw)
+        assertTrue(key.publicKeyX.isEmpty() && key.publicKeyY.isEmpty())
+        assertTrue(key.publicKeyN.isEmpty() && key.publicKeyE.isEmpty())
         assertEquals(
             "92a009a9f0d4cab8720e820b5f642540a2b27b5416503f8fb3762223ebdb69da" +
                 "085ac1e43e15996e458f3613d0f11d8c387b2eaeb4302aeeb00d291612bb0c00",
@@ -92,7 +94,10 @@ class NativeCryptoPasskeysTest {
             val key = inspect(pkcs8)
             assertEquals(NativePasskeyKeyProfile.RSA, key.profile)
             assertContentEquals(pkcs8, key.privateKeyPkcs8)
-            assertTrue(key.publicKeySpki.size > bits / 8)
+            // The SPKI ends with the modulus and the exponent, each an ASN.1 INTEGER.
+            val components = key.publicKeyN + "0203".hexToByteArray() + key.publicKeyE
+            assertContentEquals(components, key.publicKeySpki.takeLast(components.size).toByteArray())
+            assertEquals(bits / 8, key.publicKeyN.size)
             assertTrue(key.publicKeyX.isEmpty() && key.publicKeyY.isEmpty() && key.publicKeyRaw.isEmpty())
             assertEquals(bits / 8, sign(NativePasskeyAlgorithm.RS256, pkcs8).size)
             assertEquals(
@@ -112,10 +117,20 @@ class NativeCryptoPasskeysTest {
     }
 
     @Test
-    fun `EdDSA and RS256 keys are never generated`() {
-        for (algorithm in listOf(NativePasskeyAlgorithm.EDDSA, NativePasskeyAlgorithm.RS256)) {
-            val error = assertFailsWith<NativeCryptoException> { NativeCrypto.passkeys.generate(algorithm) }
-            assertEquals(NativeCryptoErrorCode.INVALID_ARGUMENT, error.code)
+    fun `generated EdDSA and RS256 keys inspect and sign through the native boundary`() {
+        for ((algorithm, signatureSize) in listOf(
+            NativePasskeyAlgorithm.EDDSA to 64,
+            NativePasskeyAlgorithm.RS256 to 256,
+        )) {
+            val key = NativeCrypto.passkeys.generate(algorithm)
+            assertEquals(algorithm.profile, key.profile)
+            val inspected = inspect(key.privateKeyPkcs8)
+            assertContentEquals(key.privateKeyPkcs8, inspected.privateKeyPkcs8)
+            assertContentEquals(key.publicKeySpki, inspected.publicKeySpki)
+            assertEquals(signatureSize, sign(algorithm, key.privateKeyPkcs8).size)
+            key.clear()
+            val public = key.publicKeyRaw + key.publicKeyN + key.publicKeyE + key.publicKeySpki
+            assertTrue((key.privateKeyPkcs8 + public).all { it == 0.toByte() })
         }
     }
 
@@ -204,8 +219,10 @@ class NativeCryptoPasskeysTest {
 
     @Test
     fun `inspection rejects and scrubs mixed public key representations`() {
-        for (profile in listOf(PasskeyKeyProfileProto.EC_P256, PasskeyKeyProfileProto.ML_DSA_44)) {
-            val key = validMaterialProto().copy(profile = profile, publicKeyRaw = ByteArray(1312) { 1 })
+        val mixed = PasskeyKeyProfileProto.entries.map { profile ->
+            validMaterialProto().copy(profile = profile, publicKeyRaw = ByteArray(1312) { 1 })
+        } + validMaterialProto().copy(publicKeyN = ByteArray(256) { 1 }, publicKeyE = byteArrayOf(1, 0, 1))
+        for (key in mixed) {
             assertFailsWith<NativeCryptoException> {
                 NativeCryptoPasskeys.decodeInspectionResult("inspect", PasskeyKeyInspectionProto(keyMaterial = key))
             }
@@ -301,5 +318,6 @@ class NativeCryptoPasskeysTest {
         assertTrue(material.publicKeyY.all { it == 0.toByte() })
         assertTrue(material.publicKeySpki.all { it == 0.toByte() })
         assertTrue(material.publicKeyRaw.all { it == 0.toByte() })
+        assertTrue((material.publicKeyN + material.publicKeyE).all { it == 0.toByte() })
     }
 }

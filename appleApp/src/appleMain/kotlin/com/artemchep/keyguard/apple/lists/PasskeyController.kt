@@ -120,7 +120,7 @@ internal class PasskeyController(
         userName: String?,
         userDisplayName: String?,
         userHandle: ByteArray,
-        coseAlgorithm: Int,
+        coseAlgorithms: List<Int>,
         userVerification: String?,
         userVerified: Boolean,
         prfRequested: Boolean,
@@ -146,9 +146,7 @@ internal class PasskeyController(
                 userDisplayName = userDisplayName,
                 userVerification = userVerification,
                 discoverable = true,
-                pubKeyCredParams = listOf(
-                    CreatePasskeyPubKeyCredParams(coseAlgorithm.toDouble(), "public-key"),
-                ),
+                pubKeyCredParams = coseAlgorithms.map { CreatePasskeyPubKeyCredParams(it.toDouble(), "public-key") },
                 prf = if (prfRequested) {
                     WebAuthnPrfRegistrationInput(
                         eval = prfFirst?.let { WebAuthnPrfValues(first = it, second = prfSecond) },

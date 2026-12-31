@@ -3,7 +3,6 @@ package com.artemchep.keyguard.util.webauthn
 import com.artemchep.keyguard.util.webauthn.crypto.NativePasskeyCrypto
 import com.artemchep.keyguard.util.webauthn.crypto.PasskeyKeyInspectionResult
 import com.artemchep.keyguard.util.webauthn.crypto.PasskeyKeyProfile
-import com.artemchep.keyguard.util.webauthn.crypto.PasskeyPublicKey
 import kotlinx.serialization.json.Json
 import java.security.KeyPair
 import java.security.KeyPairGenerator
@@ -15,8 +14,8 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
-/** EdDSA and RS256 passkeys made by another app, here the JDK, which also verifies the signatures. */
-class SignInOnlyPasskeyTest {
+/** The JDK stands in for another app, and verifies the signatures. */
+class EdDsaRs256PasskeyTest {
     private val authenticator = WebAuthnAuthenticator(Json, WebAuthnAuthenticatorDataFactory(ByteArray(16)))
 
     @Test
@@ -51,7 +50,7 @@ class SignInOnlyPasskeyTest {
         val inspection = NativePasskeyCrypto.inspect(keyPair.private.encoded)
         val material = assertIs<PasskeyKeyInspectionResult.Success>(inspection).keyMaterial
         assertEquals(profile, material.profile)
-        val publicKey = assertIs<PasskeyPublicKey.SignInOnly>(material.publicKey)
+        val publicKey = material.publicKey
         assertContentEquals(keyPair.public.encoded, publicKey.spki)
         material.clear()
         assertTrue((material.privateKeyPkcs8 + publicKey.spki).all { it == 0.toByte() })

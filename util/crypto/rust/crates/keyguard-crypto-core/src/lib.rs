@@ -219,8 +219,8 @@ pub const CAPABILITY_BROWSER_IDENTITY: u64 = 1 << 57;
 /// JNI and C bridges export it: a Kotlin client calls it where this bit is set, and hashes the
 /// joined input where it is not.
 pub const CAPABILITY_SHA256_PREFIXED_FAST_PATH: u64 = 1 << 58;
-/// PKCS#8 validation and signing, without generation, of Ed25519 passkeys and of RS256 passkeys
-/// with a 2048 or 3072-bit modulus.
+/// Generation, PKCS#8 validation and signing of Ed25519 passkeys and of RS256 passkeys with a
+/// 2048 or 3072-bit modulus.
 pub const CAPABILITY_PASSKEYS_EDDSA_RS256: u64 = 1 << 59;
 /// P-521 passkeys with ES512 signing, and ML-DSA-87 passkeys with RFC 9881
 /// seed-only or combined keys.

@@ -5,25 +5,18 @@ import com.artemchep.keyguard.util.webauthn.crypto.PasskeySignatureAlgorithm
 import com.artemchep.keyguard.util.webauthn.entity.CreatePasskey
 import com.artemchep.keyguard.util.webauthn.entity.CreatePasskeyPubKeyCredParams
 
-// Temporary rollout switches. Keep the Windows provider's protocol.rs flags in sync.
-const val ENABLE_ES384_PASSKEY_CREATION = true
-const val ENABLE_ES512_PASSKEY_CREATION = false
-const val ENABLE_ML_DSA_PASSKEY_CREATION = false
+/** A new passkey uses the first of these that the site accepts, whatever the order of the site. */
+private val PREFERRED_ALGORITHMS = listOf(
+    PasskeySignatureAlgorithm.ES384,
+    PasskeySignatureAlgorithm.ES256,
+)
 
-/** Registration policy only. Existing credentials use the full signing algorithm set. */
+/**
+ * The algorithms of new passkeys, the most preferred first. The Windows provider has a copy
+ * of this list in protocol.rs.
+ */
 val PasskeyCrypto.registrationAlgorithms: Set<PasskeySignatureAlgorithm>
-    get() = supportedAlgorithms.filterTo(linkedSetOf()) {
-        when (it) {
-            PasskeySignatureAlgorithm.ES256 -> true
-            PasskeySignatureAlgorithm.ES384 -> ENABLE_ES384_PASSKEY_CREATION
-            PasskeySignatureAlgorithm.ES512 -> ENABLE_ES512_PASSKEY_CREATION
-            PasskeySignatureAlgorithm.ML_DSA_44,
-            PasskeySignatureAlgorithm.ML_DSA_65,
-            PasskeySignatureAlgorithm.ML_DSA_87 -> ENABLE_ML_DSA_PASSKEY_CREATION
-            PasskeySignatureAlgorithm.EDDSA,
-            PasskeySignatureAlgorithm.RS256 -> false
-        }
-    }
+    get() = PREFERRED_ALGORITHMS.intersect(supportedAlgorithms) + supportedAlgorithms
 
 internal const val PUBLIC_KEY_CREDENTIAL_TYPE = "public-key"
 
@@ -57,16 +50,21 @@ fun findPasskeyAlgorithmOrNull(
     return findPasskeyAlgorithmOrNull(data.pubKeyCredParamsOrDefaults(), supportedAlgorithms)
 }
 
+/**
+ * The algorithm of a new passkey: ES384, then ES256, then the first supported one in the
+ * order of the site.
+ */
 fun findPasskeyAlgorithmOrNull(
     pubKeyCredParams: List<CreatePasskeyPubKeyCredParams>,
     supportedAlgorithms: Set<PasskeySignatureAlgorithm>,
 ): PasskeySignatureAlgorithm? {
-    return pubKeyCredParams.firstNotNullOfOrNull { parameters ->
+    val accepted = pubKeyCredParams.mapNotNull { parameters ->
         supportedAlgorithms.firstOrNull { algorithm ->
-            parameters.type == "public-key" &&
+            parameters.type == PUBLIC_KEY_CREDENTIAL_TYPE &&
                 parameters.alg == algorithm.coseValue.toDouble()
         }
     }
+    return PREFERRED_ALGORITHMS.firstOrNull { it in accepted } ?: accepted.firstOrNull()
 }
 
 fun requirePasskeyAlgorithm(

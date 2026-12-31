@@ -108,8 +108,7 @@ class KeyguardAutofillCore internal constructor(
      * Attaches a new passkey ("none" attestation) to the login [cipherRecordId] (`accountId|cipherId`). Null when
      * the login is gone or read-only, or saving fails; crypto errors throw. [prfRequested] creates a passkey that
      * supports the PRF, and [prfFirst] and [prfSecond] are the PRF inputs, if the request has any.
-     * [coseAlgorithm] is the provider's first supported choice from the request.
-     * An unsupported algorithm throws before generating a key.
+     * [coseAlgorithms] are the ones the site accepts; without a supported one, throws before generating a key.
      */
     @Throws(Exception::class)
     suspend fun createPasskey(
@@ -119,7 +118,7 @@ class KeyguardAutofillCore internal constructor(
         userName: String?,
         userDisplayName: String?,
         userHandle: ByteArray,
-        coseAlgorithm: Int,
+        coseAlgorithms: List<Int>,
         userVerification: String?,
         userVerified: Boolean,
         prfRequested: Boolean,
@@ -133,7 +132,7 @@ class KeyguardAutofillCore internal constructor(
             userName = userName,
             userDisplayName = userDisplayName,
             userHandle = userHandle,
-            coseAlgorithm = coseAlgorithm,
+            coseAlgorithms = coseAlgorithms,
             userVerification = userVerification,
             userVerified = userVerified,
             prfRequested = prfRequested,

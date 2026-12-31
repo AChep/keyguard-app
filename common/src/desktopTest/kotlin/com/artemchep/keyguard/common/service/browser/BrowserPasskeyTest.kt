@@ -14,9 +14,8 @@ import com.artemchep.keyguard.common.model.UrlBlockScope
 import com.artemchep.keyguard.common.service.agent.AGENT_APPROVAL_WINDOW_NEVER_ASK
 import com.artemchep.keyguard.util.webauthn.PasskeyBase64
 import com.artemchep.keyguard.util.webauthn.PasskeyCredentialId
-import com.artemchep.keyguard.util.webauthn.crypto.NativePasskeyCrypto
+import com.artemchep.keyguard.util.webauthn.crypto.PasskeyKeyProfile
 import com.artemchep.keyguard.util.webauthn.crypto.PasskeySignatureAlgorithm
-import com.artemchep.keyguard.util.webauthn.registrationAlgorithms
 import java.security.KeyFactory
 import java.security.MessageDigest
 import java.security.Signature
@@ -861,8 +860,8 @@ class BrowserPasskeyTest {
         val client = paired(fixture)
 
         for ((request, error) in listOf(
-            // The browser may support the algorithm.
-            passkeyCreate(10, options = createOptions(alg = -257)) to "not_supported",
+            // PS256, which the browser may support.
+            passkeyCreate(10, options = createOptions(alg = -37)) to "not_supported",
             passkeyCreate(11, sameOrigin = false) to "not_supported",
             passkeyCreate(12, options = createOptions(rpId = "other.org")) to "security",
             passkeyCreate(13, options = """{"challenge":"$CHALLENGE"}""") to "invalid_request",
@@ -882,13 +881,24 @@ class BrowserPasskeyTest {
         fixture.lock()
         client.send(passkeyCreate(18, options = createOptions(userId = "")))
         assertEquals("invalid_request", client.receiveResponse(18).string("error"))
-        val refused = PasskeySignatureAlgorithm.entries - NativePasskeyCrypto.registrationAlgorithms
-        for ((index, algorithm) in refused.withIndex()) {
-            val id = 19 + index
-            client.send(passkeyCreate(id, options = createOptions(alg = algorithm.coseValue)))
-            assertEquals("not_supported", client.receiveResponse(id.toLong()).string("error"), algorithm.coseName)
-        }
+        client.send(passkeyCreate(19, options = createOptions(alg = -37)))
+        assertEquals("not_supported", client.receiveResponse(19).string("error"))
         assertTrue(fixture.service.approvals.value.isEmpty())
+    }
+
+    @Test
+    fun `create saves a passkey of every algorithm`() = browserTest { scope ->
+        val fixture = BrowserFixture(scope)
+        val client = paired(fixture)
+        for ((index, algorithm) in PasskeySignatureAlgorithm.entries.withIndex()) {
+            fixture.login("login$index")
+            client.send(passkeyCreate(10 + index, options = createOptions(alg = algorithm.coseValue)))
+            assertIs<AppMode.SavePasskey>(fixture.picker().mode).onComplete(fixture.cipher("login$index"))
+            assertEquals(true, client.receive()?.bool("ok"), algorithm.coseName)
+            val stored = checkNotNull(fixture.cipher("login$index").login).fido2Credentials.single()
+            val profile = PasskeyKeyProfile.fromStored(stored.keyAlgorithm, stored.keyCurve)
+            assertEquals(algorithm, profile?.signatureAlgorithm)
+        }
     }
 
     @Test

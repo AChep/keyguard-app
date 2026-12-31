@@ -31,7 +31,7 @@ pub(crate) const ES384: i32 = -35;
 pub(crate) const ML_DSA_44: i32 = -48;
 pub(crate) const ML_DSA_65: i32 = -49;
 // Temporary mirror of WebAuthnPublicKeyCredentialParameters.kt, checked below.
-pub(crate) const ENABLE_ES384_PASSKEY_CREATION: bool = false;
+pub(crate) const ENABLE_ES384_PASSKEY_CREATION: bool = true;
 pub(crate) const ENABLE_ML_DSA_PASSKEY_CREATION: bool = false;
 /// COSE algorithms advertised to Windows and accepted during registration.
 pub(crate) const PASSKEY_ALGORITHMS: &[i32] = match (

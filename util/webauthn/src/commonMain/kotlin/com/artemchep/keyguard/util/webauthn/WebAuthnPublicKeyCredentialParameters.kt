@@ -6,7 +6,7 @@ import com.artemchep.keyguard.util.webauthn.entity.CreatePasskey
 import com.artemchep.keyguard.util.webauthn.entity.CreatePasskeyPubKeyCredParams
 
 // Temporary rollout switches. Keep the Windows provider's protocol.rs flags in sync.
-const val ENABLE_ES384_PASSKEY_CREATION = false
+const val ENABLE_ES384_PASSKEY_CREATION = true
 const val ENABLE_ML_DSA_PASSKEY_CREATION = false
 
 /** Registration policy only. Existing credentials use the full signing algorithm set. */

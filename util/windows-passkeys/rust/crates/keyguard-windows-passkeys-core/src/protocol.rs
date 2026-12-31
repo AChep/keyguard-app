@@ -31,6 +31,7 @@ pub(crate) const ES384: i32 = -35;
 pub(crate) const ES512: i32 = -36;
 pub(crate) const ML_DSA_44: i32 = -48;
 pub(crate) const ML_DSA_65: i32 = -49;
+pub(crate) const ML_DSA_87: i32 = -50;
 // Temporary mirror of WebAuthnPublicKeyCredentialParameters.kt, checked below.
 pub(crate) const ENABLE_ES384_PASSKEY_CREATION: bool = true;
 pub(crate) const ENABLE_ES512_PASSKEY_CREATION: bool = false;
@@ -51,6 +52,7 @@ pub(crate) fn passkey_algorithms() -> impl Iterator<Item = i32> {
         (ES512, ENABLE_ES512_PASSKEY_CREATION),
         (ML_DSA_44, ENABLE_ML_DSA_PASSKEY_CREATION),
         (ML_DSA_65, ENABLE_ML_DSA_PASSKEY_CREATION),
+        (ML_DSA_87, ENABLE_ML_DSA_PASSKEY_CREATION),
     ]
     .into_iter()
     .filter_map(|(algorithm, enabled)| enabled.then_some(algorithm))
@@ -355,7 +357,7 @@ mod tests {
             algorithms.push(public_key(-36));
         }
         if ENABLE_ML_DSA_PASSKEY_CREATION {
-            algorithms.extend([public_key(-48), public_key(-49)]);
+            algorithms.extend([public_key(-48), public_key(-49), public_key(-50)]);
         }
         let aaguid = 0xd548826e_79b4_db40_a3d8_11116f7e8349_u128;
         assert_eq!(
@@ -527,7 +529,7 @@ mod tests {
 
     #[test]
     fn assertion_preserves_full_ml_dsa_signatures() {
-        for size in [2420, 3309] {
+        for size in [2420, 3309, 4627] {
             let mut reply = assertion(None);
             reply.signature = Some(vec![0xab; size]);
             let bytes = response(false, reply).unwrap();

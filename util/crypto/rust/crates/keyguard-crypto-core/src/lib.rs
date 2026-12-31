@@ -222,8 +222,9 @@ pub const CAPABILITY_SHA256_PREFIXED_FAST_PATH: u64 = 1 << 58;
 /// PKCS#8 validation and signing, without generation, of Ed25519 passkeys and of RS256 passkeys
 /// with a 2048 or 3072-bit modulus.
 pub const CAPABILITY_PASSKEYS_EDDSA_RS256: u64 = 1 << 59;
-/// P-521 passkey generation, PKCS#8 validation, and ES512 signing.
-pub const CAPABILITY_PASSKEYS_ES512: u64 = 1 << 60;
+/// P-521 passkeys with ES512 signing, and ML-DSA-87 passkeys with RFC 9881
+/// seed-only or combined keys.
+pub const CAPABILITY_PASSKEYS_ES512_ML_DSA_87: u64 = 1 << 60;
 
 // Browser builds include browser XXhfs but no standalone ML-KEM API.
 // The experimental Emscripten backend has no pthread/shared-memory runtime,
@@ -299,7 +300,7 @@ pub const CAPABILITIES: u64 = (CAPABILITY_HKDF_SHA256
     | CAPABILITY_BROWSER_IDENTITY
     | CAPABILITY_SHA256_PREFIXED_FAST_PATH
     | CAPABILITY_PASSKEYS_EDDSA_RS256
-    | CAPABILITY_PASSKEYS_ES512)
+    | CAPABILITY_PASSKEYS_ES512_ML_DSA_87)
     & !UNAVAILABLE_CAPABILITIES;
 
 static PANIC_HOOK: Once = Once::new();
@@ -1856,7 +1857,7 @@ mod tests {
         assert_eq!(CAPABILITY_BROWSER_IDENTITY, 1 << 57);
         assert_eq!(CAPABILITY_SHA256_PREFIXED_FAST_PATH, 1 << 58);
         assert_eq!(CAPABILITY_PASSKEYS_EDDSA_RS256, 1 << 59);
-        assert_eq!(CAPABILITY_PASSKEYS_ES512, 1 << 60);
+        assert_eq!(CAPABILITY_PASSKEYS_ES512_ML_DSA_87, 1 << 60);
     }
 
     #[test]

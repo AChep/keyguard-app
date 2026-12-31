@@ -1721,6 +1721,9 @@ internal enum class PasskeyAlgorithmProto {
 
     @ProtoNumber(7)
     ES512,
+
+    @ProtoNumber(8)
+    ML_DSA_87,
 }
 
 @Serializable
@@ -1748,6 +1751,9 @@ internal enum class PasskeyKeyProfileProto {
 
     @ProtoNumber(7)
     EC_P521,
+
+    @ProtoNumber(8)
+    ML_DSA_87,
 }
 
 @Serializable

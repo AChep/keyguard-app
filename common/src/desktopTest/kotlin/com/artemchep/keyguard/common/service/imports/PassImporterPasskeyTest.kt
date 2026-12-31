@@ -107,25 +107,33 @@ class PassImporterPasskeyTest {
     }
 
     @Test
-    fun `gopass import and CXF export normalize combined ML-DSA-65 keys to the seed`() = runTest {
-        val key = MLDSAPrivateKeyParameters(MLDSAParameters.ml_dsa_65, ByteArray(32) { it.toByte() })
-        fun encode(format: Int) = PrivateKeyInfoFactory.createPrivateKeyInfo(key.getParametersWithFormat(format))
-        val both = encode(MLDSAPrivateKeyParameters.BOTH)
-        // Include the optional public key to exceed the old Base64 character cap too.
-        val combined = PrivateKeyInfo(both.privateKeyAlgorithm, both.parsePrivateKey(), null, key.publicKey)
-            .encoded.toBase64Url()
-        val seedOnly = encode(MLDSAPrivateKeyParameters.SEED_ONLY).encoded
-        val plan = parsePlan(
-            "passkeys/example.com/alice.gpg" to entry(
-                "",
-                gopassPasskeyLine("coseAlg" to JsonPrimitive(-49), "key" to JsonPrimitive(combined)),
-            ),
-        )
-        assertTrue(plan.skips.isEmpty)
-        val stored = plan.items.single().request.fido2Credentials.single()
-        assertEquals("ML-DSA-65", stored.keyAlgorithm)
-        assertContentEquals(seedOnly, PasskeyBase64.decodeStoredKeyOrNull(stored.keyValue))
-        assertEquals(seedOnly.toBase64Url(), mapKey(combined, NativePasskeyCrypto, PasskeyKeyProfile.ML_DSA_65))
+    fun `gopass import and CXF export normalize combined ML-DSA keys to the seed`() = runTest {
+        for ((parameters, profile) in listOf(
+            MLDSAParameters.ml_dsa_65 to PasskeyKeyProfile.ML_DSA_65,
+            MLDSAParameters.ml_dsa_87 to PasskeyKeyProfile.ML_DSA_87,
+        )) {
+            val key = MLDSAPrivateKeyParameters(parameters, ByteArray(32) { it.toByte() })
+            fun encode(format: Int) = PrivateKeyInfoFactory.createPrivateKeyInfo(key.getParametersWithFormat(format))
+            val both = encode(MLDSAPrivateKeyParameters.BOTH)
+            // With the optional public key, ML-DSA-87 is the largest key Keyguard accepts.
+            val combined = PrivateKeyInfo(both.privateKeyAlgorithm, both.parsePrivateKey(), null, key.publicKey)
+                .encoded.toBase64Url()
+            val seedOnly = encode(MLDSAPrivateKeyParameters.SEED_ONLY).encoded
+            val plan = parsePlan(
+                "passkeys/example.com/alice.gpg" to entry(
+                    "",
+                    gopassPasskeyLine(
+                        "coseAlg" to JsonPrimitive(profile.signatureAlgorithm.coseValue),
+                        "key" to JsonPrimitive(combined),
+                    ),
+                ),
+            )
+            assertTrue(plan.skips.isEmpty)
+            val stored = plan.items.single().request.fido2Credentials.single()
+            assertEquals(profile.keyAlgorithm, stored.keyAlgorithm)
+            assertContentEquals(seedOnly, PasskeyBase64.decodeStoredKeyOrNull(stored.keyValue))
+            assertEquals(seedOnly.toBase64Url(), mapKey(combined, NativePasskeyCrypto, profile))
+        }
     }
 
     @Test

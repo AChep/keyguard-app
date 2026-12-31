@@ -48,7 +48,7 @@ class HybridPrfInteropTest {
                 add(-7L)
                 if (ENABLE_ES384_PASSKEY_CREATION) add(-35L)
                 if (ENABLE_ES512_PASSKEY_CREATION) add(-36L)
-                if (ENABLE_ML_DSA_PASSKEY_CREATION) addAll(listOf(-48L, -49L))
+                if (ENABLE_ML_DSA_PASSKEY_CREATION) addAll(listOf(-48L, -49L, -50L))
             }
             assertEquals(expected, algorithms.map { (it as Map<*, *>)["alg"] })
             val handler = Authenticator()
@@ -73,6 +73,7 @@ class HybridPrfInteropTest {
             for (case in listOf(
                 MlDsaCase(-48, "ML-DSA-44", "11", 2420),
                 MlDsaCase(-49, "ML-DSA-65", "12", 3309),
+                MlDsaCase(-50, "ML-DSA-87", "13", 4627),
             )) {
                 val handler = Authenticator()
                 val session = HybridCtapSession(ByteArray(16))

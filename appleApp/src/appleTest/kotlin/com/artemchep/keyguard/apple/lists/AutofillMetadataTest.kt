@@ -17,6 +17,7 @@ import com.artemchep.keyguard.util.webauthn.ENABLE_ES512_PASSKEY_CREATION
 import com.artemchep.keyguard.util.webauthn.ENABLE_ML_DSA_PASSKEY_CREATION
 import com.artemchep.keyguard.util.webauthn.PasskeyCredentialId
 import com.artemchep.keyguard.util.webauthn.WebAuthnAllowedCredentialDescriptors
+import com.artemchep.keyguard.util.webauthn.crypto.PasskeyKeyProfile
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -151,17 +152,13 @@ class AutofillMetadataTest {
         assertEquals(ENABLE_ES512_PASSKEY_CREATION, KeyguardAutofillCore.supportsPasskeyRegistration(-36))
         assertEquals(ENABLE_ML_DSA_PASSKEY_CREATION, KeyguardAutofillCore.supportsPasskeyRegistration(-48))
         assertEquals(ENABLE_ML_DSA_PASSKEY_CREATION, KeyguardAutofillCore.supportsPasskeyRegistration(-49))
+        assertEquals(ENABLE_ML_DSA_PASSKEY_CREATION, KeyguardAutofillCore.supportsPasskeyRegistration(-50))
         // EdDSA and RS256 passkeys sign in, but are not created.
         assertFalse(KeyguardAutofillCore.supportsPasskeyRegistration(-8))
         assertFalse(KeyguardAutofillCore.supportsPasskeyRegistration(-257))
-        val credentials = listOf(
-            passkey(id).copy(keyCurve = "P-384"),
-            passkey(id).copy(keyCurve = "P-521"),
-            passkey(id).copy(keyAlgorithm = "ML-DSA-44", keyCurve = ""),
-            passkey(id).copy(keyAlgorithm = "ML-DSA-65", keyCurve = ""),
-            passkey(id).copy(keyAlgorithm = "EdDSA", keyCurve = "Ed25519"),
-            passkey(id).copy(keyAlgorithm = "RSASSA-PKCS1-v1_5", keyCurve = ""),
-        )
+        val credentials = PasskeyKeyProfile.entries.map { profile ->
+            passkey(id).copy(keyAlgorithm = profile.keyAlgorithm, keyCurve = profile.keyCurve)
+        }
         for (stored in credentials) {
             val ciphers = listOf(cipher(BitwardenCipher.Login(uris = listOf(uri), fido2Credentials = listOf(stored))))
             val snapshot = ciphers.toAutofillIndex(excludeInheritedUris = false)

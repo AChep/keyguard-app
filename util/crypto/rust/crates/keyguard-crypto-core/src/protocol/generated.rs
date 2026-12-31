@@ -3015,6 +3015,7 @@ pub enum PasskeyAlgorithm {
     Rs256 = 6,
     /// ECDSA on P-521 with SHA-512.
     Es512 = 7,
+    MlDsa87 = 8,
 }
 impl PasskeyAlgorithm {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -3031,6 +3032,7 @@ impl PasskeyAlgorithm {
             Self::Eddsa => "PASSKEY_ALGORITHM_EDDSA",
             Self::Rs256 => "PASSKEY_ALGORITHM_RS256",
             Self::Es512 => "PASSKEY_ALGORITHM_ES512",
+            Self::MlDsa87 => "PASSKEY_ALGORITHM_ML_DSA_87",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -3044,6 +3046,7 @@ impl PasskeyAlgorithm {
             "PASSKEY_ALGORITHM_EDDSA" => Some(Self::Eddsa),
             "PASSKEY_ALGORITHM_RS256" => Some(Self::Rs256),
             "PASSKEY_ALGORITHM_ES512" => Some(Self::Es512),
+            "PASSKEY_ALGORITHM_ML_DSA_87" => Some(Self::MlDsa87),
             _ => None,
         }
     }
@@ -3060,6 +3063,7 @@ pub enum PasskeyKeyProfile {
     /// A modulus of 2048 or 3072 bits.
     Rsa = 6,
     EcP521 = 7,
+    MlDsa87 = 8,
 }
 impl PasskeyKeyProfile {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -3076,6 +3080,7 @@ impl PasskeyKeyProfile {
             Self::Ed25519 => "PASSKEY_KEY_PROFILE_ED25519",
             Self::Rsa => "PASSKEY_KEY_PROFILE_RSA",
             Self::EcP521 => "PASSKEY_KEY_PROFILE_EC_P521",
+            Self::MlDsa87 => "PASSKEY_KEY_PROFILE_ML_DSA_87",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -3089,6 +3094,7 @@ impl PasskeyKeyProfile {
             "PASSKEY_KEY_PROFILE_ED25519" => Some(Self::Ed25519),
             "PASSKEY_KEY_PROFILE_RSA" => Some(Self::Rsa),
             "PASSKEY_KEY_PROFILE_EC_P521" => Some(Self::EcP521),
+            "PASSKEY_KEY_PROFILE_ML_DSA_87" => Some(Self::MlDsa87),
             _ => None,
         }
     }

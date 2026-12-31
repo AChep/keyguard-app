@@ -343,6 +343,7 @@ class WebAuthnAuthenticatorTest {
             credential().copy(keyCurve = "secp256k1"),
             credential().copy(keyAlgorithm = "ML-DSA-44", keyCurve = ""),
             credential().copy(keyAlgorithm = "ML-DSA-65", keyCurve = ""),
+            credential().copy(keyAlgorithm = "ML-DSA-87", keyCurve = ""),
             credential().copy(keyAlgorithm = "ML-DSA-44", keyCurve = "P-256"),
             credential().copy(keyAlgorithm = "EdDSA", keyCurve = "Ed25519"),
             credential().copy(keyAlgorithm = "EdDSA", keyCurve = ""),
@@ -449,6 +450,8 @@ class WebAuthnAuthenticatorTest {
                     PasskeyPublicKey.MlDsa(PasskeyKeyProfile.ML_DSA_44, ByteArray(1312), spki)
                 PasskeySignatureAlgorithm.ML_DSA_65 ->
                     PasskeyPublicKey.MlDsa(PasskeyKeyProfile.ML_DSA_65, ByteArray(1952), spki)
+                PasskeySignatureAlgorithm.ML_DSA_87 ->
+                    PasskeyPublicKey.MlDsa(PasskeyKeyProfile.ML_DSA_87, ByteArray(2592), spki)
                 PasskeySignatureAlgorithm.EDDSA,
                 PasskeySignatureAlgorithm.RS256 -> error("Never created")
             }

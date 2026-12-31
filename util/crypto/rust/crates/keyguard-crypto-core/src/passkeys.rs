@@ -6,7 +6,8 @@ use aws_lc_rs::{
     rand::{SecureRandom, SystemRandom},
     signature::{
         ECDSA_P521_SHA512_ASN1_SIGNING, EcdsaKeyPair, Ed25519KeyPair, KeyPair, ML_DSA_44_SIGNING,
-        ML_DSA_65_SIGNING, PqdsaKeyPair, PqdsaSigningAlgorithm, RSA_PKCS1_SHA256, RsaKeyPair,
+        ML_DSA_65_SIGNING, ML_DSA_87_SIGNING, PqdsaKeyPair, PqdsaSigningAlgorithm,
+        RSA_PKCS1_SHA256, RsaKeyPair,
     },
 };
 use p256::{
@@ -50,9 +51,11 @@ const EC_PUBLIC_KEY_OID: ObjectIdentifier = ObjectIdentifier::new_unwrap("1.2.84
 
 const ML_DSA_44_OID: ObjectIdentifier = ObjectIdentifier::new_unwrap("2.16.840.1.101.3.4.3.17");
 const ML_DSA_65_OID: ObjectIdentifier = ObjectIdentifier::new_unwrap("2.16.840.1.101.3.4.3.18");
+const ML_DSA_87_OID: ObjectIdentifier = ObjectIdentifier::new_unwrap("2.16.840.1.101.3.4.3.19");
 // FIPS 204 table 2 expanded private key sizes; AWS-LC exposes no accessor.
 const ML_DSA_44_EXPANDED_KEY_LEN: usize = 2560;
 const ML_DSA_65_EXPANDED_KEY_LEN: usize = 4032;
+const ML_DSA_87_EXPANDED_KEY_LEN: usize = 4896;
 
 #[derive(Debug)]
 enum PasskeySecret {
@@ -61,6 +64,7 @@ enum PasskeySecret {
     P521(SecretKey<NistP521>),
     MlDsa44(PqdsaKeyPair),
     MlDsa65(PqdsaKeyPair),
+    MlDsa87(PqdsaKeyPair),
     Ed25519(Ed25519KeyPair),
     Rsa(RsaKeyPair),
 }
@@ -78,14 +82,9 @@ pub(crate) fn generate(algorithm: i32) -> Result<Vec<u8>, PrimitiveError> {
         Ok(PasskeyAlgorithm::Es256) => PasskeySecret::P256(random_secret_key()?),
         Ok(PasskeyAlgorithm::Es384) => PasskeySecret::P384(random_secret_key()?),
         Ok(PasskeyAlgorithm::Es512) => PasskeySecret::P521(random_secret_key()?),
-        Ok(PasskeyAlgorithm::MlDsa44) => PasskeySecret::MlDsa44(
-            PqdsaKeyPair::generate(&ML_DSA_44_SIGNING)
-                .map_err(|_| PrimitiveError::CryptoFailure)?,
-        ),
-        Ok(PasskeyAlgorithm::MlDsa65) => PasskeySecret::MlDsa65(
-            PqdsaKeyPair::generate(&ML_DSA_65_SIGNING)
-                .map_err(|_| PrimitiveError::CryptoFailure)?,
-        ),
+        Ok(PasskeyAlgorithm::MlDsa44) => PasskeySecret::MlDsa44(random_ml_dsa(&ML_DSA_44_SIGNING)?),
+        Ok(PasskeyAlgorithm::MlDsa65) => PasskeySecret::MlDsa65(random_ml_dsa(&ML_DSA_65_SIGNING)?),
+        Ok(PasskeyAlgorithm::MlDsa87) => PasskeySecret::MlDsa87(random_ml_dsa(&ML_DSA_87_SIGNING)?),
         // EdDSA and RS256 only sign with existing keys.
         _ => return Err(PrimitiveError::InvalidArgument),
     };
@@ -116,6 +115,12 @@ fn random_secret_key<C: CurveArithmetic>() -> Result<SecretKey<C>, PrimitiveErro
             return Ok(secret_key);
         }
     }
+}
+
+fn random_ml_dsa(
+    algorithm: &'static PqdsaSigningAlgorithm,
+) -> Result<PqdsaKeyPair, PrimitiveError> {
+    PqdsaKeyPair::generate(algorithm).map_err(|_| PrimitiveError::CryptoFailure)
 }
 
 pub(crate) fn inspect(private_key_pkcs8: Vec<u8>) -> Result<Vec<u8>, PrimitiveError> {
@@ -175,7 +180,8 @@ pub(crate) fn sign(
             Ok(signature.as_ref().to_vec())
         }
         (PasskeyAlgorithm::MlDsa44, Ok(PasskeySecret::MlDsa44(key)))
-        | (PasskeyAlgorithm::MlDsa65, Ok(PasskeySecret::MlDsa65(key))) => {
+        | (PasskeyAlgorithm::MlDsa65, Ok(PasskeySecret::MlDsa65(key)))
+        | (PasskeyAlgorithm::MlDsa87, Ok(PasskeySecret::MlDsa87(key))) => {
             // Pure ML-DSA, empty context, over the complete WebAuthn signed data.
             let mut signature = vec![0; key.algorithm().signature_len()];
             let size = key
@@ -227,23 +233,19 @@ fn parse_private_key(input: &[u8]) -> Result<PasskeySecret, KeyIssue> {
         return Err(KeyIssue::ResourceLimit);
     }
 
-    let private_key_info = PrivateKeyInfo::from_der(input).map_err(|_| KeyIssue::Malformed)?;
-    match private_key_info.algorithm.oid {
+    let info = PrivateKeyInfo::from_der(input).map_err(|_| KeyIssue::Malformed)?;
+    match info.algorithm.oid {
         ML_DSA_44_OID => {
-            return parse_ml_dsa(
-                &private_key_info,
-                &ML_DSA_44_SIGNING,
-                ML_DSA_44_EXPANDED_KEY_LEN,
-            )
-            .map(PasskeySecret::MlDsa44);
+            return parse_ml_dsa(&info, &ML_DSA_44_SIGNING, ML_DSA_44_EXPANDED_KEY_LEN)
+                .map(PasskeySecret::MlDsa44);
         }
         ML_DSA_65_OID => {
-            return parse_ml_dsa(
-                &private_key_info,
-                &ML_DSA_65_SIGNING,
-                ML_DSA_65_EXPANDED_KEY_LEN,
-            )
-            .map(PasskeySecret::MlDsa65);
+            return parse_ml_dsa(&info, &ML_DSA_65_SIGNING, ML_DSA_65_EXPANDED_KEY_LEN)
+                .map(PasskeySecret::MlDsa65);
+        }
+        ML_DSA_87_OID => {
+            return parse_ml_dsa(&info, &ML_DSA_87_SIGNING, ML_DSA_87_EXPANDED_KEY_LEN)
+                .map(PasskeySecret::MlDsa87);
         }
         OID_ED25519 => {
             // AWS-LC also checks a public key in the document against the seed.
@@ -251,22 +253,19 @@ fn parse_private_key(input: &[u8]) -> Result<PasskeySecret, KeyIssue> {
                 .map(PasskeySecret::Ed25519)
                 .map_err(|_| KeyIssue::Malformed);
         }
-        OID_RSA_ENCRYPTION => return parse_rsa(&private_key_info).map(PasskeySecret::Rsa),
+        OID_RSA_ENCRYPTION => return parse_rsa(&info).map(PasskeySecret::Rsa),
         EC_PUBLIC_KEY_OID => (),
         _ => return Err(KeyIssue::Unsupported),
     }
 
-    let parameters = private_key_info
-        .algorithm
-        .parameters
-        .ok_or(KeyIssue::Unsupported)?;
+    let parameters = info.algorithm.parameters.ok_or(KeyIssue::Unsupported)?;
     let curve_oid = parameters
         .decode_as::<DerObjectIdentifier>()
         .map_err(|_| KeyIssue::Unsupported)?;
     match curve_oid {
-        NistP256::OID => parse_ec(&private_key_info).map(PasskeySecret::P256),
-        NistP384::OID => parse_ec(&private_key_info).map(PasskeySecret::P384),
-        NistP521::OID => parse_ec(&private_key_info).map(PasskeySecret::P521),
+        NistP256::OID => parse_ec(&info).map(PasskeySecret::P256),
+        NistP384::OID => parse_ec(&info).map(PasskeySecret::P384),
+        NistP521::OID => parse_ec(&info).map(PasskeySecret::P521),
         _ => Err(KeyIssue::Unsupported),
     }
 }
@@ -378,6 +377,7 @@ fn encode_material(key: &PasskeySecret) -> Result<PasskeyKeyMaterial, PrimitiveE
         PasskeySecret::P521(key) => encode_key_material(key, PasskeyKeyProfile::EcP521),
         PasskeySecret::MlDsa44(key) => encode_ml_dsa(key, PasskeyKeyProfile::MlDsa44),
         PasskeySecret::MlDsa65(key) => encode_ml_dsa(key, PasskeyKeyProfile::MlDsa65),
+        PasskeySecret::MlDsa87(key) => encode_ml_dsa(key, PasskeyKeyProfile::MlDsa87),
         PasskeySecret::Ed25519(key) => encode_sign_in_only(key, PasskeyKeyProfile::Ed25519),
         PasskeySecret::Rsa(key) => encode_sign_in_only(key, PasskeyKeyProfile::Rsa),
     }
@@ -602,7 +602,7 @@ mod tests {
     fn ml_dsa_seed_only_keys_match_openssl_and_sign_raw() {
         use aws_lc_rs::{
             digest,
-            signature::{ML_DSA_44, ML_DSA_65, UnparsedPublicKey},
+            signature::{ML_DSA_44, ML_DSA_65, ML_DSA_87, UnparsedPublicKey},
         };
         // SHA-256 of OpenSSL's SPKI for seed 00..1f, independently of AWS-LC.
         for (alg, profile, oid, verifier, public_size, sig_size, hash) in [
@@ -623,6 +623,15 @@ mod tests {
                 1952,
                 3309,
                 "b8b62131bfbe84433efb2273d7f5b87f7a22854a2cfd366fc2aead86d837c52d",
+            ),
+            (
+                PasskeyAlgorithm::MlDsa87,
+                PasskeyKeyProfile::MlDsa87,
+                19,
+                &ML_DSA_87,
+                2592,
+                4627,
+                "07e57c4f14dbad1267f621ec3777b4e2e6c4fbc4c22fbb87510ff8e0b3c6a642",
             ),
         ] {
             let mut der = crate::test_support::hex("3034020100300b06096086480165030403");
@@ -661,7 +670,7 @@ mod tests {
         use pkcs8::der::Encode as _;
 
         let seed = [1; 32];
-        for algorithm in [&ML_DSA_44_SIGNING, &ML_DSA_65_SIGNING] {
+        for algorithm in [&ML_DSA_44_SIGNING, &ML_DSA_65_SIGNING, &ML_DSA_87_SIGNING] {
             let pair = PqdsaKeyPair::from_seed(algorithm, &seed).unwrap();
             let der = pair.to_pkcs8v1().unwrap();
             let info = PrivateKeyInfo::from_der(der.as_ref()).unwrap();
@@ -712,12 +721,13 @@ mod tests {
         use pkcs8::der::Encode as _;
         let encoded = generate(PasskeyAlgorithm::MlDsa44 as i32).unwrap();
         let key = PasskeyKeyMaterial::decode(encoded.as_slice()).unwrap();
-        for alg in [PasskeyAlgorithm::MlDsa65, PasskeyAlgorithm::Es256] {
-            let result = sign(alg as i32, key.private_key_pkcs8.clone(), vec![1]).unwrap();
-            assert_eq!(
-                PasskeySignResult::decode(result.as_slice()).unwrap().error,
-                PasskeyKeyError::Unsupported as i32
-            );
+        for alg in [
+            PasskeyAlgorithm::MlDsa65,
+            PasskeyAlgorithm::MlDsa87,
+            PasskeyAlgorithm::Es256,
+        ] {
+            let result = sign_with(alg, &key.private_key_pkcs8, &[1]);
+            assert_eq!(result.error, PasskeyKeyError::Unsupported as i32);
         }
         let mut info = PrivateKeyInfo::from_der(&key.private_key_pkcs8).unwrap();
         info.public_key = Some(&key.public_key_raw);
@@ -738,7 +748,8 @@ mod tests {
         );
         info.algorithm.parameters = None;
         let mut unsupported = info.clone();
-        unsupported.algorithm.oid = ObjectIdentifier::new_unwrap("2.16.840.1.101.3.4.3.19");
+        // SLH-DSA-SHA2-128s.
+        unsupported.algorithm.oid = ObjectIdentifier::new_unwrap("2.16.840.1.101.3.4.3.20");
         assert_eq!(
             parse_private_key(&unsupported.to_der().unwrap()).unwrap_err(),
             KeyIssue::Unsupported

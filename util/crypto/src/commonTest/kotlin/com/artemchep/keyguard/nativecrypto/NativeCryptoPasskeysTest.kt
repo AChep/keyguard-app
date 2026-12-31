@@ -34,6 +34,7 @@ class NativeCryptoPasskeysTest {
         for ((algorithm, publicSize, signatureSize) in listOf(
             Triple(NativePasskeyAlgorithm.ML_DSA_44, 1312, 2420),
             Triple(NativePasskeyAlgorithm.ML_DSA_65, 1952, 3309),
+            Triple(NativePasskeyAlgorithm.ML_DSA_87, 2592, 4627),
         )) {
             val key = NativeCrypto.passkeys.generate(algorithm)
             try {

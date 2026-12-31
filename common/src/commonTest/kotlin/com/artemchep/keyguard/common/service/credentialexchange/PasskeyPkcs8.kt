@@ -20,6 +20,7 @@ internal fun passkeyPkcs8(profile: PasskeyKeyProfile): ByteArray = when (profile
     PasskeyKeyProfile.EC_P521,
     PasskeyKeyProfile.ML_DSA_44,
     PasskeyKeyProfile.ML_DSA_65,
+    PasskeyKeyProfile.ML_DSA_87,
     -> NativePasskeyCrypto.generate(profile.signatureAlgorithm).privateKeyPkcs8
 }
 

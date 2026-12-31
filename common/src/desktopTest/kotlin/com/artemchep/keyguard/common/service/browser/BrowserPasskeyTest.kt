@@ -118,20 +118,27 @@ class BrowserPasskeyTest {
     }
 
     @Test
-    fun `a stored ML-DSA-65 passkey returns its complete signature to the browser`() = browserTest { scope ->
-        val fixture = BrowserFixture(scope)
-        val passkey = fixture.passkeyLogin("a").credential.copy(
-            keyAlgorithm = "ML-DSA-65",
-            keyCurve = "",
-            keyValue = "MDQCAQAwCwYJYIZIAWUDBAMSBCKAIAABAgMEBQYHCAkKCwwNDg8QERITFBUWFxgZGhscHR4f",
-        )
-        val cipher = fixture.cipher("a")
-        val login = checkNotNull(cipher.login).copy(fido2Credentials = listOf(passkey))
-        fixture.ciphers.value = listOf(cipher.copy(login = login))
-        val client = paired(fixture)
-        val result = fixture.approve(client, passkeyGet(11, handle = client.passkeyHandle(10)))
-        val signature = PasskeyBase64.decode(checkNotNull(result.response().string("signature")))
-        assertEquals(3309, signature.size)
+    fun `stored ML-DSA passkeys return their complete signatures to the browser`() = browserTest { scope ->
+        // The keys differ in the last byte of the algorithm OID only.
+        for ((algorithm, oid, signatureSize) in listOf(
+            Triple("ML-DSA-44", "R", 2420),
+            Triple("ML-DSA-65", "S", 3309),
+            Triple("ML-DSA-87", "T", 4627),
+        )) {
+            val fixture = BrowserFixture(scope)
+            val passkey = fixture.passkeyLogin("a").credential.copy(
+                keyAlgorithm = algorithm,
+                keyCurve = "",
+                keyValue = "MDQCAQAwCwYJYIZIAWUDBAM${oid}BCKAIAABAgMEBQYHCAkKCwwNDg8QERITFBUWFxgZGhscHR4f",
+            )
+            val cipher = fixture.cipher("a")
+            val login = checkNotNull(cipher.login).copy(fido2Credentials = listOf(passkey))
+            fixture.ciphers.value = listOf(cipher.copy(login = login))
+            val client = paired(fixture)
+            val result = fixture.approve(client, passkeyGet(11, handle = client.passkeyHandle(10)))
+            val signature = PasskeyBase64.decode(checkNotNull(result.response().string("signature")))
+            assertEquals(signatureSize, signature.size, algorithm)
+        }
     }
 
     @Test

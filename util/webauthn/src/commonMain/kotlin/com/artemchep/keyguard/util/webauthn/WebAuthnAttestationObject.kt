@@ -33,7 +33,7 @@ internal fun coseKeyEs512(
 /** RFC 9964 AKP public COSE_Key, {1: 7, 3: alg, -1: pub}, in CTAP2 canonical order. */
 internal fun coseKeyMlDsa(key: PasskeyPublicKey.MlDsa): ByteArray {
     val algorithm = key.profile.signatureAlgorithm.coseValue
-    // Both COSE identifiers use CBOR's single-byte negative integer argument.
+    // The COSE identifiers use CBOR's single-byte negative integer argument.
     return "A301070338".hexToByteArray() + algorithm.inv().toByte() +
         "20".hexToByteArray() + cborByteStringHeader(key.raw.size) + key.raw
 }

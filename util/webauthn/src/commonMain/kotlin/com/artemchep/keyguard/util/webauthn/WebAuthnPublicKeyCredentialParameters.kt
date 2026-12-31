@@ -18,7 +18,8 @@ val PasskeyCrypto.registrationAlgorithms: Set<PasskeySignatureAlgorithm>
             PasskeySignatureAlgorithm.ES384 -> ENABLE_ES384_PASSKEY_CREATION
             PasskeySignatureAlgorithm.ES512 -> ENABLE_ES512_PASSKEY_CREATION
             PasskeySignatureAlgorithm.ML_DSA_44,
-            PasskeySignatureAlgorithm.ML_DSA_65 -> ENABLE_ML_DSA_PASSKEY_CREATION
+            PasskeySignatureAlgorithm.ML_DSA_65,
+            PasskeySignatureAlgorithm.ML_DSA_87 -> ENABLE_ML_DSA_PASSKEY_CREATION
             PasskeySignatureAlgorithm.EDDSA,
             PasskeySignatureAlgorithm.RS256 -> false
         }

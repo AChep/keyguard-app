@@ -1,7 +1,8 @@
 //! Real Windows codec/provider checks. Explicitly selected; missing APIs are failures.
 use super::*;
 use crate::protocol::{
-    ES256, ES384, ES512, MAX_REQUEST, ML_DSA_44, ML_DSA_65, UserVerification, cbor, number, text,
+    ES256, ES384, ES512, MAX_REQUEST, ML_DSA_44, ML_DSA_65, ML_DSA_87, UserVerification, cbor,
+    number, text,
 };
 use ciborium::value::Value as Cbor;
 use windows::Win32::{
@@ -362,6 +363,7 @@ fn windows_decoder_reads_registration_user_and_supported_algorithms() {
         (ES512, protocol::ENABLE_ES512_PASSKEY_CREATION),
         (ML_DSA_44, protocol::ENABLE_ML_DSA_PASSKEY_CREATION),
         (ML_DSA_65, protocol::ENABLE_ML_DSA_PASSKEY_CREATION),
+        (ML_DSA_87, protocol::ENABLE_ML_DSA_PASSKEY_CREATION),
     ] {
         assert_eq!(decode_registration(&[algorithm]).is_ok(), enabled);
     }

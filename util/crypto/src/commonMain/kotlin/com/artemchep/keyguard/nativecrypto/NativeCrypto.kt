@@ -107,6 +107,8 @@ public enum class NativeCryptoCapability(
      */
     ML_DSA_87(bit = 1L shl 53),
     PASSKEYS_ES384(bit = 1L shl 54),
+
+    /** ML-DSA-44 and ML-DSA-65. */
     PASSKEYS_ML_DSA(bit = 1L shl 55),
 
     /** ML-DSA-65 public key derivation, signing and verification. */
@@ -123,7 +125,7 @@ public enum class NativeCryptoCapability(
 
     /** Signing with existing Ed25519 and RSA (2048 or 3072 bits) passkeys, without generation. */
     PASSKEYS_EDDSA_RS256(bit = 1L shl 59),
-    PASSKEYS_ES512(bit = 1L shl 60),
+    PASSKEYS_ES512_ML_DSA_87(bit = 1L shl 60),
 }
 
 /** Capabilities the client uses where the library has them, and does without where it does not. */

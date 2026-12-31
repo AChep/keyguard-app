@@ -14,6 +14,7 @@ public enum class NativePasskeyAlgorithm(
     ES512(NativePasskeyKeyProfile.EC_P521),
     ML_DSA_44(NativePasskeyKeyProfile.ML_DSA_44),
     ML_DSA_65(NativePasskeyKeyProfile.ML_DSA_65),
+    ML_DSA_87(NativePasskeyKeyProfile.ML_DSA_87),
 
     /** Signs with existing keys only, as does [RS256]: [NativeCryptoPasskeys.generate] refuses both. */
     EDDSA(NativePasskeyKeyProfile.ED25519),
@@ -38,6 +39,7 @@ public enum class NativePasskeyKeyProfile(
     EC_P521(P521_COORDINATE_BYTES),
     ML_DSA_44(rawPublicKeyBytes = ML_DSA_44_PUBLIC_KEY_BYTES, rawSignatureBytes = setOf(ML_DSA_44_SIGNATURE_BYTES)),
     ML_DSA_65(rawPublicKeyBytes = ML_DSA_65_PUBLIC_KEY_BYTES, rawSignatureBytes = setOf(ML_DSA_65_SIGNATURE_BYTES)),
+    ML_DSA_87(rawPublicKeyBytes = ML_DSA_87_PUBLIC_KEY_BYTES, rawSignatureBytes = setOf(ML_DSA_87_SIGNATURE_BYTES)),
 
     /** Only the SPKI holds the public key, as for [RSA]. */
     ED25519(rawSignatureBytes = setOf(ED25519_SIGNATURE_BYTES)),
@@ -99,7 +101,7 @@ public sealed interface NativePasskeySignResult {
 }
 
 public object NativeCryptoPasskeys {
-    // A combined ML-DSA-65 PKCS#8 key is 4098 bytes before the optional public key.
+    // A combined ML-DSA-87 PKCS#8 key is 4962 bytes, and 7559 with the optional public key.
     public const val MAX_PRIVATE_KEY_INPUT_BYTES: Int = 8 * 1024
     private const val MAX_CANONICAL_KEY_BYTES: Int = 4 * 1024
     private const val MAX_SIGN_DATA_BYTES: Int = 64 * 1024
@@ -251,6 +253,7 @@ public object NativeCryptoPasskeys {
                 PasskeyKeyProfileProto.EC_P521 -> NativePasskeyKeyProfile.EC_P521
                 PasskeyKeyProfileProto.ML_DSA_44 -> NativePasskeyKeyProfile.ML_DSA_44
                 PasskeyKeyProfileProto.ML_DSA_65 -> NativePasskeyKeyProfile.ML_DSA_65
+                PasskeyKeyProfileProto.ML_DSA_87 -> NativePasskeyKeyProfile.ML_DSA_87
                 PasskeyKeyProfileProto.ED25519 -> NativePasskeyKeyProfile.ED25519
                 PasskeyKeyProfileProto.RSA -> NativePasskeyKeyProfile.RSA
                 PasskeyKeyProfileProto.UNSPECIFIED -> malformed(operation)
@@ -316,6 +319,7 @@ private fun NativePasskeyAlgorithm.toProto(): PasskeyAlgorithmProto = when (this
     NativePasskeyAlgorithm.ES512 -> PasskeyAlgorithmProto.ES512
     NativePasskeyAlgorithm.ML_DSA_44 -> PasskeyAlgorithmProto.ML_DSA_44
     NativePasskeyAlgorithm.ML_DSA_65 -> PasskeyAlgorithmProto.ML_DSA_65
+    NativePasskeyAlgorithm.ML_DSA_87 -> PasskeyAlgorithmProto.ML_DSA_87
     NativePasskeyAlgorithm.EDDSA -> PasskeyAlgorithmProto.EDDSA
     NativePasskeyAlgorithm.RS256 -> PasskeyAlgorithmProto.RS256
 }

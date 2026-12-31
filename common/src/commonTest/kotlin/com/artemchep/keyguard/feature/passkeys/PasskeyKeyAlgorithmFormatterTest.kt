@@ -18,6 +18,7 @@ class PasskeyKeyAlgorithmFormatterTest {
         assertEquals("ES512 (ECDSA P-521)", formatPasskeyKeyAlgorithm("ECDSA", "P-521"))
         assertEquals("ML-DSA-44", formatPasskeyKeyAlgorithm("ML-DSA-44", ""))
         assertEquals("ML-DSA-65", formatPasskeyKeyAlgorithm("ML-DSA-65", ""))
+        assertEquals("ML-DSA-87", formatPasskeyKeyAlgorithm("ML-DSA-87", ""))
         assertEquals("EdDSA Ed25519", formatPasskeyKeyAlgorithm("EdDSA", "Ed25519"))
         assertEquals("RS256 (RSASSA-PKCS1-v1_5)", formatPasskeyKeyAlgorithm("RSASSA-PKCS1-v1_5", ""))
     }

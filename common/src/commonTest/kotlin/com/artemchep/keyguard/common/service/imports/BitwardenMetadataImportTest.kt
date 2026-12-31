@@ -125,7 +125,7 @@ class BitwardenMetadataImportTest {
 
     @Test
     fun `ML-DSA passkeys preserve their empty curve through Bitwarden JSON`() = runTest {
-        val credentials = listOf("ML-DSA-44", "ML-DSA-65").map { name ->
+        val credentials = listOf("ML-DSA-44", "ML-DSA-65", "ML-DSA-87").map { name ->
             metadataPasskey(name).copy(keyAlgorithm = name, keyCurve = "")
         }
         val login = createSecret("login", login = DSecret.Login(fido2Credentials = credentials))

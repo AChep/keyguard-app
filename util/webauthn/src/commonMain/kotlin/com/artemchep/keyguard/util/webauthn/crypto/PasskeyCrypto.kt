@@ -9,6 +9,7 @@ enum class PasskeySignatureAlgorithm(
     ES512(coseValue = -36, coseName = "ES512"),
     ML_DSA_44(coseValue = -48, coseName = "ML-DSA-44"),
     ML_DSA_65(coseValue = -49, coseName = "ML-DSA-65"),
+    ML_DSA_87(coseValue = -50, coseName = "ML-DSA-87"),
     EDDSA(coseValue = -8, coseName = "EdDSA"),
     RS256(coseValue = -257, coseName = "RS256"),
     ;
@@ -41,6 +42,7 @@ enum class PasskeyKeyProfile(
     ),
     ML_DSA_44("ML-DSA-44", "", PasskeySignatureAlgorithm.ML_DSA_44),
     ML_DSA_65("ML-DSA-65", "", PasskeySignatureAlgorithm.ML_DSA_65),
+    ML_DSA_87("ML-DSA-87", "", PasskeySignatureAlgorithm.ML_DSA_87),
     ED25519("EdDSA", "Ed25519", PasskeySignatureAlgorithm.EDDSA),
 
     /** A modulus of 2048 or 3072 bits. The WebCrypto name, as RSA keys sign in other ways too. */
@@ -71,7 +73,11 @@ sealed interface PasskeyPublicKey {
         override val spki: ByteArray,
     ) : PasskeyPublicKey {
         init {
-            require(profile == PasskeyKeyProfile.ML_DSA_44 || profile == PasskeyKeyProfile.ML_DSA_65)
+            require(
+                profile == PasskeyKeyProfile.ML_DSA_44 ||
+                    profile == PasskeyKeyProfile.ML_DSA_65 ||
+                    profile == PasskeyKeyProfile.ML_DSA_87,
+            )
         }
     }
 

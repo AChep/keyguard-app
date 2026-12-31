@@ -30,16 +30,30 @@ class MlDsaPasskeyTest {
     @Test
     fun `seed-only and combined passkeys sign without registration`() {
         // RFC 9881 seed 00..1f, independently decoded and verified by Bouncy Castle.
-        checkAssertion("ML-DSA-44", "MDQCAQAwCwYJYIZIAWUDBAMRBCKAIA", "a3010703382f20590520", 2420)
-        checkAssertion("ML-DSA-65", "MDQCAQAwCwYJYIZIAWUDBAMSBCKAIA", "a30107033830205907a0", 3309)
+        for (parameters in parameterSets) checkAssertion(parameters)
     }
 
-    private fun checkAssertion(name: String, prefix: String, coseHeader: String, size: Int) {
-        val encoded = prefix + "ABAgMEBQYHCAkKCwwNDg8QERITFBUWFxgZGhscHR4f"
+    private data class Parameters(
+        val algorithm: Int,
+        val name: String,
+        val keyPrefix: String,
+        val coseHeader: String,
+        val signatureSize: Int,
+    )
+
+    private val parameterSets = listOf(
+        Parameters(-48, "ML-DSA-44", "MDQCAQAwCwYJYIZIAWUDBAMRBCKAIA", "a3010703382f20590520", 2420),
+        Parameters(-49, "ML-DSA-65", "MDQCAQAwCwYJYIZIAWUDBAMSBCKAIA", "a30107033830205907a0", 3309),
+        Parameters(-50, "ML-DSA-87", "MDQCAQAwCwYJYIZIAWUDBAMTBCKAIA", "a3010703383120590a20", 4627),
+    )
+
+    private fun checkAssertion(parameters: Parameters) {
+        val size = parameters.signatureSize
+        val encoded = parameters.keyPrefix + "ABAgMEBQYHCAkKCwwNDg8QERITFBUWFxgZGhscHR4f"
         val credential = WebAuthnCredential(
             credentialId = "b64.6NiHiekW4ZY8vYHa-ucbvA",
             keyType = "public-key",
-            keyAlgorithm = name,
+            keyAlgorithm = parameters.name,
             keyCurve = "",
             keyValue = encoded,
             rpId = "example.com",
@@ -53,7 +67,8 @@ class MlDsaPasskeyTest {
         try {
             val public = assertIs<PasskeyPublicKey.MlDsa>(material.publicKey)
             assertContentEquals(privateKey.publicKey.encoded, public.spki)
-            assertContentEquals(coseHeader.hexToByteArray() + privateKey.publicKey.publicData, coseKeyMlDsa(public))
+            val cose = parameters.coseHeader.hexToByteArray() + privateKey.publicKey.publicData
+            assertContentEquals(cose, coseKeyMlDsa(public))
         } finally {
             material.clear()
         }
@@ -97,21 +112,20 @@ class MlDsaPasskeyTest {
         assertTrue(verifier.verify(assertion.signature))
     }
 
-    private fun checkRegistration(created: WebAuthnCredentialCreationResult, algorithm: Int) {
-        val is44 = algorithm == -48
-        assertEquals(if (is44) "ML-DSA-44" else "ML-DSA-65", created.credential.keyAlgorithm)
+    private fun checkRegistration(created: WebAuthnCredentialCreationResult, parameters: Parameters) {
+        assertEquals(parameters.name, created.credential.keyAlgorithm)
         assertEquals("", created.credential.keyCurve)
         val key = KeyFactory.getInstance("ML-DSA", provider)
             .generatePublic(X509EncodedKeySpec(created.publicKey)) as MLDSAPublicKey
-        val header = if (is44) "a3010703382f20590520" else "a30107033830205907a0"
-        val cose = header.hexToByteArray() + key.publicData
+        val cose = parameters.coseHeader.hexToByteArray() + key.publicData
         assertContentEquals(cose, created.authenticatorData.takeLast(cose.size).toByteArray())
-        verifyAssertion(created.credential, key, if (is44) 2420 else 3309)
+        verifyAssertion(created.credential, key, parameters.signatureSize)
     }
 
     @Test
     fun `creation policy filters ML-DSA before applying site preference`() {
-        for (algorithm in listOf(-48, -49)) {
+        for (parameters in parameterSets) {
+            val algorithm = parameters.algorithm
             val request = WebAuthnRegistrationRequest(
                 rpId = "example.com",
                 userHandle = "dXNlcg",
@@ -128,7 +142,7 @@ class MlDsaPasskeyTest {
             try {
                 assertEquals(if (ENABLE_ML_DSA_PASSKEY_CREATION) algorithm else -7, created.publicKeyAlgorithm)
                 if (ENABLE_ML_DSA_PASSKEY_CREATION) {
-                    checkRegistration(created, algorithm)
+                    checkRegistration(created, parameters)
                 }
             } finally {
                 created.clear()

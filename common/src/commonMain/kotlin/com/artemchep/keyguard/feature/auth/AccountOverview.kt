@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.AttachFile
@@ -32,6 +31,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.common.model.ShapeState
 import com.artemchep.keyguard.feature.auth.nativeaccount.collections.NativeCollectionsCard
+import com.artemchep.keyguard.feature.detail.detailRow
+import com.artemchep.keyguard.feature.detail.detailRows
 import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountType
 import com.artemchep.keyguard.feature.home.vault.component.HorizontalContextItems
 import com.artemchep.keyguard.feature.home.vault.component.Section
@@ -95,7 +96,7 @@ internal fun accountOverview(
         rows = rows.filterIndexed { index, item ->
             item !is VaultViewItem.Section || (index < rows.lastIndex && rows[index + 1] !is VaultViewItem.Section)
         }.transformShapes(),
-        email = email?.withShape(ShapeState.ALL),
+        email = email?.let { if (it.shapeState == ShapeState.ALL) it else it.withShape(ShapeState.ALL) },
         storage = storage,
         details = details.transformShapes(),
     )
@@ -150,13 +151,13 @@ internal fun LazyListScope.accountOverview(
             ProviderSyncCard(data.data, status, overview.details)
         }
     }
-    items(overview.notices, key = { it.id }) { VaultViewItem(item = it) }
+    detailRows(overview.notices, data.version) { VaultViewItem(item = it) }
     if (overview.notices.isNotEmpty()) {
         item(key = "account_notices_spacing") { Spacer(Modifier.height(GridCardSpacing)) }
     }
     overview.email?.let { email ->
-        item(key = email.id) {
-            VaultViewItem(modifier = Modifier.padding(bottom = GridCardSpacing), item = email)
+        detailRow(email, data.version) {
+            VaultViewItem(modifier = Modifier.padding(bottom = GridCardSpacing), item = it)
         }
     }
     if (overview.cardRows.isNotEmpty()) {
@@ -171,11 +172,11 @@ internal fun LazyListScope.accountOverview(
         }
     }
     overview.storage?.let { storage ->
-        item(key = storage.id) {
-            Column(Modifier.padding(bottom = 12.dp)) { VaultViewItem(item = storage) }
+        detailRow(storage, data.version) {
+            Column(Modifier.padding(bottom = 12.dp)) { VaultViewItem(item = it) }
         }
     }
-    items(overview.rows, key = { it.id }) { AccountRow(it) }
+    detailRows(overview.rows, data.version) { AccountRow(it) }
 }
 
 @Composable

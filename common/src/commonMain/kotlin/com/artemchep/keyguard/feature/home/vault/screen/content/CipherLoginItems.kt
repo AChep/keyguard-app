@@ -4,9 +4,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material.icons.outlined.Password
-import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.unit.dp
-import arrow.core.Either
 import arrow.core.getOrElse
 import com.artemchep.keyguard.AppMode
 import com.artemchep.keyguard.common.io.attempt
@@ -16,18 +15,15 @@ import com.artemchep.keyguard.common.model.DFilter
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.DWatchtowerAlertType
 import com.artemchep.keyguard.common.model.GlobalShortcutKey
+import com.artemchep.keyguard.common.model.UsernameVariation
 import com.artemchep.keyguard.common.model.UsernameVariation2
 import com.artemchep.keyguard.common.model.alertScore
 import com.artemchep.keyguard.common.model.formatH
 import com.artemchep.keyguard.common.model.ignores
 import com.artemchep.keyguard.common.model.isSkippedPinCode
-import com.artemchep.keyguard.common.model.isWatchtowerEligible
 import com.artemchep.keyguard.common.service.placeholder.create
-import com.artemchep.keyguard.common.usecase.impl.WatchtowerInactivePasskey
-import com.artemchep.keyguard.common.usecase.impl.WatchtowerInactiveTfa
-import com.artemchep.keyguard.common.util.flow.persistingStateIn
 import com.artemchep.keyguard.feature.barcodetype.BarcodeTypeRoute
-import com.artemchep.keyguard.feature.crashlytics.crashlyticsTap
+import com.artemchep.keyguard.feature.detail.detailDateLabel
 import com.artemchep.keyguard.feature.home.vault.model.VaultViewItem
 import com.artemchep.keyguard.feature.home.vault.screen.verify
 import com.artemchep.keyguard.feature.home.vault.search.sort.PasswordSort
@@ -38,11 +34,9 @@ import com.artemchep.keyguard.feature.navigation.keyboard.KeyShortcut
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
 import com.artemchep.keyguard.feature.navigation.state.onClick
 import com.artemchep.keyguard.feature.passkeys.PasskeysCredentialViewRoute
-import com.artemchep.keyguard.feature.passkeys.directory.PasskeysServiceViewDialogRoute
 import com.artemchep.keyguard.feature.passkeys.passkeyPickAction
 import com.artemchep.keyguard.feature.passwordmemory.PasswordMemoryRoute
 import com.artemchep.keyguard.feature.send.action.createShareAction
-import com.artemchep.keyguard.feature.tfa.directory.TwoFaServiceViewDialogRoute
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.ui.FlatItemAction
@@ -51,15 +45,9 @@ import com.artemchep.keyguard.ui.buildContextItems
 import com.artemchep.keyguard.ui.icons.IconBox
 import com.artemchep.keyguard.ui.icons.KeyguardTwoFa
 import com.artemchep.keyguard.ui.icons.iconSmall
-import com.artemchep.keyguard.ui.totp.formatCode2
-import kotlinx.collections.immutable.persistentListOf
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.flow.emitAll
-import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
 
 /**
  * The login of [cipher]: its username, password, one-time password and
@@ -74,10 +62,7 @@ internal fun RememberStateFlowScope.cipherLoginItems(
     emitAll(loginUsernameItems(context, cipher, login, hasWiFi))
     emitAll(loginPasswordItems(context, cipher, login))
     emitAll(loginTotpItems(context, cipher, login))
-    val vault = context.vault
-    if (vault != null) {
-        emitAll(loginWatchtowerItems(context, vault, cipher, login))
-    }
+    context.vault?.loginAlerts?.forEach { emit(it) }
     emitAll(loginPasskeyItems(context, cipher, login))
 }
 
@@ -90,13 +75,11 @@ private fun RememberStateFlowScope.loginUsernameItems(
     val services = context.services
     val display = context.display
     val cipherLoginUsername = login.username ?: return@flow
-    val usernameVariation = if (hasWiFi) {
-        UsernameVariation2.Ssid
+    val variation = if (hasWiFi) UsernameVariation.SSID else UsernameVariation.of(cipherLoginUsername)
+    val avatar = if (variation == UsernameVariation.EMAIL) {
+        context.live.avatar(services.avatars, cipherLoginUsername)
     } else {
-        UsernameVariation2.of(
-            services.getGravatarUrl,
-            cipherLoginUsername,
-        )
+        null
     }
     val title = if (hasWiFi) {
         translate(Res.string.ssid)
@@ -116,9 +99,16 @@ private fun RememberStateFlowScope.loginUsernameItems(
             ),
         ),
         username = !hasWiFi,
+        avatar = avatar,
         elevated = true,
         leading = {
-            UsernameVariationIcon(usernameVariation = usernameVariation)
+            val icon = when (variation) {
+                UsernameVariation.SSID -> UsernameVariation2.Ssid
+                UsernameVariation.PHONE -> UsernameVariation2.Phone
+                UsernameVariation.EMAIL -> UsernameVariation2.Email(avatar?.collectAsState()?.value)
+                UsernameVariation.USERNAME -> UsernameVariation2.Username
+            }
+            UsernameVariationIcon(usernameVariation = icon)
         },
     )
     emit(model)
@@ -137,33 +127,35 @@ private fun RememberStateFlowScope.loginPasswordItems(
     val cipherLoginPassword = login.password ?: return@flow
     // With the PIN checks off, a PIN password gets neither
     // the strength badge nor the leak lookup.
-    val skipPinChecks = cipherLoginPassword.isSkippedPinCode(
+    val skipPinChecks = secrecy.hasCanNotSeePassword || cipherLoginPassword.isSkippedPinCode(
         checkPinPasswords = vault?.checkPinPasswords ?: true,
     )
-    val scoreRaw = if (skipPinChecks) {
-        null
+    val badges = if (skipPinChecks) {
+        emptyList()
     } else {
-        services.getPasswordStrength(cipherLoginPassword).attempt().bind().getOrNull()?.score
+        val leakCheck = vault?.checkPasswordLeak?.takeUnless { cipher.ignores(DWatchtowerAlertType.PWNED_PASSWORD) }
+        context.live.passwordBadges(
+            strength = {
+                val score = services.getPasswordStrength(cipherLoginPassword).attempt().bind().getOrNull()?.score
+                score?.let {
+                    VaultViewItem.Value.Badge(text = translate(it.formatH()), score = it.alertScore())
+                }
+            },
+            leak = if (leakCheck != null) {
+                {
+                    val occurrences = leakCheck(CheckPasswordLeakRequest(cipherLoginPassword))
+                        .attempt().bind().getOrElse { 0 }
+                    if (occurrences > 0) {
+                        VaultViewItem.Value.Badge(text = translate(Res.string.password_pwned_label), score = 0f)
+                    } else {
+                        null
+                    }
+                }
+            } else {
+                null
+            },
+        )
     }
-
-    val pwnage = vault?.checkPasswordLeak
-        ?.takeUnless { skipPinChecks }
-        ?.invoke(CheckPasswordLeakRequest(cipherLoginPassword))
-        ?.attempt()
-        ?.asFlow()
-        ?.map {
-            val occurrences = it.getOrElse { 0 }
-            if (
-                occurrences > 0 &&
-                !cipher.ignores(DWatchtowerAlertType.PWNED_PASSWORD)
-            )
-                VaultViewItem.Value.Badge(
-                    text = translate(Res.string.password_pwned_label),
-                    score = 0f,
-                )
-            else null
-        }
-        ?.stateIn(context.sharingScope, SharingStarted.Eagerly, null)
     val model = create(
         copy = context.copy,
         cryptoGenerator = services.cryptoGenerator,
@@ -185,17 +177,7 @@ private fun RememberStateFlowScope.loginPasswordItems(
         monospace = true,
         colorize = true,
         elevated = true,
-        badge = scoreRaw
-            ?.takeUnless { secrecy.hasCanNotSeePassword }
-            ?.let {
-                val text = translate(it.formatH())
-                val score = it.alertScore()
-                VaultViewItem.Value.Badge(
-                    text = text,
-                    score = score,
-                )
-            },
-        badge2 = listOfNotNull(pwnage),
+        badge2 = badges,
         leading = {
             IconBox(main = Icons.Outlined.Password)
         },
@@ -208,21 +190,8 @@ private fun RememberStateFlowScope.loginPasswordItems(
     )
     emit(model)
 
-    // A copy of an item is not in the vault: the count of
-    // the reused passwords is of the vault only.
-    val reusedPasswords = if (
-        vault != null &&
-        cipher.isWatchtowerEligible &&
-        !cipher.ignores(DWatchtowerAlertType.REUSED_PASSWORD)
-    ) {
-        context.ciphers
-            .count {
-                it.login?.password == cipherLoginPassword
-            }
-    } else {
-        0
-    }
-    if (reusedPasswords > 1) {
+    val reusedPasswords = context.related.reuseCount
+    if (!secrecy.hasCanNotSeePassword && reusedPasswords > 1) {
         val vaultRouteFactory = services.vaultRouteFactory
         val reusedPasswordsModel = VaultViewItem.ReusedPassword(
             id = display.id("login.password.reused"),
@@ -244,17 +213,14 @@ private fun RememberStateFlowScope.loginPasswordItems(
 
     val passwordDate = login.passwordRevisionDate
     if (passwordDate != null) {
-        // vault_view_password_revision_label
-        val b = VaultViewItem.Label(
-            id = display.id("login.password.revision"),
-            text = AnnotatedString(
-                translate(
-                    Res.string.vault_view_password_revision_label,
-                    services.dateFormatter.formatDateTime(passwordDate),
-                ),
+        emit(
+            detailDateLabel(
+                id = display.id("login.password.revision"),
+                label = Res.string.vault_view_password_revision_label,
+                date = passwordDate,
+                formatter = services.dateFormatter,
             ),
         )
-        emit(b)
     }
 }
 
@@ -267,68 +233,46 @@ private fun RememberStateFlowScope.loginTotpItems(
     val services = context.services
     val display = context.display
     val secrecy = context.secrecy
+    if (secrecy.hasCanNotSeePassword) return@flow
     val cipherLoginTotp = login.totp
     if (cipherLoginTotp != null) {
-        val sharing = SharingStarted.WhileSubscribed(1000L)
-        val localStateFlow = services.getTotpCode(cipherLoginTotp.token)
+        val codes = flow { emitAll(services.getTotpCode(cipherLoginTotp.token)) }
             .map { result ->
-                when (result) {
-                    is Either.Left -> result
-                    is Either.Right -> {
-                        val code = result.value
-                        // Format the totp code, so it's easier to
-                        // read for the user.
-                        val codes = code.formatCode2()
-                        val dropdown = buildContextItems {
-                            section {
-                                this += context.copy.FlatItemAction(
-                                    id = display.id("cipher.totp.copyCode"),
-                                    title = Res.string.copy_otp_code.wrap(),
-                                    value = code.code,
-                                )
-                                this += context.copy.FlatItemAction(
-                                    id = display.id("cipher.totp.copySecret"),
-                                    leading = iconSmall(Icons.Outlined.ContentCopy, Icons.Outlined.Key),
-                                    title = Res.string.copy_otp_secret_code.wrap(),
-                                    value = cipherLoginTotp.token.raw,
-                                    hidden = true,
-                                ).verify(secrecy.verify)
-                            }
-                            section {
-                                this += BarcodeTypeRoute.showInBarcodeTypeActionOrNull(
-                                    translator = this@loginTotpItems,
-                                    data = cipherLoginTotp.token.raw,
-                                    text = translate(Res.string.barcodetype_copy_otp_secret_code_note),
-                                    disallowFormatSelection = true,
-                                    navigate = ::navigate,
-                                )
-                                this += createShareAction(
-                                    translator = this@loginTotpItems,
-                                    text = code.code,
-                                    navigate = ::navigate,
-                                )
-                            }
-                        }
-
-                        Either.Right(
-                            VaultViewItem.Totp.LocalState(
-                                codes = codes,
-                                dropdown = dropdown,
-                            ),
-                        )
+                val code = result.getOrNull()
+                    ?: return@map VaultViewItem.Totp.LocalState(failed = true)
+                val dropdown = buildContextItems {
+                    section {
+                        this += context.copy.FlatItemAction(
+                            id = display.id("cipher.totp.copyCode"),
+                            title = Res.string.copy_otp_code.wrap(),
+                            value = code.code,
+                        ).verify { context.live.runForCode(code, it) }
+                        this += context.copy.FlatItemAction(
+                            id = display.id("cipher.totp.copySecret"),
+                            leading = iconSmall(Icons.Outlined.ContentCopy, Icons.Outlined.Key),
+                            title = Res.string.copy_otp_secret_code.wrap(),
+                            value = cipherLoginTotp.token.raw,
+                            hidden = true,
+                        ).verify(secrecy.verify)
+                    }
+                    section {
+                        this += BarcodeTypeRoute.showInBarcodeTypeActionOrNull(
+                            translator = this@loginTotpItems,
+                            data = cipherLoginTotp.token.raw,
+                            text = translate(Res.string.barcodetype_copy_otp_secret_code_note),
+                            disallowFormatSelection = true,
+                            navigate = ::navigate,
+                        )?.verify(secrecy.verify)
+                        this += createShareAction(
+                            translator = this@loginTotpItems,
+                            text = code.code,
+                            navigate = ::navigate,
+                        )?.verify { context.live.runForCode(code, it) }
                     }
                 }
+                VaultViewItem.Totp.LocalState(code = code, dropdown = dropdown)
             }
-            .map { result ->
-                result
-                    .getOrElse {
-                        VaultViewItem.Totp.LocalState(
-                            codes = persistentListOf(),
-                            dropdown = persistentListOf(),
-                        )
-                    }
-            }
-            .persistingStateIn(context.sharingScope, sharing)
+        val localStateFlow = context.live.totp(codes)
         val model = VaultViewItem.Totp(
             id = display.id("login.totp"),
             elevation = 1.dp,
@@ -380,88 +324,6 @@ private fun RememberStateFlowScope.loginTotpItems(
     }
 }
 
-/** The Watchtower alerts of a login: a website that supports 2FA or passkeys. */
-private fun RememberStateFlowScope.loginWatchtowerItems(
-    context: CipherContentContext,
-    vault: CipherContentVaultContext,
-    cipher: DSecret,
-    login: DSecret.Login,
-) = flow<VaultViewItem> {
-    val display = context.display
-    val tfaAlert = login.totp == null &&
-        login.totpUnsupported == null &&
-        // A login that has a passkey instead of a password
-        // does not need a second factor.
-        !(login.fido2Credentials.isNotEmpty() && login.password.isNullOrEmpty()) &&
-        !cipher.ignores(DWatchtowerAlertType.TWO_FA_WEBSITE)
-    if (tfaAlert) {
-        val tfa = vault.getTwoFa()
-            .crashlyticsTap()
-            .attempt()
-            .bind()
-            .getOrNull()
-            .orEmpty()
-
-        val isUnsecure = with(vault.tldService) {
-            val equivalentDomains = vault.equivalentDomainsBuilder
-                .getAndCache(cipher.accountId)
-            WatchtowerInactiveTfa.match(
-                cipher = cipher,
-                tfaLibrary = tfa,
-                equivalentDomains = equivalentDomains,
-            ).firstOrNull()
-        }
-        if (isUnsecure != null) {
-            val model = VaultViewItem.InactiveTotp(
-                id = display.id("error2"),
-                onClick = {
-                    val route = TwoFaServiceViewDialogRoute(
-                        args = TwoFaServiceViewDialogRoute.Args(isUnsecure),
-                    )
-                    val intent = NavigationIntent.NavigateToRoute(route)
-                    navigate(intent)
-                },
-            )
-            emit(model)
-        }
-    }
-    if (
-        login.fido2Credentials.isEmpty() &&
-        !cipher.ignores(DWatchtowerAlertType.PASSKEY_WEBSITE)
-    ) {
-        val passkeyLibrary = vault.getPasskeys()
-            .crashlyticsTap()
-            .attempt()
-            .bind()
-            .getOrNull()
-            .orEmpty()
-
-        val isUnsecure = with(vault.tldService) {
-            val equivalentDomains = vault.equivalentDomainsBuilder
-                .getAndCache(cipher.accountId)
-            WatchtowerInactivePasskey.match(
-                cipher = cipher,
-                passkeyLibrary = passkeyLibrary,
-                equivalentDomains = equivalentDomains,
-            ).firstOrNull()
-        }
-        if (isUnsecure != null) {
-            val model = VaultViewItem.InactivePasskey(
-                id = display.id("error2.passkeys"),
-                info = isUnsecure,
-                onClick = {
-                    val route = PasskeysServiceViewDialogRoute(
-                        args = PasskeysServiceViewDialogRoute.Args(isUnsecure),
-                    )
-                    val intent = NavigationIntent.NavigateToRoute(route)
-                    navigate(intent)
-                },
-            )
-            emit(model)
-        }
-    }
-}
-
 private fun RememberStateFlowScope.loginPasskeyItems(
     context: CipherContentContext,
     cipher: DSecret,
@@ -478,6 +340,7 @@ private fun RememberStateFlowScope.loginPasskeyItems(
         text = translate(Res.string.passkeys),
     )
     emit(loginPasskeysItem)
+    val keys = fido2Credentials.detailElementKeys { it.elementId }
     fido2Credentials.forEachIndexed { index, item ->
         val onUse = when (val mode = vault?.mode) {
             is AppMode.PickPasskey -> passkeyPickAction(
@@ -485,13 +348,13 @@ private fun RememberStateFlowScope.loginPasskeyItems(
                 cipher = cipher,
                 credential = item,
                 passkeyTargetCheck = vault.passkeyTargetCheck,
-                granted = vault.elevatedAccessGranted,
+                authorize = vault.authorize,
             )
 
             else -> null
         }
         val model = VaultViewItem.Passkey(
-            id = display.id("login.passkey.index$index"),
+            id = display.id("login.passkey." + keys[index]),
             value = item.userDisplayName
                 .takeIf { !it.isNullOrEmpty() },
             source = item,

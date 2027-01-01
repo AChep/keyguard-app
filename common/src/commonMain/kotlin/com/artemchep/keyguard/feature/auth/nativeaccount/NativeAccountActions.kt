@@ -51,7 +51,6 @@ import com.artemchep.keyguard.feature.nativeaccount.pair.PAIRING_STATEMENTS_LIMI
 import com.artemchep.keyguard.feature.nativeaccount.pair.PairingSize
 import com.artemchep.keyguard.feature.nativeaccount.write.RemovalTarget
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
-import com.artemchep.keyguard.feature.navigation.registerRouteResultReceiver
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
 import com.artemchep.keyguard.feature.navigation.state.onClick
 import com.artemchep.keyguard.platform.CurrentPlatform
@@ -87,7 +86,6 @@ import com.artemchep.keyguard.ui.FlatItemAction
 import com.artemchep.keyguard.ui.icons.ChevronIcon
 import com.artemchep.keyguard.ui.icons.KeyguardCollection
 import com.artemchep.keyguard.ui.icons.icon
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -962,11 +960,7 @@ internal suspend fun RememberStateFlowScope.showNativeKit(
         NativeKitShowAnswer.NoneWaits -> return showNativeError(Res.string.error_native_recovery_code_unavailable)
         NativeKitShowAnswer.NoAccount -> return showNativeError(Res.string.error_native_refused_no_account)
     }
-    val result = try {
-        awaitNativeKitCode(paper)
-    } finally {
-        paper.fill('\u0000')
-    }
+    val result = awaitNativeKitCode(actions.confirmationRouteFactory, paper)
     val done = when (result) {
         NativeKitCodeResult.Saved -> true
 
@@ -982,15 +976,6 @@ internal suspend fun RememberStateFlowScope.showNativeKit(
         NativeKitCodeResult.Closed -> false
     }
     if (done) kit.done(actions.accountId, saved = result == NativeKitCodeResult.Saved)
-}
-
-private suspend fun RememberStateFlowScope.awaitNativeKitCode(paper: CharArray): NativeKitCodeResult {
-    val deferred = CompletableDeferred<NativeKitCodeResult>()
-    val route = registerRouteResultReceiver(NativeKitCodeRoute(paper)) { result ->
-        deferred.complete(result)
-    }
-    navigate(NavigationIntent.NavigateToRoute(route))
-    return deferred.await()
 }
 
 /** Keep the review separate from verification. Cancelling the prompt returns to the review. */

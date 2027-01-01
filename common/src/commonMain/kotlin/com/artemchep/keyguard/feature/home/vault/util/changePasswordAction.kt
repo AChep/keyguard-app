@@ -105,13 +105,11 @@ import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.ui.AnimatedTotalCounterBadge
 import com.artemchep.keyguard.ui.FlatItemAction
-import com.artemchep.keyguard.ui.SimpleNote
 import com.artemchep.keyguard.ui.icons.ChevronIcon
 import com.artemchep.keyguard.ui.icons.KeyguardGpgVerifyIdentity
 import com.artemchep.keyguard.ui.icons.icon
 import com.artemchep.keyguard.ui.icons.iconSmall
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -947,6 +945,7 @@ fun RememberStateFlowScope.cipherSendAction(
 fun RememberStateFlowScope.cipherCopyToAction(
     copyCipherById: CopyCipherById,
     ciphers: List<DSecret>,
+    isCurrent: () -> Boolean = { true },
     before: (() -> Unit)? = null,
     after: ((Boolean) -> Unit)? = null,
 ) = kotlin.run {
@@ -970,12 +969,13 @@ fun RememberStateFlowScope.cipherCopyToAction(
                     ),
                 ),
             ) { result ->
-                if (result is OrganizationConfirmationResult.Confirm) {
+                val confirmed = (result as? OrganizationConfirmationResult.Confirm)?.takeIf { isCurrent() }
+                if (confirmed != null) {
                     val ownership = CreateRequest.Ownership2(
-                        accountId = result.accountId,
-                        folder = result.folderId,
-                        organizationId = result.organizationId,
-                        collectionIds = result.collectionsIds,
+                        accountId = confirmed.accountId,
+                        folder = confirmed.folderId,
+                        organizationId = confirmed.organizationId,
+                        collectionIds = confirmed.collectionsIds,
                     )
                     val cipherIdsToOwnership = ciphers
                         .associate { cipher ->
@@ -984,9 +984,7 @@ fun RememberStateFlowScope.cipherCopyToAction(
                     copyCipherById(cipherIdsToOwnership)
                         .launchIn(appScope)
                 }
-
-                val success = result is OrganizationConfirmationResult.Confirm
-                after?.invoke(success)
+                after?.invoke(confirmed != null)
             }
             val intent = NavigationIntent.NavigateToRoute(route)
             navigate(intent)
@@ -998,6 +996,7 @@ fun RememberStateFlowScope.cipherMoveToFolderAction(
     moveCipherToFolderById: MoveCipherToFolderById,
     accountId: AccountId,
     ciphers: List<DSecret>,
+    isCurrent: () -> Boolean = { true },
     before: (() -> Unit)? = null,
     after: ((Boolean) -> Unit)? = null,
 ) = kotlin.run {
@@ -1025,11 +1024,12 @@ fun RememberStateFlowScope.cipherMoveToFolderAction(
                     ),
                 ),
             ) { result ->
-                if (result is FolderConfirmationResult.Confirm) {
+                val confirmed = (result as? FolderConfirmationResult.Confirm)?.takeIf { isCurrent() }
+                if (confirmed != null) {
                     // Filter out the ciphers that already have the
                     // target folder. This is just to speed up the
                     // change process.
-                    val cipherIds = when (val info = result.folderInfo) {
+                    val cipherIds = when (val info = confirmed.folderInfo) {
                         is FolderInfo.None,
                         is FolderInfo.Id,
                             -> {
@@ -1055,7 +1055,7 @@ fun RememberStateFlowScope.cipherMoveToFolderAction(
                         .toSet()
                     val destination = FolderOwnership2(
                         accountId = accountId.id,
-                        folder = result.folderInfo,
+                        folder = confirmed.folderInfo,
                     )
                     moveCipherToFolderById(
                         cipherIds,
@@ -1063,9 +1063,7 @@ fun RememberStateFlowScope.cipherMoveToFolderAction(
                     )
                         .launchIn(appScope)
                 }
-
-                val success = result is FolderConfirmationResult.Confirm
-                after?.invoke(success)
+                after?.invoke(confirmed != null)
             }
             val intent = NavigationIntent.NavigateToRoute(route)
             navigate(intent)

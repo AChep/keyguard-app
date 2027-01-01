@@ -16,14 +16,17 @@ import com.artemchep.keyguard.common.service.backup.FixedDateFormatter
 import com.artemchep.keyguard.common.service.crypto.GpgPublicKeyParserUnsupported
 import com.artemchep.keyguard.common.service.justdeleteme.JustDeleteMeServiceInfo
 import com.artemchep.keyguard.common.service.justgetmydata.JustGetMyDataServiceInfo
+import com.artemchep.keyguard.common.service.placeholder.Placeholder
 import com.artemchep.keyguard.common.usecase.CipherUnsecureUrlCheck
 import com.artemchep.keyguard.common.usecase.DateFormatter
+import com.artemchep.keyguard.common.usecase.GetGravatarUrl
 import com.artemchep.keyguard.common.usecase.GetJustDeleteMeByUrl
 import com.artemchep.keyguard.common.usecase.GetJustGetMyDataByUrl
 import com.artemchep.keyguard.common.usecase.GetPasswordStrength
 import com.artemchep.keyguard.common.usecase.GetTotpCode
 import com.artemchep.keyguard.crypto.NativeCryptoGenerator
 import com.artemchep.keyguard.feature.auth.AccountViewRouteFactoryDefault
+import com.artemchep.keyguard.feature.detail.DetailAvatars
 import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountType
 import com.artemchep.keyguard.feature.home.vault.VaultRouteFactoryDefault
 import com.artemchep.keyguard.feature.home.vault.apple.InMemoryScreenStateStore
@@ -39,32 +42,37 @@ import com.artemchep.keyguard.test.testCopyText
 import com.artemchep.keyguard.ui.markdown.MarkdownParser
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
-import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.TestScope
 import kotlinx.serialization.json.Json
 import java.lang.reflect.Proxy
+import kotlin.time.Instant
 
 /**
  * The services of the content rows of an item, for tests: the services that
  * read an item work, the ones that reach out of it fail.
  */
 internal fun testCipherContentServices(
+    placeholderFactories: List<Placeholder.Factory> = emptyList(),
+    getGravatarUrl: GetGravatarUrl = unusedService(),
+    gravatarEnabled: Flow<Boolean> = flowOf(true),
     dateFormatter: DateFormatter = FixedDateFormatter,
-) = CipherContentServices(
-    cryptoGenerator = NativeCryptoGenerator(),
-    dateFormatter = dateFormatter,
-    getTotpCode = object : GetTotpCode {
+    getTotpCode: GetTotpCode = object : GetTotpCode {
         override fun invoke(token: TotpToken): Flow<Either<Throwable, TotpCode>> =
             flowOf(Either.Left(UnsupportedOperationException()))
     },
-    getPasswordStrength = object : GetPasswordStrength {
+    getPasswordStrength: GetPasswordStrength = object : GetPasswordStrength {
         override fun invoke(password: String): IO<PasswordStrength> =
             ioRaise(UnsupportedOperationException())
     },
-    getGravatarUrl = unusedService(),
+) = CipherContentServices(
+    cryptoGenerator = NativeCryptoGenerator(),
+    dateFormatter = dateFormatter,
+    getTotpCode = getTotpCode,
+    getPasswordStrength = getPasswordStrength,
+    avatars = DetailAvatars(gravatarEnabled, getGravatarUrl),
     keyPairGenerator = unusedService(),
     sshCertificateParser = unusedService(),
     gpgPublicKeyParser = GpgPublicKeyParserUnsupported,
@@ -86,7 +94,7 @@ internal fun testCipherContentServices(
     accountViewRouteFactory = AccountViewRouteFactoryDefault,
     vaultViewRouteFactory = VaultViewRouteFactoryDefault,
     vaultRouteFactory = VaultRouteFactoryDefault,
-    placeholderFactories = emptyList(),
+    placeholderFactories = placeholderFactories,
 )
 
 /**
@@ -112,13 +120,11 @@ internal suspend fun TestScope.testCipherContentItems(
     val context = CipherContentContext(
         services = testCipherContentServices(dateFormatter = dateFormatter),
         copy = testCopyText(clipboard),
-        sharingScope = backgroundScope,
+        dragScope = backgroundScope,
+        live = CipherLiveRows(backgroundScope),
         now = Instant.parse("2024-01-01T00:00:00Z"),
         account = createAccount("account-id", AccountType.BITWARDEN),
-        ciphers = emptyList(),
-        allCollections = emptyList(),
-        cipherUris = emptyList(),
-        sshBookmarkConnectableUrlsIo = io(emptySet<String>()),
+        related = CipherRelatedItems(),
         display = CipherContentDisplay(
             markdownParser = MarkdownParser(),
             markdown = false,

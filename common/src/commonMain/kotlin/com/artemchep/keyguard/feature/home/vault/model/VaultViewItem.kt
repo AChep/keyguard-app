@@ -1,6 +1,5 @@
 package com.artemchep.keyguard.feature.home.vault.model
 
-import com.artemchep.keyguard.feature.dragout.model.DragOutSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.runtime.Composable
@@ -13,12 +12,15 @@ import arrow.optics.optics
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.GroupableShapeItem
 import com.artemchep.keyguard.common.model.ShapeState
+import com.artemchep.keyguard.common.model.TotpCode
 import com.artemchep.keyguard.common.model.TotpToken
 import com.artemchep.keyguard.common.model.getShapeState
 import com.artemchep.keyguard.common.service.app.parser.AppStoreListingInfo
 import com.artemchep.keyguard.common.service.passkey.PassKeyServiceInfo
 import com.artemchep.keyguard.common.usecase.CopyText
 import com.artemchep.keyguard.feature.attachments.model.AttachmentItem
+import com.artemchep.keyguard.feature.dragout.model.DragOutSource
+import com.artemchep.keyguard.feature.favicon.GravatarUrl
 import com.artemchep.keyguard.feature.localization.TextHolder
 import com.artemchep.keyguard.feature.navigation.keyboard.KeyShortcut
 import com.artemchep.keyguard.ui.ContextItem
@@ -37,12 +39,14 @@ sealed interface VaultViewItem {
 
     val id: String
 
-    interface Groupable<T> : GroupableShapeItem<T>
+    interface Groupable<T> : GroupableShapeItem<T> {
+        val shapeState: Int
+    }
 
     data class Card(
         override val id: String,
         val elevation: Dp,
-        val shapeState: Int = ShapeState.ALL,
+        override val shapeState: Int = ShapeState.ALL,
         val data: DSecret.Card,
         val visibility: Visibility = Visibility(),
         val dropdown: ImmutableList<ContextItem> = persistentListOf(),
@@ -83,10 +87,28 @@ sealed interface VaultViewItem {
         )
     }
 
+    /** An in-group message with at most one action, invoked by the whole row. */
+    data class Status(
+        override val id: String,
+        val text: String,
+        val error: Boolean = false,
+        val action: Action? = null,
+        override val shapeState: Int = ShapeState.ALL,
+    ) : VaultViewItem, Groupable<Status> {
+        companion object;
+
+        data class Action(
+            val title: String,
+            val onClick: () -> Unit,
+        )
+
+        override fun withShape(shape: Int) = copy(shapeState = shape)
+    }
+
     data class Action(
         override val id: String,
         val elevation: Dp = 0.dp,
-        val shapeState: Int = ShapeState.ALL,
+        override val shapeState: Int = ShapeState.ALL,
         val title: String,
         val text: String? = null,
         val leading: (@Composable RowScope.() -> Unit)? = null,
@@ -119,7 +141,7 @@ sealed interface VaultViewItem {
         override val id: String,
         val presentation: VaultItemPresentation?,
         val elevation: Dp = 0.dp,
-        val shapeState: Int = ShapeState.ALL,
+        override val shapeState: Int = ShapeState.ALL,
         val onClick: (() -> Unit)? = null,
     ) : VaultViewItem, Groupable<Link> {
         companion object;
@@ -134,7 +156,7 @@ sealed interface VaultViewItem {
         val value: String,
         val maxLines: Int = Int.MAX_VALUE,
         val visibility: Visibility = Visibility(),
-        val shapeState: Int = ShapeState.ALL,
+        override val shapeState: Int = ShapeState.ALL,
         val monospace: Boolean = false,
         val colorize: Boolean = false,
         val leading: (@Composable RowScope.() -> Unit)? = null,
@@ -156,6 +178,7 @@ sealed interface VaultViewItem {
          * `null` for the own values of an item.
          */
         val reference: Reference? = null,
+        val avatar: StateFlow<GravatarUrl?>? = null,
     ) : VaultViewItem, Groupable<Value> {
         companion object;
 
@@ -183,7 +206,7 @@ sealed interface VaultViewItem {
     data class Table(
         override val id: String,
         val elevation: Dp = 0.dp,
-        val shapeState: Int = ShapeState.ALL,
+        override val shapeState: Int = ShapeState.ALL,
         val title: String? = null,
         val value: String? = null,
         val rows: List<Row>,
@@ -201,7 +224,7 @@ sealed interface VaultViewItem {
 
     data class Error(
         override val id: String,
-        val shapeState: Int = ShapeState.ALL,
+        override val shapeState: Int = ShapeState.ALL,
         val name: String,
         val message: String?,
         val blob: String? = null,
@@ -232,7 +255,7 @@ sealed interface VaultViewItem {
 
     data class Switch(
         override val id: String,
-        val shapeState: Int = ShapeState.ALL,
+        override val shapeState: Int = ShapeState.ALL,
         val title: String,
         val value: Boolean,
         val dropdown: List<ContextItem> = emptyList(),
@@ -244,7 +267,7 @@ sealed interface VaultViewItem {
 
     data class Passkey(
         override val id: String,
-        val shapeState: Int = ShapeState.ALL,
+        override val shapeState: Int = ShapeState.ALL,
         val value: String?,
         val source: DSecret.Login.Fido2Credentials,
         val onUse: (() -> Unit)? = null,
@@ -333,7 +356,7 @@ sealed interface VaultViewItem {
 
     data class Folder(
         override val id: String,
-        val shapeState: Int = ShapeState.ALL,
+        override val shapeState: Int = ShapeState.ALL,
         val nodes: List<FolderNode>,
         val onClick: () -> Unit,
     ) : VaultViewItem, Groupable<Folder> {
@@ -349,7 +372,7 @@ sealed interface VaultViewItem {
 
     data class Organization(
         override val id: String,
-        val shapeState: Int = ShapeState.ALL,
+        override val shapeState: Int = ShapeState.ALL,
         val title: String,
         val onClick: () -> Unit,
     ) : VaultViewItem, Groupable<Organization> {
@@ -360,7 +383,7 @@ sealed interface VaultViewItem {
 
     data class Collection(
         override val id: String,
-        val shapeState: Int = ShapeState.ALL,
+        override val shapeState: Int = ShapeState.ALL,
         val title: String,
         val onClick: () -> Unit,
     ) : VaultViewItem, Groupable<Collection> {
@@ -371,7 +394,7 @@ sealed interface VaultViewItem {
 
     data class Uri(
         override val id: String,
-        val shapeState: Int = ShapeState.ALL,
+        override val shapeState: Int = ShapeState.ALL,
         val title: AnnotatedString,
         val text: String? = null,
         val matchTypeTitle: String? = null,
@@ -411,7 +434,7 @@ sealed interface VaultViewItem {
 
     data class Totp(
         override val id: String,
-        val shapeState: Int = ShapeState.ALL,
+        override val shapeState: Int = ShapeState.ALL,
         val copy: CopyText,
         val title: String,
         val shortcut: KeyShortcut? = null,
@@ -423,8 +446,9 @@ sealed interface VaultViewItem {
 
         @Immutable
         data class LocalState(
-            val codes: PersistentList<PersistentList<String>>,
-            val dropdown: PersistentList<ContextItem>,
+            val code: TotpCode? = null,
+            val failed: Boolean = false,
+            val dropdown: PersistentList<ContextItem> = persistentListOf(),
         )
 
         override fun withShape(shape: Int) = copy(shapeState = shape)
@@ -432,7 +456,7 @@ sealed interface VaultViewItem {
 
     data class InactiveTotp(
         override val id: String,
-        val shapeState: Int = ShapeState.ALL,
+        override val shapeState: Int = ShapeState.ALL,
         val trailing: (@Composable RowScope.() -> Unit)? = null,
         val onClick: (() -> Unit)?,
     ) : VaultViewItem, Groupable<InactiveTotp> {
@@ -443,7 +467,7 @@ sealed interface VaultViewItem {
 
     data class InactivePasskey(
         override val id: String,
-        val shapeState: Int = ShapeState.ALL,
+        override val shapeState: Int = ShapeState.ALL,
         val info: PassKeyServiceInfo,
         val onClick: () -> Unit,
     ) : VaultViewItem, Groupable<InactivePasskey> {
@@ -454,7 +478,7 @@ sealed interface VaultViewItem {
 
     data class ReusedPassword(
         override val id: String,
-        val shapeState: Int = ShapeState.ALL,
+        override val shapeState: Int = ShapeState.ALL,
         val count: Int,
         val onClick: () -> Unit,
     ) : VaultViewItem, Groupable<ReusedPassword> {
@@ -465,9 +489,15 @@ sealed interface VaultViewItem {
 
     data class Qr(
         override val id: String,
-        val data: String,
+        val content: Content,
     ) : VaultViewItem {
         companion object;
+
+        sealed interface Content {
+            data class Concealed(val onReveal: () -> Unit) : Content
+
+            data class Revealed(val data: String) : Content
+        }
     }
 
     data class Section(
@@ -488,7 +518,7 @@ sealed interface VaultViewItem {
 
     data class Attachment(
         override val id: String,
-        val shapeState: Int = ShapeState.ALL,
+        override val shapeState: Int = ShapeState.ALL,
         val item: AttachmentItem,
         val drag: DragOutSource? = null,
     ) : VaultViewItem, Groupable<Attachment> {
@@ -499,18 +529,12 @@ sealed interface VaultViewItem {
 
 }
 
-fun List<VaultViewItem>.transformShapes(): List<VaultViewItem> = this
-    .mapIndexed { index, item ->
-        when (item) {
-            is VaultViewItem.Groupable<*> -> {
-                val shapeState = getShapeState(
-                    list = this,
-                    index = index,
-                    predicate = { el, _ -> el is VaultViewItem.Groupable<*> },
-                )
-                item.withShape(shapeState) as VaultViewItem
-            }
+fun List<VaultViewItem>.transformShapes(): List<VaultViewItem> = transformShapes { _, _ -> null }
 
-            else -> item
-        }
-    }
+internal inline fun List<VaultViewItem>.transformShapes(
+    reuse: (index: Int, shape: Int) -> VaultViewItem?,
+): List<VaultViewItem> = mapIndexed { index, item ->
+    if (item !is VaultViewItem.Groupable<*>) return@mapIndexed item
+    val shape = getShapeState(this, index) { row, _ -> row is VaultViewItem.Groupable<*> }
+    if (item.shapeState == shape) item else reuse(index, shape) ?: item.withShape(shape) as VaultViewItem
+}

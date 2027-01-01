@@ -7,6 +7,7 @@ import arrow.optics.optics
 import com.artemchep.keyguard.common.model.DAccount
 import com.artemchep.keyguard.feature.auth.nativeaccount.collections.NativeCollectionsCardState
 import com.artemchep.keyguard.feature.auth.nativeaccount.sync.NativeVaultHeroState
+import com.artemchep.keyguard.feature.detail.DetailVersion
 import com.artemchep.keyguard.feature.home.vault.model.VaultViewItem
 import com.artemchep.keyguard.ui.ContextItem
 
@@ -40,6 +41,7 @@ data class AccountViewState(
             val nativeCollections: NativeCollectionsCardState? = null,
             val sync: AccountSyncState? = null,
             val accountIcons: AccountIcons = AccountIcons(),
+            val version: DetailVersion? = null,
         ) : Content {
             companion object;
 

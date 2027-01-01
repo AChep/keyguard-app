@@ -18,6 +18,7 @@ import com.artemchep.keyguard.feature.confirmation.ConfirmationRoute
 import com.artemchep.keyguard.feature.confirmation.ConfirmationRoute.Args.Item
 import com.artemchep.keyguard.feature.confirmation.ConfirmationRouteFactory
 import com.artemchep.keyguard.feature.confirmation.awaitConfirmation
+import com.artemchep.keyguard.feature.detail.DetailBinding
 import com.artemchep.keyguard.feature.filepicker.humanReadableByteCountBin
 import com.artemchep.keyguard.feature.googledrive.GoogleDriveSettingsRoute
 import com.artemchep.keyguard.feature.localization.TextHolder
@@ -35,7 +36,7 @@ import com.artemchep.keyguard.provider.bitwarden.usecase.RepairKeePassAccount.Re
 import com.artemchep.keyguard.res.*
 import kotlinx.coroutines.launch
 
-internal suspend fun RememberStateFlowScope.repairKeePassAction(
+internal suspend fun DetailBinding.repairKeePassAction(
     recovery: SyncRecovery,
     account: KeePassToken,
     repair: RepairKeePassAccount,
@@ -45,6 +46,7 @@ internal suspend fun RememberStateFlowScope.repairKeePassAction(
     val approve = confirmOriginalDatabase(confirmations)
     fun verify(location: FileLocation) {
         screenScope.launch {
+            if (!isCurrent()) return@launch
             // The storage grant and the database password may have changed together.
             // Keep both proposals in memory until the same database opens.
             val first = if (recovery == SyncRecovery.UPDATE_DATABASE_CREDENTIALS) {
@@ -53,6 +55,7 @@ internal suspend fun RememberStateFlowScope.repairKeePassAction(
                 repair(account, location, confirmOriginal = approve)
             }
             val result = if (first == Result.CredentialsRequired) {
+                if (!isCurrent()) return@launch
                 val credentials = askCredentials(account, confirmations, repair::discardKeyFile) ?: return@launch
                 repair(account, location, credentials, approve)
             } else {

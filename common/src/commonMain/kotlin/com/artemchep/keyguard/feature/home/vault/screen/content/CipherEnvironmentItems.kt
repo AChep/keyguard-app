@@ -8,7 +8,6 @@ import com.artemchep.keyguard.common.model.titleH
 import com.artemchep.keyguard.common.service.environment.EnvironmentMount
 import com.artemchep.keyguard.common.service.environment.EnvironmentMountStatus
 import com.artemchep.keyguard.common.service.environment.environmentReferenceLookup
-import com.artemchep.keyguard.common.service.environment.environmentReferenceTargets
 import com.artemchep.keyguard.common.service.placeholder.create
 import com.artemchep.keyguard.feature.environments.EnvironmentFieldReference
 import com.artemchep.keyguard.feature.environments.EnvironmentPayload
@@ -63,17 +62,14 @@ internal fun RememberStateFlowScope.cipherEnvironmentItems(
         emit(section)
     }
     val unsetText = translate(Res.string.environments_unset)
-    val referenceTargets = environmentReferenceTargets(
-        environment = cipher,
-        ciphers = context.ciphers,
-    )
+    val referenceTargets = context.related.references.targets
     // The value of an item that asks for the master password
     // stays behind that item, so it is never shown here. A
     // copy of an item shows only the items it refers to.
     val referenceLookup = if (vault != null && !secrecy.hasCanNotSeePassword) {
         environmentReferenceLookup(
             targets = referenceTargets,
-            collections = context.allCollections,
+            collections = context.related.references.collections,
             denyReprompt = true,
         )
     } else {

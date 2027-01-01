@@ -241,6 +241,8 @@ struct DetailRow: View {
             totpRow(item)
         } else if kind == VaultItemKind.uri {
             uriRow(item)
+        } else if kind == VaultItemKind.status {
+            statusRow(item)
         } else if kind == VaultItemKind.note {
             noteRow(item)
         } else if kind == VaultItemKind.label {
@@ -302,14 +304,43 @@ struct DetailRow: View {
         DetailUriRow(item: item, invoke: invoke)
     }
 
+    private func statusRow(_ item: VaultItemSnapshot) -> some View {
+        clickableRowContent(clickActionId: item.clickActionId) {
+            let label = Text(item.title ?? "")
+                .font(.subheadline)
+                .foregroundStyle(item.alertSeverity == .error ? Color(platform: .platformDanger) : Color.secondary)
+            if let action = item.actions.first {
+                LabeledContent {
+                    Text(action.title)
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(.tint)
+                } label: {
+                    label
+                }
+                .labeledContentStyle(AdaptiveDetailLabeledContentStyle())
+            } else {
+                label
+            }
+        }
+    }
+
     @ViewBuilder
     private func noteRow(_ item: VaultItemSnapshot) -> some View {
-        if let text = item.text, !text.isEmpty {
-            VStack(alignment: .leading, spacing: 8) {
-                if sectionTitle != L10n.notes {
-                    Text(L10n.notes)
-                        .accessibilityAddTraits(.isHeader)
+        VStack(alignment: .leading, spacing: 8) {
+            if sectionTitle != L10n.notes {
+                Text(L10n.notes)
+                    .accessibilityAddTraits(.isHeader)
+            }
+            if let reveal = item.revealActionId, !item.revealLocked {
+                Button(
+                    item.isVisible ? L10n.hide : L10n.fileActionRevealTitle,
+                    systemImage: item.isVisible ? "eye.slash" : "eye"
+                ) {
+                    invoke(reveal)
                 }
+                .buttonStyle(.borderless)
+            }
+            if item.isVisible, let text = item.text, !text.isEmpty {
                 noteText(text, markdown: item.markdown)
                     .textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
@@ -496,8 +527,10 @@ struct DetailRow: View {
                         disclosure: item.clickActionId == nil ? nil : "eye",
                         attachmentDrag: item.attachment?.drag
                     )
-                    attachmentStatus(item.attachment)
-                        .padding(.leading, 32)
+                    if let attachment = item.attachment {
+                        DetailAttachmentStatus(attachment: attachment)
+                            .padding(.leading, 32)
+                    }
                 }
             }
             .modifier(DetailAttachmentAccessibility(item: item, invoke: invoke))
@@ -523,76 +556,22 @@ struct DetailRow: View {
     }
 
     @ViewBuilder
-    private func attachmentStatus(_ status: AttachmentFieldSnapshot?) -> some View {
-        if let status {
-            if status.status == AttachmentStatusKind.loading {
-                HStack(spacing: 6) {
-                    attachmentProgress(status.progress)
-                    if let downloaded = status.downloadedText {
-                        Text(downloaded)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-            } else if status.status == AttachmentStatusKind.failed {
-                Label(
-                    status.autoResume ? L10n.fileStatusDownloadFailedAutoResuming : L10n.fileStatusDownloadingFailed,
-                    systemImage: "exclamationmark.triangle.fill"
-                )
-                .font(.caption)
-                .foregroundStyle(.red)
-            } else if status.status == AttachmentStatusKind.downloaded {
-                Label(L10n.fileStatusDownloaded, systemImage: "checkmark.circle")
-                    .font(.caption)
-                    .foregroundStyle(.green)
-            } else if status.status == AttachmentStatusKind.pendingUpload {
-                Text(L10n.fileStatusPendingUpload)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            if let offline = status.offline {
-                attachmentOfflineStatus(offline)
-            }
-        }
-    }
-
-    @ViewBuilder
-    private func attachmentOfflineStatus(_ offline: AttachmentOfflineSnapshot) -> some View {
-        let kind = offline.status
-        if kind == AttachmentOfflineStatusKind.saving {
-            HStack(spacing: 6) {
-                attachmentProgress(offline.progress)
-                Text(kind.title)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-        } else if let systemImage = kind.systemImage {
-            Label(kind.title, systemImage: systemImage)
-                .font(.caption)
-                .foregroundStyle(kind.tint)
-        }
-    }
-
-    /// A bar for a known fraction, or a small spinner when the size is unknown.
-    @ViewBuilder
-    private func attachmentProgress(_ progress: Float) -> some View {
-        if progress >= 0 {
-            ProgressView(value: Double(progress))
-                .frame(width: 120)
-        } else {
-            ProgressView()
-                .controlSize(.small)
-        }
-    }
-
-    // The Wi-Fi network QR code, drawn natively from the producer's payload.
-    @ViewBuilder
     private func qrRow(_ item: VaultItemSnapshot) -> some View {
-        HStack {
-            Spacer(minLength: 0)
-            QRCodeCard(text: item.text ?? "")
-            Spacer(minLength: 0)
+        VStack(spacing: 12) {
+            Text(L10n.qrWifiDescriptionText)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: 240)
+                .opacity(item.isVisible ? 1 : 0)
+                .accessibilityHidden(!item.isVisible)
+            if let action = item.revealActionId {
+                ConcealedQRCodeCard { invoke(action) }
+            } else if let text = item.text {
+                QRCodeCard(text: text)
+            }
         }
+        .frame(maxWidth: .infinity)
         .padding(.vertical, 8)
     }
 

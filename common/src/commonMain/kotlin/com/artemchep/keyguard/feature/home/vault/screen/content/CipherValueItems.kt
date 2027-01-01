@@ -12,6 +12,7 @@ import com.artemchep.keyguard.feature.auth.common.util.REGEX_EMAIL
 import com.artemchep.keyguard.feature.barcodetype.BarcodeTypeRoute
 import com.artemchep.keyguard.feature.barcodetype.createBarcodeTypeHistoryKey
 import com.artemchep.keyguard.feature.emailleak.EmailLeakRoute
+import com.artemchep.keyguard.feature.favicon.GravatarUrl
 import com.artemchep.keyguard.feature.home.vault.model.VaultViewItem
 import com.artemchep.keyguard.feature.home.vault.model.Visibility
 import com.artemchep.keyguard.feature.home.vault.screen.verify
@@ -58,7 +59,8 @@ internal suspend fun RememberStateFlowScope.create(
     barcodeValue: String = value,
     onBuildTrailingActions: (ContextItemBuilder.() -> Unit)? = null,
     reference: VaultViewItem.Value.Reference? = null,
-): VaultViewItem {
+    avatar: StateFlow<GravatarUrl?>? = null,
+): VaultViewItem.Value {
     val dropdown = if (!visibility.hidden) {
         buildContextItems {
             section {
@@ -71,77 +73,24 @@ internal suspend fun RememberStateFlowScope.create(
                     type = copyType,
                 )
             }
-            if (onBuildActions != null) {
-                section {
-                    onBuildActions()
-                }
-            }
+            onBuildActions?.let { section(block = it) }
             section {
-                this += LargeTypeRoute.showInLargeTypeActionOrNull(
-                    translator = this@create,
-                    text = value,
+                presentationActions(
+                    scope = this@create,
+                    value = value,
                     colorize = colorize,
-                    navigate = ::navigate,
-                )
-                this += LargeTypeRoute.showInLargeTypeActionAndLockOrNull(
-                    translator = this@create,
-                    text = value,
-                    colorize = colorize,
-                    navigate = ::navigate,
-                )
-                this += BarcodeTypeRoute.showInBarcodeTypeActionOrNull(
-                    translator = this@create,
-                    data = barcodeValue,
-                    // Shows the value next to a barcode that encodes it differently.
-                    text = value.takeIf { barcodeValue != value },
-                    format = BarcodeImageFormat.QR_CODE,
+                    barcodeValue = barcodeValue,
                     historyKey = createBarcodeTypeHistoryKey(
                         cryptoGenerator = cryptoGenerator,
                         cipherLocalId = cipherLocalId,
                         value = barcodeValue,
                     ),
-                    navigate = ::navigate,
-                )
-                this += createShareAction(
-                    translator = this@create,
-                    text = value,
-                    navigate = ::navigate,
-                )
-                this += createSendActionOrNull(
-                    translator = this@create,
-                    text = value,
-                    navigate = ::navigate,
                 )
             }
             section {
-                val isEmail = REGEX_EMAIL.matches(value)
-                if (isEmail) {
-                    this += EmailLeakRoute.checkBreachesEmailActionOrNull(
-                        translator = this@create,
-                        accountId = accountId,
-                        email = value,
-                        navigate = ::navigate,
-                    )
-                } else if (username) {
-                    this += EmailLeakRoute.checkBreachesUsernameActionOrNull(
-                        translator = this@create,
-                        accountId = accountId,
-                        username = value,
-                        navigate = ::navigate,
-                    )
-                } else if (password) {
-                    this += PasswordLeakRoute.checkBreachesPasswordAction(
-                        translator = this@create,
-                        password = value,
-                        navigate = ::navigate,
-                    )
-                }
+                breachActions(this@create, accountId, value, username, password)
             }
-            if (onBuildTrailingActions != null) {
-                section {
-                    onBuildTrailingActions()
-                }
-            }
+            onBuildTrailingActions?.let { section(block = it) }
         }
     } else {
         emptyList()
@@ -150,7 +99,7 @@ internal suspend fun RememberStateFlowScope.create(
         id = id,
         elevation = if (elevated) 1.dp else 0.dp,
         title = title,
-        value = value,
+        value = if (visibility.hidden) "" else value,
         maxLines = maxLines,
         visibility = visibility,
         monospace = monospace,
@@ -162,7 +111,85 @@ internal suspend fun RememberStateFlowScope.create(
         label = label,
         dropdown = dropdown.verify(verify),
         reference = reference,
+        avatar = avatar,
     )
+}
+
+/**
+ * Shows the [value] in large type or as a barcode, and shares it. A Send of it gets
+ * the [sendName]. The picked barcode type is remembered only with a [historyKey].
+ */
+internal suspend fun ContextItemBuilder.presentationActions(
+    scope: RememberStateFlowScope,
+    value: String,
+    colorize: Boolean = false,
+    barcodeValue: String = value,
+    historyKey: String? = null,
+    sendName: String = "",
+) {
+    this += LargeTypeRoute.showInLargeTypeActionOrNull(
+        translator = scope,
+        text = value,
+        colorize = colorize,
+        navigate = scope::navigate,
+    )
+    this += LargeTypeRoute.showInLargeTypeActionAndLockOrNull(
+        translator = scope,
+        text = value,
+        colorize = colorize,
+        navigate = scope::navigate,
+    )
+    this += BarcodeTypeRoute.showInBarcodeTypeActionOrNull(
+        translator = scope,
+        data = barcodeValue,
+        // Shows the value next to a barcode that encodes it differently.
+        text = value.takeIf { barcodeValue != value },
+        format = BarcodeImageFormat.QR_CODE,
+        historyKey = historyKey,
+        navigate = scope::navigate,
+    )
+    this += createShareAction(
+        translator = scope,
+        text = value,
+        navigate = scope::navigate,
+    )
+    this += createSendActionOrNull(
+        translator = scope,
+        name = sendName,
+        text = value,
+        navigate = scope::navigate,
+    )
+}
+
+private suspend fun ContextItemBuilder.breachActions(
+    scope: RememberStateFlowScope,
+    accountId: AccountId,
+    value: String,
+    username: Boolean,
+    password: Boolean,
+) {
+    val isEmail = REGEX_EMAIL.matches(value)
+    if (isEmail) {
+        this += EmailLeakRoute.checkBreachesEmailActionOrNull(
+            translator = scope,
+            accountId = accountId,
+            email = value,
+            navigate = scope::navigate,
+        )
+    } else if (username) {
+        this += EmailLeakRoute.checkBreachesUsernameActionOrNull(
+            translator = scope,
+            accountId = accountId,
+            username = value,
+            navigate = scope::navigate,
+        )
+    } else if (password) {
+        this += PasswordLeakRoute.checkBreachesPasswordAction(
+            translator = scope,
+            password = value,
+            navigate = scope::navigate,
+        )
+    }
 }
 
 internal suspend fun RememberStateFlowScope.createExpDate(

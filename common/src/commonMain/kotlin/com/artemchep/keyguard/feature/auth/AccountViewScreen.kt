@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.ExperimentalMaterialApi
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Launch
@@ -57,6 +56,7 @@ import com.artemchep.keyguard.common.model.AccountId
 import com.artemchep.keyguard.common.model.DAccount
 import com.artemchep.keyguard.feature.EmptyView
 import com.artemchep.keyguard.feature.auth.nativeaccount.sync.NativeVaultHero
+import com.artemchep.keyguard.feature.detail.detailRows
 import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountType
 import com.artemchep.keyguard.feature.home.vault.component.FlatSurfaceExpressive
 import com.artemchep.keyguard.feature.home.vault.model.VaultViewItem
@@ -181,7 +181,7 @@ fun AccountViewScreen(
         if (overview != null) {
             accountOverview(data, overview)
         } else {
-            items(data.items, key = { it.id }) {
+            detailRows(data.items, data.version) {
                 AccountRow(it)
             }
         }
@@ -197,7 +197,7 @@ private fun AccountViewState.Content.Data.needsFullIdentity(overview: AccountOve
 @Composable
 private fun AccountViewState.Content.Data.rememberOverview(): AccountOverview? {
     if (nativeHero == null && sync == null) return null
-    return remember(data.type, items) { accountOverview(data.type, items) }
+    return remember(version, data.type, items) { accountOverview(data.type, items) }
 }
 
 @Composable

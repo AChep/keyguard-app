@@ -1,17 +1,12 @@
 package com.artemchep.keyguard.wear.feature.value
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -23,12 +18,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.itemsIndexed
 import androidx.wear.compose.material3.Card
 import androidx.wear.compose.material3.CardDefaults
-import androidx.wear.compose.material3.ListHeader
 import androidx.wear.compose.material3.LocalContentColor
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.SurfaceTransformation
@@ -39,6 +32,7 @@ import com.artemchep.keyguard.common.model.BarcodeImageRequest
 import com.artemchep.keyguard.feature.auth.common.VisibilityToggle
 import com.artemchep.keyguard.feature.barcodetype.BarcodeImage
 import com.artemchep.keyguard.feature.home.vault.component.rememberVisibilityState
+import com.artemchep.keyguard.feature.home.vault.component.requestVisibility
 import com.artemchep.keyguard.feature.home.vault.model.Visibility
 import com.artemchep.keyguard.platform.util.isRelease
 import com.artemchep.keyguard.res.Res
@@ -49,15 +43,12 @@ import com.artemchep.keyguard.ui.OptionallyKeepScreenOnEffect
 import com.artemchep.keyguard.ui.animatedConcealedText
 import com.artemchep.keyguard.ui.animation.animateContentHeight
 import com.artemchep.keyguard.ui.colorizePassword
-import com.artemchep.keyguard.ui.theme.combineAlpha
 import com.artemchep.keyguard.ui.theme.monoFontFamily
 import com.artemchep.keyguard.wear.ui.WearContextAction
 import com.artemchep.keyguard.wear.ui.WearDotsDivider
-import com.artemchep.keyguard.wear.ui.WearListCard
 import com.artemchep.keyguard.wear.ui.WearScaffoldScreen
 import com.artemchep.keyguard.wear.ui.surfaceTransformation
 import org.jetbrains.compose.resources.stringResource
-import kotlin.time.Clock
 
 private const val MinBarcodeSizePx = 129
 
@@ -96,19 +87,13 @@ fun WearValueViewScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .transformedHeight(this, transformationSpec),
+                title = title,
                 value = value,
                 formattedValue = formattedValue,
                 visibility = visibility,
                 revealed = visibilityState.value.value,
                 monospace = monospace,
-                onRevealChange = { possibleNewValue ->
-                    updatedVisibilityConfig.transformUserEvent(possibleNewValue) { newValue ->
-                        visibilityState.value = Visibility.Event(
-                            value = newValue,
-                            timestamp = Clock.System.now(),
-                        )
-                    }
-                },
+                onRevealChange = { visibilityState.requestVisibility(updatedVisibilityConfig, it) },
                 transformation = SurfaceTransformation(transformationSpec),
             )
         }
@@ -195,6 +180,7 @@ private fun WearValueViewQrCode(
 @Composable
 private fun WearValueViewValueCard(
     modifier: Modifier = Modifier,
+    title: String?,
     value: String,
     formattedValue: AnnotatedString,
     visibility: Visibility,
@@ -247,6 +233,7 @@ private fun WearValueViewValueCard(
             if (visibility.concealed && !visibility.hidden) {
                 VisibilityToggle(
                     visible = revealed,
+                    fieldName = title,
                     onVisibleChange = onRevealChange,
                 )
             }

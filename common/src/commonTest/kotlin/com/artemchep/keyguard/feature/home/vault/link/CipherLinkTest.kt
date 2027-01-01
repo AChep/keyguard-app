@@ -92,6 +92,30 @@ class CipherLinkTest {
     }
 
     @Test
+    fun detailMatchesCompactAndUppercaseIdsAndRetainsTheLastTarget() {
+        val current = cipher(
+            localId = "current",
+            remoteId = CURRENT_REMOTE_ID,
+            links = listOf(DSecret.Link(TARGET_REMOTE_ID), DSecret.Link(MISSING_REMOTE_ID)),
+        )
+        val first = cipher(localId = "first", remoteId = TARGET_REMOTE_ID)
+        val last = cipher(
+            localId = "last",
+            remoteId = TARGET_REMOTE_ID.uppercase(),
+            links = listOf(DSecret.Link(CURRENT_REMOTE_ID.replace("-", ""))),
+        )
+        val compact = cipher(
+            localId = "compact",
+            remoteId = MISSING_REMOTE_ID.replace("-", ""),
+            links = listOf(DSecret.Link(CURRENT_REMOTE_ID.uppercase())),
+        )
+        val invalid = cipher(localId = "invalid", remoteId = "x".repeat(TARGET_REMOTE_ID.length))
+        val result = resolveCipherRelations(current, listOf(current, first, last, compact, invalid))
+        assertEquals(listOf(last, compact), result.outgoingTargets)
+        assertEquals(listOf(last, compact), result.incomingSources)
+    }
+
+    @Test
     fun `collapses duplicate links to the same target`() {
         val target = cipher(
             localId = "target-local",

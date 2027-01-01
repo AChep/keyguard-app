@@ -64,8 +64,7 @@ class VaultItemReferenceTest {
             ),
             leContext = LeContext(),
             actionHandlers = mutableMapOf(),
-            revealedIds = emptySet(),
-            onRequestReveal = { "reveal" },
+            reveals = DetailReveals(null),
         ).single()
         assertTrue(snapshot.revealLocked)
         assertNull(snapshot.text)

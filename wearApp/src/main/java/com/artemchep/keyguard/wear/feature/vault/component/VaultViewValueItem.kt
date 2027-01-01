@@ -15,13 +15,14 @@ import androidx.wear.compose.material3.SurfaceTransformation
 import androidx.wear.compose.material3.Text
 import com.artemchep.keyguard.feature.auth.common.VisibilityToggle
 import com.artemchep.keyguard.feature.home.vault.component.rememberVisibilityState
+import com.artemchep.keyguard.feature.home.vault.component.requestVisibility
 import com.artemchep.keyguard.feature.home.vault.component.vaultItemReferenceDisplayLabel
 import com.artemchep.keyguard.feature.home.vault.model.VaultViewItem
-import com.artemchep.keyguard.feature.home.vault.model.Visibility
 import com.artemchep.keyguard.feature.navigation.LocalNavigationController
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.empty_value
+import com.artemchep.keyguard.res.hidden
 import com.artemchep.keyguard.ui.MediumEmphasisAlpha
 import com.artemchep.keyguard.ui.animatedConcealedText
 import com.artemchep.keyguard.ui.animation.animateContentHeight
@@ -31,7 +32,6 @@ import com.artemchep.keyguard.wear.feature.value.WearValueViewRoute
 import com.artemchep.keyguard.wear.ui.ProxyMaterial3Styles
 import com.artemchep.keyguard.wear.ui.WearListCard
 import org.jetbrains.compose.resources.stringResource
-import kotlin.time.Clock
 
 @Composable
 fun WearVaultViewValueItem(
@@ -111,7 +111,9 @@ fun WearVaultViewValueItem(
                         Text(
                             modifier = Modifier
                                 .alpha(MediumEmphasisAlpha),
-                            text = stringResource(Res.string.empty_value),
+                            text = stringResource(
+                                if (visibilityConfig.hidden) Res.string.hidden else Res.string.empty_value,
+                            ),
                             fontFamily = fontFamily,
                         )
                     }
@@ -123,22 +125,16 @@ fun WearVaultViewValueItem(
                 val visible = visibilityState.value.value
                 VisibilityToggle(
                     visible = visible,
-                    onVisibleChange = { possibleNewValue ->
-                        updatedVisibilityConfig.transformUserEvent(possibleNewValue) { newValue ->
-                            visibilityState.value = Visibility.Event(
-                                value = newValue,
-                                timestamp = Clock.System.now(),
-                            )
-                        }
-                    },
+                    fieldName = item.title,
+                    onVisibleChange = { visibilityState.requestVisibility(updatedVisibilityConfig, it) },
                 )
             }
         },
-        onClick = {
-            val openReference = withheldReference?.onClick
-            if (openReference != null) {
-                openReference()
-            } else {
+        onClick = withheldReference?.onClick ?: if (visibilityConfig.hidden) {
+            null
+        } else {
+            // lambda
+            {
                 val route = WearValueViewRoute(
                     title = item.title,
                     value = item.value,

@@ -31,6 +31,7 @@ fun RememberStateFlowScope.cipherChangeGpgKeyExpiryAction(
     gpgPublicKeyParser: GpgPublicKeyParser,
     changeGpgKeyExpirationById: ChangeGpgKeyExpirationById,
     cipher: DSecret,
+    isCurrent: () -> Boolean = { true },
     before: (() -> Unit)? = null,
     after: ((Boolean) -> Unit)? = null,
 ) = FlatItemAction(
@@ -62,6 +63,10 @@ fun RememberStateFlowScope.cipherChangeGpgKeyExpiryAction(
             requestGpgKeyExpirationChange(
                 keyInfo = keyInfo,
             ) { change ->
+                if (!isCurrent()) {
+                    after?.invoke(false)
+                    return@requestGpgKeyExpirationChange
+                }
                 changeGpgKeyExpirationById(
                     ChangeGpgKeyExpirationByIdRequest(
                         cipherId = cipher.id,

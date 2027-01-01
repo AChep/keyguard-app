@@ -154,6 +154,7 @@ internal fun newVaultListTestScope(
     json: Json = Json,
     translator: TranslatorScope = JvmTestTranslator,
     bundle: LeBundle = leBundleOf(),
+    keyEventInterceptorHost: KeyEventInterceptorHost = NoOpKeyEventInterceptorHost,
 ): RememberStateFlowScopeZygote {
     val impl = RememberStateFlowScopeImpl(
         key = screenName,
@@ -166,7 +167,7 @@ internal fun newVaultListTestScope(
         windowCoroutineScope = object : WindowCoroutineScope, CoroutineScope by appScope {},
         navigationController = navigationController,
         backPressInterceptorHost = NoOpBackPressInterceptorHost,
-        keyEventInterceptorHost = NoOpKeyEventInterceptorHost,
+        keyEventInterceptorHost = keyEventInterceptorHost,
         json = json,
         scope = screenScope,
         screen = screenName,

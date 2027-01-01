@@ -22,6 +22,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -36,13 +37,14 @@ import com.artemchep.keyguard.common.model.LinkInfoAndroid
 import com.artemchep.keyguard.common.model.LinkInfoExecute
 import com.artemchep.keyguard.common.model.LinkInfoLaunch
 import com.artemchep.keyguard.common.model.LinkInfoPlatform
-import com.artemchep.keyguard.common.model.canEdit
 import com.artemchep.keyguard.common.model.ignores
 import com.artemchep.keyguard.common.model.titleH
 import com.artemchep.keyguard.common.service.app.parser.AndroidAppFDroidParser
 import com.artemchep.keyguard.common.service.app.parser.AndroidAppGooglePlayParser
 import com.artemchep.keyguard.common.service.app.parser.IosAppAppStoreParser
 import com.artemchep.keyguard.common.usecase.CopyText
+import com.artemchep.keyguard.common.util.PROTOCOL_ANDROID_APP
+import com.artemchep.keyguard.common.util.PROTOCOL_IOS_APP
 import com.artemchep.keyguard.core.store.bitwarden.message
 import com.artemchep.keyguard.feature.barcodetype.BarcodeTypeRoute
 import com.artemchep.keyguard.feature.dragout.model.DragOutSource
@@ -52,6 +54,7 @@ import com.artemchep.keyguard.feature.favicon.FaviconUrl
 import com.artemchep.keyguard.feature.home.vault.component.UrlAppStoreListings
 import com.artemchep.keyguard.feature.home.vault.model.VaultUriIcon
 import com.artemchep.keyguard.feature.home.vault.model.VaultViewItem
+import com.artemchep.keyguard.feature.home.vault.screen.verify
 import com.artemchep.keyguard.feature.justdeleteme.directory.JustDeleteMeServiceViewDialogRoute
 import com.artemchep.keyguard.feature.justgetdata.directory.JustGetMyDataViewDialogRoute
 import com.artemchep.keyguard.feature.largetype.LargeTypeRoute
@@ -75,7 +78,6 @@ import com.artemchep.keyguard.ui.icons.IconBoxContainer
 import com.artemchep.keyguard.ui.theme.Dimens
 import com.artemchep.keyguard.ui.theme.combineAlpha
 import io.ktor.http.Url
-import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.launchIn
 import org.jetbrains.compose.resources.StringResource
@@ -83,6 +85,7 @@ import org.jetbrains.compose.resources.stringResource
 
 private suspend fun RememberStateFlowScope.createUriItem(
     context: CipherContentContext,
+    isCurrent: () -> Boolean,
     holder: Holder,
     id: String,
     cipher: DSecret,
@@ -90,7 +93,19 @@ private suspend fun RememberStateFlowScope.createUriItem(
     val services = context.services
     val display = context.display
     val accountId = context.account.accountId()
-    val cipherId = cipher.id
+    suspend fun menu(
+        uri: String,
+        info: List<LinkInfo>,
+        canEdit: Boolean,
+    ) = createUriItemContextItems(
+        services = services,
+        canEdit = canEdit,
+        uri = uri,
+        info = info,
+        cipherId = cipher.id,
+        copy = context.copy,
+    ).verify { block -> if (isCurrent()) block() }
+
     val overrides = holder
         .overrides
         .map { data ->
@@ -140,20 +155,11 @@ private suspend fun RememberStateFlowScope.createUriItem(
                     )
                 },
                 ifRight = { content ->
-                    val text = content.uri
-                    val dropdown = createUriItemContextItems(
-                        canEdit = false,
-                        services = services,
-                        uri = content.uri,
-                        info = content.info,
-                        cipherId = cipherId,
-                        copy = context.copy,
-                    )
                     VaultViewItem.Uri.Override(
                         title = title,
-                        text = text,
+                        text = content.uri,
                         error = false,
-                        dropdown = dropdown,
+                        dropdown = menu(content.uri, content.info, canEdit = false),
                     )
                 },
             )
@@ -167,14 +173,7 @@ private suspend fun RememberStateFlowScope.createUriItem(
             translate(it)
         }
 
-    val dropdown = createUriItemContextItems(
-        canEdit = context.vault?.canEdit == true,
-        services = services,
-        uri = holder.uri.uri,
-        info = holder.info,
-        cipherId = cipherId,
-        copy = context.copy,
-    )
+    val dropdown = menu(uri.uri, holder.info, canEdit = context.vault?.canEdit == true)
 
     // A store icon is both an app icon and a download from a website.
     val storeIcons = display.appIcons && display.websiteIcons
@@ -262,35 +261,21 @@ private suspend fun RememberStateFlowScope.createUriItem(
                         imageModel = { faviconUrl },
                     )
                 },
-                title = buildAnnotatedString {
-                    append(url)
-
-                    val host = platformMarker.url.host
-                    val hostIndex = url.indexOf(host)
-                    if (hostIndex != -1) {
-                        addStyle(
-                            style = SpanStyle(
-                                color = display.disabledContentColor,
-                            ),
-                            start = 0,
-                            end = hostIndex,
-                        )
-                        addStyle(
-                            style = SpanStyle(
-                                color = display.disabledContentColor,
-                            ),
-                            start = hostIndex + host.length,
-                            end = url.length,
-                        )
-                    }
-                },
+                title = urlTitle(url, platformMarker.url.host, display.disabledContentColor),
                 warningTitle = warningTitle,
                 iconSource = VaultUriIcon.Website(FaviconUrl(serverId = accountId, url = url), display.websiteIcons),
                 matchTypeTitle = matchTypeTitle,
                 dropdown = dropdown,
                 overrides = overrides,
                 drag = draggableUrl(platformMarker.url, holder.uri.match)
-                    ?.let { DragOutSource.url(context.sharingScope, it, onError = ::message) },
+                    ?.let { url ->
+                        DragOutSource.url(
+                            scope = context.dragScope,
+                            url = url,
+                            canStart = isCurrent,
+                            onError = ::message,
+                        )
+                    },
             )
         }
 
@@ -350,30 +335,7 @@ private suspend fun RememberStateFlowScope.createUriItem(
 
                     else -> {
                         kotlin.runCatching {
-                            val url = uri.uri
-                            val host = Url(url).host
-
-                            buildAnnotatedString {
-                                append(uri.uri)
-
-                                val hostIndex = url.indexOf(host)
-                                if (hostIndex != -1) {
-                                    addStyle(
-                                        style = SpanStyle(
-                                            color = display.disabledContentColor,
-                                        ),
-                                        start = 0,
-                                        end = hostIndex,
-                                    )
-                                    addStyle(
-                                        style = SpanStyle(
-                                            color = display.disabledContentColor,
-                                        ),
-                                        start = hostIndex + host.length,
-                                        end = url.length,
-                                    )
-                                }
-                            }
+                            urlTitle(uri.uri, Url(uri.uri).host, display.disabledContentColor)
                         }.getOrElse {
                             AnnotatedString(uri.uri)
                         }
@@ -384,6 +346,21 @@ private suspend fun RememberStateFlowScope.createUriItem(
                 overrides = overrides,
             )
         }
+    }
+}
+
+/** The [url] with everything around its [host] dimmed. */
+internal fun urlTitle(
+    url: String,
+    host: String,
+    dimmed: Color,
+) = buildAnnotatedString {
+    append(url)
+    val hostIndex = url.indexOf(host)
+    if (hostIndex != -1) {
+        val style = SpanStyle(color = dimmed)
+        addStyle(style, start = 0, end = hostIndex)
+        addStyle(style, start = hostIndex + host.length, end = url.length)
     }
 }
 
@@ -513,15 +490,9 @@ private suspend fun RememberStateFlowScope.createUriItemContextItems(
         is LinkInfoPlatform.Web -> {
             val url = platformMarker.url.toString()
 
-            val isJustDeleteMe = services.getJustDeleteMeByUrl(url)
-                .attempt()
-                .bind()
-                .getOrNull()
-            val isJustGetMyData = services.getJustGetMyDataByUrl(url)
-                .attempt()
-                .bind()
-                .getOrNull()
-
+            val actions = info.filterIsInstance<WebsiteActions>().firstOrNull()
+            val isJustDeleteMe = actions?.deleteMe
+            val isJustGetMyData = actions?.getMyData
             val isUnsecure = services.cipherUnsecureUrlCheck(uri)
             val dropdown = buildContextItems {
                 section {
@@ -810,66 +781,98 @@ private fun RememberStateFlowScope.createUriContextAppStoreListingIOS(
 internal fun RememberStateFlowScope.cipherUriItems(
     context: CipherContentContext,
     cipher: DSecret,
+    websites: CipherWebsites,
 ) = flow<VaultViewItem> {
-    emitAll(
-        linkedUriItems(
-            context = context,
-            cipher = cipher,
-            id = "link.app",
-            one = Res.string.linked_app,
-            many = Res.string.linked_apps,
-            predicate = { info ->
-                info is LinkInfoPlatform.Android ||
-                        info is LinkInfoPlatform.IOS
-            },
-        ),
+    val isCurrent = { websites.isCurrent() && context.live.isCurrent() }
+    suspend fun emitGroup(
+        id: String,
+        one: StringResource,
+        many: StringResource,
+        holders: List<Holder>,
+        count: Int,
+        status: VaultViewItem.Status?,
+    ) {
+        if (holders.isEmpty() && status == null) return
+        emit(createSection(context.display.id(id), count, one, many))
+        val keys = holders.detailElementKeys { it.uri.elementId }
+        holders.forEachIndexed { index, holder ->
+            val item = createUriItem(
+                context = context,
+                isCurrent = isCurrent,
+                holder = holder,
+                id = context.display.id("$id." + keys[index]),
+                cipher = cipher,
+            )
+            emit(item)
+        }
+        if (status != null) emit(status)
+    }
+
+    val apps = websites.holders.filter { holder ->
+        holder.info.any { it is LinkInfoPlatform.Android || it is LinkInfoPlatform.IOS }
+    }
+    val uris = websites.holders.filter { holder ->
+        holder.info.any { it is LinkInfoPlatform.Web || it is LinkInfoPlatform.Other }
+    }
+    val status = uriStatus(context, websites)
+    // Use the stored schemes until resolution identifies each platform.
+    // A protected override can hide a command while its URI stays visible.
+    val appCount = if (websites.holders.isEmpty()) cipher.countLinkedApps() else apps.size
+    val uriCount = if (status == null) uris.size else cipher.uris.size - appCount
+    val appsOnly = uriCount == 0
+    emitGroup(
+        id = "link.app",
+        one = Res.string.linked_app,
+        many = Res.string.linked_apps,
+        holders = apps,
+        count = appCount,
+        status = if (appsOnly) status else null,
     )
-    emitAll(
-        linkedUriItems(
-            context = context,
-            cipher = cipher,
-            id = "link.website",
-            one = Res.string.linked_uri,
-            many = Res.string.linked_uris,
-            predicate = { info ->
-                info is LinkInfoPlatform.Web ||
-                        info is LinkInfoPlatform.Other
-            },
-        ),
+    emitGroup(
+        id = "link.website",
+        one = Res.string.linked_uri,
+        many = Res.string.linked_uris,
+        holders = uris,
+        count = uriCount,
+        status = if (appsOnly) null else status,
     )
 }
 
-/** The URIs of the item that have an info that matches the [predicate]. */
-private fun RememberStateFlowScope.linkedUriItems(
+private fun DSecret.countLinkedApps() = uris.count {
+    it.uri.startsWith(PROTOCOL_ANDROID_APP, ignoreCase = true) ||
+            it.uri.startsWith(PROTOCOL_IOS_APP, ignoreCase = true)
+}
+
+private suspend fun RememberStateFlowScope.uriStatus(
     context: CipherContentContext,
-    cipher: DSecret,
-    id: String,
-    one: StringResource,
-    many: StringResource,
-    predicate: (LinkInfo) -> Boolean,
-) = flow<VaultViewItem> {
-    val holders = context.cipherUris
-        .filter { holder ->
-            holder.info.any(predicate)
-        }
-    if (holders.isEmpty()) {
-        return@flow
-    }
-    val section = createSection(
-        id = context.display.id(id),
-        count = holders.size,
-        one = one,
-        many = many,
-    )
-    emit(section)
-    // items
-    holders.forEachIndexed { index, holder ->
-        val item = createUriItem(
-            context = context,
-            holder = holder,
-            id = context.display.id("$id.$index"),
-            cipher = cipher,
+    websites: CipherWebsites,
+): VaultViewItem.Status? {
+    val verify = context.secrecy.verify
+    return when {
+        websites.pending -> VaultViewItem.Status(
+            id = context.display.id("link.pending"),
+            text = translate(Res.string.loading),
         )
-        emit(item)
+
+        websites.retry != null -> VaultViewItem.Status(
+            id = context.display.id("link.retry"),
+            text = translate(Res.string.vault_view_uri_load_failed_title),
+            error = true,
+            action = VaultViewItem.Status.Action(
+                title = translate(Res.string.retry),
+                onClick = websites.retry,
+            ),
+        )
+
+        websites.withheld && !context.secrecy.hasCanNotSeePassword && verify != null -> VaultViewItem.Status(
+            id = context.display.id("link.reveal"),
+            text = translate(Res.string.vault_view_protected_uris_title),
+            action = VaultViewItem.Status.Action(
+                title = translate(Res.string.vault_view_reveal_protected_uris_action),
+                onClick = { verify {} },
+            ),
+        )
+
+        else -> null
     }
 }

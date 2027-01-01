@@ -1,42 +1,46 @@
 package com.artemchep.keyguard.feature.send.view
 
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import com.artemchep.keyguard.common.model.TotpToken
-import com.artemchep.keyguard.common.service.extract.LinkInfoExtractorRegistry
-import com.artemchep.keyguard.common.service.extract.impl.LinkInfoPlatformExtractor
-import com.artemchep.keyguard.common.usecase.GetEnvSendUrl
-import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
-import kotlin.test.assertNull
 import com.artemchep.keyguard.common.io.IO
-import com.artemchep.keyguard.common.io.io
+import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.io.ioEffect
 import com.artemchep.keyguard.common.model.DAccount
 import com.artemchep.keyguard.common.model.DSecret
-import com.artemchep.keyguard.common.service.backup.FixedDateFormatter
+import com.artemchep.keyguard.common.model.DSend
+import com.artemchep.keyguard.common.model.PatchSendRequest
+import com.artemchep.keyguard.common.model.TotpToken
+import com.artemchep.keyguard.common.service.extract.LinkInfoExtractorRegistry
+import com.artemchep.keyguard.common.service.extract.impl.LinkInfoPlatformExtractor
+import com.artemchep.keyguard.common.usecase.PatchSendById
+import com.artemchep.keyguard.common.usecase.RemoveSendById
+import com.artemchep.keyguard.common.usecase.SendToolbox
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenService
+import com.artemchep.keyguard.feature.auth.AccountViewRoute
+import com.artemchep.keyguard.feature.confirmation.ConfirmationRouteFactoryDefault
+import com.artemchep.keyguard.feature.detail.DetailColors
+import com.artemchep.keyguard.feature.detail.DetailDisplay
+import com.artemchep.keyguard.feature.detail.detailPasskey
 import com.artemchep.keyguard.feature.environments.EnvironmentDefinition
 import com.artemchep.keyguard.feature.environments.EnvironmentFieldReference
 import com.artemchep.keyguard.feature.environments.EnvironmentValueSource
 import com.artemchep.keyguard.feature.environments.EnvironmentVariable
 import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountType
-import com.artemchep.keyguard.feature.home.vault.screen.content.testCipherContentServices
-import com.artemchep.keyguard.feature.home.vault.screen.content.unusedService
-import com.artemchep.keyguard.common.model.DSend
-import com.artemchep.keyguard.common.model.PatchSendRequest
-import com.artemchep.keyguard.common.usecase.PatchSendById
-import com.artemchep.keyguard.common.usecase.RemoveSendById
-import com.artemchep.keyguard.common.usecase.SendToolbox
-import com.artemchep.keyguard.feature.auth.AccountViewRoute
-import com.artemchep.keyguard.feature.confirmation.ConfirmationRouteFactoryDefault
 import com.artemchep.keyguard.feature.home.vault.apple.InMemoryScreenStateStore
 import com.artemchep.keyguard.feature.home.vault.apple.RecordingClipboardService
 import com.artemchep.keyguard.feature.home.vault.apple.RecordingNavigationController
 import com.artemchep.keyguard.feature.home.vault.apple.RecordingShowMessage
 import com.artemchep.keyguard.feature.home.vault.apple.newVaultListTestScope
 import com.artemchep.keyguard.feature.home.vault.model.VaultViewItem
+import com.artemchep.keyguard.feature.home.vault.screen.content.CipherLiveRows
+import com.artemchep.keyguard.feature.home.vault.screen.content.CipherWebsites
+import com.artemchep.keyguard.feature.home.vault.screen.content.DetailPlaceholderUsage
+import com.artemchep.keyguard.feature.home.vault.screen.content.cipherUriHoldersIo
+import com.artemchep.keyguard.feature.home.vault.screen.content.relatedItems
+import com.artemchep.keyguard.feature.home.vault.screen.content.testCipherContentServices
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
+import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
 import com.artemchep.keyguard.feature.send.util.SendUtil
+import com.artemchep.keyguard.test.TEST_INSTANT
 import com.artemchep.keyguard.test.createAccount
 import com.artemchep.keyguard.test.createSecret
 import com.artemchep.keyguard.test.createSend
@@ -44,11 +48,12 @@ import com.artemchep.keyguard.test.environmentPayload
 import com.artemchep.keyguard.test.testCopyText
 import com.artemchep.keyguard.ui.FlatItemAction
 import com.artemchep.keyguard.ui.markdown.MarkdownParser
-import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 
@@ -71,21 +76,7 @@ class SendItemViewTest {
                 token = TotpToken.parse("JBSWY3DPEHPK3PXP").getOrNull()!!,
             ),
             fido2Credentials = listOf(
-                DSecret.Login.Fido2Credentials(
-                    credentialId = "credential",
-                    keyType = "public-key",
-                    keyAlgorithm = "ECDSA",
-                    keyCurve = "P-256",
-                    keyValue = "key",
-                    rpId = "example.com",
-                    rpName = "Example",
-                    counter = 0,
-                    userHandle = "handle",
-                    userName = "user",
-                    userDisplayName = "User",
-                    discoverable = true,
-                    creationDate = Instant.parse("2024-01-01T00:00:00Z"),
-                ),
+                detailPasskey(),
             ),
         ),
     )
@@ -163,30 +154,42 @@ class SendItemViewTest {
 
     private val services = testCipherContentServices()
 
+    private val display = DetailDisplay(
+        colors = DetailColors(),
+        appIcons = false,
+        websiteIcons = false,
+        markdown = false,
+    )
+
     /** Tells the websites of an item from its apps. */
     private val linkInfoExtractors = LinkInfoExtractorRegistry(
         values = listOf(LinkInfoPlatformExtractor()),
     ).values
 
+    private suspend fun DSecret.cipherUris() = cipherUriHoldersIo(
+        linkInfoExtractors = linkInfoExtractors,
+        services = services,
+        now = TEST_INSTANT,
+        cipher = this,
+        urlOverrides = emptyList(),
+        usage = DetailPlaceholderUsage(this, TEST_INSTANT, allowSecrets = true),
+    ).bind()
+
     private suspend fun RememberStateFlowScope.contentItems(
         content: DSecret,
     ) = sendItemContentItems(
         services = services,
-        linkInfoExtractors = linkInfoExtractors,
         copy = testCopyText(),
         markdownParser = MarkdownParser(),
-        markdown = false,
-        contentColor = Color.Unspecified,
-        disabledContentColor = Color.Unspecified,
+        display = display,
         concealFields = true,
-        appIcons = false,
-        websiteIcons = false,
         account = createAccount("account-id", AccountType.BITWARDEN),
-        ciphers = listOf(target),
+        related = content.relatedItems(listOf(target), vault = false),
+        live = CipherLiveRows(screenScope),
         sendName = "Send",
         item = item.copy(content = content),
         content = content,
-    ).toList()
+    ).items(CipherWebsites(content.cipherUris()))
 
     private val toolbox = object : SendToolbox {
         override val patchSendById = object : PatchSendById {
@@ -260,32 +263,32 @@ class SendItemViewTest {
         )
         val account = createAccount(send.accountId, AccountType.BITWARDEN)
 
-        val items = scope.sendViewItems(
+        val prepared = scope.sendViewItems(
             markdownParser = MarkdownParser(),
-            canEdit = true,
-            contentColor = Color.Unspecified,
-            disabledContentColor = Color.Unspecified,
-            tfaService = unusedService(),
-            retryCipher = unusedService(),
-            markdown = false,
+            display = display,
             concealFields = true,
-            websiteIcons = false,
-            downloadManager = unusedService(),
-            getGravatarUrl = unusedService(),
-            getEnvSendUrl = object : GetEnvSendUrl {
-                override fun invoke(send: DSend): IO<String> = io("https://send.example.com/link")
-            },
             copy = testCopyText(),
-            dateFormatter = FixedDateFormatter,
             account = account,
             send = send,
-            source = null,
-            ciphers = listOf(target),
-            appIcons = false,
+            related = SendRelated(null, login.relatedItems(listOf(target), vault = false)),
+            live = CipherLiveRows(scope.screenScope),
             onOpenSource = null,
             itemContentServices = services,
-            linkInfoExtractors = linkInfoExtractors,
-        ).toList()
+        )
+        val content = assertNotNull(prepared.content)
+        var retried = false
+        val failed = content.items(CipherWebsites(retry = { retried = true }))
+            .filter { it.id.startsWith("item.content.link.") }
+        assertEquals(listOf("item.content.link.website", "item.content.link.retry"), failed.map { it.id })
+        val retry = assertIs<VaultViewItem.Status>(failed.last())
+        assertTrue(retry.error)
+        assertNotNull(retry.action).onClick()
+        assertTrue(retried)
+
+        val items = prepared.items(
+            contentRows = content.items(CipherWebsites(login.cipherUris())),
+            publicUrl = SendPublicUrl.Ready("https://send.example.com/link"),
+        )
 
         val dividers = items.withIndex().filter { it.value is VaultViewItem.Divider }.map { it.index }
         assertEquals(2, dividers.size)
@@ -300,22 +303,6 @@ class SendItemViewTest {
         assertTrue(items.subList(itemEnd, items.size).any { it.id == "url.url" })
         assertEquals(items.size, items.map { it.id }.toSet().size)
         assertAccountFooter(items, account, navigation)
-    }
-
-    private fun assertAccountFooter(
-        items: List<VaultViewItem>,
-        account: DAccount,
-        navigation: RecordingNavigationController,
-    ) {
-        val labels = items.filterIsInstance<VaultViewItem.Label>().associateBy { it.id }
-        val savedTo = labels.getValue("account")
-        assertEquals(
-            setOf(account.username, account.host),
-            savedTo.text.spanStyles.map { savedTo.text.text.substring(it.start, it.end) }.toSet(),
-        )
-        assertNotNull(savedTo.onClick).invoke()
-        assertEquals(NavigationIntent.NavigateToRoute(AccountViewRoute(account.id)), navigation.intents.single())
-        assertNull(labels.getValue("revision").onClick)
     }
 
     @Test
@@ -495,3 +482,19 @@ class SendItemViewTest {
 }
 
 private const val TARGET_REMOTE_ID = "8b4a3e8c-2b6f-4f5e-9b1a-0c2d3e4f5a6b"
+
+private fun assertAccountFooter(
+    items: List<VaultViewItem>,
+    account: DAccount,
+    navigation: RecordingNavigationController,
+) {
+    val labels = items.filterIsInstance<VaultViewItem.Label>().associateBy { it.id }
+    val savedTo = labels.getValue("account")
+    assertEquals(
+        setOf(account.username, account.host),
+        savedTo.text.spanStyles.map { savedTo.text.text.substring(it.start, it.end) }.toSet(),
+    )
+    assertNotNull(savedTo.onClick).invoke()
+    assertEquals(NavigationIntent.NavigateToRoute(AccountViewRoute(account.id)), navigation.intents.single())
+    assertNull(labels.getValue("revision").onClick)
+}

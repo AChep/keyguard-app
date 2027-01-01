@@ -2,12 +2,8 @@ package com.artemchep.keyguard.feature.home.vault.screen.content
 
 import androidx.compose.ui.graphics.Color
 import com.artemchep.keyguard.AppMode
-import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.model.DAccount
-import com.artemchep.keyguard.common.model.DCollection
 import com.artemchep.keyguard.common.model.DGpgKeyserverState
-import com.artemchep.keyguard.common.model.DSecret
-import com.artemchep.keyguard.common.model.EquivalentDomainsBuilder
 import com.artemchep.keyguard.common.service.app.parser.AndroidAppFDroidParser
 import com.artemchep.keyguard.common.service.app.parser.AndroidAppGooglePlayParser
 import com.artemchep.keyguard.common.service.app.parser.IosAppAppStoreParser
@@ -19,20 +15,16 @@ import com.artemchep.keyguard.common.service.crypto.SshCertificateParser
 import com.artemchep.keyguard.common.service.execute.ExecuteCommand
 import com.artemchep.keyguard.common.service.placeholder.Placeholder
 import com.artemchep.keyguard.common.service.placeholder.PlaceholderFactoryRegistry
-import com.artemchep.keyguard.common.service.tld.TldService
 import com.artemchep.keyguard.common.usecase.CheckPasswordLeak
 import com.artemchep.keyguard.common.usecase.CipherFieldSwitchToggle
 import com.artemchep.keyguard.common.usecase.CipherUnsecureUrlAutoFix
 import com.artemchep.keyguard.common.usecase.CipherUnsecureUrlCheck
 import com.artemchep.keyguard.common.usecase.CopyText
 import com.artemchep.keyguard.common.usecase.DateFormatter
-import com.artemchep.keyguard.common.usecase.GetGravatarUrl
 import com.artemchep.keyguard.common.usecase.GetJustDeleteMeByUrl
 import com.artemchep.keyguard.common.usecase.GetJustGetMyDataByUrl
-import com.artemchep.keyguard.common.usecase.GetPasskeys
 import com.artemchep.keyguard.common.usecase.GetPasswordStrength
 import com.artemchep.keyguard.common.usecase.GetTotpCode
-import com.artemchep.keyguard.common.usecase.GetTwoFa
 import com.artemchep.keyguard.common.usecase.GpgKeyPrivateExport
 import com.artemchep.keyguard.common.usecase.GpgKeyPublicExport
 import com.artemchep.keyguard.common.usecase.KeyCertificateExport
@@ -40,6 +32,9 @@ import com.artemchep.keyguard.common.usecase.KeyPrivateExport
 import com.artemchep.keyguard.common.usecase.KeyPublicExport
 import com.artemchep.keyguard.common.usecase.PasskeyTargetCheck
 import com.artemchep.keyguard.feature.auth.AccountViewRouteFactory
+import com.artemchep.keyguard.feature.detail.DetailAvatars
+import com.artemchep.keyguard.feature.detail.DetailDisplay
+import com.artemchep.keyguard.feature.detail.detailAvatars
 import com.artemchep.keyguard.feature.home.vault.VaultRouteFactory
 import com.artemchep.keyguard.feature.home.vault.model.VaultViewItem
 import com.artemchep.keyguard.feature.home.vault.model.Visibility
@@ -49,7 +44,6 @@ import com.artemchep.keyguard.feature.navigation.state.TranslatorScope
 import com.artemchep.keyguard.feature.passkeys.PasskeysCredentialViewRouteFactory
 import com.artemchep.keyguard.ui.markdown.MarkdownParser
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.MutableStateFlow
 import org.jetbrains.compose.resources.StringResource
 import org.koin.core.scope.Scope
 import kotlin.time.Instant
@@ -64,15 +58,12 @@ import kotlin.time.Instant
 internal class CipherContentContext(
     val services: CipherContentServices,
     val copy: CopyText,
-    val sharingScope: CoroutineScope,
+    /** A started native drag may finish even after the originating row is replaced. */
+    val dragScope: CoroutineScope,
+    val live: CipherLiveRows,
     val now: Instant,
     val account: DAccount,
-    /** The items of the account, which the item may link and refer to. */
-    val ciphers: List<DSecret>,
-    val allCollections: List<DCollection>,
-    val cipherUris: List<Holder>,
-    /** The SSH bookmarks that an app can open. */
-    val sshBookmarkConnectableUrlsIo: IO<Set<String>>,
+    val related: CipherRelatedItems,
     val display: CipherContentDisplay,
     val secrecy: CipherContentSecrecy,
     /** What only an item of the vault has, or `null` for a copy of an item. */
@@ -80,12 +71,12 @@ internal class CipherContentContext(
 )
 
 /** The services the content rows of an item use. */
-class CipherContentServices(
+internal class CipherContentServices(
     val cryptoGenerator: CryptoGenerator,
     val dateFormatter: DateFormatter,
     val getTotpCode: GetTotpCode,
     val getPasswordStrength: GetPasswordStrength,
-    val getGravatarUrl: GetGravatarUrl,
+    val avatars: DetailAvatars,
     val keyPairGenerator: KeyPairGenerator,
     val sshCertificateParser: SshCertificateParser,
     val gpgPublicKeyParser: GpgPublicKeyParser,
@@ -104,12 +95,12 @@ class CipherContentServices(
     val placeholderFactories: List<Placeholder.Factory>,
 )
 
-fun Scope.cipherContentServices() = CipherContentServices(
+internal fun Scope.cipherContentServices() = CipherContentServices(
     cryptoGenerator = get(),
     dateFormatter = get(),
     getTotpCode = get(),
     getPasswordStrength = get(),
-    getGravatarUrl = get(),
+    avatars = detailAvatars(),
     keyPairGenerator = get(),
     sshCertificateParser = get(),
     gpgPublicKeyParser = getOrNull<GpgPublicKeyParser>()
@@ -147,6 +138,21 @@ internal class CipherContentDisplay(
     fun shortcut(shortcut: KeyShortcut) = shortcut.takeIf { keyShortcuts }
 }
 
+internal fun DetailDisplay.forContent(
+    markdownParser: MarkdownParser,
+    keyShortcuts: Boolean,
+    idPrefix: String,
+) = CipherContentDisplay(
+    markdownParser = markdownParser,
+    markdown = markdown,
+    contentColor = colors.content,
+    disabledContentColor = colors.disabled,
+    appIcons = appIcons,
+    websiteIcons = websiteIcons,
+    keyShortcuts = keyShortcuts,
+    idPrefix = idPrefix,
+)
+
 /** A section titled [one] for a single item and [many] for more. */
 internal suspend fun TranslatorScope.createSection(
     id: String,
@@ -175,7 +181,7 @@ internal class CipherContentSecrecy(
     fun secretVisibility(
         concealed: Boolean = concealFields,
     ) = Visibility(
-        concealed = concealed,
+        concealed = concealed || hasCanNotSeePassword,
         hidden = hasCanNotSeePassword,
         transformUserEvent = transformUserEvent,
         globalConfig = globalConfig,
@@ -211,13 +217,10 @@ internal class CipherContentVaultContext(
     val checkPasswordLeak: CheckPasswordLeak,
     /** `false` to skip the strength and leak checks of a PIN password. */
     val checkPinPasswords: Boolean,
-    val getTwoFa: GetTwoFa,
-    val getPasskeys: GetPasskeys,
-    val tldService: TldService,
-    val equivalentDomainsBuilder: EquivalentDomainsBuilder,
+    val loginAlerts: List<VaultViewItem>,
     val passkeyTargetCheck: PasskeyTargetCheck,
     val passkeysCredentialViewRouteFactory: PasskeysCredentialViewRouteFactory,
-    val elevatedAccessGranted: MutableStateFlow<Boolean>,
+    val authorize: (() -> Unit) -> Unit,
     /** Whether the user may change the item: toggle its fields, fix its websites. */
     val canEdit: Boolean,
     val keyPublicExport: KeyPublicExport,

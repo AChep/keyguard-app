@@ -8,8 +8,6 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
-import com.artemchep.keyguard.common.io.attempt
-import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.io.launchIn
 import com.artemchep.keyguard.common.model.CipherFieldSwitchToggleRequest
 import com.artemchep.keyguard.common.model.DSecret
@@ -23,6 +21,7 @@ import com.artemchep.keyguard.common.service.sshagent.bookmarks.toSshCommand
 import com.artemchep.keyguard.common.usecase.CipherFieldSwitchToggle
 import com.artemchep.keyguard.common.usecase.CopyText
 import com.artemchep.keyguard.feature.home.vault.model.VaultViewItem
+import com.artemchep.keyguard.feature.home.vault.model.Visibility
 import com.artemchep.keyguard.feature.localization.TextHolder
 import com.artemchep.keyguard.feature.localization.wrap
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
@@ -44,6 +43,7 @@ import org.jetbrains.compose.resources.StringResource
 internal fun RememberStateFlowScope.cipherSshBookmarkItems(
     context: CipherContentContext,
     cipher: DSecret,
+    connectableUrls: Set<String>,
 ) = flow<VaultViewItem> {
     val display = context.display
     val bookmarks = cipher.sshKey?.bookmarks.orEmpty()
@@ -58,8 +58,6 @@ internal fun RememberStateFlowScope.cipherSshBookmarkItems(
     )
     emit(section)
     // items
-    val connectableUrls = context.sshBookmarkConnectableUrlsIo
-        .attempt().bind().getOrNull().orEmpty()
     bookmarks.forEachIndexed { index, bookmark ->
         val item = createSshBookmarkItem(
             id = display.id("ssh.bookmark.$index"),
@@ -89,11 +87,13 @@ internal fun RememberStateFlowScope.cipherCustomFieldItems(
     )
     emit(section)
     // items
+    val keys = customFields.detailElementKeys { it.elementId }
     customFields.forEachIndexed { index, field ->
         val item = createCustomFieldItem(
             context = context,
             cipher = cipher,
             index = index,
+            id = context.display.id("custom." + keys[index]),
             field = field,
         )
         emit(item)
@@ -104,13 +104,14 @@ private suspend fun RememberStateFlowScope.createCustomFieldItem(
     context: CipherContentContext,
     cipher: DSecret,
     index: Int,
+    id: String,
     field: DSecret.Field,
 ): VaultViewItem {
     val secrecy = context.secrecy
-    val id = context.display.id("custom.$index")
     return when (field.type) {
         DSecret.Field.Type.Boolean -> createBooleanFieldItem(
             canEdit = context.vault?.canEdit == true,
+            live = context.live,
             cipherFieldSwitchToggle = context.services.cipherFieldSwitchToggle,
             cipher = cipher,
             id = id,
@@ -127,7 +128,8 @@ private suspend fun RememberStateFlowScope.createCustomFieldItem(
         DSecret.Field.Type.Text,
         DSecret.Field.Type.Hidden,
         -> {
-            val concealed = field.type == DSecret.Field.Type.Hidden && secrecy.concealFields
+            val hiddenField = field.type == DSecret.Field.Type.Hidden
+            val concealed = hiddenField && secrecy.concealFields
             create(
                 copy = context.copy,
                 cryptoGenerator = context.services.cryptoGenerator,
@@ -137,7 +139,7 @@ private suspend fun RememberStateFlowScope.createCustomFieldItem(
                 title = field.name.orEmpty(),
                 value = field.value.orEmpty(),
                 verify = secrecy.secretVerify(concealed = concealed),
-                visibility = secrecy.concealedVisibility(concealed = concealed),
+                visibility = if (hiddenField) secrecy.secretVisibility() else Visibility(),
             )
         }
     }
@@ -145,6 +147,7 @@ private suspend fun RememberStateFlowScope.createCustomFieldItem(
 
 private fun RememberStateFlowScope.createBooleanFieldItem(
     canEdit: Boolean,
+    live: CipherLiveRows,
     cipherFieldSwitchToggle: CipherFieldSwitchToggle,
     cipher: DSecret,
     id: String,
@@ -164,20 +167,21 @@ private fun RememberStateFlowScope.createBooleanFieldItem(
             )
         },
         onClick = if (canEdit) {
-            // lambda
             {
-                val request = mapOf(
-                    cipher.id to listOf(
-                        CipherFieldSwitchToggleRequest(
-                            fieldIndex = index,
-                            fieldName = field.name,
-                            value = value,
+                live.runIfCurrent {
+                    val request = mapOf(
+                        cipher.id to listOf(
+                            CipherFieldSwitchToggleRequest(
+                                fieldIndex = index,
+                                fieldName = field.name,
+                                value = value,
+                            ),
                         ),
-                    ),
-                )
-                cipherFieldSwitchToggle
-                    .withReads(request, reads = mapOf(cipher.id to cipher.revision))
-                    .launchIn(appScope)
+                    )
+                    cipherFieldSwitchToggle
+                        .withReads(request, reads = mapOf(cipher.id to cipher.revision))
+                        .launchIn(appScope)
+                }
             }
         } else {
             null

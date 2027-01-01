@@ -21,7 +21,6 @@ import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.word_count_plural
 import com.artemchep.keyguard.res.edit
 import com.artemchep.keyguard.res.delete
-import kotlinx.coroutines.flow.map
 import com.artemchep.keyguard.common.model.DCipherFilter
 import com.artemchep.keyguard.common.io.launchIn
 import com.artemchep.keyguard.common.model.DFilter
@@ -431,7 +430,7 @@ data class ScreenEntrySnapshot(
  * are alive at once and each section keeps its drill-down across tab switches.
  *
  * Lifetime nests as `core ⊃ session ⊃ entry`: one [startSession] gate owns the session for all scopes.
- * All [stacks] / [sinks] access is main-confined.
+ * All [stacks] / [observers] access is main-confined.
  */
 internal class NavigationStackController(
     private val ctx: CoreContext,
@@ -665,7 +664,9 @@ internal class NavigationStackController(
     // All of the following are main-confined.
     private var nextId = 1L
     private val stacks = mutableMapOf<String, MutableList<ScreenEntry>>()
-    private val sinks = mutableMapOf<String, (List<ScreenEntrySnapshot>) -> Unit>()
+    private val observers = NavigationStackObservers(ctx.scope) { scope ->
+        stacks[scope]?.lastOrNull()?.takeIf { it.kind is ScreenKind.CipherDetail }?.instanceId
+    }
 
     // TOTP badges travel on their own channel ([observeNavStackTotp]) so a countdown
     // tick does not re-emit the stacks.
@@ -693,7 +694,7 @@ internal class NavigationStackController(
             sessionKoin = null
             stacks.values.flatten().forEach { it.release() }
             stacks.clear()
-            sinks.keys.forEach { emit(it) }
+            observers.emitAll()
         },
     ) { state ->
         val scope = this
@@ -710,7 +711,7 @@ internal class NavigationStackController(
                 restoreStacks(restored)
             }
             stacks.values.flatten().forEach { startEntry(it) }
-            stacks.keys.forEach { emit(it) }
+            stacks.keys.forEach { observers.emit(it) }
             pendingDeepLink?.let { descriptor ->
                 pendingDeepLink = null
                 applyDeepLink(descriptor)
@@ -722,21 +723,7 @@ internal class NavigationStackController(
     fun observeNavStack(
         scope: String,
         onChange: (List<ScreenEntrySnapshot>) -> Unit,
-    ): KeyguardCancellable {
-        ctx.scope.launch {
-            sinks[scope] = onChange
-            onChange(snapshots(scope))
-        }
-        return KeyguardCancellable(
-            ctx.scope.launch {
-                try {
-                    awaitCancellation()
-                } finally {
-                    if (sinks[scope] === onChange) sinks.remove(scope)
-                }
-            },
-        )
-    }
+    ): KeyguardCancellable = observers.observe(scope) { onChange(snapshots(scope)) }
 
     /** Keyed by cipher id, as entries of the same cipher show the same codes. */
     fun observeNavStackTotp(
@@ -778,7 +765,7 @@ internal class NavigationStackController(
         entry.fromList = fromList
         stacks.getOrPut(scope) { mutableListOf() }.add(entry)
         startEntry(entry)
-        emit(scope)
+        observers.emit(scope)
         persist()
     }
 
@@ -851,7 +838,7 @@ internal class NavigationStackController(
         val start = detailStart(list, origin) ?: return@onMain
         if (list.getOrNull(start)?.instanceId != detailInstanceId) return@onMain
         list.dropFrom(start)
-        emit(origin.scope)
+        observers.emit(origin.scope)
         persist()
     }
 
@@ -866,7 +853,7 @@ internal class NavigationStackController(
         val start = listDetailStartIndex(list.map { it.instanceId }, instanceId) ?: return@onMain
         if (start == list.size) return@onMain
         list.dropFrom(start)
-        emit(scope)
+        observers.emit(scope)
         persist()
     }
 
@@ -961,7 +948,7 @@ internal class NavigationStackController(
     fun popScreen(scope: String) = onMain {
         val entry = stacks[scope]?.removeLastOrNull() ?: return@onMain
         entry.release()
-        emit(scope)
+        observers.emit(scope)
         persist()
     }
 
@@ -969,7 +956,7 @@ internal class NavigationStackController(
         val list = stacks[scope] ?: return@onMain
         if (list.isEmpty()) return@onMain
         list.dropFrom(0)
-        emit(scope)
+        observers.emit(scope)
         persist()
     }
 
@@ -1460,9 +1447,10 @@ internal class NavigationStackController(
                         itemId = kind.itemId,
                         accountId = kind.accountId,
                         interceptor = entryInterceptor(di, entry),
+                        visible = observers.isVisible(entry.instanceId),
                         publishTotp = { totp -> setEntryTotp(entry.instanceId, totp) },
                     ) { snapshot, handlers, favourite ->
-                        entry.title = snapshot.title
+                        if (!snapshot.isLoading) entry.title = snapshot.title
                         entry.detail = snapshot
                         entry.actionHandlers = handlers
                         entry.favourite = favourite
@@ -1779,11 +1767,7 @@ internal class NavigationStackController(
     /** Re-emits whichever scope's stack contains [entry] (it may not be the current one). */
     private fun emitFor(entry: ScreenEntry) {
         val scope = stacks.entries.firstOrNull { (_, list) -> entry in list }?.key ?: return
-        emit(scope)
-    }
-
-    private fun emit(scope: String) {
-        sinks[scope]?.invoke(snapshots(scope))
+        observers.emit(scope)
     }
 
     private fun snapshots(scope: String): List<ScreenEntrySnapshot> =
@@ -1829,7 +1813,7 @@ internal class NavigationStackController(
         }
     }
 
-    /** Runs [block] on the core (main) scope so [stacks] / [sinks] stay main-confined. */
+    /** Runs [block] on the core (main) scope so [stacks] / [observers] stay main-confined. */
     private inline fun onMain(crossinline block: () -> Unit) {
         ctx.scope.launch { block() }
     }

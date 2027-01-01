@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import com.artemchep.keyguard.common.model.DMeta
 import com.artemchep.keyguard.common.model.SyncFailureCause
 import com.artemchep.keyguard.common.model.SyncRecovery
+import com.artemchep.keyguard.common.model.canSyncAccount
 import com.artemchep.keyguard.feature.auth.AccountViewState.Content.Data.PrimaryAction
 import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountType
 import kotlin.time.Instant
@@ -45,7 +46,7 @@ internal fun accountSyncState(
         lastSyncedAt = meta?.lastSyncTimestamp,
         subtitle = subtitle,
         repair = repair.takeIf { failure != null && !syncing },
-        onSync = onSync.takeIf { !syncing && failure?.recovery?.allowsManualSync != false },
+        onSync = onSync.takeIf { canSyncAccount(syncing, failure?.recovery) },
     )
 }
 

@@ -31,6 +31,7 @@ private fun wearVaultViewItemRenderers(
     identity = { modifier, item -> WearVaultViewIdentityItem(modifier, item, transformation = transformation) },
     quickActions = { modifier, item -> WearVaultViewQuickActionsItem(modifier, item, transformation = transformation) },
     quickBadges = { modifier, item -> WearVaultViewQuickBadgesItem(modifier, item, transformation = transformation) },
+    status = { modifier, item -> WearVaultViewStatusItem(modifier, item, transformation = transformation) },
     action = { modifier, item -> WearVaultViewActionItem(modifier, item, transformation = transformation) },
     link = { modifier, item -> WearVaultViewLinkItem(modifier, item, transformation = transformation) },
     value = { modifier, item -> WearVaultViewValueItem(modifier, item, transformation = transformation) },

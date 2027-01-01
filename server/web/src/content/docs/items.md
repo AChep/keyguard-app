@@ -79,10 +79,9 @@ Any item can hold files, such as a recovery code image. See [Attachments](/docs/
 
 ## Per-item protection
 
-An item with **Auth re-prompt** turned on asks you to authenticate again
-before Keyguard reveals, copies or autofills its secrets. You confirm with
-your app password, or with biometrics if you turned them on. The secrets then
-stay available until you close the item.
+With **Auth re-prompt** on, confirm your app password or use enabled
+biometrics to reveal, copy or autofill secrets. Keyguard asks again when you
+reopen the item or when the item or its permissions change.
 
 Auth re-prompt is a check in Keyguard's interface, not extra encryption. The
 item is encrypted like the rest of the vault, and an unlocked vault decrypts it

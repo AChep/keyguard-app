@@ -1,8 +1,11 @@
 package com.artemchep.keyguard.feature.auth.nativeaccount
 
 import androidx.compose.runtime.Composable
+import com.artemchep.keyguard.feature.confirmation.ConfirmationRouteFactory
+import com.artemchep.keyguard.feature.confirmation.awaitPromptResult
 import com.artemchep.keyguard.feature.navigation.DialogRouteForResult
 import com.artemchep.keyguard.feature.navigation.RouteResultTransmitter
+import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
 
 /** What the person did with a recovery kit's code shown to them. */
 internal enum class NativeKitCodeResult {
@@ -32,4 +35,14 @@ internal class NativeKitCodeRoute(internal val paper: CharArray) : DialogRouteFo
     }
 
     override fun toString(): String = "NativeKitCodeRoute([redacted])"
+}
+
+/** Own the temporary characters until the dialog replies, is cancelled or cannot be opened. */
+internal suspend fun RememberStateFlowScope.awaitNativeKitCode(
+    factory: ConfirmationRouteFactory,
+    paper: CharArray,
+): NativeKitCodeResult = try {
+    awaitPromptResult(factory, NativeKitCodeResult.Closed) { NativeKitCodeRoute(paper) }
+} finally {
+    paper.fill('\u0000')
 }

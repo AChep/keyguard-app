@@ -114,6 +114,9 @@ Keyguard writes tags back in the same format.
 An item shows a Wi-Fi QR code when it has a network name and at least one of the
 other two fields. A login's username then shows as **SSID**.
 
+If the code is blurred, select **Reveal Wi-Fi QR code** and confirm your identity.
+Keyguard omits the code if your collection permissions hide the password.
+
 | Field | Value |
 | --- | --- |
 | `WiFi SSID` or `SSID` | Network name. A login's username, if set, takes its place. |

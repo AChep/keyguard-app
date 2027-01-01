@@ -17,6 +17,7 @@ data class VaultViewItemRenderers(
     val identity: @Composable (Modifier, VaultViewItem.Identity) -> Unit,
     val quickActions: @Composable (Modifier, VaultViewItem.QuickActions) -> Unit,
     val quickBadges: @Composable (Modifier, VaultViewItem.QuickBadges) -> Unit,
+    val status: @Composable (Modifier, VaultViewItem.Status) -> Unit,
     val action: @Composable (Modifier, VaultViewItem.Action) -> Unit,
     val link: @Composable (Modifier, VaultViewItem.Link) -> Unit,
     val value: @Composable (Modifier, VaultViewItem.Value) -> Unit,
@@ -55,6 +56,7 @@ fun VaultViewItemContent(
     is VaultViewItem.Identity -> renderers.identity(modifier, item)
     is VaultViewItem.QuickActions -> renderers.quickActions(modifier, item)
     is VaultViewItem.QuickBadges -> renderers.quickBadges(modifier, item)
+    is VaultViewItem.Status -> renderers.status(modifier, item)
     is VaultViewItem.Action -> renderers.action(modifier, item)
     is VaultViewItem.Link -> renderers.link(modifier, item)
     is VaultViewItem.Value -> renderers.value(modifier, item)

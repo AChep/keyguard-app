@@ -9,6 +9,7 @@ import com.artemchep.keyguard.core.store.bitwarden.NativeAccountToken
 import com.artemchep.keyguard.core.store.bitwarden.ServiceToken
 import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountType
 import com.artemchep.keyguard.provider.bitwarden.api.builder.buildHost
+import com.artemchep.keyguard.provider.bitwarden.api.builder.buildSendUrl
 import com.artemchep.keyguard.provider.bitwarden.api.builder.buildWebVaultUrl
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.account_private_vault
@@ -19,7 +20,7 @@ import org.jetbrains.compose.resources.StringResource
  * @param nativeHost the host a native account of the given type shows,
  * see [labelRes].
  */
-fun ServiceToken.toDomain(
+inline fun ServiceToken.toDomain(
     nativeHost: (NativeAccountToken.Type) -> String,
 ): DAccount = when (this) {
     is BitwardenToken -> toDomain()
@@ -36,6 +37,7 @@ fun BitwardenToken.toDomain(): DAccount {
         webVaultUrl = environment.buildWebVaultUrl(),
         localVaultUrl = null,
         type = AccountType.BITWARDEN,
+        sendBaseUrl = environment.buildSendUrl(),
     )
 }
 

@@ -33,7 +33,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -44,16 +44,18 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.artemchep.keyguard.common.model.TotpToken
 import com.artemchep.keyguard.common.usecase.CopyText
+import com.artemchep.keyguard.feature.detail.rememberDetailCodeState
 import com.artemchep.keyguard.feature.home.vault.model.VaultViewItem
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.ui.DisabledEmphasisAlpha
 import com.artemchep.keyguard.ui.ExpandedIfNotEmptyForRow
 import com.artemchep.keyguard.ui.FlatItemAction
-import com.artemchep.keyguard.ui.firstActionOfType
 import com.artemchep.keyguard.ui.MediumEmphasisAlpha
+import com.artemchep.keyguard.ui.firstActionOfType
 import com.artemchep.keyguard.ui.focus.rememberTrailingFocusLink
 import com.artemchep.keyguard.ui.shortcut.ShortcutTooltip
 import com.artemchep.keyguard.ui.theme.Dimens
@@ -72,7 +74,8 @@ fun VaultViewTotpItem(
     modifier: Modifier = Modifier,
     item: VaultViewItem.Totp,
 ) {
-    val state by item.localStateFlow.collectAsState()
+    val state by item.localStateFlow.collectAsStateWithLifecycle()
+    val current = item.rememberDetailCodeState()
     val dropdown = state.dropdown
     val onCopyAction = remember(dropdown) {
         dropdown.firstActionOfType(FlatItemAction.Type.COPY)
@@ -108,6 +111,7 @@ fun VaultViewTotpItem(
             ) {
                 VaultViewTotpBadge2(
                     modifier = currentCodeModifier,
+                    state = current,
                     copyText = item.copy,
                     totpToken = item.totp,
                 )
@@ -173,11 +177,8 @@ fun VaultViewTotpBadge2(
     totpToken: TotpToken,
     showTimeout: Boolean = true,
     offset: Int = 0,
+    state: State<TotpCodeState> = produceTotpCode(totpToken, offset),
 ) {
-    val state = produceTotpCode(
-        totpToken = totpToken,
-        offset = offset,
-    )
     // The state ticks every second, but the code changes once
     // per period. Only the remainder badge reads every tick.
     val isError by remember(state) {

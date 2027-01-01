@@ -23,6 +23,11 @@ enum class SyncRecovery {
         }
 }
 
+internal fun canSyncAccount(
+    syncing: Boolean,
+    recovery: SyncRecovery?,
+): Boolean = !syncing && recovery?.allowsManualSync != false
+
 /** Stable storage codes, independent of display strings and navigation. */
 enum class SyncFailureCause(val code: String) {
     SYNC("sync"),

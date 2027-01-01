@@ -7,7 +7,9 @@ import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
@@ -32,6 +34,26 @@ import kotlin.test.fail
 
 /** Keyboard focus inside of an item opened from the vault list. */
 class VaultViewKeyboardSceneTest {
+    @Test
+    fun concealedWifiCodeIsOneButtonAcrossTheWholePreview() {
+        var requests = 0
+        val qr = VaultViewItem.Qr("qr", VaultViewItem.Qr.Content.Concealed { requests++ })
+        forEachVaultListSize(fields = { listOf(qr) }) { size ->
+            requests = 0
+            openSecondItem()
+            val button = scene.focusedNode()
+            assertEquals(Role.Button, button.config[SemanticsProperties.Role], size)
+            assertTrue(scene.focusedTexts().single().isNotBlank(), size)
+            val bounds = button.boundsInRoot
+            assertEquals(bounds.width, bounds.height, size)
+            press(Key.Enter)
+            assertEquals(1, requests, size)
+            click(bounds.center)
+            click(Offset(bounds.center.x, bounds.top + 8f))
+            assertEquals(3, requests, size)
+        }
+    }
+
     @Test
     fun accountFooterOpensWithEnterAndRegainsFocusOnBack() {
         val account = buildAnnotatedString {

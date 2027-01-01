@@ -21,7 +21,18 @@ class CopyText(
     private val onMessage: (ToastMessage) -> Unit,
     private val clipboardEventBus: ClipboardEventBus? = null,
     private val windowId: (() -> WindowId)? = null,
+    private val canCopy: () -> Boolean = { true },
 ) {
+    /** A menu or a native callback can outlive the item that supplied its value. */
+    internal fun whileCurrent(current: () -> Boolean) = CopyText(
+        clipboardService = clipboardService,
+        translator = translator,
+        onMessage = onMessage,
+        clipboardEventBus = clipboardEventBus,
+        windowId = windowId,
+        canCopy = { canCopy() && current() },
+    )
+
     enum class Type(
        val res: StringResource,
        val actionRes: StringResource,
@@ -54,6 +65,7 @@ class CopyText(
         hidden: Boolean,
         type: Type = Type.VALUE,
     ) {
+        if (!canCopy()) return
         val windowId = this.windowId?.invoke()
 
         clipboardService.setPrimaryClip(text, concealed = hidden)

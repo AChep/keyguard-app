@@ -2,13 +2,13 @@ package com.artemchep.keyguard.feature.home.vault.screen
 
 import com.artemchep.keyguard.feature.auth.AccountViewRoute
 import com.artemchep.keyguard.feature.auth.AccountViewRouteFactoryDefault
+import com.artemchep.keyguard.feature.detail.savedToAccountLabel
 import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountType
 import com.artemchep.keyguard.feature.home.vault.apple.InMemoryScreenStateStore
 import com.artemchep.keyguard.feature.home.vault.apple.RecordingClipboardService
 import com.artemchep.keyguard.feature.home.vault.apple.RecordingNavigationController
 import com.artemchep.keyguard.feature.home.vault.apple.RecordingShowMessage
 import com.artemchep.keyguard.feature.home.vault.apple.newVaultListTestScope
-import com.artemchep.keyguard.feature.home.vault.screen.content.savedToAccountLabel
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
 import com.artemchep.keyguard.feature.navigation.toRoute
 import com.artemchep.keyguard.test.createAccount

@@ -67,6 +67,9 @@ enum DetailRowsPreviewFixtures {
                     VaultUriOverrideSnapshot(
                         title: "Broken rule", text: "Failed to format a placeholder", error: true, actions: []),
                 ]),
+            item(
+                "protected", .status, title: L10n.vaultViewProtectedUrisTitle,
+                actions: [action("reveal-links", L10n.vaultViewRevealProtectedUrisAction)], click: "reveal-links"),
             item("credentials", .section, title: "Credentials"),
             item("passkey", .passkey, title: "demo@example.com", text: "example.com", click: "preview-passkey"),
             item("attachment", .attachment, title: "Recovery codes.txt", text: "2 KB", click: "preview-attachment"),
@@ -149,7 +152,8 @@ enum DetailRowsPreviewFixtures {
             item("button", .button, text: "View history", actions: [action("history", "View history")]),
             item("info", .alert, title: "Information", text: "An informational row without an action."),
             item("qr-section", .section, title: "Wi-Fi"),
-            item("qr", .qr, text: "WIFI:T:WPA;S:Example;P:synthetic-password;;"),
+            item("qr-locked", .qr, concealed: true, reveal: "qr:reveal"),
+            item("qr", .qr, text: "WIFI:T:WPA;S:Example;P:synthetic-password;;", visible: true),
             item("spacer", .spacer),
             item("label", .label, text: "Saved to a synthetic account."),
             item("empty-section", .section, title: "Empty section"),
@@ -255,7 +259,7 @@ enum DetailRowsPreviewFixtures {
                 "offline-\(index)", .attachment, title: "Offline \(index + 1).txt", text: "2 MB",
                 attachment: AttachmentFieldSnapshot(
                     status: .none, progress: 0, downloadedText: nil, autoResume: false, drag: nil,
-                    offline: AttachmentOfflineSnapshot(status: state, progress: 0.5)))
+                    offline: AttachmentOfflineSnapshot(status: state, progress: 0.5), updates: nil))
         }
         return states.enumerated().map { index, state in
             item(
@@ -263,18 +267,18 @@ enum DetailRowsPreviewFixtures {
                 actions: [action("file-action-\(index)", "File action")], click: "file-preview-\(index)",
                 attachment: AttachmentFieldSnapshot(
                     status: state, progress: 0.5, downloadedText: "1 MB", autoResume: false, drag: nil,
-                    offline: nil))
+                    offline: nil, updates: nil))
         } + offlineItems + [
             item(
                 "indeterminate", .attachment, title: "Starting download.txt",
                 attachment: AttachmentFieldSnapshot(
                     status: .loading, progress: -1, downloadedText: nil, autoResume: false, drag: nil,
-                    offline: nil)),
+                    offline: nil, updates: nil)),
             item(
                 "auto-resume", .attachment, title: "Will resume.txt",
                 attachment: AttachmentFieldSnapshot(
                     status: .failed, progress: 0, downloadedText: nil, autoResume: true, drag: nil,
-                    offline: nil)
+                    offline: nil, updates: nil)
             ),
             item("otp-loading", .totp, title: "Loading code", totp: TotpFieldSnapshot.companion.loading),
             item("otp-error", .totp, title: "Invalid code", totp: TotpFieldSnapshot.companion.error),

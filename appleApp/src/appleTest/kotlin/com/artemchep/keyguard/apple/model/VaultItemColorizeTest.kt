@@ -48,32 +48,31 @@ class VaultItemColorizeTest {
             visibility = Visibility(concealed = true),
         )
         val locked = secret.copy(id = "locked", visibility = Visibility(concealed = true, hidden = true))
-        val requested = mutableListOf<String>()
-        suspend fun snapshot(revealed: Set<String>) = buildVaultItemSnapshots(
+        val reveals = DetailReveals(null)
+        val handlers = mutableMapOf<String, () -> Unit>()
+        suspend fun snapshot() = buildVaultItemSnapshots(
             items = listOf(secret, locked),
             leContext = LeContext(),
-            actionHandlers = mutableMapOf(),
-            revealedIds = revealed,
-            onRequestReveal = { item ->
-                requested += item.id
-                "reveal:${item.id}"
-            },
+            actionHandlers = handlers,
+            reveals = reveals,
         )
 
-        val hidden = snapshot(emptySet())
+        val hidden = snapshot()
         assertTrue(hidden.all { it.colorize && it.concealed })
         assertTrue(hidden.all { it.text == null && !it.isVisible })
-        assertEquals("reveal:secret", hidden[0].revealActionId)
+        assertEquals("secret:reveal", hidden[0].revealActionId)
         assertTrue(hidden[1].revealLocked)
         assertNull(hidden[1].revealActionId)
 
-        val revealed = snapshot(setOf("secret", "locked"))
+        assertEquals(setOf("secret:reveal"), handlers.keys)
+        handlers.getValue("secret:reveal").invoke()
+        val revealed = snapshot()
         assertEquals(secret.value, revealed[0].text)
         assertTrue(revealed[0].isVisible)
         assertNull(revealed[1].text)
         assertFalse(revealed[1].isVisible)
-        assertEquals(listOf("secret", "secret"), requested)
-        assertNull(snapshot(emptySet())[0].text)
+        handlers.getValue("secret:reveal").invoke()
+        assertNull(snapshot()[0].text)
     }
 
     private suspend fun project(items: List<VaultViewItem>) = buildVaultItemSnapshots(

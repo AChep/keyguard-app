@@ -4,31 +4,86 @@ import com.artemchep.keyguard.common.model.getOrNull
 import com.artemchep.keyguard.common.service.file.FileService
 import com.artemchep.keyguard.feature.auth.keyguard.KeyguardProducerTestScope
 import com.artemchep.keyguard.feature.auth.keyguard.keyguardTestProxy
+import com.artemchep.keyguard.feature.detail.DetailBinding
 import com.artemchep.keyguard.feature.localization.TextHolder
+import com.artemchep.keyguard.feature.navigation.NavigationIntent
+import com.artemchep.keyguard.feature.navigation.RouteResultReceiver
 import com.artemchep.keyguard.feature.navigation.RouteResultTransmitter
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class ConfirmationHiddenItemsTest {
     @Test
-    fun `a restored dialog discards late file results after the original dialog closed`() {
-        val received = mutableListOf<ConfirmationResult>()
+    fun aRetiredDetailDoesNotWaitForADialogItCannotOpen() = runTest {
+        val screen = KeyguardProducerTestScope(this)
+        val factory = ConfirmationRouteFactoryDefault.whileCurrent { false }
+        val result = screen.create().awaitConfirmation(factory, ConfirmationRoute.Args())
+        assertEquals(ConfirmationResult.Deny, result)
+        assertTrue(screen.navigations.isEmpty())
+    }
+
+    @Test
+    fun retirementDuringPromptCreationCannotLeaveTheCallerWaiting() = runTest {
+        val screen = KeyguardProducerTestScope(this)
+        val binding = DetailBinding(screen.create())
+        val factory = binding.confirmations(
+            object : ConfirmationRouteFactory {
+                override fun create(args: ConfirmationRoute.Args): ConfirmationRoute {
+                    binding.retire()
+                    return ConfirmationRoute(args)
+                }
+            },
+        )
+        val result = async(start = CoroutineStart.UNDISPATCHED) {
+            binding.awaitConfirmation(factory, ConfirmationRoute.Args())
+        }
+        assertTrue(screen.navigations.isEmpty())
+        assertTrue(result.isCompleted)
+        assertEquals(ConfirmationResult.Deny, result.await())
+    }
+
+    @Test
+    fun aRetiredDetailDiscardsThePickedFileAndDeniesTheRequest() = runTest {
+        var current = true
+        val factory = ConfirmationRouteFactoryDefault.whileCurrent { current }
+        checkLateFile(factory) { current = false }
+    }
+
+    @Test
+    fun `a restored dialog discards late file results after the original dialog closed`() = runTest {
+        checkLateFile(ConfirmationRouteFactoryDefault) { it(ConfirmationResult.Deny) }
+    }
+
+    private suspend fun TestScope.checkLateFile(
+        factory: ConfirmationRouteFactory,
+        dismiss: (RouteResultTransmitter<ConfirmationResult>) -> Unit,
+    ) {
+        val screen = KeyguardProducerTestScope(this)
         val discarded = mutableListOf<ConfirmationResult>()
-        val receive = confirmationReceiver(discarded::add, received::add)
-        val late = ConfirmationResult.Confirm(mapOf("file" to "late"))
-        receive(ConfirmationResult.Deny)
-        receive(late)
-        assertEquals(listOf<ConfirmationResult>(ConfirmationResult.Deny), received)
+        val result = async(start = CoroutineStart.UNDISPATCHED) {
+            screen.create().awaitConfirmation(factory, ConfirmationRoute.Args(), discarded::add)
+        }
+        val route = assertIs<NavigationIntent.NavigateToRoute>(screen.navigations.single()).route
+        @Suppress("UNCHECKED_CAST")
+        val reply = (route as RouteResultReceiver<ConfirmationResult>).resultTransmitter
+        dismiss(reply)
+        val late = ConfirmationResult.Confirm(mapOf("file" to "temporary"))
+        reply(late)
+        assertEquals(ConfirmationResult.Deny, result.await())
         assertEquals(listOf<ConfirmationResult>(late), discarded)
     }
 

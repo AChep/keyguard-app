@@ -1,6 +1,5 @@
 package com.artemchep.keyguard.feature.home.vault.component
 
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -14,7 +13,6 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -24,7 +22,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.artemchep.keyguard.feature.auth.common.VisibilityToggle
 import com.artemchep.keyguard.feature.home.vault.model.VaultViewItem
-import com.artemchep.keyguard.feature.home.vault.model.Visibility
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.ui.FlatItemAction
@@ -35,9 +32,7 @@ import com.artemchep.keyguard.ui.focus.rememberTrailingFocusLink
 import com.artemchep.keyguard.ui.shortcut.ShortcutTooltip
 import com.artemchep.keyguard.ui.theme.combineAlpha
 import com.artemchep.keyguard.ui.theme.monoFontFamily
-import kotlin.time.Clock
 import org.jetbrains.compose.resources.stringResource
-import kotlin.math.roundToInt
 
 const val ObscureChar = '•'
 
@@ -203,14 +198,7 @@ fun VaultViewCardItem(
                 VisibilityToggle(
                     modifier = eyeModifier,
                     visible = visibilityState.value.value,
-                    onVisibleChange = { possibleNewValue ->
-                        updatedVisibilityConfig.transformUserEvent(possibleNewValue) { newValue ->
-                            visibilityState.value = Visibility.Event(
-                                value = newValue,
-                                timestamp = Clock.System.now(),
-                            )
-                        }
-                    },
+                    onVisibleChange = { visibilityState.requestVisibility(updatedVisibilityConfig, it) },
                 )
             }
             if (onCopyAction != null) {

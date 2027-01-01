@@ -14,12 +14,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.itemsIndexed
 import androidx.wear.compose.material3.ListHeader
 import androidx.wear.compose.material3.LocalContentColor
@@ -41,9 +41,11 @@ import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.account_not_found_title
 import com.artemchep.keyguard.ui.Avatar
 import com.artemchep.keyguard.ui.DisabledEmphasisAlpha
+import com.artemchep.keyguard.ui.FlatItemAction
 import com.artemchep.keyguard.ui.OptionallyKeepScreenOnEffect
 import com.artemchep.keyguard.ui.shimmer.shimmer
 import com.artemchep.keyguard.ui.theme.combineAlpha
+import com.artemchep.keyguard.wear.feature.detail.wearDetailRows
 import com.artemchep.keyguard.wear.feature.vault.component.WearVaultViewItem
 import com.artemchep.keyguard.wear.ui.DefaultEdgeButton
 import com.artemchep.keyguard.wear.ui.WearContextAction
@@ -74,6 +76,9 @@ fun AccountViewScaffold(
 ) {
     val content = state.content as? AccountViewState.Content.Data
     val betaLabel = content?.betaLabel()
+    val rows = remember(content?.version, content?.accountName, content?.items) {
+        content?.itemsWithName.orEmpty()
+    }
     WearScaffoldScreen(
         header = { transformationSpec ->
             WearAccountViewHeader(
@@ -105,18 +110,7 @@ fun AccountViewScaffold(
         if (state.content is AccountViewState.Content.Skeleton) {
             wearViewLoadingSkeletonItems(transformationSpec)
         }
-        val items = content?.itemsWithName.orEmpty()
-        items(
-            items,
-            key = { it.id },
-        ) {
-            WearVaultViewItem(
-                modifier = Modifier
-                    .transformedHeight(this, transformationSpec),
-                item = it,
-                transformation = SurfaceTransformation(transformationSpec),
-            )
-        }
+        wearDetailRows(rows, content?.version, transformationSpec)
 
         val actions = content?.actions.orEmpty()
         if (actions.isNotEmpty()) {
@@ -130,8 +124,9 @@ fun AccountViewScaffold(
         }
         itemsIndexed(
             actions,
-            key = { i, _ -> "action.$i" },
-        ) { i, action ->
+            key = { i, action -> "action.${(action as? FlatItemAction)?.id ?: i}" },
+            contentType = { _, action -> action::class },
+        ) { _, action ->
             WearContextAction(
                 modifier = Modifier
                     .fillMaxWidth()

@@ -4,9 +4,13 @@ package com.artemchep.keyguard.feature.home.vault.screen
 
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.InternalComposeUiApi
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.feature.attachments.SelectableItemState
@@ -42,6 +46,30 @@ import org.jetbrains.compose.resources.getString
  * buttons, Left back.
  */
 class VaultViewRowButtonsKeyboardSceneTest {
+    @Test
+    fun linkStatusHasOneActionAcrossTheRowAndSkipsLoading() {
+        var clicks = 0
+        val loading = VaultViewItem.Status("pending", "Loading…")
+        val reveal = VaultViewItem.Status(
+            id = "protected",
+            text = "Protected links",
+            action = VaultViewItem.Status.Action("Reveal") { clicks++ },
+        )
+        forEachVaultListSize(fields = { listOf(loading, reveal) }) { size ->
+            clicks = 0
+            openSecondItem()
+            assertFalse(SemanticsActions.OnClick in scene.nodeWithText(loading.text).config, size)
+            val button = scene.focusedNode()
+            assertEquals(Role.Button, button.config[SemanticsProperties.Role], size)
+            assertEquals(listOf("Protected links", "Reveal"), scene.focusedTexts(), size)
+            press(Key.Enter)
+            val bounds = button.boundsInRoot
+            click(Offset(bounds.left + 8f, bounds.center.y))
+            click(Offset(bounds.right - 8f, bounds.center.y))
+            assertEquals(3, clicks, size)
+        }
+    }
+
     @Test
     fun rightMovesFromAFieldAlongItsEyeAndCopyAndLeftMovesBack() = forEachVaultListSize(
         fields = { SECRET_FIELDS },

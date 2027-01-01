@@ -48,8 +48,8 @@ sealed interface TotpCodeState {
  * Drives the [GetTotpCodeWithOffset] use-case and emits a [TotpCodeState] that
  * stays current: for a time-based token it re-emits on every whole-second
  * boundary so the countdown ticks, for a counter-based (HOTP) token it emits a
- * single value. The flow does not emit [TotpCodeState.Loading] itself — callers
- * provide that as the initial value (Compose via [produceTotpCode]).
+ * single value. An expired code returns to [TotpCodeState.Loading] until the
+ * next code arrives.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 fun totpCodeFlow(
@@ -60,49 +60,58 @@ fun totpCodeFlow(
     .flatMapLatest { result ->
         val totpCode = result.getOrNull()
             ?: return@flatMapLatest flowOf(TotpCodeState.Error)
-        // Format the totp code, so it's easier to read for the user.
-        val codes = totpCode.formatCode2()
-        when (val counter = totpCode.counter) {
-            is TotpCode.TimeBasedCounter -> flow {
-                while (true) {
-                    val now = Clock.System.now()
-                    val remainingDuration = counter.expiration - now
-
-                    val time = remainingDuration
-                        .inWholeMilliseconds
-                        .toFloat()
-                        .div(1000F)
-                        .roundToInt()
-                        .coerceAtLeast(0)
-                        .toString()
-                    val progress = counter.remainingProgressAt(now)
-                    emit(
-                        TotpCodeState.Success(
-                            codes = codes,
-                            codeRaw = totpCode.code,
-                            counter = TotpCodeState.Success.TimeBasedCounter(
-                                time = time,
-                                progress = progress,
-                            ),
-                        ),
-                    )
-
-                    // Re-emit on the next whole-second boundary.
-                    val dt = remainingDuration
-                        .inWholeMilliseconds
-                        .rem(1000L)
-                    delay(dt + 1L)
-                }
-            }
-
-            is TotpCode.IncrementBasedCounter -> flowOf(
-                TotpCodeState.Success(
-                    codes = codes,
-                    codeRaw = totpCode.code,
-                    counter = TotpCodeState.Success.IncrementBasedCounter(
-                        counter = counter.counter.toString(),
-                    ),
-                ),
-            )
-        }
+        totpCode.countdown()
     }
+
+/** Ticks the display of an already generated code. No second token observer is needed. */
+internal fun TotpCode.countdown(): Flow<TotpCodeState> {
+    // Format the totp code, so it's easier to read for the user.
+    val codes = formatCode2()
+    return when (val counter = this.counter) {
+        is TotpCode.TimeBasedCounter -> flow {
+            while (true) {
+                val now = Clock.System.now()
+                val remainingDuration = counter.expiration - now
+                if (!remainingDuration.isPositive()) {
+                    emit(TotpCodeState.Loading)
+                    break
+                }
+
+                val time = remainingDuration
+                    .inWholeMilliseconds
+                    .toFloat()
+                    .div(1000F)
+                    .roundToInt()
+                    .coerceAtLeast(0)
+                    .toString()
+                val progress = counter.remainingProgressAt(now)
+                emit(
+                    TotpCodeState.Success(
+                        codes = codes,
+                        codeRaw = this@countdown.code,
+                        counter = TotpCodeState.Success.TimeBasedCounter(
+                            time = time,
+                            progress = progress,
+                        ),
+                    ),
+                )
+
+                // Re-emit on the next whole-second boundary.
+                val dt = remainingDuration
+                    .inWholeMilliseconds
+                    .rem(1000L)
+                delay(dt + 1L)
+            }
+        }
+
+        is TotpCode.IncrementBasedCounter -> flowOf(
+            TotpCodeState.Success(
+                codes = codes,
+                codeRaw = code,
+                counter = TotpCodeState.Success.IncrementBasedCounter(
+                    counter = counter.counter.toString(),
+                ),
+            ),
+        )
+    }
+}

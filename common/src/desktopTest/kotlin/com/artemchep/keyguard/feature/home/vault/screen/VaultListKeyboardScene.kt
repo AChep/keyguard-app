@@ -343,7 +343,7 @@ private class VaultViewTestRoute(
             derivedStateOf {
                 VaultViewState(
                     content = VaultViewState.Content.Cipher(
-                        locked = MutableStateFlow(false),
+                        elevatedAccessGranted = MutableStateFlow(false),
                         data = createSecret(),
                         icon = VaultItemIcon.VectorIcon(Icons.Outlined.Password),
                         synced = true,

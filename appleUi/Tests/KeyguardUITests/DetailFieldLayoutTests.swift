@@ -6,6 +6,30 @@ import KeyguardShared
 
 final class DetailFieldLayoutTests: XCTestCase {
     @MainActor
+    func testWifiPreviewKeepsTheSameSizeOnReveal() {
+        let concealed = NSHostingView(rootView: ConcealedQRCodeCard {})
+        let revealed = NSHostingView(rootView: QRCodeCard(text: "WIFI:S:Lab;;"))
+        XCTAssertEqual(concealed.fittingSize, revealed.fittingSize)
+    }
+
+    #if DEBUG
+    @MainActor
+    func testLinkStatusStacksItsActionWhenSpaceIsLimited() {
+        let retry = DetailRowsPreviewFixtures.action("retry", "Try loading the links again")
+        let item = DetailRowsPreviewFixtures.item(
+            "links", .status, title: "Could not load the linked addresses",
+            actions: [retry], click: retry.id, severity: .error)
+        let row = DetailRow(item: item, invoke: { _ in })
+        let wide = NSHostingView(rootView: row.frame(width: 800))
+        let narrow = NSHostingView(rootView: row.frame(width: 180))
+        let accessible = NSHostingView(rootView: row.dynamicTypeSize(.accessibility3).frame(width: 800))
+        XCTAssertGreaterThan(wide.fittingSize.height, 0)
+        XCTAssertGreaterThan(narrow.fittingSize.height, wide.fittingSize.height)
+        XCTAssertGreaterThan(accessible.fittingSize.height, wide.fittingSize.height)
+    }
+    #endif
+
+    @MainActor
     func testLongMenuValueWrapsWithinNarrowForm() {
         let wide = field(width: 800)
         let narrow = field(width: 220)

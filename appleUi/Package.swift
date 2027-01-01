@@ -39,7 +39,8 @@ let package = Package(
                 // Native String Catalog generated from the shared Compose
                 // `strings.xml`/`plurals.xml` by the `:common:generateAppleStrings`
                 // Gradle task. Read from `Bundle.module` via the generated `L10n`.
-                .process("Resources/Localizable.xcstrings")
+                .process("Resources/Localizable.xcstrings"),
+                .process("Resources/qr_placeholder.png"),
             ],
             swiftSettings: [
                 // Complete actor-isolation checking. Warnings under the Swift 5

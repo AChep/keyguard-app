@@ -1,15 +1,6 @@
 package com.artemchep.keyguard.feature.home.vault.screen
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.runtime.remember
-import com.artemchep.keyguard.feature.localization.wrap
-import com.artemchep.keyguard.feature.navigation.LocalNavigationController
-import com.artemchep.keyguard.feature.navigation.NavigationIntent
-import com.artemchep.keyguard.feature.qr.ScanQrRouteFactory
-import com.artemchep.keyguard.feature.sharing.ShareProfile
-import com.artemchep.keyguard.res.*
-import com.artemchep.keyguard.ui.FlatItemAction
-import org.koin.compose.currentKoinScope
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Send
@@ -21,13 +12,20 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import com.artemchep.keyguard.feature.home.vault.screen.VaultViewState.Content.Cipher
+import com.artemchep.keyguard.feature.localization.wrap
+import com.artemchep.keyguard.feature.qr.ScanQrRouteFactory
+import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.ui.DisabledEmphasisAlpha
+import com.artemchep.keyguard.ui.FlatItemAction
 import com.artemchep.keyguard.ui.OptionsButton
 import com.artemchep.keyguard.ui.button.FavouriteToggleButton
 import com.artemchep.keyguard.ui.icons.OfflineIcon
+import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.currentKoinScope
 
 /**
  * The toolbar actions of the item. The [editModifier] goes on
@@ -39,7 +37,7 @@ internal fun RowScope.VaultViewCipherTitleActions(
     editModifier: Modifier = Modifier,
     optionsModifier: Modifier = Modifier,
 ) {
-    val elevated = state.locked.collectAsState()
+    val elevated = state.elevatedAccessGranted.collectAsState()
     AnimatedVisibility(
         modifier = Modifier
             .alpha(LocalContentColor.current.alpha),
@@ -77,21 +75,21 @@ internal fun RowScope.VaultViewCipherTitleActions(
     ) {
         Icon(
             imageVector = Icons.Outlined.Edit,
-            contentDescription = null,
+            contentDescription = stringResource(Res.string.edit),
         )
     }
     val koin = currentKoinScope()
-    val controller = LocalNavigationController.current
     val scanner = remember(koin) { koin.getOrNull<ScanQrRouteFactory>() }
-    val share = scanner?.takeUnless { state.data.deleted || state.data.archived }?.let {
+    val onShareWeb = state.onShareWeb
+    val share = if (scanner != null && onShareWeb != null) {
         FlatItemAction(
             id = "vaultView.shareWeb",
             title = Res.string.item_share_title.wrap(),
             leading = { Icon(Icons.AutoMirrored.Outlined.Send, null) },
-            onClick = {
-                controller.queue(NavigationIntent.NavigateToRoute(VaultShareRoute(it, ShareProfile.Web, state.data.id)))
-            },
+            onClick = { onShareWeb(scanner) },
         )
+    } else {
+        null
     }
     OptionsButton(
         actions = listOfNotNull(share) + state.actions,

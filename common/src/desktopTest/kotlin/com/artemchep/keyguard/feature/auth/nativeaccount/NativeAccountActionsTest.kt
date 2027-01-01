@@ -2,16 +2,21 @@ package com.artemchep.keyguard.feature.auth.nativeaccount
 
 import com.artemchep.keyguard.common.model.getOrNull
 import com.artemchep.keyguard.common.service.file.FileService
+import com.artemchep.keyguard.feature.auth.keyguard.KeyguardProducerTestScope
 import com.artemchep.keyguard.feature.auth.keyguard.keyguardTestProxy
 import com.artemchep.keyguard.feature.auth.nativeaccount.devices.NativeAccountDevicesRoute
 import com.artemchep.keyguard.feature.auth.nativeaccount.people.NativeAccountPeopleRoute
 import com.artemchep.keyguard.feature.confirmation.ConfirmationResult
 import com.artemchep.keyguard.feature.confirmation.ConfirmationRoute
+import com.artemchep.keyguard.feature.confirmation.ConfirmationRouteFactoryDefault
 import com.artemchep.keyguard.feature.confirmation.ConfirmationState
 import com.artemchep.keyguard.feature.confirmation.confirmationStateProducer
+import com.artemchep.keyguard.feature.detail.DetailBinding
 import com.artemchep.keyguard.feature.home.vault.model.VaultViewItem
 import com.artemchep.keyguard.feature.nativeaccount.model.AccountType
 import com.artemchep.keyguard.feature.nativeaccount.write.RemovalTarget
+import com.artemchep.keyguard.feature.navigation.NavigationIntent
+import com.artemchep.keyguard.feature.navigation.RouteResultReceiver
 import com.artemchep.keyguard.feature.navigation.RouteResultTransmitter
 import com.artemchep.keyguard.provider.nativeaccount.host.NativeHostAnswer
 import com.artemchep.keyguard.provider.nativeaccount.pairing.PASSWORD_A
@@ -26,14 +31,18 @@ import com.artemchep.keyguard.provider.nativeaccount.share.shareableHost
 import com.artemchep.keyguard.provider.nativeaccount.sync.SyncDevice
 import com.artemchep.keyguard.provider.nativeaccount.sync.firstDevice
 import com.artemchep.keyguard.provider.nativeaccount.sync.pairDevice
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -223,6 +232,51 @@ class NativeAccountActionsTest {
         } finally {
             screen.scope.cancel()
         }
+    }
+
+    @Test
+    fun aRetiredAccountClearsTheCodeWithoutWaitingForADialog() = runTest {
+        val screen = KeyguardProducerTestScope(this)
+        val binding = DetailBinding(screen.create())
+        val paper = "temporary".toCharArray()
+        val factory = binding.confirmations(ConfirmationRouteFactoryDefault)
+        // The account changed while the code was being prepared.
+        binding.retire()
+        val result = async(start = CoroutineStart.UNDISPATCHED) {
+            binding.awaitNativeKitCode(factory, paper)
+        }
+        assertTrue(screen.navigations.isEmpty())
+        assertTrue(result.isCompleted)
+        assertEquals(NativeKitCodeResult.Closed, result.await())
+        assertTrue(paper.all { it == '\u0000' })
+    }
+
+    @Test
+    fun cancellingTheCodeRequestClearsItsTemporaryCharacters() = runTest {
+        val screen = KeyguardProducerTestScope(this)
+        val paper = "temporary".toCharArray()
+        val result = async(start = CoroutineStart.UNDISPATCHED) {
+            screen.create().awaitNativeKitCode(ConfirmationRouteFactoryDefault, paper)
+        }
+        assertEquals(1, screen.navigations.size)
+        result.cancelAndJoin()
+        assertTrue(paper.all { it == '\u0000' })
+    }
+
+    @Test
+    fun savingACodeCannotAffectAReplacementAccount() = runTest {
+        val screen = KeyguardProducerTestScope(this)
+        val binding = DetailBinding(screen.create())
+        val paper = "temporary".toCharArray()
+        val result = async(start = CoroutineStart.UNDISPATCHED) {
+            binding.awaitNativeKitCode(binding.confirmations(ConfirmationRouteFactoryDefault), paper)
+        }
+        val route = assertIs<NavigationIntent.NavigateToRoute>(screen.navigations.single()).route
+        binding.retire()
+        @Suppress("UNCHECKED_CAST")
+        (route as RouteResultReceiver<NativeKitCodeResult>).resultTransmitter(NativeKitCodeResult.Saved)
+        assertEquals(NativeKitCodeResult.Closed, result.await())
+        assertTrue(paper.all { it == '\u0000' })
     }
 
     @Test

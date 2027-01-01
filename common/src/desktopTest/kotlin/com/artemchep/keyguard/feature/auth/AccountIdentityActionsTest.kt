@@ -7,6 +7,7 @@ import com.artemchep.keyguard.feature.colorpicker.ColorPickerRoute
 import com.artemchep.keyguard.feature.confirmation.ConfirmationResult
 import com.artemchep.keyguard.feature.confirmation.ConfirmationRoute
 import com.artemchep.keyguard.feature.confirmation.ConfirmationRouteFactoryDefault
+import com.artemchep.keyguard.feature.detail.DetailBinding
 import com.artemchep.keyguard.feature.navigation.RouteResultReceiver
 import com.artemchep.keyguard.test.createProfile
 import com.artemchep.keyguard.ui.FlatItemAction
@@ -25,7 +26,7 @@ class AccountIdentityActionsTest {
             val scope = screen.create()
             val profile = createProfile("id", name = "")
             val actions = accountEditActions(
-                scope = scope,
+                scope = DetailBinding(scope),
                 profile = profile,
                 confirmationRouteFactory = ConfirmationRouteFactoryDefault,
                 putAccountNameById = keyguardTestProxy { _, _ -> error("Name change was cancelled") },

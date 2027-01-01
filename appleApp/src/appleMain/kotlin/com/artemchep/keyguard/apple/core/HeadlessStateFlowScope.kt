@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.apple.core
 
+import com.artemchep.keyguard.common.usecase.WindowCoroutineScope
 import com.artemchep.keyguard.feature.navigation.NavigationController
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
 import com.artemchep.keyguard.feature.navigation.backpress.BackPressInterceptorHost
@@ -20,10 +21,24 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.plus
 import org.koin.core.Koin
+import org.koin.core.scope.Scope
 import kotlin.uuid.Uuid
 
 /** The screen id of the headless producer [name] with the given [instanceId]. */
 internal fun headlessScreenId(name: String, instanceId: String) = "$name#$instanceId"
+
+/** Detail producers share the app services but their operations end with this vault session. */
+internal fun Koin.newDetailStateFlowScope(
+    sessionKoin: Scope,
+    name: String,
+    scope: CoroutineScope,
+    navigationInterceptor: (NavigationIntent) -> Boolean,
+) = newHeadlessStateFlowScope(
+    name = name,
+    scope = scope,
+    navigationInterceptor = navigationInterceptor,
+    windowCoroutineScope = sessionKoin.get(),
+)
 
 /**
  * Builds a state-flow scope for running shared producers from SwiftUI.
@@ -41,6 +56,8 @@ internal fun Koin.newHeadlessStateFlowScope(
     // (e.g. syntax highlighting) follow the SwiftUI appearance.
     appearance: StateFlow<ScreenAppearance> = MutableStateFlow(ScreenAppearance.Light),
     instanceId: String = Uuid.random().toString(),
+    // Vault-bound operations must end with the session, including on a native lock.
+    windowCoroutineScope: WindowCoroutineScope = get(),
 ): RememberStateFlowScopeImpl {
     // The shared producers must never run their pipelines on the main thread —
     // the Compose FlowHolderViewModel hands these same producers a
@@ -58,7 +75,7 @@ internal fun Koin.newHeadlessStateFlowScope(
         clipboardEventBus = get(),
         getScreenState = get(),
         putScreenState = get(),
-        windowCoroutineScope = get(),
+        windowCoroutineScope = windowCoroutineScope,
         navigationController = navigationInterceptor
             ?.let { interceptor -> ForwardingNavigationController(name, scope.guardNavigation(interceptor)) }
             ?: NoOpNavigationController(name),

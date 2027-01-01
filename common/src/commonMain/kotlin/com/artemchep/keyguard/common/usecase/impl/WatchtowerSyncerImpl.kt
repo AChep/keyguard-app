@@ -655,7 +655,7 @@ class WatchtowerInactivePasskey(
             cipher: DSecret,
         ) = cipher.ignores(DWatchtowerAlertType.PASSKEY_WEBSITE)
 
-        private fun canHaveAlert(
+        internal fun canHaveAlert(
             cipher: DSecret,
         ) = !shouldIgnore(cipher) &&
             cipher.login?.fido2Credentials.isNullOrEmpty() &&
@@ -1128,7 +1128,7 @@ class WatchtowerInactiveTfa(
             cipher: DSecret,
         ) = cipher.ignores(DWatchtowerAlertType.TWO_FA_WEBSITE)
 
-        private fun canHaveAlert(
+        internal fun canHaveAlert(
             cipher: DSecret,
         ) = !shouldIgnore(cipher) &&
             cipher.uris.isNotEmpty() &&

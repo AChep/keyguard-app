@@ -13,6 +13,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.Card
 import androidx.wear.compose.material3.CardDefaults
@@ -39,18 +40,20 @@ fun WearVaultViewQrItem(
     item: VaultViewItem.Qr,
     transformation: SurfaceTransformation? = null,
 ) {
+    // Wear skips re-prompt, so only an authorized code belongs here.
+    val code = item.content as? VaultViewItem.Qr.Content.Revealed ?: return
     val density = LocalDensity.current
     val imageSizePx = with(density) {
         WearVaultViewQrCodeSize.roundToPx().coerceAtLeast(MinBarcodeSizePx)
     }
-    val imageRequest = remember(item.data, imageSizePx) {
+    val imageRequest = remember(code.data, imageSizePx) {
         BarcodeImageRequest(
             format = BarcodeImageFormat.QR_CODE,
             size = BarcodeImageRequest.Size(
                 width = imageSizePx,
                 height = imageSizePx,
             ),
-            data = item.data,
+            data = code.data,
         )
     }
 
@@ -67,7 +70,7 @@ fun WearVaultViewQrItem(
         Text(
             text = stringResource(Res.string.qr_wifi_description_text),
             textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.labelSmall.copy(textDirection = TextDirection.Content),
             color = LocalContentColor.current
                 .combineAlpha(MediumEmphasisAlpha),
         )
@@ -76,6 +79,7 @@ fun WearVaultViewQrItem(
                 .height(12.dp),
         )
         BarcodeImage(
+            sensitive = true,
             modifier = Modifier
                 .align(Alignment.CenterHorizontally)
                 .widthIn(max = WearVaultViewQrCodeSize)

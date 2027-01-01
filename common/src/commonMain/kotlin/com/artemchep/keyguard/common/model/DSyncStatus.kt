@@ -133,7 +133,7 @@ data class DSyncStatus(
         }
 
         val canSync: Boolean
-            get() = !syncing && failure?.recovery?.allowsManualSync != false
+            get() = canSyncAccount(syncing, failure?.recovery)
 
         val failed: Boolean
             get() = failure != null ||

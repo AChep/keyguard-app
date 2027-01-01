@@ -19,15 +19,12 @@ import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.feature.home.vault.model.VaultViewItem
-import com.artemchep.keyguard.feature.home.vault.model.Visibility
-import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
+import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.ui.ExpandedIfNotEmpty
-import com.artemchep.keyguard.ui.FlatItem
 import com.artemchep.keyguard.ui.icons.VisibilityIcon
 import com.artemchep.keyguard.ui.markdown.MarkdownText
 import com.artemchep.keyguard.ui.theme.Dimens
-import kotlin.time.Clock
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -36,6 +33,13 @@ fun VaultViewNoteItem(
     item: VaultViewItem.Note,
 ) {
     val visibilityConfig = item.visibility
+    if (visibilityConfig.hidden) {
+        FlatItemSimpleExpressive(
+            modifier = modifier,
+            title = { Text(stringResource(Res.string.hidden)) },
+        )
+        return
+    }
     val visibilityState = rememberVisibilityState(
         visibilityConfig,
     )
@@ -79,12 +83,11 @@ fun VaultViewNoteItem(
                     // A mouse click focuses nothing.
                     val fromKeyboard = revealFocus.rowFocused &&
                         inputModeManager.inputMode == InputMode.Keyboard
-                    updatedVisibilityConfig.transformUserEvent(!visibilityState.value.value) { newValue ->
-                        revealFocus.focusNote = newValue && fromKeyboard
-                        visibilityState.value = Visibility.Event(
-                            value = newValue,
-                            timestamp = Clock.System.now(),
-                        )
+                    visibilityState.requestVisibility(
+                        config = updatedVisibilityConfig,
+                        visible = !visibilityState.value.value,
+                    ) { visible ->
+                        revealFocus.focusNote = visible && fromKeyboard
                     }
                 },
                 rowModifier = Modifier

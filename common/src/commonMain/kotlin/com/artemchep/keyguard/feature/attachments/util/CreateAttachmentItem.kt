@@ -1,24 +1,24 @@
 package com.artemchep.keyguard.feature.attachments.util
 
-import com.artemchep.keyguard.common.service.attachment.offline.AttachmentOfflineEntity
-import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentStatus
-import com.artemchep.keyguard.common.service.download.DownloadInfoEntity
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.model.AttachmentsOfflineAll
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.fileName
 import com.artemchep.keyguard.common.model.fileSize
+import com.artemchep.keyguard.common.service.attachment.offline.AttachmentOfflineEntity
+import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentStatus
+import com.artemchep.keyguard.common.service.download.DownloadInfoEntity
 import com.artemchep.keyguard.common.service.download.DownloadManager
 import com.artemchep.keyguard.common.usecase.CanPreviewAttachment
 import com.artemchep.keyguard.common.util.flow.persistingStateIn
+import com.artemchep.keyguard.feature.attachmentpreview.AttachmentPreviewRouteFactory
+import com.artemchep.keyguard.feature.attachmentpreview.createAttachmentPreviewRouteOrNull
 import com.artemchep.keyguard.feature.attachments.FooStatus
 import com.artemchep.keyguard.feature.attachments.LaunchViewCipherData
 import com.artemchep.keyguard.feature.attachments.foo
 import com.artemchep.keyguard.feature.attachments.model.AttachmentItem
 import com.artemchep.keyguard.feature.attachments.model.AttachmentOffline
 import com.artemchep.keyguard.feature.attachments.model.AttachmentOfflineActions
-import com.artemchep.keyguard.feature.attachmentpreview.AttachmentPreviewRouteFactory
-import com.artemchep.keyguard.feature.attachmentpreview.createAttachmentPreviewRouteOrNull
 import com.artemchep.keyguard.feature.filepicker.humanReadableByteCountSI
 import com.artemchep.keyguard.feature.home.vault.screen.VaultViewRouteFactory
 import com.artemchep.keyguard.feature.home.vault.screen.verify
@@ -29,9 +29,12 @@ import com.artemchep.keyguard.ui.selection.selectableState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.shareIn
+import kotlinx.coroutines.flow.stateIn
 
 /**
  * Reads the setting that keeps attachments offline once for the
@@ -58,6 +61,8 @@ suspend fun RememberStateFlowScope.createAttachmentItem(
     offline: AttachmentOffline,
     /** From [attachmentOfflineAllFlow] of the screen. */
     offlineAll: Flow<AttachmentsOfflineAll>,
+    /** Detail rows can display a file name before the status sources have produced a value. */
+    startPending: Boolean = false,
 ): AttachmentItem {
     val fileName = attachment.fileName()
     val fileExt = attachment.fileName()
@@ -65,27 +70,21 @@ suspend fun RememberStateFlowScope.createAttachmentItem(
         .fileSize()
         ?.let(::humanReadableByteCountSI)
 
-    val downloadStatusState = downloadManager
+    val download = downloadManager
         .statusByTag(tag)
         .map { downloadStatus ->
             AttachmentItem.Status.of(
                 downloadStatus = downloadStatus,
             )
         }
-        .persistingStateIn(
-            scope = sharingScope,
-            started = SharingStarted.WhileSubscribed(1000L),
-        )
+        .observeAttachment(sharingScope, startPending, AttachmentItem.Status.None)
     val offlineTag = AttachmentOfflineEntity.Tag(
         localCipherId = tag.localCipherId,
         attachmentId = tag.attachmentId,
     )
-    val offlineStatusState = offline
+    val saved = offline
         .getStatus(offlineTag)
-        .persistingStateIn(
-            scope = sharingScope,
-            started = SharingStarted.WhileSubscribed(1000L),
-        )
+        .observeAttachment(sharingScope, startPending, OfflineAttachmentStatus.None)
     val previewRoute = createAttachmentPreviewRouteOrNull(
         localCipherId = tag.localCipherId,
         remoteCipherId = tag.remoteCipherId,
@@ -113,7 +112,7 @@ suspend fun RememberStateFlowScope.createAttachmentItem(
     val pinOfflineIo = offline.pin(offlineTag)
     val unpinOfflineIo = offline.unpin(offlineTag)
     val retryOfflineIo = offline.retry(offlineTag)
-    val actionsOfflineStatusFlow = offlineStatusState
+    val actionsOfflineStatusFlow = saved.updates
         .map { status ->
             // The actions do not depend on the progress.
             if (status is OfflineAttachmentStatus.Saving) {
@@ -129,8 +128,8 @@ suspend fun RememberStateFlowScope.createAttachmentItem(
     val actionsOfflineAllFlow = offlineAll
         .map { all -> offlineAllSize != null && all.covers(offlineAllSize) }
         .distinctUntilChanged()
-    val actionsState = combine(
-        downloadStatusState
+    val actions = combine(
+        download.updates
             .map { attachmentStatus ->
                 FooStatus.of(
                     attachmentStatus = attachmentStatus,
@@ -140,7 +139,7 @@ suspend fun RememberStateFlowScope.createAttachmentItem(
         actionsOfflineStatusFlow,
         actionsOfflineAllFlow,
     ) { actionsStatus, offlineStatus, offlineAll ->
-        val actions = foo(
+        foo(
             translatorScope = this,
             vaultViewRouteFactory = vaultViewRouteFactory,
             fileName = fileName,
@@ -158,21 +157,41 @@ suspend fun RememberStateFlowScope.createAttachmentItem(
             ),
             navigate = ::navigate,
         ).verify(verify)
-        actions
     }
-        .persistingStateIn(
-            scope = sharingScope,
-            started = SharingStarted.WhileSubscribed(1000L),
-        )
+    val actionsState = if (startPending) {
+        actions.stateIn(sharingScope, SharingStarted.WhileSubscribed(replayExpirationMillis = 0), emptyList())
+    } else {
+        actions.persistingStateIn(sharingScope, SharingStarted.WhileSubscribed(1000L))
+    }
     return AttachmentItem(
         key = "attachment.${attachment.id}",
         name = fileName,
         extension = fileExt,
         size = fileSize,
-        statusState = downloadStatusState,
+        statusState = download.state,
         actionsState = actionsState,
         selectableState = selectionHandle.selectableState(attachment.id),
         preview = preview,
-        offlineState = offlineStatusState,
+        offlineState = saved.state,
     )
+}
+
+/** Placeholders can render, but must never offer a download, removal or offline action. */
+private class AttachmentObservation<T>(
+    val state: StateFlow<T>,
+    val updates: Flow<T>,
+)
+
+private suspend fun <T> Flow<T>.observeAttachment(
+    scope: CoroutineScope,
+    pending: Boolean,
+    placeholder: T,
+): AttachmentObservation<T> {
+    if (!pending) {
+        val state = persistingStateIn(scope, SharingStarted.WhileSubscribed(1000L))
+        return AttachmentObservation(state, state)
+    }
+    val sharing = SharingStarted.WhileSubscribed(replayExpirationMillis = 0)
+    val updates = shareIn(scope, sharing, replay = 1)
+    return AttachmentObservation(updates.stateIn(scope, sharing, placeholder), updates)
 }

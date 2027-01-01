@@ -507,7 +507,7 @@
     <string name="companionauth_header_title">Watch setup</string>
     <string name="companionauth_header_text">Sign in to add this account to your watch</string>
 
-    <string name="qr_wifi_description_text">Scan this QR code with another device to join this Wi-Fi network.</string>
+    <string name="qr_wifi_description_text">Scan with another device to join Wi-Fi.</string>
     <string name="qr_generate_button">Generate QR code</string>
 
     <string name="pro_tip">Pro tip: <xliff:g id="tip" example="Wake up early and work a lot!">%1$s</xliff:g></string>
@@ -2522,6 +2522,13 @@
     <string name="quick_search_empty_hint">Type to find a login.</string>
     <string name="quick_search_select_result_hint">Select a result to see its details.</string>
 
+    <!-- The item's collections determine which fields a member can see and which actions they can take. -->
+    <string name="vault_view_collection_permissions_unavailable_title">Some fields and actions are hidden until Keyguard can check collection permissions.</string>
+    <!-- Links are app and website addresses in a vault item or its copy in a Send. -->
+    <string name="vault_view_uri_load_failed_title">Could not load links</string>
+    <!-- Links that use protected fields, such as the item's password. -->
+    <string name="vault_view_protected_uris_title">Protected links</string>
+
     <!-- A label for the CVV code of the card -->
     <string name="vault_view_card_cvv_label">Security code</string>
     <string name="vault_view_saved_to_label">Saved to <xliff:g id="email" example="username@example.com">%1$s</xliff:g> at <xliff:g id="host" example="vault.bitwarden.com">%2$s</xliff:g></string>
@@ -2544,6 +2551,10 @@
     <!-- Open navigation to address. The text should be as short as possible! -->
     <string name="vault_view_navigate_action">Directions</string>
     <string name="vault_view_open_in_browser_action">Open in browser</string>
+    <!-- Short action beside “Protected links”. It requests verification before showing the links. -->
+    <string name="vault_view_reveal_protected_uris_action">Reveal</string>
+    <string name="vault_view_reveal_wifi_qr_action">Reveal Wi-Fi QR code</string>
+
     <string name="vault_status_no_vault_title">No vault yet</string>
     <string name="vault_setup_open_keyguard_hint">Open Keyguard to create your vault.</string>
     <string name="vault_recents_title">Recents</string>

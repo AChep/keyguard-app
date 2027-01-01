@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -30,7 +31,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.wear.compose.material3.Card
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.LocalContentColor
@@ -39,6 +39,7 @@ import androidx.wear.compose.material3.ProvideTextStyle
 import androidx.wear.compose.material3.SurfaceTransformation
 import androidx.wear.compose.material3.Text
 import com.artemchep.keyguard.common.model.TotpToken
+import com.artemchep.keyguard.feature.detail.rememberDetailCodeState
 import com.artemchep.keyguard.feature.home.vault.model.VaultViewItem
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.error_invalid_key
@@ -51,7 +52,6 @@ import com.artemchep.keyguard.ui.theme.monoFontFamily
 import com.artemchep.keyguard.ui.totp.TOTP_CODE_GROUP_SIZE
 import com.artemchep.keyguard.ui.totp.TotpCodeState
 import com.artemchep.keyguard.ui.totp.TotpRemainderBadge
-import com.artemchep.keyguard.ui.totp.produceTotpCode
 import com.artemchep.keyguard.wear.ui.ProxyMaterial3Styles
 import kotlinx.collections.immutable.PersistentList
 import org.jetbrains.compose.resources.stringResource
@@ -63,8 +63,7 @@ fun WearVaultViewTotpItem(
     item: VaultViewItem.Totp,
     transformation: SurfaceTransformation? = null,
 ) {
-    val state by item.localStateFlow.collectAsStateWithLifecycle()
-    val dropdown = state.dropdown
+    val state = item.rememberDetailCodeState()
     Card(
         modifier = modifier
             .fillMaxWidth(),
@@ -106,8 +105,9 @@ fun WearVaultViewTotpItem(
                 }
 
                 ProvideTextStyle(MaterialTheme.typography.displayMedium) {
-                    VaultViewTotpBadge2(
+                    WearTotpBadge(
                         totpToken = item.totp,
+                        state = state,
                     )
                 }
             }
@@ -116,17 +116,10 @@ fun WearVaultViewTotpItem(
 }
 
 @Composable
-fun VaultViewTotpBadge2(
-    modifier: Modifier = Modifier,
-    contentModifier: Modifier = Modifier,
+private fun WearTotpBadge(
     totpToken: TotpToken,
-    showTimeout: Boolean = true,
-    offset: Int = 0,
+    state: State<TotpCodeState>,
 ) {
-    val state = produceTotpCode(
-        totpToken = totpToken,
-        offset = offset,
-    )
     // The state ticks every second, but the code changes once
     // per period. Only the remainder badge reads every tick.
     val isError by remember(state) {
@@ -139,18 +132,13 @@ fun VaultViewTotpBadge2(
             (state.value as? TotpCodeState.Success)?.codes
         }
     }
-    Column(
-        modifier = modifier
-            .then(contentModifier),
-    ) {
+    Column {
         VaultViewTotpCodeContent(
             totp = totpToken,
             isError = isError,
             codes = codes,
         )
-        ExpandedIfNotEmptyForRow(
-            Unit.takeIf { showTimeout },
-        ) {
+        ExpandedIfNotEmptyForRow(Unit) {
             Row {
                 TotpRemainderBadge(
                     state = state.value,

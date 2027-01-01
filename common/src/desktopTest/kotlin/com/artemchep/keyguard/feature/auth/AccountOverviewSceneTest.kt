@@ -8,6 +8,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Devices
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.Modifier
@@ -22,8 +23,10 @@ import com.artemchep.keyguard.feature.auth.nativeaccount.NativeAddDevice
 import com.artemchep.keyguard.feature.auth.nativeaccount.sync.NativeVaultHero
 import com.artemchep.keyguard.feature.auth.nativeaccount.sync.NativeVaultHeroState
 import com.artemchep.keyguard.feature.auth.nativeaccount.sync.syncState
+import com.artemchep.keyguard.feature.detail.DetailVersion
 import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountType
 import com.artemchep.keyguard.feature.home.vault.model.VaultViewItem
+import com.artemchep.keyguard.feature.home.vault.model.Visibility
 import com.artemchep.keyguard.test.createAccount
 import com.artemchep.keyguard.ui.advanceTimeBy
 import com.artemchep.keyguard.ui.clickMenuOption
@@ -37,6 +40,7 @@ import com.artemchep.keyguard.ui.textLayout
 import com.artemchep.keyguard.ui.textNode
 import com.artemchep.keyguard.ui.texts
 import com.artemchep.keyguard.ui.withScene
+import kotlinx.coroutines.Job
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -45,6 +49,37 @@ import kotlin.test.assertTrue
 import kotlin.time.Clock
 
 class AccountOverviewSceneTest {
+    @Test
+    fun theHintRemainsRevealedOnlyForTheSameAccountVersion() {
+        val hint = VaultViewItem.Value(
+            id = "master_password_hint",
+            title = "Hint",
+            value = "Example hint",
+            visibility = Visibility(concealed = true),
+        )
+        val items = VaultViewItem.Action(AccountItemIds.CIPHERS, title = "Items", counter = 1)
+        val details = AccountViewState.Content.Data(
+            data = createAccount("id", AccountType.BITWARDEN),
+            items = listOf(items, hint),
+            actions = emptyList(),
+            sync = AccountSyncState(AccountSyncState.Status.New, null, null, onSync = {}),
+            version = DetailVersion(Job()),
+        )
+        val state = mutableStateOf(details)
+        withScene({ AccountViewScreen(AccountViewState(state.value)) }) {
+            mouseClick(nodeWithDescription("Reveal Hint").boundsInRoot.center)
+            advanceTimeBy(300)
+            nodeWithDescription("Hide Hint")
+            state.value = details.copy(items = listOf(items.copy(counter = 2), hint))
+            draw()
+            nodeWithDescription("Hide Hint")
+            state.value = details.copy(version = DetailVersion(Job()))
+            advanceTimeBy(300)
+            nodeWithDescription("Reveal Hint")
+            assertNull(nodeWithTextOrNull(hint.value))
+        }
+    }
+
     @Test
     fun fallbackEmailIsShownInFullOnlyOnce() {
         val cases = listOf(

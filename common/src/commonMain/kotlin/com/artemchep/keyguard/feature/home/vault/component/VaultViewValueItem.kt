@@ -35,25 +35,24 @@ import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.feature.auth.common.VisibilityToggle
 import com.artemchep.keyguard.feature.home.vault.model.VaultViewItem
 import com.artemchep.keyguard.feature.home.vault.model.Visibility
-import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
+import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.ui.ExpandedIfNotEmptyForRow
-import com.artemchep.keyguard.ui.FlatDropdown
 import com.artemchep.keyguard.ui.FlatItemAction
-import com.artemchep.keyguard.ui.firstActionOfType
 import com.artemchep.keyguard.ui.MediumEmphasisAlpha
 import com.artemchep.keyguard.ui.animatedConcealedText
 import com.artemchep.keyguard.ui.animation.animateContentHeight
 import com.artemchep.keyguard.ui.colorizePassword
+import com.artemchep.keyguard.ui.firstActionOfType
 import com.artemchep.keyguard.ui.focus.rememberTrailingFocusLink
 import com.artemchep.keyguard.ui.shortcut.ShortcutTooltip
 import com.artemchep.keyguard.ui.theme.combineAlpha
 import com.artemchep.keyguard.ui.theme.monoFontFamily
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.onEach
+import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Clock
 import kotlin.time.Instant
-import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun VaultViewValueItem(
@@ -123,22 +122,7 @@ fun VaultViewValueItem(
                                 .weight(1f)
                                 .animateContentHeight(),
                         ) {
-                            val fontFamily = if (item.monospace) monoFontFamily else null
-                            if (shownValue.isNotBlank()) {
-                                Text(
-                                    text = shownValue,
-                                    fontFamily = fontFamily,
-                                    maxLines = item.maxLines,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            } else {
-                                Text(
-                                    modifier = Modifier
-                                        .alpha(MediumEmphasisAlpha),
-                                    text = stringResource(Res.string.empty_value),
-                                    fontFamily = fontFamily,
-                                )
-                            }
+                            ValueText(item, shownValue)
                         }
                         ExpandedIfNotEmptyForRow(
                             item.label,
@@ -196,14 +180,8 @@ fun VaultViewValueItem(
                 VisibilityToggle(
                     modifier = eyeModifier,
                     visible = visible,
-                    onVisibleChange = { possibleNewValue ->
-                        updatedVisibilityConfig.transformUserEvent(possibleNewValue) { newValue ->
-                            visibilityState.value = Visibility.Event(
-                                value = newValue,
-                                timestamp = Clock.System.now(),
-                            )
-                        }
-                    },
+                    fieldName = item.title,
+                    onVisibleChange = { visibilityState.requestVisibility(updatedVisibilityConfig, it) },
                 )
             }
             if (onCopyAction != null) {
@@ -251,6 +229,18 @@ private fun VaultViewValueReference(
     )
 }
 
+/** Order local and global visibility events by the time a request is accepted. */
+fun MutableState<Visibility.Event>.requestVisibility(
+    config: Visibility,
+    visible: Boolean,
+    onAccepted: (Boolean) -> Unit = {},
+) {
+    config.transformUserEvent(visible) { accepted ->
+        onAccepted(accepted)
+        value = Visibility.Event(accepted, Clock.System.now())
+    }
+}
+
 @Composable
 fun rememberVisibilityState(
     visibilityConfig: Visibility,
@@ -266,9 +256,9 @@ fun rememberVisibilityState(
         mutableStateOf(initialState)
     }
 
-    LaunchedEffect(visibilityConfig.globalConfig) {
+    LaunchedEffect(visibilityConfig) {
         val cfg = visibilityConfig.globalConfig
-            .takeIf { visibilityConfig.concealed }
+            .takeIf { visibilityConfig.concealed && !visibilityConfig.hidden }
             ?: return@LaunchedEffect
         // Update the value of a switch basing on the global
         // reveal state, if it is newer than the current one.
@@ -306,5 +296,28 @@ fun ColumnScope.FlatItemTextContent2(
         ) {
             text()
         }
+    }
+}
+
+@Composable
+private fun ValueText(
+    item: VaultViewItem.Value,
+    shownValue: AnnotatedString,
+) {
+    val fontFamily = if (item.monospace) monoFontFamily else null
+    if (shownValue.isNotBlank()) {
+        Text(
+            text = shownValue,
+            fontFamily = fontFamily,
+            maxLines = item.maxLines,
+            overflow = TextOverflow.Ellipsis,
+        )
+    } else {
+        Text(
+            modifier = Modifier
+                .alpha(MediumEmphasisAlpha),
+            text = stringResource(if (item.visibility.hidden) Res.string.hidden else Res.string.empty_value),
+            fontFamily = fontFamily,
+        )
     }
 }

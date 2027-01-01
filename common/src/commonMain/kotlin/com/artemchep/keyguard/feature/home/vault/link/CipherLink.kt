@@ -50,45 +50,53 @@ fun cipherLinkTargetsByRemoteId(
     }
     .associateBy { target -> target.link.remoteCipherId }
 
+private const val DASHED_UUID_LENGTH = 36
+
+/**
+ * Compare only with ids already validated by [CipherLink.of]. The usual dashed
+ * form needs just a case fold for lookup. Parsing, allocating a [CipherLink] and
+ * formatting a UUID for every item is expensive on each vault update.
+ */
+internal fun String.cipherLinkLookupKey(): String? = if (length == DASHED_UUID_LENGTH) {
+    lowercase()
+} else {
+    CipherLink.of(this)?.remoteCipherId
+}
+
 fun resolveCipherRelations(
     cipher: DSecret,
     ciphers: List<DSecret>,
+    excludeArchived: Boolean = false,
 ): CipherRelations {
-    // Both a target and a source must be a live cipher of the same account,
-    // and neither of them may be the cipher itself.
-    val accountCiphers = ciphers
-        .filter { candidate ->
-            candidate.accountId == cipher.accountId &&
-                    candidate.id != cipher.id &&
-                    candidate.deletedDate == null
+    val outgoing = canonicalizeCipherLinks(cipher.links.map(DSecret.Link::remoteCipherId))
+    val wanted = outgoing.mapTo(mutableSetOf()) { it.remoteCipherId }
+    val ownId = cipher.service.remote?.id?.let(CipherLink::of)?.remoteCipherId
+    if (ownId == null && wanted.isEmpty()) return CipherRelations(emptyList(), emptyList())
+
+    // A new incoming link matters even if this item has no outgoing links. Keep only
+    // the targets needed by this item instead of indexing every cipher in the account.
+    val targets = mutableMapOf<String, DSecret>()
+    val incoming = mutableListOf<DSecret>()
+    for (candidate in ciphers) {
+        if (!candidate.isLinkCandidate(cipher, excludeArchived)) continue
+        if (wanted.isNotEmpty()) {
+            val id = candidate.service.remote?.id?.cipherLinkLookupKey()
+            if (id != null && id in wanted) targets[id] = candidate
         }
-    val targetsByRemoteId = cipherLinkTargetsByRemoteId(
-        ciphers = accountCiphers,
-        accountId = cipher.accountId,
-    )
-
-    val outgoingTargets = canonicalizeCipherLinks(
-        cipher.links.map(DSecret.Link::remoteCipherId),
-    ).map { link ->
-        targetsByRemoteId[link.remoteCipherId]?.cipher
+        if (ownId != null && candidate.linksTo(ownId)) {
+            incoming += candidate
+        }
     }
-
-    val currentRemoteId = cipher.service.remote?.id
-        ?.let(CipherLink::of)
-        ?.remoteCipherId
-    val incomingSources = if (currentRemoteId == null) {
-        emptyList()
-    } else {
-        accountCiphers
-            .filter { source ->
-                source.links.any { link ->
-                    CipherLink.of(link.remoteCipherId)?.remoteCipherId == currentRemoteId
-                }
-            }
-    }
-
     return CipherRelations(
-        outgoingTargets = outgoingTargets,
-        incomingSources = incomingSources,
+        outgoingTargets = outgoing.map { targets[it.remoteCipherId] },
+        incomingSources = incoming,
     )
 }
+
+private fun DSecret.isLinkCandidate(selected: DSecret, excludeArchived: Boolean): Boolean {
+    if (excludeArchived && archived) return false
+    return accountId == selected.accountId && id != selected.id && !deleted
+}
+
+private fun DSecret.linksTo(remoteId: String): Boolean =
+    links.any { it.remoteCipherId.cipherLinkLookupKey() == remoteId }

@@ -21,8 +21,8 @@ import androidx.wear.compose.material3.SurfaceTransformation
 import androidx.wear.compose.material3.Text
 import com.artemchep.keyguard.feature.auth.common.VisibilityToggle
 import com.artemchep.keyguard.feature.home.vault.component.rememberVisibilityState
+import com.artemchep.keyguard.feature.home.vault.component.requestVisibility
 import com.artemchep.keyguard.feature.home.vault.model.VaultViewItem
-import com.artemchep.keyguard.feature.home.vault.model.Visibility
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.card_number_empty_label
 import com.artemchep.keyguard.ui.MediumEmphasisAlpha
@@ -31,7 +31,6 @@ import com.artemchep.keyguard.ui.theme.combineAlpha
 import com.artemchep.keyguard.ui.theme.monoFontFamily
 import com.artemchep.keyguard.wear.ui.WearListCard
 import org.jetbrains.compose.resources.stringResource
-import kotlin.time.Clock
 
 @Composable
 fun WearVaultViewCardItem(
@@ -119,14 +118,7 @@ fun WearVaultViewCardItem(
                 val visible = visibilityState.value.value
                 VisibilityToggle(
                     visible = visible,
-                    onVisibleChange = { possibleNewValue ->
-                        updatedVisibilityConfig.transformUserEvent(possibleNewValue) { newValue ->
-                            visibilityState.value = Visibility.Event(
-                                value = newValue,
-                                timestamp = Clock.System.now(),
-                            )
-                        }
-                    },
+                    onVisibleChange = { visibilityState.requestVisibility(updatedVisibilityConfig, it) },
                 )
             }
         },

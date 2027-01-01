@@ -1,10 +1,7 @@
 package com.artemchep.keyguard.apple.model
 
 import androidx.compose.ui.graphics.vector.ImageVector
-import arrow.core.left
-import com.artemchep.keyguard.common.model.TotpToken
 import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentStatus
-import com.artemchep.keyguard.common.usecase.GetTotpCodeWithOffset
 import com.artemchep.keyguard.feature.attachments.model.AttachmentItem
 import com.artemchep.keyguard.feature.auth.common.TextFieldModel
 import com.artemchep.keyguard.feature.filepicker.humanReadableByteCountSI
@@ -12,6 +9,7 @@ import com.artemchep.keyguard.feature.home.vault.component.formatCardNumber
 import com.artemchep.keyguard.feature.home.vault.component.obscureCardNumber
 import com.artemchep.keyguard.feature.home.vault.component.vaultItemReferenceLabel
 import com.artemchep.keyguard.feature.home.vault.model.VaultViewItem
+import com.artemchep.keyguard.feature.home.vault.model.Visibility
 import com.artemchep.keyguard.feature.localization.textResource
 import com.artemchep.keyguard.feature.tags.TagsFieldModel
 import com.artemchep.keyguard.platform.LeContext
@@ -19,12 +17,8 @@ import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.ui.ContextItem
 import com.artemchep.keyguard.ui.FlatItemAction
 import com.artemchep.keyguard.ui.SimpleNote
-import com.artemchep.keyguard.ui.totp.TotpCodeState
-import com.artemchep.keyguard.ui.totp.totpCodeFlow
-import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.plus
 import org.jetbrains.compose.resources.StringResource
 
@@ -145,33 +139,49 @@ internal fun TagsFieldModel.toTagsSnapshot(
     )
 }
 
+private class ItemReveal(
+    val visible: Boolean,
+    val actionId: String? = null,
+    val locked: Boolean = false,
+    val includeValue: Boolean = visible,
+) {
+    companion object {
+        val Locked = ItemReveal(visible = false, locked = true)
+        val Visible = ItemReveal(visible = true)
+
+        // Swift can mask values and card numbers locally. Notes always require visibility.
+        val LocalMask = ItemReveal(visible = false, includeValue = true)
+    }
+}
+
 /**
- * Side effect: registers every item action closure into [actionHandlers] under an opaque id that SwiftUI
- * invokes back.
+ * Registers item actions in [actionHandlers]. With [reveals], Vault, Send and Account
+ * withhold concealed fields until the shared visibility handler approves the request.
+ * Pass [attachmentScope] for live transfers so byte progress can update independently.
  */
 internal suspend fun buildVaultItemSnapshots(
     items: List<VaultViewItem>,
     leContext: LeContext,
     actionHandlers: MutableMap<String, () -> Unit>,
-    // Keyed by item id for views with live TOTP rows.
-    totpStates: Map<String, TotpFieldSnapshot> = emptyMap(),
-    // The Gravatar URL for the "login.username" row; null unless the Gravatar
-    // preference is on.
-    usernameAvatarUrl: String? = null,
-    // Per-field reveal gating for concealed VALUE / CARD rows, supplied only by the
-    // cipher detail. [revealedIds] is the set of item ids the user has already
-    // revealed (after passing the producer's `executeWithRePrompt` gate, which fires
-    // the elevated-access dialog on a master-password-reprompt cipher). [onRequestReveal]
-    // registers the gated reveal closure: it MUST route through the shared
-    // `Visibility.transformUserEvent` so the master-password / biometric prompt fires
-    // BEFORE the value is disclosed, exactly like the copy action.
-    //
-    // When null (Send / Account details, which carry no concealed reprompt fields),
-    // a concealed row's value is sent and SwiftUI masks it locally.
-    revealedIds: Set<String>? = null,
-    onRequestReveal: ((VaultViewItem) -> String?)? = null,
+    reveals: DetailReveals? = null,
+    attachmentScope: CoroutineScope? = null,
 ): List<VaultItemSnapshot> {
     val out = ArrayList<VaultItemSnapshot>()
+    val revealedIds = reveals?.ids?.value.orEmpty()
+
+    fun reveal(
+        id: String,
+        visibility: Visibility,
+        concealed: Boolean = visibility.concealed,
+    ): ItemReveal = when {
+        visibility.hidden -> ItemReveal.Locked
+        !concealed -> ItemReveal.Visible
+        reveals == null -> ItemReveal.LocalMask
+        else -> ItemReveal(
+            visible = id in revealedIds,
+            actionId = reveals.register(id, visibility, actionHandlers),
+        )
+    }
 
     suspend fun List<ContextItem>.toActionSnapshots(itemId: String): List<VaultActionSnapshot> {
         val keys = ActionKeyAllocator(itemId)
@@ -207,22 +217,7 @@ internal suspend fun buildVaultItemSnapshots(
     for (item in items) {
         when (item) {
             is VaultViewItem.Value -> {
-                // Reveal gating (cipher detail only): a concealed value's plaintext is
-                // withheld until the producer reports it revealed. The reveal request
-                // goes through `Visibility.transformUserEvent`, so a reprompt fires first.
-                // A policy-hidden field (Visibility.hidden) is never revealable.
-                val revealLocked = item.visibility.concealed &&
-                    item.visibility.hidden &&
-                    onRequestReveal != null
-                val gated = item.visibility.concealed &&
-                    !item.visibility.hidden &&
-                    onRequestReveal != null
-                val isVisible = when {
-                    revealLocked -> false
-                    gated -> revealedIds?.contains(item.id) == true
-                    else -> true
-                }
-                val revealActionId = if (gated) onRequestReveal?.invoke(item) else null
+                val reveal = reveal(item.id, item.visibility)
                 val reference = item.reference?.let { reference ->
                     val label = vaultItemReferenceLabel(
                         item = reference.item,
@@ -241,21 +236,18 @@ internal suspend fun buildVaultItemSnapshots(
                     id = item.id,
                     kind = VaultItemKind.VALUE,
                     title = item.title,
-                    // Withhold the plaintext while a gated field is still concealed, or
-                    // permanently for a policy-locked field; only send it once the
-                    // producer has flipped a gated field visible.
-                    text = if (revealLocked || (gated && !isVisible)) null else item.value,
+                    text = if (reveal.includeValue) item.value else null,
                     concealed = item.visibility.concealed,
                     monospace = item.monospace,
                     colorize = item.colorize,
                     launchUrl = null,
                     switchValue = false,
                     actions = item.dropdown.toActionSnapshots(item.id),
-                    avatarUrl = usernameAvatarUrl.takeIf { item.id == "login.username" },
+                    avatarUrl = item.avatar?.value?.url,
                     shapeState = item.shapeState,
-                    isVisible = isVisible,
-                    revealActionId = revealActionId,
-                    revealLocked = revealLocked,
+                    isVisible = reveal.includeValue,
+                    revealActionId = reveal.actionId,
+                    revealLocked = reveal.locked,
                     reference = reference,
                     label = item.label,
                 )
@@ -270,7 +262,7 @@ internal suspend fun buildVaultItemSnapshots(
                     text = null,
                     concealed = false,
                     monospace = true,
-                    totp = totpStates[item.id] ?: TotpFieldSnapshot.loading,
+                    totp = TotpFieldSnapshot.loading,
                     launchUrl = null,
                     switchValue = false,
                     actions = local.dropdown.toActionSnapshots(item.id),
@@ -305,12 +297,16 @@ internal suspend fun buildVaultItemSnapshots(
             )
 
             is VaultViewItem.Note -> {
+                val reveal = reveal(item.id, item.visibility)
                 out += VaultItemSnapshot(
                     id = item.id,
                     kind = VaultItemKind.NOTE,
                     title = null,
-                    text = item.content.text,
-                    concealed = false,
+                    text = if (reveal.visible) item.content.text else null,
+                    concealed = item.visibility.concealed,
+                    isVisible = reveal.visible,
+                    revealActionId = reveal.actionId,
+                    revealLocked = reveal.locked,
                     monospace = false,
                     launchUrl = null,
                     switchValue = false,
@@ -417,6 +413,28 @@ internal suspend fun buildVaultItemSnapshots(
                 )
             }
 
+            is VaultViewItem.Status -> {
+                val action = item.action?.let {
+                    val id = "${item.id}:onclick"
+                    actionHandlers[id] = it.onClick
+                    VaultActionSnapshot(id, it.title, isCopy = false)
+                }
+                out += VaultItemSnapshot(
+                    id = item.id,
+                    kind = VaultItemKind.STATUS,
+                    title = item.text,
+                    text = null,
+                    concealed = false,
+                    monospace = false,
+                    launchUrl = null,
+                    switchValue = false,
+                    actions = listOfNotNull(action),
+                    shapeState = item.shapeState,
+                    clickActionId = action?.id,
+                    alertSeverity = if (item.error) VaultAlertSeverity.ERROR else null,
+                )
+            }
+
             is VaultViewItem.Action -> {
                 val actionId = "${item.id}:onclick"
                 item.onClick?.let { actionHandlers[actionId] = it }
@@ -461,25 +479,8 @@ internal suspend fun buildVaultItemSnapshots(
                 // NOT re-flatten them here.
                 val card = item.data
                 val number = card.number
-                // The card number reveal is gated identically to a Value field: the
-                // toggle only appears when the number is concealed + present, and the
-                // reveal request runs through `executeWithRePrompt`. While still
-                // concealed we send ONLY the pre-obscured string (never the formatted
-                // plaintext), so SwiftUI cannot reveal it without the producer.
                 val numberConcealed = item.visibility.concealed && number != null
-                // Policy-hidden card number: never revealable (no toggle), mirror Value.
-                val revealLocked = numberConcealed &&
-                    item.visibility.hidden &&
-                    onRequestReveal != null
-                val gated = numberConcealed &&
-                    !item.visibility.hidden &&
-                    onRequestReveal != null
-                val isVisible = when {
-                    revealLocked -> false
-                    gated -> revealedIds?.contains(item.id) == true
-                    else -> !numberConcealed
-                }
-                val revealActionId = if (gated) onRequestReveal?.invoke(item) else null
+                val reveal = reveal(item.id, item.visibility, numberConcealed)
                 out += VaultItemSnapshot(
                     id = item.id,
                     kind = VaultItemKind.CARD,
@@ -493,18 +494,11 @@ internal suspend fun buildVaultItemSnapshots(
                     shapeState = item.shapeState,
                     // Falls back to the credit-card type, like the Compose item.
                     cardBrand = card.brand ?: card.creditCardType?.name,
-                    // Withhold the formatted (plaintext) number while gated + concealed;
-                    // the obscured variant is always safe to send so the masked dots
-                    // still render.
-                    cardNumberFormatted = if (revealLocked || (gated && !isVisible)) {
-                        null
-                    } else {
-                        number?.let(::formatCardNumber)
-                    },
+                    cardNumberFormatted = if (reveal.includeValue) number?.let(::formatCardNumber) else null,
                     cardNumberObscured = number?.let(::obscureCardNumber),
-                    isVisible = isVisible,
-                    revealActionId = revealActionId,
-                    revealLocked = revealLocked,
+                    isVisible = reveal.visible,
+                    revealActionId = reveal.actionId,
+                    revealLocked = reveal.locked,
                 )
             }
 
@@ -720,45 +714,13 @@ internal suspend fun buildVaultItemSnapshots(
             is VaultViewItem.Attachment -> {
                 val att = item.item
                 val status = att.statusState.value
-                val attachmentSnap = when (status) {
-                    is AttachmentItem.Status.None -> AttachmentFieldSnapshot(
-                        status = AttachmentStatusKind.NONE,
-                        progress = 0f,
-                        downloadedText = null,
-                        autoResume = false,
-                    )
-
-                    is AttachmentItem.Status.Loading -> {
-                        val downloaded = status.downloaded
-                        val total = status.total
-                        AttachmentFieldSnapshot(
-                            status = AttachmentStatusKind.LOADING,
-                            progress = progressFraction(downloaded, total),
-                            downloadedText = downloaded?.let(::humanReadableByteCountSI),
-                            autoResume = false,
-                        )
-                    }
-
-                    is AttachmentItem.Status.Failed -> AttachmentFieldSnapshot(
-                        status = AttachmentStatusKind.FAILED,
-                        progress = 0f,
-                        downloadedText = null,
-                        autoResume = status.autoResume,
-                    )
-
-                    is AttachmentItem.Status.Downloaded -> AttachmentFieldSnapshot(
-                        status = AttachmentStatusKind.DOWNLOADED,
-                        progress = 1f,
-                        downloadedText = null,
-                        autoResume = false,
-                    )
-
-                    is AttachmentItem.Status.PendingUpload -> AttachmentFieldSnapshot(
-                        status = AttachmentStatusKind.PENDING_UPLOAD,
-                        progress = 0f,
-                        downloadedText = null,
-                        autoResume = false,
-                    )
+                val offline = att.offlineState?.value
+                val progress = if (attachmentScope != null &&
+                    (status is AttachmentItem.Status.Loading || offline is OfflineAttachmentStatus.Saving)
+                ) {
+                    AttachmentProgressSource(attachmentScope, att)
+                } else {
+                    null
                 }
                 val clickActionId = att.preview?.onClick?.let { onClick ->
                     "${item.id}:onclick".also { id -> actionHandlers[id] = onClick }
@@ -775,24 +737,33 @@ internal suspend fun buildVaultItemSnapshots(
                     actions = att.actionsState.value.toActionSnapshots(item.id),
                     shapeState = item.shapeState,
                     clickActionId = clickActionId,
-                    attachment = attachmentSnap.copy(
+                    attachment = status.toFieldSnapshot().copy(
                         drag = item.drag?.let(::AttachmentDragSnapshot),
-                        offline = att.offlineState?.value?.toSnapshotOrNull(),
+                        offline = offline?.toSnapshotOrNull(),
+                        updates = progress,
                     ),
                 )
             }
 
-            is VaultViewItem.Qr -> out += VaultItemSnapshot(
-                id = item.id,
-                kind = VaultItemKind.QR,
-                title = null,
-                text = item.data,
-                concealed = false,
-                monospace = false,
-                launchUrl = null,
-                switchValue = false,
-                actions = emptyList(),
-            )
+            is VaultViewItem.Qr -> {
+                val concealed = item.content as? VaultViewItem.Qr.Content.Concealed
+                val code = item.content as? VaultViewItem.Qr.Content.Revealed
+                out += VaultItemSnapshot(
+                    id = item.id,
+                    kind = VaultItemKind.QR,
+                    title = null,
+                    text = code?.data,
+                    concealed = concealed != null,
+                    isVisible = code != null,
+                    revealActionId = concealed?.let {
+                        "${item.id}:reveal".also { id -> actionHandlers[id] = it.onReveal }
+                    },
+                    monospace = false,
+                    launchUrl = null,
+                    switchValue = false,
+                    actions = emptyList(),
+                )
+            }
 
             // A grouped form sets rows apart with a new section, not a line.
             is VaultViewItem.Divider -> out += VaultItemSnapshot(
@@ -872,7 +843,7 @@ internal fun alertSnapshot(
     alertSeverity = severity,
 )
 
-/** Semantic emphasis for a security notice in the native detail UI. */
+/** Semantic emphasis for a notice in the native detail UI. */
 enum class VaultAlertSeverity {
     ERROR,
     WARNING,
@@ -894,6 +865,7 @@ enum class VaultItemKind {
     VALUE,
     TOTP,
     URI,
+    STATUS,
     NOTE,
     SECTION,
     LABEL,
@@ -975,7 +947,49 @@ data class AttachmentFieldSnapshot(
     val autoResume: Boolean,
     val drag: AttachmentDragSnapshot? = null,
     val offline: AttachmentOfflineSnapshot? = null,
+    val updates: AttachmentProgressSource? = null,
 )
+
+internal fun AttachmentItem.Status.toFieldSnapshot(): AttachmentFieldSnapshot = when (val status = this) {
+    is AttachmentItem.Status.None -> AttachmentFieldSnapshot(
+        status = AttachmentStatusKind.NONE,
+        progress = 0f,
+        downloadedText = null,
+        autoResume = false,
+    )
+
+    is AttachmentItem.Status.Loading -> {
+        val downloaded = status.downloaded
+        val total = status.total
+        AttachmentFieldSnapshot(
+            status = AttachmentStatusKind.LOADING,
+            progress = progressFraction(downloaded, total),
+            downloadedText = downloaded?.let(::humanReadableByteCountSI),
+            autoResume = false,
+        )
+    }
+
+    is AttachmentItem.Status.Failed -> AttachmentFieldSnapshot(
+        status = AttachmentStatusKind.FAILED,
+        progress = 0f,
+        downloadedText = null,
+        autoResume = status.autoResume,
+    )
+
+    is AttachmentItem.Status.Downloaded -> AttachmentFieldSnapshot(
+        status = AttachmentStatusKind.DOWNLOADED,
+        progress = 1f,
+        downloadedText = null,
+        autoResume = false,
+    )
+
+    is AttachmentItem.Status.PendingUpload -> AttachmentFieldSnapshot(
+        status = AttachmentStatusKind.PENDING_UPLOAD,
+        progress = 0f,
+        downloadedText = null,
+        autoResume = false,
+    )
+}
 
 /** The state of the offline copy of a synced attachment. */
 enum class AttachmentOfflineStatusKind {
@@ -1028,84 +1042,6 @@ private fun progressFraction(downloaded: Long?, total: Long?): Float =
     }
 
 /**
- * The live state of a TOTP badge, computed by the shared [totpCodeFlow] and pushed every second, so the
- * Swift view only renders / animates it.
- *
- * [groups] is the code split into groups of code points (e.g. `[[1,2,3],[4,5,6]]`)
- * so the Swift view can draw the group separators and animate each digit. For a
- * time-based token [progress] is the fraction of the period remaining (1→0) and
- * [counterText] the whole seconds left; for a counter-based (HOTP) token [progress]
- * is 1 and [counterText] is the counter value.
- */
-data class TotpFieldSnapshot(
-    val groups: List<List<String>>,
-    val codeRaw: String,
-    val isLoading: Boolean,
-    val isError: Boolean,
-    val isTimeBased: Boolean,
-    val counterText: String,
-    val progress: Float,
-) {
-    companion object {
-        val loading = TotpFieldSnapshot(
-            groups = emptyList(),
-            codeRaw = "",
-            isLoading = true,
-            isError = false,
-            isTimeBased = false,
-            counterText = "",
-            progress = 1f,
-        )
-        val error = TotpFieldSnapshot(
-            groups = emptyList(),
-            codeRaw = "",
-            isLoading = false,
-            isError = true,
-            isTimeBased = false,
-            counterText = "",
-            progress = 0f,
-        )
-    }
-}
-
-/** Starts with [TotpFieldSnapshot.loading] so downstream combines can emit before the first code arrives. */
-internal fun totpBadgeFlow(
-    getTotpCode: GetTotpCodeWithOffset,
-    token: TotpToken,
-): Flow<TotpFieldSnapshot> = totpCodeFlow(getTotpCode, token)
-    .map { it.toFieldSnapshot() }
-    .onStart { emit(TotpFieldSnapshot.loading) }
-
-internal fun TotpCodeState.toFieldSnapshot(): TotpFieldSnapshot = when (this) {
-    is TotpCodeState.Loading -> TotpFieldSnapshot.loading
-    is TotpCodeState.Error -> TotpFieldSnapshot.error
-    is TotpCodeState.Success -> {
-        val groups = codes.map { group -> group.toList() }
-        when (val counter = counter) {
-            is TotpCodeState.Success.TimeBasedCounter -> TotpFieldSnapshot(
-                groups = groups,
-                codeRaw = codeRaw,
-                isLoading = false,
-                isError = false,
-                isTimeBased = true,
-                counterText = counter.time,
-                progress = counter.progress,
-            )
-
-            is TotpCodeState.Success.IncrementBasedCounter -> TotpFieldSnapshot(
-                groups = groups,
-                codeRaw = codeRaw,
-                isLoading = false,
-                isError = false,
-                isTimeBased = false,
-                counterText = counter.counter,
-                progress = 1f,
-            )
-        }
-    }
-}
-
-/**
  * One row of the vault item detail; the populated fields depend on [kind]. [text] is the primary value,
  * masked in the UI when [concealed].
  */
@@ -1144,14 +1080,14 @@ data class VaultItemSnapshot(
     /** CARD only: the number with leading digits replaced with •; always safe to send. */
     val cardNumberObscured: String? = null,
     /**
-     * VALUE / CARD reveal gating (mirrors the Compose per-field Visibility state): whether the producer
+     * VALUE / CARD / QR reveal gating: whether the producer
      * reports the concealed field as revealed. While a concealed field is NOT visible, the bridge withholds
      * the plaintext entirely ([text] / [cardNumberFormatted] are null), so SwiftUI cannot leak it by flipping
      * a local @State. Always `true` for non-concealed rows.
      */
     val isVisible: Boolean = true,
     /**
-     * VALUE / CARD only: the action id the eye toggle invokes to REQUEST a reveal. The handler runs the
+     * The action to request a reveal. QR uses the producer's Wi-Fi grant. VALUE / CARD run the
      * shared producer's `Visibility.transformUserEvent`, i.e. the SAME `executeWithRePrompt` path the copy
      * action uses — so on a master-password-reprompt cipher the elevated-access dialog fires FIRST, and only
      * on success does the producer re-emit the snapshot with the value + [isVisible] = true. `null` for
@@ -1167,7 +1103,7 @@ data class VaultItemSnapshot(
      * field from a Send/Account concealed field, which keeps the local reveal toggle.
      */
     val revealLocked: Boolean = false,
-    /** ALERT only; null keeps the ordinary action / message presentation. */
+    /** ALERT and STATUS rows. A null severity keeps the ordinary action / message presentation. */
     val alertSeverity: VaultAlertSeverity? = null,
     // VALUE / URI only: use password character colors.
     val colorize: Boolean = false,

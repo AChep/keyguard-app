@@ -32,9 +32,13 @@ class DragOutSource(
      * never asks the user anything: a transport may then start the drag first.
      */
     val promisedFileName: String? = null,
-    /** The link a source built by [Companion.url] offers; null for any other source. */
-    val url: String? = null,
+    url: String? = null,
+    private val canStart: () -> Boolean = { true },
 ) {
+    /** A link can expire between composing the row and starting a gesture. */
+    val url: String? = url
+        get() = field?.takeIf { canStart() }
+
     private val mutablePreparing = MutableStateFlow(false)
 
     /** Whether a started gesture is still waiting for slow preparation. */
@@ -51,6 +55,7 @@ class DragOutSource(
         val job = scope.launch(Dispatchers.Main.immediate) {
             var payload: DragPayload? = null
             try {
+                if (!canStart()) return@launch
                 payload = prepare { mutablePreparing.value = true }
                 coroutineContext.ensureActive()
                 complete(payload)
@@ -77,6 +82,7 @@ class DragOutSource(
         fun url(
             scope: CoroutineScope,
             url: String,
+            canStart: () -> Boolean = { true },
             onError: (Throwable) -> Unit,
         ) = DragOutSource(
             scope = scope,
@@ -84,6 +90,7 @@ class DragOutSource(
             prepare = { DragPayload(url, listOf(DragItem(DragRepresentation.Url(url)))) },
             onError = onError,
             url = url,
+            canStart = canStart,
         )
     }
 }

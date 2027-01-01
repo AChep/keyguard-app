@@ -331,13 +331,9 @@ private fun FieldActions(
     index: Int,
     actions: ReceiveActions,
 ) {
-    val label = stringResource(
-        if (hidden) Res.string.item_receive_reveal_field else Res.string.item_receive_hide_field,
-        name,
-    )
     VisibilityToggle(
-        modifier = Modifier.semantics { contentDescription = label },
         visible = !hidden,
+        fieldName = name,
         onVisibleChange = { actions.toggle(index) },
     )
     IconButton(onClick = { actions.copy(index) }) {

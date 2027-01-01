@@ -3,8 +3,10 @@ package com.artemchep.keyguard.feature.home.vault.screen
 import androidx.compose.runtime.Immutable
 import arrow.optics.optics
 import com.artemchep.keyguard.common.model.DSecret
+import com.artemchep.keyguard.feature.detail.DetailVersion
 import com.artemchep.keyguard.feature.home.vault.model.VaultItemIcon
 import com.artemchep.keyguard.feature.home.vault.model.VaultViewItem
+import com.artemchep.keyguard.feature.qr.ScanQrRouteFactory
 import com.artemchep.keyguard.ui.FlatItemAction
 import kotlinx.coroutines.flow.StateFlow
 
@@ -23,7 +25,7 @@ data class VaultViewState(
         @Immutable
         @optics
         data class Cipher(
-            val locked: StateFlow<Boolean>,
+            val elevatedAccessGranted: StateFlow<Boolean>,
             val data: DSecret,
             val icon: VaultItemIcon,
             val synced: Boolean,
@@ -32,6 +34,8 @@ data class VaultViewState(
             val actions: List<FlatItemAction>,
             val primaryAction: FlatItemAction?,
             val items: List<VaultViewItem>,
+            val version: DetailVersion? = null,
+            val onShareWeb: ((ScanQrRouteFactory) -> Unit)? = null,
         ) : Content {
             companion object;
         }

@@ -25,6 +25,7 @@ private val commonVaultViewItemRenderers = VaultViewItemRenderers(
     identity = { modifier, item -> VaultViewIdentityItem(modifier, item) },
     quickActions = { modifier, item -> VaultViewQuickActionsItem(modifier, item) },
     quickBadges = { modifier, item -> VaultViewQuickBadgesItem(modifier, item) },
+    status = { modifier, item -> VaultViewStatusItem(modifier, item) },
     action = { modifier, item -> VaultViewActionItem(modifier, item) },
     link = { modifier, item -> VaultViewLinkItem(modifier, item) },
     value = { modifier, item -> VaultViewValueItem(modifier, item) },

@@ -21,6 +21,8 @@ data class DAccount(
      */
     val localVaultUrl: String?,
     val type: AccountType,
+    /** Public Send endpoint, including the region-specific path and fragment. */
+    val sendBaseUrl: String? = null,
 ) : HasAccountId, Comparable<DAccount> {
     private val comparator = compareBy<DAccount>(
         { host },

@@ -8,6 +8,20 @@ const DATABASE = "keyguard";
 const VERSION = 1;
 const STORE = "values";
 
+/**
+ * Whether [error] is Firefox refusing IndexedDB to an extension because private
+ * browsing is always on. Firefox reports it only by this message, which it
+ * doesn't localize: a closed database fails with `InvalidStateError` too. See
+ * https://bugzilla.mozilla.org/show_bug.cgi?id=1893821.
+ */
+export function isPrivateBrowsingRefusal(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    error.name === "InvalidStateError" &&
+    error.message === "A mutation operation was attempted on a database that did not allow mutations."
+  );
+}
+
 export class IndexedDbArea implements StorageArea {
   private database: Promise<IDBDatabase> | null = null;
 

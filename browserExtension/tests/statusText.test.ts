@@ -22,6 +22,7 @@ describe("error texts", () => {
 describe("status texts", () => {
   it.each([
     ["storage", "browser_extension_pairing_storage_title"],
+    ["private_browsing", "browser_extension_private_browsing_title"],
     ["crypto", "browser_extension_crypto_failed_title"],
     ["handshake", "browser_extension_handshake_failed_title"],
     ["handshake_timeout", "browser_extension_handshake_timeout_title"],

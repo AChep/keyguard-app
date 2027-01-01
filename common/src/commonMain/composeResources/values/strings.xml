@@ -4529,6 +4529,9 @@
     <string name="browser_extension_wasm_unavailable_title">WebAssembly is blocked</string>
     <string name="browser_extension_wasm_unavailable_text">Keyguard needs WebAssembly for encryption. Allow it for this extension in the browser’s settings, then restart the browser.</string>
     <string name="browser_extension_pairing_storage_title">Can’t access pairing data</string>
+    <string name="browser_extension_private_browsing_title">Private browsing is always on</string>
+    <!-- The quoted names are history settings of Firefox. Use the names Firefox shows in the target language. -->
+    <string name="browser_extension_private_browsing_text">The browser blocks the storage that Keyguard needs for pairing. Turn off “Never remember history” or “Always use private browsing mode” in the browser’s privacy settings, then restart the browser.</string>
     <string name="browser_extension_crypto_failed_title">Encryption couldn’t start</string>
     <string name="browser_extension_handshake_failed_title">Secure connection failed</string>
     <string name="browser_extension_handshake_timeout_title">Secure connection timed out</string>

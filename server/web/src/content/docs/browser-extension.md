@@ -209,6 +209,7 @@ For bug reports, open **Error details** and select **Copy details**.
 | "Can’t connect to Keyguard" | Connection failed or closed. | Open Keyguard and retry. |
 | "Can’t reach Keyguard" | WebSocket unavailable. | Enable **Connect over WebSocket** in Keyguard. |
 | "Can’t access pairing data" | Browser storage unavailable. | Check storage permissions and disk space. |
+| "Private browsing is always on" | Firefox blocks extension storage in this mode. | In Firefox's privacy settings, turn off **Never remember history** or **Always use private browsing mode**. Restart Firefox. |
 | "Encryption couldn’t start" | Encryption module unavailable. | Restart the browser. |
 | "Secure connection failed" | Connection setup failed. | Update both app and extension. |
 | "Secure connection timed out" | Setup took too long. | Restart the desktop app. |

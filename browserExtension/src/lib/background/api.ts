@@ -39,7 +39,7 @@ export type ConfirmationProgress =
 
 /** Safe to show in the popup. Exceptions and protocol details stay in the background. */
 export type ProtocolFailure =
-  "crypto" | "storage" | "handshake" | "handshake_timeout" | "suite" | "identity_interrupted";
+  "crypto" | "storage" | "private_browsing" | "handshake" | "handshake_timeout" | "suite" | "identity_interrupted";
 
 export type ExtensionStatus =
   | { kind: "starting" }

@@ -33,7 +33,8 @@ and on iOS, keep the sharing screen open.
    unlocked toolbar, **Use phone** opens the same explanation. **Show QR code**
    opens the dedicated extension tab. The embedded panel never receives an invitation or a
    verification code. Offer phone access even when the connector
-   is missing, desktop is locked or no browser has been paired. Show that this
+   is missing or no browser has been paired. When desktop is locked, offer it
+   only in the suggestions. Show that this
    action contacts the Keyguard relay. Open an extension-only page with a single-use QR code, a two-minute
    countdown, Cancel and New code. An ordinary
    [toolbar popup closes on loss of focus](https://developer.chrome.com/docs/extensions/develop/ui/add-popup).

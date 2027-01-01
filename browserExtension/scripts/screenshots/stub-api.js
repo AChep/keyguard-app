@@ -100,7 +100,10 @@
       openOptionsPage: async () => {},
     },
     i18n: { getMessage, getUILanguage: () => "en" },
-    tabs: { query: async () => [{ id: 1, url: stub.tabUrl ?? "https://example.com/" }], onUpdated: event() },
+    tabs: {
+      query: async () => [{ id: 1, url: stub.tabUrl ?? "https://example.com/", incognito: !!stub.privateTab }],
+      onUpdated: event(),
+    },
     permissions: { contains: async () => true, request: async () => true, onAdded: event(), onRemoved: event() },
     storage: { local: storage, session: storage, sync: storage, onChanged: event() },
     action: { openPopup: async () => {} },

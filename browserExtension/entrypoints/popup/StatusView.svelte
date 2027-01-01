@@ -22,6 +22,7 @@
   import { errorText, statusTitle } from "../../src/lib/ui/statusText";
 
   const DOCS_URL = "https://keyguard.dev/docs/browser-extension/";
+  const SLOW_LOADING_MS = 1_000;
 
   interface Props {
     start?: () => void;
@@ -52,8 +53,10 @@
     text?: Message;
     action?: { label: I18nKey; method: CallMethod; icon: IconName };
     docs?: boolean;
-    /** The app is unreachable: offers the connection choice, and the docs within the text. */
-    connection?: boolean;
+    /** The docs, linked within the text. */
+    textDocs?: boolean;
+    /** Offers the phone, in place of a desktop app that this browser can't use. Never around a warning. */
+    phone?: boolean;
     progress?: boolean;
     danger?: boolean;
     /** WebSocket and signed pairings require confirmation in the browser too (protocol §8). */
@@ -71,27 +74,31 @@
       case "connecting":
         return { progress: true };
       case "connector_missing":
-        return { text: "browser_extension_connector_missing_text", action: RETRY, connection: true };
+        return { text: "browser_extension_connector_missing_text", action: RETRY, textDocs: true, phone: true };
       case "app_unavailable":
-        return { text: "browser_extension_connection_failed_text", action: RETRY, connection: true };
+        return { text: "browser_extension_connection_failed_text", action: RETRY, textDocs: true, phone: true };
       case "websocket_unavailable":
-        return { text: "browser_extension_websocket_unavailable_text", action: RETRY, connection: true };
+        return { text: "browser_extension_websocket_unavailable_text", action: RETRY, textDocs: true, phone: true };
       case "integration_disabled":
-        return { text: "browser_extension_integration_disabled_text", docs: true };
+        return { text: "browser_extension_integration_disabled_text", docs: true, phone: true };
       case "update_required":
-        return { text: "browser_extension_update_required_text", action: RETRY, docs: true };
+        return { text: "browser_extension_update_required_text", action: RETRY, docs: true, phone: true };
       case "extension_update_required":
-        return { text: "browser_extension_extension_update_required_text", action: RETRY, docs: true };
+        return { text: "browser_extension_extension_update_required_text", action: RETRY, docs: true, phone: true };
       case "app_update_required":
-        return { text: "browser_extension_app_update_required_text", action: RETRY };
+        return { text: "browser_extension_app_update_required_text", action: RETRY, phone: true };
       case "unverified_host":
         return { text: "browser_extension_unverified_host_text", docs: true, danger: true };
       case "too_many_sessions":
-        return { text: "browser_extension_too_many_sessions_text", action: RETRY };
+        return { text: "browser_extension_too_many_sessions_text", action: RETRY, phone: true };
       case "wasm_unavailable":
+        // Without the phone, which needs the same encryption module.
         return { text: "browser_extension_wasm_unavailable_text", action: RETRY, docs: true };
       case "protocol_error":
-        return { action: RETRY };
+        if (status.reason === "private_browsing") {
+          return { text: "browser_extension_private_browsing_text", action: RETRY, textDocs: true };
+        }
+        return { action: RETRY, phone: status.reason !== "crypto" };
       case "not_paired": {
         const { pairing, upgrading, webSocket } = status;
         if (pairing.phase === "starting") return { progress: true };
@@ -107,7 +114,7 @@
           return { text: upgrading ? "browser_extension_confirm_code_text" : "browser_extension_pairing_code_text" };
         }
         if (pairing.phase === "failed" && pairing.error === "vault_locked" && !upgrading) {
-          return { text: "browser_extension_pair_locked_text", action: { ...RETRY, method: "pair" } };
+          return { text: "browser_extension_pair_locked_text", action: { ...RETRY, method: "pair" }, phone: true };
         }
         // WebSocket requires opening the pairing window in the app, even for verification.
         const text: Message = webSocket
@@ -120,7 +127,7 @@
           : upgrading
             ? "browser_extension_identity_migrate"
             : "browser_extension_not_paired_text";
-        return { text, action: upgrading ? VERIFY : PAIR };
+        return { text, action: upgrading ? VERIFY : PAIR, phone: !upgrading };
       }
       case "unconfirmed":
         // Asked in the app only once the user starts it here (protocol §8).
@@ -182,8 +189,35 @@
   // Keep the disclosure open across automatic reconnects.
   let detailsOpen = $state(false);
   const view = $derived(content(status));
+  /** The code comparison of a pairing, or of the confirmation of a new run. */
+  const codeProgress = $derived(
+    status.kind === "not_paired" ? status.pairing : status.kind === "unconfirmed" ? status.confirmation : null,
+  );
+  const loading = $derived(status.kind === "starting" || status.kind === "connecting");
+  const startPhone = $derived(view.phone ? start : undefined);
+  /**
+   * Any status but a working connection offers the connection choice, so that
+   * a change which fails can be undone in place. Except while the app asks the
+   * user: a change would end that.
+   */
+  const offersConnection = $derived(
+    !import.meta.env.SAFARI &&
+      status.kind !== "locked" &&
+      codeProgress?.phase !== "starting" &&
+      codeProgress?.phase !== "confirm",
+  );
+  // Loading keeps the choice as it was: each change and reconnect passes through
+  // it. Otherwise it's offered late, or it would flash as a working popup opens.
+  let showConnection = $state(false);
+  $effect(() => {
+    if (!loading) {
+      showConnection = offersConnection;
+      return;
+    }
+    const timer = setTimeout(() => (showConnection = offersConnection), SLOW_LOADING_MS);
+    return () => clearTimeout(timer);
+  });
   // The background reconnects when the same preference changes on either page.
-  const showConnection = $derived(view.connection && !import.meta.env.SAFARI);
   const storage = browser.storage.local as unknown as ObservableStorageArea;
   const store = new OptionsStore(storage);
   let options = $state.raw<ExtensionOptions | null>(null);
@@ -192,10 +226,6 @@
     options = null;
   });
 
-  /** The code comparison of a pairing, or of the confirmation of a new run. */
-  const codeProgress = $derived(
-    status.kind === "not_paired" ? status.pairing : status.kind === "unconfirmed" ? status.confirmation : null,
-  );
   const code = $derived(codeProgress?.phase === "confirm" ? codeProgress.code : null);
   const title = $derived(code !== null ? t("browser_extension_pairing_code_title") : statusTitle(status));
   // An error the background keeps in the status, or one of the last call.
@@ -230,12 +260,6 @@
   {#if view.progress && !view.text}
     <div class="column">
       <LoadingIndicator label={t("loading")} />
-      {#if start && (status.kind === "starting" || status.kind === "connecting")}
-        <!-- Phone setup doesn't depend on the desktop connector. -->
-        <div class="actions">
-          <PhoneLauncher {start} />
-        </div>
-      {/if}
     </div>
   {:else}
     <div class="column">
@@ -256,7 +280,7 @@
       {#if view.text}
         <p class="message body-medium">
           {choice ? t("browser_extension_phone_setup_text") : messageText(view.text)}
-          {#if view.connection}
+          {#if view.textDocs}
             <a href={DOCS_URL} target="_blank" rel="noreferrer"
               >{t("learn_more")} <Icon name="open_in_new" size={14} /></a
             >
@@ -283,7 +307,7 @@
           </button>
         </div>
       {/if}
-      {#if view.action || view.docs || (start && code === null)}
+      {#if view.action || view.docs || startPhone}
         <div class="actions">
           {#if view.action}
             <button class="btn btn-filled" disabled={busy.action} onclick={() => run(view.action!.method)}>
@@ -291,12 +315,12 @@
               {t(view.action.label)}
             </button>
           {/if}
-          {#if start && choice}
-            <button class="btn btn-tonal use-phone" onclick={start}
+          {#if startPhone && choice}
+            <button class="btn btn-tonal use-phone" onclick={startPhone}
               ><Icon name="smartphone" />{t("browser_extension_phone_use_button")}</button
             >
-          {:else if start && code === null}
-            <PhoneLauncher {start} />
+          {:else if startPhone}
+            <PhoneLauncher start={startPhone} />
           {/if}
           {#if view.docs}
             <a class="btn btn-text" href={DOCS_URL} target="_blank" rel="noreferrer">

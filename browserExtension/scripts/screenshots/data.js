@@ -213,10 +213,7 @@
     options: { webSocket: true, passkeys: false },
     events: [{ kind: "status", status: { kind: "websocket_unavailable" } }],
   };
-  stubs.phoneConnecting = {
-    ...stubs.phoneUnpaired,
-    events: [{ kind: "status", status: { kind: "connecting" } }],
-  };
+  stubs.phonePrivate = { ...stubs.phoneWithoutDesktop, privateTab: true };
   stubs.phoneMenu = {
     events: stubs.menu.events.map((event) =>
       event.kind === "view" ? { ...event, phone: "ready", view: { ...event.view, icon: null } } : event,

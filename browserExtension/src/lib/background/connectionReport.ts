@@ -3,6 +3,7 @@ import type { TransportKind } from "../transport/transport";
 import { PairingStorageError } from "../pairing/store";
 import { ProtocolError } from "../protocol/session";
 import { InvalidResponse, PROTOCOL_ERROR_CODES } from "../protocol/messages";
+import { isPrivateBrowsingRefusal } from "../storage/indexedDb";
 import { errorDetail } from "../util/errorDetail";
 
 // Unknown codes are arbitrary strings from the peer.
@@ -17,11 +18,10 @@ export function failureDetail(stage: string, error: unknown): string {
 
 /** The status of a session that failed with [error]. A storage failure takes precedence over [reason]. */
 export function protocolFailure(stage: string, error: unknown, reason?: ProtocolFailure): ExtensionStatus {
-  return {
-    kind: "protocol_error",
-    reason: error instanceof PairingStorageError ? "storage" : reason,
-    detail: failureDetail(stage, error),
-  };
+  if (error instanceof PairingStorageError) {
+    reason = isPrivateBrowsingRefusal(error.cause) ? "private_browsing" : "storage";
+  }
+  return { kind: "protocol_error", reason, detail: failureDetail(stage, error) };
 }
 
 /** The popup shows and copies the very same report. Never serialize the whole status. */

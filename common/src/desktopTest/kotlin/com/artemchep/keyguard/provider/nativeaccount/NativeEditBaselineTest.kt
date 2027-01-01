@@ -2,7 +2,10 @@ package com.artemchep.keyguard.provider.nativeaccount
 
 import com.artemchep.keyguard.copy.Base64ServiceJvm
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
+import com.artemchep.keyguard.core.store.bitwarden.ElementId
 import com.artemchep.keyguard.crypto.CryptoGeneratorJvm
+import com.artemchep.keyguard.feature.environments.EnvironmentDefinition
+import com.artemchep.keyguard.feature.environments.EnvironmentFormat
 import com.artemchep.keyguard.feature.home.vault.add.toBaselineRequest
 import com.artemchep.keyguard.feature.nativeaccount.body.Bodies
 import com.artemchep.keyguard.feature.nativeaccount.body.BodyLayout
@@ -201,6 +204,22 @@ class NativeEditBaselineTest {
                 fingerprint = "SHA256:x",
                 certificate = "ssh-ed25519-cert-v01@openssh.com AAAA",
                 bookmarks = listOf(BitwardenCipher.SshKey.Bookmark(name = "Host", url = "ssh://me@host")),
+            ),
+        )
+        assertEquals(emptySet(), differing(row))
+    }
+
+    @Test
+    fun `an environment baseline leaves custom fields untouched`() {
+        val row = noteRow("Environment").copy(
+            type = BitwardenCipher.Type.Environment,
+            environment = BitwardenCipher.Environment(document = EnvironmentFormat.encode(EnvironmentDefinition())),
+            fields = listOf(
+                BitwardenCipher.Field(
+                    name = "Extra",
+                    type = BitwardenCipher.Field.Type.Hidden,
+                    elementId = ElementId(ids.drawn(CLOCK)),
+                ),
             ),
         )
         assertEquals(emptySet(), differing(row))

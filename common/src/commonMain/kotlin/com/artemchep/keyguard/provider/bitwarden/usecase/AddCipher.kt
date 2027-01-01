@@ -602,7 +602,12 @@ private suspend fun BitwardenCipher.Companion.of(
         }
     }
 
-    val fields = request
+    // The environment editor leaves custom fields untouched. Preserve them even
+    // when synced values would fail validation below.
+    val keptFields = old
+        ?.takeIf { type == BitwardenCipher.Type.Environment && it.type == type }
+        ?.fields
+    val fields = keptFields ?: request
         .fields
         .map { field ->
             requireNotNull(field.name)

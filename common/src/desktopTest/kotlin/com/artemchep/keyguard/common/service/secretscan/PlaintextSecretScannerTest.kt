@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.common.service.secretscan
 
+import com.artemchep.keyguard.common.model.AccountId
 import com.artemchep.keyguard.common.model.KeyPair
 import com.artemchep.keyguard.common.service.crypto.SshKeyImportError
 import com.artemchep.keyguard.common.service.crypto.SshKeyImportRequest
@@ -8,16 +9,22 @@ import com.artemchep.keyguard.common.service.crypto.SshKeyImportService
 import com.artemchep.keyguard.common.service.environment.EnvironmentMount
 import com.artemchep.keyguard.common.service.environment.EnvironmentMounts
 import com.artemchep.keyguard.common.service.environment.EnvironmentMountsState
+import com.artemchep.keyguard.common.service.imports.IMPORT_TEST_NOW
+import com.artemchep.keyguard.common.service.imports.assertVaultStorable
 import com.artemchep.keyguard.common.service.secretscan.impl.PlaintextSecretScannerImpl
 import com.artemchep.keyguard.common.service.secretscan.impl.SecretScanTrash
 import com.artemchep.keyguard.common.service.text.impl.Base64ServiceImpl
 import com.artemchep.keyguard.common.util.toHex
+import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.crypto.CryptoGeneratorJvm
 import com.artemchep.keyguard.crypto.NativeKeyPairGenerator
+import com.artemchep.keyguard.crypto.NativeSshKeyImportService
 import com.artemchep.keyguard.feature.environments.EnvironmentDotenv
 import com.artemchep.keyguard.feature.environments.EnvironmentFormat
-import com.artemchep.keyguard.crypto.NativeSshKeyImportService
+import com.artemchep.keyguard.feature.secretscan.buildSecretScanImportPlan
 import com.artemchep.keyguard.platform.Platform
+import com.artemchep.keyguard.provider.bitwarden.usecase.AddCipherFixture
+import com.artemchep.keyguard.provider.bitwarden.usecase.toCreateRequests
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
@@ -158,13 +165,66 @@ class PlaintextSecretScannerTest {
     }
 
     @Test
+    fun `scanned SSH keys save individually and together`() = runTest {
+        val ed25519 = generateEd25519()
+        val pem = encryptedPkcs1Pem(passphrase = "secret")
+        write(".ssh/deploy", ed25519.privateKey.ssh)
+        write(".ssh/server.pem", pem)
+        val publicKeys = mapOf(
+            "deploy" to ed25519.publicKey,
+            "server.pem" to importKey(pem, passphrase = "secret").publicKey,
+        )
+        val scanner = scanner()
+        val items = scanner.findAll(SecretScanKind.SshKey).associateBy { it.path }
+
+        suspend fun assertSaved(vararg names: String) {
+            val paths = names.map { path(".ssh/$it") }
+            val result = buildSecretScanImportPlan(
+                items = paths.map(items::getValue),
+                scanner = scanner,
+                sshKeyImportService = NativeSshKeyImportService,
+                askPassphrase = { item, wrong ->
+                    assertEquals(path(".ssh/server.pem"), item.path)
+                    assertFalse(wrong)
+                    "secret"
+                },
+                now = IMPORT_TEST_NOW,
+            )
+            result.plan.assertVaultStorable()
+            assertEquals(
+                names.associate { path(".ssh/$it") to publicKeys.getValue(it).fingerprint },
+                result.sshFingerprints,
+            )
+            val requests = result.plan.toCreateRequests(AccountId("account"), emptyMap(), "Untitled")
+            AddCipherFixture().use { vault ->
+                vault.create(*requests.toTypedArray())
+                val saved = vault.rows().map { it.data_ }
+                assertEquals(names.size, saved.size)
+                for (name in names) {
+                    val cipher = saved.single { it.name == name }
+                    assertEquals(BitwardenCipher.Type.SshKey, cipher.type)
+                    assertFalse(cipher.favorite)
+                    assertEquals(BitwardenCipher.RepromptType.None, cipher.reprompt)
+                    val sshKey = assertNotNull(cipher.sshKey)
+                    val expected = publicKeys.getValue(name)
+                    assertEquals(expected.fingerprint, sshKey.fingerprint)
+                    assertEquals(expected.ssh, sshKey.publicKey)
+                    val restored = importKey(assertNotNull(sshKey.privateKey))
+                    assertEquals(expected.fingerprint, restored.publicKey.fingerprint)
+                }
+            }
+        }
+        assertSaved("deploy")
+        assertSaved("server.pem")
+        assertSaved("deploy", "server.pem")
+    }
+
+    @Test
     fun `finds an encrypted key`() = runTest {
         val pem = encryptedPkcs1Pem(passphrase = "secret")
         write("keys/server.pem", pem)
         // The fixture is a real key that opens with its passphrase.
-        assertIs<SshKeyImportResult.Success>(
-            NativeSshKeyImportService.import(SshKeyImportRequest(pem, passphrase = "secret")),
-        )
+        importKey(pem, passphrase = "secret")
 
         assertEquals(
             listOf(
@@ -389,6 +449,11 @@ class PlaintextSecretScannerTest {
                 .secretScanLiteralDigest(crypto),
         ),
     )
+
+    private fun importKey(content: String, passphrase: String? = null): KeyPair =
+        assertIs<SshKeyImportResult.Success>(
+            NativeSshKeyImportService.import(SshKeyImportRequest(content, passphrase = passphrase)),
+        ).keyPair
 
     private fun generateEd25519(): KeyPair {
         val generator = NativeKeyPairGenerator(Base64ServiceImpl())

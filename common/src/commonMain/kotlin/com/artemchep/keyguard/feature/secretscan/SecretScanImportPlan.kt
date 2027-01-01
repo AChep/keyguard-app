@@ -7,7 +7,9 @@ import com.artemchep.keyguard.common.service.crypto.SshKeyImportResult
 import com.artemchep.keyguard.common.service.crypto.SshKeyImportService
 import com.artemchep.keyguard.common.service.imports.ImportPlan
 import com.artemchep.keyguard.common.service.imports.impl.ImportPlanBuilder
+import com.artemchep.keyguard.common.service.imports.mapping.ImportedItemMeta
 import com.artemchep.keyguard.common.service.imports.mapping.importOrNull
+import com.artemchep.keyguard.common.service.imports.mapping.importedRequest
 import com.artemchep.keyguard.common.service.imports.mapping.toImportedSshKey
 import com.artemchep.keyguard.common.service.secretscan.PlaintextSecretScanner
 import com.artemchep.keyguard.common.service.secretscan.SecretScanItem
@@ -123,12 +125,10 @@ private suspend fun sshKeyOutcome(
         val keyPair = (result as? SshKeyImportResult.Success)?.keyPair
             ?: return null
         return Outcome.Ok(
-            request = CreateRequest(
-                title = secretScanFileName(item.path),
+            request = importedRequest(
                 type = DSecret.Type.SshKey,
-                sshKey = keyPair.toImportedSshKey(),
-                now = now,
-            ),
+                meta = ImportedItemMeta(now = now, title = secretScanFileName(item.path)),
+            ).copy(sshKey = keyPair.toImportedSshKey()),
             fingerprint = keyPair.publicKey.fingerprint,
         )
     }
@@ -147,7 +147,6 @@ private suspend fun sshKeyOutcome(
     return outcome
 }
 
-/** Builds the item as the Environments editor saves one. */
 private fun dotEnvOutcome(
     item: SecretScanItem.DotEnv,
     text: String,
@@ -160,14 +159,9 @@ private fun dotEnvOutcome(
     val payload = (result as? EnvironmentPayloadResult.Ok)
         ?.payload
         ?: return Outcome.Skipped
-    val request = CreateRequest(
-        title = secretScanDotEnvName(item.path),
-        note = "",
-        favorite = false,
-        reprompt = false,
+    val request = importedRequest(
         type = DSecret.Type.Environment,
-        environment = payload,
-        now = now,
-    )
+        meta = ImportedItemMeta(now = now, title = secretScanDotEnvName(item.path)),
+    ).copy(environment = payload)
     return Outcome.Ok(request)
 }

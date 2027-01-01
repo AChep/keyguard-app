@@ -4,6 +4,8 @@ import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.service.crypto.SshKeyImportRequest
 import com.artemchep.keyguard.common.service.crypto.SshKeyImportResult
 import com.artemchep.keyguard.common.service.crypto.SshKeyImportService
+import com.artemchep.keyguard.common.service.imports.IMPORT_TEST_NOW
+import com.artemchep.keyguard.common.service.imports.assertVaultStorable
 import com.artemchep.keyguard.common.service.secretscan.PlaintextSecretScanner
 import com.artemchep.keyguard.common.service.secretscan.SecretScanEvent
 import com.artemchep.keyguard.common.service.secretscan.SecretScanItem
@@ -69,22 +71,25 @@ class SecretScanUtilsTest {
     fun `the plan holds the unchanged env files without a folder`() = runTest {
         val good = dotEnv(path = "/p/my-api/.env.local")
         val changed = dotEnv(path = "/p/other/.env")
-        val scanner = FakeScanner(
-            files = mapOf(good.path to "TOKEN=abc\n"),
-        )
+        val contents = "TOKEN=abc\n"
         val result = buildSecretScanImportPlan(
             items = listOf(good, changed),
-            scanner = scanner,
+            scanner = FakeScanner(mapOf(good.path to contents)),
             sshKeyImportService = NoSshKeyImportService,
             askPassphrase = { _, _ -> fail("No key to ask for") },
+            now = IMPORT_TEST_NOW,
         )
+        result.plan.assertVaultStorable()
         assertEquals(listOf<SecretScanItem>(good), result.items)
         assertEquals(1, result.changed)
         assertEquals(0, result.skipped)
         val item = result.plan.items.single()
         assertEquals("my-api (.env.local)", item.request.title)
         assertEquals(DSecret.Type.Environment, item.request.type)
-        assertEquals(null, item.folderKey)
+        assertEquals(EnvironmentDotenv.parse(contents), item.request.environment?.definition)
+        assertEquals(false, item.request.favorite)
+        assertEquals(false, item.request.reprompt)
+        assertNull(item.folderKey)
         assertTrue(result.plan.folders.isEmpty())
     }
 

@@ -125,6 +125,9 @@ private suspend fun sshKeyOutcome(
         return Outcome.Ok(
             request = CreateRequest(
                 title = secretScanFileName(item.path),
+                note = "",
+                favorite = false,
+                reprompt = false,
                 type = DSecret.Type.SshKey,
                 sshKey = keyPair.toImportedSshKey(),
                 now = now,

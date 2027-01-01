@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.feature.secretscan
 
+import com.artemchep.keyguard.common.model.AccountId
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.service.crypto.SshKeyImportRequest
 import com.artemchep.keyguard.common.service.crypto.SshKeyImportResult
@@ -9,10 +10,15 @@ import com.artemchep.keyguard.common.service.secretscan.SecretScanEvent
 import com.artemchep.keyguard.common.service.secretscan.SecretScanItem
 import com.artemchep.keyguard.common.service.secretscan.SecretScanKind
 import com.artemchep.keyguard.common.service.secretscan.secretScanLiteralDigest
+import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.crypto.CryptoGeneratorJvm
 import com.artemchep.keyguard.feature.environments.EnvironmentDotenv
 import com.artemchep.keyguard.feature.environments.coerceEnvironmentName
 import com.artemchep.keyguard.feature.environments.isValidEnvironmentName
+import com.artemchep.keyguard.provider.bitwarden.usecase.AddCipherFixture
+import com.artemchep.keyguard.provider.bitwarden.usecase.toCreateRequests
+import com.artemchep.keyguard.test.FakeSshKeyImportService
+import com.artemchep.keyguard.test.fakeSshKeyPair
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.runTest
@@ -86,6 +92,49 @@ class SecretScanUtilsTest {
         assertEquals(DSecret.Type.Environment, item.request.type)
         assertEquals(null, item.folderKey)
         assertTrue(result.plan.folders.isEmpty())
+    }
+
+    @Test
+    fun `the plan holds an ssh key that saves to the vault`() = runTest {
+        val keyPair = fakeSshKeyPair()
+        val key = SecretScanItem.SshKey(
+            path = "/h/.ssh/id_ed25519",
+            displayPath = "~/.ssh/id_ed25519",
+            sha256 = "a",
+            encrypted = false,
+            fingerprint = keyPair.publicKey.fingerprint,
+        )
+        val result = buildSecretScanImportPlan(
+            items = listOf(key),
+            scanner = FakeScanner(mapOf(key.path to keyPair.privateKey.ssh)),
+            sshKeyImportService = FakeSshKeyImportService(SshKeyImportResult.Success(keyPair)),
+            askPassphrase = { _, _ -> fail("Unencrypted key should not ask for a passphrase") },
+        )
+        assertEquals(listOf<SecretScanItem>(key), result.items)
+        assertEquals(0, result.changed)
+        assertEquals(0, result.skipped)
+        assertEquals(mapOf(key.path to keyPair.publicKey.fingerprint), result.sshFingerprints)
+        val item = result.plan.items.single()
+        assertEquals("id_ed25519", item.request.title)
+        assertEquals(DSecret.Type.SshKey, item.request.type)
+        assertEquals(false, item.request.favorite)
+        assertEquals(false, item.request.reprompt)
+
+        val requests = result.plan.toCreateRequests(
+            accountId = AccountId("account"),
+            folderIdByKey = emptyMap(),
+            untitledTitle = "Untitled",
+        )
+        AddCipherFixture().use { fixture ->
+            fixture.create(*requests.toTypedArray())
+            val saved = fixture.rows().single().data_
+            assertEquals("id_ed25519", saved.name)
+            assertEquals(BitwardenCipher.Type.SshKey, saved.type)
+            assertEquals(false, saved.favorite)
+            assertEquals(BitwardenCipher.RepromptType.None, saved.reprompt)
+            assertEquals(keyPair.publicKey.ssh, saved.sshKey?.publicKey)
+            assertEquals(keyPair.publicKey.fingerprint, saved.sshKey?.fingerprint)
+        }
     }
 
     @Test

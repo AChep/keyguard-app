@@ -50,13 +50,23 @@ class NativeSyncHeadlineTest {
         stopped: Boolean = false,
         tooOld: Boolean = false,
         peers: Set<Id> = this.peers,
+        firstSync: Boolean = false,
     ) = nativeSyncHeadline(
         snapshot = snapshot,
         stopped = stopped,
         tooOld = tooOld,
         hasPeers = peers.isNotEmpty(),
         outgoing = snapshot.outgoingTo(peers),
+        firstSync = firstSync,
     )
+
+    @Test
+    fun `an invitation waits for actual first contact even on an open relay`() {
+        assertEquals(NativeSyncHeadline.FirstSync, headline(calm, firstSync = true))
+        assertEquals(NativeSyncHeadline.InSync, headline(calm, firstSync = false))
+        assertEquals(NativeSyncHeadline.Removed, headline(calm, stopped = true, firstSync = true))
+        assertEquals(NativeSyncHeadline.Failed, headline(calm.copy(syncFailure = syncFailure), firstSync = true))
+    }
 
     // ---------------------------------------------------------------- each row
 

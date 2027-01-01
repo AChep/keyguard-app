@@ -69,6 +69,11 @@ internal sealed interface NativeSyncHeadline {
         override val health get() = KeyguardDevicesState.Health.WARNING
     }
 
+    /** The invitation was installed but no peer has confirmed the new device. */
+    data object FirstSync : NativeSyncHeadline {
+        override val health get() = KeyguardDevicesState.Health.NEUTRAL
+    }
+
     /** A link runs and reaches the relay, and nothing waits in either direction. */
     data object InSync : NativeSyncHeadline {
         override val health get() = KeyguardDevicesState.Health.OK
@@ -90,6 +95,7 @@ internal fun nativeSyncHeadline(
     tooOld: Boolean,
     hasPeers: Boolean,
     outgoing: List<NativeOutboxWait>,
+    firstSync: Boolean = false,
 ): NativeSyncHeadline {
     if (stopped) return NativeSyncHeadline.Removed
     if (tooOld) return NativeSyncHeadline.TooOld
@@ -97,6 +103,7 @@ internal fun nativeSyncHeadline(
     val linkFailure = snapshot.relayFailure.takeIf { snapshot.running }
     if (snapshot.syncFailure != null || linkFailure == SyncFailureCause.SYNC) return NativeSyncHeadline.Failed
     if (linkFailure != null) return NativeSyncHeadline.RelayFailed(linkFailure)
+    if (firstSync && hasPeers) return NativeSyncHeadline.FirstSync
     if (!snapshot.running) return NativeSyncHeadline.Paused
     if (!hasPeers) return NativeSyncHeadline.Alone
     val reached = snapshot.relay is RelayHoldState.Open || snapshot.rooms.values.any { it.joined }

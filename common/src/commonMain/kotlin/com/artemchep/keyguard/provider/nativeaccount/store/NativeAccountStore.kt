@@ -504,6 +504,7 @@ class NativeAccountStore(
     internal fun recordInstallation(
         taken: StatementsTaken,
         receivedAt: Instant,
+        firstPeer: Id?,
         read: (Id) -> Pair<StatementObject, StatementSignatures?>,
     ) {
         val before = statements()
@@ -525,9 +526,10 @@ class NativeAccountStore(
             val box = read(it.id).first.keyboxOf(person, recordedChecks(it.id))
             if (box != null) openKeybox(box, declared)
         }
-        // The helper already has and forwards the history. Only this device's enrollment is new.
-        toLeave(NativeOutboxKind.STATEMENT, own, null, receivedAt)
+        // Rank the inviter before choosing where to leave this device's own enrollment.
         recordPersons(gained.values.toList())
+        if (firstPeer != null) peers.prioritize(firstPeer, receivedAt)
+        toLeave(NativeOutboxKind.STATEMENT, own, null, receivedAt)
         if (taken.losses.isNotEmpty()) NativeKeptCopies(database, this).fix(taken.losses, receivedAt)
     }
 
@@ -1416,14 +1418,15 @@ class NativeAccountStore(
 
     internal fun nameFormat(person: Id): ULong? = nameOwner(person)?.let { recordObjectOf(it)?.format }
 
+    internal fun renamedPerson(rename: Rename): Id? = (objectOf(rename.id)?.fields?.kind as? RenameFields)?.person
+
     private fun nameOwner(person: Id): Id? {
         val renames = statements().statements.values.filterIsInstance<Rename>()
         readObjects(renames.map { it.id })
         val renamed = renames
-            .mapNotNull { rename -> (objectOf(rename.id)?.fields?.kind as? RenameFields)?.let { rename to it } }
-            .filter { (_, fields) -> fields.person == person }
-            .maxWithOrNull(compareBy<Pair<Rename, RenameFields>> { it.first.base.n }.thenBy { it.first.id })
-        return renamed?.first?.id ?: person
+            .filter { renamedPerson(it) == person }
+            .maxWithOrNull(compareBy<Rename> { it.base.n }.thenBy { it.id })
+        return renamed?.id ?: person
     }
 
     /** The bytes of [person]'s name record now ([currentNameId]), where the device holds it. */

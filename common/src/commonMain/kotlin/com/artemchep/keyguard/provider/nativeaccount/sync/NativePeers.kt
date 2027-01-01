@@ -9,6 +9,7 @@ import com.artemchep.keyguard.feature.nativeaccount.pair.SESSION_SUITE
 import com.artemchep.keyguard.feature.nativeaccount.pair.SessionProfiles
 import com.artemchep.keyguard.provider.nativeaccount.store.decodeIds
 import com.artemchep.keyguard.provider.nativeaccount.store.encodeIds
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 
 /**
@@ -42,7 +43,7 @@ class NativePeers internal constructor(
 ) {
     private val queries = database.nativePeerQueries
 
-    internal class Capabilities(
+    internal data class Capabilities(
         val profiles: List<Int>? = null,
         val floor: Int? = null,
         val formats: List<ULong> = emptyList(),
@@ -125,6 +126,31 @@ class NativePeers internal constructor(
         .flatMap { chunk -> queries.getPersonsOf(accountId, chunk.map(Id::toByteArray)).executeAsList() }
         .mapNotNull { row -> row.person?.let { Id.of(row.deviceId) to Id.of(it) } }
         .toMap()
+
+    /** No peer presence is implied. Only outbound mailbox ranking sees this preference. */
+    internal fun prioritize(
+        device: Id,
+        now: Instant,
+    ) {
+        queries.prioritize(
+            accountId = accountId,
+            deviceId = device.toByteArray(),
+            until = (now + FIRST_SYNC_WINDOW).toEpochMilliseconds(),
+        )
+    }
+
+    internal fun mailboxRank(
+        device: Id,
+        now: Long,
+    ): Long? = queries.getByDeviceId(accountId, device.toByteArray()).executeAsOneOrNull()?.let {
+        rank(it.lastMet, it.firstSyncUntil, now)
+    }
+
+    private fun rank(
+        met: Long?,
+        until: Long?,
+        now: Long?,
+    ): Long? = if (now != null && until != null && now < until) until else met
 
     /** Records that [device] was met at [now]: a session with it opened, or an item it left was taken. */
     fun recordMet(
@@ -241,9 +267,12 @@ class NativePeers internal constructor(
      * [ROW_CHUNK] of them. What a rule that asks it of many devices, of each more than once
      * (`give.roomCandidates` sorts by it), reads instead of a query for each question.
      */
-    fun lastMetOf(devices: Collection<Id>): Map<Id, Long> = devices.distinct().chunked(ROW_CHUNK)
+    fun lastMetOf(
+        devices: Collection<Id>,
+        mailboxNow: Long? = null,
+    ): Map<Id, Long> = devices.distinct().chunked(ROW_CHUNK)
         .flatMap { chunk -> queries.getLastMetOf(accountId, chunk.map(Id::toByteArray)).executeAsList() }
-        .mapNotNull { row -> row.lastMet?.let { Id.of(row.deviceId) to it } }
+        .mapNotNull { row -> rank(row.lastMet, row.firstSyncUntil, mailboxNow)?.let { Id.of(row.deviceId) to it } }
         .toMap()
 
     /**
@@ -254,6 +283,7 @@ class NativePeers internal constructor(
         lastMetOf(giverState.state.devices.filterValues { it.active }.keys)::get
 
     private companion object {
+        val FIRST_SYNC_WINDOW = 7.days
         const val MAX_OBSERVED_FORMATS = 32
 
         /** The devices one query of their rows names at most: below every limit SQLite has on bound values. */

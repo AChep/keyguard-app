@@ -65,7 +65,6 @@ class MeshMenuSceneTest {
             platform = "macos",
             fingerprint = null,
             isThisDevice = false,
-            addedText = null,
             health = KeyguardDevicesState.Health.OK,
             statusText = null,
             lastSeen = null,

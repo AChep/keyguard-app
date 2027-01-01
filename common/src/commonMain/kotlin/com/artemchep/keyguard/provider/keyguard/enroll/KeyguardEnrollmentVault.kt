@@ -85,13 +85,17 @@ class KeyguardEnrollmentVault(
      * Creates the identity of a new device named [label] that joins a group, with an
      * authority key sealed under the master [password].
      */
-    suspend fun newDevice(label: String, password: String): P2pDevice = authorityKeys
+    suspend fun newDevice(
+        label: String,
+        password: String,
+        onCreated: (KeyguardAuthorityKey) -> Unit = {},
+    ): P2pDevice = authorityKeys
         .create(password)
         .bind()
         .use { authority ->
             deviceFactory
                 .create(label = label, authority = authority.authority)
-                .bind()
+                .bind().also { onCreated(authority) }
         }
 
     /**

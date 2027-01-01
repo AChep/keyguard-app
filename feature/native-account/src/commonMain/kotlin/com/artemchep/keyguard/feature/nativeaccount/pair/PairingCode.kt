@@ -14,10 +14,13 @@ import com.artemchep.keyguard.feature.nativeaccount.codec.PublicBytes
 // relay storage if off (0x02, value 0). Each value is one byte. The text form is `KGP:`
 // followed by the upper-case base32 of the bytes without padding.
 
-/** What a pairing is for: the value of the code's extension 0x81. */
+/**
+ * What a pairing is for: the value of the code's extension 0x81. It also says which side shows
+ * the code: the device that has the account, except with [Join].
+ */
 @Suppress("MagicNumber") // Pairing code field sizes.
 enum class PairingPurpose(val code: Int) {
-    /** Flow 1: add this account to a device. */
+    /** Flow 1: add this account to a device ([AddDeviceMember], [AddDeviceJoiner]). */
     AddDevice(1),
 
     /** Flow 2: invite a person ([InviteShower], [InviteReader]). */
@@ -25,6 +28,16 @@ enum class PairingPurpose(val code: Int) {
 
     /** Flow 3: recover with a kit ([RecoverShower], [RecoverReader]). */
     Recover(3),
+
+    /**
+     * Flow 1 with the code on the other side: the new device shows it, and a device of the
+     * account reads it and adds the new device. The same machines run both.
+     */
+    Join(4),
+    ;
+
+    /** `true` for flow 1, whichever side shows the code. */
+    internal val isAddDevice: Boolean get() = this == AddDevice || this == Join
 }
 
 /** Why bytes or text are not a code of a native account's pairing. */
@@ -50,7 +63,7 @@ enum class CodeRefusal {
     /** A code of this scope with that extension twice. */
     TwoPurposes,
 
-    /** A purpose that is not 1, 2 or 3, or not one byte. */
+    /** A purpose that is not 1, 2, 3 or 4, or not one byte. */
     UnknownPurpose,
 
     /** Another extension whose type's high bit says a reader must know it. */
@@ -69,14 +82,18 @@ sealed interface CodeRead {
  *
  * @property secret the one-time secret of 32 bytes, which keys the `Noise_XXhfs+psk3` handshake
  * and the digits. The caller's to wipe; it is not copied and never printed.
- * @property showerKey the X25519 half of the showing device's `sessionKey` in the account.
+ * @property showerKey the X25519 half of the showing device's `sessionKey`: the one in the account,
+ * or, with [PairingPurpose.Join], the one the new device made for this pairing.
  * @property expiresAt when the code expires, in seconds since 1970, four bytes.
- * @property relay the relay's URL; null for the default one.
- * @property ice the ICE servers' URL; null for the default one.
+ * @property relay the URL of the relay the two devices meet at; null for the default one. It is
+ * the account's, except with [PairingPurpose.Join]: the new device does not know the account's,
+ * which comes in message 1 ([PairingRelay]).
+ * @property ice the ICE servers' URL, of the same relay; null for the default one.
  * @property purpose what the pairing is for.
  * @property profile the pairing profile. The original profile needs no extension.
  * @property relayStorage `false` where the showing device keeps the account's relay storage off:
- * the device that reads the code keeps it off too.
+ * the device that reads the code keeps it off too. With [PairingPurpose.Join] it says nothing:
+ * message 1 does.
  */
 class NativePairingCode(
     val secret: ByteArray,
@@ -96,7 +113,7 @@ class NativePairingCode(
         require(secret.size == KEY_SIZE && showerKey.size == KEY_SIZE) { "A code's secret and key are 32 bytes." }
         require(profile in 1..SessionProfiles.MAX_ID)
         require(expiresAt in 0..MAX_EXPIRY) { "The expiry does not fit four bytes." }
-        require(urlSize(this.relay) <= MAX_URL_SIZE && urlSize(this.ice) <= MAX_URL_SIZE) {
+        require(urlFits(this.relay) && urlFits(this.ice)) {
             "A URL of a code is at most $MAX_URL_SIZE bytes."
         }
     }
@@ -198,7 +215,8 @@ class NativePairingCode(
         /** The longest text that can be a code: longer text is not decoded. */
         private val maxTextLength = PREFIX.length + Base32.length(MIN_SIZE + 2 * MAX_URL_SIZE + MAX_EXTENSIONS_SIZE)
 
-        private fun urlSize(url: String?): Int = url?.encodeToByteArray()?.size ?: 0
+        /** `true` where [url] is at most [MAX_URL_SIZE] bytes. */
+        internal fun urlFits(url: String?): Boolean = url == null || url.encodeToByteArray().size <= MAX_URL_SIZE
 
         /**
          * Reads the text form of a code: the prefix and the base32 in either case, white space

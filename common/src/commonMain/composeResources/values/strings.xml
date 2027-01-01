@@ -1161,7 +1161,6 @@
     <string name="scanqr_supported_title">What you can scan</string>
     <string name="scanqr_passkey_text">Sign in or create a passkey on a nearby device.</string>
     <string name="scanqr_browser_text">Fill a login in the Keyguard browser extension.</string>
-    <string name="scanqr_web_text">Send selected fields and attachments to a browser.</string>
     <string name="scanqr_link_text">Sync app settings with another device running Keyguard.</string>
     <string name="scanqr_authenticator_text">Add a one-time password to a new or existing login.</string>
     <string name="scanqr_migration_text">Import accounts from an export QR code.</string>
@@ -1169,7 +1168,7 @@
     <string name="scanqr_unsupported_error">This QR code is invalid, expired or unsupported here.</string>
     <string name="scanqr_ios_passkey_camera_note">Scan this code with the iPhone Camera app to use a nearby passkey.</string>
     <string name="scanqr_confirm_browser_text">Continue only if you started a phone connection in the Keyguard extension on a computer you trust.</string>
-    <string name="scanqr_confirm_web_text">Continue only if you opened <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> on a computer you trust.</string>
+    <string name="scanqr_confirm_item_share_text">Only continue if you see the QR code in Keyguard or at <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> on a device you trust.</string>
     <!-- An authenticator key is the setup secret used to generate one-time passwords. -->
     <string name="scanqr_authenticator_title">Add authenticator key</string>
     <string name="scanqr_authenticator_suggested_logins">Suggested logins</string>
@@ -1648,14 +1647,117 @@
     <string name="addnative_private_text">Only you can open this vault. You can’t share it later.</string>
     <string name="addnative_shared_text">You own this vault and choose who can view or edit each collection.</string>
     <string name="addnative_guide_action">How it works</string>
+    <string name="addnative_copy_relay">Copy settings from Linked devices</string>
+    <string name="addnative_relay_token_requires_server">Enter a custom relay URL to use an access token.</string>
+
     <!-- Shown in the portable app, which people can copy with its data -->
     <string name="addnative_portable_copy_title">Don’t use two copies of the portable app</string>
     <string name="addnative_portable_copy_text">The portable app keeps its data in its own folder. Copies of that folder count as one device and don’t sync with each other. To use this vault on another computer, add it there as a new device.</string>
     <string name="addnative_relay_storage_text">With relay storage on for both devices, the relay can hold encrypted changes for up to <xliff:g id="retention" example="7 days">%1$s</xliff:g>. Otherwise, both devices must be online to sync. New devices inherit this setting.</string>
 
     <!-- Pairing, invitations and recovery -->
+    <string name="native_pair_premium_required">Pairing through Keyguard’s relay server requires a Premium purchase on both devices. To use your own relay, change Relay server on the device that has the vault. If the new device shows the code, change it there too.</string>
+    <string name="native_relay_guide_action">How to host a relay server</string>
+
+    <!-- Vault invitations are for the same person on two linked devices. Inviting another person uses a separate flow. -->
+    <string name="linked_vault_title">Vault invitations</string>
+    <string name="linked_vault_review_action">Review vault invitations</string>
+    <string name="linked_vault_refresh_requested">Refresh requested</string>
+    <string name="linked_vault_relay_settings">Relay settings</string>
+    <string name="linked_vault_relay_label">Vault relay · <xliff:g id="relay" example="https://relay.example.org">%1$s</xliff:g></string>
+
+    <!-- Receiving setup. Local means this device and remote means the other linked device. -->
+    <string name="linked_vault_setup_enable">Enable vault invitations</string>
+    <string name="linked_vault_setup_enable_action">Enable</string>
+    <string name="linked_vault_setup_required_local">Enable invitations on this device to receive vaults.</string>
+    <string name="linked_vault_setup_password_hint">To receive a vault here, enable invitations with your app password.</string>
+    <string name="linked_vault_setup_preparing">Preparing to receive invitations. Keep Keyguard open until the relay confirms.</string>
+    <string name="linked_vault_setup_remote">Set up vault invitations on the other device.</string>
+    <string name="linked_vault_setup_required_remote">Update Keyguard on the other device and unlock it with your app password to enable invitations.</string>
+    <string name="linked_vault_setup_mac">Vault invitations require the desktop edition of Keyguard on the linked Mac.</string>
+    <string name="linked_vault_setup_mac_hint">On the linked Mac, open the desktop edition of Keyguard and unlock with your app password while online. The native macOS app doesn’t support invitations.</string>
+    <string name="linked_vault_setup_unsupported">This device doesn’t support vault invitations.</string>
+    <string name="linked_vault_setup_relay_storage">Turn on relay storage for all linked devices.</string>
+
+    <!-- Send a vault invitation to another device belonging to the same person. -->
+    <string name="linked_vault_send_intro">Send an invitation to a linked device. You can accept it later, even when this device is offline.</string>
+    <string name="linked_vault_send_empty">No linked devices. You can still add a device with a code.</string>
+    <string name="linked_vault_send_pairing_code_action">Use a pairing code</string>
+    <string name="linked_vault_send_refresh_action">Refresh devices</string>
+    <string name="linked_vault_send_action">Send invitation</string>
+    <string name="linked_vault_send_again_action">Send again</string>
+    <string name="linked_vault_send_confirm_title">Review vault access</string>
+    <string name="linked_vault_send_confirm_text">Give <xliff:g id="device" example="Laptop">%1$s</xliff:g> access to “<xliff:g id="vault" example="Work">%2$s</xliff:g>”?</string>
+    <string name="linked_vault_send_access_warning"><xliff:g id="device" example="Laptop">%1$s</xliff:g> can act as you in this vault. Expiry or withdrawal can’t revoke a copy it already received.</string>
+    <!-- Withdrawing an invitation cannot remove a device that already received access. -->
+    <string name="linked_vault_send_withdraw_action">Withdraw invitation</string>
+    <string name="linked_vault_send_withdraw_warning">Withdrawing stops this invitation. It can’t revoke a copy that <xliff:g id="device" example="Laptop">%1$s</xliff:g> already received.</string>
+
+    <!-- Receive a vault invitation. The sender is the user’s other device. -->
+    <string name="linked_vault_receive_refresh_action">Check for invitations</string>
+    <string name="linked_vault_receive_empty">No pending invitations</string>
+    <string name="linked_vault_receive_from"><xliff:g id="type" example="Private vault">%1$s</xliff:g> from <xliff:g id="device" example="Phone">%2$s</xliff:g></string>
+    <string name="linked_vault_receive_accept_action">Accept</string>
+    <string name="linked_vault_receive_confirm_title">Accept invitation?</string>
+    <string name="linked_vault_receive_confirm_text">Add “<xliff:g id="vault" example="Work">%1$s</xliff:g>” from <xliff:g id="device" example="Phone">%2$s</xliff:g>?</string>
+    <string name="linked_vault_receive_access_warning">Only accept invitations you sent yourself. This device will have the same vault access as the sender.</string>
+    <string name="linked_vault_receive_relay_token_hint">If this relay requires an access token and you recognize its address, enter the token. Otherwise leave it blank.</string>
+    <string name="linked_vault_receive_decline_action">Decline</string>
+    <string name="linked_vault_receive_decline_warning">Decline the invitation to “<xliff:g id="vault" example="Work">%1$s</xliff:g>”? To join later, you’ll need a new invitation from <xliff:g id="device" example="Phone">%2$s</xliff:g>.</string>
+
+    <!-- Invitation status. The relay can confirm delivery before the other device accepts. -->
+    <string name="linked_vault_status_ready">Ready to receive vault invitations</string>
+    <string name="linked_vault_status_offline">Waiting for relay storage. Check the connection in <xliff:g id="settings" example="Linked devices">%1$s</xliff:g>.</string>
+    <string name="linked_vault_status_busy">An invitation for another vault is pending.</string>
+    <string name="linked_vault_status_clock_skew">This invitation starts in the future. Check the time on both devices.</string>
+    <string name="linked_vault_status_sending">Waiting for relay confirmation</string>
+    <string name="linked_vault_status_sending_hint">Keep Keyguard open until the invitation is sent.</string>
+    <string name="linked_vault_status_sent">Sent</string>
+    <string name="linked_vault_status_sent_hint">Accept on the linked device before expiry. Then reopen Keyguard here to start syncing.</string>
+    <!-- The vault and Linked devices have separate relay storage settings. Only vault storage is off here. -->
+    <string name="linked_vault_status_sent_no_storage_hint">You can accept later. Keep both devices online together to sync items because vault relay storage is off.</string>
+    <string name="linked_vault_status_already_here">You already have this vault.</string>
+    <string name="linked_vault_status_already_added">This device is already registered in the vault.</string>
+    <string name="linked_vault_status_already_added_hint">If you deleted the vault there, remove the old device from this vault before inviting it again.</string>
+    <string name="linked_vault_status_declined">Invitation declined</string>
+    <string name="linked_vault_status_withdrawn">Invitation withdrawn. A copy already received may still work.</string>
+    <string name="linked_vault_status_expired">Invitation expired</string>
+    <string name="linked_vault_status_missed">An invitation expired. Ask the sender for a new invitation.</string>
+
+    <!-- First sync on the receiving device. Sending acceptance and waiting for the sender to confirm are separate steps. -->
+    <string name="linked_vault_first_sync_sending_title">Sending acceptance for “<xliff:g id="vault" example="Work">%1$s</xliff:g>”</string>
+    <string name="linked_vault_first_sync_sending_hint">Keep Keyguard open until the relay confirms. Then open Keyguard on <xliff:g id="device" example="Phone">%1$s</xliff:g>.</string>
+    <string name="linked_vault_first_sync_sent_title">Acceptance sent for “<xliff:g id="vault" example="Work">%1$s</xliff:g>”</string>
+    <string name="linked_vault_first_sync_awaiting_confirmation">Waiting for <xliff:g id="device" example="Phone">%1$s</xliff:g> to confirm</string>
+    <string name="linked_vault_first_sync_accepted_title">Accepted “<xliff:g id="vault" example="Work">%1$s</xliff:g>”</string>
+    <string name="linked_vault_first_sync_waiting">Waiting for first sync</string>
+    <string name="linked_vault_first_sync_storage_hint">Items appear after you open Keyguard on <xliff:g id="device" example="Phone">%1$s</xliff:g> and sync here. You can use the devices at different times.</string>
+    <string name="linked_vault_first_sync_no_storage_hint">Vault relay storage is off. Open Keyguard on <xliff:g id="device" example="Phone">%1$s</xliff:g> and keep both devices online while syncing.</string>
+    <string name="linked_vault_first_sync_rejected_title">Couldn’t connect “<xliff:g id="vault" example="Work">%1$s</xliff:g>”</string>
+    <string name="linked_vault_first_sync_rejected_hint">Your local items are safe. Send a new invitation from <xliff:g id="device" example="Phone">%1$s</xliff:g> to reconnect.</string>
+    <string name="linked_vault_first_sync_view_action">View sync</string>
+
+    <!-- The remaining time is a localized duration. The deadline is the local date and time. -->
+    <string name="linked_vault_expiry">Expires in <xliff:g id="remaining" example="3 days">%1$s</xliff:g> (<xliff:g id="deadline" example="Jan 8, 12 PM">%2$s</xliff:g>)</string>
+    <string name="linked_vault_expiry_soon">Expires in less than a minute (<xliff:g id="deadline" example="Jan 8, 12 PM">%1$s</xliff:g>)</string>
+
+    <!-- Errors and limits for vault invitations. -->
+    <string name="error_linked_vault_premium_relay">Vault invitations through Keyguard’s relay require a Premium purchase on both devices. You can also use your own relay.</string>
+    <string name="error_linked_vault_premium_account">You need Premium to add another account on this device.</string>
+    <string name="error_linked_vault_relay">Couldn’t reach the invitation relay. Check the connection and try again.</string>
+    <string name="error_linked_vault_too_large">This invitation exceeds the relay’s size limit. Try pairing by code.</string>
+    <string name="error_linked_vault_delivery_failed">The relay no longer has this invitation. Send it again.</string>
+    <string name="error_linked_vault_rejected">The other device couldn’t join the vault. Check the vault and send a new invitation.</string>
+    <string name="error_linked_vault_gone">This invitation is no longer available. Check for invitations or ask the sender to send it again.</string>
+
     <string name="native_pair_add_title">Add this account to another device</string>
     <string name="native_pair_join_title">Add from another device</string>
+    <!-- Shown on the device that has the vault. The placeholders are the labels the user selects on the other device. -->
+    <string name="native_pair_code_instructions">On the other device, open <xliff:g id="settings" example="Settings">%1$s</xliff:g> → <xliff:g id="add_account" example="Add account">%2$s</xliff:g>, choose the same vault type, then select “<xliff:g id="option" example="Add from another device">%3$s</xliff:g>” → “<xliff:g id="method" example="Scan a code">%4$s</xliff:g>”.</string>
+    <!-- Shown on the device that is being added. The placeholders are the labels the user selects on the other device. -->
+    <string name="native_pair_join_code_instructions">On a device that has the vault, open the vault in <xliff:g id="settings" example="Settings">%1$s</xliff:g> and add a device. Select “<xliff:g id="option" example="Use a pairing code">%2$s</xliff:g>” if it’s offered, then “<xliff:g id="method" example="Scan a code">%3$s</xliff:g>”.</string>
+    <!-- Shown before a new device is added to a vault. "It" is that device. -->
+    <string name="native_pair_access_warning">Add only your own device. It gets your full access to “<xliff:g id="vault" example="Work">%1$s</xliff:g>”.</string>
     <!-- Names the other side of a pairing, on its own line under the pairing titles. Here: the user’s other device. -->
     <string name="native_pair_peer_label">Your other device</string>
     <string name="native_pair_invite_title">Invite a person</string>
@@ -1671,7 +1773,7 @@
     <!-- Names the other side of a pairing, on its own line under the pairing titles. Here: the device that helps the new device recover. -->
     <string name="native_pair_recover_helper_label">The device helping you recover</string>
     <string name="native_removal_pending">Access was removed. This device is missing part of the account history. Affected items are hidden.</string>
-    <string name="native_pair_awaiting_confirmation_text">Waiting for another device to confirm this one. Bring both devices online and sync. If the other device reported a failure, check for unsynced changes here before removing this account and joining or recovering again.</string>
+    <string name="native_pair_awaiting_confirmation_text">Waiting for first sync. Open Keyguard on the other device, then sync here. If relay storage is off, keep both devices online together. If the other device reported a failure, check for unsynced changes here before removing this account and joining or recovering again.</string>
 
     <!-- Pairing limits and account compatibility -->
     <string name="native_pair_private_history_near_limit_text">Account history on this device is close to the pairing limit. Add another device soon if you need one.</string>
@@ -1690,7 +1792,7 @@
     <string name="error_native_pair_history_incomplete">Some removal records are missing. Sync with another active device before pairing.</string>
     <string name="error_native_pair_cleanup_pending">This device is still removing data from the previous installation of this account. Wait for removal to finish, then pair again.</string>
     <string name="error_native_pair_password_timeout">Password confirmation timed out. Start pairing again.</string>
-    <string name="error_native_pair_changed">The account changed during pairing. Show a new code.</string>
+    <string name="error_native_pair_changed">The account changed during pairing. Pair again with a new code.</string>
     <string name="error_native_pair_refused">This device couldn’t accept the pairing data from the other device.</string>
     <string name="error_native_pair_account_unavailable">This account is unavailable for pairing on this device.</string>
     <string name="error_native_pair_removed">The new device was removed from the vault during pairing.</string>
@@ -1796,7 +1898,6 @@
     <string name="native_devices_removed_section_title">Removed devices</string>
     <string name="native_devices_alone_title">Only on this device</string>
     <string name="native_devices_alone_text">Add this vault to another device to keep both devices in sync.</string>
-    <string name="native_devices_add_text">Show a code here. On the other device, add an account, pick “<xliff:g id="type" example="Private vault">%1$s</xliff:g>”, then “<xliff:g id="option" example="Add from another device">%2$s</xliff:g>”.</string>
     <string name="native_devices_how_remove_title">Replaced or lost</string>
     <string name="native_devices_how_remove_text">Replacing a device stops sync. Reporting it lost also blocks further edits if you own the vault. If you’re a guest, ask the owner to cut off the device.</string>
     <string name="native_devices_how_sync_text">Your devices sync directly when possible. Otherwise, a relay forwards encrypted changes. With relay storage on for both devices, the relay can hold changes while one is offline.</string>
@@ -1815,6 +1916,19 @@
     <string name="native_device_remove_self_title">Remove this device</string>
     <string name="native_device_remove_self_text">This vault will become read-only on this device. Your other devices won’t be notified.</string>
     <string name="native_device_remove_self_summary">Keep a read-only copy on this device.</string>
+    <string name="native_device_details">Device details</string>
+    <string name="native_device_details_failed">Couldn’t load device details</string>
+    <string name="native_device_unavailable">This device is no longer available in this vault.</string>
+    <string name="native_device_id">Device ID</string>
+    <string name="native_device_first_seen">First seen on this device</string>
+    <string name="native_device_last_contact">Last contact</string>
+    <string name="native_device_removal_received">Removal received</string>
+    <string name="native_device_compatibility">Compatibility</string>
+    <string name="native_device_formats">Vault format versions</string>
+    <string name="native_device_profiles">Session profile IDs</string>
+    <string name="native_device_profile_floor">Minimum session profile</string>
+    <string name="native_device_reported_at">Last reported</string>
+    <string name="native_device_not_reported">No compatibility information received yet</string>
     <string name="native_device_connected">Connected now</string>
     <!-- Status of a device that has been removed from a vault. -->
     <string name="native_device_removed">Removed from sync</string>
@@ -1864,13 +1978,17 @@
     <string name="native_sync_read_only">The vault is read-only on this device.</string>
     <string name="native_sync_too_old">Update Keyguard to sync this vault</string>
     <string name="native_sync_relay_error_network">Check your connection. Keyguard will try to reconnect to the relay.</string>
-    <string name="native_sync_relay_error_refused">The relay refused the connection.</string>
+    <string name="native_sync_relay_error_refused">The relay refused the connection. Check the access token in Relay server settings.</string>
+    <string name="error_native_pair_relay_token">The relay requires a valid access token. Check the Relay server settings.</string>
+    <string name="native_relay_token_prompt">Enter the access token for this relay only if you recognize its address.</string>
+    <string name="native_relay_token_rejected">The relay rejected the access token. Check the address and try again.</string>
     <string name="native_sync_relay_error_busy">The relay is busy. Keyguard will try to reconnect.</string>
     <string name="native_sync_relay_error_other">The relay closed the connection. Keyguard will try to reconnect.</string>
     <!-- The peer may be a device name or the name of another person. -->
     <string name="native_sync_peer_connected">Connected to <xliff:g id="peer" example="Pixel 9">%1$s</xliff:g></string>
     <string name="native_sync_last_exchange">Last exchange <xliff:g id="time" example="5m ago">%1$s</xliff:g></string>
     <string name="native_sync_last_exchange_just_now">Last exchange just now</string>
+    <string name="native_sync_relay_hint">Use the same relay URL on every device in this vault. Changes apply only to this device. Leave the URL empty to use Keyguard’s relay.</string>
     <string name="native_sync_relay_storage_text">With relay storage on for both devices, the relay can hold encrypted changes for up to <xliff:g id="retention" example="7 days">%1$s</xliff:g>. Turn it off to sync only when both devices are online. This setting applies to this device.</string>
 
     <!-- Activity and waiting changes -->
@@ -1909,12 +2027,32 @@
     <string name="native_sync_mailbox_not_yet">Not checked yet</string>
 
     <!-- Storage -->
+    <string name="native_storage_manage">Manage storage</string>
+    <string name="native_storage_unavailable">Storage details are unavailable for this vault.</string>
+    <string name="native_storage_failed">Couldn’t load storage details</string>
+    <string name="native_storage_file_options">Options for <xliff:g id="file" example="Trip.zip">%1$s</xliff:g></string>
+    <string name="native_storage_files_more">Show more files</string>
+    <string name="native_storage_files_title">Files on this device</string>
+    <string name="native_storage_files_empty">No attachment files stored on this device</string>
+    <string name="native_storage_file">Attachment <xliff:g id="id" example="1a2b3c4d">%1$s</xliff:g></string>
+    <string name="native_storage_original">Added on this device</string>
+    <string name="native_storage_automatic">Kept by sync</string>
+    <string name="native_storage_offline">Kept for offline use</string>
+    <string name="native_storage_history">Item history</string>
+    <string name="native_storage_cache">Temporary copy</string>
+    <string name="native_storage_cache_used">Last used <xliff:g id="date" example="Nov 15, 2026">%1$s</xliff:g></string>
+    <string name="native_storage_clear">Clear cache</string>
+    <string name="native_storage_clear_file">Clear temporary copy</string>
+    <string name="native_storage_cache_empty">No temporary files to clear</string>
+    <string name="native_storage_cache_help">Only temporary downloads are removed.</string>
+    <string name="native_storage_clear_text">Remove <xliff:g id="files_and_size" example="3 files · 15 MB">%1$s</xliff:g> from this device? The attachments stay listed in the vault. To open them again, you’ll need another device that still has the files.</string>
+    <string name="native_storage_skipped">Some files are in use or no longer eligible. Keyguard kept them.</string>
     <string name="native_storage_section_title">On this device</string>
-    <string name="native_attachment_download_title">Automatically download attachments</string>
+    <string name="native_attachment_download_title">Auto-download attachments</string>
     <string name="native_attachment_download_on_demand">On demand only</string>
-    <string name="native_attachment_download_limit">Up to <xliff:g id="size" example="4">%1$d</xliff:g> MiB</string>
+    <string name="native_attachment_download_up_to">Up to <xliff:g id="size" example="4 MiB">%1$s</xliff:g></string>
     <string name="native_attachment_download_all">All attachments</string>
-    <string name="native_attachment_download_note">Applies to this vault on this device. Lowering the limit keeps existing files. The offline attachment settings in Settings can still download more files.</string>
+    <string name="native_attachment_download_note">For this vault on this device. Existing files stay. Offline settings can download more.</string>
     <string name="native_storage_on_device"><xliff:g id="size" example="61 MB">%1$s</xliff:g> on this device</string>
     <!-- Storage used by items and their change history. -->
     <string name="native_storage_items">Items &amp; history</string>
@@ -1972,6 +2110,31 @@
     <string name="error_native_recovery_code_unavailable">There’s no recovery code to show on this device.</string>
     <string name="native_recovery_code_not_saved">Not saved yet</string>
     <string name="native_recovery_code_saved_on">Saved on <xliff:g id="date" example="24 Nov 2026">%1$s</xliff:g></string>
+
+    <!-- Native account activity -->
+    <string name="native_activity_title">Activity log</string>
+    <string name="native_activity_more">Show earlier activity</string>
+    <string name="native_activity_help">Times show when this device received each change. Names are current.</string>
+    <string name="native_activity_empty">No activity on this device</string>
+    <string name="native_activity_failed">Couldn’t load the activity log</string>
+    <string name="native_activity_created">Created the vault</string>
+    <string name="native_activity_invited">Invited <xliff:g id="person" example="Ann">%1$s</xliff:g></string>
+    <string name="native_activity_removed">Removed <xliff:g id="person" example="Ann">%1$s</xliff:g> from the vault</string>
+    <string name="native_activity_renamed">Changed the name of <xliff:g id="person" example="Ann">%1$s</xliff:g></string>
+    <string name="native_activity_added_device">Added <xliff:g id="device" example="Pixel 9">%1$s</xliff:g></string>
+    <string name="native_activity_removed_device">Removed <xliff:g id="device" example="Pixel 9">%1$s</xliff:g></string>
+    <string name="native_activity_lost_device">Reported <xliff:g id="device" example="Pixel 9">%1$s</xliff:g> as lost</string>
+    <string name="native_activity_cut_device">Cut off <xliff:g id="device" example="Pixel 9">%1$s</xliff:g></string>
+    <string name="native_activity_grant_edit">Gave <xliff:g id="person" example="Ann">%1$s</xliff:g> edit access to <xliff:g id="collection" example="Family">%2$s</xliff:g></string>
+    <string name="native_activity_grant_view">Gave <xliff:g id="person" example="Ann">%1$s</xliff:g> view access to <xliff:g id="collection" example="Family">%2$s</xliff:g></string>
+    <string name="native_activity_revoke_edit">Revoked edit access for <xliff:g id="person" example="Ann">%1$s</xliff:g> in <xliff:g id="collection" example="Family">%2$s</xliff:g></string>
+    <string name="native_activity_revoke_view">Revoked view access for <xliff:g id="person" example="Ann">%1$s</xliff:g> in <xliff:g id="collection" example="Family">%2$s</xliff:g></string>
+    <string name="native_activity_collection_created">Created collection “<xliff:g id="collection" example="Family">%1$s</xliff:g>”</string>
+    <string name="native_activity_collection_deleted">Deleted collection “<xliff:g id="collection" example="Family">%1$s</xliff:g>”</string>
+    <string name="native_activity_icon_changed">Changed the shared vault icon</string>
+    <string name="native_activity_icon_removed">Removed the shared vault icon</string>
+    <string name="native_activity_minimum">Set the minimum vault version to <xliff:g id="version" example="2">%1$s</xliff:g></string>
+    <string name="native_activity_keys">Updated collection keys</string>
 
     <!-- Vault fingerprint, separate from the temporary pairing digits. -->
     <!-- The first digit groups of a security code, shortened. -->
@@ -2564,9 +2727,9 @@
     <string name="watchtower_alerts_unread_label">Unread</string>
     <string name="watchtower_mark_all_as_read_title">Mark all as read</string>
 
-    <!-- Android foreground notification for both sharing flows. Do not include vault or website details. -->
-    <string name="notification_vault_share_channel_name">Browser sharing</string>
-    <string name="notification_vault_share_title">Sharing with a browser</string>
+    <!-- Android foreground notification for browser access and item transfers. Omit vault and website details. -->
+    <string name="notification_vault_share_channel_label">Vault sharing</string>
+    <string name="notification_vault_share_active_title">Sharing with another device</string>
     <string name="notification_vault_share_connected">Connected · <xliff:g id="time" example="4:59">%1$s</xliff:g> remaining</string>
     <string name="notification_vault_share_requested">Review a fill request · <xliff:g id="time" example="0:59">%1$s</xliff:g> remaining</string>
     <string name="notification_vault_share_review">Review</string>
@@ -2605,6 +2768,7 @@
     <string name="exportaccount_wizard_items_detail">Use the filters to choose which items to export.</string>
     <string name="exportaccount_wizard_password_title">Protect the file</string>
     <string name="exportaccount_wizard_password_detail">Keyguard encrypts the file with this password. You need it to open the file.</string>
+    <string name="exportaccount_wizard_storage_permission">Allow storage access to save the export</string>
     <string name="exportaccount_wizard_review_title">Review the export</string>
     <string name="exportaccount_wizard_review_detail">Check your choices, then export the file.</string>
     <string name="exportaccount_review_attachments_enabled">Enabled, <xliff:g id="size" example="12 MB">%1$s</xliff:g></string>
@@ -3601,14 +3765,14 @@
     <string name="pref_item_automatic_backups_check_destination">Check destination</string>
     <string name="pref_item_automatic_backups_create_repository">This destination is empty. Enabling backups will create a repository here.</string>
     <string name="pref_item_automatic_backups_adopt_empty">This repository has no snapshots. Enable backups to use it.</string>
-    <plurals name="pref_item_automatic_backups_adopt_repository">
-        <item quantity="one">This repository has %1$d snapshot. The latest is from %2$s. Your retention setting may delete older snapshots.</item>
-        <item quantity="other">This repository has %1$d snapshots. The latest is from %2$s. Your retention setting may delete older snapshots.</item>
-    </plurals>
+    <string name="pref_item_automatic_backups_adopt_retention_warning">Your retention setting may delete older snapshots.</string>
+    <!-- The first argument is a full sentence from pref_item_automatic_backups_repository_snapshots_plural. -->
+    <string name="pref_item_automatic_backups_repository_summary"><xliff:g id="snapshots" example="This repository has 3 snapshots.">%1$s</xliff:g> The latest is from <xliff:g id="date" example="1 January 2026, 12:30">%2$s</xliff:g>.</string>
     <string name="pref_item_automatic_backups_setup_again">Set up backups again to verify the destination before writing.</string>
     <string name="pref_item_automatic_backups_wizard_title">Set up backups</string>
     <string name="pref_item_automatic_backups_wizard_destination_title">Choose a destination</string>
     <string name="pref_item_automatic_backups_wizard_destination_detail">Save backups to a folder, a WebDAV server, or S3-compatible storage.</string>
+    <string name="pref_item_automatic_backups_wizard_destination_access">Keyguard needs read and write access to the backup location.</string>
     <string name="pref_item_automatic_backups_wizard_protection_title">Protect your backups</string>
     <string name="pref_item_automatic_backups_wizard_protection_detail">Add a password to encrypt your backup files. Keep it somewhere safe; you will need it to restore them.</string>
     <string name="pref_item_automatic_backups_wizard_contents_title">Choose what to keep</string>
@@ -3739,7 +3903,7 @@
     <string name="gpg_user_ids_retry_at">The key’s signature times prevent this change. Try again after %1$s. Check that your devices’ clocks are correct.</string>
     <string name="gpg_user_ids_time_conflict">The key’s signature times prevent this change. Check that your devices’ clocks are correct.</string>
 
-    <!-- Vault item picker title shared by field linking and Send to web. -->
+    <!-- Vault item picker title shared by field linking and Send to another device. -->
     <string name="cipher_field_picker_items_title">Choose an item</string>
     <string name="cipher_field_picker_fields_title">Choose a field</string>
     <string name="cipher_field_picker_items_empty">No items with a password or custom fields</string>
@@ -3853,25 +4017,29 @@
     <string name="agent_auto_setup_discard_action">Discard</string>
     <string name="agent_auto_setup_step_settings_title">Choose settings</string>
     <string name="agent_auto_setup_step_settings_detail">Choose the connections and terminals that should use Keyguard.</string>
+    <string name="agent_auto_setup_step_terminals_detail">Choose which terminals should use Keyguard.</string>
     <string name="agent_auto_setup_step_review_title">Review changes</string>
     <string name="agent_auto_setup_step_review_detail">Check the files below before applying.</string>
     <string name="agent_auto_setup_step_review_no_changes_detail">No file changes are needed. Check the agent connection to continue.</string>
     <string name="agent_auto_setup_step_undo_title">Review removal</string>
+    <string name="agent_auto_setup_step_undo_record_detail">Keyguard will remove its record of this setup. Your configuration files won't change.</string>
     <string name="agent_auto_setup_step_undo_detail">Remove the settings recorded by Keyguard. Review the files before continuing.</string>
     <string name="agent_auto_setup_step_run_title">Run setup</string>
     <string name="agent_auto_setup_step_run_detail">Run the command in your terminal. It shows the changes and asks before applying them.</string>
     <string name="agent_auto_setup_step_check_title">Check connection</string>
     <string name="agent_auto_setup_step_check_detail">Open a new terminal to use the configuration. Signing and remote authentication still need a test with your chosen key.</string>
     <string name="agent_auto_setup_step_finish_title">Finish</string>
+    <string name="agent_auto_setup_hosts_label">SSH hosts</string>
+    <string name="agent_auto_setup_terminals_label">Terminals</string>
     <string name="agent_auto_setup_hosts_all">All SSH hosts</string>
     <string name="agent_auto_setup_hosts_one">One SSH host or alias</string>
     <string name="agent_auto_setup_host_label">Host or alias</string>
     <string name="agent_auto_setup_host_error">Enter a host or alias using letters, numbers, dots, hyphens, or underscores.</string>
-    <string name="agent_auto_setup_ssh_config_only">SSH configuration only</string>
     <string name="agent_auto_setup_reviewing_status">Reviewing changes</string>
     <string name="agent_auto_setup_applying_status">Applying changes</string>
     <string name="agent_auto_setup_review_required_note">Review the current configuration before continuing.</string>
     <string name="agent_auto_setup_apply_action">Apply changes</string>
+    <string name="agent_auto_setup_remove_record_action">Remove setup record</string>
     <string name="agent_auto_setup_remove_action">Remove configuration</string>
     <string name="agent_auto_setup_check_action">Check agent connection</string>
     <string name="agent_auto_setup_refresh_action">Refresh review</string>
@@ -4047,6 +4215,23 @@
     <!-- The placeholder is a lowercase connection type, such as “relay” or “local network”. -->
     <string name="app_link_device_behind_via">Not up to date. Connected via <xliff:g id="transport" example="relay">%1$s</xliff:g></string>
     <string name="app_link_device_never_seen">Never connected</string>
+
+    <!-- Linked device details. A missing inviter name uses the standalone “Linked” label. -->
+    <string name="app_link_device_created">Link created</string>
+    <string name="app_link_device_linked_by">Linked by <xliff:g id="device" example="Pixel 9">%1$s</xliff:g></string>
+    <string name="app_link_device_linked">Linked</string>
+    <string name="app_link_device_disconnected">No live connection</string>
+    <string name="app_link_device_unavailable">This device is no longer linked.</string>
+    <!-- Identifies the device’s public key. This fingerprint is unrelated to biometric unlock. -->
+    <string name="app_link_device_fingerprint">Device fingerprint</string>
+
+    <!-- Short status under the Vault invitations heading on a linked device. -->
+    <string name="app_link_invitations_ready">Ready to receive</string>
+    <!-- Standalone summaries in the linked device list. -->
+    <string name="app_link_invitations_pending">Vault invitation pending</string>
+    <string name="app_link_invitations_setup">Vault invitations need setup</string>
+    <string name="app_link_invitations_unavailable">Vault invitations unavailable</string>
+
     <string name="app_link_transport_lan">local network</string>
     <string name="app_link_transport_stun">direct connection</string>
     <string name="app_link_transport_turn">TURN server</string>
@@ -4111,7 +4296,6 @@
     <string name="app_link_pairing_connecting_text">Connecting to the other device…</string>
     <string name="app_link_pairing_transferring_text">Copying the data…</string>
     <string name="app_link_pairing_sas_title">Enter these digits on the other device</string>
-    <string name="app_link_pairing_sas_compare_title">Check that the other device shows the same digits</string>
     <string name="app_link_pairing_sas_compare_text">Once the other device shows the same digits, select Yes, they match.</string>
     <string name="app_link_pairing_sas_match_yes">Yes, they match</string>
     <string name="app_link_pairing_sas_enter_title">Enter the digits shown on the other device</string>
@@ -4145,16 +4329,19 @@
     <string name="app_link_alert_removed_this_by_former_text">A device that is no longer linked removed this device. If you didn't do this, link your devices again.</string>
     <string name="app_link_alert_removed_with_text"><xliff:g id="device" example="Phone">%1$s</xliff:g> was removed with the device that added it.</string>
     <string name="app_link_alert_left_text"><xliff:g id="device" example="Phone">%1$s</xliff:g> left.</string>
-    <!-- Temporary browser access and one-time web transfers. The phone displays the digits. -->
+    <!-- Shared by browser access and one-time item transfers. The phone displays the digits. -->
+    <string name="vault_share_verify_step_title">Verify the connection</string>
     <string name="vault_share_password_safety_note">Enter your app password only in Keyguard on this device.</string>
     <string name="vault_share_confirm_button">Yes, continue</string>
     <string name="vault_share_cancel_button">No, cancel</string>
-    <string name="vault_share_time_remaining"><xliff:g id="time" example="2:59">%1$s</xliff:g> remaining</string>
     <string name="vault_share_encryption_title">End-to-end encrypted</string>
-    <string name="vault_share_verify_step_title">Verify the connection</string>
     <string name="vault_share_relay_note">Connects through the Keyguard relay</string>
+    <string name="vault_share_time_remaining"><xliff:g id="time" example="2:59">%1$s</xliff:g> remaining</string>
+    <string name="vault_share_full_field_name">Full name of field <xliff:g id="number" example="2">%1$d</xliff:g></string>
+    <!-- Shown on both the sending and receiving devices. -->
+    <string name="web_share_keep_open_note">Keep this screen open until the transfer finishes.</string>
 
-    <!-- Share with a browser. The phone reviews each login request, even during timed access. -->
+    <!-- Temporary browser access. The phone approves each fill, even during timed access. -->
     <string name="phone_share_title">Share with a browser</string>
     <string name="phone_share_scan_title">Fill a login from your phone</string>
     <string name="phone_share_intro_text">Connect the Keyguard extension temporarily. You approve each fill on your phone.</string>
@@ -4168,73 +4355,120 @@
     <string name="phone_share_scan_warning">Only scan a code from the Keyguard extension. Never use one from a website or message.</string>
     <string name="phone_share_code_title">Type these digits into the Keyguard extension.</string>
     <string name="phone_share_confirm_title">Did the extension accept the code you entered?</string>
+
+    <!-- Waiting for a browser request and reviewing the requested login. -->
     <string name="phone_share_ready_title">Ready for requests</string>
     <string name="phone_share_ready_text">Keep this screen open. On the login page, ask the Keyguard extension to fill from your phone.</string>
     <string name="phone_share_ready_background_text">On the login page, ask the Keyguard extension to fill from your phone. Tap the notification to review each request. Locking your vault ends access.</string>
+    <string name="phone_share_checking_title">Checking the request…</string>
     <string name="phone_share_fill">Fill from phone</string>
+    <string name="phone_share_full_address_label">Full address</string>
     <string name="phone_share_origin_warning">Check the address in the browser’s address bar. Your phone can’t verify the address reported by the extension.</string>
+    <!-- On compact screens the address warning and the note about verification appear separately. -->
+    <string name="phone_share_address_warning">Check the browser’s address bar.</string>
+    <string name="phone_share_origin_note">Your phone can’t verify the address reported by the extension.</string>
     <string name="phone_share_choose_login_title">Choose a login</string>
+    <string name="phone_share_empty_text">No eligible login matches this address.</string>
+
+    <!-- Access duration and the logins available during timed access. -->
     <string name="phone_share_duration_title">Access duration</string>
     <string name="phone_share_duration_once">Fill once</string>
+    <string name="phone_share_scope_title">Eligible logins in <xliff:g id="account" example="Work">%1$s</xliff:g></string>
     <string name="phone_share_scope_note">You approve each request on your phone.</string>
     <string name="phone_share_select_all_logins">Select all eligible logins in this account</string>
+    <string name="phone_share_required_login_note">Required for this fill</string>
     <string name="phone_share_password_retention_warning">The browser can keep your password after access ends.</string>
     <string name="phone_share_approve_button">Approve and fill</string>
     <string name="phone_share_end_access_button">End access</string>
     <string name="phone_share_ended_title">Access ended</string>
-    <string name="phone_share_empty_text">No eligible login matches this address.</string>
     <string name="phone_share_failed_title">Could not complete the request</string>
     <string name="phone_share_failed_text">The request failed or expired. Start again with a new code.</string>
 
-    <!-- Send to web. Send is a one-time action here, separate from Bitwarden Send. -->
+    <!-- Send to another device. Send is a one-time action here, separate from Bitwarden Send. -->
     <string name="web_share_address" translatable="false">keyguard.dev/receive/</string>
-    <string name="web_share_title">Send to web</string>
-    <string name="web_share_scan_title">Send an item to your browser</string>
-    <string name="web_share_intro_text">Share a one-time copy of selected fields and attachments. You don’t need Keyguard installed on the computer.</string>
-    <string name="web_share_scan_step_title">Open the receiving page</string>
-    <string name="web_share_address_step_title">Check the address</string>
-    <string name="web_share_verify_step_text">Scan the QR code, enter the six digits from your phone on the page, then confirm on your phone.</string>
-    <string name="web_share_scanned_verify_step_text">Enter the six digits from your phone on the page, then confirm on your phone.</string>
+    <string name="item_share_title">Send to another device</string>
+    <string name="item_share_scan_title">Send a one-time copy</string>
+    <string name="item_share_description">Share selected fields and attachments with Keyguard or a browser.</string>
+    <string name="item_share_scan_step_title">Show a QR code on the other device</string>
+    <!-- The first three arguments are menu labels in Keyguard. The last is the browser address. -->
+    <string name="item_share_scan_text">In Keyguard, choose <xliff:g id="vault" example="Vault">%1$s</xliff:g> → <xliff:g id="more" example="More">%2$s</xliff:g> → <xliff:g id="receive" example="Receive from another device">%3$s</xliff:g>. In a browser, open <xliff:g id="address" example="keyguard.dev/receive/">%4$s</xliff:g>.</string>
+    <string name="item_share_check_device_step_title">Check the receiving device</string>
+    <string name="item_share_verify_step_text">Scan the QR code. Enter the six digits on the receiving device, then confirm on your phone.</string>
+    <string name="item_share_scanned_verify_step_text">Enter the six digits on the receiving device, then confirm on your phone.</string>
     <string name="web_share_send_step_title">Review and send</string>
-    <string name="web_share_send_step_text">Choose one item, review the fields and attachments you want to share, then tap Send once.</string>
-    <string name="web_share_selected_step_text">Review your selection and tap Send once.</string>
-    <string name="web_share_encryption_text">Your phone encrypts your selection and the browser tab decrypts it. The Keyguard relay can’t read it.</string>
-    <string name="web_share_scan_text">On a computer you trust, open <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> and display the QR code.</string>
-    <string name="web_share_code_title">Enter these six digits at <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g>.</string>
-    <string name="web_share_confirm_title">Did the page at <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> accept your code?</string>
-    <string name="web_share_pick_text">Choose one item. You’ll decide which fields and attachments to send next.</string>
+    <string name="web_share_send_step_text">Choose an item, review the fields and attachments, then tap “<xliff:g id="send" example="Send once">%1$s</xliff:g>”.</string>
+    <!-- Shown when the user has already selected an item. -->
+    <string name="web_share_selected_step_text">Review your selection and tap “<xliff:g id="send" example="Send once">%1$s</xliff:g>”.</string>
+    <string name="item_share_encryption_text">Only the receiving device can decrypt your selection. The Keyguard relay can’t read it.</string>
+    <string name="item_share_scan_warning">Never scan a forwarded code. Scan only from a device you trust.</string>
+    <string name="item_share_code_title">Enter these six digits in Keyguard or at <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> on the other device.</string>
+    <string name="item_share_confirm_title">Did Keyguard or <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> accept the code on the other device?</string>
+
+    <!-- Choose an item, select fields and attachments, then review the transfer. -->
+    <string name="web_share_pick_text">Next, choose which fields and attachments to send.</string>
     <string name="web_share_search_placeholder">Search items</string>
-    <string name="web_share_unlock_text">Confirm your identity to choose what to share from this item.</string>
+    <string name="item_share_unlock_title">Confirm your identity</string>
+    <string name="web_share_unlock_text">Verify it’s you before choosing what to share from this item.</string>
     <string name="web_share_select_title">Choose what to send</string>
-    <string name="web_share_connect_button">Connect browser</string>
-    <string name="web_share_end_title">End transfer?</string>
-    <string name="web_share_end_text">You’ll need to scan a new QR code to start again.</string>
-    <string name="web_share_end_button">End transfer</string>
-    <!-- The field and attachment arguments are independently pluralized counts, including their nouns. -->
+    <string name="item_share_connect_button">Connect device</string>
     <string name="web_share_limits_title">Transfer limits</string>
+    <!-- The field and attachment arguments are independently pluralized counts, including their nouns. -->
     <string name="web_share_limits_note">Up to <xliff:g id="fields" example="512 fields">%1$s</xliff:g> and <xliff:g id="attachments" example="5 attachments">%2$s</xliff:g> per transfer (<xliff:g id="size" example="10 MiB">%3$s</xliff:g> total). Only synced attachments can be sent.</string>
+    <!-- The limit includes the noun, for example 512 fields or 5 attachments. -->
+    <string name="item_share_limit_exceeded">Select up to <xliff:g id="limit" example="5 attachments">%1$s</xliff:g>.</string>
     <string name="web_share_empty_note">Select at least one field or attachment.</string>
-    <string name="web_share_selection_summary"><xliff:g id="fields" example="2 fields">%1$s</xliff:g> · <xliff:g id="attachments" example="1 attachment">%2$s</xliff:g></string>
     <string name="web_share_size_estimate">Estimated file size · <xliff:g id="size" example="2.5 MiB">%1$s</xliff:g></string>
     <string name="web_share_size_warning">Files may exceed <xliff:g id="size" example="10 MiB">%1$s</xliff:g>. Keyguard checks the actual size before sending.</string>
     <string name="web_share_review_title">Review selection</string>
-    <string name="web_share_review_warning">Check that the address bar shows <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g>.</string>
-    <string name="web_share_copy_note">The browser can keep a copy of everything you send.</string>
+    <string name="item_share_review_warning">Check that you’re sending this data to the right device.</string>
     <string name="web_share_send_button">Send once</string>
+
+    <!-- Sending progress, cancellation and delivery status. -->
     <string name="web_share_background_button">Continue in background</string>
-    <string name="web_share_keep_open_note">Keep this screen open until the transfer finishes.</string>
+    <string name="web_share_end_title">End transfer?</string>
+    <string name="web_share_end_text">You’ll need to scan a new QR code to start again.</string>
+    <string name="web_share_end_button">End transfer</string>
     <string name="web_share_preparing_title">Preparing your selection…</string>
     <string name="web_share_sending_title">Sending · <xliff:g id="percent" example="42%">%1$s</xliff:g></string>
-    <!-- A transfer can reach 100% before the browser acknowledges receipt. -->
+    <!-- A transfer can reach 100% before the other device acknowledges receipt. -->
     <string name="web_share_waiting_for_receipt">Waiting for receipt…</string>
-    <string name="web_share_received_title">Received by browser</string>
+    <string name="item_share_delivered_title">Item delivered</string>
     <string name="web_share_data_sent">Data sent · <xliff:g id="size" example="2.5 MiB">%1$s</xliff:g></string>
     <string name="web_share_closing_in">Closing in <xliff:g id="time" example="0:10">%1$s</xliff:g></string>
     <string name="web_share_canceled_title">Transfer canceled</string>
     <string name="web_share_failed_title">Could not send this item</string>
     <string name="web_share_failed_text">Check your selection, file sizes and connection, then try again with a new code.</string>
     <string name="web_share_uncertain_title">Delivery unconfirmed</string>
-    <string name="web_share_uncertain_text">The item may have arrived. Check the browser before trying again.</string>
+    <string name="item_share_uncertain_text">The item may have arrived. Check the receiving device before trying again.</string>
+
+    <!-- Receive an item in an unlocked vault. The sending phone scans the code. -->
+    <string name="item_receive_action">Receive from another device</string>
+    <string name="item_receive_title">Receive an item</string>
+    <string name="item_receive_scan_title">Scan this code</string>
+    <string name="item_receive_scan_text">On the sending phone, open the Keyguard vault and tap <xliff:g id="scan" example="Scan QR code">%1$s</xliff:g>.</string>
+    <string name="item_receive_code_text">Enter the six digits shown in Keyguard on the sending phone.</string>
+    <string name="item_receive_confirm_title">Confirm on the sending phone</string>
+    <string name="item_receive_waiting_title">Waiting for the sender</string>
+    <string name="item_receive_waiting_text">Keep this screen open while the sender chooses what to share.</string>
+    <string name="item_receive_preparing_title">Preparing on the sending phone…</string>
+    <string name="item_receive_receiving_title">Receiving item…</string>
+    <string name="item_receive_progress_title">Receiving · <xliff:g id="percent" example="42%">%1$s</xliff:g></string>
+
+    <!-- Review the temporary copy. Only Save in the editor writes to the vault. -->
+    <string name="item_receive_result_title">Item received</string>
+    <string name="item_receive_save_button">Save to vault</string>
+    <!-- Clear the temporary copy of the received item. -->
+    <string name="item_receive_clear_button">Clear</string>
+    <string name="item_receive_default_name">Received item</string>
+    <!-- Accessibility labels include the name of the field or file. -->
+    <string name="item_receive_reveal_field">Reveal <xliff:g id="field" example="Username">%1$s</xliff:g></string>
+    <string name="item_receive_hide_field">Hide <xliff:g id="field" example="Username">%1$s</xliff:g></string>
+    <string name="item_receive_copy_field">Copy <xliff:g id="field" example="Username">%1$s</xliff:g></string>
+    <string name="item_receive_save_file">Save <xliff:g id="file" example="Recovery.pdf">%1$s</xliff:g></string>
+    <string name="item_receive_copy_error">Could not copy to the clipboard.</string>
+    <string name="item_receive_cleared_title">Temporary copy cleared</string>
+    <string name="item_receive_failed_title">Could not receive the item</string>
+    <string name="item_receive_failed_text">Check the connection and start again with a new QR code.</string>
 
     <!-- Browser extension: the name and description in the browser's extension list -->
     <string name="browser_extension_name" translatable="false">Keyguard</string>
@@ -4278,8 +4512,8 @@
 
     <string name="browser_extension_connector_missing_title">Connector not installed</string>
     <string name="browser_extension_connector_missing_text">Turn on Settings → Autofill → Browser extension in the Keyguard desktop app.</string>
-    <string name="browser_extension_app_unavailable_title">Keyguard isn’t running</string>
-    <string name="browser_extension_app_unavailable_text">Open the Keyguard desktop app.</string>
+    <string name="browser_extension_connection_failed_title">Can’t connect to Keyguard</string>
+    <string name="browser_extension_connection_failed_text">Open the Keyguard desktop app and make sure the browser extension is enabled in Settings → Autofill.</string>
     <string name="browser_extension_integration_disabled_title">Browser extension is off</string>
     <string name="browser_extension_integration_disabled_text">Turn it on in the Keyguard app: Settings → Autofill → Browser extension.</string>
     <string name="browser_extension_update_required_title">Connector needs an update</string>
@@ -4294,6 +4528,16 @@
     <string name="browser_extension_too_many_sessions_text">Close Keyguard in another browser, then try again.</string>
     <string name="browser_extension_wasm_unavailable_title">WebAssembly is blocked</string>
     <string name="browser_extension_wasm_unavailable_text">Keyguard needs WebAssembly for encryption. Allow it for this extension in the browser’s settings, then restart the browser.</string>
+    <string name="browser_extension_pairing_storage_title">Can’t access pairing data</string>
+    <string name="browser_extension_crypto_failed_title">Encryption couldn’t start</string>
+    <string name="browser_extension_handshake_failed_title">Secure connection failed</string>
+    <string name="browser_extension_handshake_timeout_title">Secure connection timed out</string>
+    <string name="browser_extension_suite_error_title">Encryption negotiation failed</string>
+    <string name="browser_extension_identity_interrupted_title">Browser verification interrupted</string>
+    <string name="browser_extension_error_details">Error details</string>
+    <string name="browser_extension_copy_details">Copy details</string>
+    <string name="browser_extension_details_copied">Details copied</string>
+    <string name="browser_extension_details_copy_failed">Couldn’t copy details</string>
     <string name="browser_extension_websocket_unavailable_title">Can’t reach Keyguard</string>
     <string name="browser_extension_websocket_unavailable_text">Open the Keyguard desktop app and turn on Connect over WebSocket in Settings → Autofill → Browser extension.</string>
     <string name="browser_extension_not_paired_title">Pair with Keyguard</string>
@@ -4329,7 +4573,6 @@
     <string name="browser_extension_error_not_allowed">Keyguard refused the request.</string>
     <string name="browser_extension_error_busy">Keyguard is busy. Try again.</string>
     <string name="browser_extension_key_exchange">Connection security · %1$s</string>
-    <string name="browser_extension_suite_error_text">Couldn’t agree on an encryption method. Check that both Keyguard and the extension are up to date, then retry.</string>
     <string name="browser_extension_error_disconnected">Lost the connection to Keyguard.</string>
     <string name="browser_extension_pair_locked_text">Unlock Keyguard in the app, then pair.</string>
     <string name="browser_extension_unconfirmed_title">Confirm this browser</string>
@@ -4391,7 +4634,6 @@
     <string name="browser_extension_identity_missing_text">Resetting the key removes this extension’s post-quantum pairings for both connection methods. Remove the affected pairings in Keyguard too, then compare codes again.</string>
     <string name="browser_extension_identity_conflict_title">Browser pairing conflict</string>
     <string name="browser_extension_identity_conflict_text">Check that the correct copy of Keyguard is running. Remove this browser’s pairing for this connection method in Keyguard, then retry and compare codes again.</string>
-    <string name="browser_extension_identity_interrupted">The connection closed during browser verification. Check that Keyguard is running and up to date. If this keeps happening, check the browser pairings in Keyguard.</string>
     <string name="browser_extension_identity_other_native">The browser connector pairing is unreadable. Pair again to clear that pairing only. WebSocket is unaffected.</string>
     <string name="browser_extension_identity_other_websocket">The WebSocket pairing is unreadable. Pair again to clear that pairing only. The browser connector is unaffected.</string>
     <string name="browser_extension_identity_reset">Reset key and remove pairings</string>
@@ -4510,11 +4752,15 @@
     <string name="browser_extension_status_connector_failed">A browser connector failed. See Browser connectors.</string>
     <string name="browser_extension_websocket_title">Connect over WebSocket</string>
     <string name="browser_extension_websocket_text">Lets the extension connect without the browser connector. Any app on this computer can then ask to pair.</string>
+    <!-- Connection is the name of the dropdown in the browser extension. -->
+    <string name="browser_extension_websocket_setup">In the browser extension, set Connection to WebSocket if available.</string>
     <string name="browser_extension_websocket_listening">Listening on port <xliff:g id="port" example="27584">%1$s</xliff:g></string>
     <string name="browser_extension_websocket_port_in_use">Another app uses port <xliff:g id="port" example="27584">%1$s</xliff:g></string>
     <string name="browser_extension_websocket_failed">Can’t listen on port <xliff:g id="port" example="27584">%1$s</xliff:g></string>
     <string name="browser_extension_websocket_pair_title">Pair over WebSocket</string>
     <string name="browser_extension_websocket_pair_stop_title">Stop pairing over WebSocket</string>
+    <!-- The same pairing window allows an existing browser to verify its pairing. -->
+    <string name="browser_extension_websocket_pair_next">Open the browser extension and select Pair or Verify.</string>
     <!-- Browser extension: the time left to pair over WebSocket, such as 4:59 or 42 (seconds) -->
     <string name="browser_extension_websocket_pair_open_text">Pairing is open. Time left: <xliff:g id="time" example="4:59">%1$s</xliff:g></string>
     <string name="browser_extension_connectors_title">Browser connectors</string>

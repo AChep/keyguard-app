@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.integration.p2p
 
+import com.artemchep.keyguard.core.store.bitwarden.P2pNetwork
 import com.artemchep.keyguard.feature.p2psync.transport.ByteStream
 import com.artemchep.keyguard.feature.p2psync.transport.ConnectRole
 import com.artemchep.keyguard.feature.p2psync.transport.PathReportingStream
@@ -35,27 +36,40 @@ class NativeSyncE2eTest {
         interruptedSession(Transports.webRtcOnly(), expectedPath = TransportPath.HOST)
 
     @Test
-    fun `devices that never overlap after pairing exchange native changes across a relay restart`() =
-        p2pScenario(storage = RelayServer.Storage(), requireToken = false) { bed ->
-            nativeDevices(bed, Transports.relayOnly(), storage = true) { a, b ->
-                val item = a.add("Mailbox only")
-                val sent = a.links.exchangeResult(a.id)
-                assertEquals(NativeFetchEnd.Done, sent.mailbox?.end)
-                assertFalse(sent.done, "Leaving mail alone is not an exchange with the other device")
-                assertNull(a.links.link(a.id))
-                assertNull(b.read(item))
-                bed.relay.restart()
-                val received = b.links.exchangeResult(b.id)
-                assertTrue(received.done)
-                assertEquals(NativeFetchEnd.Done, received.mailbox?.end)
-                assertEquals("Mailbox only", b.read(item)?.name)
-                assertNull(b.links.link(b.id))
-                val reply = b.add("Reply")
-                assertEquals(NativeFetchEnd.Done, b.links.exchangeResult(b.id).mailbox?.end)
-                assertTrue(a.links.exchange(a.id))
-                assertEquals("Reply", a.read(reply)?.name)
-            }
+    fun `devices that never overlap after pairing exchange native changes across a relay restart`() = mailboxExchange()
+
+    /** The new device does not know the vault's relay: it gets it, and its relay storage, from the other device. */
+    @Test
+    fun `a device added by its own code at another relay exchanges native changes at the relay of the vault`() =
+        RelayServer.start(requireToken = false).use { codeRelay ->
+            // Off on the code's side: the vault has it on.
+            mailboxExchange(P2pNetwork(relayUrl = codeRelay.url, relayStorage = false)) { codeRelay.close() }
         }
+
+    private fun mailboxExchange(
+        codeNetwork: P2pNetwork? = null,
+        onPaired: () -> Unit = {},
+    ) = p2pScenario(storage = RelayServer.Storage(), requireToken = false) { bed ->
+        nativeDevices(bed, Transports.relayOnly(), storage = true, codeNetwork) { a, b ->
+            onPaired()
+            val item = a.add("Mailbox only")
+            val sent = a.links.exchangeResult(a.id)
+            assertEquals(NativeFetchEnd.Done, sent.mailbox?.end)
+            assertFalse(sent.done, "Leaving mail alone is not an exchange with the other device")
+            assertNull(a.links.link(a.id))
+            assertNull(b.read(item))
+            bed.relay.restart()
+            val received = b.links.exchangeResult(b.id)
+            assertTrue(received.done)
+            assertEquals(NativeFetchEnd.Done, received.mailbox?.end)
+            assertEquals("Mailbox only", b.read(item)?.name)
+            assertNull(b.links.link(b.id))
+            val reply = b.add("Reply")
+            assertEquals(NativeFetchEnd.Done, b.links.exchangeResult(b.id).mailbox?.end)
+            assertTrue(a.links.exchange(a.id))
+            assertEquals("Reply", a.read(reply)?.name)
+        }
+    }
 }
 
 class NativeTurnSyncE2eTest {
@@ -87,6 +101,7 @@ private suspend fun nativeDevices(
     bed: P2pTestbed,
     factory: KeyguardTransportFactory,
     storage: Boolean,
+    codeNetwork: P2pNetwork? = null,
     block: suspend (NativeE2eDevice, NativeE2eDevice) -> Unit,
 ) {
     fun device(name: String) = NativeE2eDevice(
@@ -95,7 +110,7 @@ private suspend fun nativeDevices(
     )
     device("Desktop").use { a ->
         device("Phone").use { b ->
-            a.pair(b)
+            a.pair(b, codeNetwork = codeNetwork)
             block(a, b)
         }
     }

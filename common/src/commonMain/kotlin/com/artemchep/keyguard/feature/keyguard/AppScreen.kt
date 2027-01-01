@@ -13,11 +13,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.common.model.VaultState
+import com.artemchep.keyguard.common.service.vault.VaultSession
 import com.artemchep.keyguard.common.usecase.UnlockUseCase
 import com.artemchep.keyguard.di.VaultSessionContent
 import com.artemchep.keyguard.feature.keyguard.main.MainRoute
@@ -65,25 +66,11 @@ data class AuthScreen(
 @Composable
 fun AppScreen() {
     ManualAppScreen { vaultState ->
-        val updatedNavStore by rememberUpdatedState(LocalNavigationStore.current)
-        val updatedNavHost by rememberUpdatedState(LocalNavigationHost.current)
-
-        val vaultStateClassIsMain = vaultState is VaultState.Main
-        remember(vaultStateClassIsMain) {
-            if (vaultStateClassIsMain) {
-                return@remember
-            }
-
-            updatedNavHost.saveRouters(
-                store = updatedNavStore,
-            )
-        }
-
         when (vaultState) {
             is VaultState.Create -> ManualAppScreenOnCreate(vaultState)
             is VaultState.Unlock -> ManualAppScreenOnUnlock(vaultState)
             is VaultState.Loading -> ManualAppScreenOnLoading(vaultState)
-            is VaultState.Main -> ManualAppScreenOnMain(vaultState)
+            is VaultState.Main -> VaultNavigationContent(vaultState.session) { MainNavigationNode() }
         }
     }
 }
@@ -142,13 +129,34 @@ fun ManualAppScreenOnLoading() {
 fun ManualAppScreenOnMain(
     state: VaultState.Main,
 ) {
-    // Provide the active vault dependencies to all of the
-    // sub screens of this composable.
-    VaultSessionContent(state.session) {
-        NavigationNode(
-            id = "main",
-            route = MainRoute,
-        )
+    VaultSessionContent(state.session) { MainNavigationNode() }
+}
+
+@Composable
+private fun MainNavigationNode() {
+    NavigationNode(
+        id = "main",
+        route = MainRoute,
+    )
+}
+
+@Composable
+internal fun VaultNavigationContent(
+    session: VaultSession,
+    content: @Composable () -> Unit,
+) {
+    VaultSessionContent(session) {
+        content()
+
+        // Retirement can dispose the vault before the unlock screen gets a frame.
+        // Register last so we save the routers before they detach, in reverse disposal order.
+        val host = LocalNavigationHost.current
+        val store = LocalNavigationStore.current
+        DisposableEffect(session, host, store) {
+            onDispose {
+                if (!session.active.value) host.saveRouters(store)
+            }
+        }
     }
 }
 

@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.common.model.fold
 import com.artemchep.keyguard.common.model.getOrNull
+import com.artemchep.keyguard.feature.auth.nativeaccount.NativeAddDevice
 import com.artemchep.keyguard.feature.home.vault.component.Section
 import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDeviceItem
 import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDevicesAloneHero
@@ -28,11 +29,12 @@ import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDevicesStatus
 import com.artemchep.keyguard.feature.navigation.NavigationIcon
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.app_link_how_sync_title
+import com.artemchep.keyguard.res.app_link_link_device_text
 import com.artemchep.keyguard.res.app_link_other_devices_section_title
 import com.artemchep.keyguard.res.app_link_this_device
+import com.artemchep.keyguard.res.linked_vault_send_intro
 import com.artemchep.keyguard.res.native_device_remove_self_summary
 import com.artemchep.keyguard.res.native_device_remove_self_title
-import com.artemchep.keyguard.res.native_devices_add_text
 import com.artemchep.keyguard.res.native_devices_alone_text
 import com.artemchep.keyguard.res.native_devices_alone_title
 import com.artemchep.keyguard.res.native_devices_how_remove_text
@@ -41,7 +43,6 @@ import com.artemchep.keyguard.res.native_devices_how_sync_text
 import com.artemchep.keyguard.res.native_devices_removed_section_title
 import com.artemchep.keyguard.res.native_devices_title
 import com.artemchep.keyguard.res.native_pair_add_title
-import com.artemchep.keyguard.res.native_pair_join_title
 import com.artemchep.keyguard.ui.DefaultProgressBar
 import com.artemchep.keyguard.ui.FlatSimpleNote
 import com.artemchep.keyguard.ui.ScaffoldColumn
@@ -129,16 +130,19 @@ private fun NativeAccountDevicesBody(state: NativeAccountDevicesState) {
 
 @Composable
 private fun NativeAccountDevicesTop(state: NativeAccountDevicesState) {
-    val add = state.onAddDevice.takeUnless { state.busy }
+    val add = state.addDevice.takeUnless { state.busy }
     NativeAccountDevicesNotes(state.notes)
     if (state.peers.isEmpty()) {
-        if (state.onAddDevice != null) {
+        if (state.addDevice != null) {
             KeyguardDevicesAloneHero(
                 title = stringResource(Res.string.native_devices_alone_title),
                 text = stringResource(Res.string.native_devices_alone_text),
             )
             Spacer(Modifier.height(8.dp))
-            NativeAccountDevicesPairCard(state.vaultLabel, add)
+            NativeAccountDevicesPairCard(
+                add = add,
+                invites = state.addDevice.onClick != null,
+            )
         }
         return
     }
@@ -149,17 +153,18 @@ private fun NativeAccountDevicesTop(state: NativeAccountDevicesState) {
         KeyguardDevicesMesh(
             thisLabel = state.thisDevice.label,
             thisPlatform = state.thisDevice.platform,
-            thisDropdown = state.thisDevice.dropdown,
+            thisDropdown = state.thisDevice.meshActions,
             peers = state.peers,
         )
     }
     Section(text = stringResource(Res.string.app_link_other_devices_section_title))
     // Keep pairing within reach even when the device list is long.
-    val addTitle = state.onAddDevice?.let { stringResource(Res.string.native_pair_add_title) }
+    val addTitle = state.addDevice?.let { stringResource(Res.string.native_pair_add_title) }
     KeyguardDevicesList(
         devices = state.peers,
         addDeviceTitle = addTitle,
-        onAddDevice = add,
+        addDeviceActions = add?.actions.orEmpty(),
+        onAddDevice = add?.onClick,
         busy = state.busy,
     )
 }
@@ -198,26 +203,21 @@ private fun NativeAccountDevicesNotes(notes: List<SimpleNote>) {
     }
 }
 
-/**
- * Adds the account to another device: this device shows the code, and the other one reads it as
- * an account of the type [vaultLabel] names that is on another device. Not shown where this
- * device cannot add one.
- */
+/** Says how the account gets to another device: by an invitation where this device [invites], else by a code. */
 @Composable
 private fun NativeAccountDevicesPairCard(
-    vaultLabel: StringResource,
-    onClick: (() -> Unit)?,
+    add: NativeAddDevice?,
+    invites: Boolean,
 ) {
     KeyguardDevicesPairCard(
         modifier = Modifier.padding(horizontal = Dimens.horizontalPadding),
         icon = Icons.Outlined.AddLink,
         title = stringResource(Res.string.native_pair_add_title),
         text = stringResource(
-            Res.string.native_devices_add_text,
-            stringResource(vaultLabel),
-            stringResource(Res.string.native_pair_join_title),
+            if (invites) Res.string.linked_vault_send_intro else Res.string.app_link_link_device_text,
         ),
-        onClick = onClick,
+        actions = add?.actions.orEmpty(),
+        onClick = add?.onClick,
     )
     Spacer(Modifier.height(8.dp))
 }

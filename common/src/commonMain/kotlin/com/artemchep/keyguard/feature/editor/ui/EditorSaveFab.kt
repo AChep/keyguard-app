@@ -32,23 +32,23 @@ internal fun rememberSaveFabState(
 @Composable
 internal fun FabScope.EditorSaveFab(editor: EditorState? = null) {
     val review = editor?.review != null
-    val label = when {
+    val labelRes = when {
         review -> Res.string.editor_review
         editor?.deleted != null -> Res.string.editor_save_as_new
         editor?.saveFeedback == EditorState.SaveFeedback.SaveAgain -> Res.string.editor_save_again
         else -> Res.string.save
     }
+    val label = stringResource(labelRes)
     ShortcutTooltip(editorSaveShortcut) {
         DefaultFab(
             icon = {
                 Icon(
                     imageVector = if (review) Icons.Outlined.RateReview else Icons.Outlined.Save,
-                    contentDescription = null,
+                    // The extended FAB excludes its animated text from accessibility semantics.
+                    contentDescription = label,
                 )
             },
-            text = {
-                Text(stringResource(label))
-            },
+            text = { Text(label) },
         )
     }
 }

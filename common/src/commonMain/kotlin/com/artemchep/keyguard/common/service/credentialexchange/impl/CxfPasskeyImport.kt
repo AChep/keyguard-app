@@ -3,9 +3,9 @@ package com.artemchep.keyguard.common.service.credentialexchange.impl
 import com.artemchep.keyguard.common.io.runCatchingNonFatal
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.service.credentialexchange.model.CxfCredential
+import com.artemchep.keyguard.common.service.passkey.useKeyOrNull
 import com.artemchep.keyguard.common.util.useAndClear
 import com.artemchep.keyguard.util.webauthn.crypto.PasskeyCrypto
-import com.artemchep.keyguard.util.webauthn.crypto.PasskeyKeyMaterial
 import com.artemchep.keyguard.util.webauthn.crypto.PasskeyKeyProfile
 import com.artemchep.keyguard.util.webauthn.PasskeyBase64
 import com.artemchep.keyguard.util.webauthn.PasskeyCredentialId
@@ -13,9 +13,8 @@ import kotlin.time.Instant
 
 /**
  * The import half of the four binary passkey members of CXF v1.0 §3.3.12. The
- * export half, the length caps and the crypto seam both halves share live in
- * `CxfPasskey.kt`; the split is by direction, so nothing here is reachable from
- * an export.
+ * export half and the length caps both halves share live in `CxfPasskey.kt`; the
+ * split is by direction, so nothing here is reachable from an export.
  *
  * `credentialId`, `key` and `rpId` are the inverses of their export
  * counterparts. `userHandle`'s are deliberately **not** — see
@@ -53,8 +52,12 @@ internal fun mapImportKey(
     val der = decodeImportKeyDer(key)
         ?: return null
     return der.useAndClear {
-        passkeyCrypto.inspectKeyMaterialOrNull(it)
-            ?.encodeImportedKey()
+        passkeyCrypto.useKeyOrNull(it) { key ->
+            CxfImportedPasskeyKey(
+                keyValue = cxfStandardBase64.encode(key.privateKeyPkcs8),
+                profile = key.profile,
+            )
+        }
     }
 }
 
@@ -69,15 +72,6 @@ internal data class CxfImportedPasskeyKey(
     val keyValue: String,
     val profile: PasskeyKeyProfile,
 )
-
-private fun PasskeyKeyMaterial.encodeImportedKey(): CxfImportedPasskeyKey = try {
-    CxfImportedPasskeyKey(
-        keyValue = cxfStandardBase64.encode(privateKeyPkcs8),
-        profile = profile,
-    )
-} finally {
-    clear()
-}
 
 /**
  * What an imported `userHandle` member turned out to be.

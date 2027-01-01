@@ -2,6 +2,7 @@ package com.artemchep.keyguard.feature.auth.nativeaccount.sync
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.artemchep.keyguard.feature.auth.nativeaccount.NativeAddDevice
 import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDevicesState
 import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardSyncRouteState
 import kotlin.time.Instant
@@ -23,7 +24,7 @@ data class NativeVaultHeroState(
     /** Syncs the account now; `null` while it syncs, or where this device can no longer sync. */
     val onSyncNow: (() -> Unit)?,
     /** Adds the account to another device; only while it has no other device, and this one can. */
-    val onAddDevice: (() -> Unit)?,
+    val addDevice: NativeAddDevice?,
     /** Opens the sync screen. */
     val onDetails: () -> Unit,
 ) {

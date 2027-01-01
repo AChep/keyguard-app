@@ -47,6 +47,8 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.io.Source
+import kotlinx.io.readByteArray
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Instant
@@ -102,7 +104,7 @@ internal class AddCipherFixture(canWrite: Boolean = true) : AutoCloseable {
         },
         markBackupAsDirty = UploadTestMarkBackupAsDirty,
     )
-    private val useCase = AddCipherImpl(
+    val useCase = AddCipherImpl(
         modifyDatabase = modifyDatabase,
         addFolder = object : AddFolder {
             override fun invoke(requests: Collection<AddFolderRequest>): IO<List<String>> =
@@ -200,8 +202,27 @@ internal class AddCipherFixture(canWrite: Boolean = true) : AutoCloseable {
         val existingPaths = mutableSetOf<String>()
         val stagedPaths = mutableSetOf<String>()
         val stagedSources = mutableListOf<String>()
+        val stagedContents = mutableListOf<ByteArray>()
         val deletedPaths = mutableSetOf<String>()
         var beforeStage: suspend (String) -> Unit = {}
+
+        override suspend fun stage(
+            scope: PendingUploadScope,
+            fileId: String,
+            source: Source,
+            fileKey: ByteArray,
+        ): PendingUploadFile {
+            val bytes = source.readByteArray()
+            stagedContents += bytes
+            val file = PendingUploadFile(
+                ref = PendingUploadRef("/tmp/${scope.accountId}/${scope.namespace}/$fileId.bin"),
+                plainSize = bytes.size.toLong(),
+                encryptedSize = bytes.size + 64L,
+            )
+            existingPaths += file.path
+            stagedPaths += file.path
+            return file
+        }
 
         override suspend fun stage(
             scope: PendingUploadScope,

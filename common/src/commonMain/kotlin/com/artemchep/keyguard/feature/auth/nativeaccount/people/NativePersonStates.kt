@@ -121,6 +121,7 @@ internal suspend fun RememberStateFlowScope.nativeGuestBlock(
         .partition { it.active }
     suspend fun rows(devices: List<NativeDeviceRow>) = devices.map { row ->
         nativeDeviceState(
+            accountId = context.changes.actions.accountId.takeUnless { context.change.busy },
             row = row,
             presence = context.presence[row.device],
             dropdown = nativeDeviceDropdown(context.changes, row),

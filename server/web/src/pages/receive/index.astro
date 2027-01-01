@@ -53,9 +53,7 @@ import ReceiveDevices from '../../components/ReceiveDevices.astro';
             </div>
             <div class="controls justify-center md:justify-start">
               <button id="start" disabled>
-                <svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" aria-hidden="true">
-                  <path d="M3 3h6v6H3zM15 3h6v6h-6zM3 15h6v6H3zM16 14v4h-3m8-4v4m-4 3h5"/>
-                </svg>
+                <Icon name="qr-code" class="size-[21px]" />
                 <span id="start-label">Show QR code</span>
               </button>
               <button id="verify" hidden disabled>Verify code</button>
@@ -67,23 +65,27 @@ import ReceiveDevices from '../../components/ReceiveDevices.astro';
             <section id="guide" data-keystream-quiet aria-labelledby="guide-title" class="w-full max-w-lg md:justify-self-end">
               <h2 id="guide-title" class="opsz-text text-[clamp(2rem,3.5vw,2.75rem)] leading-[1.1] font-medium tracking-[-.035em]">How it works</h2>
               <p>
-                In Keyguard, open <strong>Vault → More → Send to web</strong> and scan this page’s QR code.
-                Type the six digits from your phone into this tab, then confirm in the app.
+                Check that the address bar shows <strong>keyguard.dev/receive/</strong>.
+                In Keyguard on your phone, open <strong>Vault → More → Send to another device</strong> and scan this page’s QR code.
+                Enter the six digits from your phone in this tab, then confirm in the app.
               </p>
               <p>
                 Choose which fields and attachments to share from one item.
-                Review your selection on your phone and tap <strong>Send once</strong>.
+                Review your selection on your phone and select <strong>Send once</strong>.
               </p>
               <p>
                 Your phone encrypts your selection and this tab decrypts it.
                 The Keyguard relay forwards the data but never gets the keys to read it.
               </p>
+              <p>
+                <a href="/docs/send-to-another-device/" class="font-medium text-[var(--accent)] underline underline-offset-4">Send to another device guide</a>
+              </p>
               <details>
                 <summary>What do the six digits verify?</summary>
                 <p>
                   The digits check that both devices share the same encrypted connection.
-                  They can’t verify the website’s address. Check for <strong>keyguard.dev/receive/</strong>
-                  in the address bar and never scan a QR code someone sends you.
+                  They can’t verify the website’s address or who controls the browser.
+                  Never scan a QR code someone sends you.
                 </p>
               </details>
               <details>
@@ -103,7 +105,7 @@ import ReceiveDevices from '../../components/ReceiveDevices.astro';
               </details>
             </section>
             <ReceiveDevices />
-            <canvas id="qr" hidden aria-label="Scan with Send to web in Keyguard"></canvas>
+            <canvas id="qr" hidden aria-label="Scan with Send to another device in Keyguard"></canvas>
             <div id="meter" hidden>
               <div class="progress-heading">
                 <label for="progress" id="progress-label"></label>

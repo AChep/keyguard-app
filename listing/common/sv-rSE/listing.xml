@@ -24,7 +24,7 @@
     <string name="listing_description_highlight_quick_search_desktop">Snabbsökning: Hitta ett objekt från valfri app med ett globalt kortkommando och kopiera dess värden.</string>
     <string name="listing_description_highlight_watchtower">Watchtower: Hitta läckta, återanvända och svaga lösenord, komprometterade konton, saknad tvåfaktorsautentisering, osäkra webbplatser samt dubbletter och objekt som snart löper ut.</string>
     <!-- A list item that starts with the name of the feature. The app password is the password that unlocks Keyguard -->
-    <string name="listing_description_highlight_unlock">Upplåsning: Använd appens lösenord eller en snabbare metod som biometri, YubiKey eller säkerhetsnyckel.</string>
+    <string name="listing_description_highlight_unlock">Upplåsning: Använd applösenordet eller en snabbare metod som biometri, YubiKey eller säkerhetsnyckel.</string>
     <string name="listing_description_highlight_ssh_agent">SSH-agent: Autentisera mot servrar och Git-värdar med SSH-nycklar som aldrig lämnar ditt valv.</string>
     <string name="listing_description_highlight_gpg_agent">GPG-agent och verktyg: Signera och dekryptera med GPG-nycklar som aldrig lämnar ditt valv, från andra appar eller i Keyguard.</string>
     <!-- Desktop only. A list item that starts with the name of the feature. Coding agents are AI tools that write code -->

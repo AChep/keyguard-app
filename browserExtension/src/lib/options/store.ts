@@ -1,5 +1,5 @@
 // The user's options, in `storage.local`. The content scripts read them and
-// follow changes; only the background and the options page write. Nothing
+// follow changes; only the background, the options page and the popup write. Nothing
 // secret goes here: content scripts can read it, so the pairing lives
 // elsewhere (../pairing/store.ts).
 import type { TransportKind } from "../transport/transport";

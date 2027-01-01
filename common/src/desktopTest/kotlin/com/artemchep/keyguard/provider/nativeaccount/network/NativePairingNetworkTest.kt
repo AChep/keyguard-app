@@ -14,6 +14,7 @@ import com.artemchep.keyguard.provider.nativeaccount.pairing.ScriptedPassword
 import com.artemchep.keyguard.provider.nativeaccount.pairing.TEST_PAIRING_TIMINGS
 import com.artemchep.keyguard.provider.nativeaccount.pairing.awaitCode
 import com.artemchep.keyguard.provider.nativeaccount.pairing.awaitEnd
+import com.artemchep.keyguard.provider.nativeaccount.pairing.confirmDigits
 import com.artemchep.keyguard.provider.nativeaccount.pairing.count
 import com.artemchep.keyguard.provider.nativeaccount.pairing.deviceAdds
 import com.artemchep.keyguard.provider.nativeaccount.pairing.showingDevice
@@ -37,7 +38,7 @@ class NativePairingNetworkTest {
     fun `losing a confirmation leaves no account and the same devices can retry with a fresh code`() = realTime {
         for (purpose in PairingPurpose.entries) {
             PairingDevices(purpose).use { devices ->
-                devices.attempt(Cut(Side.Reader, 1))
+                devices.attempt(Cut(Side.Joiner, 1))
                 devices.attempt()
             }
         }
@@ -57,7 +58,8 @@ internal fun pairingCuts() = realTime {
     }
 }
 
-private enum class Side { Shower, Reader }
+/** The device that has the account, and the new one. */
+private enum class Side { Member, Joiner }
 
 private data class Cut(
     val side: Side,
@@ -85,7 +87,7 @@ private class PairingDevices(private val purpose: PairingPurpose) : AutoCloseabl
     private val relay = TestRelay()
     private val timings = TEST_PAIRING_TIMINGS.copy(idleMs = 3_000, lingerMs = 500)
     private val a = when (purpose) {
-        PairingPurpose.AddDevice -> showingDevice()
+        PairingPurpose.AddDevice, PairingPurpose.Join -> showingDevice()
         PairingPurpose.Invite -> showingDevice(type = AccountType.Shareable)
         PairingPurpose.Recover -> firstDevice("A", type = AccountType.Shareable)
     }
@@ -96,22 +98,28 @@ private class PairingDevices(private val purpose: PairingPurpose) : AutoCloseabl
         val context = "purpose=$purpose cut=$cut"
         val packets = PairingPackets(cut)
         val network = PairingNetwork(relay)
-        network.beforeForward = packets.from(Side.Shower)
-        b.network.beforeForward = packets.from(Side.Reader)
+        network.beforeForward = packets.from(Side.Member)
+        b.network.beforeForward = packets.from(Side.Joiner)
         val pairings = testPairings(a.manager, a.clock, a.sessions, relay, timings, network = network)
         val passwordA = ScriptedPassword(PASSWORD_A).prompt
         val passwordB = ScriptedPassword(PASSWORD_B).prompt
-        val shower = when (purpose) {
-            PairingPurpose.AddDevice -> pairings.show(a.accountId, "B", passwordA, scope)
+        val member = when (purpose) {
+            PairingPurpose.AddDevice, PairingPurpose.Join -> pairings.show(a.accountId, "B", passwordA, scope)
             PairingPurpose.Invite -> pairings.invite(a.accountId, "Guest", "B", passwordA, scope)
             PairingPurpose.Recover -> pairings.showRecovery(a.accountId, "B", scope)
         }
-        val reader = if (purpose == PairingPurpose.Recover) {
-            val kit = checkNotNull(a.testAccount).draft.secrets.kitCode
-            b.pairings.recover(RecoveryKit(testEnrolment.primitives).paper(kit), "A", passwordB, scope)
-        } else {
-            b.pairings.read(purpose, "A", passwordB, scope)
+        val joiner = when (purpose) {
+            PairingPurpose.AddDevice, PairingPurpose.Join ->
+                b.pairings.read(PairingPurpose.AddDevice, "A", passwordB, scope)
+
+            PairingPurpose.Invite -> b.pairings.read(purpose, "A", passwordB, scope)
+
+            PairingPurpose.Recover -> {
+                val kit = checkNotNull(a.testAccount).draft.secrets.kitCode
+                b.pairings.recover(RecoveryKit(testEnrolment.primitives).paper(kit), "A", passwordB, scope)
+            }
         }
+        val (shower, reader) = if (purpose == PairingPurpose.Join) joiner to member else member to joiner
         shower.showCode()
         reader.scanCode()
         reader.step.first { it == EnrollmentStep.Scanning }
@@ -120,10 +128,10 @@ private class PairingDevices(private val purpose: PairingPurpose) : AutoCloseabl
         val right = reader.step.filterIsInstance<EnrollmentStep.Verify>().first()
         assertTrue(left.sas == right.sas, context)
         packets.verified.set(true)
-        shower.approve()
-        reader.approve()
-        val resultB = reader.awaitEnd()
-        val resultA = shower.awaitEnd()
+        shower.confirmDigits(left)
+        reader.confirmDigits(right)
+        val resultB = joiner.awaitEnd()
+        val resultA = member.awaitEnd()
         assertEquals(cut != null, packets.dropped.get(), context)
         if (cut == null) {
             assertIs<EnrollmentStep.Done>(resultA, context)
@@ -134,7 +142,7 @@ private class PairingDevices(private val purpose: PairingPurpose) : AutoCloseabl
         packets.counts.mapValues { it.value.get() }
     }
 
-    // Installation is local. The reader can have committed before the showing side hears of it.
+    // Installation is local. The new device can have committed before the other one hears of it.
     private fun assertInstalled(
         resultA: EnrollmentStep,
         resultB: EnrollmentStep,

@@ -37,20 +37,22 @@ internal fun readStringResources(
         val locale = localeOf(name) ?: continue
         val dir = resourcesDir.resolve(name)
 
-        dir.resolve("strings.xml").takeIf(File::isFile)?.let { file ->
+        // Android resources are identified by tag. Crowdin preserves the source file,
+        // so a translated plural can live next to ordinary strings in strings.xml.
+        for (fileName in listOf("strings.xml", "plurals.xml")) {
+            val file = dir.resolve(fileName)
+            if (!file.isFile) continue
             locales += locale
-            parseStrings(file).forEach { (key, raw) ->
-                strings.getOrPut(key) { sortedMapOf() }[locale] = unescapeAndroidString(raw)
+            val root = parseXml(file)
+            // textContent flattens inline markup such as <xliff:g>.
+            root.elementsByKey("string", "name").forEach { (key, element) ->
+                strings.getOrPut(key) { sortedMapOf() }[locale] = unescapeAndroidString(element.textContent)
             }
-        }
-
-        dir.resolve("plurals.xml").takeIf(File::isFile)?.let { file ->
-            locales += locale
-            parsePlurals(file).forEach { (key, items) ->
+            root.elementsByKey("plurals", "name").forEach { (key, element) ->
                 val byCategory = plurals.getOrPut(key) { sortedMapOf() }
                     .getOrPut(locale) { linkedMapOf() }
-                items.forEach { (category, raw) ->
-                    byCategory[category] = unescapeAndroidString(raw)
+                element.elementsByKey("item", "quantity").forEach { (category, item) ->
+                    byCategory[category] = unescapeAndroidString(item.textContent)
                 }
             }
         }
@@ -92,18 +94,6 @@ internal fun unescapeAndroidString(value: String): String = ANDROID_ESCAPE.repla
         else -> c
     }
 }
-
-// textContent flattens inline markup such as <xliff:g>.
-private fun parseStrings(file: File): List<Pair<String, String>> =
-    parseXml(file).elementsByKey("string", "name")
-        .map { (name, element) -> name to element.textContent }
-
-private fun parsePlurals(file: File): List<Pair<String, List<Pair<String, String>>>> =
-    parseXml(file).elementsByKey("plurals", "name")
-        .map { (name, element) ->
-            name to element.elementsByKey("item", "quantity")
-                .map { (quantity, item) -> quantity to item.textContent }
-        }
 
 private fun parseXml(file: File): Element =
     DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file).documentElement

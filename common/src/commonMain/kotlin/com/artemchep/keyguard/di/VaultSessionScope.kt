@@ -1,6 +1,8 @@
 package com.artemchep.keyguard.di
 
 import com.artemchep.keyguard.common.io.bind
+import com.artemchep.keyguard.common.io.runCatchingUnlessCancelled
+import com.artemchep.keyguard.provider.keyguard.applink.AppLinkComponents
 import com.artemchep.keyguard.common.model.MasterKey
 import com.artemchep.keyguard.common.service.database.vault.VaultDatabaseManager
 import com.artemchep.keyguard.common.service.vault.VaultDatabaseSessionAccess
@@ -164,6 +166,15 @@ internal class KoinVaultSessionFactory(private val koin: Koin) : VaultSessionFac
         } catch (e: Throwable) {
             source.close()
             throw e
+        }
+    }
+
+    override fun onPasswordUnlock(session: VaultSession, password: String) {
+        // Optional maintenance must never delay vault access. Cancel it on lock.
+        session.resolve { getSource<VaultScopeSource>() }?.coroutineScope?.launch {
+            runCatchingUnlessCancelled {
+                session.resolve { get<AppLinkComponents>() }?.invitations?.prepareOnUnlock(password)
+            }
         }
     }
 

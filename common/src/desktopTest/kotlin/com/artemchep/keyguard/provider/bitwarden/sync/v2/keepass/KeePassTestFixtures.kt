@@ -31,6 +31,9 @@ import com.artemchep.keyguard.provider.bitwarden.sync.v2.UploadTestVaultDatabase
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.createUploadTestDatabase
 import com.artemchep.keyguard.provider.bitwarden.upload.FailingPendingUploadCoordinator
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadCoordinator
+import com.artemchep.keyguard.util.webauthn.PasskeyBase64
+import com.artemchep.keyguard.util.webauthn.crypto.PasskeyKeyProfile
+import kotlin.io.encoding.Base64
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import kotlinx.serialization.json.Json
@@ -137,6 +140,41 @@ internal fun testBitwardenFolder(
     name = name,
 )
 
+/** The fields KeePassXC and other apps write for a passkey. */
+internal fun keePassXcPasskeyFields(
+    privateKeyPkcs8: ByteArray,
+): Map<String, EntryValue> = linkedMapOf(
+    "KPEX_PASSKEY_USERNAME" to EntryValue.Plain("alice"),
+    "KPEX_PASSKEY_CREDENTIAL_ID" to EntryValue.Encrypted(EncryptedValue.fromString("AQID")),
+    "KPEX_PASSKEY_PRIVATE_KEY_PEM" to EntryValue.Encrypted(EncryptedValue.fromString(pem(privateKeyPkcs8))),
+    "KPEX_PASSKEY_RELYING_PARTY" to EntryValue.Plain("example.com"),
+    "KPEX_PASSKEY_USER_HANDLE" to EntryValue.Encrypted(EncryptedValue.fromString("dXNlcg")),
+)
+
+/** The passkey that [keePassXcPasskeyFields] of the same key hold, as Keyguard stores it. */
+internal fun testPasskey(
+    profile: PasskeyKeyProfile,
+    privateKeyPkcs8: ByteArray,
+) = BitwardenCipher.Login.Fido2Credentials(
+    credentialId = "AQID",
+    keyType = "public-key",
+    keyAlgorithm = profile.keyAlgorithm,
+    keyCurve = profile.keyCurve,
+    keyValue = PasskeyBase64.encodeToString(privateKeyPkcs8),
+    rpId = "example.com",
+    rpName = null,
+    counter = "0",
+    userHandle = "dXNlcg",
+    userName = "alice",
+    userDisplayName = "alice",
+    discoverable = "true",
+    creationDate = TEST_REVISION_DATE,
+)
+
+internal fun pem(privateKeyPkcs8: ByteArray): String = Base64.encode(privateKeyPkcs8)
+    .chunked(64)
+    .joinToString("\n", prefix = "-----BEGIN PRIVATE KEY-----\n", postfix = "\n-----END PRIVATE KEY-----")
+
 internal fun buildEntry(
     uuid: Uuid = Uuid.random(),
     title: String = "",
@@ -157,3 +195,12 @@ internal fun buildEntry(
             ) +
             extraFields,
 )
+
+private val ED25519_SEED = ByteArray(32) { it.toByte() }
+
+/** The same Ed25519 key as [ED25519_PKCS8_WITH_PUBLIC_KEY], in the form Keyguard writes. */
+internal val ED25519_PKCS8 = "302e020100300506032b657004220420".hexToByteArray() + ED25519_SEED
+
+internal val ED25519_PKCS8_WITH_PUBLIC_KEY =
+    "3051020101300506032b657004220420".hexToByteArray() + ED25519_SEED +
+        "81210003a107bff3ce10be1d70dd18e74bc09967e4d6309ba50d5f1ddc8664125531b8".hexToByteArray()

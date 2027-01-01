@@ -13,9 +13,10 @@ internal class WebPart(
     val value: String,
     val concealed: Boolean,
     val file: DSecret.Attachment.Remote? = null,
+    val kind: String? = null,
 ) {
-    fun sameAs(other: WebPart) =
-        label == other.label && value == other.value && concealed == other.concealed && file == other.file
+    fun sameAs(other: WebPart) = label == other.label && value == other.value && concealed == other.concealed &&
+        file == other.file && kind == other.kind
 }
 
 internal class WebCatalog {
@@ -23,14 +24,21 @@ internal class WebCatalog {
 
     suspend fun build(item: DSecret): List<WebPart> {
         check(parts.isEmpty())
-        field(Res.string.generic_name, item.name)
+        field(Res.string.generic_name, item.name, "title")
         addTypedFields(item)
-        field(Res.string.notes, item.notes, concealed = true)
-        item.uris.forEach { field(Res.string.uri, it.uri) }
+        field(Res.string.notes, item.notes, "notes", concealed = true)
+        val uriKind = "login.uri".takeIf { item.type == DSecret.Type.Login }
+        item.uris.forEach { field(Res.string.uri, it.uri, uriKind) }
         item.fields.forEach { custom ->
-            if (custom.type != DSecret.Field.Type.Linked && custom.value != null) {
+            val kind = when (custom.type) {
+                DSecret.Field.Type.Linked -> return@forEach
+                DSecret.Field.Type.Boolean -> "custom.boolean"
+                DSecret.Field.Type.Hidden -> "custom.hidden"
+                DSecret.Field.Type.Text -> "custom.text"
+            }
+            if (custom.value != null) {
                 val label = custom.name?.takeIf { it.isNotBlank() } ?: getString(Res.string.custom_field)
-                parts += WebPart(label, custom.value, custom.type == DSecret.Field.Type.Hidden)
+                parts += WebPart(label, custom.value, custom.type == DSecret.Field.Type.Hidden, kind = kind)
             }
         }
         item.attachments.filterIsInstance<DSecret.Attachment.Remote>().forEach {
@@ -58,49 +66,51 @@ internal class WebCatalog {
     private suspend fun field(
         label: StringResource,
         value: String?,
+        kind: String? = null,
         concealed: Boolean = false,
     ) {
-        if (!value.isNullOrEmpty()) parts += WebPart(getString(label), value, concealed)
+        if (!value.isNullOrEmpty()) parts += WebPart(getString(label), value, concealed, kind = kind)
     }
 
     private suspend fun addLogin(source: DSecret.Login?) {
         val data = source ?: return
-        field(Res.string.username, data.username)
-        field(Res.string.password, data.password, concealed = true)
+        field(Res.string.username, data.username, "login.username")
+        field(Res.string.password, data.password, "login.password", concealed = true)
     }
 
     private suspend fun addCard(source: DSecret.Card?) {
         val data = source ?: return
-        field(Res.string.cardholder_name, data.cardholderName)
-        field(Res.string.card_type, data.brand)
-        field(Res.string.card_number, data.number, concealed = true)
+        field(Res.string.cardholder_name, data.cardholderName, "card.cardholderName")
+        field(Res.string.card_type, data.brand, "card.brand")
+        field(Res.string.card_number, data.number, "card.number", concealed = true)
+        // The item editor only has an expiry control. Keep start dates as literal fields.
         field(Res.string.card_valid_from_month, data.fromMonth)
         field(Res.string.card_valid_from_year, data.fromYear)
-        field(Res.string.card_expiry_month, data.expMonth)
-        field(Res.string.card_expiry_year, data.expYear)
-        field(Res.string.card_cvv, data.code, concealed = true)
+        field(Res.string.card_expiry_month, data.expMonth, "card.exp.month")
+        field(Res.string.card_expiry_year, data.expYear, "card.exp.year")
+        field(Res.string.card_cvv, data.code, "card.code", concealed = true)
     }
 
     private suspend fun addIdentity(source: DSecret.Identity?) {
         val data = source ?: return
-        field(Res.string.identity_title, data.title)
-        field(Res.string.identity_first_name, data.firstName)
-        field(Res.string.identity_middle_name, data.middleName)
-        field(Res.string.identity_last_name, data.lastName)
-        field(Res.string.address1, data.address1)
-        field(Res.string.address2, data.address2)
-        field(Res.string.address3, data.address3)
-        field(Res.string.city, data.city)
-        field(Res.string.state, data.state)
-        field(Res.string.postal_code, data.postalCode)
-        field(Res.string.country, data.country)
-        field(Res.string.company, data.company)
-        field(Res.string.email, data.email)
-        field(Res.string.phone, data.phone)
-        field(Res.string.ssn, data.ssn, concealed = true)
-        field(Res.string.username, data.username)
-        field(Res.string.passport_number, data.passportNumber, concealed = true)
-        field(Res.string.license_number, data.licenseNumber, concealed = true)
+        field(Res.string.identity_title, data.title, "identity.title")
+        field(Res.string.identity_first_name, data.firstName, "identity.firstName")
+        field(Res.string.identity_middle_name, data.middleName, "identity.middleName")
+        field(Res.string.identity_last_name, data.lastName, "identity.lastName")
+        field(Res.string.address1, data.address1, "identity.address1")
+        field(Res.string.address2, data.address2, "identity.address2")
+        field(Res.string.address3, data.address3, "identity.address3")
+        field(Res.string.city, data.city, "identity.city")
+        field(Res.string.state, data.state, "identity.state")
+        field(Res.string.postal_code, data.postalCode, "identity.postalCode")
+        field(Res.string.country, data.country, "identity.country")
+        field(Res.string.company, data.company, "identity.company")
+        field(Res.string.email, data.email, "identity.email")
+        field(Res.string.phone, data.phone, "identity.phone")
+        field(Res.string.ssn, data.ssn, "identity.ssn", concealed = true)
+        field(Res.string.username, data.username, "identity.username")
+        field(Res.string.passport_number, data.passportNumber, "identity.passportNumber", concealed = true)
+        field(Res.string.license_number, data.licenseNumber, "identity.licenseNumber", concealed = true)
     }
 
     private suspend fun addSshKey(source: DSecret.SshKey?) {
@@ -118,48 +128,53 @@ internal class WebCatalog {
 
     private suspend fun addBankAccount(source: DSecret.BankAccount?) {
         val data = source ?: return
-        field(Res.string.bank_account_bank_name, data.bankName)
-        field(Res.string.bank_account_name_on_account, data.nameOnAccount)
-        field(Res.string.bank_account_type, data.accountType)
-        field(Res.string.bank_account_number, data.accountNumber, concealed = true)
-        field(Res.string.bank_account_routing_number, data.routingNumber)
-        field(Res.string.bank_account_branch_number, data.branchNumber)
-        field(Res.string.bank_account_pin, data.pin, concealed = true)
-        field(Res.string.bank_account_swift_code, data.swiftCode)
-        field(Res.string.bank_account_iban, data.iban, concealed = true)
-        field(Res.string.bank_account_phone, data.bankContactPhone)
+        field(Res.string.bank_account_bank_name, data.bankName, "bankAccount.bankName")
+        field(Res.string.bank_account_name_on_account, data.nameOnAccount, "bankAccount.nameOnAccount")
+        field(Res.string.bank_account_type, data.accountType, "bankAccount.accountType")
+        field(Res.string.bank_account_number, data.accountNumber, "bankAccount.accountNumber", concealed = true)
+        field(Res.string.bank_account_routing_number, data.routingNumber, "bankAccount.routingNumber")
+        field(Res.string.bank_account_branch_number, data.branchNumber, "bankAccount.branchNumber")
+        field(Res.string.bank_account_pin, data.pin, "bankAccount.pin", concealed = true)
+        field(Res.string.bank_account_swift_code, data.swiftCode, "bankAccount.swiftCode")
+        field(Res.string.bank_account_iban, data.iban, "bankAccount.iban", concealed = true)
+        field(Res.string.bank_account_phone, data.bankContactPhone, "bankAccount.bankContactPhone")
     }
 
     private suspend fun addDriversLicense(source: DSecret.DriversLicense?) {
         val data = source ?: return
-        field(Res.string.identity_first_name, data.firstName)
-        field(Res.string.identity_middle_name, data.middleName)
-        field(Res.string.identity_last_name, data.lastName)
-        field(Res.string.date_of_birth, data.dateOfBirth)
-        field(Res.string.license_number, data.licenseNumber, concealed = true)
-        field(Res.string.issuing_country, data.issuingCountry)
-        field(Res.string.drivers_license_issuing_state, data.issuingState)
-        field(Res.string.issue_date, data.issueDate)
-        field(Res.string.expiration_date, data.expirationDate)
-        field(Res.string.issuing_authority, data.issuingAuthority)
-        field(Res.string.drivers_license_class, data.licenseClass)
+        field(Res.string.identity_first_name, data.firstName, "driversLicense.firstName")
+        field(Res.string.identity_middle_name, data.middleName, "driversLicense.middleName")
+        field(Res.string.identity_last_name, data.lastName, "driversLicense.lastName")
+        field(Res.string.date_of_birth, data.dateOfBirth, "driversLicense.dateOfBirth")
+        field(Res.string.license_number, data.licenseNumber, "driversLicense.licenseNumber", concealed = true)
+        field(Res.string.issuing_country, data.issuingCountry, "driversLicense.issuingCountry")
+        field(Res.string.drivers_license_issuing_state, data.issuingState, "driversLicense.issuingState")
+        field(Res.string.issue_date, data.issueDate, "driversLicense.issueDate")
+        field(Res.string.expiration_date, data.expirationDate, "driversLicense.expirationDate")
+        field(Res.string.issuing_authority, data.issuingAuthority, "driversLicense.issuingAuthority")
+        field(Res.string.drivers_license_class, data.licenseClass, "driversLicense.licenseClass")
     }
 
     private suspend fun addPassport(source: DSecret.Passport?) {
         val data = source ?: return
-        field(Res.string.identity_last_name, data.surname)
-        field(Res.string.identity_first_name, data.givenName)
-        field(Res.string.date_of_birth, data.dateOfBirth)
-        field(Res.string.passport_sex, data.sex)
-        field(Res.string.passport_birth_place, data.birthPlace)
-        field(Res.string.passport_nationality, data.nationality)
-        field(Res.string.issuing_country, data.issuingCountry)
-        field(Res.string.passport_number, data.passportNumber, concealed = true)
-        field(Res.string.passport_type, data.passportType)
-        field(Res.string.passport_national_identification_number, data.nationalIdentificationNumber, concealed = true)
-        field(Res.string.issuing_authority, data.issuingAuthority)
-        field(Res.string.issue_date, data.issueDate)
-        field(Res.string.expiration_date, data.expirationDate)
+        field(Res.string.identity_last_name, data.surname, "passport.surname")
+        field(Res.string.identity_first_name, data.givenName, "passport.givenName")
+        field(Res.string.date_of_birth, data.dateOfBirth, "passport.dateOfBirth")
+        field(Res.string.passport_sex, data.sex, "passport.sex")
+        field(Res.string.passport_birth_place, data.birthPlace, "passport.birthPlace")
+        field(Res.string.passport_nationality, data.nationality, "passport.nationality")
+        field(Res.string.issuing_country, data.issuingCountry, "passport.issuingCountry")
+        field(Res.string.passport_number, data.passportNumber, "passport.passportNumber", concealed = true)
+        field(Res.string.passport_type, data.passportType, "passport.passportType")
+        field(
+            Res.string.passport_national_identification_number,
+            data.nationalIdentificationNumber,
+            "passport.nationalIdentificationNumber",
+            concealed = true,
+        )
+        field(Res.string.issuing_authority, data.issuingAuthority, "passport.issuingAuthority")
+        field(Res.string.issue_date, data.issueDate, "passport.issueDate")
+        field(Res.string.expiration_date, data.expirationDate, "passport.expirationDate")
     }
 }
 

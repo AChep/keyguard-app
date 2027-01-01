@@ -158,8 +158,31 @@ class NativeAccountPeople(
      * change of a statement table or of a name table, of any account, is first told by what the
      * people are read from ([PeopleVersion]): they are read again only where that changed.
      */
+    fun peopleNow(accountId: String): Flow<NativePeopleNow> = observe(accountId) { database, transaction ->
+        val store = storeOf(database, accountId, transaction) ?: return@observe NativePeopleNow(emptyList(), null)
+        NativePeopleNow(people = peopleOf(store), thisDevice = store.thisDevice())
+    }
+
+    internal fun deviceRecord(
+        accountId: String,
+        device: Id,
+    ): Flow<NativeDeviceRecord?> = observe(accountId) { database, transaction ->
+        val store = storeOf(database, accountId, transaction) ?: return@observe null
+        val local = store.thisDevice() ?: return@observe null
+        store.deviceRecord(database, peopleOf(store), local, device)
+    }
+
+    /** Only read the receipt history while the log is open. */
+    internal fun activity(accountId: String): Flow<NativeActivity> = observe(accountId) { database, transaction ->
+        val store = storeOf(database, accountId, transaction) ?: return@observe NativeActivity(emptyList(), emptyList())
+        NativeActivity(peopleOf(store), store.activity(database))
+    }
+
     @OptIn(ExperimentalCoroutinesApi::class)
-    fun peopleNow(accountId: String): Flow<NativePeopleNow> = flow { emit(db.get().bind()) }
+    private fun <T> observe(
+        accountId: String,
+        read: (Database, TransactionCallbacks) -> T,
+    ): Flow<T> = flow { emit(db.get().bind()) }
         .flatMapLatest { database ->
             val statements = database.nativeStatementQueries.countByAccountId(accountId).asFlow()
             val names = database.nativeNameQueries.countByAccountId(accountId).asFlow()
@@ -168,7 +191,7 @@ class NativeAccountPeople(
             combine(statements, names) { _, _ -> Unit }
                 .map { db.mutate(TAG) { it.transactionWithResult { it.peopleVersion(accountId) } }.bind() }
                 .distinctUntilChanged()
-                .map { db.mutate(TAG) { it.transactionWithResult { readNow(it, accountId, this) } }.bind() }
+                .map { db.mutate(TAG) { it.transactionWithResult { read(it, this) } }.bind() }
         }
         .flowOn(Dispatchers.Default)
         .distinctUntilChanged()
@@ -189,19 +212,6 @@ class NativeAccountPeople(
     fun thisDevice(accountId: String): Flow<NativeThisDevice?> = peopleNow(accountId)
         .map { it.thisDevice }
         .distinctUntilChanged()
-
-    /**
-     * The people of the account [accountId] and this device, inside the caller's [transaction];
-     * see [peopleNow].
-     */
-    private fun readNow(
-        database: Database,
-        accountId: String,
-        transaction: TransactionCallbacks,
-    ): NativePeopleNow {
-        val store = storeOf(database, accountId, transaction) ?: return NativePeopleNow(emptyList(), null)
-        return NativePeopleNow(people = peopleOf(store), thisDevice = store.thisDevice())
-    }
 
     /** This device of the account [accountId], inside the caller's transaction; see [thisDevice]. */
     fun readThisDevice(
@@ -284,23 +294,23 @@ class NativeAccountPeople(
             }
             .sortedWith(compareBy<NativePerson> { !it.isHost }.thenBy { it.id })
     }
+}
 
-    /** The device [id], with what its `deviceAdd`, [add], calls it, where that is fit to show. */
-    private fun personDevice(
-        id: Id,
-        active: Boolean,
-        add: Statement?,
-        removal: NativeDeviceRemoval?,
-    ): NativePersonDevice {
-        val deviceAdd = add as? DeviceAdd
-        return NativePersonDevice(
-            id = id,
-            active = active,
-            removal = removal,
-            label = deviceAdd?.label?.takeIf(DeviceRecordRules::isValidLabel),
-            platform = deviceAdd?.platform?.takeIf { it.isNotEmpty() && DeviceRecordRules.isValidPlatform(it) },
-        )
-    }
+/** The device [id], with what its `deviceAdd`, [add], calls it, where that is fit to show. */
+private fun personDevice(
+    id: Id,
+    active: Boolean,
+    add: Statement?,
+    removal: NativeDeviceRemoval?,
+): NativePersonDevice {
+    val deviceAdd = add as? DeviceAdd
+    return NativePersonDevice(
+        id = id,
+        active = active,
+        removal = removal,
+        label = deviceAdd?.label?.takeIf(DeviceRecordRules::isValidLabel),
+        platform = deviceAdd?.platform?.takeIf { it.isNotEmpty() && DeviceRecordRules.isValidPlatform(it) },
+    )
 }
 
 /**

@@ -16,6 +16,9 @@ collection and keep work logins in a separate collection.
 
 ### Before you begin
 
+- Check the invitation requirements and account limit in [Premium](/docs/premium/#features).
+  If you plan to [self-host a relay server](/docs/self-host-relay/), set it up
+  before sending an invitation.
 - If you're the owner, start with [Create a vault](/docs/peer-to-peer/vaults/#create-a-vault)
   and choose **Shared vault**. Open the account in **Settings**. Everyone
   sees their collections there. Only the owner sees the card with the
@@ -102,10 +105,12 @@ If you're the guest, start on your device with the owner's invitation.
 1. In **Settings > Add account**, select **Shared vault**.
 2. Select **Accept an invitation**.
 3. Scan the code. If you paste it into **Pairing code**, select **Continue**.
-4. Enter your app password. Both devices show six digits.
-5. Compare all six digits with the owner in person or on a call.
-   If they differ, select **No** and stop.
-6. On both devices, select **Yes, they match**.
+4. Enter your app password. If asked for a relay access token,
+   verify the relay address before entering it. Your device shows six digits.
+5. Read the digits to the owner in person or on a call. The owner enters them
+   into **Digits** and selects **Continue**.
+6. When the owner sees **The digits match**, select **Yes, they match**.
+   If the owner's device rejects the correct digits, select **No** and stop.
 7. The owner approves the invitation on their device.
 8. On both devices, select **Done**.
 

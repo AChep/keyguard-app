@@ -6,10 +6,12 @@
     <string name="quit">Ukončit</string>
     <string name="yes">Ano</string>
     <string name="no">Ne</string>
+    <!-- Main window title for the portable edition of Keyguard -->
+    <string name="portable_window_title">Keyguard Portable</string>
     <!-- On click brings Keyguard app to the front -->
     <string name="show_keyguard">Zobrazit Keyguard</string>
     <!-- On click closes the Keyguard app -->
-    <string name="quit_keyguard">Quit Keyguard</string>
+    <string name="quit_keyguard">Ukončit Keyguard</string>
     <string name="loading">Načítání…</string>
     <string name="select">Vybrat</string>
     <string name="open_action">Otevřít</string>
@@ -22,7 +24,7 @@
     <string name="server">Server</string>
     <string name="confirm">Potvrdit</string>
     <!-- Returns to the previous step -->
-    <string name="back">Back</string>
+    <string name="back">Zpět</string>
     <string name="change">Změnit</string>
     <string name="website">Web</string>
     <string name="phone">Telefon</string>
@@ -39,6 +41,10 @@
     <string name="instance_service_stopped_text">Služba pro správu instancí se zastavila a nepodařilo se ji obnovit. Dokončete úpravy, poté Keyguard ukončete a znovu otevřete. Do té doby nelze při dalším spuštění aktivovat toto okno.</string>
     <!-- A name of a thing, such as an account -->
     <string name="generic_name">Název</string>
+    <!-- Two independent details shown on one line, for example a label and a short ID. -->
+    <string name="generic_detail_pair"><xliff:g id="first" example="Private vault">%1$s</xliff:g> · <xliff:g id="second" example="3 devices">%2$s</xliff:g></string>
+    <!-- Punctuation and spacing between names in a compact list. -->
+    <string name="generic_list_separator">, </string>
     <string name="description">Popis</string>
     <string name="result">Výsledek</string>
     <!-- Text input -->
@@ -72,10 +78,10 @@
     <string name="file_status_downloading_failed">Stahování selhalo</string>
     <string name="file_status_download_failed_auto_resuming">Stahování selhalo, automaticky se obnovuje</string>
     <string name="file_status_downloaded">Staženo</string>
-    <string name="file_status_available_offline">Available offline</string>
-    <string name="file_status_saving_offline">Saving for offline use</string>
-    <string name="file_status_saving_offline_failed">Couldn't save for offline use</string>
-    <string name="file_status_waiting_for_unmetered_network">Waiting for an unmetered network</string>
+    <string name="file_status_available_offline">Dostupné offline</string>
+    <string name="file_status_saving_offline">Ukládání pro offline použití</string>
+    <string name="file_status_saving_offline_failed">Nepodařilo se uložit pro offline použití</string>
+    <string name="file_status_waiting_for_unmetered_network">Čekání na neměřenou síť</string>
     <string name="email">E-mail</string>
     <string name="email_verified">Ověřeno</string>
     <string name="email_not_verified">Neověřeno</string>
@@ -100,6 +106,7 @@
     <string name="status_starting">Spouštění</string>
     <string name="status_ready">Připraveno</string>
     <string name="ready_status_beta">Beta</string>
+    <string name="ready_status_beta_text">Tato funkce je ve fázi beta. Aktivně ji vylepšujeme.</string>
     <string name="ready_status_alpha">Alfa</string>
     <string name="learn_more">Zjistit více</string>
     <string name="phone_number">Telefonní číslo</string>
@@ -113,6 +120,8 @@
     <string name="card_cvv_short_label">CVV</string>
     <string name="card_valid_from">Platnost od</string>
     <string name="card_valid_to">Platnost do</string>
+    <string name="card_valid_from_month">Měsíc začátku platnosti</string>
+    <string name="card_valid_from_year">Rok začátku platnosti</string>
     <string name="card_expiry_month">Měsíc expirace karty</string>
     <string name="card_expiry_year">Rok expirace karty</string>
     <string name="cardholder_name">Jméno držitele karty</string>
@@ -120,7 +129,7 @@
     <string name="bank_account_name_on_account">Jméno majitele účtu</string>
     <string name="bank_account_type">Typ účtu</string>
     <string name="bank_account_number">Číslo účtu</string>
-    <!-- The number that identifies a bank, such as the ABA routing number in the US -->
+    <!-- Use the local domestic bank code, such as sort code in the UK. Branch number has a separate field. -->
     <string name="bank_account_routing_number">Kód banky</string>
     <string name="bank_account_branch_number">Číslo pobočky</string>
     <!-- Personal identification number of a bank account -->
@@ -131,7 +140,7 @@
     <string name="bank_account_iban">IBAN</string>
     <!-- The phone number to contact the bank -->
     <string name="bank_account_phone">Telefon banky</string>
-    <!-- A type of a bank account -->
+    <!-- Use the local term for an everyday payment account, such as current account in the UK. -->
     <string name="bank_account_type_checking">Běžný účet</string>
     <!-- A type of a bank account -->
     <string name="bank_account_type_savings">Spořicí účet</string>
@@ -177,9 +186,10 @@
     <string name="visible">Viditelné</string>
     <!-- Shows up instead of a value if a value is an empty text -->
     <string name="empty_value">Prázdné</string>
-    <!-- Social Security Number -->
+    <!-- Personal ID number. Use the local name, such as BSN in the Netherlands or CPR-nummer in Denmark. -->
     <string name="ssn">Rodné číslo</string>
     <string name="city">Město</string>
+    <!-- Use the local address term for a state, province, county or region. -->
     <string name="state">Kraj</string>
     <string name="info">Informace</string>
     <string name="info_dialog_empty_text">Žádné další informace</string>
@@ -209,9 +219,9 @@
     <string name="item_incomplete_title">Neúplné údaje</string>
     <string name="item_incomplete_text">Této položce chybí některé důležité informace.</string>
     <string name="item_content_missing_text">Server odeslal tuto položku bez obsahu. Keyguard ponechává kopii, kterou má.</string>
-    <string name="item_totp_unsupported_title">Unsupported one-time password</string>
-    <string name="item_totp_unsupported_text">Keyguard can't generate codes from this one-time password. The value is kept as is.</string>
-    <string name="item_totp_unsupported_badge">Unsupported</string>
+    <string name="item_totp_unsupported_title">Nepodporované jednorázové heslo</string>
+    <string name="item_totp_unsupported_text">Keyguard z tohoto jednorázového hesla nedokáže generovat kódy. Hodnota se ponechá beze změny.</string>
+    <string name="item_totp_unsupported_badge">Nepodporované</string>
     <string name="item">Položka</string>
     <string name="items">Položky</string>
     <string name="items_n"><xliff:g id="size" example="15">%1$s</xliff:g> položek</string>
@@ -254,6 +264,10 @@
     <string name="add">Přidat</string>
     <string name="add_integration">Přidat integraci</string>
     <string name="account">Účet</string>
+    <!-- Peer-to-peer account types. Only the owner of a shared vault can invite guests. -->
+    <string name="account_private_vault">Soukromý trezor</string>
+    <!-- Peer-to-peer account type. The owner shares collections with invited people. -->
+    <string name="account_shared_vault">Sdílený trezor</string>
     <string name="accounts">Účty</string>
     <string name="accounts_empty_label">Žádné účty</string>
     <string name="account_none">Žádný účet</string>
@@ -283,8 +297,8 @@
     <string name="select_linked_type">Vybrat typ</string>
     <string name="select_file">Vybrat soubor</string>
     <string name="additem_attachments_drop_here">Přetažením souboru sem jej přidáte jako přílohu</string>
-    <string name="file_drop_single_file_only">Drop one file at a time</string>
-    <string name="file_drop_here">Drop a file here</string>
+    <string name="file_drop_single_file_only">Přetáhněte jen jeden soubor</string>
+    <string name="file_drop_here">Přetáhněte sem soubor</string>
     <string name="addsend_drop_file_to_replace">Přetažením souboru nahradíte vybraný soubor</string>
     <string name="autofill">Automatické vyplňování</string>
     <string name="autofill_and_save_uri">Automaticky vyplnit a uložit informace o aplikaci nebo webu</string>
@@ -314,15 +328,15 @@
     <string name="passkey_discoverable">Zjistitelný</string>
     <string name="passkey_user_username">Uživatelské jméno</string>
     <string name="passkey_user_display_name">Zobrazované jméno</string>
-    <string name="passkey_unknown_username">Unknown username</string>
+    <string name="passkey_unknown_username">Neznámé uživatelské jméno</string>
     <string name="ignored_alerts">Ignorovaná upozornění</string>
-    <string name="api_key">API klíč</string>
+    <string name="api_key">Klíč API</string>
     <string name="api_token">API token</string>
     <string name="zone_id">ID zóny</string>
     <string name="destination_email">Cílový e-mail</string>
     <string name="domain">Doména</string>
     <string name="add_to_home_screen">Přidat na plochu</string>
-    <string name="favorite">Favorite</string>
+    <string name="favorite">Oblíbené</string>
     <string name="edit">Upravit</string>
     <string name="delete">Odstranit</string>
     <string name="remove">Odebrat</string>
@@ -340,7 +354,7 @@
     <string name="passkey_available">Dostupný přístupový klíč</string>
     <string name="passkey_credential_load_failed_title">Nepodařilo se načíst přístupový klíč</string>
     <string name="passkey_credential_id_label">ID přihlašovacího údaje</string>
-    <string name="passkey_approval_sign_in_message">Sign in to <xliff:g id="site" example="example.com">%1$s</xliff:g> with a passkey:</string>
+    <string name="passkey_approval_sign_in_message">Přihlaste se k <xliff:g id="site" example="example.com">%1$s</xliff:g> pomocí přístupového klíče:</string>
     <string name="twofa_available">K dispozici dvoufaktorové ověření</string>
     <string name="custom">Vlastní</string>
     <string name="grant_permission">Udělit oprávnění</string>
@@ -374,7 +388,7 @@
     <string name="encryption_hash">Hash</string>
     <string name="encryption_salt">Salt</string>
     <!-- A key that encrypts another key, such as the key of the vault -->
-    <string name="encryption_key_encryption_key">Key-encryption key</string>
+    <string name="encryption_key_encryption_key">Klíč pro šifrování klíče</string>
     <string name="encryption_algorithm_256bit_aes">256-bitové AES</string>
     <string name="encryption_random_bits_data">Náhodných <xliff:g id="length" example="64">%1$d</xliff:g> bitů dat</string>
     <string name="none">Žádný</string>
@@ -390,10 +404,10 @@
     <string name="hide_secure_note">Skrýt zabezpečenou poznámku</string>
     <string name="master_password_hint">Nápověda k master heslu</string>
     <string name="public_key">Veřejný klíč</string>
-    <string name="private_key">Privátní klíč</string>
+    <string name="private_key">Soukromý klíč</string>
     <string name="fingerprint">Otisk prstu</string>
     <string name="key_type">Typ klíče</string>
-    <string name="key_pair">Klíčový pár</string>
+    <string name="key_pair">Pár klíčů</string>
     <string name="key_id">ID klíče</string>
     <string name="keygrip">Keygrip</string>
     <string name="algorithm">Algoritmus</string>
@@ -405,28 +419,29 @@
     <string name="key_gpg_value_placeholder">Vypadá to tu prázdně. Vygenerujte si klíč GPG a můžete začít!</string>
     <string name="fingerprint_phrase">Fráze otisku prstu</string>
     <string name="fingerprint_phrase_help_title">Co je to otisk prstu?</string>
-    <string name="filter_auth_reprompt_items">Opakovaná výzva k ověření</string>
+    <string name="filter_auth_reprompt_items">Opětovné ověření</string>
     <string name="filter_pending_items">Nevyřízené</string>
     <string name="filter_failed_items">Chyba</string>
-    <string name="storage_title">Storage</string>
-    <string name="account_storage_personal">Personal files</string>
-    <string name="account_storage_unique">Unique files</string>
-    <string name="account_storage_kdbx">KDBX file</string>
-    <string name="account_storage_at_sync">Size at last sync</string>
-    <string name="account_storage_organization">Organization files</string>
-    <string name="account_storage_sends">File Sends</string>
-    <string name="account_storage_largest">Largest files</string>
-    <string name="account_storage_unknown_size">Size unknown</string>
-    <string name="account_storage_minimum">At least <xliff:g id="size" example="10 MB">%1$s</xliff:g></string>
+    <string name="storage_title">Úložiště</string>
+    <string name="account_storage_personal">Osobní soubory</string>
+    <string name="account_storage_unique">Jedinečné soubory</string>
+    <string name="account_storage_kdbx">Soubor KDBX</string>
+    <string name="account_storage_at_sync">Velikost při poslední synchronizaci</string>
+    <string name="account_storage_organization">Soubory organizace</string>
+    <string name="account_storage_sends">Odeslané soubory</string>
+    <string name="account_storage_largest">Největší soubory</string>
+    <string name="account_storage_unknown_size">Velikost neznámá</string>
+    <string name="account_storage_minimum">Minimálně <xliff:g id="size" example="10 MB">%1$s</xliff:g></string>
     <string name="account_storage_detail"><xliff:g id="first" example="Attachments">%1$s</xliff:g> · <xliff:g id="second" example="20">%2$s</xliff:g></string>
-    <string name="account_premium_organization">Through an organization</string>
-    <string name="account_premium_personal">Personal subscription</string>
-    <string name="account_created_date">Created on <xliff:g id="date" example="1 January 1970">%1$s</xliff:g></string>
+    <string name="account_premium_organization">Prostřednictvím organizace</string>
+    <string name="account_premium_personal">Osobní předplatné</string>
+    <string name="account_created_date">Vytvořeno <xliff:g id="date" example="1 January 1970">%1$s</xliff:g></string>
     <string name="bitwarden_premium">Bitwarden Premium</string>
     <string name="bitwarden_premium_required">Vyžaduje Bitwarden Premium</string>
     <string name="bitwarden_unofficial_server">Neoficiální server Bitwarden</string>
     <string name="server_version">Verze serveru <xliff:g id="version" example="1.0.0">%1$s</xliff:g></string>
     <string name="database_version">Verze databáze <xliff:g id="version" example="1.0.0">%1$s</xliff:g></string>
+    <string name="account_kdbx_version">KDBX <xliff:g id="version" example="4.1">%1$s</xliff:g></string>
     <string name="clear_file">Vyčistit</string>
     <string name="replace_key_file">Nahradit soubor s klíčem</string>
     <string name="select_key_file">Vybrat soubor s klíčem</string>
@@ -436,6 +451,25 @@
     <string name="database_location_local">Místní soubor</string>
     <string name="open_database">Otevřít databázi</string>
     <string name="create_database">Vytvořit databázi</string>
+    <string name="keepass_database_access">Přístup k databázi</string>
+    <string name="keepass_restore_access">Obnovit přístup</string>
+    <string name="keepass_access_busy">Počkejte na dokončení synchronizace a zkuste to znovu.</string>
+    <string name="keepass_access_select">Znovu vyberte soubor <xliff:g id="file" example="Vault.kdbx">%1$s</xliff:g>, aby měl Keyguard přístup pro čtení i zápis.</string>
+    <string name="keepass_access_folder">Pokud aplikace pro synchronizaci soubor nahrazuje, vyberte jeho složku, abyste si přístup zachovali. Keyguard bude mít přístup ke všem souborům a podsložkám v ní.</string>
+    <string name="keepass_access_wrong_file">Vyberte původní databázi v jejím původním umístění.</string>
+    <string name="keepass_access_wrong_folder">Vyberte složku, která databázi přímo obsahuje.</string>
+    <string name="keepass_access_read_only">Keyguard potřebuje k databázi trvalý přístup pro čtení i zápis.</string>
+    <string name="keepass_access_invalid">Keyguard nemohl tuto databázi otevřít. Zkontrolujte soubor a zkuste to znovu.</string>
+    <!-- Shown when the user picks another database while restoring access. The storage account is the Google Drive account, WebDAV server or S3 bucket that holds the database. -->
+    <string name="keepass_access_wrong_target">Použijte původní databázi ze stejného účtu úložiště a ze stejného umístění.</string>
+    <string name="keepass_access_unavailable">Tuto databázi se nepodařilo ověřit. Žádné změny nebyly uloženy.</string>
+    <string name="keepass_confirm_original">Je to původní databáze?</string>
+    <string name="keepass_confirm_original_message">Synchronizace může do této databáze zapsat vaše čekající změny.</string>
+    <string name="keepass_credentials_update">Aktualizovat přihlašovací údaje databáze</string>
+    <string name="keepass_credentials_update_message">Zadejte heslo, vyberte soubor klíče, nebo obojí. Heslo ani soubor klíče databáze se tím nezmění.</string>
+    <string name="keepass_credentials_keep_key_file">Použít uložený soubor klíče</string>
+    <string name="keepass_credentials_no_key_file">Bez souboru klíče</string>
+    <string name="keepass_key_file_too_large">Vyberte soubor klíče o velikosti nejvýše <xliff:g id="size" example="4 MiB">%1$s</xliff:g>.</string>
     <string name="addaccount_method_header_title">Přidat účet</string>
     <string name="addaccount_method_manual_title">Ruční přihlášení</string>
     <string name="addaccount_method_manual_text">Zadejte přihlašovací údaje na těchto hodinkách</string>
@@ -466,8 +500,21 @@
     <string name="pro_tip">Profi tip: <xliff:g id="tip" example="Wake up early and work a lot!">%1$s</xliff:g></string>
     <string name="pro_tip_generate_email_relay_title">Vytvářeje unikátní e-maily pro lepší soukromí.</string>
     <string name="account_last_synced_at">Naposledy synchronizováno <xliff:g id="date" example="1 January 1970 12:30">%1$s</xliff:g></string>
+    <string name="account_sync_sign_in_required">Vyžadováno přihlášení</string>
+    <string name="account_sync_failed_at">Synchronizace selhala: <xliff:g id="date" example="1 January 1970 12:30">%1$s</xliff:g></string>
     <string name="account_action_change_name_title">Změnit jméno</string>
     <string name="account_action_change_color_title">Změnit barvu</string>
+    <string name="account_action_change_icon_title">Změnit ikonu</string>
+    <string name="native_icon_personal">Moje ikona</string>
+    <string name="native_icon_personal_hint">Tuto ikonu dostanou jen vaše zařízení v tomto trezoru.</string>
+    <string name="native_icon_shared">Ikona sdíleného trezoru</string>
+    <string name="native_icon_shared_hint">Sdílenou ikonu vidí všichni v tomto trezoru. Osobní ikony mají přednost.</string>
+    <string name="native_icon_shared_missing">Sdílená ikona se do tohoto zařízení ještě nesynchronizovala.</string>
+    <string name="native_icon_publish">Nastavit ikonu sdíleného trezoru</string>
+    <string name="native_icon_remove_shared">Odstranit ikonu sdíleného trezoru</string>
+    <string name="native_icon_using_personal">Používá se moje ikona</string>
+    <string name="native_icon_using_shared">Používá se ikona sdíleného trezoru</string>
+    <string name="native_icon_using_default">Používá se výchozí ikona</string>
     <string name="account_action_change_master_password_hint_title">Změnit nápovědu k hlavnímu heslu</string>
     <string name="account_action_sign_out_title">Odhlásit se</string>
     <string name="account_action_sign_in_title">Přihlásit se</string>
@@ -485,6 +532,10 @@
     <string name="account_action_tfa_active_status">Aktivní</string>
     <string name="account_action_items_title">Položky</string>
     <string name="account_action_log_out_title">Odhlásit se</string>
+    <string name="account_sign_in_error_no_verified_profile">Keyguard nemůže ověřit tento účet. Odhlášením se odstraní nesynchronizované změny. Než se odhlásíte a účet znovu přidáte, uložte si je.</string>
+    <string name="account_changed_retry">Účet se změnil. Otevřete ho znovu a zkuste to ještě jednou.</string>
+    <string name="account_updated">Účet aktualizován</string>
+    <string name="account_updated_without_sync">Účet aktualizován. Změny ověříte ruční synchronizací.</string>
     <string name="account_log_out_confirmation_title">Odhlásit se?</string>
     <string name="account_log_out_confirmation_text">Všechny nesynchronizované změny budou ztraceny!</string>
     <string name="folder_action_change_name_title">Změnit název</string>
@@ -525,7 +576,7 @@
     <string name="ciphers_action_change_passwords_title">Změnit hesla</string>
     <string name="ciphers_action_view_password_history_title">Zobrazit historii hesel</string>
     <string name="ciphers_action_view_ssh_agent_history_title">Zobrazit historii agenta SSH</string>
-    <string name="ciphers_action_view_request_log_title">View request log</string>
+    <string name="ciphers_action_view_request_log_title">Zobrazit protokol požadavků</string>
     <string name="ciphers_action_upload_gpg_public_key_title">Nahrát veřejný klíč GPG</string>
     <string name="ciphers_action_upload_gpg_public_key_confirmation_title">Nahrát veřejný klíč na server klíčů?</string>
     <string name="ciphers_action_upload_gpg_public_key_confirmation_text">Keyguard odešle veřejný klíč GPG této položky ve formátu ASCII na nastavený server klíčů. Veřejný klíč může obsahovat otisky klíčů, ID uživatele, jako jsou jména a e-mailové adresy, podklíče, data a stav odvolání. Server klíčů může tyto veřejné údaje ukládat a dále šířit.</string>
@@ -570,7 +621,7 @@
     <string name="sends_action_disable_text">Deaktivovaný Send není přístupný z veřejné adresy URL</string>
     <string name="sends_action_disable_confirmation_title">Deaktivovat?</string>
     <string name="sends_action_disabled_note">Tento Send je deaktivován, nikdo k němu nemá přístup.</string>
-    <string name="sends_action_delete_title">Navždy odstranit</string>
+    <string name="sends_action_delete_title">Trvale smazat</string>
     <string name="sends_action_delete_confirmation_title">Odstranit navždy?</string>
     <string name="file_action_open_with_title">Otevřít pomocí…</string>
     <string name="file_action_preview_title">Náhled</string>
@@ -578,10 +629,10 @@
     <string name="file_action_open_in_file_manager_title">Otevřít správcem souborů</string>
     <string name="file_action_delete_local_title">Odstranit lokální soubor</string>
     <string name="file_action_delete_local_many_title">Odstranit lokální soubory</string>
-    <string name="file_action_make_available_offline_title">Make available offline</string>
-    <string name="file_action_remove_offline_copy_title">Remove offline copy</string>
+    <string name="file_action_make_available_offline_title">Zpřístupnit offline</string>
+    <string name="file_action_remove_offline_copy_title">Odebrat kopii offline</string>
     <string name="file_action_view_cipher_title">Zobrazit nadřazenou položku</string>
-    <string name="file_action_reveal_title">Odhalit</string>
+    <string name="file_action_reveal_title">Zobrazit</string>
     <string name="attachment_preview_error_unsupported_file">Náhled tohoto typu souboru nelze zobrazit.</string>
     <string name="attachment_preview_error_unsupported_platform">Náhled příloh není na této platformě podporován.</string>
     <string name="attachment_preview_error_size_limit">Tato příloha překračuje limit <xliff:g id="size_limit" example="8.0 MiB">%1$s</xliff:g> pro náhled.</string>
@@ -683,12 +734,14 @@
     <string name="field_linked_to_identity_address2"><xliff:g id="name" example="usernameField">%1$s</xliff:g> propojeno s adresním řádkem (2)</string>
     <string name="field_linked_to_identity_address3"><xliff:g id="name" example="usernameField">%1$s</xliff:g> propojeno s adresním řádkem (3)</string>
     <string name="field_linked_to_identity_city"><xliff:g id="name" example="usernameField">%1$s</xliff:g> propojeno s městem</string>
+    <!-- Match the local address label in state. -->
     <string name="field_linked_to_identity_state"><xliff:g id="name" example="usernameField">%1$s</xliff:g> propojeno s krajem</string>
     <string name="field_linked_to_identity_postalcode"><xliff:g id="name" example="usernameField">%1$s</xliff:g> propojeno s PSČ</string>
     <string name="field_linked_to_identity_country"><xliff:g id="name" example="usernameField">%1$s</xliff:g> propojeno se státem</string>
     <string name="field_linked_to_identity_company"><xliff:g id="name" example="usernameField">%1$s</xliff:g> propojeno s firmou</string>
     <string name="field_linked_to_identity_email"><xliff:g id="name" example="usernameField">%1$s</xliff:g> propojeno s e-mailem</string>
     <string name="field_linked_to_identity_phone"><xliff:g id="name" example="usernameField">%1$s</xliff:g> propojeno s telefonním číslem</string>
+    <!-- Match the local personal ID label in ssn. -->
     <string name="field_linked_to_identity_ssn"><xliff:g id="name" example="usernameField">%1$s</xliff:g> propojeno s rodným číslem</string>
     <string name="field_linked_to_identity_username"><xliff:g id="name" example="usernameField">%1$s</xliff:g> propojeno s uživatelským jménem</string>
     <string name="field_linked_to_identity_passportnumber"><xliff:g id="name" example="usernameField">%1$s</xliff:g> propojeno s číslem pasu</string>
@@ -729,10 +782,10 @@
     <string name="gpg_key_import_error_reconcile">Klíč GPG se nepodařilo bezpečně sloučit.</string>
     <string name="key_import_passphrase_hint">Zadejte heslovou frázi ke klíči <xliff:g id="protocol" example="SSH">%1$s</xliff:g></string>
     <string name="gpg_key_import_passphrase_dialog_message">Tento soukromý klíč <xliff:g id="format_label" example="OpenPGP">%1$s</xliff:g> je zašifrovaný. Keyguard jej po importu uloží bez heslové fráze ke klíči.</string>
-    <string name="gpg_key_import_component_passphrases_title">Enter subkey passphrases</string>
-    <string name="gpg_key_import_component_passphrases_dialog_message">These parts of the key use a different passphrase than the one you entered.</string>
-    <string name="gpg_key_import_component_primary_key">Primary key <xliff:g id="key_id" example="1A2B3C4D">%1$s</xliff:g></string>
-    <string name="gpg_key_import_component_passphrase_invalid">Invalid passphrase</string>
+    <string name="gpg_key_import_component_passphrases_title">Zadejte heslové fráze podklíčů</string>
+    <string name="gpg_key_import_component_passphrases_dialog_message">Tyto části klíče používají jinou heslovou frázi, než kterou jste zadali.</string>
+    <string name="gpg_key_import_component_primary_key">Primární klíč <xliff:g id="key_id" example="1A2B3C4D">%1$s</xliff:g></string>
+    <string name="gpg_key_import_component_passphrase_invalid">Neplatná heslová fráze</string>
     <string name="gpg_key_expiry_title">Platnost</string>
     <string name="gpg_key_expiry_never">Nikdy</string>
     <string name="gpg_key_expiry_same_as_primary">Stejná jako u primárního klíče (<xliff:g id="expiry" example="Jan 1, 2030">%1$s</xliff:g>)</string>
@@ -784,7 +837,7 @@
     <string name="gpg_user_id_mutation_key_revoked_message">Odvolaný klíč GPG nelze změnit.</string>
     <string name="ssh_key_import_drop_here">Přetažením souboru importujete klíč SSH nebo certifikát</string>
     <string name="ssh_key_import_error_unsupported_format">Nepodporovaný formát soukromého klíče SSH.</string>
-    <string name="ssh_key_import_error_unsupported_algorithm">Podporovány jsou pouze klíče SSH typu RSA, Ed25519 a ML-DSA-44 + Ed25519.</string>
+    <string name="ssh_key_import_error_unsupported_algorithm">Podporovány jsou pouze klíče SSH typu RSA, Ed25519, ECDSA (P-256, P-384 nebo P-521) a ML-DSA-44 + Ed25519.</string>
     <string name="key_import_error_read">Vybraný soubor nelze přečíst.</string>
     <string name="key_import_passphrase_title">Heslová fráze</string>
     <string name="ssh_key_import_passphrase_dialog_message">Tento klíč <xliff:g id="format_label" example="OpenSSH">%1$s</xliff:g> je zašifrovaný.</string>
@@ -803,21 +856,21 @@
     <string name="ssh_certificate_problem_key_mismatch">Tento certifikát patří k jinému klíči.</string>
     <string name="ssh_certificate_problem_not_yet_valid">Tento certifikát platí od <xliff:g id="date" example="Jan 1, 2027">%1$s</xliff:g>.</string>
     <string name="ssh_certificate_problem_expired">Platnost tohoto certifikátu vypršela dne <xliff:g id="date" example="Jan 1, 2026">%1$s</xliff:g>.</string>
-    <string name="ssh_bookmark">SSH bookmark</string>
-    <string name="ssh_bookmarks">SSH bookmarks</string>
-    <string name="ssh_bookmark_invalid">Not a valid SSH bookmark</string>
+    <string name="ssh_bookmark">Záložka SSH</string>
+    <string name="ssh_bookmarks">Záložky SSH</string>
+    <string name="ssh_bookmark_invalid">Neplatná záložka SSH</string>
     <string name="ssh_bookmark_placeholder">ssh://user@host:port</string>
-    <string name="ssh_bookmark_copy_command">Copy SSH command</string>
-    <string name="ssh_bookmark_connect">Connect</string>
+    <string name="ssh_bookmark_copy_command">Kopírovat příkaz SSH</string>
+    <string name="ssh_bookmark_connect">Připojit</string>
     <string name="selection_n_selected">Vybráno <xliff:g id="size" example="15">%1$d</xliff:g></string>
     <string name="selection_clear_action">Zrušit výběr</string>
-    <string name="selection_deselect_action">Deselect</string>
+    <string name="selection_deselect_action">Odznačit</string>
     <string name="selection_select_all_action">Vybrat vše</string>
     <string name="selection_actions_title">Akce s výběrem</string>
     <string name="copy">Kopírovat</string>
     <string name="copy_value">Kopírovat hodnotu</string>
-    <string name="copy_all">Copy all</string>
-    <string name="copy_json">Copy JSON</string>
+    <string name="copy_all">Kopírovat vše</string>
+    <string name="copy_json">Kopírovat JSON</string>
     <string name="copy_url">Kopírovat URL</string>
     <string name="copy_uri">Kopírovat URI</string>
     <string name="copy_send">Kopírovat Send</string>
@@ -833,13 +886,14 @@
     <string name="copy_card_number">Kopírovat číslo karty</string>
     <string name="copy_cardholder_name">Kopírovat jméno držitele karty</string>
     <string name="copy_account_number">Kopírovat číslo účtu</string>
+    <!-- Match the local bank code label in bank_account_routing_number. -->
     <string name="copy_routing_number">Kopírovat kód banky</string>
     <string name="copy_iban">Kopírovat IBAN</string>
     <string name="copy_expiration_year">Kopírovat rok expirace</string>
     <string name="copy_expiration_month">Kopírovat měsíc expirace</string>
     <string name="copy_cvv_code">Kopírovat bezpečnostní kód</string>
     <string name="copy_otp_code">Kopírovat jednorázové heslo</string>
-    <string name="copy_otp_secret_code">Kopírovat bezpečnostní klíč</string>
+    <string name="copy_otp_secret_code">Kopírovat ověřovací klíč</string>
     <string name="copy_unencrypted_private_key">Kopírovat nešifrovaný soukromý klíč</string>
     <string name="copy_public_key">Kopírovat veřejný klíč</string>
     <string name="copy_fingerprint">Kopírovat otisk</string>
@@ -867,9 +921,9 @@
     <string name="found_otp_code">Nalezeno jednorázové heslo</string>
     <string name="found_value">Nalezena hodnota</string>
     <string name="autofill_unlock_keyguard">Odemknout Keyguard</string>
-    <string name="autofill_unlock_subtitle">Zadejte své hlavní heslo pro vyplnění vybraných přihlašovacích údajů.</string>
+    <string name="autofill_unlock_subtitle">Zadejte heslo aplikace pro vyplnění vybraných přihlašovacích údajů.</string>
     <!-- Shown in the iOS AutoFill extension when the key derivation of the vault needs more memory than iOS gives the extension -->
-    <string name="autofill_unlock_password_out_of_memory">AutoFill does not have enough memory to unlock with the master password. Unlock with Face ID or Touch ID, or open Keyguard.</string>
+    <string name="autofill_unlock_password_out_of_memory">Automatické vyplňování nemá dost paměti na odemknutí heslem aplikace. Odemkněte pomocí Face ID nebo Touch ID, nebo otevřete Keyguard.</string>
     <string name="autofill_open_keyguard">Otevřít Keyguard</string>
     <!--
         Shows up as an entry in the system credential picker when the app
@@ -990,9 +1044,14 @@
     <string name="error_s3_access_key_id_invalid">Zadejte platné ID přístupového klíče</string>
     <string name="error_s3_secret_access_key_required">Je nutné zadat tajný přístupový klíč</string>
     <string name="error_s3_conditional_writes_unsupported">Server S3 ignoruje podmíněné zápisy</string>
+    <string name="error_backup_destination_changed">Úložiště záloh se změnilo. Než zálohování znovu nastavíte, zkontrolujte cílové umístění.</string>
+    <string name="error_backup_destination_missing">Úložiště záloh chybí. Znovu připojte původní cílové umístění a zkuste to znovu.</string>
+    <string name="error_backup_destination_not_empty">Vyberte prázdnou složku nebo předponu, nebo existující zálohu Keyguard.</string>
+    <string name="error_backup_destination_upgrade">Dokončete aktualizaci šifrování v aplikaci, která ji zahájila, nebo vyberte jiné cílové umístění.</string>
+    <string name="error_backup_destination_verify">Zálohu se nepodařilo ověřit. Zkontrolujte připojení, přihlašovací údaje a heslo zálohy.</string>
+    <string name="error_backup_webdav_folder_missing">Složka WebDAV nebyla nalezena. Zkontrolujte adresu nebo složku vytvořte na serveru.</string>
     <string name="error_backup_storage_full">V umístění zálohy došlo místo. Uvolněte místo nebo vyberte jiné umístění.</string>
     <string name="error_google_drive_reauthorize">Přístup ke Google Drive vypršel nebo byl odebrán. Přihlaste se ke Google Drive znovu.</string>
-    <string name="error_google_drive_reauthorize_keepass">Přístup ke Google Drive vypršel nebo byl odebrán. Přidejte databázi znovu, aby se připojení obnovilo.</string>
     <string name="error_google_drive_unavailable">Tato verze aplikace Keyguard nepodporuje Google Drive</string>
     <string name="error_google_drive_scope_denied">Keyguard potřebuje přístup k souborům, které vytvoří v Google Drive. Přihlaste se znovu a povolte ho.</string>
     <string name="error_google_drive_sign_in_failed">Přihlášení přes Google se nepodařilo dokončit. Zkuste to znovu.</string>
@@ -1021,6 +1080,7 @@
     <string name="error_failed_use_password">Požadavek se nepodařilo autorizovat</string>
     <string name="error_failed_open_uri">Nepodařilo se otevřít URI</string>
     <string name="error_failed_open_file">Tento soubor se nepodařilo otevřít</string>
+    <string name="error_file_access_unavailable">K vybranému souboru nebo složce se nepodařilo získat přístup. Zkontrolujte oprávnění a zkuste to znovu.</string>
     <string name="error_failed_format_placeholder">Nepodařilo se naformátovat proměnnou</string>
     <string name="error_failed_open_app_for">Žádná nainstalovaná aplikace nemůže zpracovat tento požadavek</string>
     <string name="error_failed_open_link">Tento odkaz se nepodařilo otevřít</string>
@@ -1055,6 +1115,27 @@
     <string name="scanqr_load_from_image_note">Načíst a zpracovat QR kód z obrázku.</string>
     <string name="scanqr_camera_permission_required_text">Ke skenování QR kódů je požadováno povolení fotoaparátu.</string>
     <string name="scanqr_camera_unavailable_text">Na tomto zařízení nelze skenovat pomocí fotoaparátu.</string>
+    <!-- Vault QR scanner. Check the source of the code before continuing a sharing session. -->
+    <string name="scanqr_supported_title">Co můžete naskenovat</string>
+    <string name="scanqr_passkey_text">Přihlásit se nebo vytvořit přístupový klíč na zařízení v okolí.</string>
+    <string name="scanqr_browser_text">Vyplnit přihlášení v rozšíření prohlížeče Keyguard.</string>
+    <string name="scanqr_web_text">Odeslat vybraná pole a přílohy do prohlížeče.</string>
+    <string name="scanqr_link_text">Synchronizovat nastavení aplikace s jiným zařízením, na kterém běží Keyguard.</string>
+    <string name="scanqr_authenticator_text">Přidat jednorázové heslo do nového nebo existujícího přihlášení.</string>
+    <string name="scanqr_migration_text">Importovat účty z exportního QR kódu.</string>
+    <string name="scanqr_file_support_note">Z obrázku můžete načíst také odkazy pro propojení zařízení, ověřovací klíče a exporty z Google Authenticator.</string>
+    <string name="scanqr_unsupported_error">Tento QR kód je neplatný, vypršel nebo zde není podporován.</string>
+    <string name="scanqr_ios_passkey_camera_note">Naskenujte tento kód aplikací Fotoaparát v iPhonu, abyste mohli použít přístupový klíč z blízkého zařízení.</string>
+    <string name="scanqr_confirm_browser_text">Pokračujte, jen pokud jste spustili připojení telefonu v rozšíření Keyguard v počítači, kterému důvěřujete.</string>
+    <string name="scanqr_confirm_web_text">Pokračujte, jen pokud jste otevřeli <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> v počítači, kterému důvěřujete.</string>
+    <!-- An authenticator key is the setup secret used to generate one-time passwords. -->
+    <string name="scanqr_authenticator_title">Přidat ověřovací klíč</string>
+    <string name="scanqr_authenticator_suggested_logins">Navrhovaná přihlášení</string>
+    <string name="scanqr_authenticator_replace_button">Nahradit ověřovací klíč</string>
+    <string name="scanqr_authenticator_replace_warning">Tímto nahradíte stávající ověřovací klíč. Ujistěte se, že se stále budete moci přihlásit.</string>
+    <string name="scanqr_authenticator_saved_title">Ověřovací klíč uložen</string>
+    <string name="scanqr_authenticator_error">Ověřovací klíč se nepodařilo přidat. Zkontrolujte kód, přihlášení a svůj přístup k trezoru.</string>
+    <string name="scanqr_authenticator_partial_warning">Zobrazeny jsou jen podporované účty z tohoto kódu. Každý další exportní kód naskenujte zvlášť.</string>
     <string name="post_notifications_permission_banner_title">Oznámení jsou zakázána</string>
     <string name="post_notifications_permission_banner_text">Udělte oprávnění k notifikacím, aby Keyguard zobrazoval OTP kódy při automatickém vyplňování &amp; více.</string>
     <string name="local_network_permission_banner_title">Povolit přístup k místní síti</string>
@@ -1162,9 +1243,9 @@
     <string name="emailrelay_base_env_note">Zadejte základní URL vaší hostované instalace.</string>
     <string name="emailrelay_addyio_recipient_id_label">ID příjemce (nepovinné)</string>
     <string name="emailrelay_addyio_recipient_id_note">ID ověřeného příjemce addy.io. Pokud chcete použít výchozího příjemce, ponechte pole prázdné.</string>
-    <string name="emailrelay_stalwart_api_key_note">Use an API key with only the authenticate and sysMaskedEmailCreate permissions.</string>
-    <string name="emailrelay_stalwart_domain_label">Domain (optional)</string>
-    <string name="emailrelay_stalwart_domain_note">Choose a domain where you have an address. Leave blank to use your account domain.</string>
+    <string name="emailrelay_stalwart_api_key_note">Použijte klíč API pouze s oprávněními authenticate a sysMaskedEmailCreate.</string>
+    <string name="emailrelay_stalwart_domain_label">Doména (volitelné)</string>
+    <string name="emailrelay_stalwart_domain_note">Vyberte doménu, na které máte adresu. Pokud pole necháte prázdné, použije se doména vašeho účtu.</string>
     <string name="emailrelay_add_action">Přidat e-mailové přesměrování</string>
     <string name="emailrelay_edit_action">Upravit e-mailové přesměrování</string>
     <string name="emailrelay_documentation_title">Dokumentace</string>
@@ -1178,17 +1259,17 @@
     <string name="wordlist_add_wordlist_title">Přidat seznam slov</string>
     <string name="wordlist_add_wordlist_via_file_title">Načíst ze souboru</string>
     <string name="wordlist_add_wordlist_via_url_title">Načíst z URL</string>
-    <string name="wordlist_drop_file_here">Drop a file to add a wordlist</string>
+    <string name="wordlist_drop_file_here">Přetáhněte soubor a vytvořte seznam slov</string>
     <string name="wordlist_empty_label">Žádné seznamy slov</string>
     <string name="wordlist_word_search_placeholder">Hledat slova</string>
     <string name="wordlist_rename_action">Přejmenovat seznam slov</string>
     <string name="wordlist_words_empty_label">Tento seznam slov je prázdný</string>
-    <string name="wordlist_word">Word</string>
-    <string name="wordlist_words">Words</string>
-    <string name="wordlist_add_words_title">Add words</string>
-    <string name="wordlist_add_words_description">One word per line. Lines that start with #, ;, - or / are skipped.</string>
-    <string name="wordlist_edit_word_title">Edit a word</string>
-    <string name="wordlist_delete_word_confirmation_title">Delete the word?</string>
+    <string name="wordlist_word">Slovo</string>
+    <string name="wordlist_words">Slova</string>
+    <string name="wordlist_add_words_title">Přidat slova</string>
+    <string name="wordlist_add_words_description">Jedno slovo na řádek. Řádky začínající znaky #, ;, - nebo / se přeskočí.</string>
+    <string name="wordlist_edit_word_title">Upravit slovo</string>
+    <string name="wordlist_delete_word_confirmation_title">Smazat slovo?</string>
     <string name="urloverride_header_title">Přepsání URL</string>
     <string name="urloverride_list_header_title">Přepsání URL</string>
     <string name="urloverride_list_section_title">Přepsání URL</string>
@@ -1206,10 +1287,10 @@
     <string name="urlblock_expose_title">Zpřístupnit data systému automatického vyplňování před odemčením trezoru</string>
     <string name="urlblock_expose_text">Pokud je tato možnost zapnutá, položka se ukládá mimo trezor, což umožní zcela skrýt návrhy automatického vyplňování i v případě, že je trezor uzamčen.</string>
     <!-- Blocked URIs: what a rule blocks -->
-    <string name="urlblock_scope_title">Block</string>
-    <string name="urlblock_scope_all">Autofill and saving</string>
+    <string name="urlblock_scope_title">Blokovat</string>
+    <string name="urlblock_scope_all">Automatické vyplňování a ukládání</string>
     <!-- Blocked URIs: the rule keeps autofill and only stops offers to save logins -->
-    <string name="urlblock_scope_save">Saving only</string>
+    <string name="urlblock_scope_save">Pouze ukládání</string>
     <string name="urlrule_global_label">Globální</string>
     <string name="urlrule_excluded_label">Vyloučeno</string>
     <string name="privilegedapps_header_title">Privilegované aplikace</string>
@@ -1226,7 +1307,7 @@
     <string name="setup_biometric_auth_confirm_title">Vytvořit trezor</string>
     <string name="setup_button_send_crash_reports">Posílat hlášení o pádech</string>
     <string name="setup_button_create_vault">Vytvořit trezor</string>
-    <string name="setup_kdf_invalid_text">The advanced settings are not valid.</string>
+    <string name="setup_kdf_invalid_text">Pokročilá nastavení nejsou platná.</string>
     <string name="setup_action_erase_data_title">Vymazat data aplikace</string>
     <string name="setup_action_erase_data_text">Zavřít aplikaci a vymazat všechna její lokální data</string>
     <string name="setup_erase_vault_confirmation_text">Tímto trvale odstraníte místní trezor na tomto zařízení. Tuto akci nelze vrátit zpět.</string>
@@ -1247,7 +1328,7 @@
     <string name="masterkdf_summary_memory"><xliff:g id="memory" example="64">%1$s</xliff:g> MiB</string>
     <!-- The key derivation of a vault created by an older version of the app -->
     <string name="masterkdf_summary_pbkdf2_legacy">PBKDF2 (starší formát)</string>
-    <string name="changekdf_changed_successfully">Key derivation changed</string>
+    <string name="changekdf_changed_successfully">Odvození klíče bylo změněno</string>
     <string name="unlock_header_text">Trezor je uzamčen. Zadejte vaše heslo aplikace pro pokračování.</string>
     <string name="unlock_button_unlock">Odemknout</string>
     <!-- A title of the system popup that asks a user to use his biometric to unlock a vault. -->
@@ -1264,7 +1345,7 @@
     <string name="confirm_biometric_face_id_title">Potvrdit pomocí Face ID</string>
     <string name="confirm_biometric_title">Potvrdit pomocí biometrie</string>
     <string name="unlock_biometric_auth_failed">Biometrické ověření selhalo</string>
-    <string name="unlock_biometric_key_unavailable">Biometrické odemčení není k dispozici. Odemkněte trezor jeho heslem a v Nastavení znovu zapněte biometrické odemčení.</string>
+    <string name="unlock_biometric_key_unavailable">Biometrické odemčení není k dispozici. Odemkněte trezor heslem aplikace a v Nastavení znovu zapněte biometrické odemčení.</string>
     <string name="userverification_header_text">Je vyžadováno ověření uživatele. Zadejte vaše heslo aplikace pro pokračování.</string>
     <string name="userverification_button_go">Ověřit</string>
     <string name="syncstatus_header_title">Stav synchronizace</string>
@@ -1274,17 +1355,116 @@
     <string name="syncstatus_status_failed">Chyba synchronizace</string>
     <string name="syncstatus_status_signed_out">Odhlášeno</string>
     <string name="syncstatus_last_synced">Naposledy synchronizováno <xliff:g id="time" example="2m ago">%1$s</xliff:g></string>
+    <string name="syncstatus_last_synced_just_now">Naposledy synchronizováno právě teď</string>
     <string name="syncstatus_never_synced">Zatím nesynchronizováno</string>
     <string name="syncstatus_sync_now">Synchronizovat nyní</string>
     <string name="syncstatus_upload_progress">Odesláno <xliff:g id="uploaded" example="3">%1$d</xliff:g> z <xliff:g id="total" example="8">%2$d</xliff:g></string>
     <string name="syncstatus_needs_attention">Vyžaduje pozornost</string>
     <string name="syncstatus_issue_sign_in_title">Přihlaste se k účtu <xliff:g id="account" example="me@example.com">%1$s</xliff:g></string>
-    <string name="syncstatus_issue_sign_in_text">Platnost relace vypršela. Přihlaste se a obnovte synchronizaci.</string>
+    <string name="syncstatus_issue_sign_in_required_text">Chcete-li obnovit synchronizaci, znovu se přihlaste.</string>
     <string name="syncstatus_issue_sync_failed_title">Synchronizace účtu <xliff:g id="account" example="me@example.com">%1$s</xliff:g> se nezdařila</string>
-    <string name="syncstatus_issue_sync_failed_text">Keyguard to automaticky zkusí znovu.</string>
+    <string name="syncstatus_issue_retry_text">Zkuste synchronizovat znovu. Pokud problém přetrvává, zkontrolujte nastavení účtu.</string>
+    <string name="syncstatus_issue_unknown_text">Keyguard tento problém se synchronizací nezná. Zkontrolujte, zda není k dispozici aktualizace.</string>
+    <string name="syncstatus_issue_untrusted_profile_text">Keyguard nemohl ověřit identitu účtu ani jeho nastavení zabezpečení. Než to zkusíte znovu, zkontrolujte server a účet.</string>
+    <string name="syncstatus_issue_file_changed_text">Keyguard nemohl ověřit verzi databáze. Zkontrolujte, zda se soubor nezměnil.</string>
+    <string name="syncstatus_issue_file_denied_text">Chcete-li obnovit přístup, znovu vyberte původní databázi.</string>
+    <string name="syncstatus_issue_file_missing_text">Zkontrolujte, že je databáze v původním umístění, a znovu ji vyberte.</string>
+    <string name="syncstatus_issue_wrong_file_text">Zkontrolujte, že je původní databáze v původním umístění.</string>
+    <string name="syncstatus_issue_storage_missing_text">Databáze nebyla nalezena. Zkontrolujte její umístění a zkuste to znovu.</string>
+    <string name="syncstatus_issue_storage_denied_text">Přístup k databázi byl odepřen. Zkontrolujte oprávnění pro čtení a zápis.</string>
+    <string name="syncstatus_issue_storage_full_text">Uvolněte místo tam, kde je databáze uložená, a zkuste to znovu.</string>
+    <string name="syncstatus_issue_clock_skew_text">Hodiny zařízení a serveru se liší. Zkontrolujte čas na obou.</string>
+    <string name="syncstatus_issue_drive_authorization_text">Přihlaste se ke stejnému účtu Google a vyberte původní databázi.</string>
+    <string name="syncstatus_issue_webdav_authorization_text">WebDAV odmítl přihlášení. Zkontrolujte přihlašovací údaje k serveru.</string>
+    <string name="syncstatus_issue_s3_authorization_text">S3 odmítlo přihlašovací údaje. Zkontrolujte ID přístupového klíče a tajný přístupový klíč.</string>
+    <string name="syncstatus_issue_s3_region_text">Zkontrolujte, že vybraný region odpovídá regionu bucketu.</string>
+    <string name="syncstatus_issue_s3_access_denied_text">S3 odepřelo přístup k databázi. Zkontrolujte oprávnění objektu.</string>
     <string name="syncstatus_action_review">Zkontrolovat</string>
+    <string name="syncstatus_action_reconnect_drive">Znovu připojit Google Drive</string>
+    <string name="syncstatus_action_edit_webdav">Upravit nastavení WebDAV</string>
+    <string name="syncstatus_action_edit_s3">Upravit nastavení S3</string>
     <string name="syncstatus_action_allow">Povolit</string>
     <string name="syncstatus_action_update">Aktualizovat</string>
+    <string name="entry_icon_choose">Vybrat ikonu</string>
+    <string name="entry_icon_choose_image">Vybrat obrázek…</string>
+    <string name="entry_icon_images">Vlastní ikony</string>
+    <string name="entry_icon_image">Vlastní ikona %1$d</string>
+    <string name="entry_icon_invalid_image">Vyberte obrázek PNG, JPEG nebo WebP o velikosti do 8 MiB a s rozlišením do 16 megapixelů.</string>
+    <string name="entry_icon_conflict">Před výběrem vlastního obrázku přejmenujte stávající pole keyguard.icon.png.</string>
+    <string name="entry_icon_automatic">Automaticky</string>
+    <string name="entry_icon_category_accounts">Účty a zabezpečení</string>
+    <string name="entry_icon_category_internet">Internet a komunikace</string>
+    <string name="entry_icon_category_devices">Zařízení a software</string>
+    <string name="entry_icon_category_files">Soubory a dokumenty</string>
+    <string name="entry_icon_category_other">Ostatní</string>
+    <string name="entry_icon_world">Svět</string>
+    <string name="entry_icon_warning">Varování</string>
+    <string name="entry_icon_network_server">Server</string>
+    <string name="entry_icon_marked_directory">Označená složka</string>
+    <string name="entry_icon_user_communication">Komunikace</string>
+    <string name="entry_icon_parts">Bloky</string>
+    <string name="entry_icon_notepad">Poznámkový blok</string>
+    <string name="entry_icon_world_socket">Síť</string>
+    <string name="entry_icon_identity">Identita</string>
+    <string name="entry_icon_paper_ready">Adresář</string>
+    <string name="entry_icon_digicam">Fotoaparát</string>
+    <string name="entry_icon_ircommunication">Bezdrátové spojení</string>
+    <string name="entry_icon_multi_keys">Klíče</string>
+    <string name="entry_icon_energy">Energie</string>
+    <string name="entry_icon_scanner">Skener</string>
+    <string name="entry_icon_world_star">Záložka</string>
+    <string name="entry_icon_cdrom">Optický disk</string>
+    <string name="entry_icon_monitor">Monitor</string>
+    <string name="entry_icon_email">E-mail</string>
+    <string name="entry_icon_configuration">Konfigurace</string>
+    <string name="entry_icon_clipboard_ready">Schránka</string>
+    <string name="entry_icon_paper_new">Nový dokument</string>
+    <string name="entry_icon_screen">Stolní počítač</string>
+    <string name="entry_icon_energy_careful">Vysoké napětí</string>
+    <string name="entry_icon_email_box">Poštovní schránka</string>
+    <string name="entry_icon_disk">Disk</string>
+    <string name="entry_icon_drive">Jednotka</string>
+    <string name="entry_icon_paper_q">Otázka</string>
+    <string name="entry_icon_terminal_encrypted">Šifrovaný terminál</string>
+    <string name="entry_icon_console">Terminál</string>
+    <string name="entry_icon_printer">Tiskárna</string>
+    <string name="entry_icon_program_icons">Aplikace</string>
+    <string name="entry_icon_run">Spuštění</string>
+    <string name="entry_icon_settings">Nastavení</string>
+    <string name="entry_icon_world_computer">Počítač</string>
+    <string name="entry_icon_archive">Archiv</string>
+    <string name="entry_icon_home_banking">Banka</string>
+    <string name="entry_icon_drive_windows">Windows</string>
+    <string name="entry_icon_clock">Hodiny</string>
+    <string name="entry_icon_email_search">Hledání v poště</string>
+    <string name="entry_icon_paper_flag">Vlajka</string>
+    <string name="entry_icon_memory">Paměť</string>
+    <string name="entry_icon_trash_bin">Koš</string>
+    <string name="entry_icon_note">Poznámka</string>
+    <string name="entry_icon_expired">Vypršelo</string>
+    <string name="entry_icon_info">Informace</string>
+    <string name="entry_icon_package">Balíček</string>
+    <string name="entry_icon_folder">Složka</string>
+    <string name="entry_icon_folder_open">Otevřená složka</string>
+    <string name="entry_icon_folder_package">Komprimovaná složka</string>
+    <string name="entry_icon_lock_open">Odemčeno</string>
+    <string name="entry_icon_paper_locked">Zamčeno</string>
+    <string name="entry_icon_checked">Zaškrtnuto</string>
+    <string name="entry_icon_pen">Pero</string>
+    <string name="entry_icon_thumbnail">Obrázek</string>
+    <string name="entry_icon_book">Kniha</string>
+    <string name="entry_icon_list">Seznam</string>
+    <string name="entry_icon_user_key">Účet</string>
+    <string name="entry_icon_tool">Nástroj</string>
+    <string name="entry_icon_home">Domov</string>
+    <string name="entry_icon_star">Hvězda</string>
+    <string name="entry_icon_tux">Linux</string>
+    <string name="entry_icon_feather">Pírko</string>
+    <string name="entry_icon_apple">Apple</string>
+    <string name="entry_icon_wiki">Wiki</string>
+    <string name="entry_icon_money">Peníze</string>
+    <string name="entry_icon_certificate">Certifikát</string>
+    <string name="entry_icon_black_berry">BlackBerry</string>
     <string name="additem_header_new_title">Nová položka</string>
     <string name="additem_header_edit_title">Upravit položku</string>
     <string name="additem_header_merge_title">Spojit položky</string>
@@ -1319,8 +1499,11 @@
     <string name="addaccount_promo_title">Váš trezor je prázdný. Připojte účet, abyste mohli začít:</string>
     <string name="addaccount_promo_title_no_direct_action">Váš trezor je prázdný. Přejděte do Nastavení a přidejte účet, abyste mohli začít.</string>
     <string name="addaccount_promo_features">Chcete z aplikace vytěžit maximum? Níže jsme pro vás shrnuli hlavní funkce. Podívejte se, jak by vám mohly posloužit.</string>
-    <string name="addaccount_description_short_bitwarden_text">Uložit šifrovaný trezor v cloudu.</string>
-    <string name="addaccount_description_short_keepass_text">Uložit šifrovaný trezor lokálně pomocí formátu souboru KDBX.</string>
+    <string name="addaccount_description_short_bitwarden_text">Cloud Bitwarden nebo vlastní server.</string>
+    <string name="addaccount_description_short_keepass_text">Soubor KDBX, místní nebo vzdálený.</string>
+    <string name="addaccount_description_short_private_vault_text">Synchronizace peer-to-peer, jen pro vás.</string>
+    <string name="addaccount_description_short_shared_vault_text">Synchronizace peer-to-peer se sdílením.</string>
+    <string name="addaccount_vaults_sync_text">Soukromé a sdílené trezory se synchronizují přímo mezi zařízeními. Pokud se nemohou připojit přímo, šifrovaná data předá relay.</string>
     <string name="addaccount_header_title">Přidat účet Bitwarden</string>
     <string name="addaccount_disclaimer_bitwarden_label">Nejsme přidruženi, autorizováni, podporováni ani nijak oficiálně spojeni se společností Bitwarden, Inc., ani s žádnou z jejích dceřiných společností nebo poboček.</string>
     <!--
@@ -1338,7 +1521,7 @@
     <string name="addaccount_http_header_section">Hlavičky HTTP</string>
     <string name="addaccount_http_header_type">Hlavička HTTP</string>
     <string name="addaccount_http_header_note">Můžete přidat vlastní hlavičky HTTP, které budou odeslány s každým požadavkem na server.</string>
-    <string name="addaccount_http_header_key_label">Klíč</string>
+    <string name="addaccount_http_header_key_label">Název hlavičky</string>
     <string name="addaccount_http_header_value_label">Hodnota</string>
     <string name="addaccount_http_header_add_more_button">Přidat další</string>
     <string name="addaccount_base_env_server_url_label">URL serveru</string>
@@ -1383,11 +1566,443 @@
     <string name="addaccount2fa_method_label">Metoda</string>
     <string name="addaccount2fa_yubikey_otp_note">Připojte YubiKey a dotkněte se ho, nebo níže vložte jeho jednorázové heslo.</string>
     <string name="addaccount2fa_method_unsupported_platform_text">Metoda <xliff:g id="method" example="Duo">%1$s</xliff:g> zatím není na této platformě podporována.</string>
-    <string name="addaccount2fa_method_other_title">dvoufaktorového ověřování</string>
+    <string name="addaccount2fa_method_other_title">Tato metoda</string>
     <string name="addaccount2fa_method_web_vault_note">Otevřete webový trezor, dokončete přihlášení pomocí této metody dvoufaktorového ověřování a poté se vraťte do aplikace.</string>
     <string name="addkeepass_header_title">Přidat účet KeePass</string>
     <string name="addkeepass_header_body">Uložte si všechna svá hesla do jediného, vysoce zabezpečeného souboru KDBX, který je uložen přímo ve vašem zařízení. Nad svými daty máte naprostou kontrolu. Můžete je uložit v počítači, na USB disku nebo si je sami synchronizovat pomocí služeb jako Syncthing, Google Drive nebo Dropbox.</string>
     <string name="addkeepass_use_at_your_own_risk_beta_text">Implementace KeePass je v beta verzi a není dosud plně kompatibilní se standardními KeePass klienty. Používejte na vlastní nebezpečí. Než budete pokračovat, ujistěte se, že máte ověřenou zálohu své databáze.</string>
+    <!-- Create a private or shared vault -->
+    <string name="addnative_private_header_title">Nový soukromý trezor</string>
+    <string name="addnative_shared_header_title">Nový sdílený trezor</string>
+    <string name="addnative_private_text">Tento trezor můžete otevřít jen vy. Později ho nelze sdílet.</string>
+    <string name="addnative_shared_text">Tento trezor vlastníte a vybíráte, kdo může jednotlivé kolekce zobrazit nebo upravovat.</string>
+    <string name="addnative_guide_action">Jak to funguje</string>
+    <string name="addnative_copy_relay">Copy settings from Linked devices</string>
+    <string name="addnative_relay_token_requires_server">Enter a custom relay URL to use an access token.</string>
+    <!-- Shown in the portable app, which people can copy with its data -->
+    <string name="addnative_portable_copy_title">Nepoužívejte dvě kopie přenosné aplikace</string>
+    <string name="addnative_portable_copy_text">Přenosná aplikace ukládá data do vlastní složky. Kopie této složky se počítají jako jedno zařízení a navzájem se nesynchronizují. Chcete-li tento trezor používat na jiném počítači, přidejte ho tam jako nové zařízení.</string>
+    <string name="addnative_relay_storage_text">Když je úložiště relay zapnuté na obou zařízeních, relay může uchovávat šifrované změny až <xliff:g id="retention" example="7 days">%1$s</xliff:g>. Jinak musí být k synchronizaci obě zařízení online. Nová zařízení toto nastavení zdědí.</string>
+    <!-- Pairing, invitations and recovery -->
+    <string name="native_pair_premium_required">This vault uses Keyguard’s relay server. Pairing requires a Premium purchase on both devices. To use your own relay, open Sync → Relay server on the device showing the code.</string>
+    <string name="native_relay_guide_action">How to host a relay server</string>
+    <string name="native_pair_add_title">Přidat tento účet do jiného zařízení</string>
+    <string name="native_pair_join_title">Přidat z jiného zařízení</string>
+    <!-- Names the other side of a pairing, on its own line under the pairing titles. Here: the user’s other device. -->
+    <string name="native_pair_peer_label">Vaše druhé zařízení</string>
+    <string name="native_pair_invite_title">Pozvat osobu</string>
+    <!-- Names the other side of a pairing, on its own line under the pairing titles. Here: the person being invited. -->
+    <string name="native_pair_invitee_label">Zvaná osoba</string>
+    <string name="native_pair_invited_title">Přijmout pozvánku</string>
+    <!-- Names the other side of a pairing, on its own line under the pairing titles. Here: the vault owner’s device that sent the invitation. -->
+    <string name="native_pair_host_label">Zařízení, které poslalo pozvánku</string>
+    <string name="native_pair_recover_help_title">Pomoci někomu s obnovením</string>
+    <string name="native_pair_recover_title">Použít kód pro obnovení</string>
+    <!-- Names the other side of a pairing, on its own line under the pairing titles. Here: the new device that recovers access. -->
+    <string name="native_pair_recover_peer_label">Nové zařízení</string>
+    <!-- Names the other side of a pairing, on its own line under the pairing titles. Here: the device that helps the new device recover. -->
+    <string name="native_pair_recover_helper_label">Zařízení, které vám pomáhá s obnovením</string>
+    <string name="native_removal_pending">Přístup byl odebrán. V tomto zařízení chybí část historie účtu. Dotčené položky jsou skryté.</string>
+    <string name="native_pair_awaiting_confirmation_text">Čeká se, až jiné zařízení potvrdí toto zařízení. Připojte obě zařízení k internetu a synchronizujte je. Pokud druhé zařízení nahlásilo chybu, zkontrolujte zde nesynchronizované změny dřív, než tento účet odstraníte a znovu se připojíte k trezoru nebo obnovíte přístup.</string>
+    <!-- Pairing limits and account compatibility -->
+    <string name="native_pair_private_history_near_limit_text">Historie účtu v tomto zařízení se blíží limitu pro párování. Pokud potřebujete další zařízení, přidejte ho brzy.</string>
+    <string name="native_pair_private_history_over_limit_text">Historie účtu v tomto zařízení je pro párování příliš velká. Zkuste jiné zařízení s kratší historií.</string>
+    <string name="native_pair_shared_history_near_limit_text">Historie účtu v tomto zařízení se blíží limitu pro párování a pomoc s obnovením. Pokud potřebujete další zařízení, přidejte ho brzy.</string>
+    <string name="native_pair_shared_history_over_limit_text">Historie účtu v tomto zařízení je příliš velká pro párování nebo pomoc s obnovením. Jiné zařízení s kratší historií může fungovat.</string>
+    <string name="native_pair_recovery_data_near_limit_text">Toto zařízení se blíží limitu pro odesílání dat pro obnovení. Brzy možná nebude moci pomáhat s obnovením.</string>
+    <string name="native_pair_recovery_data_over_limit_text">Toto zařízení má k odeslání příliš mnoho dat pro obnovení. Zkuste jiné zařízení s odpovídající kopií vašich šifrovaných klíčů.</string>
+    <string name="native_account_reader_required">Tato verze Keyguard neumí přečíst formát trezoru uložený v tomto zařízení. Chcete-li ho otevřít, aktualizujte Keyguard.</string>
+    <string name="native_account_too_old">Chcete-li tento trezor upravovat, aktualizujte Keyguard. Data v tomto zařízení si můžete dál prohlížet.</string>
+    <!-- Pairing errors -->
+    <string name="native_pair_done_history_full">Párování proběhlo úspěšně. Historie účtu v tomto zařízení je teď příliš velká na spárování dalšího zařízení. Synchronizace dál funguje.</string>
+    <string name="native_pair_done_unconfirmed_history_full">Přidáno v tomto zařízení. Nechte obě zařízení online, dokud první synchronizace nepotvrdí spojení. Historie účtu v tomto zařízení je teď příliš velká na spárování dalšího zařízení.</string>
+    <string name="error_native_pair_history_full">Historie účtu v tomto zařízení je pro párování příliš velká. Zkuste jiné zařízení s kratší historií.</string>
+    <string name="error_native_pair_history_incomplete">Chybí některé údaje o odebrání. Před párováním se synchronizujte s jiným aktivním zařízením.</string>
+    <string name="error_native_pair_cleanup_pending">Toto zařízení ještě odstraňuje data z předchozí instalace tohoto účtu. Počkejte na dokončení odstraňování a pak párování zopakujte.</string>
+    <string name="error_native_pair_password_timeout">Čas na potvrzení hesla vypršel. Začněte párování znovu.</string>
+    <string name="error_native_pair_changed">Účet se během párování změnil. Zobrazte nový kód.</string>
+    <string name="error_native_pair_refused">Toto zařízení nemohlo přijmout data párování z druhého zařízení.</string>
+    <string name="error_native_pair_account_unavailable">Tento účet není v tomto zařízení k dispozici pro párování.</string>
+    <string name="error_native_pair_removed">Nové zařízení bylo během párování odebráno z trezoru.</string>
+    <string name="error_native_pair_not_host">Zvát lidi může jen vlastník sdíleného trezoru.</string>
+    <string name="error_native_pair_person_removed">Pozvánka skončila, protože zvaná osoba nebo zvoucí zařízení byly odebrány z trezoru.</string>
+    <string name="error_native_pair_recovery_code_invalid">Zkontrolujte kód pro obnovení a zkuste to znovu.</string>
+    <string name="error_native_pair_recovery_code_unmatched">Tento kód neodpovídá žádným datům pro obnovení v druhém zařízení.</string>
+    <string name="error_native_pair_recovery_private_vault">Soukromé trezory nepodporují kódy pro obnovení.</string>
+    <!-- Collections and saving -->
+    <string name="native_sharing_title">Sdílení</string>
+    <string name="native_collection_new_title">Nová kolekce</string>
+    <string name="native_collections_empty_text">Položky ve sdíleném trezoru jsou uložené v kolekcích. Vy vybíráte, kdo může kterou z nich číst.</string>
+    <string name="native_collections_none">Zatím žádné kolekce.</string>
+    <string name="native_collections_none_shared">Zatím s vámi nikdo nesdílí žádnou kolekci.</string>
+    <string name="native_collections_show_all">Zobrazit vše</string>
+    <!-- Section title in the owner’s list of collections: collections shared with other people. The other section is “Only you”. -->
+    <string name="native_collections_shared_section_title">Sdílené</string>
+    <!-- Who can access a collection: only the user. Used as a row text and as a section title. -->
+    <string name="native_collection_only_you">Jen vy</string>
+    <string name="native_collection_only_you_title">Přístup máte jen vy</string>
+    <string name="native_collection_not_on_device">Zatím není v tomto zařízení</string>
+    <string name="native_collection_readers_text">Všichni, kdo jsou zde uvedeni, mohou číst všechny položky této kolekce a vidí, kdo další k ní má přístup.</string>
+    <string name="native_collection_access_ended">K této kolekci už nemáte přístup.</string>
+    <string name="native_collection_deleted">Tato kolekce byla odstraněna.</string>
+    <string name="native_collection_save_none">Tento trezor zatím nemá žádné kolekce. Vytvořte kolekci na obrazovce účtu.</string>
+    <string name="native_collection_save_view_only">Tyto kolekce můžete jen zobrazit. Požádejte vlastníka o oprávnění k úpravám.</string>
+    <string name="native_collection_save_syncing">Než do této kolekce něco uložíte, synchronizujte toto zařízení.</string>
+    <string name="native_collection_save_choose">Vyberte kolekci.</string>
+    <!-- Collection deletion -->
+    <string name="native_collection_delete_title">Odstranit kolekci <xliff:g id="collection" example="Family">%1$s</xliff:g></string>
+    <!-- Shown before deleting a collection. Lists the people who had access to it. -->
+    <string name="native_collection_delete_may_keep">Osoby, které si mohou ponechat kopii jen pro čtení: <xliff:g id="people" example="Ann, Ben">%1$s</xliff:g>.</string>
+    <string name="native_collection_delete_irreversible_text">Tuto akci nelze vrátit zpět.</string>
+    <!-- People and person details -->
+    <string name="native_people_title">Lidé</string>
+    <!-- Shown instead of the user’s own name in lists of people. -->
+    <string name="native_people_you">Vy</string>
+    <string name="native_people_invite_text">Sdílejte kolekce s někým dalším. Zobrazte tady kód. Ta osoba na svém zařízení přidá účet, vybere „<xliff:g id="type" example="Shared vault">%1$s</xliff:g>“ a pak „<xliff:g id="option" example="Accept an invitation">%2$s</xliff:g>“.</string>
+    <string name="native_people_removed_section_title">Odebrané osoby</string>
+    <string name="native_people_how_remove_title">Odvolání přístupu a odebrání</string>
+    <string name="native_people_how_remove_text">Odvoláním přístupu přestanete sdílet jednu kolekci. Odebráním osoby přestanete sdílet všechny kolekce a její zařízení se přestanou synchronizovat. Tato osoba si ponechá kopii toho, co mohla číst.</string>
+    <string name="native_people_how_cut_text">Úpravy ze zařízení můžete zablokovat, i když host už nahlásil jeho ztrátu nebo ho odebral. Chcete-li hostovi zabránit v přidání dalšího zařízení, odeberte ho z trezoru.</string>
+    <string name="native_person_unnamed">Osoba bez jména</string>
+    <!-- Role of the person who owns the shared vault. -->
+    <string name="native_person_owner">Vlastník</string>
+    <!-- Status of a person who has been removed from a shared vault. -->
+    <string name="native_person_removed">Odebráno</string>
+    <string name="native_person_access_view"><xliff:g id="collection" example="Family">%1$s</xliff:g>: lze zobrazit</string>
+    <string name="native_person_access_edit"><xliff:g id="collection" example="Family">%1$s</xliff:g>: lze upravovat</string>
+    <string name="native_person_no_access">Bez přístupu</string>
+    <string name="native_person_access_all">Všechny kolekce</string>
+    <string name="native_person_rename">Přejmenovat osobu</string>
+    <string name="native_person_rename_self">Změnit své jméno</string>
+    <string name="native_person_rename_self_text">Vaše jméno vidí všichni v tomto trezoru. Zobrazuje se také jako název sdíleného trezoru.</string>
+    <string name="native_person_rename_text">Jméno této osoby vidíte vy a každý, kdo s ní sdílí kolekci.</string>
+    <string name="native_person_rename_confirm">Změnit „<xliff:g id="current_name" example="Ann">%1$s</xliff:g>“ na „<xliff:g id="new_name" example="Anna">%2$s</xliff:g>“?</string>
+    <string name="native_person_name_changed">Jiné zařízení změnilo toto jméno na „<xliff:g id="current_name" example="Ann">%1$s</xliff:g>“. Než budete pokračovat, zkontrolujte svou úpravu.</string>
+    <string name="error_native_person_name_too_long">Použijte kratší jméno. Limit je 256 bajtů UTF-8.</string>
+    <string name="native_person_remove_title">Odebrat z trezoru</string>
+    <string name="native_person_remove_named_title">Odebrat z trezoru: <xliff:g id="name" example="Ann">%1$s</xliff:g></string>
+    <!-- Access and sharing -->
+    <string name="native_grant_title">Udělit přístup</string>
+    <string name="native_grant_named_title">Udělit přístup ke kolekci <xliff:g id="collection" example="Family">%1$s</xliff:g></string>
+    <!-- Access level of a person to a collection. Also a section title in a guest’s list of collections. -->
+    <string name="native_grant_level_view">Lze zobrazit</string>
+    <!-- Access level of a person to a collection. Also a section title in a guest’s list of collections. -->
+    <string name="native_grant_level_edit">Lze upravovat</string>
+    <string name="native_revoke_title">Odvolat přístup</string>
+    <string name="native_revoke_named_title"><xliff:g id="person" example="Ann">%2$s</xliff:g>: odvolat přístup ke kolekci <xliff:g id="collection" example="Family">%1$s</xliff:g></string>
+    <string name="native_access_change_action">Změnit přístup</string>
+    <string name="native_access_change_title"><xliff:g id="person" example="Ann">%2$s</xliff:g>: změnit přístup ke kolekci <xliff:g id="collection" example="Family">%1$s</xliff:g></string>
+    <string name="native_access_change_levels">Z „<xliff:g id="previous_level" example="Can edit">%1$s</xliff:g>“ na „<xliff:g id="new_level" example="Can view">%2$s</xliff:g>“.</string>
+    <string name="native_share_collection_limit_reached">Tento účet dosáhl limitu kolekcí.</string>
+    <string name="native_share_selection_changed">Přístup se změnil. Zkontrolujte svůj výběr znovu.</string>
+    <string name="native_share_already_can_edit_all">Tato osoba už má oprávnění k úpravám všech kolekcí.</string>
+    <string name="native_share_choose_collection">Vyberte alespoň jednu kolekci.</string>
+    <string name="native_share_choose_person">Vyberte alespoň jednu osobu.</string>
+    <string name="native_share_everyone">Přístup už mají všichni.</string>
+    <!-- Owner action errors -->
+    <string name="error_native_host_owner_required">To může udělat jen aktivní zařízení vlastníka trezoru.</string>
+    <string name="error_native_host_private">Soukromý trezor nelze sdílet.</string>
+    <string name="error_native_host_no_such_collection">Kolekce už neexistuje.</string>
+    <string name="error_native_host_no_such_person">Tato osoba není v trezoru.</string>
+    <string name="error_native_host_is_host">Vlastník má přístup ke všem kolekcím.</string>
+    <string name="error_native_host_access_target_removed">Osoba byla odebrána, nebo byla kolekce odstraněna.</string>
+    <string name="error_native_host_person_key_unknown">Toto zařízení nemá klíče této osoby.</string>
+    <string name="error_native_host_signer_not_host">Podpisový klíč tohoto zařízení neodpovídá klíči vlastníka.</string>
+    <string name="error_native_host_unusable_key">Klíč potřebný pro tuto změnu není k dispozici.</string>
+    <string name="error_native_host_action_unavailable">Tato akce teď není k dispozici.</string>
+    <string name="error_native_host_cuts_itself">Toto zařízení nemůže zablokovat úpravy samo sobě. Místo toho ho odeberte v části „Vaše zařízení“.</string>
+    <string name="error_native_host_plan_changed">Účet se změnil. Zkuste to znovu.</string>
+    <string name="error_native_host_no_such_device">Zařízení není v trezoru aktivní.</string>
+    <string name="error_native_host_lost_on_itself">Toto zařízení nemůže nahlásit vlastní ztrátu.</string>
+    <string name="error_native_host_access_revoked">Přístup už byl odvolán.</string>
+    <!-- Devices -->
+    <string name="native_devices_title">Vaše zařízení</string>
+    <string name="native_devices_removed_section_title">Odebraná zařízení</string>
+    <string name="native_devices_alone_title">Jen v tomto zařízení</string>
+    <string name="native_devices_alone_text">Přidejte tento trezor do jiného zařízení, aby obě zařízení zůstala synchronizovaná.</string>
+    <string name="native_devices_add_text">Zobrazte tady kód. Na druhém zařízení přidejte účet, vyberte „<xliff:g id="type" example="Private vault">%1$s</xliff:g>“ a pak „<xliff:g id="option" example="Add from another device">%2$s</xliff:g>“.</string>
+    <string name="native_devices_how_remove_title">Nahrazené nebo ztracené</string>
+    <string name="native_devices_how_remove_text">Nahrazením zařízení se zastaví jeho synchronizace. Pokud trezor vlastníte, nahlášení jeho ztráty navíc zablokuje další úpravy z něj. Pokud jste host, požádejte vlastníka, aby úpravy z něj zablokoval.</string>
+    <string name="native_devices_how_sync_text">Vaše zařízení se synchronizují přímo, pokud to jde. Jinak šifrované změny předává relay. Když je úložiště relay zapnuté na obou zařízeních, relay může změny uchovat, zatímco je jedno z nich offline.</string>
+    <string name="native_device_label">Zařízení <xliff:g id="device_id" example="1a2b3c4d">%1$s</xliff:g></string>
+    <string name="native_device_named"><xliff:g id="device_name" example="Pixel 9">%1$s</xliff:g> (<xliff:g id="device_id" example="1a2b3c4d">%2$s</xliff:g>)</string>
+    <string name="native_device_of_person"><xliff:g id="name" example="Ann">%1$s</xliff:g>, <xliff:g id="device" example="Pixel 9">%2$s</xliff:g></string>
+    <!-- Menu action on a device: remove it because a new device replaced it. -->
+    <string name="native_device_remove_replaced">Odebrat jako nahrazené</string>
+    <!-- Menu action on a device. -->
+    <string name="native_device_report_lost">Nahlásit ztrátu</string>
+    <!-- Menu action on a guest’s device: block further edits from it. -->
+    <string name="native_device_cut_off">Zablokovat úpravy</string>
+    <string name="native_device_remove_title">Odebrat zařízení</string>
+    <string name="native_device_report_lost_text">Zařízení <xliff:g id="device" example="Pixel 9 (1a2b3c4d)">%1$s</xliff:g> přestane synchronizovat tento trezor. Požádejte vlastníka, aby zablokoval další úpravy z něj.</string>
+    <string name="native_device_remove_text">Zařízení <xliff:g id="device" example="Pixel 9 (1a2b3c4d)">%1$s</xliff:g> přestane synchronizovat tento trezor.</string>
+    <string name="native_device_remove_self_title">Odebrat toto zařízení</string>
+    <string name="native_device_remove_self_text">Tento trezor bude v tomto zařízení jen pro čtení. Vaše ostatní zařízení o tom nedostanou oznámení.</string>
+    <string name="native_device_remove_self_summary">Ponechat v tomto zařízení kopii jen pro čtení.</string>
+    <string name="native_device_details">Device details</string>
+    <string name="native_device_details_failed">Couldn’t load device details</string>
+    <string name="native_device_unavailable">This device is no longer available in this vault.</string>
+    <string name="native_device_id">Device ID</string>
+    <string name="native_device_first_seen">First seen on this device</string>
+    <string name="native_device_last_contact">Last contact</string>
+    <string name="native_device_removal_received">Removal received</string>
+    <string name="native_device_compatibility">Compatibility</string>
+    <string name="native_device_formats">Vault format versions</string>
+    <string name="native_device_profiles">Session profile IDs</string>
+    <string name="native_device_profile_floor">Minimum session profile</string>
+    <string name="native_device_reported_at">Last reported</string>
+    <string name="native_device_not_reported">No compatibility information received yet</string>
+    <string name="native_device_connected">Nyní připojeno</string>
+    <!-- Status of a device that has been removed from a vault. -->
+    <string name="native_device_removed">Odebráno ze synchronizace</string>
+    <!-- Status of a device that was reported lost. -->
+    <string name="native_device_reported_lost">Ztráta nahlášena</string>
+    <string name="native_device_already_cut">Úpravy z tohoto zařízení už jsou zablokované.</string>
+    <string name="native_device_cut_pending">Úpravy zablokovány · Čeká se na podrobnosti odebrání</string>
+    <!-- Status of a device that was cut off. -->
+    <string name="native_device_cut_status">Úpravy zablokovány</string>
+    <string name="native_device_this_removed_text">Toto zařízení bylo odebráno. Trezor je jen pro čtení.</string>
+    <string name="native_device_cut_text">Tím zablokujete další úpravy z tohoto zařízení. Úpravy, které k vám nedorazily, mohou zmizet.</string>
+    <string name="native_device_cut_title">Zablokovat úpravy ze zařízení</string>
+    <string name="native_device_lost_title">Nahlásit ztrátu zařízení</string>
+    <!-- Removal previews -->
+    <string name="native_removal_newest">Poslední změna ze zařízení <xliff:g id="device" example="Ann, Pixel 9">%1$s</xliff:g> dorazila <xliff:g id="date" example="24 Nov 2026">%2$s</xliff:g>.</string>
+    <string name="native_removal_none_held">Toto zařízení zatím nepřijalo žádné změny ze zařízení <xliff:g id="device" example="Ann, Pixel 9">%1$s</xliff:g>.</string>
+    <!-- Shown when reviewing a removal or an access change. “They” is the person or device losing access. The placeholder lists collection names. -->
+    <string name="native_removal_may_keep">Osoba nebo zařízení, které ztrácí přístup, si může ponechat kopii kolekcí: <xliff:g id="collections" example="Family, Work">%1$s</xliff:g>.</string>
+    <!-- Shown when revoking or changing a person’s access to one collection. “They” is that person. -->
+    <string name="native_removal_may_keep_titled">Tato osoba si může ponechat kopii jen pro čtení.</string>
+    <!-- Shown when reviewing the removal of a device from a private vault. “They” is the device being removed, or whoever holds it. -->
+    <string name="native_removal_may_keep_vault">Odebírané zařízení si může ponechat kopii tohoto trezoru.</string>
+    <!-- Shown when reviewing a removal or an access change. Lists the people who keep access to the collection. -->
+    <string name="native_removal_readers_after">Kdo bude mít dál přístup ke kolekci <xliff:g id="collection" example="Family">%1$s</xliff:g>: <xliff:g id="people" example="Ann, Ben">%2$s</xliff:g>.</string>
+    <string name="native_removal_readers_after_titled">Kdo bude mít dál přístup: <xliff:g id="people" example="Ann, Ben">%1$s</xliff:g>.</string>
+    <!-- Shown when reviewing a removal or an access change. Later changes give everyone else new keys, so the removed side can’t read new data. -->
+    <string name="native_removal_rekeys">Následné změny nahradí šifrovací klíče.</string>
+    <!-- Shown when reviewing a removal or an access change. A removal can carry only a limited number of the removed side’s changes. The rest are dropped. -->
+    <string name="native_removal_left_out_changes">Některé změny od této osoby nebo z tohoto zařízení překračují limit pro jedno odebrání a přestanou platit.</string>
+    <!-- Shown when reviewing a removal or an access change. New keys that don’t fit in the removal are sent in later changes. -->
+    <string name="native_removal_left_out_keys">Některé nové klíče se do této změny nevejdou a budou odeslány v dalších změnách.</string>
+    <string name="native_removal_enrols_another">Tato osoba si ponechá přístup na svých dalších zařízeních a může přidat nové. Chcete-li tomu zabránit, odeberte ji z trezoru.</string>
+    <!-- Sync status and relay -->
+    <string name="native_sync_add_device">Přidat zařízení</string>
+    <!-- Shown instead of the list of other devices when the vault is only on this device. -->
+    <string name="native_sync_no_other_device">Žádné další zařízení</string>
+    <!-- Status: the last sync with other devices finished. -->
+    <string name="native_sync_last_done">Poslední synchronizace dokončena</string>
+    <string name="native_sync_no_exchange">Poslední synchronizace nedokončila výměnu dat</string>
+    <string name="native_sync_in_sync">Synchronizováno</string>
+    <string name="native_sync_paused">Synchronizace pozastavena</string>
+    <string name="native_sync_connecting">Připojování…</string>
+    <string name="native_sync_paused_text">Keyguard synchronizuje, když je otevřený a odemčený.</string>
+    <string name="native_sync_removed">Toto zařízení bylo odebráno</string>
+    <string name="native_sync_read_only">Trezor je v tomto zařízení jen pro čtení.</string>
+    <string name="native_sync_too_old">Chcete-li synchronizovat tento trezor, aktualizujte Keyguard</string>
+    <string name="native_sync_relay_error_network">Zkontrolujte připojení. Keyguard se pokusí znovu připojit k relay.</string>
+    <string name="native_sync_relay_error_refused">Relay odmítl připojení.</string>
+    <string name="error_native_pair_relay_token">The relay requires a valid access token. Check this vault’s Relay server settings.</string>
+    <string name="native_relay_token_prompt">Enter the access token for this relay only if you recognize its address.</string>
+    <string name="native_relay_token_rejected">The relay rejected the access token. Check the address and try again.</string>
+    <string name="native_sync_relay_error_busy">Relay je zaneprázdněný. Keyguard se pokusí připojit znovu.</string>
+    <string name="native_sync_relay_error_other">Relay ukončil připojení. Keyguard se pokusí připojit znovu.</string>
+    <!-- The peer may be a device name or the name of another person. -->
+    <string name="native_sync_peer_connected">Připojeno: <xliff:g id="peer" example="Pixel 9">%1$s</xliff:g></string>
+    <string name="native_sync_last_exchange">Poslední výměna: <xliff:g id="time" example="5m ago">%1$s</xliff:g></string>
+    <string name="native_sync_last_exchange_just_now">Poslední výměna: právě teď</string>
+    <string name="native_sync_relay_hint">Use the same relay URL on every device in this vault. Changes apply only to this device. Leave the URL empty to use Keyguard’s relay.</string>
+    <string name="native_sync_relay_storage_text">Když je úložiště relay zapnuté na obou zařízeních, relay může uchovávat šifrované změny až <xliff:g id="retention" example="7 days">%1$s</xliff:g>. Vypněte ho, chcete-li synchronizovat jen tehdy, když jsou obě zařízení online. Toto nastavení platí pro toto zařízení.</string>
+    <!-- Activity and waiting changes -->
+    <string name="native_sync_activity_title">Aktivita</string>
+    <string name="native_sync_sending_section_title">Čeká na odeslání</string>
+    <string name="native_sync_waiting_section_title">Čeká v tomto zařízení</string>
+    <string name="native_sync_nothing_waiting">Žádné čekající změny</string>
+    <string name="native_sync_oldest">Nejstarší změna: <xliff:g id="time" example="3h ago">%1$s</xliff:g></string>
+    <string name="native_sync_oldest_just_now">Nejstarší změna: právě teď</string>
+    <string name="native_sync_waiting_key_title">Čeká se na klíč</string>
+    <string name="native_sync_waiting_key_text">Keyguard může změny použít, jakmile klíč dorazí.</string>
+    <string name="native_sync_waiting_removal_title">Čeká se na údaje o odebrání</string>
+    <string name="native_sync_waiting_removal_text">Toto zařízení zatím nepřijalo podrobnosti odebrání.</string>
+    <string name="native_sync_waiting_earlier_changes_title">Čeká se na dřívější změny</string>
+    <string name="native_sync_waiting_earlier_changes_text">Nejdřív musí dorazit dřívější změny.</string>
+    <string name="native_sync_waiting_next_sync_title">Čeká se na další synchronizaci</string>
+    <string name="native_sync_waiting_next_sync_text">Keyguard to znovu zkontroluje při další synchronizaci.</string>
+    <!-- Title of a row in the list of changes waiting on this device. The placeholder is a person or device name. -->
+    <string name="native_sync_over_limit"><xliff:g id="sender" example="Ann">%1$s</xliff:g>: dosažen denní limit změn</string>
+    <string name="native_sync_over_limit_text">Keyguard zpracuje zbývající změny zítra.</string>
+    <string name="native_sync_how_sending_text">Změny, které čekají na doručení do jiného zařízení. Pokud obě zařízení používají úložiště relay, relay může šifrované změny uchovat, dokud druhé zařízení nebude online.</string>
+    <string name="native_sync_how_waiting_text">Tyto změny se zobrazí, jakmile toto zařízení přijme chybějící data.</string>
+    <!-- Mailbox -->
+    <!-- The mailbox is the relay storage that holds encrypted changes for this device while it is offline. -->
+    <string name="native_sync_mailbox_section_title">Poslední kontrola schránky</string>
+    <string name="native_sync_mailbox_nothing">Nic nového</string>
+    <!-- Result of the last mailbox check. -->
+    <string name="native_sync_mailbox_retry">Relay požádal Keyguard, aby počkal</string>
+    <!-- Result of the last mailbox check. -->
+    <string name="native_sync_mailbox_ticket">Keyguard to zkontroluje znovu po opětovném připojení</string>
+    <string name="native_sync_mailbox_unsupported">Tento relay neuchovává změny pro offline zařízení</string>
+    <string name="native_sync_mailbox_limited">Některé zprávy překračují limit velikosti schránky na tomto relay</string>
+    <string name="native_sync_mailbox_incomplete">Kontrola schránky nebyla dokončena</string>
+    <string name="native_sync_mailbox_failed">Kontrola selhala</string>
+    <string name="native_sync_mailbox_not_yet">Zatím nezkontrolováno</string>
+    <!-- Storage -->
+    <string name="native_storage_manage">Manage storage</string>
+    <string name="native_storage_unavailable">Storage details are unavailable for this vault.</string>
+    <string name="native_storage_failed">Couldn’t load storage details</string>
+    <string name="native_storage_file_options">Options for <xliff:g id="file" example="Trip.zip">%1$s</xliff:g></string>
+    <string name="native_storage_files_more">Show more files</string>
+    <string name="native_storage_files_title">Files on this device</string>
+    <string name="native_storage_files_empty">No attachment files stored on this device</string>
+    <string name="native_storage_file">Attachment <xliff:g id="id" example="1a2b3c4d">%1$s</xliff:g></string>
+    <string name="native_storage_original">Added on this device</string>
+    <string name="native_storage_automatic">Kept by sync</string>
+    <string name="native_storage_offline">Kept for offline use</string>
+    <string name="native_storage_history">Item history</string>
+    <string name="native_storage_cache">Temporary copy</string>
+    <string name="native_storage_cache_used">Last used <xliff:g id="date" example="Nov 15, 2026">%1$s</xliff:g></string>
+    <string name="native_storage_clear">Clear cache</string>
+    <string name="native_storage_clear_file">Clear temporary copy</string>
+    <string name="native_storage_cache_empty">No temporary files to clear</string>
+    <string name="native_storage_cache_help">Only temporary downloads are removed.</string>
+    <string name="native_storage_clear_text">Remove <xliff:g id="files_and_size" example="3 files · 15 MB">%1$s</xliff:g> from this device? The attachments stay listed in the vault. To open them again, you’ll need another device that still has the files.</string>
+    <string name="native_storage_skipped">Some files are in use or no longer eligible. Keyguard kept them.</string>
+    <string name="native_storage_section_title">V tomto zařízení</string>
+    <string name="native_attachment_download_title">Automaticky stahovat přílohy</string>
+    <string name="native_attachment_download_on_demand">Jen na vyžádání</string>
+    <string name="native_attachment_download_up_to">Up to <xliff:g id="size" example="4 MiB">%1$s</xliff:g></string>
+    <string name="native_attachment_download_all">Všechny přílohy</string>
+    <string name="native_attachment_download_note">Platí pro tento trezor v tomto zařízení. Snížení limitu stažené soubory ponechá. Volby příloh offline v Nastavení mohou dál stahovat další soubory.</string>
+    <string name="native_storage_on_device"><xliff:g id="size" example="61 MB">%1$s</xliff:g> v tomto zařízení</string>
+    <!-- Storage used by items and their change history. -->
+    <string name="native_storage_items">Položky &amp; historie</string>
+    <string name="native_storage_files">Soubory</string>
+    <string name="native_storage_waiting">Čekající změny</string>
+    <!-- Review fields and conflicts -->
+    <string name="native_change_review_required_text">Podrobnosti se změnily. Zkontrolujte je znovu.</string>
+    <string name="native_review_password_modified">Poslední změna hesla</string>
+    <string name="native_review_icon">Vlastní ikona</string>
+    <string name="native_review_deleted_date">Datum odstranění</string>
+    <string name="native_review_archived_date">Datum archivace</string>
+    <string name="native_review_moved_from">Přesunuto z</string>
+    <!-- Field label in the change review: the copies of this item in other collections. -->
+    <string name="native_review_copies">Kopie položky</string>
+    <string name="native_review_no_preview">Pro toto pole není k dispozici náhled.</string>
+    <string name="native_review_failed">Tyto změny se nepodařilo načíst ke kontrole. Zkuste to znovu.</string>
+    <string name="native_conflicts_title">Zkontrolovat konflikty</string>
+    <string name="native_conflicts_empty">V tomto zařízení nejsou žádné konfliktní hodnoty.</string>
+    <string name="native_conflicts_help">Tato pole se změnila na různých zařízeních. Rozbalte pole a porovnejte verze.</string>
+    <string name="native_conflicts_read_only">Tato položka je jen pro čtení. Verze můžete porovnat, ale k výběru jedné z nich potřebujete oprávnění k úpravám.</string>
+    <string name="native_conflicts_current">Aktuální hodnota</string>
+    <string name="native_conflicts_other">Jiná hodnota</string>
+    <string name="native_conflicts_unavailable">Hodnota nebyla přijata. Před výběrem verze proveďte synchronizaci.</string>
+    <string name="native_conflicts_deleted">Pole odstraněno</string>
+    <!-- Button: keep this version of a conflicting field. -->
+    <string name="native_conflicts_use">Ponechat tuto verzi</string>
+    <string name="native_conflicts_confirm">Uložit tuto verzi jako novou změnu? Ostatní zařízení ji dostanou při synchronizaci.</string>
+    <string name="native_conflicts_show">Zobrazit verze</string>
+    <string name="native_conflicts_author"><xliff:g id="author" example="Ann">%1$s</xliff:g> · <xliff:g id="device" example="Pixel 9">%2$s</xliff:g> · <xliff:g id="time" example="12:30">%3$s</xliff:g></string>
+    <!-- Kept copies and excluded changes -->
+    <!-- Label of a read-only copy of a collection that this device kept after losing access. -->
+    <string name="native_kept_copy_title">Ponechaná kopie</string>
+    <string name="native_kept_copy_text">Tato kopie jen pro čtení se už nesynchronizuje. Její obsah může být zastaralý.</string>
+    <string name="native_kept_title">Ponechané kopie</string>
+    <string name="native_kept_help">Ponechané kopie jsou jen pro čtení a už se nesynchronizují. Některé úpravy mohou existovat jen v tomto zařízení. Než kopii odstraníte, zkontrolujte vyloučené změny.</string>
+    <string name="native_kept_review_action">Zkontrolovat vyloučené změny</string>
+    <string name="native_kept_discard_title">Odstranit kopii</string>
+    <string name="native_kept_discard_text">Tím odstraníte kopii kolekce <xliff:g id="collection" example="Family">%1$s</xliff:g> v tomto zařízení, včetně všech vyloučených úprav, které existují jen zde. Před odstraněním je zkontrolujte. Tuto akci nelze vrátit zpět.</string>
+    <string name="native_excluded_title">Vaše vyloučené změny</string>
+    <string name="native_excluded_help">Tyto změny jste provedli dřív, než toto zařízení zjistilo, že ztratilo přístup. Nebudou synchronizovány.</string>
+    <string name="native_excluded_item">Položka <xliff:g id="item" example="1a2b3c4d">%1$s</xliff:g> · Zařízení <xliff:g id="device" example="5a6b7c8d">%2$s</xliff:g> · <xliff:g id="time" example="12:30">%3$s</xliff:g></string>
+    <string name="native_excluded_show">Zobrazit změny</string>
+    <string name="native_excluded_unavailable">Hodnota v této kopii není k dispozici.</string>
+    <string name="native_excluded_empty">Tato kopie neobsahuje žádné vaše vyloučené změny.</string>
+    <!-- Recovery code -->
+    <string name="native_recovery_code_title">Kód pro obnovení</string>
+    <string name="native_recovery_code_text">Uložte tento kód na bezpečné místo a nikomu ho neukazujte. K obnovení přístupu k tomuto trezoru budete potřebovat také aktivní zařízení se šifrovanou kopií vašich klíčů.</string>
+    <string name="native_recovery_code_saved">Mám ho uložený</string>
+    <string name="native_recovery_code_discard">Zahodit kód</string>
+    <string name="native_recovery_code_discard_title">Zahodit kód pro obnovení?</string>
+    <string name="native_recovery_code_discard_text">Keyguard tento kód nemůže znovu zobrazit. Bez něj nebudete moci obnovit přístup k tomuto trezoru.</string>
+    <string name="error_native_recovery_code_unavailable">V tomto zařízení není žádný kód pro obnovení k zobrazení.</string>
+    <string name="native_recovery_code_not_saved">Zatím neuloženo</string>
+    <string name="native_recovery_code_saved_on">Uloženo <xliff:g id="date" example="24 Nov 2026">%1$s</xliff:g></string>
+    <!-- Native account activity -->
+    <string name="native_activity_title">Activity log</string>
+    <string name="native_activity_more">Show earlier activity</string>
+    <string name="native_activity_help">Times show when this device received each change. Names are current.</string>
+    <string name="native_activity_empty">No activity on this device</string>
+    <string name="native_activity_failed">Couldn’t load the activity log</string>
+    <string name="native_activity_created">Created the vault</string>
+    <string name="native_activity_invited">Invited <xliff:g id="person" example="Ann">%1$s</xliff:g></string>
+    <string name="native_activity_removed">Removed <xliff:g id="person" example="Ann">%1$s</xliff:g> from the vault</string>
+    <string name="native_activity_renamed">Changed the name of <xliff:g id="person" example="Ann">%1$s</xliff:g></string>
+    <string name="native_activity_added_device">Added <xliff:g id="device" example="Pixel 9">%1$s</xliff:g></string>
+    <string name="native_activity_removed_device">Removed <xliff:g id="device" example="Pixel 9">%1$s</xliff:g></string>
+    <string name="native_activity_lost_device">Reported <xliff:g id="device" example="Pixel 9">%1$s</xliff:g> as lost</string>
+    <string name="native_activity_cut_device">Cut off <xliff:g id="device" example="Pixel 9">%1$s</xliff:g></string>
+    <string name="native_activity_grant_edit">Gave <xliff:g id="person" example="Ann">%1$s</xliff:g> edit access to <xliff:g id="collection" example="Family">%2$s</xliff:g></string>
+    <string name="native_activity_grant_view">Gave <xliff:g id="person" example="Ann">%1$s</xliff:g> view access to <xliff:g id="collection" example="Family">%2$s</xliff:g></string>
+    <string name="native_activity_revoke_edit">Revoked edit access for <xliff:g id="person" example="Ann">%1$s</xliff:g> in <xliff:g id="collection" example="Family">%2$s</xliff:g></string>
+    <string name="native_activity_revoke_view">Revoked view access for <xliff:g id="person" example="Ann">%1$s</xliff:g> in <xliff:g id="collection" example="Family">%2$s</xliff:g></string>
+    <string name="native_activity_collection_created">Created collection “<xliff:g id="collection" example="Family">%1$s</xliff:g>”</string>
+    <string name="native_activity_collection_deleted">Deleted collection “<xliff:g id="collection" example="Family">%1$s</xliff:g>”</string>
+    <string name="native_activity_icon_changed">Changed the shared vault icon</string>
+    <string name="native_activity_icon_removed">Removed the shared vault icon</string>
+    <string name="native_activity_minimum">Set the minimum vault version to <xliff:g id="version" example="2">%1$s</xliff:g></string>
+    <string name="native_activity_keys">Updated collection keys</string>
+    <!-- Vault fingerprint, separate from the temporary pairing digits. -->
+    <!-- The first digit groups of a security code, shortened. -->
+    <string name="native_fingerprint_short"><xliff:g id="digits" example="48210 93755 62118">%1$s</xliff:g> …</string>
+    <string name="native_fingerprint_text">Porovnejte každou skupinu číslic s druhým zařízením osobně nebo během hovoru. Pokud se všechny shodují, obě zařízení mají stejný trezor.</string>
+    <!-- Key protection and app password -->
+    <string name="native_key_protection_title">Ochrana klíčů</string>
+    <string name="native_key_protection_signing_key">Podpisový klíč</string>
+    <string name="native_key_protection_derived">Šifrováno klíčem odvozeným z vašeho hesla aplikace</string>
+    <string name="native_key_protection_hardware">Šifrováno klíčem odvozeným z vašeho hesla aplikace a hardwarového tajemství</string>
+    <!-- Row label. Its value is “App password” or “App password or biometrics”. -->
+    <string name="native_key_protection_approval">Schvalování změn</string>
+    <string name="native_password_finishing">Keyguard dokončí aktualizaci ochrany klíčů při příštím otevření trezoru.</string>
+    <string name="native_password_repair">Aktualizovat ochranu klíčů</string>
+    <string name="native_password_earlier">Dřívější heslo aplikace</string>
+    <string name="native_key_protection_repair_signing_key_text">Váš podpisový klíč stále používá dřívější heslo aplikace.</string>
+    <string name="native_key_protection_repair_recovery_code_text">Váš kód pro obnovení stále používá dřívější heslo aplikace.</string>
+    <!-- Biometric approvals -->
+    <string name="native_approve_methods">Heslo aplikace nebo biometrie</string>
+    <string name="native_approve_biometric">Schvalovat změny pomocí biometrie</string>
+    <string name="native_approve_enable_text">Kdokoli, kdo se v tomto zařízení dokáže ověřit biometrií, bude moci schvalovat změny tohoto účtu, včetně přidávání zařízení.</string>
+    <string name="native_approve_password">Použít heslo aplikace</string>
+    <string name="native_approve_disable">Vypnout schvalování biometrií</string>
+    <string name="native_approve_disable_all">Vypnout schvalování biometrií pro všechny účty v tomto zařízení</string>
+    <string name="native_approve_unavailable">Schvalování biometrií není k dispozici. Použijte heslo aplikace.</string>
+    <string name="native_approve_independent">Vypnutí odemknutí biometrií nevypne schvalování biometrií u vašich účtů peer-to-peer.</string>
+    <!-- Saving vault items -->
+    <string name="error_native_item_changed">Položka se změnila. Otevřete ji znovu.</string>
+    <string name="error_native_item_conflict">Než začnete toto pole upravovat, otevřete položku a vyberte „<xliff:g id="action" example="Review conflicts">%1$s</xliff:g>“, abyste vyřešili konfliktní změny.</string>
+    <string name="error_native_not_supported">Tento trezor tuto akci zatím nepodporuje.</string>
+    <string name="error_native_move_not_supported">Tento trezor zatím nepodporuje přesouvání položek mezi kolekcemi.</string>
+    <string name="error_native_purge_refused">Toto zařízení nemůže tyto položky odstranit.</string>
+    <!-- Reasons a change could not be saved. -->
+    <string name="error_native_refused_no_account">Účet v tomto zařízení není.</string>
+    <string name="error_native_refused_not_enrolled">Toto zařízení nebylo přidáno do trezoru.</string>
+    <string name="error_native_refused_stopped">Toto zařízení už nemůže provádět změny v trezoru.</string>
+    <string name="error_native_refused_too_old">Tato verze Keyguard je příliš stará na změny tohoto účtu. Aktualizujte Keyguard.</string>
+    <string name="error_native_refused_no_edit">Tuto kolekci můžete jen zobrazit.</string>
+    <string name="error_native_refused_no_key">Toto zařízení nemá klíč ke kolekci.</string>
+    <string name="error_native_refused_item_missing">Položka už neexistuje.</string>
+    <string name="error_native_refused_item_exists">Položka s tímto ID už existuje.</string>
+    <string name="error_native_refused_invalid_id">ID není platné.</string>
+    <string name="error_native_refused_unknown_field">Tato položka nemá pole, které se pokoušíte změnit.</string>
+    <string name="error_native_refused_duplicate_field">Tato změna obsahuje stejné pole dvakrát.</string>
+    <string name="error_native_refused_value_not_received">Část položky ještě do tohoto zařízení nedorazila.</string>
+    <string name="error_native_refused_value_too_large">Hodnota je příliš velká.</string>
+    <string name="error_native_refused_change_too_large">Změna je příliš velká.</string>
+    <string name="error_native_refused_attachment_wrong_item">Příloha patří k jiné položce.</string>
+    <string name="error_native_refused_attachment_not_encrypted">Příloha ještě není zašifrovaná.</string>
+    <string name="error_native_refused_unsupported_type">Tento trezor zatím nepodporuje tento typ položky nebo hodnoty.</string>
+    <!-- Attachments on this device and on other devices. -->
+    <string name="error_native_attachment_unreadable">Přílohu nelze otevřít.</string>
+    <string name="error_native_attachment_elsewhere">Tento soubor je v jiném zařízení. Zkuste to znovu, až bude zařízení s tímto souborem online.</string>
+    <string name="error_native_copy_file_elsewhere">Jeden ze souborů této položky je v jiném zařízení. Otevřete soubor, aby se stáhl, a pak položku zkopírujte.</string>
+    <string name="error_native_file_unreadable">Soubor nelze přečíst.</string>
     <string name="provider_2fa_authenticator">Autentifikátor</string>
     <string name="provider_2fa_duo_organization">Duo (organizace)</string>
     <string name="provider_2fa_fido2_webauthn">Webové ověřování FIDO2</string>
@@ -1399,7 +2014,7 @@
     <string name="yubikey_nfc_text">Vyžaduje podporu NFC.</string>
     <string name="yubikey_error_failed_to_read">Nepodařilo se přečíst YubiKey</string>
     <string name="yubikey_unlock_error_unsupported_title">Odemčení pomocí YubiKey není podporováno</string>
-    <string name="yubikey_unlock_error_unsupported_text">Tento YubiKey nebo typ připojení nepodporuje odemčení typu challenge-response.</string>
+    <string name="yubikey_unlock_error_unsupported_text">Tento YubiKey nebo typ připojení nepodporuje odemčení pomocí výzvy a odpovědi.</string>
     <string name="yubikey_unlock_error_failed_title">Použití YubiKey selhalo</string>
     <string name="yubikey_unlock_error_failed_text">Zkuste YubiKey znovu nebo odemkněte trezor svým heslem.</string>
     <string name="yubikey_slot_picker_title">Který slot YubiKey chcete použít?</string>
@@ -1443,7 +2058,7 @@
     <string name="cipher_type_card">Karta</string>
     <string name="cipher_type_identity">Identita</string>
     <string name="cipher_type_note">Poznámka</string>
-    <string name="cipher_type_ssh_key">SSH klíč</string>
+    <string name="cipher_type_ssh_key">Klíč SSH</string>
     <string name="cipher_type_gpg_key">Klíč GPG</string>
     <string name="cipher_type_bank_account">Bankovní účet</string>
     <string name="cipher_type_drivers_license">Řidičský průkaz</string>
@@ -1464,9 +2079,9 @@
     <string name="password_strength_fair_label">Slušné</string>
     <string name="password_strength_weak_label">Slabé</string>
     <!-- Shown next to a focused password field. -->
-    <string name="password_keyboard_hint_caps_lock">Caps Lock is on</string>
+    <string name="password_keyboard_hint_caps_lock">Caps Lock je zapnutý</string>
     <!-- Shown next to a focused password field, if the keyboard language is not English. -->
-    <string name="password_keyboard_hint_language">Keyboard language: <xliff:g id="language" example="RU">%1$s</xliff:g></string>
+    <string name="password_keyboard_hint_language">Jazyk klávesnice: <xliff:g id="language" example="RU">%1$s</xliff:g></string>
     <string name="passwords_very_strong_label">Velmi slabá hesla</string>
     <string name="passwords_strong_label">Silná hesla</string>
     <string name="passwords_good_label">Dobrá hesla</string>
@@ -1533,7 +2148,7 @@
     <string name="ssh_agent_setup_step_1_title">1. Zapněte SSH agenta v Keyguard</string>
     <string name="ssh_agent_setup_step_1_text">Otevřete nastavení zabezpečení a povolte SSH agenta.</string>
     <string name="ssh_agent_setup_step_2_title">2. Nakonfigurujte svého SSH klienta</string>
-    <string name="ssh_agent_setup_step_2_text">Namiřte svého SSH klienta na cestu socketu z aplikace Keyguard.</string>
+    <string name="ssh_agent_setup_step_2_text">Nastavte v klientu SSH cestu k soketu aplikace Keyguard.</string>
     <string name="ssh_agent_setup_linux_socket_fallback_note">Náhradní cesta: použijte tuto variantu, pokud ve vaší relaci není k dispozici XDG_RUNTIME_DIR.</string>
     <string name="ssh_agent_setup_option_env_tab">Prostředí</string>
     <string name="ssh_agent_setup_option_identityagent_tab">Konfigurace</string>
@@ -1575,7 +2190,7 @@
     <string name="agent_approval_path_label">Cesta</string>
     <string name="agent_history_empty_label">Žádná aktivita</string>
     <string name="agent_approval_time_left_label">Zbývající čas na rozhodnutí</string>
-    <string name="ssh_client_request">Požadavek SSH klienta</string>
+    <string name="ssh_client_request">Požadavek klienta SSH</string>
     <string name="connected_crypto_apps_title">Připojené aplikace</string>
     <string name="connected_crypto_apps_summary">Zkontrolujte aplikace registrované pro přístup ke GPG či SSH nebo jim odeberte přístup.</string>
     <string name="connected_crypto_apps_empty">Nejsou registrovány žádné aplikace</string>
@@ -1773,20 +2388,23 @@
     <string name="generator_gpg_key_email_title">E-mail</string>
     <string name="generator_gpg_key_modern_note">Vytvoří klíč OpenPGP s klíči Ed25519 pro podepisování a certifikaci a se šifrovacím podklíčem X25519.</string>
     <string name="generator_gpg_key_rsa_note">Vytvoří klíč OpenPGP s certifikačním klíčem RSA a samostatnými podklíči RSA pro podepisování a šifrování.</string>
-    <string name="generator_gpg_key_rfc9980_note">Creates a v6 OpenPGP key with <xliff:g id="signing_algorithm" example="ML-DSA-65+Ed25519">%1$s</xliff:g> signing/certification keys and an <xliff:g id="encryption_algorithm" example="ML-KEM-768+X25519">%2$s</xliff:g> encryption subkey (RFC 9980). Stays secure unless both the post-quantum and the classical algorithm are broken. GnuPG can't use it yet, and the GPG agent doesn't offer it.</string>
+    <string name="generator_gpg_key_rfc9980_note">Vytvoří klíč OpenPGP v6 s podpisovými a certifikačními klíči <xliff:g id="signing_algorithm" example="ML-DSA-65+Ed25519">%1$s</xliff:g> a šifrovacím podklíčem <xliff:g id="encryption_algorithm" example="ML-KEM-768+X25519">%2$s</xliff:g> (RFC 9980). Zůstane bezpečný, dokud nejsou prolomeny oba algoritmy, postkvantový i klasický. GnuPG ho zatím nepodporuje a agent GPG ho nenabízí.</string>
     <string name="gpg_key_version_title">Verze certifikátu</string>
     <string name="gpg_key_version_v4_note">Kompatibilní s GnuPG a staršími klienty OpenPGP.</string>
     <string name="gpg_key_version_v6_note">Používá RFC 9580. Vyžaduje klienta s podporou certifikátů v6.</string>
     <string name="generator_gpg_key_modern_text">Moderní struktura klíče OpenPGP</string>
-    <string name="generator_gpg_key_post_quantum_text">Post-quantum, needs a client that supports RFC 9980</string>
+    <string name="generator_gpg_key_post_quantum_text">Postkvantový, vyžaduje klienta s podporou RFC 9980</string>
     <string name="generator_key_length_title">Délka</string>
+    <string name="generator_key_curve_title">Křivka</string>
     <string name="generator_key_length_item"><xliff:g id="length" example="1024">%1$s</xliff:g>-bitový</string>
-    <string name="generator_key_rsa_note">Všichni SSH klienti podporují tento algoritmus. Pro RSA se doporučuje velikost klíče alespoň 2048 bitů; 4096 bitů je lepší. Je docela možné, že se algoritmus RSA stane prakticky prolomitelným.</string>
+    <string name="generator_key_rsa_note">Funguje se všemi klienty a servery SSH, včetně starých. Klíče a podpisy jsou velké a podepisování je pomalé. Použijte 3072 bitů nebo více.</string>
     <string name="generator_key_rsa_text">Kompatibilní se všemi SSH servery</string>
-    <string name="generator_key_ed25519_note">Toto je ten nejrychlejší a nejmodernější standard. Podpora v SSH klientech zatím není univerzální.</string>
+    <string name="generator_key_ed25519_note">Rychlý, s krátkými klíči a podpisy. OpenSSH ho podporuje od roku 2014. Některá starší zařízení a systémy v režimu FIPS ho odmítají.</string>
     <string name="generator_key_ed25519_text">Nejrychlejší a nejmodernější standard</string>
-    <string name="generator_key_mldsa44_ed25519_note">Combines post-quantum ML-DSA-44 with Ed25519. A signature stays secure unless both algorithms are broken. Both the client and the server must support it; OpenSSH needs version 10.6 or later.</string>
-    <string name="generator_key_mldsa44_ed25519_text">Post-quantum, needs OpenSSH 10.6 or later on both ends</string>
+    <string name="generator_key_mldsa44_ed25519_note">Kombinuje postkvantový ML-DSA-44 s Ed25519. Podpis zůstane bezpečný, dokud nejsou prolomeny oba algoritmy. Musí ho podporovat klient i server; OpenSSH vyžaduje verzi 10.6 nebo novější.</string>
+    <string name="generator_key_mldsa44_ed25519_text">Postkvantový, vyžaduje OpenSSH 10.6 nebo novější na obou stranách</string>
+    <string name="generator_key_ecdsa_note">Podepisuje pomocí eliptické křivky NIST. OpenSSH ji podporuje od roku 2011 a systémy v režimu FIPS ji přijímají. Větší křivka je silnější, ale pomalejší; P-384 vyhovuje většině použití.</string>
+    <string name="generator_key_ecdsa_text">Křivky NIST, funguje v systémech v režimu FIPS</string>
     <string name="generator_create_item_with_password_title">Vytvořit nové přihlášení s heslem</string>
     <string name="generator_create_item_with_username_title">Vytvořit nové přihlášení s uživatelským jménem</string>
     <string name="generator_create_item_with_ssh_key_title">Vytvořit novou položku s SSH klíčem</string>
@@ -1838,8 +2456,8 @@
     <string name="watchtower_item_unsecure_websites_text">Změňte adresy používající protokol HTTP tak, aby používaly protokol HTTPS, který používá nejpokročilejší dostupné šifrování.</string>
     <string name="watchtower_item_inactive_2fa_title">Neaktivní dvoufaktorové ověřování</string>
     <string name="watchtower_item_inactive_2fa_text">Weby, které mají dostupné dvoufaktorové ověřování, ale na kterých jste jej zatím nenastavili.</string>
-    <string name="watchtower_item_unusable_2fa_title">Unusable two-factor authentication</string>
-    <string name="watchtower_item_unusable_2fa_text">Items with a one-time password that Keyguard can't generate codes from.</string>
+    <string name="watchtower_item_unusable_2fa_title">Nepoužitelné dvoufaktorové ověření</string>
+    <string name="watchtower_item_unusable_2fa_text">Položky s jednorázovým heslem, ze kterého Keyguard nedokáže generovat kódy.</string>
     <string name="watchtower_item_inactive_passkey_title">Dostupné přístupové klíče</string>
     <string name="watchtower_item_inactive_passkey_text">Weby, které mají dostupné přístupové klíče, ale na kterých jste jej zatím nenastavili. Jsou jednodušší a bezpečnější než heslo.</string>
     <string name="watchtower_item_incomplete_items_title">Nekompletní položky</string>
@@ -1859,32 +2477,39 @@
     <string name="watchtower_item_compromised_accounts_title">Kompromitované účty</string>
     <string name="watchtower_item_compromised_accounts_text">Kontrola úniků dat podle uživatelského jména nebo e-mailové adresy.</string>
     <string name="watchtower_notification_new_alerts_title">Nové Watchtower výstrahy</string>
-    <string name="update_available_title">Update available</string>
+    <string name="update_available_title">Dostupná aktualizace</string>
     <!-- Describes a new release of the app: the text of the notification and of the "Update available" item at the top of Settings. The placeholder is the version, e.g. 3.8.2. -->
     <string name="update_available_version_text">Keyguard %1$s</string>
-    <string name="notification_app_update_channel_name">App updates</string>
+    <string name="notification_app_update_channel_name">Aktualizace aplikace</string>
     <string name="watchtower_alerts_header_title">Nová upozornění kontroly</string>
     <string name="watchtower_alerts_new_title">Nová upozornění</string>
     <string name="watchtower_alerts_empty_title">Žádná nová upozornění</string>
     <string name="watchtower_alerts_empty_text">Zde se zobrazí bezpečnostní upozornění týkající se položek ve vašem trezoru.</string>
     <string name="watchtower_alerts_unread_label">Nepřečtené</string>
     <string name="watchtower_mark_all_as_read_title">Označit vše jako přečtené</string>
+    <!-- Android foreground notification for both sharing flows. Do not include vault or website details. -->
+    <string name="notification_vault_share_channel_name">Sdílení s prohlížečem</string>
+    <string name="notification_vault_share_title">Sdílení s prohlížečem</string>
+    <string name="notification_vault_share_connected">Připojeno · zbývá <xliff:g id="time" example="4:59">%1$s</xliff:g></string>
+    <string name="notification_vault_share_requested">Zkontrolujte žádost o vyplnění · zbývá <xliff:g id="time" example="0:59">%1$s</xliff:g></string>
+    <string name="notification_vault_share_review">Zkontrolovat</string>
+    <string name="notification_vault_share_stop">Zastavit</string>
     <string name="notification_vault_backup_title">Zálohování trezoru</string>
     <string name="changepassword_header_title">Změnit heslo aplikace</string>
     <string name="changepassword_change_password_button">Změnit heslo</string>
     <string name="changepassword_disclaimer_local_note">Heslo aplikace se nikdy neukládá do zařízení ani není posíláno přes síť. Je používáno k vygenerování tajného klíče, kterým jsou zašifrována lokální data.</string>
     <string name="changepassword_disclaimer_abuse_note">Pokud nemáte podezření na neoprávněný přístup nebo v zařízení neobjevíte škodlivý software, není třeba heslo měnit, pokud je silné a jedinečné.</string>
     <string name="changepassword_password_changed_successfully">Heslo úspěšně změněno</string>
-    <string name="changepassword_master_password_title">Změnit hlavní heslo</string>
+    <string name="changepassword_master_password_title">Změnit heslo aplikace</string>
     <string name="exportaccount_header_title">Export položek</string>
     <string name="exportaccount_password_label">Heslo archivu</string>
     <string name="exportaccount_format_note">Exportovat trezor jako šifrovaný ZIP archiv.</string>
-    <string name="exportaccount_bitwarden_compatibility">Bitwarden compatibility</string>
-    <string name="exportaccount_bitwarden_compatibility_note">Improves compatibility with Bitwarden imports. Some data may be changed or lost in the export.</string>
+    <string name="exportaccount_bitwarden_compatibility">Kompatibilita s Bitwardenem</string>
+    <string name="exportaccount_bitwarden_compatibility_note">Zlepšuje kompatibilitu s importem do Bitwardenu. Při exportu se mohou některá data změnit nebo ztratit.</string>
     <string name="exportaccount_format_title">Formát</string>
     <string name="exportaccount_format_zip">Archiv ZIP</string>
-    <string name="exportaccount_format_zip_age">ZIP archive + age</string>
-    <string name="exportaccount_format_zip_age_note">Export vault as a ZIP archive encrypted with age. Import it into Keyguard, or decrypt it with age and extract the ZIP.</string>
+    <string name="exportaccount_format_zip_age">Archiv ZIP + age</string>
+    <string name="exportaccount_format_zip_age_note">Exportovat trezor jako archiv ZIP šifrovaný pomocí age. Importujte ho do Keyguardu nebo ho dešifrujte pomocí age a rozbalte ZIP.</string>
     <string name="exportaccount_format_kdbx">Databáze KeePass (KDBX)</string>
     <string name="exportaccount_kdbx_password_label">Heslo databáze</string>
     <string name="exportaccount_format_kdbx_note">Exportovat trezor jako databázi KeePass. Složky se převedou na skupiny. Organizace a kolekce se neexportují.</string>
@@ -1919,8 +2544,8 @@
     <string name="credential_exchange_export_credential_note">Poznámka</string>
     <string name="credential_exchange_export_credential_fields">Vlastní pole</string>
     <string name="credential_exchange_export_credential_ssh_key">Klíč SSH</string>
-    <string name="credential_exchange_export_credential_gpg_key">GPG key</string>
-    <string name="credential_exchange_export_credential_environment">Environment</string>
+    <string name="credential_exchange_export_credential_gpg_key">Klíč GPG</string>
+    <string name="credential_exchange_export_credential_environment">Prostředí</string>
     <string name="credential_exchange_export_export_button">Přenést</string>
     <string name="credential_exchange_export_error_unknown">Při přípravě položek došlo k chybě.</string>
     <string name="credential_exchange_import_review_all_items_section">Všechny položky</string>
@@ -1938,9 +2563,15 @@
     <string name="credential_exchange_import_error_no_providers">Žádná z nainstalovaných aplikací neumí tímto způsobem sdílet přihlašovací údaje.</string>
     <string name="credential_exchange_import_error_parse">Přijatá data se nepodařilo přečíst.</string>
     <string name="credential_exchange_import_error_unknown">Při importu položek došlo k chybě.</string>
-    <string name="import_error_save">Přihlašovací údaje se nepodařilo importovat.</string>
+    <string name="import_error_review_item">Položka č. <xliff:g id="position" example="12">%1$d</xliff:g> v přehledu importu</string>
+    <string name="import_error_prepare_item">Keyguard nemohl tuto položku připravit. Nic nebylo importováno. Zrušte její výběr a zkuste to znovu.</string>
+    <string name="import_error_start">Import se nespustil. Vraťte se k účtu a zkuste to znovu.</string>
+    <string name="import_error_destination">Keyguard nemohl zkontrolovat cílový účet. Nic nebylo importováno. Ujistěte se, že můžete účet upravovat, a zkuste to znovu.</string>
+    <string name="import_error_prepare">Keyguard nemohl připravit vybrané položky. Nic nebylo importováno. Zkuste importovat méně položek najednou.</string>
+    <string name="import_error_folders">Keyguard nemohl dokončit vytváření složek. Žádné položky nebyly uloženy. Než to zkusíte znovu, zkontrolujte, zda v cílovém účtu nejsou nové složky.</string>
+    <string name="import_error_save_unconfirmed">Keyguard nemohl potvrdit, že byl import uložen. Abyste se vyhnuli duplicitám, zkontrolujte cílový účet, než to zkusíte znovu.</string>
     <string name="import_success_title">Import dokončen</string>
-    <string name="untitled">Untitled</string>
+    <string name="untitled">Bez názvu</string>
     <string name="import_header_text">Přeneste položky z jiného správce hesel. Nic se neuloží, dokud položky nezkontrolujete a import nepotvrdíte.</string>
     <string name="import_source_device_section">Jiná aplikace v tomto zařízení</string>
     <string name="import_source_credential_exchange_title">Credential Exchange</string>
@@ -1950,6 +2581,7 @@
     <string name="import_error_parse">Soubor není exportem ve formátu <xliff:g id="format" example="Chrome">%1$s</xliff:g>.</string>
     <string name="import_error_too_large">Soubor je příliš velký na import.</string>
     <string name="import_error_attachment_too_large">Příloha je příliš velká na import.</string>
+    <string name="import_error_attachment_unreadable">Keyguard nemohl přečíst nebo uložit přílohu. Nic nebylo importováno. Zkontrolujte zdroj a volné místo, nebo zrušte výběr položky a zkuste to znovu.</string>
     <string name="import_error_unreadable">Soubor se nepodařilo přečíst.</string>
     <string name="import_error_premium">Import položek vyžaduje Keyguard Premium.</string>
     <string name="import_error_wrong_password">Nesprávné heslo</string>
@@ -1960,14 +2592,14 @@
     <string name="import_source_backup_section">Záloha Keyguard</string>
     <string name="import_key_file_password_text">Databáze <xliff:g id="format" example="KeePass">%1$s</xliff:g> je zamčená. Zadejte její heslo, vyberte soubor s klíčem, nebo použijte obojí.</string>
     <string name="import_error_wrong_password_or_key_file">Nesprávné heslo nebo soubor s klíčem</string>
-    <string name="import_backup_password_text">The backup is encrypted. Enter the backup password.</string>
-    <string name="import_backup_snapshots_text">Choose the snapshot to import.</string>
-    <string name="import_backup_empty_label">The snapshot has no items that can be imported.</string>
-    <string name="import_backup_error_not_found">This location has no Keyguard backup.</string>
-    <string name="import_backup_error_access_denied">The location rejected the credentials or denied access.</string>
-    <string name="import_backup_error_unreachable">The location couldn't be reached.</string>
-    <string name="import_backup_error_unreadable">The backup couldn't be read. It may be damaged, or made by a newer version of Keyguard.</string>
-    <string name="import_backup_error_empty">The backup has no snapshots.</string>
+    <string name="import_backup_password_text">Záloha je zašifrovaná. Zadejte heslo zálohy.</string>
+    <string name="import_backup_snapshots_text">Vyberte snímek, který chcete importovat.</string>
+    <string name="import_backup_empty_label">Snímek neobsahuje žádné položky, které lze importovat.</string>
+    <string name="import_backup_error_not_found">V tomto umístění není žádná záloha Keyguard.</string>
+    <string name="import_backup_error_access_denied">Umístění odmítlo přihlašovací údaje nebo odepřelo přístup.</string>
+    <string name="import_backup_error_unreachable">K umístění se nepodařilo připojit.</string>
+    <string name="import_backup_error_unreadable">Zálohu se nepodařilo přečíst. Může být poškozená nebo vytvořená novější verzí Keyguard.</string>
+    <string name="import_backup_error_empty">Záloha neobsahuje žádné snímky.</string>
     <string name="import_source_authenticator_section">Ověřovací aplikace</string>
     <string name="import_source_google_authenticator_text">Naskenujte kódy QR z exportu.</string>
     <string name="otp_migration_header_text">V aplikaci <xliff:g id="app" example="Google Authenticator">%1$s</xliff:g> exportujte své účty a naskenujte každý zobrazený QR kód. Nic se neuloží, dokud neprovedete import.</string>
@@ -2017,12 +2649,12 @@
     <string name="settingssearch_backup_location_keywords">cíl umístění složka server WebDAV S3 bucket</string>
     <string name="settingssearch_backup_password_keywords">šifrování heslo nastavení nastaveno</string>
     <string name="settingssearch_build_ref_keywords">revize commit zdroj sestavení reference</string>
-    <string name="settingssearch_app_update_level_keywords">update release new version notification</string>
-    <string name="settingssearch_app_update_delay_keywords">update release new version delay</string>
+    <string name="settingssearch_app_update_level_keywords">aktualizace vydání nová verze oznámení</string>
+    <string name="settingssearch_app_update_delay_keywords">aktualizace vydání nová verze zpoždění</string>
     <string name="settingssearch_license_keywords">licence oprávnění licenční token</string>
     <string name="settingssearch_search_placeholder">Nastavení vyhledávání</string>
     <string name="settings_appearance_header_title">Vzhled</string>
-    <string name="settings_behavior_header_title">Behavior</string>
+    <string name="settings_behavior_header_title">Chování</string>
     <string name="settings_autofill_header_title">Automatické vyplňování</string>
     <string name="settings_dev_header_title">Vývoj</string>
     <string name="settings_experimental_header_title">Experimentální</string>
@@ -2058,7 +2690,7 @@
     <string name="menu_bar_search_hint">Začněte psát, vyhledejte přihlášení a zkopírujte jeho heslo.</string>
     <string name="menu_bar_search_no_matches_text">Dotazu „%s“ neodpovídají žádné výsledky.</string>
     <string name="menu_bar_generate_password_hint">Vygenerovat silné heslo a zkopírovat ho</string>
-    <string name="menu_bar_lock_action">Uzamknout</string>
+    <string name="menu_bar_lock_action">Zamknout</string>
     <string name="menu_bar_lock_vault_hint">Ihned uzamknout trezor</string>
     <string name="menu_bar_open_main_window_action">Otevřít hlavní okno</string>
     <string name="pref_item_accounts_title">Účty</string>
@@ -2084,6 +2716,7 @@
     <string name="pref_item_behavior_title">Chování</string>
     <string name="pref_item_behavior_desktop_text">Spuštění, okno a zkratky</string>
     <string name="pref_item_behavior_mobile_text">Odkazy a obrazovka</string>
+    <string name="pref_item_behavior_portable_text">Minimalizace při kopírování, klávesové zkratky a automatické psaní</string>
     <string name="pref_item_appearance_restart_note">Změna se projeví po restartování aplikace Keyguard.</string>
     <string name="pref_item_dev_title">Vývoj</string>
     <string name="pref_item_dev_text">Testovací nastavení pro vývoj</string>
@@ -2098,7 +2731,7 @@
     <string name="backup_step_with_progress"><xliff:g id="step" example="Backing up attachments">%1$s</xliff:g> – <xliff:g id="progress" example="3 MB / 10 MB">%2$s</xliff:g></string>
     <string name="backup_step_preparing">Příprava zálohy</string>
     <string name="backup_step_opening_repository">Otevírání úložiště záloh</string>
-    <string name="backup_step_upgrading_encryption">Upgrading encryption</string>
+    <string name="backup_step_upgrading_encryption">Aktualizace šifrování</string>
     <string name="backup_step_exporting_vault">Export dat trezoru</string>
     <string name="backup_step_scanning_attachments">Prohledávání příloh</string>
     <string name="backup_step_backing_up_attachments">Zálohování příloh</string>
@@ -2115,6 +2748,7 @@
     <string name="pref_item_automatic_backups_status_upgrade_pending_text">Upgrade šifrování zálohy byl přerušen. Spusťte ho znovu a dokončete ho.</string>
     <string name="pref_item_automatic_backups_status_skipped_title">Poslední záloha přeskočena</string>
     <string name="pref_item_automatic_backups_status_skipped_text">%1$s</string>
+    <string name="pref_item_automatic_backups_status_first_pending">První záloha čeká na vytvoření. Nechte Keyguard otevřený a odemčený, dokud se nedokončí.</string>
     <string name="pref_item_automatic_backups_status_never_title">Zatím žádná záloha</string>
     <string name="pref_item_automatic_backups_status_never_text">Nastavte automatické zálohování a poté spusťte první zálohu ručně nebo počkejte na změny v trezoru.</string>
     <string name="pref_item_automatic_backups_status_reason_vault_locked">Trezor byl uzamčen.</string>
@@ -2134,6 +2768,7 @@
     <string name="pref_item_automatic_backups_panel_blobs_label">Objekty blob příloh</string>
     <string name="pref_item_automatic_backups_panel_blobs_value">Nové: %1$d, znovu použité: %2$d</string>
     <string name="pref_item_automatic_backups_panel_last_change_label">Poslední změna trezoru</string>
+    <string name="pref_item_automatic_backups_panel_success_label">Poslední úspěšná záloha</string>
     <string name="pref_item_automatic_backups_panel_pending_changes_label">Čekající změny</string>
     <string name="pref_item_automatic_backups_run_now_title">Zálohovat nyní</string>
     <string name="pref_item_automatic_backups_import_title">Importovat ze zálohy</string>
@@ -2150,7 +2785,7 @@
     <string name="pref_item_automatic_backups_details_repository_structure_title">Struktura úložiště</string>
     <string name="pref_item_automatic_backups_details_repository_structure_text">Šifrovaná úložiště používají age pro metadata a indexy a ZIP AES-256 pro snímky a bloby. Soubor repo.zip.age dešifrujte heslem zálohy libovolným nástrojem age a poté ho rozbalte; repo.json ukládá klíč indexu jako keys.index. Tímto klíčem dešifrujte nejnovější indexes/*.zip.age. Index odkazuje na jednotlivé archivy snapshots/*.zip a blobs/**/*.zip a jejich heslo ZIP ukládá do pole encryption.keyBase64. repo.zip je pouze značka bez klíčů. Starší úložiště používají ZIP AES-256 všude: repo.zip a indexes/*.zip otevřete heslem zálohy. Pokud nebylo nastaveno heslo zálohy, jde u těchto souborů o běžné archivy ZIP.</string>
     <string name="pref_item_automatic_backups_details_retention_title">Uchovávání snímků</string>
-    <string name="pref_item_automatic_backups_details_retention_text">Snímky se uchovávají podle časových skupin, takže historie neobsahuje jen poslední snímky v pořadí. Keyguard uchová nejnovější snímek a poté upřednostní denní snímky z posledního týdne a týdenní snímky z posledního měsíce. Zbývající místa zaplní nejnovějšími dostupnými snímky.</string>
+    <string name="pref_item_automatic_backups_details_retention_text">Každá záloha zachová snímek, který vytvoří, i když se hodiny zařízení vrátí zpět. V rámci vašeho limitu pak Keyguard uchová týdenní snímky z posledního měsíce, denní snímky z posledního týdne a tolik nejnovějších snímků, kolik se jich vejde.</string>
     <string name="pref_item_automatic_backups_details_sync_title">Synchronizace s cloudem</string>
     <string name="pref_item_automatic_backups_details_sync_text">Synchronizujte celou složku záloh. Na všech zařízeních, která čtou šifrované archivy, používejte stejné heslo zálohy.</string>
     <string name="pref_item_automatic_backups_location_title">Umístění záloh</string>
@@ -2192,10 +2827,10 @@
     <string name="pref_item_app_build_ref_title">Referenční sestavení aplikace</string>
     <string name="pref_item_app_changelog_title">Seznam změn v aplikaci</string>
     <string name="pref_item_app_update_level_title">Upozorňovat na aktualizace</string>
-    <string name="app_update_level_off">Off</string>
-    <string name="app_update_level_major">Major releases</string>
-    <string name="app_update_level_minor">Major and minor releases</string>
-    <string name="app_update_level_all">All releases</string>
+    <string name="app_update_level_off">Vypnuto</string>
+    <string name="app_update_level_major">Hlavní vydání</string>
+    <string name="app_update_level_minor">Hlavní a vedlejší vydání</string>
+    <string name="app_update_level_all">Všechna vydání</string>
     <!-- A title of the setting: how long a new release must be public before the app tells the user about it. -->
     <string name="pref_item_app_update_delay_title">Prodleva po vydání</string>
     <string name="pref_item_app_update_delay_immediately_text">Okamžitě</string>
@@ -2259,7 +2894,7 @@
     <string name="pref_item_contact_us_title">Kontaktujte nás</string>
     <string name="pref_item_experimental_title">Experimentální</string>
     <string name="pref_item_change_app_password_title">Změnit heslo aplikace</string>
-    <string name="pref_item_change_master_password_action">Změnit hlavní heslo…</string>
+    <string name="pref_item_change_master_password_action">Změnit heslo aplikace…</string>
     <string name="pref_item_require_app_password_title">Vyžadovat heslo aplikace</string>
     <string name="pref_item_require_app_password_note">Kromě běžného nastavení zabezpečení bude po uplynutí této doby nebo při změně nastavení biometrie vyžadováno heslo aplikace</string>
     <string name="pref_item_require_app_password_immediately_text">Ihned</string>
@@ -2320,7 +2955,7 @@
     <string name="pref_item_network_proxy_host_label">Hostitel</string>
     <string name="pref_item_network_proxy_port_label">Port</string>
     <!-- The page of a two-factor method can not use the network proxy, for example a SOCKS5 proxy with a password. -->
-    <string name="network_proxy_webview_unsupported">This page can't load through the network proxy. Change the proxy in Settings &gt; Other, or use another method.</string>
+    <string name="network_proxy_webview_unsupported">Tuto stránku nelze načíst přes síťový proxy server. Změňte proxy server v Nastavení &gt; Ostatní nebo použijte jiný způsob.</string>
     <string name="pref_item_autotype_speed_title">Rychlost automatického zadávání</string>
     <string name="pref_item_autotype_speed_fast">Rychle</string>
     <string name="pref_item_autotype_speed_normal">Normálně</string>
@@ -2374,7 +3009,7 @@
     <string name="pref_item_agent_filters_summary_active">Filtry jsou aktivní</string>
     <string name="pref_item_agent_history_title">Protokol žádostí</string>
     <string name="pref_item_generator_history_retention_title">Smazat historii generátoru po</string>
-    <string name="settingssearch_history_retention_keywords">retention cleanup</string>
+    <string name="settingssearch_history_retention_keywords">uchovávání čištění</string>
     <string name="pref_item_agent_history_retention_title">Smazat protokoly požadavků po</string>
     <string name="pref_item_agent_history_retention_note">Platí pro protokoly požadavků agenta SSH, agenta GPG a příkazového řádku.</string>
     <string name="pref_item_ssh_agent_enable_title">Zapnout SSH agenta</string>
@@ -2431,8 +3066,8 @@
         A title of the system popup that asks a user to use his biometric to later
         be able to use it to unlock the vault. -->
     <string name="pref_item_biometric_unlock_confirm_title">Biometrické odemčení</string>
-    <string name="pref_item_biometric_unlock_timeout_title">Vyžadovat hlavní heslo po</string>
-    <string name="pref_item_biometric_unlock_description">Odemkněte trezor pomocí biometrie místo zadávání hlavního hesla. Zapnutí této funkce vyžaduje biometrické ověření.</string>
+    <string name="pref_item_biometric_unlock_timeout_title">Vyžadovat heslo aplikace po</string>
+    <string name="pref_item_biometric_unlock_description">Odemkněte trezor pomocí biometrie místo zadávání hesla aplikace. Zapnutí této funkce vyžaduje biometrické ověření.</string>
     <string name="pref_item_keep_screen_on_title">Ponechat zapnutou obrazovku při prohlížení položek</string>
     <string name="pref_item_autofill_service_title">Služba automatického vyplňování</string>
     <string name="pref_item_autofill_service_text">Použít službu systému Android pro automatické vyplňování pro pomoc při vyplňování přihlašovacích údajů do jiných aplikací v zařízení</string>
@@ -2452,6 +3087,8 @@
     <string name="pref_item_autofill_auto_copy_otp_title">Automaticky kopírovat jednorázová hesla</string>
     <string name="pref_item_autofill_auto_copy_otp_text">Při vyplňování přihlašovacích informací automaticky zkopírovat jednorázové heslo</string>
     <string name="pref_item_autofill_default_match_detection_title">Výchozí detekce shody</string>
+    <string name="pref_item_autofill_locked_suggestions_title">Navrhovat přihlášení i při zamčení</string>
+    <string name="pref_item_autofill_locked_suggestions_text">Ukládá v tomto zařízení mimo trezor názvy přihlášení, maskovaná uživatelská jména, označení oblíbených a údaje pro rozpoznání aplikací a webů. K vyplnění je nutné odemknout.</string>
     <string name="pref_item_autofill_inline_suggestions_title">Návrhy v klávesnici</string>
     <string name="pref_item_autofill_inline_suggestions_text">Vloží návrhy na automatické vyplňování přímo do kompatibilních klávesnic</string>
     <!-- Keyguard keyboard, Android: the name of Keyguard's fill keyboard, a panel without letters that fills logins into the focused field. Titles its settings switch -->
@@ -2497,7 +3134,7 @@
     <string name="pref_item_premium_membership_benefit_support_development">Podpořte nezávislý vývoj</string>
     <string name="pref_item_premium_membership_footer">Předplatné nebo jednorázový nákup odemkne všechny funkce. Doživotní přístup získáte jedinou platbou.</string>
     <string name="pref_item_premium_membership_direct_note">Toto sestavení zahrnuje všechny funkce Premium.</string>
-    <string name="pref_item_premium_membership_included_note">Z historických důvodů toto sestavení obsahuje všechny prémiové funkce.</string>
+    <string name="pref_item_premium_membership_included_note">Z historických důvodů toto sestavení obsahuje některé prémiové funkce.</string>
     <string name="pref_item_premium_membership_relay_note">Úpravy trezoru a více účtů jsou zahrnuty. Chcete-li propojit zařízení přes relay Keyguard, kupte si licenci nebo propojte existující licenční token.</string>
     <string name="pref_item_premium_membership_buy_license_title">Koupit licenci</string>
     <string name="pref_item_premium_status_active">Aktivní</string>
@@ -2579,7 +3216,7 @@
     <string name="feat_item_duplicate_items_text">Najděte a slučte duplicitní položky.</string>
     <string name="feat_section_misc_title">Různé</string>
     <string name="feat_item_multi_selection_title">Multivýběr</string>
-    <string name="feat_item_multi_selection_text">Slučujte šifry, zrychlete refaktorizaci s hromadnými operacemi.</string>
+    <string name="feat_item_multi_selection_text">Slučujte položky nebo je uspořádejte pomocí hromadných akcí.</string>
     <string name="feat_item_show_barcode_title">Zobrazení čárového kódu</string>
     <string name="feat_item_show_barcode_text">Kódování textu do různých čárových kódů.</string>
     <string name="feat_item_generator_title">Generátor</string>
@@ -2594,16 +3231,16 @@
     <string name="datasafety_local_settings_note">Uživatelská nastavení jsou šifrována pomocí klíče specifického pro zařízení.</string>
     <string name="datasafety_local_settings_no_app_encryption_note">Uživatelská nastavení se ukládají místně bez šifrování na úrovni aplikace.</string>
     <string name="datasafety_local_vault_section">Trezor</string>
-    <string name="datasafety_local_encryption_algorithm_intro_v2">The Vault is encrypted with a random Key. The App password protects that Key:</string>
-    <string name="datasafety_local_encryption_algorithm_outro_v2">The Salt and the Key, encrypted with the Key-encryption key, are then stored locally on a device. Unlocking derives the Key-encryption key again to decrypt the Key.</string>
+    <string name="datasafety_local_encryption_algorithm_intro_v2">Trezor je šifrován náhodným klíčem. Heslo aplikace tento klíč chrání:</string>
+    <string name="datasafety_local_encryption_algorithm_outro_v2">Salt a klíč zašifrovaný klíčem pro šifrování klíče se poté uloží místně v zařízení. Při odemknutí se klíč pro šifrování klíče odvodí znovu, aby se klíč dešifroval.</string>
     <string name="datasafety_local_unlocking_vault">Odemknutí trezoru znamená uložení správného klíče v operační paměti zařízení, čímž získáte schopnost zobrazit a upravovat obsah šifrovaného trezoru.</string>
     <string name="datasafety_local_stored_on_device_text">Místní data zahrnují stažené soubory, uživatelská nastavení a trezor uložený v tomto zařízení.</string>
-    <string name="datasafety_local_kdf_versions_note">Odvození klíče (KDF) používá ve verzi 1 Argon2id a ve starší verzi 0 PBKDF2.</string>
+    <string name="datasafety_local_kdf_versions_note">Odvození klíče (KDF) používá Argon2id s parametry nastavenými v aplikaci. Starší trezory odvozují klíč přímo z hesla aplikace, jak je znázorněno níže: verze 1 pomocí Argon2id s výchozími parametry, zastaralá verze 0 pomocí PBKDF2. Při příští změně hesla aplikace nebo odvození klíče se jejich klíč zachová a ochrání se výše popsaným způsobem.</string>
     <string name="datasafety_remote_section">Vzdálená data</string>
     <string name="datasafety_remote_text">Vzdálená data jsou uložena na serverech společnosti Bitwarden s šifrováním s nulovým přístupem.</string>
     <string name="webdav_settings_header_title">Nastavení serveru WebDAV</string>
     <string name="webdav_settings_url_title">URL WebDAV</string>
-    <string name="webdav_settings_auth_note">Pokud váš server WebDAV vyžaduje ověření, zadejte zde přihlašovací údaje k serveru. Nezadávejte své hlavní heslo.</string>
+    <string name="webdav_settings_auth_note">Pokud váš server WebDAV vyžaduje ověření, zadejte zde přihlašovací údaje k serveru. Nezadávejte heslo aplikace ani heslo databáze.</string>
     <string name="webdav_settings_test_title">Otestovat připojení</string>
     <string name="webdav_settings_test_text">Zapíše a odstraní malý testovací soubor, aby ověřil přístup k serveru.</string>
     <string name="webdav_settings_test_text_read_only">Načte obsah zdroje a ověří tak přístup k serveru.</string>
@@ -2708,6 +3345,7 @@
     <string name="gpg_tools_public_key_invalid">Vložte platné veřejné certifikáty ve formátu ASCII. Nepodporovaný nebo neúplný vstup nelze přidat.</string>
     <string name="gpg_tools_public_key_private">Vkládejte pouze veřejné certifikáty. Soukromé klíče zde nelze přidat.</string>
     <string name="gpg_tools_public_key_not_encryptable">Každý příjemce musí mít aktuálně použitelný šifrovací klíč.</string>
+    <string name="gpg_encryption_recipient_limit">Maximální počet klíčů příjemců při jednom šifrování: <xliff:g id="limit" example="64">%1$d</xliff:g>.</string>
     <string name="gpg_tools_export_failed">Výsledek se nepodařilo uložit. Zkuste jiné umístění.</string>
     <string name="gpg_tools_importing">Importování souboru…</string>
     <string name="gpg_tools_exporting">Ukládání souboru…</string>
@@ -2732,10 +3370,10 @@
     <string name="gpg_tools_operation_decrypt_text">Dešifrovat text nebo soubory pomocí uložených soukromých klíčů</string>
     <string name="gpg_tools_operation_sign_text">Podepsat text nebo soubory pomocí uloženého soukromého klíče</string>
     <string name="gpg_tools_operation_verify_text">Ověřit vložené nebo oddělené podpisy</string>
-    <string name="gpg_tools_drop_file_to_encrypt">Drop a file to encrypt it</string>
-    <string name="gpg_tools_drop_file_to_decrypt">Drop a file to decrypt it</string>
-    <string name="gpg_tools_drop_file_to_sign">Drop a file to sign it</string>
-    <string name="gpg_tools_drop_file_to_verify">Drop a file to verify it</string>
+    <string name="gpg_tools_drop_file_to_encrypt">Pusťte soubor pro šifrování</string>
+    <string name="gpg_tools_drop_file_to_decrypt">Pusťte soubor pro dešifrování</string>
+    <string name="gpg_tools_drop_file_to_sign">Pusťte soubor pro podepsání</string>
+    <string name="gpg_tools_drop_file_to_verify">Pusťte soubor pro ověření podpisu</string>
     <string name="gpg_tools_mode_cleartext">Čitelný text</string>
     <string name="gpg_tools_mode_inline">Vložený podpis</string>
     <string name="gpg_tools_mode_detached">Oddělený podpis</string>
@@ -2850,6 +3488,17 @@
     <string name="pref_item_automatic_backups_not_configured">Nenastaveno</string>
     <string name="pref_item_automatic_backups_choose_folder_action">Vybrat složku…</string>
     <string name="pref_item_automatic_backups_save_verify_action">Uložit a ověřit</string>
+    <string name="pref_item_automatic_backups_wizard_destination_portable_detail">Vyberte existující složku WebDAV nebo předponu S3.</string>
+    <string name="pref_item_automatic_backups_check_destination">Zkontrolovat cílové umístění</string>
+    <string name="pref_item_automatic_backups_create_repository">Toto cílové umístění je prázdné. Zapnutím záloh se zde vytvoří úložiště záloh.</string>
+    <string name="pref_item_automatic_backups_adopt_empty">Toto úložiště záloh neobsahuje žádné snímky. Chcete-li ho použít, zapněte zálohy.</string>
+    <plurals name="pref_item_automatic_backups_adopt_repository">
+        <item quantity="one">This repository has %1$d snapshot. The latest is from %2$s. Your retention setting may delete older snapshots.</item>
+        <item quantity="few">This repository has %1$d snapshots. The latest is from %2$s. Your retention setting may delete older snapshots.</item>
+        <item quantity="many">This repository has %1$d snapshots. The latest is from %2$s. Your retention setting may delete older snapshots.</item>
+        <item quantity="other">This repository has %1$d snapshots. The latest is from %2$s. Your retention setting may delete older snapshots.</item>
+    </plurals>
+    <string name="pref_item_automatic_backups_setup_again">Nastavte zálohy znovu, aby se před zápisem ověřilo cílové umístění.</string>
     <string name="pref_item_automatic_backups_wizard_title">Nastavit zálohování</string>
     <string name="pref_item_automatic_backups_wizard_destination_title">Vyberte cílové umístění</string>
     <string name="pref_item_automatic_backups_wizard_destination_detail">Ukládejte zálohy do složky, na server WebDAV nebo do úložiště kompatibilního s S3.</string>
@@ -2857,8 +3506,10 @@
     <string name="pref_item_automatic_backups_wizard_protection_detail">Nastavte heslo pro šifrování souborů záloh. Uschovejte ho na bezpečném místě; budete ho potřebovat k obnovení záloh.</string>
     <string name="pref_item_automatic_backups_wizard_contents_title">Vyberte, co uchovat</string>
     <string name="pref_item_automatic_backups_wizard_contents_detail">Zahrňte přílohy a vyberte, kolik snímků se má uchovávat.</string>
+    <string name="pref_item_automatic_backups_wizard_shared_retention">Pokud zařízení sdílejí umístění záloh, každé zařízení může podle svého limitu odstraňovat starší snímky ostatních.</string>
     <string name="pref_item_automatic_backups_wizard_review_title">Zkontrolujte nastavení</string>
     <string name="pref_item_automatic_backups_wizard_review_detail">Před uložením nastavení Keyguard ověří, zda lze v cílovém umístění číst a zapisovat soubory.</string>
+    <string name="pref_item_automatic_backups_wizard_exclusions">Zálohy nezahrnují položky Send ani přílohy čekající na nahrání.</string>
     <string name="pref_item_automatic_backups_wizard_step_label">Krok %1$d z %2$d</string>
     <string name="pref_item_automatic_backups_wizard_folder_detail">Vyberte složku v tomto zařízení nebo u připojeného poskytovatele úložiště.</string>
     <string name="pref_item_automatic_backups_wizard_webdav_detail">Ukládejte zálohy na vlastní server WebDAV.</string>
@@ -2921,6 +3572,7 @@
     <string name="storage_missing_configuration">V tomto sestavení chybí konfigurace sdíleného úložiště. Chcete-li pokračovat, nainstalujte správně nakonfigurované sestavení.</string>
     <string name="storage_unavailable">Keyguard nemá přístup ke svému kontejneru úložiště. Zkuste to znovu. Pokud problém přetrvává, zkontrolujte podepsání aplikace a konfiguraci App Group.</string>
     <string name="storage_unwritable">Keyguard nemůže zapisovat do svého kontejneru úložiště. Zkontrolujte volné místo a přístup k úložišti a zkuste to znovu.</string>
+    <string name="portable_data_error_text">Keyguard nemůže otevřít svou přenosnou datovou složku. Spusťte aplikaci ze zapisovatelné složky na místním disku, který podporuje oprávnění souborů. Pokud datová složka už existuje, použijte uživatelský účet, který ji vytvořil.</string>
     <string name="sso_login">Přihlásit se pomocí SSO</string>
     <string name="sso_unlock">Pokračovat</string>
     <string name="sso_unlock_note">Zadejte hlavní heslo k účtu Bitwarden, abyste jej dešifrovali.</string>
@@ -2979,6 +3631,7 @@
     <string name="gpg_user_ids_empty">Žádná aktivní ID uživatele</string>
     <string name="gpg_user_ids_retry_at">Časy podpisů klíče brání této změně. Zkuste to znovu po %1$s. Zkontrolujte, zda vaše zařízení mají správně nastavený čas.</string>
     <string name="gpg_user_ids_time_conflict">Časové údaje v podpisech klíče brání této změně. Zkontrolujte, zda mají vaše zařízení správně nastavené hodiny.</string>
+    <!-- Vault item picker title shared by field linking and Send to web. -->
     <string name="cipher_field_picker_items_title">Vybrat položku</string>
     <string name="cipher_field_picker_fields_title">Vybrat pole</string>
     <string name="cipher_field_picker_items_empty">Žádné položky s heslem nebo vlastními poli</string>
@@ -3155,10 +3808,10 @@
     <string name="text_diff_removed_line">Odstraněný řádek</string>
     <string name="text_diff_original_line">Původní řádek <xliff:g id="number" example="12">%1$d</xliff:g></string>
     <string name="text_diff_new_line">Nový řádek <xliff:g id="number" example="12">%1$d</xliff:g></string>
-    <string name="attachment_drag_preparing">Preparing file. Keep holding to drag.</string>
-    <string name="attachment_drag_hint">Drag attachment to another app</string>
-    <string name="attachment_drag_error">Could not prepare the attachment for dragging</string>
-    <string name="drag_out_error">Could not start dragging</string>
+    <string name="attachment_drag_preparing">Připravuje se soubor. Pokračujte v držení a přetáhněte ho.</string>
+    <string name="attachment_drag_hint">Přetáhněte přílohu do jiné aplikace</string>
+    <string name="attachment_drag_error">Přílohu se nepodařilo připravit k přetažení</string>
+    <string name="drag_out_error">Přetahování se nepodařilo zahájit</string>
     <string name="client_certificate">Klientský certifikát</string>
     <string name="client_certificate_not_configured">Nenastaveno</string>
     <string name="client_certificate_add">Přidat certifikát</string>
@@ -3249,6 +3902,8 @@
     <string name="app_link_link_device_text">Zobrazte kód tady, nebo naskenujte kód na druhém zařízení.</string>
     <string name="app_link_link_another_device">Propojit další zařízení</string>
     <string name="app_link_sync_section_title">Synchronizace na tomto zařízení</string>
+    <!-- A kind of data that linked devices sync: which Watchtower alerts were marked as read. -->
+    <string name="app_link_sync_watchtower_read_title">Stav přečtení upozornění Watchtower</string>
     <string name="app_link_other_devices_section_title">Další zařízení</string>
     <string name="app_link_this_device">Toto zařízení</string>
     <string name="app_link_device_name_label">Název zařízení</string>
@@ -3262,7 +3917,10 @@
     <string name="app_link_device_added_on">Přidáno <xliff:g id="date" example="Oct 29, 2026">%1$s</xliff:g></string>
     <string name="app_link_device_added_by">Přidáno <xliff:g id="date" example="Oct 29, 2026">%1$s</xliff:g> zařízením <xliff:g id="device" example="Work laptop">%2$s</xliff:g></string>
     <string name="app_link_device_last_seen">Naposledy viděno <xliff:g id="time" example="5m ago">%1$s</xliff:g> přes <xliff:g id="transport" example="relay">%2$s</xliff:g></string>
+    <string name="app_link_device_last_seen_at">Naposledy viděno <xliff:g id="time" example="5m ago">%1$s</xliff:g></string>
     <string name="app_link_device_connected_via">Připojeno přes <xliff:g id="transport" example="relay">%1$s</xliff:g></string>
+    <!-- The placeholder is a lowercase connection type, such as “relay” or “local network”. -->
+    <string name="app_link_device_behind_via">Neaktuální. Připojeno přes <xliff:g id="transport" example="relay">%1$s</xliff:g></string>
     <string name="app_link_device_never_seen">Nikdy nepřipojeno</string>
     <string name="app_link_transport_lan">místní síť</string>
     <string name="app_link_transport_stun">přímé připojení</string>
@@ -3275,9 +3933,8 @@
     <string name="app_link_unlink_title">Odpojit toto zařízení</string>
     <string name="app_link_unlink_text">Data zůstanou jen v tomto zařízení.</string>
     <string name="app_link_unlink_confirm_text">Toto zařízení se přestane synchronizovat s vašimi propojenými zařízeními. Jeho data v něm zůstanou.</string>
-    <string name="app_link_removed_this_device_text">Toto zařízení bylo odebráno. Přidejte ho znovu z jiného zařízení.</string>
+    <string name="app_link_removed_relink_text">Toto zařízení bylo odebráno. Chcete-li se znovu připojit, odpojte toto zařízení a pak ho znovu propojte.</string>
     <string name="app_link_authority_password_title">Zadejte heslo aplikace</string>
-    <string name="app_link_authority_password_text">Přidání, odebrání nebo odpojení zařízení vyžaduje vaše heslo aplikace.</string>
     <string name="app_link_connection_title">Relay server</string>
     <string name="app_link_connection_default_relay">Relay Keyguard</string>
     <string name="app_link_connection_lan_off">Místní síť je vypnutá</string>
@@ -3329,6 +3986,7 @@
     <string name="app_link_pairing_connecting_text">Připojování k druhému zařízení…</string>
     <string name="app_link_pairing_transferring_text">Kopírování dat…</string>
     <string name="app_link_pairing_sas_title">Zadejte tyto číslice na druhém zařízení</string>
+    <string name="app_link_pairing_sas_compare_title">Zkontrolujte, že druhé zařízení zobrazuje stejné číslice</string>
     <string name="app_link_pairing_sas_compare_text">Jakmile druhé zařízení zobrazí stejné číslice, vyberte Ano, shodují se.</string>
     <string name="app_link_pairing_sas_match_yes">Ano, shodují se</string>
     <string name="app_link_pairing_sas_enter_title">Zadejte číslice zobrazené na druhém zařízení</string>
@@ -3338,6 +3996,7 @@
     <string name="app_link_pairing_sas_matched_text">Nyní na druhém zařízení vyberte Ano, shodují se.</string>
     <string name="app_link_pairing_sas_waiting_text">Čekání na druhé zařízení…</string>
     <string name="app_link_pairing_done_title">Zařízení propojena</string>
+    <string name="app_link_pairing_done_unconfirmed_text">Přidáno v tomto zařízení. Nechte obě zařízení online, dokud první synchronizace nepotvrdí spojení.</string>
     <string name="app_link_pairing_failed_title">Zařízení se nepodařilo propojit</string>
     <string name="app_link_pairing_error_expired">Platnost kódu vypršela.</string>
     <string name="app_link_pairing_error_rejected">Druhé zařízení párování odmítlo.</string>
@@ -3361,8 +4020,130 @@
     <string name="app_link_alert_removed_this_by_former_text">Zařízení, které už není propojeno, odebralo toto zařízení. Pokud jste to neudělali vy, propojte svá zařízení znovu.</string>
     <string name="app_link_alert_removed_with_text">Zařízení <xliff:g id="device" example="Phone">%1$s</xliff:g> bylo odebráno spolu se zařízením, které ho přidalo.</string>
     <string name="app_link_alert_left_text">Zařízení <xliff:g id="device" example="Phone">%1$s</xliff:g> se odpojilo.</string>
+    <!-- Temporary browser access and one-time web transfers. The phone displays the digits. -->
+    <string name="vault_share_password_safety_note">Heslo aplikace zadávejte jen v Keyguardu na tomto zařízení.</string>
+    <string name="vault_share_confirm_button">Ano, pokračovat</string>
+    <string name="vault_share_cancel_button">Ne, zrušit</string>
+    <string name="vault_share_time_remaining">Zbývá <xliff:g id="time" example="2:59">%1$s</xliff:g></string>
+    <string name="vault_share_encryption_title">Šifrování end-to-end</string>
+    <string name="vault_share_verify_step_title">Ověřte připojení</string>
+    <string name="vault_share_relay_note">Připojuje se přes relay Keyguard</string>
+    <!-- Share with a browser. The phone reviews each login request, even during timed access. -->
+    <string name="phone_share_title">Sdílet s prohlížečem</string>
+    <string name="phone_share_scan_title">Vyplnit přihlášení z telefonu</string>
+    <string name="phone_share_intro_text">Dočasně připojte rozšíření Keyguard. Každé vyplnění schvalujete v telefonu.</string>
+    <string name="phone_share_scan_step_title">Otevřete rozšíření Keyguard</string>
+    <string name="phone_share_scan_text">V počítači, kterému důvěřujete, zvolte „<xliff:g id="action" example="Use phone">%1$s</xliff:g>“ a poté, pokud budete vyzváni, „<xliff:g id="show" example="Show QR code">%2$s</xliff:g>“.</string>
+    <string name="phone_share_check_step_title">Zkontrolujte QR kód</string>
+    <string name="phone_share_verify_step_text">Naskenujte QR kód, zadejte šest číslic do rozšíření a potvrďte v telefonu.</string>
+    <string name="phone_share_scanned_verify_step_text">Zadejte šest číslic do rozšíření a potvrďte v telefonu.</string>
+    <string name="phone_share_fill_step_text">Na přihlašovací stránce požádejte o vyplnění. Zkontrolujte adresu a vyberte přihlášení v telefonu.</string>
+    <string name="phone_share_encryption_text">Relay Keyguard nemůže přečíst vaše přihlášení. Prohlížeč si může vaše heslo ponechat i po skončení přístupu.</string>
+    <string name="phone_share_scan_warning">Skenujte jen kód z rozšíření Keyguard. Nikdy nepoužívejte kód z webu nebo zprávy.</string>
+    <string name="phone_share_code_title">Zadejte tyto číslice do rozšíření Keyguard.</string>
+    <string name="phone_share_confirm_title">Přijalo rozšíření zadaný kód?</string>
+    <string name="phone_share_ready_title">Připraveno na žádosti</string>
+    <string name="phone_share_ready_text">Nechte tuto obrazovku otevřenou. Na přihlašovací stránce požádejte rozšíření Keyguard o vyplnění z telefonu.</string>
+    <string name="phone_share_ready_background_text">Na přihlašovací stránce požádejte rozšíření Keyguard o vyplnění z telefonu. Klepnutím na oznámení zkontrolujete každou žádost. Zamčením trezoru přístup skončí.</string>
+    <string name="phone_share_fill">Vyplnit z telefonu</string>
+    <string name="phone_share_origin_warning">Zkontrolujte adresu v adresním řádku prohlížeče. Telefon nemůže ověřit adresu, kterou hlásí rozšíření.</string>
+    <string name="phone_share_choose_login_title">Vyberte přihlášení</string>
+    <string name="phone_share_duration_title">Doba přístupu</string>
+    <string name="phone_share_duration_once">Vyplnit jednou</string>
+    <string name="phone_share_scope_note">Každou žádost schvalujete v telefonu.</string>
+    <string name="phone_share_select_all_logins">Vybrat všechna vhodná přihlášení v tomto účtu</string>
+    <string name="phone_share_password_retention_warning">Prohlížeč si může vaše heslo ponechat i po skončení přístupu.</string>
+    <string name="phone_share_approve_button">Schválit a vyplnit</string>
+    <string name="phone_share_end_access_button">Ukončit přístup</string>
+    <string name="phone_share_ended_title">Přístup ukončen</string>
+    <string name="phone_share_empty_text">Této adrese neodpovídá žádné vhodné přihlášení.</string>
+    <string name="phone_share_failed_title">Žádost se nepodařilo dokončit</string>
+    <string name="phone_share_failed_text">Žádost selhala nebo vypršela. Začněte znovu s novým kódem.</string>
+    <!-- Send to web. Send is a one-time action here, separate from Bitwarden Send. -->
+    <string name="web_share_title">Odeslat na web</string>
+    <string name="web_share_scan_title">Odeslat položku do prohlížeče</string>
+    <string name="web_share_intro_text">Sdílejte jednorázovou kopii vybraných polí a příloh. Keyguard nemusí být v počítači nainstalovaný.</string>
+    <string name="web_share_scan_step_title">Otevřete přijímací stránku</string>
+    <string name="web_share_address_step_title">Zkontrolujte adresu</string>
+    <string name="web_share_verify_step_text">Naskenujte QR kód, zadejte na stránce šest číslic z telefonu a potvrďte v telefonu.</string>
+    <string name="web_share_scanned_verify_step_text">Zadejte na stránce šest číslic z telefonu a potvrďte v telefonu.</string>
+    <string name="web_share_send_step_title">Zkontrolujte a odešlete</string>
+    <string name="web_share_send_step_text">Vyberte jednu položku, zkontrolujte pole a přílohy, které chcete sdílet, a klepněte na „Odeslat jednou“.</string>
+    <string name="web_share_selected_step_text">Zkontrolujte výběr a klepněte na „Odeslat jednou“.</string>
+    <string name="web_share_encryption_text">Telefon váš výběr zašifruje a karta prohlížeče ho dešifruje. Relay Keyguard ho nemůže přečíst.</string>
+    <string name="web_share_scan_text">V počítači, kterému důvěřujete, otevřete <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> a zobrazte QR kód.</string>
+    <string name="web_share_code_title">Zadejte těchto šest číslic na stránce <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g>.</string>
+    <string name="web_share_confirm_title">Přijala stránka <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> váš kód?</string>
+    <string name="web_share_pick_text">Vyberte jednu položku. Která pole a přílohy odeslat, určíte v dalším kroku.</string>
+    <string name="web_share_search_placeholder">Hledat položky</string>
+    <string name="web_share_unlock_text">Potvrďte svou totožnost, abyste mohli vybrat, co z této položky sdílet.</string>
+    <string name="web_share_select_title">Vyberte, co odeslat</string>
+    <string name="web_share_connect_button">Připojit prohlížeč</string>
+    <string name="web_share_end_title">Ukončit přenos?</string>
+    <string name="web_share_end_text">Chcete-li začít znovu, budete muset naskenovat nový QR kód.</string>
+    <string name="web_share_end_button">Ukončit přenos</string>
+    <!-- The field and attachment arguments are independently pluralized counts, including their nouns. -->
+    <string name="web_share_limits_title">Limity přenosu</string>
+    <string name="web_share_limits_note">Maximum na jeden přenos: <xliff:g id="fields" example="512 fields">%1$s</xliff:g> a <xliff:g id="attachments" example="5 attachments">%2$s</xliff:g> (celkem <xliff:g id="size" example="10 MiB">%3$s</xliff:g>). Odeslat lze jen synchronizované přílohy.</string>
+    <string name="web_share_empty_note">Vyberte alespoň jedno pole nebo přílohu.</string>
+    <string name="web_share_selection_summary"><xliff:g id="fields" example="2 fields">%1$s</xliff:g> · <xliff:g id="attachments" example="1 attachment">%2$s</xliff:g></string>
+    <string name="web_share_size_estimate">Odhadovaná velikost souborů · <xliff:g id="size" example="2.5 MiB">%1$s</xliff:g></string>
+    <string name="web_share_size_warning">Soubory mohou přesáhnout <xliff:g id="size" example="10 MiB">%1$s</xliff:g>. Keyguard před odesláním zkontroluje skutečnou velikost.</string>
+    <string name="web_share_review_title">Zkontrolovat výběr</string>
+    <string name="web_share_review_warning">Zkontrolujte, že adresní řádek zobrazuje <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g>.</string>
+    <string name="web_share_copy_note">Prohlížeč si může ponechat kopii všeho, co odešlete.</string>
+    <string name="web_share_send_button">Odeslat jednou</string>
+    <string name="web_share_background_button">Pokračovat na pozadí</string>
+    <string name="web_share_keep_open_note">Nechte tuto obrazovku otevřenou, dokud přenos neskončí.</string>
+    <string name="web_share_preparing_title">Příprava výběru…</string>
+    <string name="web_share_sending_title">Odesílání · <xliff:g id="percent" example="42%">%1$s</xliff:g></string>
+    <!-- A transfer can reach 100% before the browser acknowledges receipt. -->
+    <string name="web_share_waiting_for_receipt">Čekání na potvrzení přijetí…</string>
+    <string name="web_share_received_title">Prohlížeč data přijal</string>
+    <string name="web_share_data_sent">Odeslaná data · <xliff:g id="size" example="2.5 MiB">%1$s</xliff:g></string>
+    <string name="web_share_closing_in">Zavře se za <xliff:g id="time" example="0:10">%1$s</xliff:g></string>
+    <string name="web_share_canceled_title">Přenos zrušen</string>
+    <string name="web_share_failed_title">Tuto položku se nepodařilo odeslat</string>
+    <string name="web_share_failed_text">Zkontrolujte výběr, velikosti souborů a připojení a zkuste to znovu s novým kódem.</string>
+    <string name="web_share_uncertain_title">Doručení nepotvrzeno</string>
+    <string name="web_share_uncertain_text">Položka možná dorazila. Než to zkusíte znovu, zkontrolujte prohlížeč.</string>
     <!-- Browser extension: the name and description in the browser's extension list -->
+    <!-- Only the desktop app can fill one-time passwords and payment cards. -->
     <string name="browser_extension_description">Vyplňujte přihlášení, jednorázová hesla a platební karty z desktopové aplikace Keyguard.</string>
+    <!-- Browser extension. The toolbar popup, form suggestions and setup tab connect to a phone temporarily. -->
+    <string name="browser_extension_phone_setup_title">Používat Keyguard v tomto prohlížeči</string>
+    <string name="browser_extension_phone_setup_text">Spárujte rozšíření s desktopovou aplikací nebo dočasně připojte telefon přes relay Keyguard.</string>
+    <string name="browser_extension_phone_use_button">Použít telefon</string>
+    <string name="browser_extension_phone_show_qr_button">Zobrazit QR kód</string>
+    <string name="browser_extension_phone_inline_setup_text">Otevře se karta Keyguard. Naskenujte její QR kód telefonem a vraťte se na tuto stránku.</string>
+    <string name="browser_extension_phone_connecting_title">Připojování k telefonu…</string>
+    <string name="browser_extension_phone_scan_title">Naskenujte telefonem</string>
+    <string name="browser_extension_phone_scan_text">V Keyguardu v telefonu otevřete v trezoru skener QR kódů a naskenujte tento kód.</string>
+    <string name="browser_extension_phone_scan_warning">Rozšíření Keyguard používejte jen v počítači, kterému důvěřujete. Nikdy neskenujte kód z webu nebo zprávy. Prohlížeč si může vaše heslo ponechat i po skončení přístupu.</string>
+    <string name="browser_extension_phone_code_title">Zadejte šest číslic zobrazených v telefonu.</string>
+    <string name="browser_extension_phone_confirm_title">Potvrďte připojení v telefonu.</string>
+    <string name="browser_extension_phone_confirm_text">Kód byl přijat. Potvrďte připojení v Keyguardu v telefonu.</string>
+    <string name="browser_extension_phone_connected_title">Telefon připojen</string>
+    <string name="browser_extension_phone_connected_text">Vraťte se na přihlašovací stránku. V návrzích nebo ve vyskakovacím okně Keyguardu na panelu nástrojů zvolte vyplnění z telefonu.</string>
+    <string name="browser_extension_phone_close_tab_note">Nechte Keyguard v telefonu otevřený. Zavřením této karty připojení neskončí.</string>
+    <string name="browser_extension_phone_close_tab_button">Zavřít kartu</string>
+    <string name="browser_extension_phone_url_note">Když požádáte o vyplnění, telefon obdrží úplnou adresu stránky.</string>
+    <string name="browser_extension_phone_fill_site_text">Vyplnit přihlášení na <xliff:g id="site" example="https://example.com">%1$s</xliff:g></string>
+    <string name="browser_extension_phone_no_page_text">Chcete-li vyplňovat z telefonu, otevřete přihlašovací stránku HTTPS v běžné kartě.</string>
+    <string name="browser_extension_phone_pending_title">Podívejte se do telefonu</string>
+    <string name="browser_extension_phone_pending_text">Vyberte přihlášení v telefonu.</string>
+    <string name="browser_extension_phone_waiting_label">Čekání…</string>
+    <string name="browser_extension_phone_back_to_logins_button">Zpět na přihlášení</string>
+    <string name="browser_extension_phone_filled_title">Přihlášení vyplněno</string>
+    <string name="browser_extension_phone_fill_error">Tuto stránku se nepodařilo vyplnit.</string>
+    <string name="browser_extension_phone_failed_title">Připojení se nezdařilo</string>
+    <string name="browser_extension_phone_disconnected_text">Chcete-li se znovu připojit, otevřete rozšíření Keyguard z panelu nástrojů prohlížeče a znovu zvolte použití telefonu.</string>
+    <string name="browser_extension_phone_new_code_button">Nový kód</string>
+    <!-- These countdowns describe different deadlines. The time is formatted as minutes and seconds. -->
+    <string name="browser_extension_phone_code_timer">Platnost kódu vyprší za <xliff:g id="time" example="1:30">%1$s</xliff:g></string>
+    <string name="browser_extension_phone_setup_timer">Čas na nastavení vyprší za <xliff:g id="time" example="1:30">%1$s</xliff:g></string>
+    <string name="browser_extension_phone_review_timer">Na kontrolu zbývá <xliff:g id="time" example="1:30">%1$s</xliff:g></string>
+    <string name="browser_extension_phone_access_timer">Přístup skončí za <xliff:g id="time" example="1:30">%1$s</xliff:g></string>
     <string name="browser_extension_connector_missing_title">Konektor není nainstalován</string>
     <string name="browser_extension_connector_missing_text">V desktopové aplikaci Keyguard zapněte Nastavení → Automatické vyplňování → Rozšíření prohlížeče.</string>
     <string name="browser_extension_app_unavailable_title">Keyguard neběží</string>
@@ -3444,6 +4225,7 @@
     <string name="browser_extension_suggestions_shown">Návrhy Keyguardu jsou zobrazeny. Procházet je můžete šipkou dolů.</string>
     <string name="browser_extension_menu_available">Automatické vyplňování Keyguardu je k dispozici. Nabídku otevřete šipkou dolů.</string>
     <string name="browser_extension_menu_fill_totp">Vyplnit jednorázové heslo</string>
+    <string name="browser_extension_menu_no_totp">Žádná odpovídající jednorázová hesla</string>
     <!-- Browser extension: the popup button and the inline menu row that open the app's window with a new login for the page -->
     <string name="browser_extension_new_login">Nové přihlášení</string>
     <!-- Browser extension: marks the login filled last on the tab, listed first on the next step of a sign-in -->
@@ -3458,9 +4240,13 @@
     <!-- Browser extension options: the menu that the extension shows next to login and payment fields -->
     <string name="browser_extension_options_inline_menu_title">Zobrazit ikonu Keyguardu v polích formulářů</string>
     <string name="browser_extension_options_auto_menu_title">Zobrazit návrhy vyplnění, když je pole formuláře aktivní</string>
+    <string name="browser_extension_options_filter_menu_title">Filtrovat návrhy při psaní</string>
     <!-- Browser extension options: a sign-in that asks for the username on one page and for the password on the next -->
     <string name="browser_extension_options_password_step_title">Vyplnit krok s heslem</string>
     <string name="browser_extension_options_password_step_text">Pokud vyplníte uživatelské jméno na samostatné stránce, vyplní heslo na další.</string>
+    <!-- Browser extension options: a sign-in that asks for an authenticator app code after the password -->
+    <string name="browser_extension_options_totp_step_title">Vyplnit krok s jednorázovým heslem</string>
+    <string name="browser_extension_options_totp_step_text">Po hesle vyplní ověřovací kód. Některé weby vás přihlásí hned po vyplnění kódu.</string>
     <string name="browser_extension_options_submit_title">Po vyplnění se přihlásit</string>
     <!-- Browser extension options: the save bar after a form submit; "data" because it will save more than logins -->
     <string name="browser_extension_options_save_title">Nabízet uložení dat</string>
@@ -3511,6 +4297,7 @@
     <string name="browser_extension_error_field_off_screen">Pole je mimo obrazovku. Přejděte na něj a zkuste to znovu.</string>
     <string name="browser_extension_error_field_covered">Pole je na stránce něčím zakryto, proto ho Keyguard nevyplnil.</string>
     <string name="browser_extension_error_popup_covered">Stránka zakrývá Keyguard. Zavřete, co je na stránce otevřené, a zkuste to znovu.</string>
+    <string name="browser_extension_error_popup_unavailable">Otevřete Keyguard z panelu nástrojů prohlížeče nebo z nabídky rozšíření.</string>
     <string name="browser_extension_error_frame_hidden">Stránka skrývá nebo zakrývá rámec s tímto polem.</string>
     <string name="browser_extension_error_frame_unchecked">Keyguard nemohl zkontrolovat stránku kolem tohoto rámce, proto ho nevyplnil.</string>
     <string name="browser_extension_error_page_changed">Stránka se změnila. Zkuste to znovu.</string>
@@ -3519,6 +4306,7 @@
     <string name="cli_agent_history_request_browser_pair">Spárování prohlížeče</string>
     <string name="cli_agent_history_request_browser_authorize">Potvrzení prohlížeče</string>
     <string name="cli_agent_history_request_browser_unlock">Odemknutí trezoru</string>
+    <string name="cli_agent_history_request_browser_fill_identity">Vyplnění identity</string>
     <string name="cli_agent_history_request_browser_fill_card">Vyplnění údajů platební karty</string>
     <string name="cli_agent_history_request_browser_fill_key">Vložení veřejného klíče</string>
     <string name="cli_agent_history_request_browser_fill">Vyplnění přihlášení</string>
@@ -3553,12 +4341,22 @@
     <string name="browser_extension_approval_unidentified_extension">Keyguard nemůže identifikovat rozšíření.</string>
     <string name="browser_extension_approval_origin">Rozšíření: <xliff:g id="origin" example="chrome-extension://abcdefghijklmnop/">%1$s</xliff:g></string>
     <string name="browser_extension_approval_fill_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> chce vyplnit přihlášení na <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
+    <string name="browser_extension_approval_identity_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> chce vyplnit identitu na <xliff:g id="site" example="https://example.com">%2$s</xliff:g>.</string>
+    <string name="browser_extension_approval_identity_shipping">Doručovací údaje</string>
+    <string name="browser_extension_approval_identity_billing">Fakturační údaje</string>
+    <string name="browser_extension_approval_identity_fields">Osobní údaje</string>
     <string name="browser_extension_approval_card_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> chce vyplnit platební kartu na <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
     <string name="browser_extension_approval_ssh_key_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> chce vyplnit veřejný klíč SSH na <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
     <string name="browser_extension_approval_gpg_key_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> chce vyplnit veřejný klíč GPG na <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
     <string name="browser_extension_logins">Přihlášení</string>
     <string name="browser_extension_more_cards">Zobrazit více karet</string>
-    <string name="browser_extension_vault_search_empty">Žádné odpovídající karty ani přihlášení</string>
+    <string name="browser_extension_vault_search_empty">Žádné odpovídající položky</string>
+    <string name="browser_extension_identities">Identity</string>
+    <string name="browser_extension_identities_text">Vyplňuje jména, kontaktní údaje a adresy na stránkách HTTPS. Každé vyplnění schvalujete v Keyguardu.</string>
+    <string name="browser_extension_identities_empty">Pro tento formulář nejsou k dispozici žádné identity.</string>
+    <string name="browser_extension_more_identities">Zobrazit více identit</string>
+    <string name="browser_extension_identity_focus">Klikněte do pole v části s adresou nebo kontakty, kterou chcete vyplnit.</string>
+    <string name="browser_extension_identity_incomplete">Některé osobní údaje se nepodařilo vyplnit. Než budete pokračovat, zkontrolujte formulář.</string>
     <string name="browser_extension_cards">Platební karty</string>
     <string name="browser_extension_cards_empty">Pro tento formulář nejsou k dispozici žádné karty.</string>
     <string name="browser_extension_ssh_keys_empty">Nejsou k dispozici žádné klíče SSH.</string>
@@ -3567,7 +4365,7 @@
     <string name="browser_extension_approval_totp_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> chce jednorázové heslo pro <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
     <string name="browser_extension_approval_remember_note">Keyguard si toto schválení pamatuje pro tuto položku a web: <xliff:g id="duration" example="1 hour">%1$s</xliff:g>.</string>
     <string name="browser_extension_approval_always_ask_note">Keyguard se zeptá pokaždé.</string>
-    <string name="browser_extension_approval_reprompt_note">This item asks for your master password every time.</string>
+    <string name="browser_extension_approval_reprompt_note">U této položky musíte pokaždé ověřit svou totožnost.</string>
     <string name="browser_extension_approval_top_site_note">Web je vložen do stránky <xliff:g id="site" example="https://example.net">%1$s</xliff:g>.</string>
     <!-- Browser extension: the page that asks, when its host isn't the site that the prompt names -->
     <string name="browser_extension_approval_origin_note">Žádost pochází z <xliff:g id="origin" example="https://login.example.com">%1$s</xliff:g>.</string>
@@ -3637,6 +4435,9 @@
     <string name="secret_scan_dotenv_intro">Najděte soubory .env v tomto počítači a importujte je do trezoru.</string>
     <!-- The list of folders is comma-separated, for example "~, /work" -->
     <string name="secret_scan_intro_where">Prohledává se: <xliff:g id="folders" example="~, /work">%1$s</xliff:g>.</string>
+    <!-- One folder in the list inserted into “Searches {folders}.” It starts lowercase because it sits mid-sentence. -->
+    <string name="secret_scan_portable_home_folder">domovská složka v tomto počítači (~)</string>
+    <string name="secret_scan_portable_intro_import">Prohledávání probíhá místně a soubory zůstávají na svém místě. Importované položky se mohou synchronizovat s vaším účtem.</string>
     <string name="secret_scan_ssh_intro_import">Nic neopouští toto zařízení a soubory zůstávají na svém místě. Po nastavení agenta SSH je můžete smazat.</string>
     <string name="secret_scan_dotenv_intro_import">Nic neopouští toto zařízení a soubory zůstávají na svém místě.</string>
     <string name="secret_scan_rescan">Prohledat znovu</string>
@@ -3652,8 +4453,10 @@
     <string name="secret_scan_passphrase_message">Soubor <xliff:g id="path" example="~/.ssh/id_ed25519">%1$s</xliff:g> je šifrovaný. Zrušením tento klíč přeskočíte.</string>
     <string name="secret_scan_passphrase_wrong_message">Nesprávná heslová fráze pro <xliff:g id="path" example="~/.ssh/id_ed25519">%1$s</xliff:g>. Zrušením tento klíč přeskočíte.</string>
     <string name="auth_request_title">Žádost o přístup</string>
-    <string name="auth_requests_title">Pending access requests</string>
-    <string name="auth_requests_empty_label">No pending requests</string>
+    <string name="auth_requests_title">Čekající žádosti o přístup</string>
+    <!-- Button: reload the list of login requests. -->
+    <string name="auth_requests_refresh">Obnovit žádosti</string>
+    <string name="auth_requests_empty_label">Žádné čekající žádosti</string>
     <string name="auth_request_device">Zařízení</string>
     <string name="auth_request_ip_address">IP adresa</string>
     <string name="auth_request_requested">Čas žádosti</string>
@@ -3667,4 +4470,51 @@
     <string name="auth_request_changed_note">Tato žádost o přístup se na serveru změnila a už ji nelze schválit.</string>
     <string name="auth_request_superseded_note">Zařízení odeslalo novější žádost o přístup, která tuto žádost nahrazuje.</string>
     <string name="auth_request_closed_note">Tato žádost o přístup již nečeká na vyřízení.</string>
+    <string name="editor_discard_title">Zahodit změny?</string>
+    <string name="editor_discard_message">Neuložené změny budou ztraceny.</string>
+    <string name="editor_discard_action">Zahodit</string>
+    <string name="editor_draft_title">Koncept obnoven</string>
+    <string name="editor_draft_updated">Naposledy upraveno: %1$s</string>
+    <string name="editor_draft_discard">Zahodit koncept</string>
+    <string name="editor_draft_discard_title">Zahodit koncept?</string>
+    <string name="editor_draft_discard_message">Přijdete o tento koncept i o všechny nové úpravy.</string>
+    <string name="editor_draft_discard_error">Koncept se nepodařilo zahodit. Vaše změny zůstaly zachovány.</string>
+    <string name="editor_draft_discarding">Zahazování konceptu…</string>
+    <string name="editor_draft_reselect_files">Znovu vyberte nově přiložené soubory.</string>
+    <string name="editor_unmatched_draft">Některé uložené změny nebylo možné přiřadit k této verzi. Použitím nejnovější verze se tyto změny zahodí.</string>
+    <string name="editor_draft_occupied">Tento účet už má koncept tohoto typu. Změny zde se nebudou automaticky ukládat.</string>
+    <string name="editor_draft_error">K uloženému konceptu nelze získat přístup. Pokud se aplikace zavře, změny mohou být ztraceny.</string>
+    <string name="editor_changed">Tato položka byla změněna jinde. Před uložením zkontrolujte své změny.</string>
+    <string name="editor_review">Zkontrolovat změny</string>
+    <string name="editor_review_count">Zkontrolovat změny (%1$d)</string>
+    <string name="editor_review_hint">Vyberte, které změny chcete zachovat. Výsledek můžete před uložením upravit.</string>
+    <string name="editor_apply_choices">Použít výběr</string>
+    <string name="editor_review_updated">Opět změněno. Vyberte prosím znovu.</string>
+    <string name="editor_review_empty">Prázdné</string>
+    <string name="editor_review_hidden">Skrytá hodnota</string>
+    <string name="editor_review_details">Použitím uložených údajů se zahodí konfliktní změny v této sekci.</string>
+    <string name="editor_review_access">Způsob přístupu, příjemci a heslo se kontrolují společně. Uložená hesla nelze zobrazit.</string>
+    <string name="editor_save_as_new">Uložit jako kopii</string>
+    <string name="editor_deleted">Původní položka byla smazána. Koncept můžete uložit jako novou položku.</string>
+    <string name="editor_copy_item">Vytvořit v tomto účtu novou položku? Původní položka zůstane smazaná. Stávající přílohy a přístupové klíče nelze zkopírovat. Nově přidané soubory budou zahrnuty.</string>
+    <string name="editor_copy_send">Vytvořit novou položku Send s novým odkazem? Pokud používáte heslo nebo soubor, nová položka Send vyžaduje vlastní heslo nebo soubor.</string>
+    <string name="editor_send_file_restored">Původní položka Send je opět dostupná. Chcete-li ji dál upravovat, odstraňte náhradní soubor.</string>
+    <string name="editor_not_ready">Vaše změny nebyly uloženy. Formulář se aktualizuje. Zkontrolujte změny a zkuste to znovu.</string>
+    <string name="editor_target_changed">Položka se změnila. Před dalším uložením zkontrolujte její aktuální stav.</string>
+    <string name="editor_save_again">Uložit znovu</string>
+    <string name="editor_save_interrupted">Položka se před uložením změnila. Vaše úpravy zůstaly zachovány.</string>
+    <string name="editor_already_current">Uložená položka už vaše změny obsahuje.</string>
+    <string name="editor_validation_title">Zkontrolujte tato pole</string>
+    <string name="editor_go_to_first_error">Přejít na první chybu</string>
+    <string name="editor_saving">Ukládání…</string>
+    <string name="editor_invalid_recipients">Zadejte platné e-mailové adresy oddělené čárkami.</string>
+    <string name="editor_send_future_date">Vyberte datum a čas v budoucnosti.</string>
+    <string name="editor_expiration_after_deletion">Platnost musí vypršet nejpozději k datu smazání.</string>
+    <string name="editor_merge_sources_changed">Jedna z původních položek se změnila. Aktualizujte sloučení a zkontrolujte nejnovější hodnoty. Původní položky budou zachovány, pokud nezvolíte jinak.</string>
+    <string name="editor_use_latest">Použít nejnovější</string>
+    <string name="editor_keep_mine">Ponechat moji změnu</string>
+    <string name="editor_unavailable">Tuto položku už nelze upravit.</string>
+    <string name="editor_read_error">Nepodařilo se zkontrolovat změny. Před uložením to zkuste znovu.</string>
+    <string name="editor_reload">Znovu načíst položku</string>
+    <string name="editor_item_details">Podrobnosti položky</string>
 </resources>

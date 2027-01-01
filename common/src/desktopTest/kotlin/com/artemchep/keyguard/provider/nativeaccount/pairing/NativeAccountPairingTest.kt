@@ -7,11 +7,13 @@ import com.artemchep.keyguard.common.model.DAccount
 import com.artemchep.keyguard.common.model.Premium
 import com.artemchep.keyguard.common.usecase.GetAccounts
 import com.artemchep.keyguard.common.usecase.GetPurchased
+import com.artemchep.keyguard.core.store.bitwarden.P2pNetwork
 import com.artemchep.keyguard.feature.auth.keyguard.testPairingCode
 import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountType
 import com.artemchep.keyguard.feature.nativeaccount.account.IMPLEMENTED_VERSION
 import com.artemchep.keyguard.feature.nativeaccount.codec.Bundle
 import com.artemchep.keyguard.feature.nativeaccount.codec.NativeAccountCrypto
+import com.artemchep.keyguard.feature.nativeaccount.codec.PublicBytes
 import com.artemchep.keyguard.feature.nativeaccount.codec.SealingKeyPair
 import com.artemchep.keyguard.feature.nativeaccount.pair.CodeRead
 import com.artemchep.keyguard.feature.nativeaccount.pair.NativePairingCode
@@ -19,7 +21,6 @@ import com.artemchep.keyguard.feature.nativeaccount.pair.PairingPurpose
 import com.artemchep.keyguard.provider.keyguard.enroll.EnrollmentStep
 import com.artemchep.keyguard.provider.keyguard.enroll.KeyguardPairingError
 import com.artemchep.keyguard.provider.keyguard.session.eventually
-import com.artemchep.keyguard.provider.keyguard.session.realTime
 import com.artemchep.keyguard.provider.keyguard.sync.openDriver
 import com.artemchep.keyguard.provider.keyguard.transport.TestRelay
 import com.artemchep.keyguard.provider.keyguard.transport.TransportException
@@ -65,6 +66,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import com.artemchep.keyguard.feature.nativeaccount.model.AccountType as NativeAccountType
 
 /**
  * Adding a native account to a second device, the two sides as the app runs them: each device on
@@ -139,7 +141,8 @@ class NativeAccountPairingTest {
         val a = showingDevice()
         val checks = PairingChecksCrypto()
         val locks = AtomicInteger()
-        val b = ReadingVault("B", relay, crypto = checks, afterMutate = { tag ->
+        val purchase = PairingPurchase(Premium.PURCHASED)
+        val b = ReadingVault("B", relay, getPurchased = purchase, crypto = checks, afterMutate = { tag ->
             if (tag == NativePairingParts.TAG) locks.incrementAndGet()
         })
         val before = a.statementIds()
@@ -169,7 +172,8 @@ class NativeAccountPairingTest {
         a.checkAgainstRebuild()
         bDevice.checkAgainstRebuild()
 
-        // With their links running, what either makes shows on the other.
+        // Expiry prevents new pairings but does not stop the established link.
+        purchase.status.value = Premium.NONE
         val vaults = listOf(LinkedVault(a, relay), LinkedVault(bDevice, relay))
         try {
             vaults.forEach { it.hold() }
@@ -212,7 +216,7 @@ class NativeAccountPairingTest {
     @Test
     fun `in a shareable account the deviceAdd the showing device stores closes a session that has frames waiting`() =
         pairingTest { relay, scope ->
-            val a = showingDevice(type = com.artemchep.keyguard.feature.nativeaccount.model.AccountType.Shareable)
+            val a = showingDevice(type = NativeAccountType.Shareable)
             val family = a.hostCreate("Family")
             val other = pairDevice(a, "H2")
             val counter = java.util.concurrent.atomic.AtomicLong()
@@ -779,6 +783,239 @@ class NativeAccountPairingTest {
         }
 }
 
+class NativeRelayEligibilityTest {
+    @Test
+    fun `a different relay sees no saved token and only the accepted token is installed`() =
+        pairingTest { relay, scope ->
+            val a = showingDevice()
+            val host = a.token.copy(relayUrl = "wss://custom.example.org", relayAccessToken = "host-secret")
+            a.locked { it.accountQueries.insert(accountId = a.accountId, data = host) }
+            val b = ReadingVault("B", relay)
+            b.savedNetwork = P2pNetwork(relayUrl = "wss://custom.example.org/other", accessToken = "unrelated-secret")
+            val attempts = mutableListOf<String?>()
+            b.network.accepts = {
+                attempts += it.token
+                it.token == "accepted-token"
+            }
+            val prompts = mutableListOf<Pair<String, NativeRelayTokenReason>>()
+            val run = Pairing(a, b, relay, scope, relayToken = { url, reason ->
+                prompts += url to reason
+                if (reason == NativeRelayTokenReason.REJECTED) "accepted-token" else "wrong-token"
+            })
+            scope.person(run.shower)
+            scope.person(run.reader)
+            run.read()
+            assertIs<EnrollmentStep.Done>(run.reader.awaitEnd())
+            assertIs<EnrollmentStep.Done>(run.shower.awaitEnd())
+            assertEquals(listOf(null, "wrong-token", "accepted-token"), attempts)
+            val url = "wss://custom.example.org/v1/ws"
+            val reasons = listOf(NativeRelayTokenReason.MISSING, NativeRelayTokenReason.REJECTED)
+            assertEquals(reasons.map { url to it }, prompts)
+            assertEquals("accepted-token", b.tokens().single().relayAccessToken)
+        }
+
+    @Test
+    fun `only secure custom relays can prompt and cancelling installs nothing`() = pairingTest { relay, scope ->
+        val custom = "wss://custom.example.org"
+        for (url in listOf(custom, "ws://custom.example.org", "wss://trusted.example@other.example", null)) {
+            val a = showingDevice()
+            a.locked { it.accountQueries.insert(accountId = a.accountId, data = a.token.copy(relayUrl = url)) }
+            val b = ReadingVault("B", relay)
+            b.network.accepts = { false }
+            var prompted = false
+            val run = Pairing(a, b, relay, scope, relayToken = { _, _ ->
+                prompted = true
+                null
+            })
+            run.read()
+            val end = assertIs<EnrollmentStep.Failed>(run.reader.awaitEnd())
+            assertEquals(url == custom, prompted, url)
+            if (prompted) assertEquals(KeyguardPairingError.CANCELLED, end.reason)
+            assertTrue(b.tokens().isEmpty())
+            run.shower.cancel()
+        }
+    }
+
+    @Test
+    fun `a malformed relay is an invalid code regardless of purchase`() = pairingTest { relay, scope ->
+        for (url in listOf("wss:///missing-host", "wss://relay.example.com:443:443")) {
+            for (tier in Premium.entries) {
+                val b = ReadingVault("B", relay, getPurchased = PairingPurchase(tier))
+                val password = ScriptedPassword(PASSWORD_B)
+                val reader = b.pairings.read(PairingPurpose.AddDevice, "A", password.prompt, scope)
+                val code = NativePairingCode(
+                    secret = ByteArray(32) { 1 },
+                    showerKey = PublicBytes(ByteArray(32) { 2 }),
+                    expiresAt = b.clock.now().epochSeconds + 60,
+                    relay = url,
+                    ice = null,
+                    purpose = PairingPurpose.AddDevice,
+                )
+                reader.scanCode()
+                reader.submitCode(code.toText())
+                val failed = assertIs<EnrollmentStep.Failed>(reader.awaitEnd())
+                assertEquals(KeyguardPairingError.INVALID_CODE, failed.reason)
+                assertEquals(0, password.asked.get())
+                assertEquals(0, b.network.opened.get())
+            }
+        }
+    }
+
+    @Test
+    fun `hosted pairing needs a purchase before opening the room`() = pairingTest { relay, scope ->
+        for (tier in listOf(Premium.NONE, Premium.INCLUDED)) {
+            val a = showingDevice(type = NativeAccountType.Shareable)
+            val network = PairingNetwork(relay)
+            val service = testPairings(
+                a.manager,
+                a.clock,
+                a.sessions,
+                relay,
+                getPurchased = PairingPurchase(tier),
+                network = network,
+            )
+            val before = a.statementIds()
+            for (guest in listOf(null, "Ann")) {
+                val pairing = service.signingPairing(a.accountId, guest, "B", scope, { _, _ ->
+                    error("Unexpected prompt")
+                })
+                pairing.showCode()
+                assertPremiumRequired(pairing)
+            }
+            assertEquals(0, network.opened.get())
+            assertEquals(before, a.statementIds())
+        }
+    }
+
+    @Test
+    fun `the joining device needs its own purchase before a hosted password prompt or connection`() =
+        pairingTest { relay, scope ->
+            val a = showingDevice(type = NativeAccountType.Shareable)
+            for (guest in listOf(null, "Ann")) {
+                for (tier in listOf(Premium.NONE, Premium.INCLUDED)) {
+                    val b = ReadingVault("B", relay, getPurchased = PairingPurchase(tier))
+                    val password = ScriptedPassword(PASSWORD_B)
+                    val run = Pairing(a, b, relay, scope, passwordB = password, guest = guest)
+                    run.read()
+                    assertPremiumRequired(run.reader)
+                    assertEquals(0, password.asked.get())
+                    assertEquals(0, b.network.opened.get())
+                    assertNothingOn(b)
+                    run.shower.cancel()
+                }
+            }
+        }
+
+    @Test
+    fun `self hosted pairing uses the account relay on both devices for additions and invitations`() =
+        pairingTest { relay, scope ->
+            val url = "wss://relay.example.com"
+            for (guest in listOf(null, "Ann")) {
+                val a = showingDevice(type = NativeAccountType.Shareable)
+                val host = P2pNetwork(
+                    relayUrl = url,
+                    iceUrl = "https://relay.example.com/ice",
+                    accessToken = "host-only-credential",
+                    relayStorage = false,
+                )
+                assertTrue(NativeRelayStorage(a.manager).set(a.accountId, host))
+                val b = ReadingVault("B", relay, getPurchased = PairingPurchase(Premium.INCLUDED))
+                b.savedNetwork = P2pNetwork(
+                    relayUrl = "https://RELAY.example.com:443",
+                    accessToken = "local-credential",
+                )
+                b.network.accepts = { it.token == "local-credential" }
+                val run = Pairing(a, b, relay, scope, purchasedA = PairingPurchase(Premium.NONE), guest = guest)
+                scope.person(run.shower)
+                scope.person(run.reader)
+                run.read()
+                assertIs<EnrollmentStep.Done>(run.reader.awaitEnd())
+                assertIs<EnrollmentStep.Done>(run.shower.awaitEnd())
+                val joined = b.tokens().single()
+                assertEquals(url, joined.relayUrl)
+                assertEquals(host.iceUrl, joined.iceUrl)
+                assertFalse(joined.relayStorage)
+                assertEquals("local-credential", joined.relayAccessToken)
+            }
+        }
+
+    @Test
+    fun `a purchase lost during verification prevents installation`() = pairingTest { relay, scope ->
+        for (guest in listOf(null, "Ann")) {
+            val purchase = PairingPurchase(Premium.PURCHASED)
+            val b = ReadingVault("B", relay, getPurchased = purchase)
+            val a = showingDevice(type = NativeAccountType.Shareable)
+            val before = a.statementIds()
+            val run = Pairing(a, b, relay, scope, guest = guest)
+            scope.person(run.shower)
+            scope.personAfter(run.reader) { purchase.status.value = Premium.NONE }
+            run.read()
+            assertPremiumRequired(run.reader)
+            assertNothingOn(b)
+            assertIs<EnrollmentStep.Failed>(run.shower.awaitEnd())
+            assertEquals(before, a.statementIds())
+        }
+    }
+
+    @Test
+    fun `the owner is not prompted after losing the purchase while showing the code`() = pairingTest { relay, scope ->
+        val purchase = PairingPurchase(Premium.PURCHASED)
+        val a = showingDevice()
+        val b = ReadingVault("B", relay)
+        val password = ScriptedPassword(PASSWORD_A)
+        val run = Pairing(a, b, relay, scope, passwordA = password, purchasedA = purchase)
+        val code = run.code()
+        purchase.status.value = Premium.NONE
+        scope.person(run.shower)
+        scope.person(run.reader)
+        run.read(code)
+        assertPremiumRequired(run.shower)
+        assertEquals(0, password.asked.get())
+        assertIs<EnrollmentStep.Failed>(run.reader.awaitEnd())
+        assertNothingOn(b)
+    }
+
+    @Test
+    fun `a purchase lost by the owner before signing leaves both devices unchanged`() = pairingTest { relay, scope ->
+        for (guest in listOf(null, "Ann")) {
+            val purchase = PairingPurchase(Premium.PURCHASED)
+            val a = showingDevice(type = NativeAccountType.Shareable)
+            val b = ReadingVault("B", relay)
+            val before = a.statementIds()
+            val approval = ScriptedPassword(PASSWORD_A) { purchase.status.value = Premium.NONE }
+            val run = Pairing(a, b, relay, scope, passwordA = approval, purchasedA = purchase, guest = guest)
+            scope.person(run.shower)
+            scope.person(run.reader)
+            run.read()
+            assertPremiumRequired(run.shower)
+            assertIs<EnrollmentStep.Failed>(run.reader.awaitEnd())
+            assertEquals(before, a.statementIds())
+            assertNothingOn(b)
+        }
+    }
+
+    @Test
+    fun `a purchase lost during owner approval stops the reader before wrapping keys`() = pairingTest { relay, scope ->
+        for (guest in listOf(null, "Ann")) {
+            val purchase = PairingPurchase(Premium.PURCHASED)
+            val a = showingDevice(type = NativeAccountType.Shareable)
+            val b = ReadingVault("B", relay, getPurchased = purchase)
+            val approval = ScriptedPassword(PASSWORD_A) { purchase.status.value = Premium.NONE }
+            val run = Pairing(a, b, relay, scope, passwordA = approval, guest = guest)
+            scope.person(run.shower)
+            scope.person(run.reader)
+            run.read()
+            val step = withTimeout(PAIRING_TIMEOUT) {
+                run.reader.step.first {
+                    it is EnrollmentStep.Failed || it is EnrollmentStep.Done || it == EnrollmentStep.Transferring
+                }
+            }
+            assertEquals(KeyguardPairingError.RELAY_PREMIUM_REQUIRED, assertIs<EnrollmentStep.Failed>(step).reason)
+            assertNothingOn(b)
+        }
+    }
+}
+
 /** The local password is requested after both sides approved the digits. */
 class NativeAccountPairingPromptTest {
     @Test
@@ -812,7 +1049,7 @@ class NativeAccountPairingPromptTest {
             relay,
             scope,
             passwordA = waiting.password,
-            timings = TEST_PAIRING_TIMINGS.copy(passwordIdleMs = 1_000L),
+            timings = TEST_PAIRING_TIMINGS.copy(promptIdleMs = 1_000L),
         )
         scope.person(run.shower)
         scope.person(run.reader)
@@ -840,16 +1077,21 @@ private class Pairing(
     timings: NativePairingTimings = TEST_PAIRING_TIMINGS,
     changed: NativeAccountChanged = a.sessions,
     readerScope: CoroutineScope = scope,
+    purchasedA: GetPurchased = pairingPurchase,
+    /** The person [a] invites, or null to add [b] as a device of its own person. */
+    guest: String? = null,
+    relayToken: NativeRelayTokenPrompt? = null,
 ) {
     val retries = mutableListOf<Boolean>()
-    val shower = testPairings(a.manager, a.clock, changed, relay, timings, sessions = a.sessions)
-        .signingPairing(a.accountId, null, "B", scope, { _, retry ->
+    val shower = testPairings(a.manager, a.clock, changed, relay, timings, a.sessions, purchasedA)
+        .signingPairing(a.accountId, guest, "B", scope, { _, retry ->
             retries += retry
             passwordA.prompt()?.let(NativeApproval::Password)
         })
         .also { it.showCode() }
 
-    val reader = b.pairings.read(PairingPurpose.AddDevice, "A", passwordB.prompt, readerScope)
+    private val purpose = if (guest == null) PairingPurpose.AddDevice else PairingPurpose.Invite
+    val reader = b.pairings.read(purpose, "A", passwordB.prompt, readerScope, relayToken)
 
     suspend fun code(): String = shower.awaitCode()
 
@@ -858,24 +1100,6 @@ private class Pairing(
         reader.scanCode()
         withTimeout(PAIRING_TIMEOUT) { reader.step.first { it == EnrollmentStep.Scanning } }
         reader.submitCode(code ?: code())
-    }
-}
-
-private inline fun pairingTest(crossinline block: suspend (TestRelay, CoroutineScope) -> Unit) = realTime {
-    val relay = TestRelay()
-    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    try {
-        block(relay, scope)
-    } finally {
-        scope.cancel()
-    }
-}
-
-/** Checks that [b] holds nothing of a pairing: no account, no keys, no row of a native table. */
-private fun assertNothingOn(b: ReadingVault) {
-    assertEquals(emptyList(), b.tokens(), "$b")
-    listOf("account", "nativeStatement", "nativeAccountState", "nativePeer").forEach {
-        assertEquals(0L, b.driver.count(it), "$b: $it")
     }
 }
 

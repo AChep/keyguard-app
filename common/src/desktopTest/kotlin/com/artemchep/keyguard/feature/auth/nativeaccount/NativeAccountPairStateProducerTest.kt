@@ -3,17 +3,20 @@ package com.artemchep.keyguard.feature.auth.nativeaccount
 import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.common.model.P2pGroupId
 import com.artemchep.keyguard.common.model.getOrNull
+import com.artemchep.keyguard.core.store.bitwarden.P2pNetwork
 import com.artemchep.keyguard.feature.auth.keyguard.FakePairing
 import com.artemchep.keyguard.feature.auth.keyguard.KeyguardProducerTestScope
 import com.artemchep.keyguard.feature.auth.keyguard.TEST_EXPIRES_AT
 import com.artemchep.keyguard.feature.auth.keyguard.TEST_TRANSLATED
 import com.artemchep.keyguard.feature.auth.keyguard.pairing.KeyguardPairing
+import com.artemchep.keyguard.feature.auth.keyguard.pairing.PairingMode
 import com.artemchep.keyguard.feature.auth.keyguard.pairing.PairingStep
 import com.artemchep.keyguard.feature.auth.keyguard.testPairingCode
 import com.artemchep.keyguard.feature.nativeaccount.codec.PublicBytes
 import com.artemchep.keyguard.feature.nativeaccount.model.Id
 import com.artemchep.keyguard.feature.nativeaccount.pair.NativePairingCode
 import com.artemchep.keyguard.feature.nativeaccount.pair.PairingPurpose
+import com.artemchep.keyguard.feature.navigation.NavigationIntent
 import com.artemchep.keyguard.feature.p2psync.enroll.DisplayMode
 import com.artemchep.keyguard.feature.p2psync.enroll.EnrollmentRole
 import com.artemchep.keyguard.provider.keyguard.KeyguardPasswordPrompt
@@ -24,13 +27,17 @@ import com.artemchep.keyguard.provider.nativeaccount.keys.NativeSigningAction
 import com.artemchep.keyguard.provider.nativeaccount.pairing.NativeAccountPairingLauncher
 import com.artemchep.keyguard.provider.nativeaccount.pairing.NativePairApproval
 import com.artemchep.keyguard.provider.nativeaccount.pairing.NativePairingException
+import com.artemchep.keyguard.provider.nativeaccount.pairing.NativeRelayTokenPrompt
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.native_pair_invitee_label
 import com.artemchep.keyguard.res.native_pair_peer_label
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -76,7 +83,7 @@ class NativeAccountPairStateProducerTest {
     }
 
     @Test
-    fun `with an account it shows a code at once, and both devices show the digits`() = runTest {
+    fun `with an account it shows a code at once, and types the digits of the other device`() = runTest {
         val harness = Harness(this, accountId = ACCOUNT_ID)
         val states = harness.states()
         runCurrent()
@@ -94,21 +101,57 @@ class NativeAccountPairStateProducerTest {
         runCurrent()
         assertEquals(code, assertIs<PairingStep.ShowCode>(states.ok().step).code)
 
-        // The device that shows the code shows the digits too: nothing is typed.
-        pairing.steps.value = EnrollmentStep.Verify(
+        // Anyone who saw the code could have read it: the digits are typed, and show once they match.
+        val verifying = EnrollmentStep.Verify(
             sas = "123456",
             peerLabel = TEST_TRANSLATED,
             role = EnrollmentRole.MEMBER,
             display = DisplayMode.DISPLAYER,
-            bothShow = true,
         )
+        pairing.steps.value = verifying
         runCurrent()
-        val verify = assertIs<PairingStep.Verify>(states.ok().step)
-        assertTrue(verify.bothShow)
-        assertFalse(verify.entered)
-        assertNotNull(verify.onApprove).invoke()
-        assertEquals("approve", pairing.calls.last())
+        val enter = assertIs<PairingStep.EnterSas>(states.ok().step)
+        assertNull(enter.onSubmit)
+        assertNotNull(enter.digits.onChange).invoke("123456")
+        runCurrent()
+        assertEquals("enterDigits:123456", pairing.calls.last())
+        pairing.steps.value = verifying.copy(confirmed = true)
+        runCurrent()
+        val matched = assertIs<PairingStep.Verify>(states.ok().step)
+        assertTrue(matched.entered)
+        assertNull(matched.onApprove)
         assertTrue(harness.screen.persisted.isEmpty())
+    }
+
+    @Test
+    fun `a hosted relay refusal offers Premium and allows scanning another code`() = runTest {
+        val harness = Harness(this, accountId = null)
+        val states = harness.states()
+        runCurrent()
+        val pairing = harness.launcher.pairings.single().second
+        pairing.steps.value = EnrollmentStep.Failed(KeyguardPairingError.RELAY_PREMIUM_REQUIRED)
+        runCurrent()
+        assertTrue(states.ok().pairingRequiresPremium)
+        assertNotNull(assertIs<PairingStep.Failed>(states.ok().step).onRetry).invoke()
+        runCurrent()
+        assertFalse(states.ok().pairingRequiresPremium)
+        assertEquals(listOf("scanCode"), harness.launcher.pairings.last().second.calls)
+    }
+
+    @Test
+    fun `a hosted relay refusal after showing a code offers Premium until the owner retries`() = runTest {
+        val harness = Harness(this, accountId = ACCOUNT_ID)
+        val states = harness.states()
+        runCurrent()
+        val pairing = harness.launcher.pairings.single().second
+        pairing.steps.value = EnrollmentStep.ShowCode(code = testNativeCode(), expiresAt = TEST_EXPIRES_AT)
+        runCurrent()
+        pairing.steps.value = EnrollmentStep.Failed(KeyguardPairingError.RELAY_PREMIUM_REQUIRED)
+        runCurrent()
+        assertTrue(states.ok().pairingRequiresPremium)
+        assertNotNull(assertIs<PairingStep.ShowCode>(states.ok().step).onNewCode).invoke()
+        runCurrent()
+        assertFalse(states.ok().pairingRequiresPremium)
     }
 
     @Test
@@ -184,7 +227,6 @@ class NativeAccountPairStateProducerTest {
             role = EnrollmentRole.JOINER,
             display = DisplayMode.SCANNER,
             confirmed = true,
-            bothShow = true,
         )
         runCurrent()
         val waiting = assertIs<PairingStep.Verify>(states.ok().step)
@@ -195,9 +237,144 @@ class NativeAccountPairStateProducerTest {
         // A code is a secret: nothing of the screen is persisted.
         assertTrue(harness.screen.persisted.isEmpty())
     }
+
+    @Test
+    fun `where a device is added either one shows the code, and both may be asked for a relay's token`() = runTest {
+        for (accountId in listOf(ACCOUNT_ID, null)) {
+            for (mode in PairingMode.entries) {
+                val harness = Harness(this, accountId = accountId, mode = mode)
+                harness.states()
+                runCurrent()
+                val (account, pairing) = harness.launcher.pairings.single()
+                assertEquals(accountId, account)
+                val command = if (mode == PairingMode.SHOW_CODE) "showCode" else "scanCode"
+                assertEquals(listOf(command), pairing.calls)
+                assertEquals(listOf<NativeRelayTokenPrompt?>(harness.relayToken), harness.launcher.relayTokens)
+                assertTrue(harness.launcher.invitations.isEmpty())
+                val purposes = if (accountId == null) listOf(PairingPurpose.AddDevice) else emptyList()
+                assertEquals(purposes, harness.launcher.purposes)
+            }
+        }
+    }
+
+    @Test
+    fun `a new device shows each of its codes at the relay chosen on Add, and forgets it as the screen goes`() =
+        runTest {
+            val network = P2pNetwork(relayUrl = "wss://relay.example.com", accessToken = "token")
+            val relay = NativeCodeRelay(network)
+            assertFalse("token" in relay.toString())
+            val harness = Harness(this, accountId = null, mode = PairingMode.SHOW_CODE, codeRelay = relay)
+            val states = harness.states()
+            runCurrent()
+            val pairing = harness.launcher.pairings.single().second
+            pairing.steps.value = EnrollmentStep.ShowCode(code = testNativeCode(), expiresAt = TEST_EXPIRES_AT)
+            runCurrent()
+            pairing.steps.value = EnrollmentStep.Failed(KeyguardPairingError.EXPIRED)
+            runCurrent()
+            assertNotNull(assertIs<PairingStep.ShowCode>(states.ok().step).onNewCode).invoke()
+            runCurrent()
+            assertEquals(listOf("showCode"), harness.launcher.pairings.last().second.calls)
+            assertEquals(listOf(network, network), harness.launcher.codeNetworks)
+
+            harness.screen.scope.cancel()
+            runCurrent()
+            assertNull(relay.network)
+            assertTrue(harness.screen.persisted.isEmpty())
+        }
+
+    @Test
+    fun `restoring a forgotten relay goes back to Add instead of showing a code at another one`() = runTest {
+        val relay = NativeCodeRelay(P2pNetwork(relayUrl = "wss://relay.example.com")).apply { forget() }
+        val harness = Harness(this, accountId = null, mode = PairingMode.SHOW_CODE, codeRelay = relay)
+        val states = harness.states()
+        runCurrent()
+        assertTrue(harness.launcher.pairings.isEmpty())
+        assertNull(states.value)
+        assertEquals(NavigationIntent.PopById("screen", exclusive = false), harness.screen.navigations.single())
+    }
 }
 
-private class FakeNativeLauncher : NativeAccountPairingLauncher {
+class NativeAccountPairInstructionsTest {
+    @Test
+    fun `the screen says where to go on the other device, and what a scanned device gets`() {
+        val path = "home_settings_label,account_main_add_account_title,native_pair_join_title"
+        val showsHere = meeting(ACCOUNT_ID, PairingMode.SHOW_CODE)
+        assertEquals(
+            "native_pair_code_instructions:$path,app_link_pairing_method_scan_title",
+            showsHere.instructions,
+        )
+        // Nobody can scan the code without this device: the warning comes with the approval.
+        assertNull(showsHere.warning)
+
+        val scansHere = meeting(ACCOUNT_ID, PairingMode.SCAN_CODE)
+        assertEquals(
+            "native_pair_code_instructions:$path,app_link_pairing_method_show_title",
+            scansHere.instructions,
+        )
+        assertEquals("native_pair_access_warning:Work", scansHere.warning)
+
+        val vault = "home_settings_label,linked_vault_send_pairing_code_action"
+        val joins = mapOf(
+            PairingMode.SHOW_CODE to "app_link_pairing_method_scan_title",
+            PairingMode.SCAN_CODE to "app_link_pairing_method_show_title",
+        )
+        for ((mode, method) in joins) {
+            val state = meeting(accountId = null, mode)
+            assertEquals("native_pair_join_code_instructions:$vault,$method", state.instructions)
+            assertNull(state.warning)
+        }
+
+        // An invitation has texts of its own, and adds nobody's own device.
+        for (state in listOf(meeting(ACCOUNT_ID, invitee = "Ann"), meeting(accountId = null, invited = true))) {
+            assertNull(state.instructions)
+            assertNull(state.warning)
+        }
+    }
+
+    /** The screen while its code shows or is read, its resources by their keys. */
+    private fun meeting(
+        accountId: String?,
+        mode: PairingMode = defaultPairingMode(accountId),
+        invitee: String? = null,
+        invited: Boolean = false,
+    ): NativeAccountPairState = runBlocking {
+        val screen = NativeFakeScreen()
+        val first = when (mode) {
+            PairingMode.SHOW_CODE -> EnrollmentStep.ShowCode(code = testNativeCode(), expiresAt = TEST_EXPIRES_AT)
+            PairingMode.SCAN_CODE -> EnrollmentStep.Scanning
+        }
+        try {
+            screen.create()
+                .nativeAccountPairStateProducer(
+                    accountId = accountId,
+                    launcher = FakeNativeLauncher(first),
+                    password = { "password" },
+                    invitee = invitee,
+                    invited = invited,
+                    mode = mode,
+                    vaultName = "Work".takeIf { accountId != null },
+                )
+                .first {
+                    val step = it.getOrNull()?.step
+                    step is PairingStep.ShowCode || step is PairingStep.Scan
+                }
+                .getOrNull()!!
+        } finally {
+            screen.scope.cancel()
+        }
+    }
+}
+
+private class FakeNativeLauncher(private val first: EnrollmentStep = EnrollmentStep.Method) :
+    NativeAccountPairingLauncher {
+    /** What each pairing asks a relay's token with, in order. */
+    val relayTokens = mutableListOf<NativeRelayTokenPrompt?>()
+
+    /** Where each pairing that has no account yet shows its code, in order. */
+    val codeNetworks = mutableListOf<P2pNetwork>()
+
+    private fun pairing() = FakePairing().also { it.steps.value = first }
+
     /** The pairings started, with the account of each that shows a code. */
     val pairings = mutableListOf<Pair<String?, FakePairing>>()
 
@@ -211,9 +388,11 @@ private class FakeNativeLauncher : NativeAccountPairingLauncher {
         peerLabel: String,
         scope: CoroutineScope,
         approval: NativePairApproval,
+        relayToken: NativeRelayTokenPrompt?,
         onJoined: (Id) -> Unit,
-    ): KeyguardPairing = FakePairing().also {
+    ): KeyguardPairing = pairing().also {
         if (invitee != null) invitations += accountId to invitee
+        relayTokens += relayToken
         this.onJoined = onJoined
         this.request = approval
         this.peerLabel = peerLabel
@@ -228,9 +407,13 @@ private class FakeNativeLauncher : NativeAccountPairingLauncher {
         peerLabel: String,
         password: KeyguardPasswordPrompt,
         scope: CoroutineScope,
-    ): KeyguardPairing = FakePairing().also {
+        relayToken: NativeRelayTokenPrompt?,
+        codeNetwork: P2pNetwork,
+    ): KeyguardPairing = pairing().also {
         this.peerLabel = peerLabel
         purposes += purpose
+        relayTokens += relayToken
+        codeNetworks += codeNetwork
         pairings += null to it
     }
 
@@ -248,6 +431,7 @@ private class FakeNativeLauncher : NativeAccountPairingLauncher {
         peerLabel: String,
         password: KeyguardPasswordPrompt,
         scope: CoroutineScope,
+        relayToken: NativeRelayTokenPrompt?,
     ): KeyguardPairing = FakePairing().also { pairings += null to it }
 }
 
@@ -256,7 +440,11 @@ private class Harness(
     private val accountId: String?,
     private val invitee: String? = null,
     private val invited: Boolean = false,
+    private val mode: PairingMode = defaultPairingMode(accountId),
+    private val codeRelay: NativeCodeRelay? = null,
 ) {
+    val relayToken: NativeRelayTokenPrompt = { _, _ -> null }
+
     val screen = KeyguardProducerTestScope(testScope)
 
     val launcher = FakeNativeLauncher()
@@ -271,6 +459,9 @@ private class Harness(
                     password = { "password" },
                     invitee = invitee,
                     invited = invited,
+                    mode = mode,
+                    codeRelay = codeRelay,
+                    relayToken = relayToken,
                     giveAccess = { { } },
                 )
                 .collect { sink.value = it }

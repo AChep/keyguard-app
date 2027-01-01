@@ -3,6 +3,7 @@ package com.artemchep.keyguard.feature.export
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FolderZip
 import androidx.compose.material.icons.outlined.Key
+import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 import arrow.core.identity
@@ -513,7 +514,8 @@ suspend fun RememberStateFlowScope.exportScreenStateProducer(
 }
 
 internal fun ExportFormat.icon(): ImageVector = when (this) {
-    ExportFormat.Zip, ExportFormat.ZipAge -> Icons.Outlined.FolderZip
+    ExportFormat.Zip -> Icons.Outlined.FolderZip
+    ExportFormat.ZipAge -> Icons.Outlined.Shield
     ExportFormat.Kdbx -> Icons.Outlined.Key
 }
 

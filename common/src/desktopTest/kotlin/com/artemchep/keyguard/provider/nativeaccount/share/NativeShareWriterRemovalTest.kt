@@ -13,7 +13,7 @@ import com.artemchep.keyguard.feature.nativeaccount.model.CutPage
 import com.artemchep.keyguard.feature.nativeaccount.model.GrantLevel
 import com.artemchep.keyguard.feature.nativeaccount.model.Id
 import com.artemchep.keyguard.feature.nativeaccount.model.PersonRemove
-import com.artemchep.keyguard.feature.nativeaccount.pair.AddDeviceShower
+import com.artemchep.keyguard.feature.nativeaccount.pair.AddDeviceMember
 import com.artemchep.keyguard.feature.nativeaccount.pair.PairingFailure
 import com.artemchep.keyguard.feature.nativeaccount.write.HostStatementWriter
 import com.artemchep.keyguard.feature.nativeaccount.write.Planned
@@ -146,7 +146,7 @@ class NativeShareWriterRemovalTest {
         viewer.locked {
             val store = viewer.store()
             assertTrue(page in lackingStatementIds(store.giverState()).values.flatten())
-            assertEquals(PairingFailure.BadStatements, AddDeviceShower.refusal(store.statements()))
+            assertEquals(PairingFailure.BadStatements, AddDeviceMember.refusal(store.statements()))
         }
         // An active peer can repair from the mailbox independently of the session below.
         mail.put(host, viewer, leftItems(host, viewer))

@@ -1280,6 +1280,7 @@ internal class NavigationStackController(
 
     /** Exhaustive on purpose: the compiler forces every new [RouteDescriptor] to get a mapping here. */
     private fun descriptorScreen(descriptor: RouteDescriptor): ScreenKind? = when (descriptor) {
+        is RouteDescriptor.AccountView -> ScreenKind.AccountDetail(descriptor.accountId)
         is RouteDescriptor.AccountClientCertificate -> ScreenKind.AccountClientCertificate(descriptor.accountId)
         is RouteDescriptor.AuthRequests -> ScreenKind.AuthRequests(descriptor.accountId)
         is RouteDescriptor.AuthRequest ->

@@ -26,7 +26,7 @@ import com.artemchep.keyguard.feature.nativeaccount.write.statementBasis
 
 /**
  * Flow 2 of a pairing, on the invitee's device that read the code: G. A state machine with no
- * I/O, as [AddDeviceReader] is. The person's secrets and the device's keys are the caller's,
+ * I/O, as [AddDeviceJoiner] is. The person's secrets and the device's keys are the caller's,
  * drawn before the handshake as flow 1 draws the device's; none of them goes into a message.
  *
  * 1. [start] ends it where the code is not for flow 2; it checks that the showing device used
@@ -79,7 +79,7 @@ class InviteReader(
 ) : PairingMachine {
     private enum class State { AwaitGenesis, AwaitPersonAdd }
 
-    private val confirmation = ReaderConfirmation(primitives, code, handshake, nonce)
+    private val confirmation = Confirmation(primitives, code, handshake, nonce, PairingRole.Joiner)
     private val codec = Statements(primitives)
     private val signatures = Signatures(primitives)
     private val writer = StatementWriter(primitives)
@@ -104,7 +104,7 @@ class InviteReader(
     /** The first step: it checks the code's purpose and the handshake's keys, and sends nothing. */
     override fun start(): PairingStep {
         check(end == null) { "The pairing has ended." }
-        return confirmation.start(PairingPurpose.Invite, device)?.let(::fail) ?: PairingStep()
+        return confirmation.start(PairingPurpose.Invite, device, ::fail)
     }
 
     /** The step for [input]. A successful end is handed out once. */

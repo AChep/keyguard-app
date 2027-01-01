@@ -12,6 +12,7 @@ import com.artemchep.keyguard.feature.home.vault.screen.content.Holder
 import com.artemchep.keyguard.feature.home.vault.screen.content.cipherContentItems
 import com.artemchep.keyguard.feature.home.vault.screen.content.cipherTagItems
 import com.artemchep.keyguard.feature.home.vault.screen.content.cipherUriHoldersIo
+import com.artemchep.keyguard.feature.home.vault.screen.content.savedToAccountLabel
 import com.artemchep.keyguard.feature.home.vault.screen.content.sshBookmarkConnectableUrlsIo
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
@@ -50,7 +51,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
@@ -174,6 +174,7 @@ import com.artemchep.keyguard.common.usecase.DownloadAttachment
 import com.artemchep.keyguard.common.usecase.PrepareAttachmentContent
 import com.artemchep.keyguard.common.usecase.FavouriteCipherById
 import com.artemchep.keyguard.common.usecase.GetAccounts
+import com.artemchep.keyguard.feature.auth.AccountViewRouteFactory
 import com.artemchep.keyguard.feature.auth.nativeaccount.review.NativeReviewRoute
 import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountType
 import com.artemchep.keyguard.common.usecase.GetAppIcons
@@ -345,7 +346,6 @@ import com.artemchep.keyguard.ui.icons.iconSmall
 import com.artemchep.keyguard.ui.markdown.MarkdownParser
 import com.artemchep.keyguard.ui.selection.SelectionHandle
 import com.artemchep.keyguard.ui.selection.selectionHandle
-import com.artemchep.keyguard.ui.text.annotate
 import com.artemchep.keyguard.ui.theme.Dimens
 import com.artemchep.keyguard.ui.theme.combineAlpha
 import com.artemchep.keyguard.ui.totp.formatCode2
@@ -456,6 +456,7 @@ fun vaultViewScreenState(
         canPreviewAttachment = get(),
         attachmentPreviewRouteFactory = get(),
         passkeysCredentialViewRouteFactory = get(),
+        accountViewRouteFactory = get(),
         vaultViewRouteFactory = get(),
         vaultRouteFactory = get(),
         collectionsRouteFactory = get(),
@@ -563,6 +564,7 @@ fun vaultViewScreenState(
     canPreviewAttachment: CanPreviewAttachment,
     attachmentPreviewRouteFactory: AttachmentPreviewRouteFactory,
     passkeysCredentialViewRouteFactory: PasskeysCredentialViewRouteFactory,
+    accountViewRouteFactory: AccountViewRouteFactory,
     vaultViewRouteFactory: VaultViewRouteFactory,
     vaultRouteFactory: VaultRouteFactory,
     collectionsRouteFactory: CollectionsRouteFactory,
@@ -678,6 +680,7 @@ fun vaultViewScreenState(
         canPreviewAttachment = canPreviewAttachment,
         attachmentPreviewRouteFactory = attachmentPreviewRouteFactory,
         passkeysCredentialViewRouteFactory = passkeysCredentialViewRouteFactory,
+        accountViewRouteFactory = accountViewRouteFactory,
         vaultViewRouteFactory = vaultViewRouteFactory,
         vaultRouteFactory = vaultRouteFactory,
         collectionsRouteFactory = collectionsRouteFactory,
@@ -772,6 +775,7 @@ suspend fun RememberStateFlowScope.vaultViewScreenStateProducer(
     canPreviewAttachment: CanPreviewAttachment,
     attachmentPreviewRouteFactory: AttachmentPreviewRouteFactory,
     passkeysCredentialViewRouteFactory: PasskeysCredentialViewRouteFactory,
+    accountViewRouteFactory: AccountViewRouteFactory,
     vaultViewRouteFactory: VaultViewRouteFactory,
     vaultRouteFactory: VaultRouteFactory,
     collectionsRouteFactory: CollectionsRouteFactory,
@@ -823,6 +827,7 @@ suspend fun RememberStateFlowScope.vaultViewScreenStateProducer(
         androidAppGooglePlayParser = androidAppGooglePlayParser,
         androidAppFDroidParser = androidAppFDroidParser,
         executeCommand = executeCommand,
+        accountViewRouteFactory = accountViewRouteFactory,
         vaultViewRouteFactory = vaultViewRouteFactory,
         vaultRouteFactory = vaultRouteFactory,
         placeholderFactories = placeholderFactories,
@@ -2144,28 +2149,7 @@ private fun RememberStateFlowScope.oh(
         height = 24.dp,
     )
     emit(s)
-    val x = VaultViewItem.Label(
-        id = "account",
-        text = if (content.account.username != null) {
-            annotate(
-                Res.string.vault_view_saved_to_label,
-                content.account.username to SpanStyle(
-                    color = content.display.contentColor,
-                ),
-                content.account.host to SpanStyle(
-                    color = content.display.contentColor,
-                ),
-            )
-        } else {
-            annotate(
-                Res.string.vault_view_saved_to_account_name_label,
-                content.account.host to SpanStyle(
-                    color = content.display.contentColor,
-                ),
-            )
-        },
-    )
-    emit(x)
+    emit(savedToAccountLabel(content.account, content.services.accountViewRouteFactory))
     val createdDate = cipher.createdDate
     if (createdDate != null) {
         val w = VaultViewItem.Label(

@@ -150,7 +150,7 @@ internal fun KeyguardDevicesLeaveItem(
 @Composable
 internal fun KeyguardRelayItem(
     name: String,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)?,
     status: String? = null,
     error: String? = null,
     health: KeyguardDevicesState.Health? = null,

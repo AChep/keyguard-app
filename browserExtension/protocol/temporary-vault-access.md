@@ -20,7 +20,7 @@ personal logins still work.
 **Expiry stops further releases.** It cannot erase a delivered password, stop a
 browser from saving it or sign the user out of a website. Use a computer you
 trust. The phone must stay online and the vault must stay unlocked. On Android,
-keep the sharing screen open until the browser sharing notification appears.
+keep the sharing screen open until the vault sharing notification appears.
 Tap it to return to the session or review a request. Without that notification,
 and on iOS, keep the sharing screen open.
 
@@ -88,7 +88,7 @@ The Kotlin Multiplatform module is `:feature:vault-sharing`, with `keyguard.comp
 It is independent of `common`, browser APIs, Koin, sockets and vault models.
 It owns the invitation codec, session state, request IDs, expiry, cancellation
 and the rules for what a recipient can request. The extension uses `browser-fill/v1`.
-The [website receiver](../../feature/vault-sharing/web-item-transfer.md) uses
+The [app and website receivers](../../feature/vault-sharing/web-item-transfer.md) use
 `web-item/v1`. Each profile has its own invitation, allowed messages and
 consent screen.
 
@@ -164,9 +164,9 @@ consent screen.
    devices with elapsed time, including across sleep. Traffic cannot extend them.
 
 On Android, the unlocked vault owns at most one live browser session, shared
-between browser fill and Send to web. After code confirmation and before sending
+between browser fill and Send to another device. After code confirmation and before sending
 `ready`, both try to start a `dataSync` foreground service. The notification
-shows time remaining and when a fill needs review. For Send to web, it switches
+shows time remaining and when a fill needs review. For Send to another device, it switches
 to transfer progress after **Send once**. Every fill and transfer still
 requires approval in Keyguard. Stop or dismiss the notification
 to end sharing. The service never extends the vault lock timer. Service loss,

@@ -96,8 +96,8 @@ private fun VaultQrAction.card() = when (this) {
 
     VaultQrAction.WEB -> ScanCard(
         Icons.AutoMirrored.Outlined.Send,
-        Res.string.web_share_title,
-        Res.string.scanqr_web_text,
+        Res.string.item_share_title,
+        Res.string.item_share_description,
     )
 
     VaultQrAction.PAIR -> ScanCard(

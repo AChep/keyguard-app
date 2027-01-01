@@ -14,6 +14,7 @@ import com.artemchep.keyguard.common.model.DFolder
 import com.artemchep.keyguard.common.model.KEEPASS_FILE_UPLOAD_MAX_BYTES
 import com.artemchep.keyguard.common.model.icon.EntryImage
 import com.artemchep.keyguard.common.model.icon.encodeIcon
+import com.artemchep.keyguard.common.service.credentialexchange.passkeyPkcs8
 import com.artemchep.keyguard.common.service.export.ExportVaultData
 import com.artemchep.keyguard.common.service.export.KdbxAttachmentLoader
 import com.artemchep.keyguard.common.service.keepass.KEEPASS_ATTACHMENT_MEMORY_BYTES
@@ -33,10 +34,13 @@ import com.artemchep.keyguard.provider.bitwarden.mapper.toDomain
 import com.artemchep.keyguard.provider.bitwarden.repository.BitwardenCipherRepository
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.UploadTestPasswordStrength
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.createTestCipherCodec
+import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.keePassXcPasskeyFields
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.testBitwardenCipher
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.testBitwardenFolder
+import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.testPasskey
 import com.artemchep.keyguard.provider.bitwarden.usecase.GetFolderTreeByIdImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.GetFolderTreeImpl
+import com.artemchep.keyguard.util.webauthn.crypto.PasskeyKeyProfile
 import kotlin.io.encoding.Base64
 import kotlin.random.Random
 import kotlin.test.Test
@@ -147,6 +151,24 @@ class KdbxExportServiceImplTest {
         assertEquals("current", decoded.login?.password)
         assertEquals(listOf("https://example.com"), decoded.login?.uris?.map { it.uri })
         assertEquals(listOf("newer", "older"), decoded.passwordHistory.map { it.password })
+    }
+
+    @Test
+    fun `export writes an ES384 passkey to the fields other apps read`() = runTest {
+        val key = passkeyPkcs8(PasskeyKeyProfile.EC_P384)
+        val login = testBitwardenCipher(cipherId = LOGIN_CIPHER_ID).copy(
+            type = BitwardenCipher.Type.Login,
+            secureNote = null,
+            login = BitwardenCipher.Login(
+                uris = emptyList(),
+                fido2Credentials = listOf(testPasskey(PasskeyKeyProfile.EC_P384, key)),
+            ),
+        )
+
+        val entry = export(listOf(login)).content.group.entries.single()
+        keePassXcPasskeyFields(key).forEach { (field, value) ->
+            assertEquals(value.content, entry.fields[field]?.content, field)
+        }
     }
 
     @Test

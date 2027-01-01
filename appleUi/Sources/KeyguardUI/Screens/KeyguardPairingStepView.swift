@@ -142,23 +142,9 @@ private struct PairingCodeRing: View {
     /// The code does not say when it was made: its life starts once the screen shows it.
     @State private var total: TimeInterval = 1
 
-    private static let size: CGFloat = 220
-    private static let inset: CGFloat = 12
-
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
-            let left = remaining(at: context.date)
-            let fraction = min(1, max(0, left / total))
-            ZStack {
-                TopStartRoundedRectangle(cornerRadius: 28)
-                    .stroke(.quaternary, lineWidth: 4)
-                TopStartRoundedRectangle(cornerRadius: 28)
-                    .trim(from: 0, to: fraction)
-                    .stroke(color(left), style: StrokeStyle(lineWidth: 4, lineCap: .round))
-                    .animation(.linear(duration: 1), value: fraction)
-                QRCodeCard(text: code, size: Self.size)
-            }
-            .frame(width: Self.size + 24 + Self.inset * 2, height: Self.size + 24 + Self.inset * 2)
+            PairingCodeCard(code: code, size: 220, remaining: remaining(at: context.date), total: total)
         }
         .task(id: code) {
             total = max(1, remaining(at: .now))
@@ -168,6 +154,28 @@ private struct PairingCodeRing: View {
     private func remaining(at date: Date) -> TimeInterval {
         let expiresAt = Date(timeIntervalSince1970: TimeInterval(expiresAtMs) / 1000)
         return max(0, expiresAt.timeIntervalSince(date))
+    }
+}
+
+/// The session owns the clock. Both device pairing and Receive use the same QR frame.
+struct PairingCodeCard: View {
+    let code: String
+    let size: CGFloat
+    let remaining: TimeInterval
+    let total: TimeInterval
+
+    var body: some View {
+        let fraction = min(1, max(0, remaining / max(1, total)))
+        QRCodeCard(text: code, size: size)
+            .padding(12)
+            .overlay {
+                TopStartRoundedRectangle(cornerRadius: 28)
+                    .stroke(.quaternary, lineWidth: 4)
+                TopStartRoundedRectangle(cornerRadius: 28)
+                    .trim(from: 0, to: fraction)
+                    .stroke(color(remaining), style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                    .animation(.linear(duration: 1), value: fraction)
+            }
     }
 
     private func color(_ left: TimeInterval) -> Color {

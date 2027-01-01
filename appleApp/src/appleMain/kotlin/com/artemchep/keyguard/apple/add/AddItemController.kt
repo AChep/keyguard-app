@@ -15,6 +15,7 @@ import com.artemchep.keyguard.apple.throttleLatest
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.DSend
 import com.artemchep.keyguard.common.model.GetPasswordResult
+import com.artemchep.keyguard.common.model.VaultState
 import com.artemchep.keyguard.common.model.getOrNull
 import com.artemchep.keyguard.feature.datedaypicker.DateDayPickerResult
 import com.artemchep.keyguard.feature.datedaypicker.DateDayPickerRoute
@@ -247,14 +248,14 @@ internal class AddItemController(
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    private fun observeCipherForm(
+    fun observeCipherForm(
         args: AddRoute.Args,
         publish: (AddItemFormSnapshot, AddFormActions) -> Unit,
         onClose: () -> Unit,
     ): KeyguardCancellable {
         val leContext = ctx.koin.get<LeContext>()
         val screenId = headlessScreenId("cipher_add", ownerId)
-        return ctx.launchSessionObserver(onLocked = onClose) { state ->
+        val observe: suspend CoroutineScope.(VaultState.Main) -> Unit = { state ->
             val producerScope = this
             val interceptor = addInterceptor(state.sessionKoin, screenId, onClose)
             val producerFlow = ctx.koin
@@ -284,6 +285,11 @@ internal class AddItemController(
                 leContext = leContext,
                 publish = publish,
             )
+        }
+        return if (args.received != null) {
+            ctx.launchSingleSessionObserver(onLocked = onClose, block = observe)
+        } else {
+            ctx.launchSessionObserver(onLocked = onClose, block = observe)
         }
     }
 

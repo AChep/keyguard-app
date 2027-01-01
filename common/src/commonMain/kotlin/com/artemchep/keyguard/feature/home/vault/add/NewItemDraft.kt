@@ -18,6 +18,7 @@ private val AddRoute.Args.prefilled: Boolean
         note != null || keyPair != null || gpgKey != null || gpgKeyValue != null
 
 internal fun AddRoute.Args.draftTarget(accountId: String?): DraftTarget? {
+    if (received != null) return null
     val item = initialValue
     return when {
         isNewItem -> accountId?.let { DraftTarget(it, editorType.name, prefilled = prefilled) }

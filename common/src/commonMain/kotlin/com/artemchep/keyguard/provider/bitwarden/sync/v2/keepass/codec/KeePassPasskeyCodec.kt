@@ -1,14 +1,16 @@
 package com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.codec
 
-import app.keemobile.kotpass.cryptography.EncryptedValue
 import app.keemobile.kotpass.models.Entry
 import app.keemobile.kotpass.models.EntryValue
 import com.artemchep.keyguard.common.io.runCatchingNonFatal
+import com.artemchep.keyguard.common.service.passkey.useKeyOrNull
 import com.artemchep.keyguard.common.service.text.Base64Service
 import com.artemchep.keyguard.common.service.text.decodeOrNull
-import com.artemchep.keyguard.common.service.text.url
+import com.artemchep.keyguard.common.util.useAndClear
 import com.artemchep.keyguard.util.webauthn.PasskeyBase64
 import com.artemchep.keyguard.util.webauthn.PasskeyCredentialId
+import com.artemchep.keyguard.util.webauthn.crypto.NativePasskeyCrypto
+import com.artemchep.keyguard.util.webauthn.crypto.PasskeyKeyProfile
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.core.store.bitwarden.CipherSourceCanonicalPaths
 import com.artemchep.keyguard.core.store.bitwarden.CipherSourceData
@@ -37,9 +39,13 @@ import kotlin.time.Instant
  * | `KPEX_PASSKEY_PRF`                  | both      | Base64url PRF secret, concealed.   |
  * | `Passkey` field and `Passkey` tag   | decode    | Display markers consumed if seen.  |
  *
+ * No field names the algorithm: every app takes it from the private key, which may
+ * be of any [PasskeyKeyProfile].
+ *
  * Decode requires username, credential id, private key, relying party, and user
- * handle to be valid; the PRF secret is optional. Because KPEX lacks full
- * Bitwarden metadata, decode reconstructs a public-key ES256/P-256 discoverable
+ * handle to be valid; the PRF secret is optional. An entry without one of them, or
+ * with a key Keyguard can't sign with, keeps its fields as custom fields. Because
+ * KPEX lacks full Bitwarden metadata, decode reconstructs a public-key discoverable
  * credential with counter `0`, display name equal to username, and the supplied
  * creation date. Backup flags are stored in binding parameters.
  *
@@ -48,16 +54,23 @@ import kotlin.time.Instant
  * reads the field back into that form; it also reads the UUID form, which
  * older versions wrote to the field as is.
  *
- * Encode writes KPEX only for a public-key ES256/P-256 discoverable credential
- * with valid base64url id/user handle, non-blank relying party, a private key
- * convertible to PKCS#8 PEM, and a decodable PRF secret if it has one. KPEX has
- * no field for a PRF secret without user verification, so a credential with one
- * is not representable either. Other credentials are left to the parent codec's
- * concealed `FIDO2 Credentials Blob #<index>` fallback.
+ * Encode writes KPEX only for a public-key discoverable credential with valid
+ * base64url id/user handle, non-blank relying party, a private key Keyguard can
+ * sign with, and a decodable PRF secret if it has one. KPEX has no field for a PRF
+ * secret without user verification, so a credential with one is not representable
+ * either. Other credentials are left to the parent codec's concealed
+ * `FIDO2 Credentials Blob #<index>` fallback.
+ *
+ * Encode also keeps a passkey of another app in place. A key Keyguard can't sign with
+ * returns as is to the KPEX fields it came from, and a new passkey doesn't join KPEX
+ * fields that decode left as custom fields.
  */
 internal class KeePassPasskeyCodec(
     private val base64Service: Base64Service,
 ) {
+    /** Whether the entry holds a passkey, even one that [decode] can't read. */
+    fun detects(remote: Entry): Boolean = PRIVATE_KEY_FIELD_KEY in remote.fields
+
     fun decode(
         scope: DecodeToCipherScope,
         remote: Entry,
@@ -81,9 +94,11 @@ internal class KeePassPasskeyCodec(
         )
     }
 
+    /** [customFields] are the item's own fields, with the KPEX fields that [decode] left there. */
     fun encode(
         credentials: List<BitwardenCipher.Login.Fido2Credentials>,
         sourceData: CipherSourceData?,
+        customFields: List<BitwardenCipher.Field> = emptyList(),
     ): EncodedPasskeys {
         if (credentials.isEmpty()) {
             return EncodedPasskeys(
@@ -105,12 +120,9 @@ internal class KeePassPasskeyCodec(
                     selector = mapOf(SELECTOR_CREDENTIAL_ID to credentialId),
                 )
         }
-        // ROUN-2: the fixed KPEX field set only round-trips an ES256/P-256,
-        // discoverable credential losslessly (decode hardcodes those values).
-        // Anything else is left for the caller's lossless JSON blob path so its
-        // metadata (counter, key algorithm/curve, discoverable, ...) is not lost.
         val encoded = credential
             .takeIf { it.isKpexRepresentable() }
+            ?.takeUnless { customFields.any { field -> field.isLeftoverOfAnotherPasskey(binding) } }
             ?.let { encodeCredential(credential = it, binding = binding) }
         return if (encoded != null) {
             EncodedPasskeys(
@@ -133,6 +145,15 @@ internal class KeePassPasskeyCodec(
         }
     }
 
+    /**
+     * Whether writing a passkey with the [binding] to the KPEX fields would replace a
+     * passkey that [decode] could not read, or give the next [decode] a part of one.
+     */
+    private fun BitwardenCipher.Field.isLeftoverOfAnotherPasskey(
+        binding: SourceBinding?,
+    ): Boolean = name == PRIVATE_KEY_FIELD_KEY ||
+            binding == null && name?.startsWith(FIELD_KEY_PREFIX) == true
+
     private fun decodeCanonicalPasskey(
         remote: Entry,
     ): DecodedPasskeySource? {
@@ -146,16 +167,6 @@ internal class KeePassPasskeyCodec(
         ) ?: return null
         val (credentialId, storedCredentialId) = decodeCredentialId(remote)
             ?: return null
-        val privateKey = remote.fields[PRIVATE_KEY_FIELD_KEY]
-            ?.takeIf { value -> isValidPrivateKeyPem(value.content) }
-            ?.let { value ->
-                DecodedPasskeySourceField(
-                    key = PRIVATE_KEY_FIELD_KEY,
-                    value = value,
-                    role = SOURCE_ROLE_PRIVATE_KEY,
-                    representationId = KeePassPasskeyRepresentationIds.PKCS8_PEM,
-                )
-            } ?: return null
         val relyingParty = remote.fields[RELYING_PARTY_FIELD_KEY]
             ?.takeIf { value -> value.content.isNotBlank() }
             ?.let { value ->
@@ -176,6 +187,8 @@ internal class KeePassPasskeyCodec(
                     representationId = KeePassPasskeyRepresentationIds.BASE64URL,
                 )
             } ?: return null
+        val (privateKey, storedPrivateKey) = decodePrivateKey(remote)
+            ?: return null
         val backupEligible = remote.fields[BACKUP_ELIGIBLE_FIELD_KEY]
             ?.let { value -> parsePasskeyBool(value.content)?.let { value to it } }
         val backupState = remote.fields[BACKUP_STATE_FIELD_KEY]
@@ -196,6 +209,7 @@ internal class KeePassPasskeyCodec(
             credentialId = credentialId,
             storedCredentialId = storedCredentialId,
             privateKey = privateKey,
+            storedPrivateKey = storedPrivateKey,
             relyingParty = relyingParty,
             userHandle = userHandle,
             backupEligible = backupEligible,
@@ -218,6 +232,23 @@ internal class KeePassPasskeyCodec(
         ) ?: return null
         return base64UrlToCredentialId(field.value.content)
             ?.let { storedCredentialId -> field to storedCredentialId }
+    }
+
+    /** The private key field and the key in it; `null` for a key Keyguard can't sign with. */
+    private fun decodePrivateKey(
+        remote: Entry,
+    ): Pair<DecodedPasskeySourceField, StoredPrivateKey>? {
+        val value = remote.fields[PRIVATE_KEY_FIELD_KEY] ?: return null
+        val field = DecodedPasskeySourceField(
+            key = PRIVATE_KEY_FIELD_KEY,
+            value = value,
+            role = SOURCE_ROLE_PRIVATE_KEY,
+            representationId = KeePassPasskeyRepresentationIds.PKCS8_PEM,
+        )
+        return pemBody(value.content)
+            ?.let(base64Service::decodeOrNull)
+            ?.useAndClear(::storedPrivateKeyOrNull)
+            ?.let { storedPrivateKey -> field to storedPrivateKey }
     }
 
     private fun selectField(
@@ -254,9 +285,9 @@ internal class KeePassPasskeyCodec(
     ): BitwardenCipher.Login.Fido2Credentials = BitwardenCipher.Login.Fido2Credentials(
         credentialId = storedCredentialId,
         keyType = PUBLIC_KEY_CREDENTIAL_TYPE,
-        keyAlgorithm = KEY_ALGORITHM_ECDSA,
-        keyCurve = KEY_CURVE_P256,
-        keyValue = privateKeyPemToBase64Der(privateKey.value.content)!!,
+        keyAlgorithm = storedPrivateKey.profile.keyAlgorithm,
+        keyCurve = storedPrivateKey.profile.keyCurve,
+        keyValue = storedPrivateKey.keyValue,
         rpId = relyingParty.value.content,
         rpName = null,
         counter = DEFAULT_COUNTER,
@@ -289,15 +320,9 @@ internal class KeePassPasskeyCodec(
         },
     )
 
-    // A credential round-trips losslessly through the KPEX field set only if it
-    // matches the values decode hardcodes (toCredential): a public-key ES256/
-    // P-256 key that is discoverable, with no PRF secret without UV. Otherwise
-    // it must take the lossless blob path so counter / key algorithm/curve /
-    // discoverable / PRF secret without UV are not dropped.
+    // Decode hardcodes these values (toCredential), so the KPEX fields would lose others.
     private fun BitwardenCipher.Login.Fido2Credentials.isKpexRepresentable(): Boolean =
         keyType == PUBLIC_KEY_CREDENTIAL_TYPE &&
-                keyAlgorithm == KEY_ALGORITHM_ECDSA &&
-                keyCurve == KEY_CURVE_P256 &&
                 discoverable == DEFAULT_DISCOVERABLE &&
                 prfSecretWithoutUv == null
 
@@ -313,8 +338,6 @@ internal class KeePassPasskeyCodec(
             ?: return null
         if (credential.rpId.isBlank()) return null
 
-        val privateKeyPem = privateKeyBase64DerToPem(credential.keyValue)
-            ?: return null
         val username = credential.userName
             ?.takeIf { it.isNotBlank() }
             ?: credential.userDisplayName
@@ -333,6 +356,9 @@ internal class KeePassPasskeyCodec(
         // A PRF secret that does not decode is left for the lossless blob path.
         val prfSecret = credential.prfSecret
             ?.let { prfSecretToBase64Url(it) ?: return null }
+        // Older versions also decoded keys that Keyguard can't sign with.
+        val privateKeyPem = encodePrivateKey(credential.keyValue, keepUnusable = binding != null)
+            ?: return null
 
         val writes = listOfNotNull(
             keepassFieldWrite(USERNAME_FIELD_KEY, username, concealed = false),
@@ -388,30 +414,26 @@ internal class KeePassPasskeyCodec(
     ): String? = PasskeyBase64.decodePrfSecretOrNull(value)
         ?.let(PasskeyBase64::encodeToString)
 
-    private fun privateKeyPemToBase64Der(
-        value: String,
-    ): String? {
-        val body = pemBody(value) ?: return null
-        val der = base64Service.decodeOrNull(body) ?: return null
-        return PasskeyBase64.encodeToString(der)
+    /**
+     * Writes the canonical PKCS#8 form of the key, the only one that some apps read. A
+     * key Keyguard can't sign with is written as is if [keepUnusable], `null` otherwise.
+     */
+    private fun encodePrivateKey(
+        keyValue: String,
+        keepUnusable: Boolean,
+    ): String? = PasskeyBase64.decodeStoredKeyOrNull(keyValue)?.useAndClear { der ->
+        NativePasskeyCrypto.useKeyOrNull(der) { key -> derToPem(key.privateKeyPkcs8) }
+            ?: der.takeIf { keepUnusable }?.let(::derToPem)
     }
 
-    private fun privateKeyBase64DerToPem(
-        value: String,
-    ): String? {
-        // Legacy key values may still use standard base64 encoding.
-        val der = runCatchingNonFatal {
-            PasskeyBase64.decode(base64Service.url(value))
-        }.getOrNull() ?: return null
+    private fun derToPem(
+        der: ByteArray,
+    ): String {
         val body = base64Service.encodeToString(der)
             .chunked(PEM_LINE_LENGTH)
             .joinToString("\n")
         return "$PRIVATE_KEY_BEGIN\n$body\n$PRIVATE_KEY_END"
     }
-
-    private fun isValidPrivateKeyPem(
-        value: String,
-    ): Boolean = privateKeyPemToBase64Der(value) != null
 
     private fun pemBody(
         value: String,
@@ -512,6 +534,8 @@ internal class KeePassPasskeyCodec(
         /** The form Keyguard stores the [credentialId] in. */
         val storedCredentialId: String,
         val privateKey: DecodedPasskeySourceField,
+        /** The form Keyguard stores the [privateKey] in. */
+        val storedPrivateKey: StoredPrivateKey,
         val relyingParty: DecodedPasskeySourceField,
         val userHandle: DecodedPasskeySourceField,
         val backupEligible: Pair<EntryValue, Boolean>?,
@@ -532,6 +556,7 @@ internal class KeePassPasskeyCodec(
     )
 
     private companion object {
+        const val FIELD_KEY_PREFIX = "KPEX_PASSKEY_"
         const val USERNAME_FIELD_KEY = "KPEX_PASSKEY_USERNAME"
         const val USERNAME_FALLBACK_FIELD_KEY = "KPXC_PASSKEY_USERNAME"
         const val CREDENTIAL_ID_FIELD_KEY = "KPEX_PASSKEY_CREDENTIAL_ID"
@@ -559,8 +584,6 @@ internal class KeePassPasskeyCodec(
         const val PARAM_BACKUP_STATE = "backupState"
 
         const val PUBLIC_KEY_CREDENTIAL_TYPE = "public-key"
-        const val KEY_ALGORITHM_ECDSA = "ECDSA"
-        const val KEY_CURVE_P256 = "P-256"
         const val DEFAULT_COUNTER = "0"
         const val DEFAULT_DISCOVERABLE = "true"
         const val DEFAULT_BACKUP_ELIGIBLE = true
@@ -573,6 +596,47 @@ internal class KeePassPasskeyCodec(
         val BASE64_URL_REGEX = Regex("^[A-Za-z0-9_-]+$")
     }
 }
+
+/** The form Keyguard stores a private key in. */
+private class StoredPrivateKey(
+    val keyValue: String,
+    val profile: PasskeyKeyProfile,
+)
+
+private fun storedPrivateKeyOrNull(der: ByteArray): StoredPrivateKey? =
+    NativePasskeyCrypto.useKeyOrNull(der) { key ->
+        StoredPrivateKey(
+            keyValue = PasskeyBase64.encodeToString(key.privateKeyPkcs8),
+            profile = key.profile,
+        )
+    }
+
+/**
+ * Older versions read every passkey of the KPEX fields as a P-256 one, and kept its key
+ * as the file has it. This gives such a passkey the key fields that [decoded] has, so
+ * that a merge sees one passkey instead of two.
+ */
+internal fun BitwardenCipher.withPasskeyKeysOf(decoded: BitwardenCipher): BitwardenCipher {
+    val login = login ?: return this
+    val decodedPasskeys = decoded.login?.fido2Credentials.orEmpty()
+    val passkeys = login.fido2Credentials.map { passkey ->
+        val match = decodedPasskeys
+            .firstOrNull { it.credentialId == passkey.credentialId && it.rpId == passkey.rpId }
+            ?: return@map passkey
+        val aligned = passkey.copy(
+            keyAlgorithm = match.keyAlgorithm,
+            keyCurve = match.keyCurve,
+            keyValue = match.keyValue,
+        )
+        aligned.takeIf { it == passkey || passkey.hasKey(match.keyValue) } ?: passkey
+    }
+    return copy(login = login.copy(fido2Credentials = passkeys))
+}
+
+private fun BitwardenCipher.Login.Fido2Credentials.hasKey(storedKeyValue: String): Boolean =
+    PasskeyBase64.decodeStoredKeyOrNull(keyValue)
+        ?.useAndClear(::storedPrivateKeyOrNull)
+        ?.keyValue == storedKeyValue
 
 internal object KeePassPasskeyProjectionIds {
     val KPEX_PASSKEY = SourceProjectionId("keepass.passkey.kpex")

@@ -9,6 +9,7 @@ import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.KeePassDbMutator
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.KeePassWriteBackBuffer
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.codec.KeePassCipherCodec
+import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.codec.withPasskeyKeysOf
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.entity.KeePassCipher
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.toKeePassTimestamp
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.keepass.toKeePassWriteTimestamp
@@ -177,8 +178,8 @@ class KeePassCipherSyncOps(
             binaries = mutator.database.binaries,
         )
         val resolution = resolveCipherConflict(
-            base = local.remoteEntity,
-            local = local,
+            base = local.remoteEntity?.withPasskeyKeysOf(decoded),
+            local = local.withPasskeyKeysOf(decoded),
             remote = decoded,
             at = kotlin.time.Clock.System.now(),
             preserveDisplacedSecretsInPasswordHistory = false,

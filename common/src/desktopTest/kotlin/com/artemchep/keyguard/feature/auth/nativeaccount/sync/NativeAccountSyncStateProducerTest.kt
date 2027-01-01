@@ -7,13 +7,17 @@ import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.common.model.SyncFailureCause
 import com.artemchep.keyguard.common.model.getOrNull
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenMeta
+import com.artemchep.keyguard.core.store.bitwarden.NativeAccountToken
 import com.artemchep.keyguard.core.store.bitwarden.NativeAttachmentDownloads
+import com.artemchep.keyguard.feature.auth.keyguard.pairing.PairingMode
+import com.artemchep.keyguard.feature.auth.nativeaccount.LinkedVaultRoute
 import com.artemchep.keyguard.feature.auth.nativeaccount.NativeAccountPairRoute
 import com.artemchep.keyguard.feature.auth.nativeaccount.NativeFakeScreen
 import com.artemchep.keyguard.feature.auth.nativeaccount.peopleQuery
 import com.artemchep.keyguard.feature.auth.nativeaccount.shortId
 import com.artemchep.keyguard.feature.auth.nativeaccount.smallShare
-import com.artemchep.keyguard.feature.filepicker.humanReadableByteCountSI
+import com.artemchep.keyguard.feature.auth.nativeaccount.storage.NativeStorageRoute
+import com.artemchep.keyguard.feature.auth.nativeaccount.storage.nativeStorageSize
 import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDevicesState
 import com.artemchep.keyguard.feature.nativeaccount.codec.Bundle
 import com.artemchep.keyguard.feature.nativeaccount.model.Id
@@ -38,6 +42,7 @@ import com.artemchep.keyguard.provider.nativeaccount.sync.firstDevice
 import com.artemchep.keyguard.provider.nativeaccount.sync.laterBuildSettings
 import com.artemchep.keyguard.provider.nativeaccount.sync.pairDevice
 import com.artemchep.keyguard.provider.nativeaccount.sync.takeByHand
+import com.artemchep.keyguard.ui.FlatItemAction
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -91,12 +96,26 @@ class NativeAccountSyncStateProducerTest {
             assertEquals("native_sync_peer_connected:Pixel 9", hero.peersText)
             // Connected now: no time since.
             assertNull(hero.lastExchangeAt)
-            assertNull(hero.onAddDevice)
+            assertNull(hero.addDevice)
 
             assertNotNull(hero.onSyncNow).invoke()
             assertEquals(1, synced.get())
             hero.onDetails()
             assertEquals(listOf<Any>(NativeAccountSyncRoute(a.accountId)), screen.routes.toList())
+        }
+    }
+
+    @Test
+    fun `a linked invitation names the sender until first exchange and offers sync now`() = runBlocking {
+        val laptop = firstDevice("Laptop")
+        val phone = pairDevice(laptop, "Phone")
+        withScreen { screen ->
+            val waiting = screen.sync(laptop, live, invitedBy = "Phone")
+            assertEquals("linked_vault_first_sync_waiting", waiting.title)
+            assertEquals("linked_vault_first_sync_storage_hint:Phone", waiting.text)
+            assertNotNull(waiting.onSyncNow)
+            val met = live.copy(presence = mapOf(phone.device to NativePeerPresence(connected = false, lastMet = at)))
+            assertEquals("native_sync_in_sync", screen.sync(laptop, met, invitedBy = "Phone").title)
         }
     }
 
@@ -161,8 +180,9 @@ class NativeAccountSyncStateProducerTest {
             assertTrue(hero.route.peerPlatforms.isEmpty())
             assertNull(hero.peersText)
             assertNull(hero.lastExchangeAt)
-            assertNotNull(hero.onAddDevice).invoke()
-            assertEquals(NativeAccountPairRoute(a.accountId), screen.routes.single())
+            assertNotNull(hero.addDevice?.onClick).invoke()
+            assertNotNull(screen.sync(a, live).addDevice?.onClick).invoke()
+            assertEquals(List(2) { LinkedVaultRoute(a.accountId) }, screen.routes.toList())
 
             // The route's node of the other devices cannot be clicked: it adds nothing.
             assertEquals("native_sync_no_other_device", screen.sync(a, live).route.peersLabel)
@@ -273,7 +293,7 @@ class NativeAccountSyncStateProducerTest {
             assertEquals("native_sync_read_only", hero.text)
             assertEquals(KeyguardDevicesState.Health.ERROR, hero.health)
             assertNull(hero.onSyncNow)
-            assertNull(hero.onAddDevice)
+            assertNull(hero.addDevice)
             val state = screen.sync(a, stale)
             assertNull(state.peersText)
             assertEquals(at, state.lastExchangeAt)
@@ -314,6 +334,7 @@ class NativeAccountSyncStateProducerTest {
                 people = device.peopleQuery(),
                 snapshots = flowOf(live),
                 tokenFlow = flowOf(device.token),
+                hasLinkedDevices = flowOf(true),
                 storage = MutableSharedFlow(),
                 onSyncNow = {},
             )
@@ -361,7 +382,7 @@ class NativeAccountSyncStateProducerTest {
             // Nothing read of what it takes here: nothing shown of it.
             assertNull(state.storage)
             assertNotNull(state.onSyncNow)
-            assertNull(state.onAddDevice)
+            assertNull(state.addDevice)
         }
     }
 
@@ -629,33 +650,36 @@ class NativeAccountSyncStateProducerTest {
                     elsewhere = 3,
                     elsewhereBytes = 120_000_000,
                 )
-                val storage = assertNotNull(screen.sync(a, live, stored).storage)
-                assertEquals(humanReadableByteCountSI(61_000_000), storage.total)
+                val state = screen.sync(a, live, stored)
+                val storage = assertNotNull(state.storage)
+                assertNotNull(state.onManageStorage).invoke()
+                assertEquals(NativeStorageRoute(a.accountId), screen.routes.single())
+                assertEquals(nativeStorageSize(61_000_000), storage.total)
                 assertEquals(
                     listOf(
                         NativeAccountSyncState.Segment(
                             kind = NativeAccountSyncState.StorageKind.Items,
                             bytes = 40_000_000,
                             label = "native_storage_items",
-                            size = humanReadableByteCountSI(40_000_000),
+                            size = nativeStorageSize(40_000_000),
                         ),
                         NativeAccountSyncState.Segment(
                             kind = NativeAccountSyncState.StorageKind.Files,
                             bytes = 20_000_000,
                             label = "native_storage_files",
-                            size = humanReadableByteCountSI(20_000_000),
+                            size = nativeStorageSize(20_000_000),
                         ),
                         NativeAccountSyncState.Segment(
                             kind = NativeAccountSyncState.StorageKind.Waiting,
                             bytes = 1_000_000,
                             label = "native_storage_waiting",
-                            size = humanReadableByteCountSI(1_000_000),
+                            size = nativeStorageSize(1_000_000),
                         ),
                     ),
                     storage.segments,
                 )
                 assertEquals(
-                    "generic_detail_pair:native_storage_elsewhere_plural:3,${humanReadableByteCountSI(120_000_000)}",
+                    "generic_detail_pair:native_storage_elsewhere_plural:3,${nativeStorageSize(120_000_000)}",
                     storage.elsewhere,
                 )
             }
@@ -678,7 +702,7 @@ class NativeAccountSyncStateProducerTest {
             // Items alone: one part, and no file only on other devices.
             val items = assertNotNull(screen.sync(a, live, none.copy(items = 5_000)).storage)
             assertEquals(listOf(NativeAccountSyncState.StorageKind.Items), items.segments.map { it.kind })
-            assertEquals(humanReadableByteCountSI(5_000), items.total)
+            assertEquals(nativeStorageSize(5_000), items.total)
             assertNull(items.elsewhere)
 
             // Files and what waits, without items.
@@ -692,7 +716,7 @@ class NativeAccountSyncStateProducerTest {
             val empty = assertNotNull(screen.sync(a, live, none).storage)
             assertEquals(listOf(NativeAccountSyncState.StorageKind.Items), empty.segments.map { it.kind })
             assertEquals(listOf(0L), empty.segments.map { it.bytes })
-            assertEquals(humanReadableByteCountSI(0), empty.total)
+            assertEquals(nativeStorageSize(0), empty.total)
         }
     }
 }
@@ -752,6 +776,29 @@ class NativeAttachmentDownloadSettingTest {
     }
 }
 
+/** How the hero and the sync screen of an account add its first other device. */
+class NativeSyncAddDeviceTest {
+    @Test
+    fun `alone and without linked devices, the hero and the sync screen ask who shows the code`() = runBlocking {
+        val a = firstDevice("A")
+        val live = NativeSyncSnapshot(running = true, relay = RelayHoldState.Open(self = "me"))
+        withScreen { screen ->
+            val hero = screen.hero(a, live, hasLinkedDevices = false)
+            val sync = screen.sync(a, live, hasLinkedDevices = false)
+            for (add in listOf(hero.addDevice, sync.addDevice)) {
+                assertNull(assertNotNull(add).onClick)
+                screen.routes.clear()
+                add.actions.forEach { (it as FlatItemAction).onClick!!() }
+                assertEquals(
+                    listOf(PairingMode.SCAN_CODE, PairingMode.SHOW_CODE)
+                        .map { NativeAccountPairRoute(a.accountId, mode = it) },
+                    screen.routes.toList(),
+                )
+            }
+        }
+    }
+}
+
 private suspend fun withScreen(block: suspend (NativeFakeScreen) -> Unit) {
     val screen = NativeFakeScreen()
     try {
@@ -769,6 +816,7 @@ private fun SyncDevice.summaryText(devices: Int): String =
 private suspend fun NativeFakeScreen.hero(
     device: SyncDevice,
     snapshot: NativeSyncSnapshot,
+    hasLinkedDevices: Boolean = true,
     onSyncNow: () -> Unit = {},
 ): NativeVaultHeroState = withTimeout(30.seconds) {
     create()
@@ -776,6 +824,7 @@ private suspend fun NativeFakeScreen.hero(
             people = device.peopleQuery().peopleNow(device.accountId),
             snapshots = flowOf(snapshot),
             tokenFlow = flowOf(device.token),
+            hasLinkedDevices = flowOf(hasLinkedDevices),
             onSyncNow = onSyncNow,
         )
         .mapNotNull { it }
@@ -787,6 +836,8 @@ private suspend fun NativeFakeScreen.sync(
     snapshot: NativeSyncSnapshot = NativeSyncSnapshot(),
     storage: NativeStorage? = null,
     downloads: NativeAttachmentDownloads = device.token.attachmentDownloads,
+    invitedBy: String? = null,
+    hasLinkedDevices: Boolean = true,
     save: suspend (NativeAttachmentDownloads) -> Unit = {},
 ): NativeAccountSyncState = withTimeout(30.seconds) {
     create()
@@ -794,7 +845,14 @@ private suspend fun NativeFakeScreen.sync(
             accountId = device.accountId,
             people = device.peopleQuery(),
             snapshots = flowOf(snapshot),
-            tokenFlow = flowOf(device.token.copy(attachmentDownloads = downloads)),
+            tokenFlow = flowOf(
+                device.token.copy(
+                    attachmentDownloads = downloads,
+                    invitation = invitedBy?.let { NativeAccountToken.Invitation(it, "Work") },
+                    installedBeforePeer = invitedBy != null,
+                ),
+            ),
+            hasLinkedDevices = flowOf(hasLinkedDevices),
             storage = flowOf(storage),
             onAttachmentDownloadsChange = save,
             onSyncNow = {},

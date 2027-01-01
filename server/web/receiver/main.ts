@@ -76,7 +76,7 @@ function update() {
     connecting: ["Connecting…", "Keep this tab open while Keyguard establishes the secure connection."],
     scan: [
       "Scan with Keyguard",
-      "On your phone, open the vault, tap More, then Send to web. Scan this QR code with the in-app camera.",
+      "On your phone, open the vault, tap More, then Send to another device. Scan this QR code with the in-app camera.",
     ],
     code: [
       "Verify the connection",

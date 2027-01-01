@@ -1,10 +1,9 @@
 package com.artemchep.keyguard.common.service.credentialexchange.impl
 
 import com.artemchep.keyguard.common.io.runCatchingNonFatal
+import com.artemchep.keyguard.common.service.passkey.useKeyOrNull
 import com.artemchep.keyguard.common.util.useAndClear
 import com.artemchep.keyguard.util.webauthn.crypto.PasskeyCrypto
-import com.artemchep.keyguard.util.webauthn.crypto.PasskeyKeyInspectionResult
-import com.artemchep.keyguard.util.webauthn.crypto.PasskeyKeyMaterial
 import com.artemchep.keyguard.util.webauthn.crypto.PasskeyKeyProfile
 import com.artemchep.keyguard.util.webauthn.PasskeyBase64
 import com.artemchep.keyguard.util.webauthn.PasskeyCredentialId
@@ -33,8 +32,8 @@ internal const val MAX_PASSKEY_RP_ID_CHARS = 1_024
 
 /**
  * The export half of the four binary passkey members of CXF v1.0 §3.3.12, plus
- * the length caps and the crypto seam both halves share. The import half lives
- * in `CxfPasskeyImport.kt`.
+ * the length caps both halves share. The import half lives in
+ * `CxfPasskeyImport.kt`.
  *
  * A member that decodes to no bytes, or that is longer than a real one can be,
  * is refused — a credential missing any of them can never produce an assertion
@@ -75,8 +74,9 @@ internal fun mapKey(
     val der = decodeStoredKeyDer(keyValue)
         ?: return null
     return der.useAndClear {
-        passkeyCrypto.inspectKeyMaterialOrNull(it)
-            ?.encodeCxfKey(expectedProfile)
+        passkeyCrypto.useKeyOrNull(it) { key ->
+            if (key.profile == expectedProfile) PasskeyBase64.encodeToString(key.privateKeyPkcs8) else null
+        }
     }
 }
 
@@ -90,36 +90,6 @@ private fun decodeStoredKeyDer(
     }
     // A zero-length DER is not a PKCS#8 PrivateKeyInfo and yields no public key.
     ?.takeIf { it.isNotEmpty() }
-
-/**
- * [PasskeyCrypto] is an injected interface, not a promise: the production
- * adapter folds a malformed or unsupported key into
- * [PasskeyKeyInspectionResult.Error], but a backend that cannot initialize
- * throws instead. Unguarded, that throw unwinds past every remaining item of
- * the account and `CxfExportServiceImpl` charges the loss as a single `Account`
- * skip — a 500-item vault exporting nothing because one stored key was
- * unreadable. One unusable key must cost one counted credential skip.
- *
- * The same reasoning as `CxfSecretMapper.mapSshKey`'s guard over
- * `SshKeyPkcs8Exporter`.
- */
-internal fun PasskeyCrypto.inspectKeyMaterialOrNull(
-    privateKeyPkcs8: ByteArray,
-): PasskeyKeyMaterial? {
-    val inspection = runCatchingNonFatal { inspect(privateKeyPkcs8) }
-        .getOrNull()
-    return when (inspection) {
-        is PasskeyKeyInspectionResult.Success -> inspection.keyMaterial
-        is PasskeyKeyInspectionResult.Error -> null
-        null -> null
-    }
-}
-
-private fun PasskeyKeyMaterial.encodeCxfKey(expectedProfile: PasskeyKeyProfile): String? = try {
-    if (profile == expectedProfile) PasskeyBase64.encodeToString(privateKeyPkcs8) else null
-} finally {
-    clear()
-}
 
 /**
  * An RP ID is a domain that `requireCredentialRpIdMatchesRequest` compares

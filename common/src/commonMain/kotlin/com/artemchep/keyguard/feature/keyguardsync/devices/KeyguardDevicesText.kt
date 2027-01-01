@@ -8,6 +8,11 @@ import com.artemchep.keyguard.common.model.DKeyguardTransport
 import com.artemchep.keyguard.common.usecase.DateFormatter
 import com.artemchep.keyguard.feature.navigation.state.TranslatorScope
 import com.artemchep.keyguard.res.Res
+import com.artemchep.keyguard.res.app_link_device_name_default_android
+import com.artemchep.keyguard.res.app_link_device_name_default_desktop
+import com.artemchep.keyguard.res.app_link_device_name_default_ios
+import com.artemchep.keyguard.res.app_link_device_name_default_macos
+import com.artemchep.keyguard.res.app_link_device_name_default_wear
 import com.artemchep.keyguard.res.app_link_status_relay_connected
 import com.artemchep.keyguard.res.app_link_status_relay_connecting
 import com.artemchep.keyguard.res.app_link_status_relay_failed
@@ -150,4 +155,14 @@ fun keyguardDevicesSummary(
         removed = relay.revoked || devices.any { it.isThisDevice && it.revoked },
         removedByRemoved = devices.any { it.isThisDevice && it.removedByRemoved },
     )
+}
+
+internal suspend fun TranslatorScope.devicePlatformLabel(platform: String): String = when (platform) {
+    "android" -> translate(Res.string.app_link_device_name_default_android)
+    "wear" -> translate(Res.string.app_link_device_name_default_wear)
+    "ios" -> translate(Res.string.app_link_device_name_default_ios)
+    "macos" -> translate(Res.string.app_link_device_name_default_macos)
+    "desktop" -> translate(Res.string.app_link_device_name_default_desktop)
+    "linux", "windows" -> platform.replaceFirstChar { it.uppercaseChar() }
+    else -> platform
 }

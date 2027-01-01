@@ -30,6 +30,7 @@ CREATE TABLE nativePeer (
   helloProfiles BLOB,
   helloAt INTEGER,
   profileFloor INTEGER,
+  firstSyncUntil INTEGER,
   PRIMARY KEY (accountId, deviceId),
   FOREIGN KEY (accountId) REFERENCES account(accountId) ON DELETE CASCADE
 );
@@ -46,10 +47,16 @@ recordPerson {
   VALUES (:accountId, :deviceId, :person);
 }
 
+-- A linked invitation prioritizes delivery until the first actual contact.
+prioritize:
+UPDATE nativePeer SET firstSyncUntil = :until
+WHERE accountId = :accountId AND deviceId = :deviceId AND lastMet IS NULL;
+
 recordMet {
   UPDATE nativePeer
   SET
-    lastMet = :lastMet
+    lastMet = :lastMet,
+    firstSyncUntil = NULL
   WHERE
     accountId = :accountId AND
     deviceId = :deviceId;
@@ -122,7 +129,7 @@ WHERE
 
 -- When each of :deviceIds was last met, of those recorded.
 getLastMetOf:
-SELECT deviceId, lastMet
+SELECT deviceId, lastMet, firstSyncUntil
 FROM nativePeer
 WHERE
     accountId = :accountId AND

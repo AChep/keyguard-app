@@ -393,10 +393,10 @@ class CredentialProviderViewController: ASCredentialProviderViewController {
             return
         }
         guard beginRequest() else { return }
+        let coseAlgorithms = request.supportedAlgorithms.compactMap { Int32(exactly: $0.rawValue) }
         guard
-            let coseAlgorithm = request.supportedAlgorithms.lazy
-                .compactMap({ Int32(exactly: $0.rawValue) })
-                .first(where: KeyguardAutofillCore.companion.supportsPasskeyRegistration(coseAlgorithm:))
+            coseAlgorithms.contains(
+                where: KeyguardAutofillCore.companion.supportsPasskeyRegistration(coseAlgorithm:))
         else {
             showError(L("autofill_unsupported_algorithm"))
             return
@@ -426,7 +426,7 @@ class CredentialProviderViewController: ASCredentialProviderViewController {
                     rpId: rpId,
                     userName: userName,
                     userHandle: userHandle,
-                    coseAlgorithm: coseAlgorithm,
+                    coseAlgorithms: coseAlgorithms,
                     clientDataHash: clientDataHash,
                     userVerification: userVerification,
                     prf: prf
@@ -446,7 +446,7 @@ class CredentialProviderViewController: ASCredentialProviderViewController {
         rpId: String,
         userName: String,
         userHandle: Data,
-        coseAlgorithm: Int32,
+        coseAlgorithms: [Int32],
         clientDataHash: Data,
         userVerification: String,
         prf: PasskeyPrfRegistrationInput?
@@ -472,7 +472,7 @@ class CredentialProviderViewController: ASCredentialProviderViewController {
                             userName: userName,
                             userDisplayName: nil,
                             userHandle: userHandle.toKotlinByteArray(),
-                            coseAlgorithm: coseAlgorithm,
+                            coseAlgorithms: coseAlgorithms.map { KotlinInt(value: $0) },
                             userVerification: userVerification,
                             userVerified: true,
                             prfRequested: prf != nil,

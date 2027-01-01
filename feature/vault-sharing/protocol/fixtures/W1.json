@@ -51,5 +51,39 @@
   "fileAck": {
     "type": "ack",
     "bytes": 166
+  },
+  "native": {
+    "hello": {
+      "type": "hello",
+      "profile": "W1",
+      "min": 1,
+      "version": 1,
+      "capabilities": ["typed_fields"],
+      "limits": {
+        "fields": 512,
+        "files": 5,
+        "fileBytes": 10485760,
+        "manifestBytes": 262144
+      }
+    },
+    "agreement": {
+      "type": "hello_ack",
+      "profile": "W1",
+      "version": 1,
+      "capabilities": ["typed_fields"],
+      "limits": {
+        "fields": 512,
+        "files": 5,
+        "fileBytes": 10485760,
+        "manifestBytes": 262144
+      }
+    },
+    "manifest": {
+      "fields": [
+        { "label": "Login", "value": "alice", "kind": "login.username" },
+        { "label": "Backup code", "value": "synthetic" }
+      ],
+      "files": []
+    }
   }
 }

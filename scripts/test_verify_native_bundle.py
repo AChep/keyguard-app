@@ -63,8 +63,34 @@ class MsixBrowserHostAliasTest(unittest.TestCase):
 
 
 class MsixCliAliasTest(unittest.TestCase):
+    def manifest(self, store: bool) -> str:
+        msix = verify.REPOSITORY / "desktopApp/msix"
+        template = (msix / "AppxManifest.xml").read_text(encoding="utf-8")
+        cli = "" if store else (msix / "KeyguardCli.xml.in").read_text(encoding="utf-8")
+        return template.replace("@CLI_APPLICATION@", cli)
+
+    def test_store_rejects_a_hidden_application_or_cli_alias(self):
+        template = self.manifest(store=True)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "app").mkdir()
+            (root / "app/Keyguard.cfg").write_text("java-options=-Dkeyguard.distribution=msix-store\n", encoding="utf-8")
+            manifest = root / "AppxManifest.xml"
+            manifest.write_text(template, encoding="utf-8")
+            verify.inspect_msix_cli_alias(root, "store")
+            with self.assertRaisesRegex(verify.InspectionError, "distribution"):
+                verify.inspect_msix_cli_alias(root, "sideload")
+            for invalid in (
+                self.manifest(store=False),
+                template.replace('<uap:VisualElements', '<uap:VisualElements AppListEntry="none"'),
+                template.replace('Alias="keyguard-browser-host.exe"', 'Alias="keyguard.exe"'),
+            ):
+                manifest.write_text(invalid, encoding="utf-8")
+                with self.assertRaisesRegex(verify.InspectionError, "Store package must not"):
+                    verify.inspect_msix_cli_alias(root, "store")
+
     def test_requires_a_hidden_full_trust_console_alias_of_the_bundled_cli(self):
-        template = (verify.REPOSITORY / "desktopApp/msix/AppxManifest.xml").read_text(encoding="utf-8")
+        template = self.manifest(store=False)
         changes = (
             ('Alias="keyguard.exe"', 'Alias="other.exe"'),
             (r'Executable="app\resources\keyguard.exe"', 'Executable="Keyguard.exe"'),
@@ -76,12 +102,16 @@ class MsixCliAliasTest(unittest.TestCase):
             root = Path(directory)
             manifest = root / "AppxManifest.xml"
             manifest.write_text(template, encoding="utf-8")
+            (root / "app").mkdir()
+            (root / "app/Keyguard.cfg").touch()
+            with self.assertRaisesRegex(verify.InspectionError, "distribution"):
+                verify.inspect_msix_cli_alias(root, "store")
             with self.assertRaisesRegex(verify.InspectionError, "must start the bundled CLI"):
                 verify.inspect_msix_cli_alias(root)
             cli = root / "app/resources/keyguard.exe"
             cli.parent.mkdir(parents=True)
             cli.touch()
-            verify.inspect_msix_cli_alias(root)
+            verify.inspect_msix_cli_alias(root, "sideload")
             for before, after in changes:
                 with self.subTest(change=after):
                     manifest.write_text(template.replace(before, after), encoding="utf-8")

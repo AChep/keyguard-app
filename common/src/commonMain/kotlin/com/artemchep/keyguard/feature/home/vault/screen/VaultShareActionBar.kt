@@ -1,47 +1,52 @@
 package com.artemchep.keyguard.feature.home.vault.screen
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.dp
-import com.artemchep.keyguard.platform.leIme
-import com.artemchep.keyguard.platform.leNavigationBars
-import com.artemchep.keyguard.ui.surface.LocalSurfaceColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.artemchep.keyguard.ui.screenMaxWidth
+import com.artemchep.keyguard.ui.screenMaxWidthCompact
 import com.artemchep.keyguard.ui.wizard.WizardBottomBar
+import com.artemchep.keyguard.ui.wizard.WizardSecondaryButton
+import org.jetbrains.compose.resources.stringResource
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun ShareActionBar(
     text: String,
     onClick: (() -> Unit)?,
     loading: Boolean = false,
     tonal: Boolean = false,
+    destructive: Boolean = false,
+    wide: Boolean = false,
+    icon: ImageVector? = null,
+    secondary: ShareAction? = null,
     guidance: @Composable ColumnScope.() -> Unit = {},
 ) {
     WizardBottomBar(
         text = text,
         onClick = onClick,
-        // Keep the system navigation area on the page surface.
-        modifier = Modifier
-            .background(LocalSurfaceColor.current)
-            .windowInsetsPadding(WindowInsets.leNavigationBars),
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
         loading = loading,
         tonal = tonal,
+        icon = icon,
+        maxContentWidth = if (wide) screenMaxWidth else screenMaxWidthCompact,
+        colors = if (destructive) {
+            ButtonDefaults.filledTonalButtonColors(
+                containerColor = MaterialTheme.colorScheme.errorContainer,
+                contentColor = MaterialTheme.colorScheme.onErrorContainer,
+            )
+        } else {
+            null
+        },
+        secondaryAction = if (secondary != null) {
+            { modifier ->
+                WizardSecondaryButton(stringResource(secondary.label), secondary.onClick, modifier)
+            }
+        } else {
+            null
+        },
         guidance = guidance,
     )
-}
-
-/** Keep the actions visible when the timer and guidance need to scroll with the form. */
-@Composable
-internal fun ShareLayout(content: @Composable (compact: Boolean) -> Unit) {
-    // Measure the usable height before deciding which notes can stay pinned.
-    BoxWithConstraints(Modifier.windowInsetsPadding(WindowInsets.leIme)) {
-        content(maxHeight < 480.dp * LocalDensity.current.fontScale)
-    }
 }

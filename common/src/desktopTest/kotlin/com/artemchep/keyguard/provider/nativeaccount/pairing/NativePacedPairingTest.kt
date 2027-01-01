@@ -2,8 +2,8 @@ package com.artemchep.keyguard.provider.nativeaccount.pairing
 
 import com.artemchep.keyguard.crypto.staging.DefaultStagingSpoolFactory
 import com.artemchep.keyguard.feature.nativeaccount.codec.PublicBytes
-import com.artemchep.keyguard.feature.nativeaccount.pair.AddDeviceReader
-import com.artemchep.keyguard.feature.nativeaccount.pair.AddDeviceShower
+import com.artemchep.keyguard.feature.nativeaccount.pair.AddDeviceJoiner
+import com.artemchep.keyguard.feature.nativeaccount.pair.AddDeviceMember
 import com.artemchep.keyguard.feature.nativeaccount.pair.InviteReader
 import com.artemchep.keyguard.feature.nativeaccount.pair.InviteShower
 import com.artemchep.keyguard.feature.nativeaccount.pair.JoiningDevice
@@ -45,7 +45,7 @@ class NativePacedPairingTest {
             val guest = inviteGuest(host, "Guest", kit = { kit = it })
             try {
                 for (kbps in listOf(128, 32, 16)) {
-                    for (purpose in PairingPurpose.entries) {
+                    for (purpose in PairingPurpose.entries - PairingPurpose.Join) {
                         val helper = if (purpose == PairingPurpose.Recover) guest else host
                         NativePairingStages(DefaultStagingSpoolFactory()) {}.use { stages ->
                             exchange(helper, kit, purpose, kbps, stages)
@@ -82,9 +82,10 @@ class NativePacedPairingTest {
                 val a = PairingHandshake(hh, start.handshakeKey, keys.handshakeKey)
                 val b = PairingHandshake(hh, keys.handshakeKey, start.handshakeKey)
                 val shower = when (purpose) {
-                    PairingPurpose.AddDevice -> AddDeviceShower(p, code, a, nonce(), start.statements, start.basis)
+                    PairingPurpose.AddDevice -> AddDeviceMember(p, code, a, nonce(), start.statements, start.basis)
                     PairingPurpose.Invite -> InviteShower(p, code, a, nonce(), start.held, start.statements, "New")
                     PairingPurpose.Recover -> RecoverShower(p, code, a, nonce(), start.held, start.statements)
+                    PairingPurpose.Join -> error("The new device shows this code")
                 }
                 val reader = reader(code, b, keys.joining, person.joining, kit, stages)
                 val showing = async {
@@ -136,7 +137,7 @@ class NativePacedPairingTest {
         val p = testEnrolment.primitives
         val nonce = testNativeCrypto.randomBytes(32)
         return when (code.purpose) {
-            PairingPurpose.AddDevice -> AddDeviceReader(p, code, handshake, nonce, device, statementStorage = storage)
+            PairingPurpose.AddDevice -> AddDeviceJoiner(p, code, handshake, nonce, device, statementStorage = storage)
 
             PairingPurpose.Invite -> InviteReader(p, code, handshake, nonce, device, person, statementStorage = storage)
 
@@ -151,6 +152,8 @@ class NativePacedPairingTest {
                 statementStorage = storage,
                 boxStorage = stages.create(),
             )
+
+            PairingPurpose.Join -> error("The new device shows this code")
         }
     }
 

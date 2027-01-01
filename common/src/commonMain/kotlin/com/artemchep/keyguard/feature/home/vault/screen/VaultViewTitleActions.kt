@@ -7,7 +7,6 @@ import com.artemchep.keyguard.feature.navigation.LocalNavigationController
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
 import com.artemchep.keyguard.feature.qr.ScanQrRouteFactory
 import com.artemchep.keyguard.feature.sharing.ShareProfile
-import com.artemchep.keyguard.platform.util.isRelease
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.ui.FlatItemAction
 import org.koin.compose.currentKoinScope
@@ -83,11 +82,11 @@ internal fun RowScope.VaultViewCipherTitleActions(
     }
     val koin = currentKoinScope()
     val controller = LocalNavigationController.current
-    val scanner = remember(koin) { if (!isRelease) koin.getOrNull<ScanQrRouteFactory>() else null }
+    val scanner = remember(koin) { koin.getOrNull<ScanQrRouteFactory>() }
     val share = scanner?.takeUnless { state.data.deleted || state.data.archived }?.let {
         FlatItemAction(
             id = "vaultView.shareWeb",
-            title = Res.string.web_share_title.wrap(),
+            title = Res.string.item_share_title.wrap(),
             leading = { Icon(Icons.AutoMirrored.Outlined.Send, null) },
             onClick = {
                 controller.queue(NavigationIntent.NavigateToRoute(VaultShareRoute(it, ShareProfile.Web, state.data.id)))

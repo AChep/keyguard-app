@@ -43,6 +43,7 @@ import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.ui.FlatDropdown
 import com.artemchep.keyguard.ui.FlatItemTextContent
 import com.artemchep.keyguard.ui.KeepScreenOnEffect
+import com.artemchep.keyguard.ui.KeyguardLoadingIndicator
 import com.artemchep.keyguard.ui.icons.DropdownIcon
 import com.artemchep.keyguard.ui.icons.icon
 import org.jetbrains.compose.resources.stringResource
@@ -173,6 +174,7 @@ private fun BarcodeTypeDropdown(format: BarcodeTypeState.Format?) {
 fun BarcodeImage(
     imageModel: () -> BarcodeImageRequest?,
     modifier: Modifier,
+    sensitive: Boolean = false,
 ) {
     val imageState = remember {
         mutableStateOf<Either<Throwable, ImageBitmap>?>(null)
@@ -186,7 +188,7 @@ fun BarcodeImage(
         val image = imageModel()
             ?.let(getBarcodeImage)
             ?.handleErrorTap {
-                it.printStackTrace()
+                if (!sensitive) it.printStackTrace()
             }
             ?.attempt()
             ?.bind()
@@ -197,13 +199,16 @@ fun BarcodeImage(
         modifier = modifier,
     ) {
         val image = imageState.value
-            ?: return@BoxWithConstraints
+        if (image == null) {
+            if (sensitive) KeyguardLoadingIndicator(Modifier.align(Alignment.Center))
+            return@BoxWithConstraints
+        }
         image.fold(
             ifLeft = { e ->
                 Text(
                     modifier = Modifier
                         .padding(8.dp),
-                    text = e.message
+                    text = e.message.takeUnless { sensitive }
                         ?: stringResource(Res.string.error_failed_unknown),
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodyMedium,

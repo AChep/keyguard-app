@@ -27,14 +27,20 @@ import com.artemchep.keyguard.feature.nativeaccount.codec.Statements
 import com.artemchep.keyguard.feature.nativeaccount.model.AccountType
 import com.artemchep.keyguard.feature.nativeaccount.model.DeviceAdd
 import com.artemchep.keyguard.feature.nativeaccount.model.Id
+import com.artemchep.keyguard.feature.p2psync.enroll.DisplayMode
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.createUploadTestDatabase
 import com.artemchep.keyguard.provider.keyguard.KeyguardPasswordPrompt
 import com.artemchep.keyguard.provider.keyguard.enroll.EnrollmentStep
+import com.artemchep.keyguard.provider.keyguard.enroll.KeyguardPairingError
 import com.artemchep.keyguard.provider.keyguard.session.SerializedTestDatabaseManager
+import com.artemchep.keyguard.provider.keyguard.session.realTime
 import com.artemchep.keyguard.provider.keyguard.sync.openDriver
 import com.artemchep.keyguard.provider.keyguard.transport.ClosableKeyguardRelayConnector
 import com.artemchep.keyguard.provider.keyguard.transport.KeyguardIceServers
 import com.artemchep.keyguard.provider.keyguard.transport.KeyguardTransportFactory
+import com.artemchep.keyguard.provider.keyguard.transport.RelayDialer
+import com.artemchep.keyguard.provider.keyguard.transport.RelayEndpoint
+import com.artemchep.keyguard.provider.keyguard.transport.RelayError
 import com.artemchep.keyguard.provider.keyguard.transport.TestRelay
 import com.artemchep.keyguard.provider.nativeaccount.NativeAccountCleanup
 import com.artemchep.keyguard.provider.nativeaccount.TEST_NOW
@@ -60,8 +66,12 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.websocket.Frame
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
@@ -69,6 +79,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.io.encoding.Base64
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -105,6 +117,8 @@ internal class PairingNetwork(
     /** The connections opened so far. */
     val opened = AtomicInteger(0)
 
+    var accepts: (RelayEndpoint) -> Boolean = { true }
+
     var beforeForward: suspend (ByteArray) -> Boolean = { true }
 
     /** Sees each frame the relay hands a connection opened after it was set, in order. */
@@ -130,7 +144,10 @@ internal class PairingNetwork(
             it.beforeDeliver = beforeDeliver
             it.beforeClose = beforeClose
         }
-        val connector = ClosableKeyguardRelayConnector(dialerOf = { wire }, parent = unlocked)
+        val connector = ClosableKeyguardRelayConnector(
+            dialerOf = { if (accepts(it)) wire else RelayDialer { RelayError.Unauthorized } },
+            parent = unlocked,
+        )
         connectors += connector
         return NativeLinkConnection(
             relayConnector = connector,
@@ -148,9 +165,13 @@ internal class PairingNetwork(
     }
 }
 
-internal val pairingPurchase = object : GetPurchased {
-    override fun invoke() = flowOf(Premium.NONE)
+internal class PairingPurchase(initial: Premium) : GetPurchased {
+    val status = MutableStateFlow(initial)
+
+    override fun invoke() = status
 }
+
+internal val pairingPurchase = PairingPurchase(Premium.PURCHASED)
 
 internal val pairingAccounts = object : GetAccounts {
     override fun invoke() = flowOf(emptyList<DAccount>())
@@ -179,6 +200,7 @@ internal fun testPairings(
     transportFactory: KeyguardTransportFactory = KeyguardTransportFactory.RelayOnly,
     /** Ends as the vault locks; by default, never. */
     unlocked: Job = Job(),
+    settings: GetAppLinkThisDevice = pairingDevice,
 ): NativeAccountPairings {
     val cryptoGenerator = NativeCryptoGenerator()
     return NativeAccountPairings(
@@ -198,7 +220,7 @@ internal fun testPairings(
         sessions = sessions ?: NativeSessions(db, crypto, clock),
         getPurchased = getPurchased,
         getAccounts = getAccounts,
-        getAppLinkThisDevice = pairingDevice,
+        getAppLinkThisDevice = settings,
     )
 }
 
@@ -275,7 +297,12 @@ internal class ReadingVault(
     /** The sessions of its pairings: what a removal of its account tells. */
     val sessions = NativeSessions(manager, crypto, clock)
 
+    var savedNetwork = P2pNetwork()
+
     val pairings = testPairings(
+        settings = object : GetAppLinkThisDevice {
+            override fun invoke() = flowOf(DAppLinkThisDevice("", savedNetwork))
+        },
         db = manager,
         clock = clock,
         changed = { },
@@ -313,13 +340,24 @@ internal class ReadingVault(
     override fun toString(): String = name
 }
 
+/**
+ * TEST ONLY: confirms the digits of [verify] as the person at [this] does: typed on the device
+ * that showed the code, approved on the one that read it.
+ */
+internal fun KeyguardPairing.confirmDigits(verify: EnrollmentStep.Verify) {
+    when (verify.display) {
+        DisplayMode.DISPLAYER -> enterDigits(verify.sas)
+        DisplayMode.SCANNER -> approve()
+    }
+}
+
 /** TEST ONLY: the person at a device, who confirms the digits, or says they differ. */
 internal fun CoroutineScope.person(
     pairing: KeyguardPairing,
     confirm: Boolean = true,
 ): Job = launch {
-    pairing.step.filterIsInstance<EnrollmentStep.Verify>().first()
-    if (confirm) pairing.approve() else pairing.reject()
+    val verify = pairing.step.filterIsInstance<EnrollmentStep.Verify>().first()
+    if (confirm) pairing.confirmDigits(verify) else pairing.reject()
 }
 
 /** TEST ONLY: the person at a device who, once the digits show, lets [first] happen, then confirms them. */
@@ -327,9 +365,9 @@ internal fun CoroutineScope.personAfter(
     pairing: KeyguardPairing,
     first: () -> Unit,
 ): Job = launch {
-    pairing.step.filterIsInstance<EnrollmentStep.Verify>().first()
+    val verify = pairing.step.filterIsInstance<EnrollmentStep.Verify>().first()
     first()
-    pairing.approve()
+    pairing.confirmDigits(verify)
 }
 
 /** TEST ONLY: a password prompt that answers [answers] in turn, the last again and again, and counts the asks. */
@@ -369,12 +407,42 @@ internal suspend fun KeyguardPairing.awaitEnd(): EnrollmentStep = withTimeout(PA
     step.first { it is EnrollmentStep.Done || it is EnrollmentStep.Failed }
 }
 
+/** TEST ONLY: the digits [this] checks. */
+internal suspend fun KeyguardPairing.awaitVerify(): EnrollmentStep.Verify = withTimeout(PAIRING_TIMEOUT) {
+    step.filterIsInstance<EnrollmentStep.Verify>().first()
+}
+
 /** TEST ONLY: the code [this] shows. */
 internal suspend fun KeyguardPairing.awaitCode(): String = withTimeout(PAIRING_TIMEOUT) {
     step.filterIsInstance<EnrollmentStep.ShowCode>().first().code
 }
 
 internal val PAIRING_TIMEOUT = 60.seconds
+
+/** TEST ONLY: runs [block] with a relay, and a scope for the pairings, in real time. */
+internal inline fun pairingTest(crossinline block: suspend (TestRelay, CoroutineScope) -> Unit) = realTime {
+    val relay = TestRelay()
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    try {
+        block(relay, scope)
+    } finally {
+        scope.cancel()
+    }
+}
+
+/** TEST ONLY: checks that [pairing] ends because its device has no purchase for the hosted relay. */
+internal suspend fun assertPremiumRequired(pairing: KeyguardPairing) {
+    val failed = assertIs<EnrollmentStep.Failed>(pairing.awaitEnd())
+    assertEquals(KeyguardPairingError.RELAY_PREMIUM_REQUIRED, failed.reason)
+}
+
+/** TEST ONLY: checks that [b] holds nothing of a pairing: no account, no keys, no row of a native table. */
+internal fun assertNothingOn(b: ReadingVault) {
+    assertEquals(emptyList(), b.tokens(), "$b")
+    listOf("account", "nativeStatement", "nativeAccountState", "nativePeer").forEach {
+        assertEquals(0L, b.driver.count(it), "$b: $it")
+    }
+}
 
 /**
  * TEST ONLY: `true` if any value of any table of [driver] holds [secret]: its bytes, or its

@@ -1,6 +1,7 @@
 package com.artemchep.keyguard.feature.auth.nativeaccount
 
 import com.artemchep.keyguard.core.store.bitwarden.NativeAccountToken
+import com.artemchep.keyguard.feature.auth.nativeaccount.activity.NativeActivityRoute
 import com.artemchep.keyguard.feature.auth.nativeaccount.verify.NativeAccountVerifyRoute
 import com.artemchep.keyguard.feature.home.vault.model.VaultViewItem
 import com.artemchep.keyguard.feature.nativeaccount.model.AccountType
@@ -31,7 +32,7 @@ class NativeAccountSecurityRowsTest {
                 val security = items.security
                 assertEquals("native_help_recover", items.helpRecover?.id)
                 assertEquals(
-                    listOf("native_fingerprint", "native_key_protection", "native_kit"),
+                    listOf("native_fingerprint", "native_key_protection", "native_kit", "native_activity"),
                     security.map { it.id },
                 )
 
@@ -54,6 +55,9 @@ class NativeAccountSecurityRowsTest {
                     kit.badge,
                 )
                 assertNotNull(kit.onClick)
+
+                assertNotNull(security.action("native_activity").onClick).invoke()
+                assertEquals(NativeActivityRoute(host.accountId), screen.routes.last())
             }
         }
 
@@ -65,7 +69,7 @@ class NativeAccountSecurityRowsTest {
             val items = screen.items(a)
             assertNull(items.helpRecover)
             assertEquals(
-                listOf("native_fingerprint", "native_key_protection"),
+                listOf("native_fingerprint", "native_key_protection", "native_activity"),
                 items.security.map { it.id },
             )
         }

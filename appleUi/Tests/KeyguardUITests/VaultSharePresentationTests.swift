@@ -1,6 +1,7 @@
 #if os(iOS)
 import SwiftUI
 import XCTest
+import KeyguardShared
 @testable import KeyguardUI
 
 @MainActor
@@ -30,6 +31,57 @@ final class VaultSharePresentationTests: XCTestCase {
         }
     }
 
+    func testConfirmationActionsFitSideBySideOrStackAtAccessibilitySizes() {
+        let decision = ShareDecision(
+            decline: L10n.vaultShareCancelButton, onDecline: {},
+            approve: L10n.vaultShareConfirmButton, onApprove: {})
+        for direction in [LayoutDirection.leftToRight, .rightToLeft] {
+            let bounds = CGSize(width: 320, height: 600)
+            func measure(_ type: DynamicTypeSize) -> CGSize {
+                let view = decision.environment(\.layoutDirection, direction).environment(\.dynamicTypeSize, type)
+                return UIHostingController(rootView: view).sizeThatFits(in: bounds)
+            }
+            let standard = measure(.large)
+            let accessible = measure(.accessibility2)
+            XCTAssertLessThanOrEqual(standard.width, bounds.width)
+            XCTAssertLessThanOrEqual(accessible.width, bounds.width)
+            XCTAssertGreaterThanOrEqual(standard.height, 44)
+            XCTAssertLessThan(standard.height, 88)
+            XCTAssertGreaterThanOrEqual(accessible.height, 2 * standard.height)
+            XCTAssertLessThan(accessible.height, bounds.height / 2)
+        }
+    }
+
+    func testVerifyRemainsFullWidthAndTappableSizeWhenDisabled() {
+        let bounds = CGSize(width: 288, height: 600)
+        for type in [DynamicTypeSize.large, .accessibility2] {
+            for disabled in [true, false] {
+                let button = ShareButton(title: L10n.verify) {}
+                    .disabled(disabled)
+                    .environment(\.dynamicTypeSize, type)
+                let size = UIHostingController(rootView: button).sizeThatFits(in: bounds)
+                XCTAssertEqual(size.width, bounds.width, accuracy: 1)
+                XCTAssertGreaterThanOrEqual(size.height, 44)
+            }
+        }
+    }
+
+    func testOutcomesHaveDistinctAvailableSymbols() {
+        let symbols = ShareOutcome.allCases.map(\.symbol)
+        XCTAssertEqual(Set(symbols).count, symbols.count)
+        for symbol in symbols {
+            XCTAssertNotNil(UIImage(systemName: symbol), symbol)
+        }
+    }
+
+    func testSelectionAndReceiptOmitEmptyCategories() {
+        XCTAssertEqual(L10n.transferCounts(fields: 1, files: 0), L10n.webShareFieldsCountPlural(1))
+        XCTAssertEqual(L10n.transferCounts(fields: 0, files: 2), L10n.webShareAttachmentsCountPlural(2))
+        XCTAssertEqual(
+            L10n.transferCounts(fields: 2, files: 1),
+            L10n.genericDetailPair(L10n.webShareFieldsCountPlural(2), L10n.webShareAttachmentsCountPlural(1)))
+    }
+
     func testVerificationAllowsTheSystemPromptButNeverBackgrounding() {
         XCTAssertFalse(ScenePhase.inactive.endsVaultShare(verifying: true))
         XCTAssertTrue(ScenePhase.inactive.endsVaultShare(verifying: false))
@@ -37,6 +89,21 @@ final class VaultSharePresentationTests: XCTestCase {
             XCTAssertTrue(ScenePhase.background.endsVaultShare(verifying: verifying))
             XCTAssertFalse(ScenePhase.active.endsVaultShare(verifying: verifying))
         }
+    }
+
+    func testOnlyAnActiveReceiptCanDismissTheResult() async {
+        let closed = expectation(description: "Active receipt closed")
+        let view = VStack {
+            WebReceiptCountdown(seconds: 1) { closed.fulfill() }
+                .environment(\.scenePhase, .active)
+            WebReceiptCountdown(seconds: 1) { XCTFail("Background receipt closed") }
+                .environment(\.scenePhase, .background)
+        }
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 800))
+        window.rootViewController = UIHostingController(rootView: view)
+        window.isHidden = false
+        defer { window.isHidden = true }
+        await fulfillment(of: [closed], timeout: 5)
     }
 
     func testReceiptWrapsAtAccessibilitySizes() {
@@ -49,12 +116,14 @@ final class VaultSharePresentationTests: XCTestCase {
     }
 
     func testGuideAndReviewFooterFitNarrowWindows() {
+        let actions = VaultQrScanner().actions
+        XCTAssertTrue(actions.contains("WEB"))
         for size in [DynamicTypeSize.large, .accessibility2] {
-            let guide = VaultScanGuide(actions: ["PASSKEY", "BROWSER", "WEB", "PAIR", "AUTHENTICATOR", "MIGRATION"])
+            let guide = VaultScanGuide(actions: actions)
                 .environment(\.dynamicTypeSize, size)
                 .environment(\.layoutDirection, .rightToLeft)
             let footer = VStack {
-                WebReviewWarning(compact: size.isAccessibilitySize)
+                ShareWarning(text: L10n.itemShareReviewWarning)
                 ShareButton(title: L10n.webShareSendButton) {}
             }
             .environment(\.dynamicTypeSize, size)

@@ -3,6 +3,7 @@ package com.artemchep.keyguard.provider.nativeaccount.pairing
 import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.io.ioEffect
 import com.artemchep.keyguard.common.model.AccountId
+import com.artemchep.keyguard.common.model.Premium
 import com.artemchep.keyguard.common.service.database.vault.VaultDatabaseManager
 import com.artemchep.keyguard.common.service.text.impl.Base64ServiceImpl
 import com.artemchep.keyguard.core.store.bitwarden.NativeAccountToken
@@ -119,12 +120,20 @@ class NativeRecoverPairingTest {
         changed: NativeAccountChanged = helper.sessions,
         /** The scope N's pairing runs in. */
         readerScope: CoroutineScope = scope,
+        relayToken: NativeRelayTokenPrompt? = null,
     ) {
-        val shower = testPairings(helperDb, helper.clock, changed, relay, sessions = helper.sessions)
+        val shower = testPairings(
+            helperDb,
+            helper.clock,
+            changed,
+            relay,
+            sessions = helper.sessions,
+            getPurchased = PairingPurchase(Premium.NONE),
+        )
             .showRecovery(helper.accountId, "N", scope)
             .also { it.showCode() }
 
-        val reader = vault.pairings.recover(kit, "P", passwordN.prompt, readerScope)
+        val reader = vault.pairings.recover(kit, "P", passwordN.prompt, readerScope, relayToken)
 
         suspend fun code(): String = shower.awaitCode()
 
@@ -172,13 +181,31 @@ class NativeRecoverPairingTest {
         return KitCast(Cast(h1, h2, a1, a2, b1, c1, family, work), kits)
     }
 
+    @Test
+    fun `a recovery kit survives a relay token prompt and the restored device saves its own token`() =
+        recoverTest { relay, scope ->
+            val helper = shareableHost("H")
+            val kit = checkNotNull(helper.testAccount).draft.secrets.kitCode
+            val token = helper.token.copy(relayUrl = "wss://relay.example.org", relayAccessToken = "helper-token")
+            helper.locked { it.accountQueries.insert(accountId = helper.accountId, data = token) }
+            val vault = ReadingVault("N", relay, getPurchased = PairingPurchase(Premium.NONE))
+            vault.network.accepts = { it.token == "new-token" }
+            val run = Recovery(helper, vault, relay, scope, paper(kit), relayToken = { _, _ -> "new-token" })
+            scope.person(run.shower)
+            scope.person(run.reader)
+            run.read()
+            assertIs<EnrollmentStep.Done>(run.reader.awaitEnd())
+            assertIs<EnrollmentStep.Done>(run.shower.awaitEnd())
+            assertEquals("new-token", vault.tokens().single().relayAccessToken)
+        }
+
     /** Runs a recovery of [kit] next to [helper] onto a new vault, which both sides end as done; the vault. */
     private suspend fun recover(
         helper: SyncDevice,
         kit: ByteArray,
         relay: TestRelay,
         scope: CoroutineScope,
-        vault: ReadingVault = ReadingVault("N", relay),
+        vault: ReadingVault = ReadingVault("N", relay, getPurchased = PairingPurchase(Premium.NONE)),
     ): ReadingVault {
         val run = Recovery(helper, vault, relay, scope, paper(kit))
         scope.person(run.shower)
@@ -1010,7 +1037,7 @@ class NativeRecoverPairingTest {
             fun reader(
                 scope: CoroutineScope,
                 kit: ByteArray,
-            ) = NativeReaderPairing(
+            ) = NativeJoinerPairing(
                 parts = parts,
                 scope = scope,
                 purpose = PairingPurpose.Recover,

@@ -21,14 +21,19 @@ a separate code to sync app settings.
 
 | Where the code comes from | Select on the new device | Code expires after |
 | --- | --- | --- |
-| Your own device ([Add a device](/docs/peer-to-peer/vaults/#add-a-device)) | **Add from another device** | 3 minutes |
+| Your device that has the vault ([Add a device](/docs/peer-to-peer/vaults/#add-a-device)) | **Add from another device > Scan a code** | 3 minutes |
+| Your new device ([Add a device](/docs/peer-to-peer/vaults/#add-a-device)) | **Add from another device > Show a code** | 3 minutes |
 | The vault owner ([Invite a person](/docs/peer-to-peer/shared-collections/#invite-a-person)) | **Accept an invitation** | 1 hour |
 | A member who selects **Help someone recover** ([Recover a shared vault](/docs/peer-to-peer/recover-from-a-lost-device/#recover-a-shared-vault)) | **Use a recovery code** | 3 minutes |
 
+- If Keyguard asks for [Premium](/docs/premium/#features), check the account
+  limit on the joining device. For a device addition or invitation through
+  Keyguard's relay, also check the purchase on both devices. A code from the
+  new device uses the relay chosen in **Relay server** on that device.
 - If the code expires or password confirmation times out, select **New code**
   on the device that showed it.
-- If the six digits differ, select **No**. Check who showed the code
-  before you try again.
+- If the device that showed the code rejects the correct digits, select **No**
+  on the other device. Check who showed the code before you try again.
 - If Keyguard warns that the account history is close to the pairing limit,
   add a device soon. If it's already too large, try another active device
   of yours with less history.
@@ -88,12 +93,14 @@ The devices need the relay to find each other, even on the same network.
 
 1. Check the network connection on both devices.
 2. Select the sync status at the top of the account to see why the relay connection failed.
+3. Open **Relay server** and check that both devices use the same **Relay URL**.
 
 If the relay is busy or closed the connection, keep Keyguard open and
 unlocked while it retries.
 
-If your own relay refuses the connection, leave `RELAY_TOKEN` empty on the
-server and check its network access. Vaults don't send an access token. See
+If your own relay refuses the connection, open **Sync > Relay server > Access token**
+on each device. Enter the server's `RELAY_TOKEN` or leave the field empty
+if the server has no token. Select **Save**. See
 [Self-host a relay server](/docs/self-host-relay/).
 
 ## An attachment is only on another device
@@ -104,7 +111,7 @@ that has the file.
 1. Keep Keyguard open and unlocked on both devices at the same time.
 2. On the device missing the file, open the attachment to download it.
 
-Check **Sync > Automatically download attachments** for this device's
+Check **Sync > Auto-download attachments** for this device's
 limit. In a shared vault, an automatic download can also exceed the daily
 allowance. Open the file to download it by hand even when the daily
 allowance is spent.

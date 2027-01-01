@@ -15,6 +15,8 @@ struct VaultListScreen: View {
     @State private var accountLogin = FormPresentation<AccountLoginForm>()
     @State private var pendingLogin: AddAccountKind?
     @State private var showingRecents = false
+    @State private var receivingItem = false
+    @State private var receiver = ItemReceivePresentation()
 
     #if os(macOS)
     @State private var detailModel: CipherDetailModel
@@ -47,6 +49,9 @@ struct VaultListScreen: View {
             .onDisappear { onDisappearScreen() }
             // Retry reveal requests as list structure arrives without rebuilding the UI.
             .background { revealWatcher }
+            .sheet(isPresented: $receivingItem, onDismiss: receiver.close) {
+                ItemReceiveView(presentation: receiver)
+            }
     }
 
     @ViewBuilder
@@ -66,6 +71,10 @@ struct VaultListScreen: View {
 
     private func onDisappearScreen() {
         model.stop()
+    }
+
+    private func receiveItem() {
+        receivingItem = true
     }
 
     // MARK: - Shared pieces
@@ -186,10 +195,8 @@ struct VaultListScreen: View {
         ToolbarItem(id: "vault.addAccount") {
             VaultAddAccountToolbarButton(pendingLogin: $pendingLogin)
         }
-        if !macToolbarOverflowActions.isEmpty {
-            ToolbarItem(id: "vault.more") {
-                VaultOverflowToolbarButton(model: model, actions: macToolbarOverflowActions)
-            }
+        ToolbarItem(id: "vault.more") {
+            VaultOverflowToolbarButton(model: model, actions: macToolbarOverflowActions, receive: receiveItem)
         }
     }
 
@@ -325,13 +332,14 @@ struct VaultListScreen: View {
                 } label: {
                     Label(L10n.accountMainAddAccountTitle, systemImage: "person.badge.plus")
                 }
-                #if DEBUG
                 Button {
                     sendingToWeb = true
                 } label: {
-                    Label(L10n.webShareTitle, systemImage: "paperplane")
+                    Label(L10n.itemShareTitle, systemImage: "paperplane")
                 }
-                #endif
+                Button(action: receiveItem) {
+                    Label(L10n.itemReceiveAction, systemImage: "tray.and.arrow.down")
+                }
                 Button {
                     sharing = true
                 } label: {
@@ -436,10 +444,12 @@ private struct VaultAddAccountToolbarButton: View {
 private struct VaultOverflowToolbarButton: View {
     let model: VaultListSessionModel
     let actions: [VaultAction]
+    let receive: () -> Void
 
     var body: some View {
         VaultToolbarOverflowMenu(
             actions: actions,
+            receive: receive,
             invoke: { model.invokeToolbarAction(id: $0) }
         )
     }

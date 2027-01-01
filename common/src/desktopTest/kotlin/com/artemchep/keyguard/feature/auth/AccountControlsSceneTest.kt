@@ -18,6 +18,8 @@ import androidx.compose.ui.text.AnnotatedString
 import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.feature.auth.AccountSyncState.Status
 import com.artemchep.keyguard.feature.auth.common.SwitchFieldModel
+import com.artemchep.keyguard.feature.auth.common.TextFieldModel
+import com.artemchep.keyguard.feature.auth.keyguard.KeyguardNetworkState
 import com.artemchep.keyguard.feature.auth.nativeaccount.NativeKitCodeDialog
 import com.artemchep.keyguard.feature.auth.nativeaccount.NativeKitCodeState
 import com.artemchep.keyguard.feature.auth.nativeaccount.sync.NativeAccountRelayScreen
@@ -33,6 +35,7 @@ import com.artemchep.keyguard.ui.clickMenuOption
 import com.artemchep.keyguard.ui.clickText
 import com.artemchep.keyguard.ui.draw
 import com.artemchep.keyguard.ui.mergedNodes
+import com.artemchep.keyguard.ui.nodeWithDescription
 import com.artemchep.keyguard.ui.nodeWithText
 import com.artemchep.keyguard.ui.nodeWithTextOrNull
 import com.artemchep.keyguard.ui.sceneWindow
@@ -41,6 +44,7 @@ import com.artemchep.keyguard.ui.textNode
 import com.artemchep.keyguard.ui.withScene
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -180,23 +184,39 @@ class AccountControlsSceneTest {
     }
 
     @Test
-    fun relayStorageAnnouncesAndTogglesItsCheckedState() {
+    fun relayEditorOffersCopyAndSavesOnlyOnRequest() {
         var checked by mutableStateOf(true)
+        var copied = false
+        var saved = false
         withScene({
             val relay = NativeAccountRelayState(
-                name = "relay.example.org",
-                storage = SwitchFieldModel(checked) { checked = it },
+                network = KeyguardNetworkState(
+                    relayUrl = TextFieldModel.empty,
+                    iceUrl = TextFieldModel.empty,
+                    accessToken = TextFieldModel.empty,
+                    allowLan = SwitchFieldModel(),
+                    relayStorage = SwitchFieldModel(checked) { checked = it },
+                ),
+                onCopyRelay = { copied = true },
+                onSave = { saved = true },
             )
             NativeAccountRelayScreen(Loadable.Ok(relay))
         }) {
             nodeWithText("Relay server")
-            nodeWithText("relay.example.org")
+            nodeWithText("Relay URL")
+            nodeWithText("Access token")
+            clickText("Copy settings from Linked devices")
+            assertTrue(copied)
             nodeWithText("Relay storage")
             fun switch() = controls().single { it.getOrNull(SemanticsProperties.Role) == Role.Switch }
             assertEquals(ToggleableState.On, switch()[SemanticsProperties.ToggleableState])
             assertTrue(switch()[SemanticsActions.OnClick].action!!.invoke())
             draw()
             assertEquals(ToggleableState.Off, switch()[SemanticsProperties.ToggleableState])
+            assertFalse(saved)
+            val save = nodeWithDescription("Save")
+            assertTrue(save.config[SemanticsActions.OnClick].action!!.invoke())
+            assertTrue(saved)
         }
     }
 

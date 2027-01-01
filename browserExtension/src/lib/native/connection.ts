@@ -11,6 +11,7 @@ import {
   type TransportListener,
 } from "../transport/transport";
 import { fromBase64, toBase64 } from "@keyguard/browser-shared/bytes";
+import { errorDetail } from "../util/errorDetail";
 import { isObject } from "../util/json";
 
 /**
@@ -69,8 +70,8 @@ export class NativeConnection implements Transport {
     let port: NativePort;
     try {
       port = this.options.connectNative(NATIVE_HOST_NAME);
-    } catch {
-      this.closed({ cause: "connector_missing" });
+    } catch (error) {
+      this.closed({ cause: "connector_missing", detail: `connectNative: ${errorDetail(error)}` });
       return;
     }
     this.port = port;
@@ -79,11 +80,12 @@ export class NativeConnection implements Transport {
     });
     port.onDisconnect.addListener((closed) => {
       // Reading lastError also keeps Chromium from logging it as unchecked.
-      const message = closed.error?.message ?? this.options.lastError();
+      const message = closed.error?.message ?? this.options.lastError() ?? "";
       if (this.port !== port) return;
       this.port = null;
       this.closed({
-        cause: message !== undefined && CONNECTOR_MISSING.test(message) ? "connector_missing" : "closed",
+        cause: CONNECTOR_MISSING.test(message) ? "connector_missing" : "closed",
+        detail: nativeDisconnectDetail(message),
       });
     });
   }
@@ -144,4 +146,13 @@ export class NativeConnection implements Transport {
     this.options.listener.disconnected(reason);
     this.reconnector.schedule();
   }
+}
+
+// Browser messages may include the user's local installation path.
+function nativeDisconnectDetail(message: string): string {
+  if (/forbidden|denied/i.test(message)) return "connectNative: access denied";
+  if (CONNECTOR_MISSING.test(message)) return "connectNative: host not found";
+  if (/failed to start|failed to launch/i.test(message)) return "connectNative: launch failed";
+  if (/exited/i.test(message)) return "connectNative: host exited";
+  return "connectNative: port disconnected";
 }

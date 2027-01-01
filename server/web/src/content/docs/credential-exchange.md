@@ -89,11 +89,9 @@ The review screen counts what Keyguard skips.
 
 A passkey is skipped when:
 
-- Its key format is unsupported. Keyguard accepts ECDSA on P-256 or P-384
-  and ML-DSA-44 or ML-DSA-65. ML-DSA keys must include a seed. Keyguard
-  checks any expanded key against the seed and keeps only the seed on
-  import and export. On export, the private key must match the stored
-  algorithm and curve.
+- Keyguard can't sign in with its key. See
+  [How Keyguard handles passkeys](/docs/passkeys/#how-keyguard-handles-passkeys).
+  On export, the private key must match the stored algorithm and curve.
 - It has no user handle on export. On import, Keyguard accepts an empty
   handle. The site must then name the passkey when you sign in.
 - Its signature counter isn't zero. The format requires these to be left out.

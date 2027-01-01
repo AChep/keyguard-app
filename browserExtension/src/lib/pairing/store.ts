@@ -20,6 +20,17 @@ export interface StorageArea {
   set(items: Record<string, unknown>): Promise<void>;
 }
 
+/** Only an actual storage failure, never a rejected or damaged pairing record. */
+export class PairingStorageError extends Error {
+  constructor(
+    readonly operation: "read" | "write",
+    cause: unknown,
+  ) {
+    super("Failed to access pairing data", { cause });
+    this.name = "PairingStorageError";
+  }
+}
+
 /** Storage fields stay compatible with earlier releases. Only the codec sees the optional flags. */
 interface StoredPin {
   appKey: string;
@@ -329,10 +340,20 @@ export class PairingStore {
   }
 
   private async read(): Promise<Stored | null> {
-    return parseStored((await this.area.get(STORAGE_KEY))[STORAGE_KEY]);
+    let items;
+    try {
+      items = await this.area.get(STORAGE_KEY);
+    } catch (cause) {
+      throw new PairingStorageError("read", cause);
+    }
+    return parseStored(items[STORAGE_KEY]);
   }
 
-  private write(stored: Stored): Promise<void> {
-    return this.area.set({ [STORAGE_KEY]: stored });
+  private async write(stored: Stored): Promise<void> {
+    try {
+      await this.area.set({ [STORAGE_KEY]: stored });
+    } catch (cause) {
+      throw new PairingStorageError("write", cause);
+    }
   }
 }

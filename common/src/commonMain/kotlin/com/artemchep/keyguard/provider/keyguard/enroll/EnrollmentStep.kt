@@ -40,8 +40,6 @@ sealed interface EnrollmentStep {
      * @property display whether this device showed the code or scanned it.
      * @property confirmed `true` once this device's user confirmed the digits.
      * @property misses how many typed digits did not match.
-     * @property bothShow `true` where both devices show the digits and each user confirms
-     * that the other device shows the same, whichever showed the code. Nothing is typed then.
      */
     data class Verify(
         val sas: String,
@@ -50,7 +48,6 @@ sealed interface EnrollmentStep {
         val display: DisplayMode,
         val confirmed: Boolean = false,
         val misses: Int = 0,
-        val bothShow: Boolean = false,
     ) : EnrollmentStep
 
     /** Moving the data of the sync group to the joining device. */
@@ -109,6 +106,9 @@ enum class KeyguardPairingError {
 
     /** The code pairs into another kind of sync group. */
     WRONG_KIND,
+
+    /** Pairing through the hosted relay requires a Premium purchase on this device. */
+    RELAY_PREMIUM_REQUIRED,
 
     /** Both apps are linked to other devices: one must leave its link first. */
     ALREADY_LINKED,

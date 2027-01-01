@@ -30,6 +30,19 @@ class WebAuthnAttestationObjectTest {
     }
 
     @Test
+    fun `COSE_Key for ES512 has the canonical RFC 9052 layout`() {
+        // a5            map(5)
+        //   01 02       kty: EC2 (2)
+        //   03 38 23    alg: ES512 (-36)
+        //   20 03       crv: P-521 (3)
+        //   21 58 42 X  x-coordinate, byte string(66)
+        //   22 58 42 Y  y-coordinate, byte string(66)
+        val expected = "a501020338232003215842" + "11".repeat(66) + "225842" + "22".repeat(66)
+
+        assertEquals(expected, coseKeyEs512(ByteArray(66) { 0x11 }, ByteArray(66) { 0x22 }).toHexString())
+    }
+
+    @Test
     fun `none attestation object wraps authData in the fmt-none CBOR map`() {
         val authData = ByteArray(148) { 0x11.toByte() } // realistic registration authData size
 

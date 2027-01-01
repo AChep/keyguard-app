@@ -173,7 +173,7 @@ class InviteFlowTest {
                             PairingInput.Signer(signer, held, statements)
                         }
 
-                        PairingAsk.HeldNow -> null
+                        is PairingAsk.AcceptAccount, PairingAsk.HeldNow -> null
                     }
                 },
                 onStep = { side, input, step ->

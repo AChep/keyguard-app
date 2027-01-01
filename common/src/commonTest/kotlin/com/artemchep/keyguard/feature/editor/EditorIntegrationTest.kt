@@ -28,6 +28,7 @@ import com.artemchep.keyguard.test.createSecret
 import com.artemchep.keyguard.test.createSend
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -97,6 +98,31 @@ class EditorIntegrationTest {
         assertEquals(1, saves)
         assertEquals(1, releases)
         assertEquals(2, exits)
+    }
+
+    @Test
+    fun cancellationBeforeTheSaveStartsReleasesDroppedFiles() = runTest {
+        val scope = AddStateTestScope(backgroundScope)
+        val form = SendForm(scope, SendAddRoute.Args(DSend.Type.Text), MutableStateFlow(SendOwnershipData("account")))
+        val controller = form.editor(object : GetSends {
+            override fun invoke() = flowOf(emptyList<DSend>())
+        })
+        form.title.onChange("Name")
+        form.text.onChange("Contents")
+        var leases = 0
+        var releases = 0
+        controller.submit(
+            lease = {
+                leases++
+                { releases++ }
+            },
+            write = { _, _ -> error("Cancelled before writing") },
+            onSaved = { error("Unexpected save") },
+        )
+        assertEquals(1, leases)
+        backgroundScope.cancel()
+        runCurrent()
+        assertEquals(1, releases)
     }
 
     @Test

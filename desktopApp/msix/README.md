@@ -64,12 +64,18 @@ Remove with `Get-AppxPackage ArtemChepurnyi.Keyguard | Remove-AppxPackage`.
 
 ## Command-line tool
 
-The hidden `KeyguardCli` entry registers `keyguard.exe` as a console alias.
+Only the sideload package includes the hidden `KeyguardCli` application from
+`KeyguardCli.xml.in`. The Store package omits it pending Microsoft's
+`HeadlessAppBypass` waiver for [#1692](https://github.com/AChep/keyguard-app/issues/1692).
+The Store build keeps the bundled CLI path in settings and MCP configuration,
+but Windows can deny external access to that executable.
+
+The sideload package registers `keyguard.exe` as a console alias.
 Keyguard's CLI settings and generated MCP config use the alias under
 `%LOCALAPPDATA%\Microsoft\WindowsApps\<package family name>`. That path
 selects the same package even when another install owns the bare command.
 
-On x64 and ARM64, install the package in a test account and check
+On x64 and ARM64, install the sideload package in a test account and check
 `keyguard.exe --version` in Command Prompt and PowerShell. With a test vault,
 approve a `keyguard run` request and check the child command's output and exit
 code. Initialize an MCP session over stdio with the generated config. Upgrade

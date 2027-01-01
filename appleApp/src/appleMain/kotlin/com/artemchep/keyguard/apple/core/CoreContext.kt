@@ -1,6 +1,7 @@
 package com.artemchep.keyguard.apple.core
 
 import com.artemchep.keyguard.appleKoinModules
+import com.artemchep.keyguard.common.model.MasterSession
 import com.artemchep.keyguard.common.model.VaultState
 import com.artemchep.keyguard.common.service.vault.KeyReadWriteRepository
 import com.artemchep.keyguard.common.usecase.GetVaultSession
@@ -114,6 +115,18 @@ internal class CoreContext(
 
     suspend fun awaitMain(): VaultState.Main =
         unlockUseCase().first { it is VaultState.Main } as VaultState.Main
+
+    /** A one-shot presentation must never restart on a password change or follow a new unlock. */
+    fun launchSingleSessionObserver(
+        onLocked: () -> Unit,
+        block: suspend CoroutineScope.(VaultState.Main) -> Unit,
+    ): KeyguardCancellable {
+        // Capture the session before dispatching. A lock and unlock may happen during startup.
+        val session = (koin.get<GetVaultSession>().valueOrNull as? MasterSession.Key)?.session
+        return launchObserver {
+            observeSingleSession(session?.id, ::currentState, { publishOnMain { onLocked() } }, block)
+        }
+    }
 
     /**
      * While the vault is unlocked, runs [block] in a child scope (cancelled, and [block] re-run, on every
@@ -231,4 +244,19 @@ internal suspend fun <T> Flow<T>.collectOnMain(
     publish: suspend (T) -> Unit,
 ) = conflate().collect { value ->
     withContext(Dispatchers.Main) { publish(value) }
+}
+
+internal suspend fun CoroutineScope.observeSingleSession(
+    sessionId: String?,
+    currentState: suspend () -> VaultState,
+    onLocked: suspend () -> Unit,
+    block: suspend CoroutineScope.(VaultState.Main) -> Unit,
+) {
+    val vault = if (sessionId != null) currentState() as? VaultState.Main else null
+    if (vault != null && vault.session.id == sessionId && vault.session.active.value) {
+        val observer = launch { block(vault) }
+        vault.session.active.first { !it }
+        observer.cancel()
+    }
+    onLocked()
 }

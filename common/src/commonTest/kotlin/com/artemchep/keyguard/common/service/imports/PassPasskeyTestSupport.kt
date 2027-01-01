@@ -31,10 +31,9 @@ internal fun p256Pkcs8(
     x +
     y
 
-/** An Ed25519 key as PKCS#8, which Keyguard cannot sign with. */
-internal fun ed25519Pkcs8(
-    seed: ByteArray = ByteArray(32) { 1 },
-): ByteArray = "302e020100300506032b657004220420".hexToByteArray() + seed
+/** An X25519 key as PKCS#8, which agrees on keys but cannot sign. */
+internal fun x25519Pkcs8(): ByteArray =
+    "302e020100300506032b656e04220420".hexToByteArray() + ByteArray(32) { 1 }
 
 internal fun ByteArray.toBase64Url(): String = PasskeyBase64.encodeToString(this)
 

@@ -98,6 +98,8 @@ val screenMaxWidthCompact = 480.dp
  *
  * @param expressive draws the rows as cards and sets the gutters to match, if
  * the theme setting allows it.
+ * @param insetList keeps the viewport between the bars so focused fields and error
+ * messages scroll fully into view, even in a short window.
  * @param maxContentWidth limits the width of the items, from the start edge. The
  * list itself, its scrollbar and the area that scrolls stay full width. Pass
  * [Dp.Unspecified] for items that need the whole width, such as a grid that
@@ -131,6 +133,7 @@ fun ScaffoldLazyColumn(
     maxContentWidth: Dp = screenMaxWidth,
     scrollbarSections: ScrollbarSections? = null,
     contentFocus: ScaffoldContentFocus? = null,
+    insetList: Boolean = false,
     listContent: LazyListScope.() -> Unit,
 ) {
     val density = LocalDensity.current
@@ -176,7 +179,7 @@ fun ScaffoldLazyColumn(
                 contentWindowInsets = contentWindowInsets,
             ) { contentPadding ->
                 val contentPaddingWithFab = calculatePaddingWithFab(
-                    contentPadding = contentPadding,
+                    contentPadding = if (insetList) PaddingValues() else contentPadding,
                     fabState = floatingActionState,
                 )
                 val contentPaddingState = rememberUpdatedState(contentPaddingWithFab)
@@ -193,7 +196,7 @@ fun ScaffoldLazyColumn(
                     labelLayer = scrollbarLabelLayer,
                 ) {
                     LazyColumn(
-                        modifier = listModifier
+                        modifier = (if (insetList) listModifier.padding(contentPadding) else listModifier)
                             .fillMaxSize()
                             .graphicsLayer {
                                 translationY = translationYAnimatedState.value

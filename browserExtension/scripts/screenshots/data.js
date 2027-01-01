@@ -210,6 +210,7 @@
   };
   stubs.phoneWithoutDesktop = {
     ...stubs.phoneUnpaired,
+    options: { webSocket: true, passkeys: false },
     events: [{ kind: "status", status: { kind: "websocket_unavailable" } }],
   };
   stubs.phoneConnecting = {

@@ -197,15 +197,14 @@ internal class NativeSealedFiles(blobs: NativeBlobStore) {
         request.attachments
             .filterIsInstance<CreateRequest.Attachment.Local>()
             .forEach { file ->
-                val uri = file.uri.toString()
-                val blob = sealFile(fileService, uri, accountId)
+                val blob = sealFile(fileService, file, accountId)
                 sealed.getOrPut(cipherId) { linkedMapOf() }[file.id] = blob
-                sources += fileService to uri
+                if (file.openSource == null) sources += fileService to file.uri.toString()
             }
     }
 
     /**
-     * Seals the file at [uri] into a blob of [accountId]. A failure to open or read it becomes
+     * Seals [file] into a blob of [accountId]. A failure to open or read it becomes
      * an error that names nothing: the platform's may hold the file's address, and so its name.
      * Cancellation stays as it is.
      */
@@ -213,10 +212,11 @@ internal class NativeSealedFiles(blobs: NativeBlobStore) {
     @Suppress("TooGenericExceptionCaught", "SwallowedException")
     private suspend fun sealFile(
         fileService: FileService,
-        uri: String,
+        file: CreateRequest.Attachment.Local,
         accountId: String,
     ): NativeSealedBlob = try {
-        fileService.readFromFile(uri).use { source -> batch.seal(accountId, source) }
+        val source = file.openSource?.invoke() ?: fileService.readFromFile(file.uri.toString())
+        source.use { batch.seal(accountId, it) }
     } catch (e: CancellationException) {
         throw e
     } catch (e: Throwable) {

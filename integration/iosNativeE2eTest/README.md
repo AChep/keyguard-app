@@ -219,7 +219,7 @@ integration/iosNativeE2eTest/e2e passkey_prf_web [--port 8252] [--directory DIR]
 ```
 
 - `passkey_errors_web` (`https://localhost:8248/`): registration, registration
-  excluding the owned credential, an RS256-only request, known and unknown
+  excluding the owned credential, a PS256-only request, known and unknown
   credential assertions, discovery without an allow list. Negative ceremonies
   that return a credential are rejected before anything is stored.
 - `passkey_prf_web` (`https://localhost:8252/`): PRF at registration, same and

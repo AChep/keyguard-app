@@ -47,7 +47,7 @@ owner doesn't receive a guest's private part.
 
 ## Trust between devices
 
-When you pair devices, comparing the six digits checks that both screens
+When you pair devices, matching the six digits checks that both devices
 refer to the same connection. You still need to know who controls the
 other device. Later connections use the public keys recorded at enrollment.
 

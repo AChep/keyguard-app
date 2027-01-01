@@ -113,7 +113,7 @@ Keyguard asks for an Android permission when a feature first needs it.
 | Permission | Used to |
 | --- | --- |
 | **Camera** | Scan QR codes |
-| **Post notifications** | Show download progress. Android 13 and later. |
+| **Post notifications** | Show download progress and [Vault sharing](/docs/vault-sharing/) requests. Android 13 and later. |
 | **Local network** | Sync linked devices on the same network, and reach self-hosted Bitwarden, WebDAV and S3 servers on your local network |
 | **Write external storage** | Save exports to the Downloads folder. Android 10 and earlier. |
 

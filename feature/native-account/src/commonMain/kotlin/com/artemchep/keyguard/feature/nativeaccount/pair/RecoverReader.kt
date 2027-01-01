@@ -86,7 +86,7 @@ class RecoverReader(
         val secrets: PersonSecrets,
     )
 
-    private val confirmation = ReaderConfirmation(primitives, code, handshake, nonce)
+    private val confirmation = Confirmation(primitives, code, handshake, nonce, PairingRole.Joiner)
     private val codec = Statements(primitives)
     private val writer = StatementWriter(primitives)
     private val kit = RecoveryKit(primitives)
@@ -108,7 +108,7 @@ class RecoverReader(
     /** The first step: it checks the code's purpose and the handshake's keys, and sends nothing. */
     override fun start(): PairingStep {
         check(end == null) { "The pairing has ended." }
-        return confirmation.start(PairingPurpose.Recover, device)?.let(::fail) ?: PairingStep()
+        return confirmation.start(PairingPurpose.Recover, device, ::fail)
     }
 
     /** The step for [input]. A successful end is handed out once. */

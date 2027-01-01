@@ -5,10 +5,13 @@ import com.artemchep.keyguard.common.service.dragout.PreparedContent
 import com.artemchep.keyguard.common.service.dragout.PreparedContentReader
 import com.artemchep.keyguard.common.usecase.PrepareAttachmentContent
 import com.artemchep.keyguard.feature.confirmation.elevatedaccess.ElevatedAccessResult
+import com.artemchep.keyguard.feature.home.vault.add.verifyReceivedLoginImport
 import com.artemchep.keyguard.feature.qr.scanBarcodeFromXzingBitmap
 import com.artemchep.keyguard.provider.keyguard.transport.KtorRelayDialer
 import com.artemchep.keyguard.provider.keyguard.transport.RelayDialer
 import com.artemchep.keyguard.provider.keyguard.transport.RelayEndpoint
+import com.artemchep.keyguard.provider.keyguard.transport.TestRelay
+import com.artemchep.keyguard.provider.nativeaccount.transport.TestRelayWire
 import com.google.zxing.BinaryBitmap
 import com.google.zxing.DecodeHintType
 import com.google.zxing.NotFoundException
@@ -26,6 +29,7 @@ import org.junit.Assume.assumeTrue
 import javax.imageio.ImageIO
 import kotlin.io.encoding.Base64
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
@@ -92,6 +96,80 @@ class WebShareInteropTest {
         } finally {
             withContext(Dispatchers.Main) { owner.cancel() }
         }
+    }
+
+    /** Always exercise both real native peers. With a port, use the unmodified Rust relay too. */
+    @Test
+    fun nativeReceiverGetsOnlyTheApprovedFieldAndFile() = browserTest { scope ->
+        val sender = BrowserFixture(scope)
+        val recipient = BrowserFixture(scope)
+        val item = sender.loginWithAttachments(reprompt = false)
+        val vault = with(checkNotNull(sender.vaultAccess.dependencies())) {
+            WebShareVault(getProfiles, getCiphers, getCollections, PrepareAttachmentContent { _, _ -> preparedFile() })
+        }
+        val port = System.getenv("KEYGUARD_TEST_RELAY_PORT")?.toInt()
+        val client = HttpClient(OkHttp) { install(WebSockets) }
+        val relay = if (port == null) {
+            TestRelayWire(TestRelay())
+        } else {
+            KtorRelayDialer(client, RelayEndpoint("ws://127.0.0.1:$port"))
+        }
+        val channel = ItemReceiveChannel(relay, recipient.crypto)
+        val copied = mutableListOf<String>()
+        val receiver = ItemReceive(scope, recipient.shareSession(), channel::receive, canSave = recipient.canWrite) {
+            copied += it
+        }
+        val phone = WebShare(scope, item.id, sender.shareSession(), PhoneShareChannel(relay, sender.crypto), vault)
+        try {
+            withTimeout(30_000) {
+                withContext(Dispatchers.Main) {
+                    select(phone)
+                    val invitation = assertNotNull(receiver.await(ReceiveStage.SCAN).invitation)
+                    phone.await(WebStage.SCAN).submit(invitation)
+                    val code = phone.await(WebStage.CODE).title
+                    assertNull(receiver.await(ReceiveStage.CODE).invitation)
+                    receiver.verify(code)
+                    phone.await(WebStage.CONFIRM).submit()
+                    val review = phone.await(WebStage.REVIEW)
+                    assertTrue(receiver.await(ReceiveStage.READY).fields.isEmpty())
+                    review.submit()
+                    checkReceipt(phone.await(WebStage.RECEIVED))
+                    receiver.await(ReceiveStage.RECEIVED)
+                    checkResult(receiver, copied)
+                    verifyReceivedLoginImport(receiver, recipient)
+                    assertTrue(receiver.saved)
+                    receiver.toggle(0)
+                    receiver.copy(0)
+                    assertEquals(ReceiveStage.CLEARED, receiver.state.value.stage)
+                    assertEquals(listOf("alice"), copied)
+                    assertNull(receiver.attachment(0))
+                }
+            }
+        } finally {
+            withContext(Dispatchers.Main) {
+                receiver.close()
+                phone.cancel()
+            }
+            client.close()
+        }
+    }
+
+    private fun checkResult(
+        receiver: ItemReceive,
+        copied: List<String>,
+    ) {
+        val result = receiver.state.value
+        assertEquals(ReceiveStage.RECEIVED, result.stage)
+        assertEquals("file.bin", result.files.single().name)
+        assertContentEquals(ByteArray(72_023) { it.toByte() }, receiver.attachment(0))
+        assertNull(result.fields.single().revealed)
+        assertTrue(copied.isEmpty())
+        receiver.toggle(0)
+        assertEquals("alice", receiver.state.value.fields.single().revealed)
+        receiver.mask()
+        assertNull(receiver.state.value.fields.single().revealed)
+        receiver.copy(0)
+        assertEquals(listOf("alice"), copied)
     }
 
     @Test
@@ -260,37 +338,37 @@ class WebShareInteropTest {
         abandoned.submit(indices = listOf(0))
         unlock.submit("stale")
     }
-
-    private suspend fun select(owner: WebShare) {
-        val view = owner.await(WebStage.SELECT)
-        assertTrue(view.rows.any { it.detail == "••••••" })
-        val indices = view.rows.indices.filter { view.rows[it].detail == "alice" || view.rows[it].label == "file.bin" }
-        assertEquals(2, indices.size)
-        view.submit(indices = indices)
-    }
-
-    private fun preparedFile() = PreparedContent(
-        name = "file.bin",
-        size = 72_023,
-        onOpenReader = {
-            object : PreparedContentReader {
-                override fun readAt(
-                    position: Long,
-                    data: ByteArray,
-                    startIndex: Int,
-                    endIndex: Int,
-                ): Int {
-                    for (i in startIndex until endIndex) data[i] = (position + i - startIndex).toByte()
-                    return endIndex - startIndex
-                }
-                override fun close() = Unit
-            }
-        },
-        isOffered = { true },
-        onHandoff = {},
-        onClose = {},
-    )
 }
+
+private suspend fun select(owner: WebShare) {
+    val view = owner.await(WebStage.SELECT)
+    assertTrue(view.rows.any { it.detail == "••••••" })
+    val indices = view.rows.indices.filter { view.rows[it].detail == "alice" || view.rows[it].label == "file.bin" }
+    assertEquals(2, indices.size)
+    view.submit(indices = indices)
+}
+
+private fun preparedFile() = PreparedContent(
+    name = "file.bin",
+    size = 72_023,
+    onOpenReader = {
+        object : PreparedContentReader {
+            override fun readAt(
+                position: Long,
+                data: ByteArray,
+                startIndex: Int,
+                endIndex: Int,
+            ): Int {
+                for (i in startIndex until endIndex) data[i] = (position + i - startIndex).toByte()
+                return endIndex - startIndex
+            }
+            override fun close() = Unit
+        }
+    },
+    isOffered = { true },
+    onHandoff = {},
+    onClose = {},
+)
 
 private fun BrowserFixture.loginWithAttachments(reprompt: Boolean): DSecret {
     val file = DSecret.Attachment.Remote("file", null, "remote", "file.bin", null, 72_023)

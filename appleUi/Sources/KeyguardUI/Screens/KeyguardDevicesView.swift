@@ -6,6 +6,7 @@ import KeyguardShared
 struct KeyguardDevicesListSection: View {
     let title: String
     let model: KeyguardDevicesModel
+    let showDetails: ((String) -> Void)?
     /// Adds a device, scanning its code if `true`, or showing one; `nil` hides the row.
     let addDevice: (@MainActor (_ scan: Bool) -> Void)?
 
@@ -39,6 +40,7 @@ struct KeyguardDevicesListSection: View {
                 ForEach(devices, id: \.id) { device in
                     KeyguardDeviceRow(
                         device: device,
+                        showDetails: showDetails,
                         remove: { model.remove(id: device.id) }
                     )
                 }
@@ -126,39 +128,23 @@ struct KeyguardDevicesHeaderRow: View {
 
 private struct KeyguardDeviceRow: View {
     let device: KeyguardDevicesSnapshot.Device
+    let showDetails: ((String) -> Void)?
     let remove: () -> Void
 
     @Environment(\.locale) private var locale
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: platformSymbol)
-                .font(.title3)
-                .foregroundStyle(.tint)
-                .frame(width: 28)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(device.label)
-                    .font(.body.weight(.medium))
-                    .fixedSize(horizontal: false, vertical: true)
-                Text(device.fingerprint)
-                    .font(.footnote.monospaced())
-                    .foregroundStyle(.secondary)
-                    .textSelection(.enabled)
-                TimelineView(.periodic(from: .now, by: 60)) { context in
-                    if let text = device.statusLine(now: context.date, locale: locale) {
-                        Text(text)
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                    }
+            if let showDetails {
+                Button {
+                    showDetails(device.id)
+                } label: {
+                    deviceLabel
                 }
-                Text(device.addedText)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            }
-            Spacer(minLength: 8)
-            if let status = device.status {
-                KeyguardStatusDot(status: status)
+                .buttonStyle(.plain)
+                .accessibilityHint(L10n.nativeDeviceDetails)
+            } else {
+                deviceLabel
             }
             if device.canRemove {
                 Menu {
@@ -177,6 +163,37 @@ private struct KeyguardDeviceRow: View {
         .contextMenu {
             actions
         }
+    }
+
+    private var deviceLabel: some View {
+        HStack(spacing: 12) {
+            Image(systemName: platformSymbol)
+                .font(.title3)
+                .foregroundStyle(.tint)
+                .frame(width: 28)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(device.label)
+                    .font(.body.weight(.medium))
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(device.fingerprint)
+                    .font(.footnote.monospaced())
+                    .foregroundStyle(.secondary)
+                TimelineView(.periodic(from: .now, by: 60)) { context in
+                    if let text = device.statusLine(now: context.date, locale: locale) {
+                        Text(text)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }
+            Spacer(minLength: 8)
+            if let status = device.status {
+                KeyguardStatusDot(status: status)
+            }
+        }
+        .touchTarget()
+        .contentShape(Rectangle())
     }
 
     private var actions: some View {
@@ -203,14 +220,15 @@ struct KeyguardDeviceActions: View {
 extension KeyguardDevicesSnapshot.Device {
     /// How the device is connected, and "Last seen 5 min. ago via relay" while it has no session.
     func statusLine(now: Date, locale: Locale) -> String? {
-        guard let lastSeenAtMs = lastSeenAtMs?.int64Value, let transport = lastTransportText else {
+        guard let lastSeenAtMs = lastSeenAtMs?.int64Value else {
             return statusText
         }
         let lastSeenAt = Date(timeIntervalSince1970: TimeInterval(lastSeenAtMs) / 1000)
         let formatter = RelativeDateTimeFormatter()
         formatter.locale = locale
         formatter.unitsStyle = .abbreviated
-        let seen = L10n.appLinkDeviceLastSeen(formatter.localizedString(for: lastSeenAt, relativeTo: now), transport)
+        let time = formatter.localizedString(for: lastSeenAt, relativeTo: now)
+        let seen = lastTransportText.map { L10n.appLinkDeviceLastSeen(time, $0) } ?? L10n.appLinkDeviceLastSeenAt(time)
         return [statusText, seen].compactMap { $0 }.joined(separator: "\n")
     }
 }

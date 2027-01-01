@@ -3,15 +3,15 @@ package com.artemchep.keyguard.feature.home.vault.screen
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material.icons.automirrored.outlined.Send
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -35,33 +35,21 @@ import com.artemchep.keyguard.feature.navigation.NavigationAnimationType
 import com.artemchep.keyguard.feature.navigation.transform
 import com.artemchep.keyguard.platform.LocalAnimationFactor
 import com.artemchep.keyguard.res.*
-import com.artemchep.keyguard.ui.InfoNote
-import com.artemchep.keyguard.ui.InfoParagraph
 import com.artemchep.keyguard.ui.focus.FocusRequester2
 import com.artemchep.keyguard.ui.icons.KeyguardAttachment
 import com.artemchep.keyguard.ui.icons.icon
 import com.artemchep.keyguard.ui.surface.LocalSurfaceColor
 import com.artemchep.keyguard.ui.theme.Dimens
 import com.artemchep.keyguard.ui.wizard.WizardBackButton
+import com.artemchep.keyguard.ui.wizard.WizardHeading
+import com.artemchep.keyguard.ui.wizard.WizardLayout
+import com.artemchep.keyguard.ui.wizard.WizardLoading
+import com.artemchep.keyguard.ui.wizard.WizardNote
 import com.artemchep.keyguard.ui.wizard.WizardProgress
-import com.artemchep.keyguard.ui.wizard.WizardStepTitle
+import com.artemchep.keyguard.ui.wizard.WizardWarning
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
-
-/** Search belongs to this wizard, while field selections belong to an individual prompt. */
-private class WebPickerState {
-    var query by mutableStateOf("")
-    val scroll = LazyListState()
-
-    @Composable
-    fun matches(view: WebView) = remember(view, query) {
-        val term = query.trim()
-        view.rows.withIndex().filter { (_, row) ->
-            row.label.contains(term, ignoreCase = true) || row.detail.contains(term, ignoreCase = true)
-        }
-    }
-}
 
 @Composable
 internal fun WebWizard(
@@ -86,7 +74,7 @@ internal fun WebWizard(
         label = "WebShareWizard",
     ) { step ->
         key(step) {
-            ShareLayout { compact ->
+            WizardLayout { compact ->
                 WebWizardPage(step, picker, seconds, compact, cancel)
             }
         }
@@ -107,25 +95,26 @@ private fun WebWizardPage(
         view.summary(if (view.stage == WebStage.REVIEW) view.rows else selected.map(view.rows::get))
     }
     val matches = if (picking) picker.matches(view) else emptyList()
+    val stepTitle = view.stage.stepTitle()
     ShareList(
-        title = stringResource(Res.string.web_share_title),
+        title = stringResource(if (compact) stepTitle else Res.string.item_share_title),
+        adaptiveActions = view.stage == WebStage.REVIEW || view.stage == WebStage.SELECT,
         navigationIcon = {
             if (view.back != null) WizardBackButton(view.back)
         },
         action = {
-            TextButton(onClick = cancel) { Text(stringResource(Res.string.cancel)) }
+            ShareToolbarAction(Res.string.cancel, Icons.Outlined.Close, cancel)
         },
         belowTitle = {
             if (!compact) WebStepProgress(view, seconds)
         },
-        listState = if (picking) picker.scroll else remember { LazyListState() },
+        // A loading row must not clamp the saved picker position on the way back.
+        listState = if (picking && matches != null) picker.scroll else remember { LazyListState() },
         bottomBar = {
             if (!picking) WebActions(view, summary, selected, compact)
         },
     ) {
-        // On short windows the pinned toolbar and action must leave room to review the list.
-        if (compact) item("progress") { WebStepProgress(view, seconds) }
-        webHeading(view.stage)
+        webStepHeading(view, seconds, compact)
         if (picking) {
             webPicker(view, picker, matches)
         } else {
@@ -137,27 +126,57 @@ private fun WebWizardPage(
     }
 }
 
+private fun WebStage.stepTitle() = when (this) {
+    WebStage.PICK -> Res.string.cipher_field_picker_items_title
+    WebStage.SELECT -> Res.string.web_share_select_title
+    WebStage.UNLOCK -> Res.string.item_share_unlock_title
+    else -> Res.string.web_share_review_title
+}
+
+private fun LazyListScope.webStepHeading(
+    view: WebView,
+    seconds: () -> Int,
+    compact: Boolean,
+) {
+    val picking = view.stage == WebStage.PICK
+    if (compact) item("progress") { WebStepProgress(view, seconds) }
+    if (!compact || picking) {
+        item("step") {
+            Column(Modifier.padding(bottom = 8.dp)) {
+                WizardHeading(
+                    title = if (compact) null else stringResource(view.stage.stepTitle()),
+                    text = if (picking) stringResource(Res.string.web_share_pick_text) else null,
+                )
+            }
+        }
+    }
+}
+
 private fun LazyListScope.webGuidance(
     stage: WebStage,
     summary: WebSelection,
     compact: Boolean,
 ) {
     val selecting = stage == WebStage.SELECT
-    if (selecting && compact) {
+    val hasSelection = summary.canReview || summary.tooMany
+    if (selecting && compact && hasSelection) {
         item("summary") { WebSummary(summary) }
     }
     if (selecting && !summary.tooMany) {
         item("limit") {
-            InfoNote(modifier = Modifier.padding(top = 24.dp, bottom = 12.dp)) {
-                InfoParagraph(stringResource(Res.string.web_share_limits_title), summary.limitsNote())
-            }
+            ShareGuidance(
+                Icons.Outlined.Info,
+                stringResource(Res.string.web_share_limits_title),
+                summary.limitsNote(),
+                modifier = Modifier.padding(top = 20.dp, bottom = 12.dp),
+                subtle = true,
+            )
         }
     }
     if (stage == WebStage.REVIEW) {
         item("summary") {
             Column(modifier = Modifier.padding(vertical = 16.dp)) {
                 WebSummary(summary)
-                if (compact) ShareNote(stringResource(Res.string.web_share_copy_note))
             }
         }
     }
@@ -178,29 +197,10 @@ private fun WebStepProgress(
     }
 }
 
-private fun LazyListScope.webHeading(stage: WebStage) {
-    val title = when (stage) {
-        WebStage.PICK -> Res.string.cipher_field_picker_items_title
-        WebStage.SELECT -> Res.string.web_share_select_title
-        WebStage.UNLOCK -> Res.string.unlock_button_unlock
-        else -> Res.string.web_share_review_title
-    }
-    item("step") {
-        Column(
-            modifier = Modifier.padding(horizontal = Dimens.textHorizontalPadding, vertical = 12.dp),
-        ) {
-            WizardStepTitle(
-                stringResource(title),
-                if (stage == WebStage.PICK) stringResource(Res.string.web_share_pick_text) else null,
-            )
-        }
-    }
-}
-
 private fun LazyListScope.webPicker(
     view: WebView,
     picker: WebPickerState,
-    matches: List<IndexedValue<WebRow>>,
+    matches: List<IndexedValue<WebRow>>?,
 ) {
     stickyHeader("search") {
         SearchTextField(
@@ -209,7 +209,7 @@ private fun LazyListScope.webPicker(
             placeholder = stringResource(Res.string.web_share_search_placeholder),
             focusRequester = remember { FocusRequester2() },
             focusFlow = null,
-            count = matches.size,
+            count = matches?.size,
             leading = {},
             trailing = {},
             onTextChange = {
@@ -217,6 +217,10 @@ private fun LazyListScope.webPicker(
                 picker.scroll.requestScrollToItem(0)
             },
         )
+    }
+    if (matches == null) {
+        item("loading") { WizardLoading(stringResource(Res.string.loading)) }
+        return
     }
     if (matches.isEmpty()) item("empty") { ShareNoMatches() }
     itemGroup(matches, key = { it.index }) { (original, row) ->
@@ -237,7 +241,7 @@ private fun LazyListScope.webContents(
 ) {
     item("item") { WebItemHeader(view) }
     if (view.stage == WebStage.UNLOCK) {
-        item("unlock") { ShareNote(stringResource(Res.string.web_share_unlock_text)) }
+        item("unlock") { WizardNote(stringResource(Res.string.web_share_unlock_text)) }
         return
     }
     val (fields, attachments) = view.rows.withIndex().partition { it.value.bytes == null }
@@ -257,28 +261,28 @@ private fun WebActions(
         ShareActionBar(
             text = stringResource(
                 if (view.itemFirst && !view.connected) {
-                    Res.string.web_share_connect_button
+                    Res.string.item_share_connect_button
                 } else {
                     Res.string.web_share_review_title
                 },
             ),
+            wide = true,
             onClick = if (summary.canReview) ({ view.submit(indices = selected.sorted()) }) else null,
         ) {
-            if (!compact) WebSummary(summary)
+            when {
+                !compact -> WebSummary(summary)
+                summary.tooMany -> ShareBarWarning(summary.limitWarning())
+                !summary.canReview -> ShareBarNote(stringResource(Res.string.web_share_empty_note))
+            }
         }
     } else if (view.stage == WebStage.REVIEW) {
         ShareActionBar(
             text = stringResource(Res.string.web_share_send_button),
+            icon = Icons.AutoMirrored.Outlined.Send,
+            wide = true,
             onClick = { view.submit() },
         ) {
-            val address = stringResource(Res.string.web_share_review_warning, webReceiverAddress())
-            if (compact) {
-                ShareBarWarning(address)
-            } else {
-                InfoNote(modifier = Modifier.padding(bottom = 8.dp), warning = true) {
-                    InfoParagraph(address, stringResource(Res.string.web_share_copy_note))
-                }
-            }
+            ShareBarWarning(stringResource(Res.string.item_share_review_warning))
         }
     }
 }
@@ -294,12 +298,16 @@ private fun LazyListScope.webParts(
     item(key) { Section(text = stringResource(heading)) }
     itemGroup(rows, key = { it.index }) { (original, row) ->
         ShareRow(
-            title = row.label,
+            title = row.labelPreview ?: row.label,
             detail = row.sizeLabel ?: row.detail,
             leading = if (row.bytes != null) icon<RowScope>(Icons.Outlined.KeyguardAttachment) else null,
+            field = row.bytes == null,
             checked = if (toggle == null) null else original in selected,
             onClick = toggle?.let { { it(original) } },
         )
+        if (row.labelPreview != null) {
+            ShareFullFieldName(original, row.label)
+        }
     }
 }
 
@@ -307,7 +315,7 @@ private fun LazyListScope.webParts(
 @Composable
 private fun WebSummary(summary: WebSelection) {
     when {
-        summary.tooMany -> Box(Modifier.padding(bottom = 8.dp)) { ShareWarning(summary.limitsNote()) }
+        summary.tooMany -> WizardWarning(summary.limitsNote(), Modifier.padding(bottom = 8.dp))
 
         !summary.canReview -> ShareBarNote(stringResource(Res.string.web_share_empty_note))
 
@@ -316,9 +324,10 @@ private fun WebSummary(summary: WebSelection) {
             val estimate = stringResource(Res.string.web_share_size_estimate, summary.size)
             ShareBarNote(if (summary.files > 0) count + "\n" + estimate else count)
             if (summary.overEstimate) {
-                Box(Modifier.padding(bottom = 8.dp)) {
-                    ShareWarning(Res.string.web_share_size_warning, summary.sizeLimit)
-                }
+                WizardWarning(
+                    message = stringResource(Res.string.web_share_size_warning, summary.sizeLimit),
+                    modifier = Modifier.padding(bottom = 8.dp),
+                )
             }
         }
     }

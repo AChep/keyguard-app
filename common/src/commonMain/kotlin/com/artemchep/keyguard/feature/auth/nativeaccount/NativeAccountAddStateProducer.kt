@@ -7,22 +7,25 @@ import androidx.compose.runtime.Composable
 import com.artemchep.keyguard.URL_PEER_TO_PEER_ACCOUNTS
 import com.artemchep.keyguard.common.io.effectTap
 import com.artemchep.keyguard.common.model.Loadable
-import com.artemchep.keyguard.common.model.P2pGroupId
 import com.artemchep.keyguard.common.usecase.AddNativeAccount
 import com.artemchep.keyguard.common.usecase.AddNativeAccountParams
 import com.artemchep.keyguard.common.usecase.ConfirmAccessByPasswordUseCase
-import com.artemchep.keyguard.common.usecase.GetKeyguardNetworkSettings
 import com.artemchep.keyguard.core.store.bitwarden.NativeAccountToken
-import com.artemchep.keyguard.feature.auth.common.SwitchFieldModel
+import com.artemchep.keyguard.core.store.bitwarden.P2pNetwork
 import com.artemchep.keyguard.feature.auth.common.TextFieldModel
 import com.artemchep.keyguard.feature.auth.common.Validated
 import com.artemchep.keyguard.feature.auth.common.textFieldHandle
 import com.artemchep.keyguard.feature.auth.common.util.validatedTitle
 import com.artemchep.keyguard.feature.auth.keyguard.awaitKeyguardAuthorityPassword
+import com.artemchep.keyguard.feature.auth.keyguard.pairing.PairingMode
+import com.artemchep.keyguard.feature.auth.keyguard.pairing.pairingMethodActions
+import com.artemchep.keyguard.feature.auth.keyguard.translateKeyguardRelayName
+import com.artemchep.keyguard.feature.auth.nativeaccount.sync.NativeAccountAddRelayRoute
 import com.artemchep.keyguard.feature.confirmation.ConfirmationRoute
 import com.artemchep.keyguard.feature.confirmation.ConfirmationRouteFactory
 import com.artemchep.keyguard.feature.confirmation.awaitConfirmationDialog
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
+import com.artemchep.keyguard.feature.navigation.registerRouteResultReceiver
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
 import com.artemchep.keyguard.feature.navigation.state.navigatePopSelf
 import com.artemchep.keyguard.feature.navigation.state.onClick
@@ -33,9 +36,10 @@ import com.artemchep.keyguard.res.addnative_shared_header_title
 import com.artemchep.keyguard.res.native_pair_recover_title
 import com.artemchep.keyguard.res.native_recovery_code_title
 import com.artemchep.keyguard.ui.icons.icon
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.koin.compose.currentKoinScope
@@ -46,7 +50,6 @@ fun produceNativeAccountAddScreenState(type: NativeAccountToken.Type): Loadable<
         val addNativeAccount = get<AddNativeAccount>()
         val confirmationRouteFactory = get<ConfirmationRouteFactory>()
         val confirmAccessByPassword = get<ConfirmAccessByPasswordUseCase>()
-        val getNetworkSettings = getOrNull<GetKeyguardNetworkSettings>()
         produceScreenState(
             initial = Loadable.Loading,
             key = "native_account_add:$type",
@@ -55,7 +58,6 @@ fun produceNativeAccountAddScreenState(type: NativeAccountToken.Type): Loadable<
                 addNativeAccount,
                 confirmationRouteFactory,
                 confirmAccessByPassword,
-                getNetworkSettings,
             ),
         ) {
             nativeAccountAddStateProducer(
@@ -63,7 +65,6 @@ fun produceNativeAccountAddScreenState(type: NativeAccountToken.Type): Loadable<
                 addNativeAccount = addNativeAccount,
                 confirmationRouteFactory = confirmationRouteFactory,
                 confirmAccessByPassword = confirmAccessByPassword,
-                getNetworkSettings = getNetworkSettings,
             )
         }
     }
@@ -71,20 +72,19 @@ fun produceNativeAccountAddScreenState(type: NativeAccountToken.Type): Loadable<
 /**
  * Makes a native account of the [type]. Only a shareable account has invites
  * and recovery kits, so only it offers to join by one.
- * Relay storage starts as linked devices have it on this device ([getNetworkSettings]).
+ * Linked devices settings are copied only on request.
  */
 suspend fun RememberStateFlowScope.nativeAccountAddStateProducer(
     type: NativeAccountToken.Type,
     addNativeAccount: AddNativeAccount,
     confirmationRouteFactory: ConfirmationRouteFactory,
     confirmAccessByPassword: ConfirmAccessByPasswordUseCase,
-    getNetworkSettings: GetKeyguardNetworkSettings? = null,
 ): Flow<Loadable<NativeAccountAddState>> {
     val actionExecutor = screenExecutor()
 
-    // The account is on another device, or the person was invited to one: this one reads its code.
-    fun onJoin(invited: Boolean) {
-        val route = NativeAccountPairRoute(accountId = null, invited = invited, addScreenId = screenId)
+    // The person was invited to an account on another device: this one reads its code.
+    fun onJoinInvited() {
+        val route = NativeAccountPairRoute(accountId = null, invited = true, addScreenId = screenId)
         navigate(NavigationIntent.NavigateToRoute(route))
     }
 
@@ -108,7 +108,7 @@ suspend fun RememberStateFlowScope.nativeAccountAddStateProducer(
 
     suspend fun onAdd(
         name: String,
-        relayStorage: Boolean,
+        network: P2pNetwork,
     ) {
         // The app password wraps the person's signing seed.
         val password = awaitKeyguardAuthorityPassword(
@@ -124,7 +124,7 @@ suspend fun RememberStateFlowScope.nativeAccountAddStateProducer(
             name = name,
             password = password,
             type = type,
-            relayStorage = relayStorage,
+            network = network,
         )
         val io = addNativeAccount(params)
             .effectTap {
@@ -133,23 +133,27 @@ suspend fun RememberStateFlowScope.nativeAccountAddStateProducer(
         actionExecutor.execute(io)
     }
 
+    val selection = MutableStateFlow(P2pNetwork())
+    val joinActions = joinActions { selection.value }
+
+    fun editRelay() {
+        val route = registerRouteResultReceiver(NativeAccountAddRelayRoute { selection.value }) {
+            selection.value = it
+        }
+        navigate(NavigationIntent.NavigateToRoute(route))
+    }
+
     val nameHandle = textFieldHandle("name")
     val nameFlow = nameHandle.sink
         .map { cell ->
             cell to validatedTitle(cell.text)
         }
-    val linkedDevicesStorage = getNetworkSettings
-        ?.invoke(P2pGroupId.AppLink)
-        ?.first()
-        ?.relayStorage
-        ?: true
-    val relayStorageSink = mutablePersistedFlow("relay_storage") { linkedDevicesStorage }
     val shareable = type == NativeAccountToken.Type.Shareable
     return combine(
         nameFlow,
-        relayStorageSink,
+        selection,
         actionExecutor.isExecutingFlow,
-    ) { (cell, nameValidated), relayStorage, isLoading ->
+    ) { (cell, nameValidated), network, isLoading ->
         val name = (nameValidated as? Validated.Success)?.model
         val canJoinShared = shareable && !isLoading
         val state = NativeAccountAddState(
@@ -161,25 +165,38 @@ suspend fun RememberStateFlowScope.nativeAccountAddStateProducer(
                 onChange = nameHandle::onChange,
                 onSetText = nameHandle::setText,
             ),
-            relayStorage = SwitchFieldModel(
-                checked = relayStorage,
-                onChange = { checked: Boolean -> relayStorageSink.value = checked }.takeUnless { isLoading },
-            ),
+            relayStorage = network.relayStorage,
+            relayName = translateKeyguardRelayName(network),
+            onRelaySettings = ::editRelay.takeUnless { isLoading },
             isLoading = isLoading,
             onAddClick = if (name != null && !isLoading) {
                 onClick {
-                    onAdd(name, relayStorage)
+                    onAdd(name, network)
                 }
             } else {
                 null
             },
-            onJoinClick = { onJoin(invited = false) }.takeUnless { isLoading },
-            onJoinInvitedClick = { onJoin(invited = true) }.takeIf { canJoinShared },
+            joinActions = joinActions.takeUnless { isLoading } ?: persistentListOf(),
+            onJoinInvitedClick = ::onJoinInvited.takeIf { canJoinShared },
             onRecoverClick = onClick { onRecover() }.takeIf { canJoinShared },
             onGuideClick = ::onGuide,
         )
         Loadable.Ok(state)
     }
+}
+
+/**
+ * Adds an account that another device of the person has: either device shows the code, this one at
+ * the [relay] chosen on the screen by then.
+ */
+private fun RememberStateFlowScope.joinActions(relay: () -> P2pNetwork) = pairingMethodActions { scan ->
+    val route = NativeAccountPairRoute(
+        accountId = null,
+        addScreenId = screenId,
+        mode = if (scan) PairingMode.SCAN_CODE else PairingMode.SHOW_CODE,
+        codeRelay = if (scan) null else NativeCodeRelay(relay()),
+    )
+    navigate(NavigationIntent.NavigateToRoute(route))
 }
 
 /** The code of a recovery kit as the person types it: kept only in the live dialog. */

@@ -52,18 +52,28 @@ fun produceAddScreenState(
     }
 }
 
-@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 suspend fun RememberStateFlowScope.addCipherStateProducer(
     args: AddRoute.Args,
     dependencies: VaultEditorDependencies,
 ): Flow<Loadable<AddState>> {
+    val review = args.received ?: return buildVaultEditor(args, dependencies)
+    return ReceivedItemEditor(this, review).start(args, dependencies)
+}
+
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+internal suspend fun RememberStateFlowScope.buildVaultEditor(
+    args: AddRoute.Args,
+    dependencies: VaultEditorDependencies,
+    received: ReceivedVaultItem? = null,
+    parent: RememberStateFlowScope = this,
+): Flow<Loadable<AddState>> {
     // Pickers and file leases belong to the editor, including across a section refresh.
     val filePickerEvents = EventFlow<FilePickerIntent<*>>()
-    val attachmentCopies = droppedFileCopies(dependencies.fileService)
+    val attachmentCopies = parent.droppedFileCopies(dependencies.fileService)
     // A new item's draft belongs to its initial account, so resolve it first.
-    val ownership = if (args.isNewItem) prepareVaultOwnership(args, dependencies) else null
+    val ownership = if (args.isNewItem) parent.prepareVaultOwnership(args, dependencies) else null
     val draft = openVaultDraft(args, dependencies.drafts, ownership?.initial?.accountId)
-    val form = VaultForm(this, args, draft, ownership)
+    val form = VaultForm(this, args, draft, ownership, received)
     val editor = form.editor(
         dependencies.getCiphers, dependencies.cipherMerge,
         access = combine(
@@ -219,7 +229,8 @@ private fun VaultPage.submit(
         lease = attachmentCopies::lease,
         copy = copy,
         capture = {
-            if (form.isCurrent(fields) && !form.iconBusy.value) {
+            val allowed = args.received?.let { it.live && it.canSave.value } ?: true
+            if (form.isCurrent(fields) && !form.iconBusy.value && allowed) {
                 bindings.capture()
             } else null
         },
@@ -227,10 +238,16 @@ private fun VaultPage.submit(
         write = { input, version, request ->
             val target = args.initialValue?.id?.takeIf { args.ownershipRo && args.merge == null && copy == null }
             val output = input.request(request, version, storedIcon, copy).copy(draftLease = form.draftLease)
-            dependencies.addCipher(mapOf(target to output))()
+            val prepared = form.received?.let {
+                val account = accounts.value.first { account -> account.id.id == output.ownership2?.accountId }
+                it.prepareSave(checkNotNull(args.received), output, account.type)
+            } ?: output
+            dependencies.addCipher(mapOf(target to prepared))()
         },
         onSaved = { ids, request ->
-            val intents = mutableListOf<NavigationIntent>(NavigationIntent.PopById(fields.screenId, false))
+            val popId = args.received?.receiverScreenId ?: fields.screenId
+            args.received?.saved()
+            val intents = mutableListOf<NavigationIntent>(NavigationIntent.PopById(popId, false))
             if (args.behavior.launchEditedCipher) {
                 val route = VaultViewRoute(
                     itemId = ids.first(),

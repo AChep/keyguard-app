@@ -24,13 +24,31 @@ internal fun coseKeyEs384(
     y: ByteArray,
 ): ByteArray = "A501020338222002215830".hexToByteArray() + x + "225830".hexToByteArray() + y
 
+/** EC2, ES512 (-36), P-521 (3), followed by two 66-byte affine coordinates. */
+internal fun coseKeyEs512(
+    x: ByteArray,
+    y: ByteArray,
+): ByteArray = "A501020338232003215842".hexToByteArray() + x + "225842".hexToByteArray() + y
+
 /** RFC 9964 AKP public COSE_Key, {1: 7, 3: alg, -1: pub}, in CTAP2 canonical order. */
 internal fun coseKeyMlDsa(key: PasskeyPublicKey.MlDsa): ByteArray {
     val algorithm = key.profile.signatureAlgorithm.coseValue
-    // Both COSE identifiers use CBOR's single-byte negative integer argument.
+    // The COSE identifiers use CBOR's single-byte negative integer argument.
     return "A301070338".hexToByteArray() + algorithm.inv().toByte() +
         "20".hexToByteArray() + cborByteStringHeader(key.raw.size) + key.raw
 }
+
+/** OKP, EdDSA (-8), Ed25519 (6), followed by the 32-byte public key. */
+internal fun coseKeyEdDsa(
+    x: ByteArray,
+): ByteArray = "A4010103272006215820".hexToByteArray() + x
+
+/** RFC 8230 RSA public COSE_Key, {1: 3, 3: -257, -1: n, -2: e}, in CTAP2 canonical order. */
+internal fun coseKeyRs256(
+    modulus: ByteArray,
+    exponent: ByteArray,
+): ByteArray = "A401030339010020".hexToByteArray() + cborByteStringHeader(modulus.size) + modulus +
+    "21".hexToByteArray() + cborByteStringHeader(exponent.size) + exponent
 
 /**
  * The WebAuthn attestation object for "none" attestation:

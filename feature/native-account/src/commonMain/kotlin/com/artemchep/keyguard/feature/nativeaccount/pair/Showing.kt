@@ -15,9 +15,9 @@ import com.artemchep.keyguard.feature.nativeaccount.codec.X25519_KEY_SIZE
 import com.artemchep.keyguard.feature.nativeaccount.model.Id
 import com.artemchep.keyguard.feature.nativeaccount.pass.StatementsHeld
 
-// What a showing device checks of what it holds: in flows 2 and 3 the key
+// What an existing device checks of what it holds: in flows 2 and 3 the key
 // of its own handshake, and that the bytes it sends are exactly its holdings; in all three that
-// they fit what a reader takes.
+// they fit what a new device takes.
 
 /** Invitations and recovery both start with the genesis of the account the device holds. */
 internal fun Statements.genesisOf(

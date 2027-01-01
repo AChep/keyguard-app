@@ -24,6 +24,7 @@ import com.artemchep.keyguard.feature.auth.AccountSyncButton
 import com.artemchep.keyguard.feature.auth.AccountSyncCard
 import com.artemchep.keyguard.feature.auth.AccountSyncDevice
 import com.artemchep.keyguard.feature.auth.keyguard.pairing.rememberMotionEnabled
+import com.artemchep.keyguard.feature.auth.nativeaccount.NativeActionMenu
 import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDevicesStack
 import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDevicesState
 import com.artemchep.keyguard.feature.keyguardsync.devices.color
@@ -112,15 +113,22 @@ private fun SyncLink(health: KeyguardDevicesState.Health) {
 
 @Composable
 private fun SyncAction(state: NativeVaultHeroState) {
-    val onClick = state.onAddDevice ?: state.onSyncNow
-    if (onClick == null && !state.syncing) return
-    val add = state.onAddDevice != null
-    val label = stringResource(if (add) Res.string.native_sync_add_device else Res.string.syncstatus_sync_now)
-    AccountSyncButton(
-        icon = if (add) Icons.Outlined.Add else Icons.Outlined.Sync,
-        label = label,
-        onClick = onClick,
-    )
+    val add = state.addDevice
+    if (add != null) {
+        NativeActionMenu(add.onClick, add.actions) { onClick ->
+            AccountSyncButton(
+                icon = Icons.Outlined.Add,
+                label = stringResource(Res.string.native_sync_add_device),
+                onClick = onClick,
+            )
+        }
+    } else if (state.onSyncNow != null || state.syncing) {
+        AccountSyncButton(
+            icon = Icons.Outlined.Sync,
+            label = stringResource(Res.string.syncstatus_sync_now),
+            onClick = state.onSyncNow,
+        )
+    }
 }
 
 /** How this device reaches the others: [peersText], else the time since it last exchanged with one. */

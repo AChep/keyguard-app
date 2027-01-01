@@ -28,6 +28,7 @@ import com.artemchep.keyguard.provider.nativeaccount.nativeFilePlan
 import com.artemchep.keyguard.provider.nativeaccount.newCipherId
 import com.artemchep.keyguard.provider.nativeaccount.noteRow
 import com.artemchep.keyguard.provider.nativeaccount.openAsDownload
+import com.artemchep.keyguard.provider.nativeaccount.people.NativeStorageUsage
 import com.artemchep.keyguard.provider.nativeaccount.rows.NativeAccountRows
 import com.artemchep.keyguard.provider.nativeaccount.save.NativeChange
 import com.artemchep.keyguard.provider.nativeaccount.save.NativePartChange
@@ -47,6 +48,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -175,6 +177,33 @@ class NativeBlobSyncTest {
         settle(listOf(a, b))
         assertEquals("held" to "pinned", blobRow(a, id))
         assertEquals(id, a.primitives.wholeBlobId(blobFile(a, id).readBytes()))
+    }
+
+    @Test
+    fun clearTemporaryCopyKeepsTheListingAndAllowsAnotherFetch() = runBlocking {
+        val (a, b, id) = pairWithFile()
+        b.downloadSettings.set(b.accountId, NativeAttachmentDownloads.OnDemand)
+        withLink(a, b) { assertTrue(NativeBlobOnDemand(b.sessions).fetch(b.accountId, id)) }
+        val usage = NativeStorageUsage(b.manager)
+        val stored = assertNotNull(usage.details(b.accountId).first())
+        val file = stored.files.single()
+        assertEquals("a.bin", file.attachment?.fileName)
+        val entries = setOf(assertNotNull(file.cacheEntry))
+        // A stream was opened after the screen read the file.
+        b.blobs.withHold(b.accountId, id) {
+            assertEquals(0, b.blobs.clearCache(b.accountId, entries))
+            assertTrue(blobFile(b, id).exists())
+        }
+        assertEquals(1, b.blobs.clearCache(b.accountId, entries))
+        assertFalse(blobFile(b, id).exists())
+        assertTrue(blobFile(a, id).exists())
+        val after = assertNotNull(usage.details(b.accountId).first())
+        assertEquals(0L, after.usage.files)
+        assertEquals(1, after.usage.elsewhere)
+        assertEquals(stored.usage.items, after.usage.items)
+        withLink(a, b) { assertTrue(NativeBlobOnDemand(b.sessions).fetch(b.accountId, id)) }
+        assertTrue(blobFile(b, id).exists())
+        assertEquals(0, b.blobs.clearCache(b.accountId, entries))
     }
 
     @Test

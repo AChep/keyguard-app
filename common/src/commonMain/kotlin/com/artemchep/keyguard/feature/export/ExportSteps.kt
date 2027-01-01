@@ -1,19 +1,13 @@
 package com.artemchep.keyguard.feature.export
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Clear
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Save
-import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
@@ -23,16 +17,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusDirection
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.unit.dp
-import com.artemchep.keyguard.common.model.ShapeState
 import com.artemchep.keyguard.common.service.permission.PermissionState
 import com.artemchep.keyguard.feature.home.settings.KgSwitch
 import com.artemchep.keyguard.feature.home.settings.LocalSettingPaneComponents
@@ -43,21 +29,20 @@ import com.artemchep.keyguard.feature.localization.textResource
 import com.artemchep.keyguard.feature.search.component.DropdownHeader
 import com.artemchep.keyguard.feature.search.filter.FilterItems
 import com.artemchep.keyguard.platform.LocalLeContext
-import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
+import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.ui.AutofillButton
 import com.artemchep.keyguard.ui.ExpandedIfNotEmpty
-import com.artemchep.keyguard.ui.PasswordFlatTextField
 import com.artemchep.keyguard.ui.icons.ChevronIcon
 import com.artemchep.keyguard.ui.icons.KeyguardAttachment
 import com.artemchep.keyguard.ui.icons.KeyguardCipher
-import com.artemchep.keyguard.ui.icons.icon
-import com.artemchep.keyguard.ui.theme.Dimens
 import com.artemchep.keyguard.ui.theme.onWarningContainer
-import com.artemchep.keyguard.ui.theme.verticalPaddingHalf
 import com.artemchep.keyguard.ui.theme.warningContainer
 import com.artemchep.keyguard.ui.wizard.WizardChoice
+import com.artemchep.keyguard.ui.wizard.WizardNote
+import com.artemchep.keyguard.ui.wizard.WizardPasswordFields
 import com.artemchep.keyguard.ui.wizard.WizardSummaryRow
+import com.artemchep.keyguard.ui.wizard.WizardWarningIcon
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -81,7 +66,7 @@ internal fun ExportFormatStep(state: ExportState) {
             }
         }
     }
-    ExportNote(
+    WizardNote(
         text = format.note,
     )
     format.onToggleBitwardenCompatibility?.let { onToggle ->
@@ -107,7 +92,7 @@ internal fun ExportItemsStep(state: ExportState) {
     ExpandedIfNotEmpty(
         valueOrNull = Unit.takeIf { attachments.enabled },
     ) {
-        ExportNote(
+        WizardNote(
             text = format.attachmentsNote,
         )
     }
@@ -216,59 +201,28 @@ private fun RowScope.ExportFilterActions(
 
 @Composable
 internal fun ExportPasswordStep(state: ExportState) {
-    val focusManager = LocalFocusManager.current
     val format by state.formatFlow.collectAsState()
     val password by state.passwordFlow.collectAsState()
     val confirmation by state.confirmationPasswordFlow.collectAsState()
     val wizard by state.wizardFlow.collectAsState()
-    val confirmationFocus = remember { FocusRequester() }
-    Column(
-        verticalArrangement = Arrangement.spacedBy(Dimens.verticalPaddingHalf),
-    ) {
-        PasswordFlatTextField(
-            modifier = Modifier
-                .padding(horizontal = Dimens.fieldHorizontalPadding),
-            value = password.model,
-            label = format.passwordLabel,
-            shapeState = ShapeState.START,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-            keyboardActions = KeyboardActions(
-                onNext = {
-                    // Skips the visibility toggle and the
-                    // generator button of the password.
-                    if (!confirmationFocus.requestFocus()) focusManager.moveFocus(FocusDirection.Next)
+    WizardPasswordFields(
+        password = password.model,
+        passwordLabel = format.passwordLabel,
+        confirmation = confirmation.model,
+        confirmationLabel = format.confirmPasswordLabel,
+        onContinue = wizard.onContinue,
+        trailing = {
+            AutofillButton(
+                key = "password",
+                password = true,
+                onValueChange = { value ->
+                    // Fill both fields together when generating a password.
+                    password.model.onSetText?.invoke(value)
+                    confirmation.model.onSetText?.invoke(value)
                 },
-            ),
-            trailing = {
-                AutofillButton(
-                    key = "password",
-                    password = true,
-                    onValueChange = { value ->
-                        // A generated password can not be typed
-                        // in again, so it fills both fields.
-                        password.model.onSetText?.invoke(value)
-                        confirmation.model.onSetText?.invoke(value)
-                    },
-                )
-            },
-        )
-        PasswordFlatTextField(
-            modifier = Modifier
-                .padding(horizontal = Dimens.fieldHorizontalPadding),
-            fieldModifier = Modifier
-                .focusRequester(confirmationFocus),
-            value = confirmation.model,
-            label = format.confirmPasswordLabel,
-            shapeState = ShapeState.END,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(
-                onDone = {
-                    focusManager.clearFocus()
-                    wizard.onContinue?.invoke()
-                },
-            ),
-        )
-    }
+            )
+        },
+    )
 }
 
 @Composable
@@ -280,40 +234,46 @@ internal fun ExportReviewStep(state: ExportState) {
     ExportPermissionWarning(
         permission = content.writePermission,
     )
-    Column(
-        modifier = Modifier
-            .padding(horizontal = Dimens.textHorizontalPadding),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        WizardSummaryRow(
-            icon = Icons.Outlined.Description,
-            title = stringResource(Res.string.exportaccount_format_title),
-            value = format.title,
-        )
-        if (format.onToggleBitwardenCompatibility != null) {
+    ItemGroup {
+        item {
             WizardSummaryRow(
-                icon = Icons.Outlined.Tune,
-                title = stringResource(Res.string.exportaccount_bitwarden_compatibility),
-                value = stringResource(if (format.bitwardenCompatibility) Res.string.enabled else Res.string.disabled),
+                icon = format.options.firstOrNull { it.selected }?.icon ?: Icons.Outlined.Description,
+                title = stringResource(Res.string.exportaccount_format_title),
+                value = format.title,
             )
         }
-        WizardSummaryRow(
-            icon = Icons.Outlined.KeyguardCipher,
-            title = stringResource(Res.string.items),
-            value = itemsCountText(items.count),
-        )
-        if (attachments.onToggle != null) {
-            val size = attachments.size
-            val value = when {
-                !attachments.enabled -> stringResource(Res.string.disabled)
-                size != null -> stringResource(Res.string.exportaccount_review_attachments_enabled, size)
-                else -> stringResource(Res.string.enabled)
+        if (format.onToggleBitwardenCompatibility != null) {
+            item {
+                WizardSummaryRow(
+                    icon = Icons.Outlined.Tune,
+                    title = stringResource(Res.string.exportaccount_bitwarden_compatibility),
+                    value = stringResource(
+                        if (format.bitwardenCompatibility) Res.string.enabled else Res.string.disabled,
+                    ),
+                )
             }
+        }
+        item {
             WizardSummaryRow(
-                icon = Icons.Outlined.KeyguardAttachment,
-                title = stringResource(Res.string.exportaccount_include_attachments_title),
-                value = value,
+                icon = Icons.Outlined.KeyguardCipher,
+                title = stringResource(Res.string.items),
+                value = itemsCountText(items.count),
             )
+        }
+        if (attachments.onToggle != null) {
+            item {
+                val size = attachments.size
+                val value = when {
+                    !attachments.enabled -> stringResource(Res.string.disabled)
+                    size != null -> stringResource(Res.string.exportaccount_review_attachments_enabled, size)
+                    else -> stringResource(Res.string.enabled)
+                }
+                WizardSummaryRow(
+                    icon = Icons.Outlined.KeyguardAttachment,
+                    title = stringResource(Res.string.exportaccount_include_attachments_title),
+                    value = value,
+                )
+            }
         }
     }
 }
@@ -335,10 +295,11 @@ private fun ExportPermissionWarning(
         ) {
             FlatItemSimpleExpressive(
                 backgroundColor = MaterialTheme.colorScheme.warningContainer,
-                leading = icon<RowScope>(Icons.Outlined.Storage, Icons.Outlined.Warning),
+                leading = { WizardWarningIcon() },
+                trailing = { ChevronIcon() },
                 title = {
                     Text(
-                        text = stringResource(Res.string.pref_item_permission_write_external_storage_grant),
+                        text = stringResource(Res.string.exportaccount_wizard_storage_permission),
                     )
                 },
                 onClick = {
@@ -347,19 +308,6 @@ private fun ExportPermissionWarning(
             )
         }
     }
-}
-
-@Composable
-private fun ExportNote(
-    text: String,
-) {
-    Text(
-        modifier = Modifier
-            .padding(horizontal = Dimens.textHorizontalPadding),
-        text = text,
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
 }
 
 @Composable

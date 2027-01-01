@@ -1,7 +1,7 @@
 // The localized texts of the extension's statuses and call errors, shared by
 // the popup and the toolbar button's title; and the toolbar button's icon of
 // each status.
-import type { CallError, ExtensionStatus } from "../background/api";
+import type { CallError, ExtensionStatus, ProtocolFailure } from "../background/api";
 import { t, type I18nKey } from "../i18n";
 import type { FillRefusal } from "../page/messages";
 import type { ToolbarIcon } from "./toolbarIcons";
@@ -10,7 +10,7 @@ const TITLES: Record<ExtensionStatus["kind"], I18nKey> = {
   starting: "loading",
   connecting: "loading",
   connector_missing: "browser_extension_connector_missing_title",
-  app_unavailable: "browser_extension_app_unavailable_title",
+  app_unavailable: "browser_extension_connection_failed_title",
   websocket_unavailable: "browser_extension_websocket_unavailable_title",
   integration_disabled: "browser_extension_integration_disabled_title",
   update_required: "browser_extension_update_required_title",
@@ -29,6 +29,15 @@ const TITLES: Record<ExtensionStatus["kind"], I18nKey> = {
   unlocked: "browser_extension_name",
 };
 
+const PROTOCOL_TITLES: Record<ProtocolFailure, I18nKey> = {
+  storage: "browser_extension_pairing_storage_title",
+  crypto: "browser_extension_crypto_failed_title",
+  handshake: "browser_extension_handshake_failed_title",
+  handshake_timeout: "browser_extension_handshake_timeout_title",
+  suite: "browser_extension_suite_error_title",
+  identity_interrupted: "browser_extension_identity_interrupted_title",
+};
+
 /** Show the negotiated key exchange only on the final, authorized connection. */
 export function toolbarTitle(status: ExtensionStatus, keyExchange?: string): string {
   const title = statusTitle(status);
@@ -37,6 +46,7 @@ export function toolbarTitle(status: ExtensionStatus, keyExchange?: string): str
 }
 
 export function statusTitle(status: ExtensionStatus): string {
+  if (status.kind === "protocol_error" && status.reason) return t(PROTOCOL_TITLES[status.reason]);
   if (status.kind === "not_paired" && status.upgrading) return t("browser_extension_verify_pairing_title");
   return t(TITLES[status.kind]);
 }

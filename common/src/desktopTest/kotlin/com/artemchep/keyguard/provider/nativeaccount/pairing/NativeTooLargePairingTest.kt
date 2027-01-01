@@ -77,7 +77,7 @@ class NativeTooLargePairingTest {
             val limits = listOf(bytes - 1 to sent.size, bytes to sent.size - 1, bytes to sent.size)
             limits.forEachIndexed { i, (statementsLimit, countLimit) ->
                 val network = PairingNetwork(relay)
-                val shower = NativeShowerPairing(
+                val shower = NativeAddDeviceMemberPairing(
                     parts = a.parts(network),
                     scope = scope,
                     accountId = a.accountId,

@@ -6,13 +6,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.tooling.preview.Preview
 import com.artemchep.keyguard.common.model.getOrNull
 import com.artemchep.keyguard.common.service.export.model.ExportFormat
-import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
+import com.artemchep.keyguard.res.Res
+import com.artemchep.keyguard.ui.wizard.LocalCompactWizard
 import com.artemchep.keyguard.ui.wizard.WizardBackButton
 import com.artemchep.keyguard.ui.wizard.WizardBottomBar
-import com.artemchep.keyguard.ui.wizard.WizardHeader
 import com.artemchep.keyguard.ui.wizard.WizardPreview
-import com.artemchep.keyguard.ui.wizard.WizardScaffold
+import com.artemchep.keyguard.ui.wizard.WizardStepHeader
+import com.artemchep.keyguard.ui.wizard.WizardStepScaffold
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -36,9 +37,10 @@ internal fun ExportWizardContent(
     state: ExportState?,
 ) {
     val wizard = state?.wizardFlow?.collectAsState()?.value
-    WizardScaffold(
+    WizardStepScaffold(
         title = title,
         step = wizard?.step,
+        header = { exportWizardHeader(it) },
         navigationIcon = {
             WizardBackButton(
                 onBack = wizard?.onBack,
@@ -54,7 +56,6 @@ internal fun ExportWizardContent(
         },
     ) { step ->
         if (state != null) {
-            ExportWizardHeader(step)
             when (step) {
                 ExportStep.Format -> ExportFormatStep(state)
                 ExportStep.Items -> ExportItemsStep(state)
@@ -85,7 +86,7 @@ private fun ExportWizardBottomBar(
 }
 
 @Composable
-private fun ExportWizardHeader(step: ExportStep) {
+private fun exportWizardHeader(step: ExportStep): WizardStepHeader {
     val title = when (step) {
         ExportStep.Format -> Res.string.exportaccount_wizard_format_title
         ExportStep.Items -> Res.string.exportaccount_wizard_items_title
@@ -96,13 +97,14 @@ private fun ExportWizardHeader(step: ExportStep) {
         ExportStep.Format -> Res.string.exportaccount_wizard_format_detail
         ExportStep.Items -> Res.string.exportaccount_wizard_items_detail
         ExportStep.Password -> Res.string.exportaccount_wizard_password_detail
-        ExportStep.Review -> Res.string.exportaccount_wizard_review_detail
+        ExportStep.Review -> Res.string.exportaccount_wizard_review_detail.takeUnless { LocalCompactWizard.current }
     }
-    WizardHeader(
+    return WizardStepHeader(
         stepNumber = step.ordinal + 1,
         stepCount = ExportStep.entries.size,
         title = stringResource(title),
-        detail = stringResource(detail),
+        detail = detail?.let { stringResource(it) },
+        detailBelowInCompact = step == ExportStep.Password,
     )
 }
 

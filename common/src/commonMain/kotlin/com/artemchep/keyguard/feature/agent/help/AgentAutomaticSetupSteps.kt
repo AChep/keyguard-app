@@ -1,20 +1,19 @@
 package com.artemchep.keyguard.feature.agent.help
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Computer
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -22,15 +21,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import com.artemchep.keyguard.feature.home.vault.component.CheckboxItem
 import com.artemchep.keyguard.feature.home.vault.component.FlatItemLayoutExpressive
 import com.artemchep.keyguard.feature.home.vault.component.ItemGroup
+import com.artemchep.keyguard.feature.home.vault.component.Section
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.agent_auto_setup_applied
 import com.artemchep.keyguard.res.agent_auto_setup_check_failed
-import com.artemchep.keyguard.res.agent_auto_setup_check_retry_action
 import com.artemchep.keyguard.res.agent_auto_setup_check_succeeded
 import com.artemchep.keyguard.res.agent_auto_setup_checking_status
 import com.artemchep.keyguard.res.agent_auto_setup_conflicts_title
@@ -42,25 +42,30 @@ import com.artemchep.keyguard.res.agent_auto_setup_files_to_change_plural
 import com.artemchep.keyguard.res.agent_auto_setup_gpg_note
 import com.artemchep.keyguard.res.agent_auto_setup_host_label
 import com.artemchep.keyguard.res.agent_auto_setup_hosts_all
+import com.artemchep.keyguard.res.agent_auto_setup_hosts_label
 import com.artemchep.keyguard.res.agent_auto_setup_hosts_one
 import com.artemchep.keyguard.res.agent_auto_setup_no_changes
 import com.artemchep.keyguard.res.agent_auto_setup_refresh_action
-import com.artemchep.keyguard.res.agent_auto_setup_ssh_config_only
+import com.artemchep.keyguard.res.agent_auto_setup_review_required_note
 import com.artemchep.keyguard.res.agent_auto_setup_ssh_note
-import com.artemchep.keyguard.res.agent_auto_setup_termux_run_note
+import com.artemchep.keyguard.res.agent_auto_setup_terminals_label
 import com.artemchep.keyguard.res.agent_auto_setup_unavailable
 import com.artemchep.keyguard.res.agent_auto_setup_undone
+import com.artemchep.keyguard.res.attachment_preview_json_collapsed
+import com.artemchep.keyguard.res.attachment_preview_json_expanded
+import com.artemchep.keyguard.res.none
 import com.artemchep.keyguard.ui.ExpandedIfNotEmpty
-import com.artemchep.keyguard.ui.FlatSimpleNote
 import com.artemchep.keyguard.ui.FlatTextField
-import com.artemchep.keyguard.ui.KeyguardLoadingIndicator
-import com.artemchep.keyguard.ui.SimpleNote
 import com.artemchep.keyguard.ui.MediumEmphasisAlpha
 import com.artemchep.keyguard.ui.icons.DropdownIcon
 import com.artemchep.keyguard.ui.theme.Dimens
 import com.artemchep.keyguard.ui.theme.combineAlpha
 import com.artemchep.keyguard.ui.wizard.WizardChoice
-import org.jetbrains.compose.resources.StringResource
+import com.artemchep.keyguard.ui.wizard.WizardError
+import com.artemchep.keyguard.ui.wizard.WizardInfo
+import com.artemchep.keyguard.ui.wizard.WizardSummaryRow
+import com.artemchep.keyguard.ui.wizard.WizardWarning
+import com.artemchep.keyguard.ui.wizard.revealWizardMessage
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -71,14 +76,12 @@ internal fun AgentWizardPage(state: AgentAutomaticSetupState, page: AgentSetupSt
         if (error != null) {
             AgentWizardError(error)
         } else {
-            FlatSimpleNote(type = SimpleNote.Type.INFO, text = stringResource(Res.string.agent_auto_setup_unavailable))
+            WizardInfo(stringResource(Res.string.agent_auto_setup_unavailable))
         }
         return
     }
     if (!state.data.setupAllowed && page != AgentSetupStep.RESULT) {
-        if (page != AgentSetupStep.REVIEW || state.data.external) {
-            FlatSimpleNote(type = SimpleNote.Type.INFO, text = agentSetupEnableMessage(state.data.agent))
-        }
+        WizardInfo(agentSetupEnableMessage(state.data.agent))
         return
     }
     when (page) {
@@ -88,7 +91,7 @@ internal fun AgentWizardPage(state: AgentAutomaticSetupState, page: AgentSetupSt
         } else {
             AgentWizardReview(state)
         }
-        AgentSetupStep.RESULT -> AgentWizardResult(state)
+        AgentSetupStep.RESULT -> AgentWizardResult(state.data)
     }
 }
 
@@ -96,16 +99,25 @@ internal fun AgentWizardPage(state: AgentAutomaticSetupState, page: AgentSetupSt
 private fun AgentWizardSettings(state: AgentAutomaticSetupState) {
     val data = state.data
     if (data.sshConfig) {
+        Section(text = stringResource(Res.string.agent_auto_setup_hosts_label))
         ItemGroup(Modifier.selectableGroup()) {
             item {
-                AgentHostChoice(Res.string.agent_auto_setup_hosts_all, !data.oneHost, data.editable) {
-                    state.onHostScopeChange(false)
-                }
+                WizardChoice(
+                    title = stringResource(Res.string.agent_auto_setup_hosts_all),
+                    icon = Icons.Outlined.Language,
+                    selected = !data.oneHost,
+                    enabled = data.editable,
+                    onClick = { state.onHostScopeChange(false) },
+                )
             }
             item {
-                AgentHostChoice(Res.string.agent_auto_setup_hosts_one, data.oneHost, data.editable) {
-                    state.onHostScopeChange(true)
-                }
+                WizardChoice(
+                    title = stringResource(Res.string.agent_auto_setup_hosts_one),
+                    icon = Icons.Outlined.Computer,
+                    selected = data.oneHost,
+                    enabled = data.editable,
+                    onClick = { state.onHostScopeChange(true) },
+                )
             }
         }
         if (data.oneHost) {
@@ -121,7 +133,7 @@ private fun AgentWizardSettings(state: AgentAutomaticSetupState) {
         data.shells.forEach { shell ->
             item(shell) {
                 CheckboxItem(
-                    leading = { Icon(Icons.Outlined.Terminal, null) },
+                    boxAtEnd = true,
                     title = { Text(shell.title, style = MaterialTheme.typography.titleMedium) },
                     checked = shell in data.selectedShells,
                     onCheckedChange = { _: Boolean -> state.onShellToggle(shell) }.takeIf { data.editable },
@@ -132,64 +144,18 @@ private fun AgentWizardSettings(state: AgentAutomaticSetupState) {
 }
 
 @Composable
-private fun AgentHostChoice(
-    title: StringResource,
-    checked: Boolean,
-    enabled: Boolean,
-    onClick: () -> Unit,
-) = WizardChoice(
-    title = stringResource(title),
-    icon = Icons.Outlined.Language,
-    selected = checked,
-    enabled = enabled,
-    onClick = onClick,
-)
-
-@Composable
 private fun AgentWizardReview(state: AgentAutomaticSetupState) {
     val data = state.data
-    if (data.operation == AgentSetupOperation.REVIEWING) {
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { KeyguardLoadingIndicator() }
+    when (data.reviewStatus) {
+        AgentSetupReviewStatus.REQUIRED -> WizardInfo(stringResource(Res.string.agent_auto_setup_review_required_note))
+        AgentSetupReviewStatus.REVIEWING -> {
+            AgentWizardSummary(data)
+            return // The action already announces progress.
+        }
+        else -> Unit
     }
     data.error?.let { AgentWizardError(it) }
-    data.plan?.let { plan ->
-        AgentWizardSummary(data)
-        if (plan.overrides.isNotEmpty()) AgentWizardOverrides(plan.overrides)
-        if (plan.conflicts.isNotEmpty()) {
-            FlatSimpleNote(
-                type = SimpleNote.Type.WARNING,
-                title = stringResource(Res.string.agent_auto_setup_conflicts_title),
-                content = {
-                    Column(verticalArrangement = Arrangement.spacedBy(Dimens.verticalPadding)) {
-                        plan.conflicts.forEach { conflict ->
-                            Text(agentSetupConflictText(conflict), style = MaterialTheme.typography.bodyMedium)
-                        }
-                    }
-                },
-            )
-        }
-        // Configure mode already says this in the step description.
-        if (plan.undo && plan.edits.isEmpty() && plan.conflicts.isEmpty()) {
-            FlatSimpleNote(type = SimpleNote.Type.INFO, text = stringResource(Res.string.agent_auto_setup_no_changes))
-        }
-        if (plan.edits.isNotEmpty()) {
-            AgentSetupBodyLabel(
-                pluralStringResource(
-                    Res.plurals.agent_auto_setup_files_to_change_plural,
-                    plan.edits.size,
-                    plan.edits.size,
-                ),
-            )
-            ItemGroup {
-                plan.edits.forEach { edit ->
-                    item { AgentWizardFile(edit) }
-                }
-            }
-        }
-        if (!plan.undo) {
-            AgentWizardNotes(data.agent)
-        }
-    }
+    data.plan?.let { AgentWizardPlan(data, it) }
     if (data.reviewStatus == AgentSetupReviewStatus.READY) {
         TextButton(
             modifier = Modifier.padding(horizontal = Dimens.fieldHorizontalPadding),
@@ -200,20 +166,61 @@ private fun AgentWizardReview(state: AgentAutomaticSetupState) {
 }
 
 @Composable
+private fun AgentWizardPlan(data: AgentSetupData, plan: AgentSetupPlan) {
+    if (plan.conflicts.isNotEmpty()) {
+        val messages = plan.conflicts.map { agentSetupConflictText(it) }.joinToString("\n\n")
+        WizardWarning(
+            message = stringResource(Res.string.agent_auto_setup_conflicts_title),
+            detail = messages,
+            modifier = Modifier.revealWizardMessage(messages),
+        )
+    }
+    if (plan.overrides.isNotEmpty()) AgentWizardOverrides(plan.overrides)
+    AgentWizardSummary(data)
+    if (plan.edits.isNotEmpty()) {
+        AgentSetupBodyLabel(
+            pluralStringResource(
+                Res.plurals.agent_auto_setup_files_to_change_plural,
+                plan.edits.size,
+                plan.edits.size,
+            ),
+        )
+        ItemGroup {
+            plan.edits.forEach { edit ->
+                item { AgentWizardFile(edit) }
+            }
+        }
+    }
+    if (!plan.undo) {
+        AgentWizardNotes(data.agent)
+    }
+}
+
+@Composable
 private fun AgentWizardSummary(data: AgentSetupData) {
     if (data.mode == AgentSetupMode.UNDO) return
-    val hosts = if (data.oneHost) data.host.trim() else stringResource(Res.string.agent_auto_setup_hosts_all)
-    val shells = data.selectedShells.joinToString { it.title }.ifEmpty {
-        stringResource(Res.string.agent_auto_setup_ssh_config_only)
+    ItemGroup {
+        if (data.sshConfig) {
+            item {
+                WizardSummaryRow(
+                    icon = if (data.oneHost) Icons.Outlined.Computer else Icons.Outlined.Language,
+                    title = stringResource(Res.string.agent_auto_setup_hosts_label),
+                    value = if (data.oneHost) {
+                        data.host.trim()
+                    } else {
+                        stringResource(Res.string.agent_auto_setup_hosts_all)
+                    },
+                )
+            }
+        }
+        item {
+            WizardSummaryRow(
+                icon = Icons.Outlined.Terminal,
+                title = stringResource(Res.string.agent_auto_setup_terminals_label),
+                value = data.selectedShells.joinToString { it.title }.ifEmpty { stringResource(Res.string.none) },
+            )
+        }
     }
-    FlatItemLayoutExpressive(
-        leading = { Icon(Icons.Outlined.Terminal, null) },
-        content = {
-            Text(shells, style = MaterialTheme.typography.titleMedium)
-            if (data.agent == SetupAgent.SSH) Text(hosts, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        },
-        enabled = true,
-    )
 }
 
 @Composable
@@ -234,7 +241,7 @@ private fun AgentWizardNotes(agent: SetupAgent) {
 
 @Composable
 private fun AgentWizardError(error: AgentSetupError) {
-    FlatSimpleNote(type = SimpleNote.Type.ERROR, text = agentSetupErrorText(error))
+    WizardError(agentSetupErrorText(error))
     error.detail?.let { detail ->
         AgentWizardDetails(title = stringResource(Res.string.agent_auto_setup_error_details_title)) {
             AgentSetupCodeBlock(detail)
@@ -248,8 +255,12 @@ private fun AgentWizardDetails(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     var expanded by rememberSaveable(title) { mutableStateOf(false) }
+    val state = stringResource(
+        if (expanded) Res.string.attachment_preview_json_expanded else Res.string.attachment_preview_json_collapsed,
+    )
     Column {
         FlatItemLayoutExpressive(
+            rowModifier = Modifier.semantics { stateDescription = state },
             leading = { Icon(Icons.Outlined.Description, null) },
             content = {
                 Text(title, style = MaterialTheme.typography.titleMedium)
@@ -269,27 +280,20 @@ private fun AgentWizardExternalRun(data: AgentSetupData) {
         AgentSetupCodeBlock(hostCliCommand(data, data.hostCli))
         return
     }
-    if (data.mode == AgentSetupMode.CONFIGURE) {
-        AgentSetupParagraph(stringResource(Res.string.agent_auto_setup_termux_run_note))
-    }
     AgentSetupCodeBlock(termuxSetupCommand(data))
 }
 
 @Composable
-private fun AgentWizardResult(state: AgentAutomaticSetupState) {
-    val data = state.data
+private fun AgentWizardResult(data: AgentSetupData) {
     if (data.external) {
-        FlatSimpleNote(
-            type = SimpleNote.Type.INFO,
-            text = stringResource(Res.string.agent_auto_setup_external_unverified_note),
-        )
+        WizardInfo(stringResource(Res.string.agent_auto_setup_external_unverified_note))
         if (data.mode == AgentSetupMode.CONFIGURE) {
             AgentSetupParagraph(stringResource(Res.string.agent_auto_setup_external_check_text))
             AgentSetupCodeBlock(externalCheckCommand(data.agent, data.hostCli?.endpoint))
         }
         return
     }
-    Column {
+    Column(verticalArrangement = Arrangement.spacedBy(Dimens.verticalPadding)) {
         AgentSetupStatusRow(
             status = AgentSetupStatus.OK,
             text = stringResource(when {
@@ -307,13 +311,6 @@ private fun AgentWizardResult(state: AgentAutomaticSetupState) {
         if (data.verified == false) {
             AgentSetupStatusRow(AgentSetupStatus.WARNING, stringResource(Res.string.agent_auto_setup_check_failed))
         }
-    }
-    if (data.verified == false) {
-        TextButton(
-            modifier = Modifier.padding(horizontal = Dimens.fieldHorizontalPadding),
-            onClick = { state.onRetry?.invoke() },
-            enabled = state.onRetry != null,
-        ) { Text(stringResource(Res.string.agent_auto_setup_check_retry_action)) }
     }
     (data.error?.detail ?: data.diagnostic)?.let { diagnostic ->
         AgentWizardDetails(title = stringResource(Res.string.agent_auto_setup_diagnostics_title)) {

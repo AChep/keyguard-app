@@ -25,10 +25,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.MarkEmailUnread
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -49,6 +51,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
@@ -65,9 +68,11 @@ import com.artemchep.keyguard.ui.SyncStatusMark
 import com.artemchep.keyguard.ui.theme.combineAlpha
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 // How long the pill says "Up to date" before it goes away.
 private const val PILL_LINGER_MS = 1800L
+private const val INVITATION_HINT_MS = 5000L
 
 // The content shows over the second half of the growth, and goes away
 // over the first half of the shrinking.
@@ -115,12 +120,14 @@ private val ContentBlurRadius = 6.dp
 fun SyncStatusPill(
     status: DSyncStatus,
     modifier: Modifier = Modifier,
+    hasPendingInvitations: Boolean = false,
 ) {
     val active = status.state != DSyncStatus.State.UP_TO_DATE
     val lingering = rememberLingering(active)
+    val invitation = rememberInvitationHint(hasPendingInvitations, active)
     AnimatedVisibility(
         modifier = modifier,
-        visible = active || lingering,
+        visible = active || lingering || invitation,
         enter = EnterTransition.None,
         exit = ExitTransition.None,
     ) {
@@ -139,9 +146,28 @@ fun SyncStatusPill(
         }
         SyncStatusIsland(
             status = status,
+            invitation = invitation,
             growth = { growth.value },
         )
     }
+}
+
+/** Announce a pending inbox once, waiting for any active sync or problem to clear. */
+@Composable
+private fun rememberInvitationHint(pending: Boolean, active: Boolean): Boolean {
+    var shown by remember(pending) { mutableStateOf(false) }
+    if (!pending || active || shown) return false
+    val timeout = LocalAccessibilityManager.current?.calculateRecommendedTimeoutMillis(
+        originalTimeoutMillis = INVITATION_HINT_MS,
+        containsIcons = true,
+        containsText = true,
+        containsControls = true,
+    ) ?: INVITATION_HINT_MS
+    LaunchedEffect(timeout) {
+        delay(timeout)
+        shown = true
+    }
+    return true
 }
 
 private fun islandSpec(
@@ -183,6 +209,7 @@ private fun rememberLingering(
 @Composable
 private fun SyncStatusIsland(
     status: DSyncStatus,
+    invitation: Boolean,
     growth: () -> Float,
     modifier: Modifier = Modifier,
 ) {
@@ -191,6 +218,7 @@ private fun SyncStatusIsland(
     val containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
     Box(
         modifier = modifier
+            .minimumInteractiveComponentSize()
             .padding(top = 8.dp)
             .captureAnchor(anchorState)
             .graphicsLayer {
@@ -221,6 +249,7 @@ private fun SyncStatusIsland(
                         )
                     },
                 status = status,
+                invitation = invitation,
             )
         }
     }
@@ -296,6 +325,7 @@ private class IslandShape(
 @Composable
 private fun SyncStatusIslandContent(
     status: DSyncStatus,
+    invitation: Boolean,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -309,22 +339,27 @@ private fun SyncStatusIslandContent(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        SyncStatusMark(
-            status = status.state,
-            size = 20.dp,
-        )
-        val title = if (status.state == DSyncStatus.State.FAILED) {
-            pluralStringResource(
+        if (invitation) {
+            Icon(Icons.Outlined.MarkEmailUnread, contentDescription = null, modifier = Modifier.size(20.dp))
+        } else {
+            SyncStatusMark(
+                status = status.state,
+                size = 20.dp,
+            )
+        }
+        val title = when {
+            invitation -> stringResource(Res.string.linked_vault_title)
+            status.state == DSyncStatus.State.FAILED -> pluralStringResource(
                 Res.plurals.syncstatus_problems_plural,
                 status.problemCount,
                 status.problemCount,
             )
-        } else {
-            syncStatusShortTitle(status.state)
+            else -> syncStatusShortTitle(status.state)
         }
         // The island bounces to the size of the new text, like it does
         // when the Dynamic Island switches between activities.
         AnimatedContent(
+            modifier = Modifier.weight(1f, fill = false),
             targetState = title,
             transitionSpec = {
                 // The old text goes before the new one comes, so
@@ -340,7 +375,7 @@ private fun SyncStatusIslandContent(
             Text(
                 text = text,
                 style = MaterialTheme.typography.labelLarge,
-                maxLines = 1,
+                maxLines = if (invitation) 2 else 1,
             )
         }
         Icon(

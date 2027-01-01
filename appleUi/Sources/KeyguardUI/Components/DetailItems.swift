@@ -330,10 +330,30 @@ struct DetailRow: View {
     @ViewBuilder
     private func labelRow(_ item: VaultItemSnapshot) -> some View {
         if let text = item.text, !text.isEmpty {
-            Text(text)
-                .font(.footnote)
-                .textSelection(.enabled)
-                .fixedSize(horizontal: false, vertical: true)
+            Group {
+                if let actionId = item.clickActionId {
+                    let ranges = unpackRangePairs(item.labelLinkRanges, what: "labelLinkRanges of '\(item.id)'")
+                    // The local OpenURLAction handles both account links.
+                    let link = URL(string: "keyguard:account")
+                    let label = highlightedText(text, utf16Ranges: ranges) {
+                        $0.link = link
+                        $0.foregroundColor = .accentColor
+                        $0.underlineStyle = .single
+                    }
+                    Text(label)
+                        .environment(
+                            \.openURL,
+                            OpenURLAction { _ in
+                                invoke(actionId)
+                                return .handled
+                            })
+                } else {
+                    Text(text)
+                        .textSelection(.enabled)
+                }
+            }
+            .font(.footnote)
+            .fixedSize(horizontal: false, vertical: true)
         }
     }
 

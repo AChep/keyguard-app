@@ -11,17 +11,24 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.common.model.Loadable
+import com.artemchep.keyguard.feature.auth.keyguard.pairing.pairingMethodActions
+import com.artemchep.keyguard.feature.auth.nativeaccount.NativeAddDevice
 import com.artemchep.keyguard.feature.auth.nativeaccount.sync.syncDevice
+import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDeviceItem
 import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDevicesState
-import com.artemchep.keyguard.res.Res
-import com.artemchep.keyguard.res.account_private_vault
+import com.artemchep.keyguard.feature.localization.TextHolder
+import com.artemchep.keyguard.ui.FlatItemAction
+import com.artemchep.keyguard.ui.advanceTimeBy
 import com.artemchep.keyguard.ui.assertWhole
+import com.artemchep.keyguard.ui.clickMenuOption
 import com.artemchep.keyguard.ui.clickText
 import com.artemchep.keyguard.ui.draw
+import com.artemchep.keyguard.ui.nodeWithDescription
 import com.artemchep.keyguard.ui.nodeWithText
 import com.artemchep.keyguard.ui.nodeWithTextOrNull
 import com.artemchep.keyguard.ui.textNode
@@ -35,6 +42,31 @@ import kotlin.test.assertTrue
 
 class NativeAccountDevicesSceneTest {
     @Test
+    fun deviceAndMenuHaveSeparateActions() {
+        var opens = 0
+        var removals = 0
+        val device = syncDevice("Tablet").device.copy(
+            invitationText = "Ready to receive vault invitations",
+            details = FlatItemAction(title = TextHolder.Value("Details"), onClick = { opens++ }),
+            dropdown = persistentListOf(
+                FlatItemAction(title = TextHolder.Value("Remove"), onClick = { removals++ }),
+            ),
+        )
+        withScene({ KeyguardDeviceItem(device) }) {
+            nodeWithText("Ready to receive vault invitations")
+            assertEquals("Device details", nodeWithText("Tablet").config[SemanticsActions.OnClick].label)
+            clickText("Tablet")
+            assertEquals(1, opens)
+            assertEquals(0, removals)
+            assertTrue(nodeWithDescription("Options").config[SemanticsActions.OnClick].action!!.invoke())
+            advanceTimeBy(300)
+            clickMenuOption("Remove")
+            assertEquals(1, removals)
+            assertEquals(1, opens)
+        }
+    }
+
+    @Test
     fun `the add card and row stay in place and disabled while busy`() {
         val phone = syncDevice("Phone").device
         for (peers in listOf(persistentListOf(), persistentListOf(phone))) {
@@ -45,7 +77,13 @@ class NativeAccountDevicesSceneTest {
                 NativeAccountDevicesContent(Loadable.Ok(state.copy(busy = busy)))
             }) {
                 val label = "Add this account to another device"
-                if (peers.isEmpty()) nodeWithText("Add this vault to another device to keep both devices in sync.")
+                if (peers.isEmpty()) {
+                    nodeWithText("Add this vault to another device to keep both devices in sync.")
+                    nodeWithText(
+                        "Send an invitation to a linked device. " +
+                            "You can accept it later, even when this device is offline.",
+                    )
+                }
                 val button = nodeWithText(label)
                 assertTrue(SemanticsProperties.Disabled in button.config)
                 val top = button.boundsInRoot.top
@@ -54,6 +92,35 @@ class NativeAccountDevicesSceneTest {
                 assertEquals(top, nodeWithText(label).boundsInRoot.top)
                 clickText(label)
                 assertEquals(1, clicks)
+            }
+        }
+    }
+
+    @Test
+    fun `without linked devices the add card and row ask at once who shows the code`() {
+        val phone = syncDevice("Phone").device
+        for (peers in listOf(persistentListOf(), persistentListOf(phone))) {
+            val picked = mutableListOf<Boolean>()
+            val add = NativeAddDevice(actions = pairingMethodActions { picked += it })
+            var busy by mutableStateOf(false)
+            val state = devicesState(peers) { error("There is no one to invite") }.copy(addDevice = add)
+            withScene({
+                NativeAccountDevicesContent(Loadable.Ok(state.copy(busy = busy)))
+            }) {
+                val label = "Add this account to another device"
+                if (peers.isEmpty()) {
+                    nodeWithText("Show a code here, or scan the code of the other device.")
+                }
+                for (method in listOf("Scan a code", "Show a code")) {
+                    clickText(label)
+                    advanceTimeBy(300)
+                    clickMenuOption(method)
+                    advanceTimeBy(300)
+                }
+                assertEquals(listOf(true, false), picked)
+                busy = true
+                draw()
+                assertTrue(SemanticsProperties.Disabled in nodeWithText(label).config)
             }
         }
     }
@@ -91,9 +158,8 @@ class NativeAccountDevicesSceneTest {
             storageText = null,
         ),
         notes = persistentListOf(),
-        onAddDevice = onAddDevice,
+        addDevice = NativeAddDevice(onClick = onAddDevice),
         onRemoveThis = null,
         busy = false,
-        vaultLabel = Res.string.account_private_vault,
     )
 }

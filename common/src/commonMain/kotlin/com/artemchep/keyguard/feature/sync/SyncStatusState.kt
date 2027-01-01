@@ -31,7 +31,7 @@ data class SyncStatusState(
     val onClose: () -> Unit,
 ) {
     /**
-     * A problem with its single fix.
+     * A problem or suggestion with a single action.
      *
      * @property accountTitle the account the issue belongs to, if any.
      * @property count the number of failed entities, if the issue counts them.
@@ -57,6 +57,7 @@ data class SyncStatusState(
             FAILED_ITEMS,
             FAILED_FOLDERS,
             FAILED_SENDS,
+            VAULT_INVITATIONS,
             PERMISSION,
             APP_UPDATE,
         }

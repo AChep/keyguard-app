@@ -6,10 +6,12 @@
     <string name="quit">Thoát</string>
     <string name="yes">Đúng</string>
     <string name="no">Không</string>
+    <!-- Main window title for the portable edition of Keyguard -->
+    <string name="portable_window_title">Keyguard Portable</string>
     <!-- On click brings Keyguard app to the front -->
     <string name="show_keyguard">Hiện Keyguard</string>
     <!-- On click closes the Keyguard app -->
-    <string name="quit_keyguard">Quit Keyguard</string>
+    <string name="quit_keyguard">Thoát Keyguard</string>
     <string name="loading">Đang tải…</string>
     <string name="select">Chọn</string>
     <string name="open_action">Mở</string>
@@ -22,7 +24,7 @@
     <string name="server">Máy chủ</string>
     <string name="confirm">Xác nhận</string>
     <!-- Returns to the previous step -->
-    <string name="back">Back</string>
+    <string name="back">Quay lại</string>
     <string name="change">Thay đổi</string>
     <string name="website">Trang web</string>
     <string name="phone">Số điện thoại</string>
@@ -39,6 +41,10 @@
     <string name="instance_service_stopped_text">Dịch vụ quản lý phiên chạy đã dừng và không thể khôi phục. Hãy hoàn tất mọi chỉnh sửa, rồi thoát và mở lại Keyguard. Các lần khởi chạy tiếp theo không thể kích hoạt cửa sổ này cho đến khi bạn khởi động lại.</string>
     <!-- A name of a thing, such as an account -->
     <string name="generic_name">Tên</string>
+    <!-- Two independent details shown on one line, for example a label and a short ID. -->
+    <string name="generic_detail_pair"><xliff:g id="first" example="Private vault">%1$s</xliff:g> · <xliff:g id="second" example="3 devices">%2$s</xliff:g></string>
+    <!-- Punctuation and spacing between names in a compact list. -->
+    <string name="generic_list_separator">, </string>
     <string name="description">Mô tả</string>
     <string name="result">Kết quả</string>
     <!-- Text input -->
@@ -72,10 +78,10 @@
     <string name="file_status_downloading_failed">Tải xuống thất bại</string>
     <string name="file_status_download_failed_auto_resuming">Tải xuống thất bại, đang tự động tiếp tục</string>
     <string name="file_status_downloaded">Đã tải xuống</string>
-    <string name="file_status_available_offline">Available offline</string>
-    <string name="file_status_saving_offline">Saving for offline use</string>
-    <string name="file_status_saving_offline_failed">Couldn't save for offline use</string>
-    <string name="file_status_waiting_for_unmetered_network">Waiting for an unmetered network</string>
+    <string name="file_status_available_offline">Có sẵn khi ngoại tuyến</string>
+    <string name="file_status_saving_offline">Đang lưu để dùng ngoại tuyến</string>
+    <string name="file_status_saving_offline_failed">Không thể lưu để dùng ngoại tuyến</string>
+    <string name="file_status_waiting_for_unmetered_network">Đang chờ mạng không tính theo lưu lượng</string>
     <string name="email">Email</string>
     <string name="email_verified">Đã xác thực</string>
     <string name="email_not_verified">Chưa xác thực</string>
@@ -100,6 +106,7 @@
     <string name="status_starting">Đang khởi động</string>
     <string name="status_ready">Sẵn sàng</string>
     <string name="ready_status_beta">Beta</string>
+    <string name="ready_status_beta_text">Tính năng này đang ở giai đoạn Beta. Chúng tôi đang tích cực cải thiện nó.</string>
     <string name="ready_status_alpha">Alpha</string>
     <string name="learn_more">Tìm hiểu thêm</string>
     <string name="phone_number">Số điện thoại</string>
@@ -113,6 +120,8 @@
     <string name="card_cvv_short_label">CVV</string>
     <string name="card_valid_from">Hiệu lực từ</string>
     <string name="card_valid_to">Hiệu lực đến</string>
+    <string name="card_valid_from_month">Tháng bắt đầu hiệu lực</string>
+    <string name="card_valid_from_year">Năm bắt đầu hiệu lực</string>
     <string name="card_expiry_month">Tháng hết hạn thẻ</string>
     <string name="card_expiry_year">Năm hết hạn thẻ</string>
     <string name="cardholder_name">Tên chủ thẻ</string>
@@ -120,7 +129,7 @@
     <string name="bank_account_name_on_account">Tên chủ tài khoản</string>
     <string name="bank_account_type">Loại tài khoản</string>
     <string name="bank_account_number">Số tài khoản</string>
-    <!-- The number that identifies a bank, such as the ABA routing number in the US -->
+    <!-- Use the local domestic bank code, such as sort code in the UK. Branch number has a separate field. -->
     <string name="bank_account_routing_number">Mã ngân hàng</string>
     <string name="bank_account_branch_number">Mã chi nhánh</string>
     <!-- Personal identification number of a bank account -->
@@ -131,7 +140,7 @@
     <string name="bank_account_iban">IBAN</string>
     <!-- The phone number to contact the bank -->
     <string name="bank_account_phone">Số điện thoại ngân hàng</string>
-    <!-- A type of a bank account -->
+    <!-- Use the local term for an everyday payment account, such as current account in the UK. -->
     <string name="bank_account_type_checking">Tài khoản thanh toán</string>
     <!-- A type of a bank account -->
     <string name="bank_account_type_savings">Tài khoản tiết kiệm</string>
@@ -177,9 +186,10 @@
     <string name="visible">Hiển thị</string>
     <!-- Shows up instead of a value if a value is an empty text -->
     <string name="empty_value">Trống</string>
-    <!-- Social Security Number -->
+    <!-- Personal ID number. Use the local name, such as BSN in the Netherlands or CPR-nummer in Denmark. -->
     <string name="ssn">Số căn cước công dân</string>
     <string name="city">Thành phố</string>
+    <!-- Use the local address term for a state, province, county or region. -->
     <string name="state">Tỉnh/Thành phố</string>
     <string name="info">Thông tin</string>
     <string name="info_dialog_empty_text">Không có thông tin bổ sung</string>
@@ -209,9 +219,9 @@
     <string name="item_incomplete_title">Dữ liệu không đủ</string>
     <string name="item_incomplete_text">Mục này đang thiếu một vài thông tin quan trọng.</string>
     <string name="item_content_missing_text">Máy chủ đã gửi mục này mà không có nội dung. Keyguard giữ bản sao hiện có.</string>
-    <string name="item_totp_unsupported_title">Unsupported one-time password</string>
-    <string name="item_totp_unsupported_text">Keyguard can't generate codes from this one-time password. The value is kept as is.</string>
-    <string name="item_totp_unsupported_badge">Unsupported</string>
+    <string name="item_totp_unsupported_title">Mật khẩu dùng một lần không được hỗ trợ</string>
+    <string name="item_totp_unsupported_text">Keyguard không thể tạo mã từ mật khẩu dùng một lần này. Giá trị được giữ nguyên.</string>
+    <string name="item_totp_unsupported_badge">Không hỗ trợ</string>
     <string name="item">Mục</string>
     <string name="items">Các mục</string>
     <string name="items_n"><xliff:g id="size" example="15">%1$s</xliff:g> mục</string>
@@ -254,6 +264,10 @@
     <string name="add">Thêm</string>
     <string name="add_integration">Thêm phần bổ trợ</string>
     <string name="account">Tài khoản</string>
+    <!-- Peer-to-peer account types. Only the owner of a shared vault can invite guests. -->
+    <string name="account_private_vault">Kho riêng tư</string>
+    <!-- Peer-to-peer account type. The owner shares collections with invited people. -->
+    <string name="account_shared_vault">Kho chia sẻ</string>
     <string name="accounts">Các tài khoản</string>
     <string name="accounts_empty_label">Không có tài khoản nào</string>
     <string name="account_none">Không có tài khoản</string>
@@ -283,8 +297,8 @@
     <string name="select_linked_type">Chọn loại liên kết</string>
     <string name="select_file">Chọn một tệp</string>
     <string name="additem_attachments_drop_here">Thả tệp vào đây để thêm làm tệp đính kèm</string>
-    <string name="file_drop_single_file_only">Drop one file at a time</string>
-    <string name="file_drop_here">Drop a file here</string>
+    <string name="file_drop_single_file_only">Chỉ thả một tệp mỗi lần</string>
+    <string name="file_drop_here">Thả tệp vào đây</string>
     <string name="addsend_drop_file_to_replace">Thả tệp để thay thế tệp đã chọn</string>
     <string name="autofill">Tự động điền</string>
     <string name="autofill_and_save_uri">Tự động điền và lưu thông tin ứng dụng hoặc trang web</string>
@@ -314,7 +328,7 @@
     <string name="passkey_discoverable">Có thể phát hiện</string>
     <string name="passkey_user_username">Tên người dùng</string>
     <string name="passkey_user_display_name">Tên hiển thị</string>
-    <string name="passkey_unknown_username">Unknown username</string>
+    <string name="passkey_unknown_username">Tên người dùng không xác định</string>
     <string name="ignored_alerts">Đã bỏ qua cảnh báo</string>
     <string name="api_key">Khóa API</string>
     <string name="api_token">Mã thông báo API</string>
@@ -322,7 +336,7 @@
     <string name="destination_email">Email đích</string>
     <string name="domain">Tên miền</string>
     <string name="add_to_home_screen">Thêm vào màn hình chính</string>
-    <string name="favorite">Favorite</string>
+    <string name="favorite">Yêu thích</string>
     <string name="edit">Chỉnh sửa</string>
     <string name="delete">Xóa</string>
     <string name="remove">Xóa</string>
@@ -340,7 +354,7 @@
     <string name="passkey_available">Khóa truy cập có sẵn</string>
     <string name="passkey_credential_load_failed_title">Không thể tải khóa truy cập</string>
     <string name="passkey_credential_id_label">ID thông tin xác thực</string>
-    <string name="passkey_approval_sign_in_message">Sign in to <xliff:g id="site" example="example.com">%1$s</xliff:g> with a passkey:</string>
+    <string name="passkey_approval_sign_in_message">Đăng nhập vào <xliff:g id="site" example="example.com">%1$s</xliff:g> bằng khóa truy cập:</string>
     <string name="twofa_available">Xác thực hai yếu tố có sẵn</string>
     <string name="custom">Tùy chỉnh</string>
     <string name="grant_permission">Cấp quyền</string>
@@ -372,9 +386,9 @@
     <!-- Encryption key -->
     <string name="encryption_key">Khoá</string>
     <string name="encryption_hash">Hash</string>
-    <string name="encryption_salt">Salt</string>
+    <string name="encryption_salt">Muối</string>
     <!-- A key that encrypts another key, such as the key of the vault -->
-    <string name="encryption_key_encryption_key">Key-encryption key</string>
+    <string name="encryption_key_encryption_key">Khóa mã hóa khóa</string>
     <string name="encryption_algorithm_256bit_aes">AES 256-bit</string>
     <string name="encryption_random_bits_data">Ngẫu nhiên <xliff:g id="length" example="64">%1$d</xliff:g>-bits dữ liệu</string>
     <string name="none">Không có</string>
@@ -405,28 +419,29 @@
     <string name="key_gpg_value_placeholder">Có vẻ trống trải ở đây. Hãy tạo một khóa GPG để bắt đầu!</string>
     <string name="fingerprint_phrase">Cụm từ Fingerprint</string>
     <string name="fingerprint_phrase_help_title">Fingerprint là gì?</string>
-    <string name="filter_auth_reprompt_items">Nhắc lại xác thực</string>
+    <string name="filter_auth_reprompt_items">Yêu cầu xác thực lại</string>
     <string name="filter_pending_items">Đang chờ</string>
     <string name="filter_failed_items">Thất bại</string>
-    <string name="storage_title">Storage</string>
-    <string name="account_storage_personal">Personal files</string>
-    <string name="account_storage_unique">Unique files</string>
-    <string name="account_storage_kdbx">KDBX file</string>
-    <string name="account_storage_at_sync">Size at last sync</string>
-    <string name="account_storage_organization">Organization files</string>
-    <string name="account_storage_sends">File Sends</string>
-    <string name="account_storage_largest">Largest files</string>
-    <string name="account_storage_unknown_size">Size unknown</string>
-    <string name="account_storage_minimum">At least <xliff:g id="size" example="10 MB">%1$s</xliff:g></string>
+    <string name="storage_title">Dung lượng lưu trữ</string>
+    <string name="account_storage_personal">Tệp cá nhân</string>
+    <string name="account_storage_unique">Tệp riêng biệt</string>
+    <string name="account_storage_kdbx">Tệp KDBX</string>
+    <string name="account_storage_at_sync">Kích thước ở lần đồng bộ gần nhất</string>
+    <string name="account_storage_organization">Tệp của tổ chức</string>
+    <string name="account_storage_sends">Tệp trong mục “Gửi”</string>
+    <string name="account_storage_largest">Tệp lớn nhất</string>
+    <string name="account_storage_unknown_size">Không rõ kích thước</string>
+    <string name="account_storage_minimum">Tối thiểu <xliff:g id="size" example="10 MB">%1$s</xliff:g></string>
     <string name="account_storage_detail"><xliff:g id="first" example="Attachments">%1$s</xliff:g> · <xliff:g id="second" example="20">%2$s</xliff:g></string>
-    <string name="account_premium_organization">Through an organization</string>
-    <string name="account_premium_personal">Personal subscription</string>
-    <string name="account_created_date">Created on <xliff:g id="date" example="1 January 1970">%1$s</xliff:g></string>
+    <string name="account_premium_organization">Thông qua tổ chức</string>
+    <string name="account_premium_personal">Gói đăng ký cá nhân</string>
+    <string name="account_created_date">Tạo ngày <xliff:g id="date" example="1 January 1970">%1$s</xliff:g></string>
     <string name="bitwarden_premium">Bitwarden cao cấp</string>
     <string name="bitwarden_premium_required">Yêu cầu Bitwarden premium</string>
     <string name="bitwarden_unofficial_server">Máy chủ Bitwarden không chính thức</string>
     <string name="server_version">Phiên bản máy chủ <xliff:g id="version" example="1.0.0">%1$s</xliff:g></string>
     <string name="database_version">Phiên bản cơ sở dữ liệu <xliff:g id="version" example="1.0.0">%1$s</xliff:g></string>
+    <string name="account_kdbx_version">KDBX <xliff:g id="version" example="4.1">%1$s</xliff:g></string>
     <string name="clear_file">Bỏ chọn</string>
     <string name="replace_key_file">Thay tệp khóa</string>
     <string name="select_key_file">Chọn tệp khóa</string>
@@ -436,6 +451,25 @@
     <string name="database_location_local">Tệp cục bộ</string>
     <string name="open_database">Mở cơ sở dữ liệu</string>
     <string name="create_database">Tạo cơ sở dữ liệu</string>
+    <string name="keepass_database_access">Quyền truy cập cơ sở dữ liệu</string>
+    <string name="keepass_restore_access">Khôi phục quyền truy cập</string>
+    <string name="keepass_access_busy">Hãy chờ đồng bộ xong rồi thử lại.</string>
+    <string name="keepass_access_select">Hãy chọn lại <xliff:g id="file" example="Vault.kdbx">%1$s</xliff:g> để cấp cho Keyguard quyền đọc và ghi.</string>
+    <string name="keepass_access_folder">Nếu một ứng dụng đồng bộ thay thế tệp, hãy chọn thư mục chứa tệp để giữ quyền truy cập. Keyguard sẽ có quyền truy cập mọi tệp và thư mục con bên trong.</string>
+    <string name="keepass_access_wrong_file">Hãy chọn cơ sở dữ liệu gốc tại vị trí ban đầu của nó.</string>
+    <string name="keepass_access_wrong_folder">Hãy chọn thư mục chứa trực tiếp cơ sở dữ liệu.</string>
+    <string name="keepass_access_read_only">Keyguard cần quyền đọc và ghi vĩnh viễn vào cơ sở dữ liệu.</string>
+    <string name="keepass_access_invalid">Keyguard không thể mở cơ sở dữ liệu này. Hãy kiểm tra tệp rồi thử lại.</string>
+    <!-- Shown when the user picks another database while restoring access. The storage account is the Google Drive account, WebDAV server or S3 bucket that holds the database. -->
+    <string name="keepass_access_wrong_target">Hãy dùng cơ sở dữ liệu gốc, trong cùng tài khoản lưu trữ và vị trí.</string>
+    <string name="keepass_access_unavailable">Không thể xác minh cơ sở dữ liệu này. Không có thay đổi nào được lưu.</string>
+    <string name="keepass_confirm_original">Đây có phải là cơ sở dữ liệu gốc không?</string>
+    <string name="keepass_confirm_original_message">Khi đồng bộ, các thay đổi đang chờ của bạn có thể được ghi vào cơ sở dữ liệu này.</string>
+    <string name="keepass_credentials_update">Cập nhật thông tin xác thực cơ sở dữ liệu</string>
+    <string name="keepass_credentials_update_message">Nhập mật khẩu, chọn tệp khóa, hoặc cả hai. Thao tác này không thay đổi mật khẩu hay tệp khóa của cơ sở dữ liệu.</string>
+    <string name="keepass_credentials_keep_key_file">Dùng tệp khóa đã lưu</string>
+    <string name="keepass_credentials_no_key_file">Không có tệp khóa</string>
+    <string name="keepass_key_file_too_large">Hãy chọn tệp khóa không lớn hơn <xliff:g id="size" example="4 MiB">%1$s</xliff:g>.</string>
     <string name="addaccount_method_header_title">Thêm tài khoản</string>
     <string name="addaccount_method_manual_title">Đăng nhập thủ công</string>
     <string name="addaccount_method_manual_text">Nhập thông tin đăng nhập trên đồng hồ này</string>
@@ -466,8 +500,21 @@
     <string name="pro_tip">Mẹo xịn: <xliff:g id="tip" example="Wake up early and work a lot!">%1$s</xliff:g></string>
     <string name="pro_tip_generate_email_relay_title">Tạo email duy nhất để bảo mật tốt hơn.</string>
     <string name="account_last_synced_at">Đồng bộ hóa lần cuối lúc <xliff:g id="date" example="1 January 1970 12:30">%1$s</xliff:g></string>
+    <string name="account_sync_sign_in_required">Cần đăng nhập</string>
+    <string name="account_sync_failed_at">Đồng bộ không thành công lúc <xliff:g id="date" example="1 January 1970 12:30">%1$s</xliff:g></string>
     <string name="account_action_change_name_title">Đổi tên</string>
     <string name="account_action_change_color_title">Đổi màu</string>
+    <string name="account_action_change_icon_title">Đổi biểu tượng</string>
+    <string name="native_icon_personal">Biểu tượng của tôi</string>
+    <string name="native_icon_personal_hint">Chỉ các thiết bị của bạn trong kho này nhận được biểu tượng này.</string>
+    <string name="native_icon_shared">Biểu tượng kho chia sẻ</string>
+    <string name="native_icon_shared_hint">Mọi người trong kho này đều thấy biểu tượng chung. Biểu tượng cá nhân được ưu tiên.</string>
+    <string name="native_icon_shared_missing">Biểu tượng chung chưa được đồng bộ đến thiết bị này.</string>
+    <string name="native_icon_publish">Đặt biểu tượng kho chia sẻ</string>
+    <string name="native_icon_remove_shared">Gỡ biểu tượng kho chia sẻ</string>
+    <string name="native_icon_using_personal">Đang dùng biểu tượng của tôi</string>
+    <string name="native_icon_using_shared">Đang dùng biểu tượng kho chia sẻ</string>
+    <string name="native_icon_using_default">Đang dùng biểu tượng mặc định</string>
     <string name="account_action_change_master_password_hint_title">Thay đổi gợi ý mật khẩu chính</string>
     <string name="account_action_sign_out_title">Đăng xuất</string>
     <string name="account_action_sign_in_title">Đăng nhập</string>
@@ -485,6 +532,10 @@
     <string name="account_action_tfa_active_status">Hiệu lực</string>
     <string name="account_action_items_title">Các mục</string>
     <string name="account_action_log_out_title">Đăng xuất</string>
+    <string name="account_sign_in_error_no_verified_profile">Keyguard không thể xác minh tài khoản này. Đăng xuất sẽ xóa các thay đổi chưa đồng bộ. Hãy lưu chúng trước khi đăng xuất và thêm lại tài khoản.</string>
+    <string name="account_changed_retry">Tài khoản đã thay đổi. Hãy mở lại tài khoản rồi thử lại.</string>
+    <string name="account_updated">Đã cập nhật tài khoản</string>
+    <string name="account_updated_without_sync">Đã cập nhật tài khoản. Hãy đồng bộ thủ công để xác minh các thay đổi.</string>
     <string name="account_log_out_confirmation_title">Đăng xuất?</string>
     <string name="account_log_out_confirmation_text">Tất cả những thay đổi không được đồng bộ hóa sẽ bị mất!</string>
     <string name="folder_action_change_name_title">Đổi tên</string>
@@ -505,8 +556,8 @@
     <string name="ciphers_save_to_replaces_credentials_username_password">Thay thế tên người dùng &amp; mật khẩu</string>
     <string name="ciphers_action_add_to_favorites_title">Thêm vào mục yêu thích</string>
     <string name="ciphers_action_remove_from_favorites_title">Xóa khỏi mục yêu thích</string>
-    <string name="ciphers_action_enable_auth_reprompt_title">Bật xác thực mọi lúc</string>
-    <string name="ciphers_action_disable_auth_reprompt_title">Tắt xác thực mọi lúc</string>
+    <string name="ciphers_action_enable_auth_reprompt_title">Bật yêu cầu xác thực lại</string>
+    <string name="ciphers_action_disable_auth_reprompt_title">Tắt yêu cầu xác thực lại</string>
     <string name="ciphers_action_edit_title">Chỉnh sửa</string>
     <string name="ciphers_action_merge_title">Gộp vào…</string>
     <string name="ciphers_action_copy_title">Sao chép đến…</string>
@@ -525,10 +576,10 @@
     <string name="ciphers_action_change_passwords_title">Đổi mật khẩu</string>
     <string name="ciphers_action_view_password_history_title">Xem lịch sử mật khẩu</string>
     <string name="ciphers_action_view_ssh_agent_history_title">Xem lịch sử SSH agent</string>
-    <string name="ciphers_action_view_request_log_title">View request log</string>
+    <string name="ciphers_action_view_request_log_title">Xem nhật ký yêu cầu</string>
     <string name="ciphers_action_upload_gpg_public_key_title">Tải khóa công khai GPG lên</string>
     <string name="ciphers_action_upload_gpg_public_key_confirmation_title">Tải khóa công khai lên máy chủ khóa?</string>
-    <string name="ciphers_action_upload_gpg_public_key_confirmation_text">Keyguard sẽ gửi khóa công khai GPG dạng armor của mục này đến máy chủ khóa mà bạn đã cấu hình. Khóa công khai có thể bao gồm dấu vân tay, ID người dùng như tên và địa chỉ e-mail, các khóa phụ, ngày tháng và trạng thái thu hồi. Máy chủ khóa có thể lưu trữ và phân phối lại dữ liệu công khai này. Việc tải lên này không yêu cầu gửi e-mail xác minh.</string>
+    <string name="ciphers_action_upload_gpg_public_key_confirmation_text">Keyguard sẽ gửi khóa công khai GPG dạng bọc ASCII của mục này đến máy chủ khóa mà bạn đã cấu hình. Khóa công khai có thể bao gồm dấu vân tay, ID người dùng như tên và địa chỉ e-mail, các khóa phụ, ngày tháng và trạng thái thu hồi. Máy chủ khóa có thể lưu trữ và phân phối lại dữ liệu công khai này.</string>
     <string name="ciphers_action_upload_gpg_public_key_confirmation_verify_text">Chọn các địa chỉ e-mail cần nhận e-mail xác minh từ máy chủ khóa. Bạn chỉ có thể tìm khóa theo một địa chỉ sau khi địa chỉ đó được xác minh.</string>
     <string name="ciphers_action_refresh_gpg_public_key_title">Làm mới khóa công khai GPG</string>
     <string name="ciphers_action_refresh_gpg_public_key_confirmation_title">Làm mới khóa công khai từ máy chủ khóa?</string>
@@ -578,10 +629,10 @@
     <string name="file_action_open_in_file_manager_title">Mở trong một trình quản lý tệp</string>
     <string name="file_action_delete_local_title">Xóa tệp cục bộ</string>
     <string name="file_action_delete_local_many_title">Xóa các tệp cục bộ</string>
-    <string name="file_action_make_available_offline_title">Make available offline</string>
-    <string name="file_action_remove_offline_copy_title">Remove offline copy</string>
+    <string name="file_action_make_available_offline_title">Cho dùng khi ngoại tuyến</string>
+    <string name="file_action_remove_offline_copy_title">Gỡ bản sao ngoại tuyến</string>
     <string name="file_action_view_cipher_title">Xem mục gốc</string>
-    <string name="file_action_reveal_title">Tiết lộ</string>
+    <string name="file_action_reveal_title">Hiển thị</string>
     <string name="attachment_preview_error_unsupported_file">Không thể xem trước loại tệp này.</string>
     <string name="attachment_preview_error_unsupported_platform">Nền tảng này không hỗ trợ xem trước tệp đính kèm.</string>
     <string name="attachment_preview_error_size_limit">Tệp đính kèm này vượt quá giới hạn xem trước <xliff:g id="size_limit" example="8.0 MiB">%1$s</xliff:g>.</string>
@@ -683,12 +734,14 @@
     <string name="field_linked_to_identity_address2"><xliff:g id="name" example="usernameField">%1$s</xliff:g> được liên kết với địa chỉ (2)</string>
     <string name="field_linked_to_identity_address3"><xliff:g id="name" example="usernameField">%1$s</xliff:g> được liên kết với địa chỉ (3)</string>
     <string name="field_linked_to_identity_city"><xliff:g id="name" example="usernameField">%1$s</xliff:g> được liên kết với thành phố</string>
+    <!-- Match the local address label in state. -->
     <string name="field_linked_to_identity_state"><xliff:g id="name" example="usernameField">%1$s</xliff:g> được liên kết với tiểu bang</string>
     <string name="field_linked_to_identity_postalcode"><xliff:g id="name" example="usernameField">%1$s</xliff:g> được liên kết với mã bưu chính</string>
     <string name="field_linked_to_identity_country"><xliff:g id="name" example="usernameField">%1$s</xliff:g> được liên kết với quốc gia</string>
     <string name="field_linked_to_identity_company"><xliff:g id="name" example="usernameField">%1$s</xliff:g> được liên kết với công ty</string>
     <string name="field_linked_to_identity_email"><xliff:g id="name" example="usernameField">%1$s</xliff:g> được liên kết với email</string>
     <string name="field_linked_to_identity_phone"><xliff:g id="name" example="usernameField">%1$s</xliff:g> được liên kết với số điện thoại</string>
+    <!-- Match the local personal ID label in ssn. -->
     <string name="field_linked_to_identity_ssn"><xliff:g id="name" example="usernameField">%1$s</xliff:g> được liên kết với số CCCD</string>
     <string name="field_linked_to_identity_username"><xliff:g id="name" example="usernameField">%1$s</xliff:g> được liên kết với tên người dùng</string>
     <string name="field_linked_to_identity_passportnumber"><xliff:g id="name" example="usernameField">%1$s</xliff:g> được liên kết với số hộ chiếu</string>
@@ -729,10 +782,10 @@
     <string name="gpg_key_import_error_reconcile">Không thể hợp nhất khóa GPG một cách an toàn.</string>
     <string name="key_import_passphrase_hint">Nhập cụm mật khẩu của khóa <xliff:g id="protocol" example="SSH">%1$s</xliff:g></string>
     <string name="gpg_key_import_passphrase_dialog_message">Khóa riêng tư <xliff:g id="format_label" example="OpenPGP">%1$s</xliff:g> này đã được mã hóa. Keyguard sẽ lưu trữ nó mà không kèm cụm mật khẩu khóa sau khi nhập.</string>
-    <string name="gpg_key_import_component_passphrases_title">Enter subkey passphrases</string>
-    <string name="gpg_key_import_component_passphrases_dialog_message">These parts of the key use a different passphrase than the one you entered.</string>
-    <string name="gpg_key_import_component_primary_key">Primary key <xliff:g id="key_id" example="1A2B3C4D">%1$s</xliff:g></string>
-    <string name="gpg_key_import_component_passphrase_invalid">Invalid passphrase</string>
+    <string name="gpg_key_import_component_passphrases_title">Nhập cụm mật khẩu của khóa con</string>
+    <string name="gpg_key_import_component_passphrases_dialog_message">Các phần này của khóa dùng cụm mật khẩu khác với cụm mật khẩu bạn đã nhập.</string>
+    <string name="gpg_key_import_component_primary_key">Khóa chính <xliff:g id="key_id" example="1A2B3C4D">%1$s</xliff:g></string>
+    <string name="gpg_key_import_component_passphrase_invalid">Cụm mật khẩu không hợp lệ</string>
     <string name="gpg_key_expiry_title">Ngày hết hạn</string>
     <string name="gpg_key_expiry_never">Không bao giờ</string>
     <string name="gpg_key_expiry_same_as_primary">Giống với khóa chính (<xliff:g id="expiry" example="Jan 1, 2030">%1$s</xliff:g>)</string>
@@ -784,7 +837,7 @@
     <string name="gpg_user_id_mutation_key_revoked_message">Không thể thay đổi khóa GPG đã bị thu hồi.</string>
     <string name="ssh_key_import_drop_here">Thả tệp để nhập khóa hoặc chứng chỉ SSH</string>
     <string name="ssh_key_import_error_unsupported_format">Định dạng khóa riêng tư SSH không được hỗ trợ.</string>
-    <string name="ssh_key_import_error_unsupported_algorithm">Chỉ hỗ trợ khóa SSH loại RSA, Ed25519 và ML-DSA-44 + Ed25519.</string>
+    <string name="ssh_key_import_error_unsupported_algorithm">Chỉ hỗ trợ khóa SSH loại RSA, Ed25519, ECDSA (P-256, P-384 hoặc P-521) và ML-DSA-44 + Ed25519.</string>
     <string name="key_import_error_read">Không thể đọc tệp đã chọn.</string>
     <string name="key_import_passphrase_title">Cụm mật khẩu</string>
     <string name="ssh_key_import_passphrase_dialog_message">Khóa <xliff:g id="format_label" example="OpenSSH">%1$s</xliff:g> này đã được mã hóa.</string>
@@ -796,30 +849,30 @@
     <!-- The serial number of an SSH certificate -->
     <string name="ssh_certificate_serial">Số sê-ri</string>
     <string name="ssh_certificate_authority">Tổ chức phát hành chứng chỉ</string>
-    <string name="ssh_certificate_critical_options">Tùy chọn bắt buộc</string>
+    <string name="ssh_certificate_critical_options">Tùy chọn quan trọng</string>
     <string name="ssh_certificate_extensions">Phần mở rộng</string>
     <string name="ssh_certificate_problem_malformed">Đây không phải là chứng chỉ OpenSSH.</string>
-    <string name="ssh_certificate_problem_host_certificate">Đây là chứng chỉ hệ thống chủ. Để đăng nhập, cần có chứng chỉ người dùng.</string>
+    <string name="ssh_certificate_problem_host_certificate">Đây là chứng chỉ máy chủ. Để đăng nhập, cần có chứng chỉ người dùng.</string>
     <string name="ssh_certificate_problem_key_mismatch">Chứng chỉ này dành cho một khóa khác.</string>
     <string name="ssh_certificate_problem_not_yet_valid">Chứng chỉ này có hiệu lực từ <xliff:g id="date" example="Jan 1, 2027">%1$s</xliff:g>.</string>
     <string name="ssh_certificate_problem_expired">Chứng chỉ này đã hết hạn vào <xliff:g id="date" example="Jan 1, 2026">%1$s</xliff:g>.</string>
-    <string name="ssh_bookmark">SSH bookmark</string>
-    <string name="ssh_bookmarks">SSH bookmarks</string>
-    <string name="ssh_bookmark_invalid">Not a valid SSH bookmark</string>
+    <string name="ssh_bookmark">Dấu trang SSH</string>
+    <string name="ssh_bookmarks">Dấu trang SSH</string>
+    <string name="ssh_bookmark_invalid">Không phải dấu trang SSH hợp lệ</string>
     <string name="ssh_bookmark_placeholder">ssh://user@host:port</string>
-    <string name="ssh_bookmark_copy_command">Copy SSH command</string>
-    <string name="ssh_bookmark_connect">Connect</string>
+    <string name="ssh_bookmark_copy_command">Sao chép lệnh SSH</string>
+    <string name="ssh_bookmark_connect">Kết nối</string>
     <string name="selection_n_selected"><xliff:g id="size" example="15">%1$d</xliff:g> mục đã chọn</string>
     <string name="selection_clear_action">Bỏ chọn</string>
-    <string name="selection_deselect_action">Deselect</string>
+    <string name="selection_deselect_action">Bỏ chọn</string>
     <string name="selection_select_all_action">Chọn tất cả</string>
     <string name="selection_actions_title">Thao tác với các mục đã chọn</string>
     <string name="copy">Sao chép</string>
     <string name="copy_value">Sao chép giá trị</string>
-    <string name="copy_all">Copy all</string>
-    <string name="copy_json">Copy JSON</string>
-    <string name="copy_url">Sao chép đường dẫn</string>
-    <string name="copy_uri">Sao chép đường dẫn</string>
+    <string name="copy_all">Sao chép tất cả</string>
+    <string name="copy_json">Sao chép JSON</string>
+    <string name="copy_url">Sao chép URL</string>
+    <string name="copy_uri">Sao chép URI</string>
     <string name="copy_send">Sao chép gửi</string>
     <string name="copy_package_name">Sao chép tên gói</string>
     <string name="copy_bundle_id">Sao chép ID gói</string>
@@ -833,6 +886,7 @@
     <string name="copy_card_number">Sao chép số thẻ</string>
     <string name="copy_cardholder_name">Sao chép tên chủ thẻ</string>
     <string name="copy_account_number">Sao chép số tài khoản</string>
+    <!-- Match the local bank code label in bank_account_routing_number. -->
     <string name="copy_routing_number">Sao chép mã ngân hàng</string>
     <string name="copy_iban">Sao chép IBAN</string>
     <string name="copy_expiration_year">Sao chép năm hết hạn</string>
@@ -867,9 +921,9 @@
     <string name="found_otp_code">Đã tìm thấy một mật khẩu một lần</string>
     <string name="found_value">Đã tìm thấy một giá trị</string>
     <string name="autofill_unlock_keyguard">Mở khóa Keyguard</string>
-    <string name="autofill_unlock_subtitle">Nhập mật khẩu chính để điền thông tin đăng nhập đã chọn.</string>
+    <string name="autofill_unlock_subtitle">Nhập mật khẩu ứng dụng để điền thông tin đăng nhập đã chọn.</string>
     <!-- Shown in the iOS AutoFill extension when the key derivation of the vault needs more memory than iOS gives the extension -->
-    <string name="autofill_unlock_password_out_of_memory">AutoFill does not have enough memory to unlock with the master password. Unlock with Face ID or Touch ID, or open Keyguard.</string>
+    <string name="autofill_unlock_password_out_of_memory">Tự động điền không có đủ bộ nhớ để mở khóa bằng mật khẩu ứng dụng. Hãy mở khóa bằng Face ID hoặc Touch ID, hoặc mở Keyguard.</string>
     <string name="autofill_open_keyguard">Mở Keyguard</string>
     <!--
         Shows up as an entry in the system credential picker when the app
@@ -927,7 +981,7 @@
     <string name="october">Tháng mười</string>
     <string name="november">Tháng mười một</string>
     <string name="december">Tháng mười hai</string>
-    <string name="tolerance">Sức chịu đựng</string>
+    <string name="tolerance">Mức dung sai</string>
     <string name="tolerance_min">Tối thiểu</string>
     <string name="tolerance_low">Thấp</string>
     <string name="tolerance_normal">Bình thường</string>
@@ -990,9 +1044,14 @@
     <string name="error_s3_access_key_id_invalid">Nhập ID khóa truy cập hợp lệ</string>
     <string name="error_s3_secret_access_key_required">Cần nhập khóa truy cập bí mật</string>
     <string name="error_s3_conditional_writes_unsupported">Máy chủ S3 bỏ qua điều kiện ghi</string>
+    <string name="error_backup_destination_changed">Kho sao lưu đã thay đổi. Hãy kiểm tra nơi lưu trước khi thiết lập lại tính năng sao lưu.</string>
+    <string name="error_backup_destination_missing">Không tìm thấy kho sao lưu. Hãy kết nối lại nơi lưu ban đầu rồi thử lại.</string>
+    <string name="error_backup_destination_not_empty">Hãy chọn một thư mục hoặc tiền tố trống, hoặc một bản sao lưu Keyguard có sẵn.</string>
+    <string name="error_backup_destination_upgrade">Hãy hoàn tất việc nâng cấp mã hóa trong ứng dụng đã bắt đầu nó, hoặc chọn nơi lưu khác.</string>
+    <string name="error_backup_destination_verify">Không thể xác minh bản sao lưu. Hãy kiểm tra kết nối, thông tin xác thực và mật khẩu sao lưu.</string>
+    <string name="error_backup_webdav_folder_missing">Không tìm thấy thư mục WebDAV. Hãy kiểm tra địa chỉ hoặc tạo thư mục trên máy chủ.</string>
     <string name="error_backup_storage_full">Vị trí sao lưu đã hết dung lượng. Hãy giải phóng dung lượng hoặc chọn vị trí khác.</string>
     <string name="error_google_drive_reauthorize">Quyền truy cập Google Drive đã hết hạn hoặc bị gỡ bỏ. Hãy đăng nhập lại Google Drive.</string>
-    <string name="error_google_drive_reauthorize_keepass">Quyền truy cập Google Drive đã hết hạn hoặc bị gỡ bỏ. Hãy thêm lại cơ sở dữ liệu để kết nối lại.</string>
     <string name="error_google_drive_unavailable">Bản dựng Keyguard này không hỗ trợ Google Drive</string>
     <string name="error_google_drive_scope_denied">Keyguard cần quyền truy cập các tệp do nó tạo trong Google Drive. Hãy đăng nhập lại và cho phép.</string>
     <string name="error_google_drive_sign_in_failed">Không thể hoàn tất đăng nhập Google. Hãy thử lại.</string>
@@ -1021,6 +1080,7 @@
     <string name="error_failed_use_password">Không thể cấp phép cho yêu cầu</string>
     <string name="error_failed_open_uri">Không mở được URI</string>
     <string name="error_failed_open_file">Không thể mở tệp này</string>
+    <string name="error_file_access_unavailable">Không thể truy cập tệp hoặc thư mục đã chọn. Hãy kiểm tra quyền truy cập rồi thử lại.</string>
     <string name="error_failed_format_placeholder">Không thể định dạng phần thay thế</string>
     <string name="error_failed_open_app_for">Chưa cài ứng dụng nào có thể xử lý yêu cầu này</string>
     <string name="error_failed_open_link">Không mở được liên kết này</string>
@@ -1055,6 +1115,27 @@
     <string name="scanqr_load_from_image_note">Tải và phân tích mã QR từ tệp hình ảnh.</string>
     <string name="scanqr_camera_permission_required_text">Cần phải có quyền sử dụng máy ảnh để quét mã QR.</string>
     <string name="scanqr_camera_unavailable_text">Không thể quét bằng camera trên thiết bị này.</string>
+    <!-- Vault QR scanner. Check the source of the code before continuing a sharing session. -->
+    <string name="scanqr_supported_title">Những gì bạn có thể quét</string>
+    <string name="scanqr_passkey_text">Đăng nhập hoặc tạo khóa truy cập trên thiết bị ở gần.</string>
+    <string name="scanqr_browser_text">Điền thông tin đăng nhập trong tiện ích mở rộng trình duyệt Keyguard.</string>
+    <string name="scanqr_web_text">Gửi các trường và tệp đính kèm đã chọn đến trình duyệt.</string>
+    <string name="scanqr_link_text">Đồng bộ thiết đặt ứng dụng với một thiết bị khác đang chạy Keyguard.</string>
+    <string name="scanqr_authenticator_text">Thêm mật khẩu dùng một lần vào thông tin đăng nhập mới hoặc hiện có.</string>
+    <string name="scanqr_migration_text">Nhập tài khoản từ mã QR xuất.</string>
+    <string name="scanqr_file_support_note">Bạn cũng có thể tải liên kết thiết bị, khóa xác thực và bản xuất Google Authenticator từ hình ảnh.</string>
+    <string name="scanqr_unsupported_error">Mã QR này không hợp lệ, đã hết hạn hoặc không được hỗ trợ ở đây.</string>
+    <string name="scanqr_ios_passkey_camera_note">Quét mã này bằng ứng dụng Camera trên iPhone để dùng khóa truy cập ở gần.</string>
+    <string name="scanqr_confirm_browser_text">Chỉ tiếp tục nếu bạn đã bắt đầu kết nối điện thoại trong tiện ích mở rộng Keyguard trên máy tính bạn tin cậy.</string>
+    <string name="scanqr_confirm_web_text">Chỉ tiếp tục nếu bạn đã mở <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> trên máy tính bạn tin cậy.</string>
+    <!-- An authenticator key is the setup secret used to generate one-time passwords. -->
+    <string name="scanqr_authenticator_title">Thêm khóa xác thực</string>
+    <string name="scanqr_authenticator_suggested_logins">Thông tin đăng nhập gợi ý</string>
+    <string name="scanqr_authenticator_replace_button">Thay khóa xác thực</string>
+    <string name="scanqr_authenticator_replace_warning">Thao tác này sẽ thay khóa xác thực hiện có. Hãy chắc chắn rằng bạn vẫn có thể đăng nhập.</string>
+    <string name="scanqr_authenticator_saved_title">Đã lưu khóa xác thực</string>
+    <string name="scanqr_authenticator_error">Không thể thêm khóa xác thực. Hãy kiểm tra mã, thông tin đăng nhập và quyền truy cập kho của bạn.</string>
+    <string name="scanqr_authenticator_partial_warning">Chỉ hiển thị các tài khoản được hỗ trợ trong mã này. Hãy quét riêng từng mã xuất bổ sung.</string>
     <string name="post_notifications_permission_banner_title">Thông báo đã bị vô hiệu hóa</string>
     <string name="post_notifications_permission_banner_text">Cấp quyền thông báo để cho phép Keyguard hiển thị mật khẩu một lần khi tự động điền &amp; nhiều hơn nữa.</string>
     <string name="local_network_permission_banner_title">Cho phép truy cập mạng cục bộ</string>
@@ -1101,7 +1182,7 @@
     <string name="justgetmydata_send_email_title">Gửi một email</string>
     <string name="justgetmydata_search_placeholder">Tìm các trang web</string>
     <string name="justgetmydata_empty_label">Không có hướng dẫn</string>
-    <string name="tfa_directory_title">Xác thực hai bước</string>
+    <string name="tfa_directory_title">Xác thực hai yếu tố</string>
     <string name="tfa_directory_text">Danh sách các trang web hỗ trợ xác thực hai bước</string>
     <string name="tfa_directory_search_placeholder">Tìm kiếm các trang web</string>
     <string name="passkeys_directory_title">Các khóa truy cập</string>
@@ -1109,7 +1190,7 @@
     <string name="passkeys_directory_search_placeholder">Tìm kiếm các trang web</string>
     <string name="passkeys_directory_setup_title">Thiết lập khóa truy cập</string>
     <!-- Title of the 'Email data breach' dialog -->
-    <string name="emailleak_title">Dữ liệu bị rò rĩ</string>
+    <string name="emailleak_title">Vi phạm dữ liệu</string>
     <string name="emailleak_note">Dữ liệu từ tài khoản bị rò rỉ có thể cấp quyền cho kẻ xấu truy cập thông tin cá nhân và thông tin tài chính nhạy cảm, từ đó có thể dẫn đến việc thông tin bị đánh cắp, giả mạo tài chính, và các loại hình tội phạm mạng khác.</string>
     <string name="emailleak_breach_not_found_title">Không có dữ liệu bị rò rỉ</string>
     <string name="emailleak_breach_found_title">Đã tìm thấy các tài khoản bị rò rỉ thông tin</string>
@@ -1119,14 +1200,14 @@
     <string name="emailleak_failed_to_load_status_text">Không thể kiểm tra các dữ liệu bị rò rỉ. Bạn có thể đang ngoại tuyến</string>
     <string name="emailleak_failed_no_api_found_text">Không thể kiểm tra rò rỉ dữ liệu. Điểm cuối không khả dụng</string>
     <!-- Title of the 'Website data breach' dialog -->
-    <string name="websiteleak_title">Rò rỉ dữ liệu</string>
+    <string name="websiteleak_title">Vi phạm dữ liệu</string>
     <string name="websiteleak_note">Dữ liệu trang web bị rò rỉ có thể giúp kẻ xấu truy cập thông tin cá nhân và tài chính nhạy cảm, gây nguy cơ xâm phạm tài khoản người dùng trên dịch vụ đó.</string>
     <string name="websiteleak_breach_not_found_title">Không tìm thấy vụ rò rỉ nào</string>
     <string name="websiteleak_breach_found_title">Đã tìm thấy các vụ rò rỉ dữ liệu trang web</string>
     <string name="websiteleak_breach_section">Các vụ rò rỉ dữ liệu</string>
     <string name="websiteleak_breach_occurred_at">Xảy ra vào <xliff:g id="date" example="1 January 1970">%1$s</xliff:g></string>
     <string name="websiteleak_breach_reported_at">Được báo cáo vào <xliff:g id="date" example="1 January 1970">%1$s</xliff:g></string>
-    <string name="passwordleak_title">Rò rỉ thông tin</string>
+    <string name="passwordleak_title">Vi phạm dữ liệu</string>
     <string name="passwordleak_note">Mật khẩu đã bị rò rỉ tốn ít thời gian hơn để giải mã và ta không nên dùng nó cho bất kỳ việc gì.</string>
     <string name="passwordleak_occurrences_found_title">Mật khẩu bị rò rỉ</string>
     <string name="passwordleak_occurrences_found_text">Mật khẩu này đã được tìm thấy trong các dữ liệu bị rò rỉ. Vui lòng đổi mật khẩu ngay lập tức để bảo vệ an toàn trực tuyến của bạn</string>
@@ -1162,9 +1243,9 @@
     <string name="emailrelay_base_env_note">Chỉ định URL cơ sở của bản cài đặt tự lưu trữ của bạn.</string>
     <string name="emailrelay_addyio_recipient_id_label">ID người nhận (không bắt buộc)</string>
     <string name="emailrelay_addyio_recipient_id_note">ID của người nhận đã được xác minh trên addy.io. Để trống để dùng người nhận mặc định.</string>
-    <string name="emailrelay_stalwart_api_key_note">Use an API key with only the authenticate and sysMaskedEmailCreate permissions.</string>
-    <string name="emailrelay_stalwart_domain_label">Domain (optional)</string>
-    <string name="emailrelay_stalwart_domain_note">Choose a domain where you have an address. Leave blank to use your account domain.</string>
+    <string name="emailrelay_stalwart_api_key_note">Dùng khóa API chỉ có quyền authenticate và sysMaskedEmailCreate.</string>
+    <string name="emailrelay_stalwart_domain_label">Miền (tùy chọn)</string>
+    <string name="emailrelay_stalwart_domain_note">Chọn miền mà bạn có địa chỉ. Để trống để dùng miền tài khoản của bạn.</string>
     <string name="emailrelay_add_action">Thêm dịch vụ chuyển tiếp email</string>
     <string name="emailrelay_edit_action">Chỉnh sửa dịch vụ chuyển tiếp email</string>
     <string name="emailrelay_documentation_title">Tài liệu</string>
@@ -1178,22 +1259,22 @@
     <string name="wordlist_add_wordlist_title">Thêm một danh sách từ</string>
     <string name="wordlist_add_wordlist_via_file_title">Tải từ một tệp</string>
     <string name="wordlist_add_wordlist_via_url_title">Tải từ một URL</string>
-    <string name="wordlist_drop_file_here">Drop a file to add a wordlist</string>
+    <string name="wordlist_drop_file_here">Thả tệp để tạo danh sách từ</string>
     <string name="wordlist_empty_label">Không có danh sách từ nào</string>
     <string name="wordlist_word_search_placeholder">Tìm các từ</string>
     <string name="wordlist_rename_action">Đổi tên danh sách từ</string>
     <string name="wordlist_words_empty_label">Danh sách từ này trống</string>
-    <string name="wordlist_word">Word</string>
-    <string name="wordlist_words">Words</string>
-    <string name="wordlist_add_words_title">Add words</string>
-    <string name="wordlist_add_words_description">One word per line. Lines that start with #, ;, - or / are skipped.</string>
-    <string name="wordlist_edit_word_title">Edit a word</string>
-    <string name="wordlist_delete_word_confirmation_title">Delete the word?</string>
+    <string name="wordlist_word">Từ</string>
+    <string name="wordlist_words">Từ</string>
+    <string name="wordlist_add_words_title">Thêm từ</string>
+    <string name="wordlist_add_words_description">Mỗi dòng một từ. Dòng bắt đầu bằng #, ;, - hoặc / sẽ bị bỏ qua.</string>
+    <string name="wordlist_edit_word_title">Sửa từ</string>
+    <string name="wordlist_delete_word_confirmation_title">Xóa từ này?</string>
     <string name="urloverride_header_title">Ghi đè URL</string>
     <string name="urloverride_list_header_title">Ghi đè URL</string>
     <string name="urloverride_list_section_title">Ghi đè URL</string>
     <string name="urloverride_list_empty_text">Các quy tắc ghi đè URL sẽ xuất hiện ở đây.</string>
-    <string name="urloverride_regex_note">Việc ghi đè sẽ được áp dụng cho các URL khớp với cụm từ thông dụng.</string>
+    <string name="urloverride_regex_note">Việc ghi đè sẽ được áp dụng cho các URL khớp với biểu thức chính quy.</string>
     <string name="urloverride_delete_one_confirmation_title">Xóa ghi đè URL?</string>
     <string name="urloverride_delete_many_confirmation_title">Xóa ghi đè URL?</string>
     <string name="urloverride_empty_label">Không có ghi đè URL</string>
@@ -1206,10 +1287,10 @@
     <string name="urlblock_expose_title">Cung cấp dữ liệu cho khung tự động điền trước khi mở khóa kho</string>
     <string name="urlblock_expose_text">Nếu bật, mục này được lưu bên ngoài kho, cho phép ẩn hoàn toàn các đề xuất tự động điền ngay cả khi kho đang khóa</string>
     <!-- Blocked URIs: what a rule blocks -->
-    <string name="urlblock_scope_title">Block</string>
-    <string name="urlblock_scope_all">Autofill and saving</string>
+    <string name="urlblock_scope_title">Chặn</string>
+    <string name="urlblock_scope_all">Tự động điền và lưu</string>
     <!-- Blocked URIs: the rule keeps autofill and only stops offers to save logins -->
-    <string name="urlblock_scope_save">Saving only</string>
+    <string name="urlblock_scope_save">Chỉ lưu</string>
     <string name="urlrule_global_label">Toàn cục</string>
     <string name="urlrule_excluded_label">Đã loại trừ</string>
     <string name="privilegedapps_header_title">Ứng dụng được cấp đặc quyền</string>
@@ -1226,7 +1307,7 @@
     <string name="setup_biometric_auth_confirm_title">Tạo một kho</string>
     <string name="setup_button_send_crash_reports">Gửi báo cáo sự cố</string>
     <string name="setup_button_create_vault">Tạo một kho</string>
-    <string name="setup_kdf_invalid_text">The advanced settings are not valid.</string>
+    <string name="setup_kdf_invalid_text">Thiết đặt nâng cao không hợp lệ.</string>
     <string name="setup_action_erase_data_title">Xóa dữ liệu ứng dụng</string>
     <string name="setup_action_erase_data_text">Đóng ứng dụng và xóa tất cả dữ liệu ứng dụng cục bộ</string>
     <string name="setup_erase_vault_confirmation_text">Thao tác này sẽ xóa vĩnh viễn kho cục bộ trên thiết bị này. Bạn không thể hoàn tác thao tác này.</string>
@@ -1247,9 +1328,9 @@
     <string name="masterkdf_summary_memory"><xliff:g id="memory" example="64">%1$s</xliff:g> MiB</string>
     <!-- The key derivation of a vault created by an older version of the app -->
     <string name="masterkdf_summary_pbkdf2_legacy">PBKDF2 (cũ)</string>
-    <string name="changekdf_changed_successfully">Key derivation changed</string>
+    <string name="changekdf_changed_successfully">Đã thay đổi cách dẫn xuất khóa</string>
     <string name="unlock_header_text">Kho đã bị khóa. Nhập mật khẩu ứng dụng của bạn để tiếp tục.</string>
-    <string name="unlock_button_unlock">Mở khoá</string>
+    <string name="unlock_button_unlock">Mở khóa</string>
     <!-- A title of the system popup that asks a user to use his biometric to unlock a vault. -->
     <string name="unlock_biometric_auth_confirm_title">Mở khóa một kho</string>
     <!-- A text of the system popup that asks a user to use his biometric to unlock a vault. -->
@@ -1264,7 +1345,7 @@
     <string name="confirm_biometric_face_id_title">Xác nhận bằng Face ID</string>
     <string name="confirm_biometric_title">Xác nhận bằng sinh trắc học</string>
     <string name="unlock_biometric_auth_failed">Xác thực sinh trắc học thất bại</string>
-    <string name="unlock_biometric_key_unavailable">Không thể mở khóa bằng sinh trắc học. Hãy mở khóa bằng mật khẩu kho rồi bật lại tính năng mở khóa bằng sinh trắc học trong Thiết đặt.</string>
+    <string name="unlock_biometric_key_unavailable">Không thể mở khóa bằng sinh trắc học. Hãy mở khóa bằng mật khẩu ứng dụng rồi bật lại tính năng mở khóa bằng sinh trắc học trong Thiết đặt.</string>
     <string name="userverification_header_text">Cần phải xác minh người dùng. Nhập mật khẩu ứng dụng của bạn để tiếp tục.</string>
     <string name="userverification_button_go">Xác minh</string>
     <string name="syncstatus_header_title">Trạng thái đồng bộ hóa</string>
@@ -1274,17 +1355,116 @@
     <string name="syncstatus_status_failed">Không đồng bộ hóa được</string>
     <string name="syncstatus_status_signed_out">Đã đăng xuất</string>
     <string name="syncstatus_last_synced">Đồng bộ lần cuối: <xliff:g id="time" example="2m ago">%1$s</xliff:g></string>
+    <string name="syncstatus_last_synced_just_now">Đồng bộ lần cuối: vừa xong</string>
     <string name="syncstatus_never_synced">Chưa đồng bộ</string>
     <string name="syncstatus_sync_now">Đồng bộ ngay</string>
     <string name="syncstatus_upload_progress">Đã tải lên <xliff:g id="uploaded" example="3">%1$d</xliff:g>/<xliff:g id="total" example="8">%2$d</xliff:g></string>
     <string name="syncstatus_needs_attention">Cần chú ý</string>
     <string name="syncstatus_issue_sign_in_title">Đăng nhập vào <xliff:g id="account" example="me@example.com">%1$s</xliff:g></string>
-    <string name="syncstatus_issue_sign_in_text">Phiên đã hết hạn. Hãy đăng nhập để tiếp tục đồng bộ.</string>
+    <string name="syncstatus_issue_sign_in_required_text">Hãy đăng nhập lại để tiếp tục đồng bộ.</string>
     <string name="syncstatus_issue_sync_failed_title">Không thể đồng bộ <xliff:g id="account" example="me@example.com">%1$s</xliff:g></string>
-    <string name="syncstatus_issue_sync_failed_text">Keyguard sẽ tự thử lại.</string>
+    <string name="syncstatus_issue_retry_text">Hãy thử đồng bộ lại. Nếu sự cố vẫn tiếp diễn, hãy kiểm tra thiết đặt tài khoản.</string>
+    <string name="syncstatus_issue_unknown_text">Keyguard không nhận ra sự cố đồng bộ này. Hãy kiểm tra bản cập nhật.</string>
+    <string name="syncstatus_issue_untrusted_profile_text">Keyguard không thể xác minh danh tính hoặc thiết đặt bảo mật của tài khoản. Hãy kiểm tra máy chủ và tài khoản trước khi thử lại.</string>
+    <string name="syncstatus_issue_file_changed_text">Keyguard không thể xác minh phiên bản cơ sở dữ liệu. Hãy kiểm tra xem tệp có thay đổi không.</string>
+    <string name="syncstatus_issue_file_denied_text">Hãy chọn lại cơ sở dữ liệu gốc để khôi phục quyền truy cập.</string>
+    <string name="syncstatus_issue_file_missing_text">Hãy kiểm tra cơ sở dữ liệu có ở vị trí ban đầu không và chọn lại nó.</string>
+    <string name="syncstatus_issue_wrong_file_text">Hãy kiểm tra cơ sở dữ liệu gốc có ở vị trí ban đầu không.</string>
+    <string name="syncstatus_issue_storage_missing_text">Không tìm thấy cơ sở dữ liệu. Hãy kiểm tra vị trí của nó rồi thử lại.</string>
+    <string name="syncstatus_issue_storage_denied_text">Bị từ chối truy cập cơ sở dữ liệu. Hãy kiểm tra quyền đọc và ghi.</string>
+    <string name="syncstatus_issue_storage_full_text">Hãy giải phóng dung lượng ở nơi lưu cơ sở dữ liệu rồi thử lại.</string>
+    <string name="syncstatus_issue_clock_skew_text">Đồng hồ của thiết bị và máy chủ không khớp. Hãy kiểm tra thời gian trên cả hai.</string>
+    <string name="syncstatus_issue_drive_authorization_text">Hãy đăng nhập bằng cùng tài khoản Google và chọn cơ sở dữ liệu gốc.</string>
+    <string name="syncstatus_issue_webdav_authorization_text">WebDAV đã từ chối đăng nhập. Hãy kiểm tra thông tin xác thực của máy chủ.</string>
+    <string name="syncstatus_issue_s3_authorization_text">S3 đã từ chối thông tin xác thực. Hãy kiểm tra ID khóa truy cập và khóa truy cập bí mật.</string>
+    <string name="syncstatus_issue_s3_region_text">Hãy kiểm tra khu vực đã chọn có khớp với khu vực của bucket không.</string>
+    <string name="syncstatus_issue_s3_access_denied_text">S3 đã từ chối truy cập cơ sở dữ liệu. Hãy kiểm tra quyền của đối tượng.</string>
     <string name="syncstatus_action_review">Xem lại</string>
+    <string name="syncstatus_action_reconnect_drive">Kết nối lại Google Drive</string>
+    <string name="syncstatus_action_edit_webdav">Sửa thiết đặt WebDAV</string>
+    <string name="syncstatus_action_edit_s3">Sửa thiết đặt S3</string>
     <string name="syncstatus_action_allow">Cho phép</string>
     <string name="syncstatus_action_update">Cập nhật</string>
+    <string name="entry_icon_choose">Chọn biểu tượng</string>
+    <string name="entry_icon_choose_image">Chọn hình ảnh…</string>
+    <string name="entry_icon_images">Biểu tượng tùy chỉnh</string>
+    <string name="entry_icon_image">Biểu tượng tùy chỉnh %1$d</string>
+    <string name="entry_icon_invalid_image">Chọn ảnh PNG, JPEG hoặc WebP có dung lượng tối đa 8 MiB và độ phân giải tối đa 16 megapixel.</string>
+    <string name="entry_icon_conflict">Hãy đổi tên trường keyguard.icon.png hiện có trước khi chọn ảnh tùy chỉnh.</string>
+    <string name="entry_icon_automatic">Tự động</string>
+    <string name="entry_icon_category_accounts">Tài khoản và bảo mật</string>
+    <string name="entry_icon_category_internet">Internet và liên lạc</string>
+    <string name="entry_icon_category_devices">Thiết bị và phần mềm</string>
+    <string name="entry_icon_category_files">Tệp và tài liệu</string>
+    <string name="entry_icon_category_other">Khác</string>
+    <string name="entry_icon_world">Quả địa cầu</string>
+    <string name="entry_icon_warning">Cảnh báo</string>
+    <string name="entry_icon_network_server">Máy chủ</string>
+    <string name="entry_icon_marked_directory">Thư mục đánh dấu</string>
+    <string name="entry_icon_user_communication">Trò chuyện</string>
+    <string name="entry_icon_parts">Khối</string>
+    <string name="entry_icon_notepad">Sổ ghi chép</string>
+    <string name="entry_icon_world_socket">Mạng</string>
+    <string name="entry_icon_identity">Danh tính</string>
+    <string name="entry_icon_paper_ready">Sổ địa chỉ</string>
+    <string name="entry_icon_digicam">Máy ảnh</string>
+    <string name="entry_icon_ircommunication">Không dây</string>
+    <string name="entry_icon_multi_keys">Chìa khóa</string>
+    <string name="entry_icon_energy">Năng lượng</string>
+    <string name="entry_icon_scanner">Máy quét</string>
+    <string name="entry_icon_world_star">Dấu trang</string>
+    <string name="entry_icon_cdrom">Đĩa quang</string>
+    <string name="entry_icon_monitor">Màn hình</string>
+    <string name="entry_icon_email">Email</string>
+    <string name="entry_icon_configuration">Cấu hình</string>
+    <string name="entry_icon_clipboard_ready">Bảng nhớ tạm</string>
+    <string name="entry_icon_paper_new">Tài liệu mới</string>
+    <string name="entry_icon_screen">Máy tính để bàn</string>
+    <string name="entry_icon_energy_careful">Điện cao thế</string>
+    <string name="entry_icon_email_box">Hộp thư</string>
+    <string name="entry_icon_disk">Đĩa</string>
+    <string name="entry_icon_drive">Ổ đĩa</string>
+    <string name="entry_icon_paper_q">Câu hỏi</string>
+    <string name="entry_icon_terminal_encrypted">Terminal mã hóa</string>
+    <string name="entry_icon_console">Terminal</string>
+    <string name="entry_icon_printer">Máy in</string>
+    <string name="entry_icon_program_icons">Ứng dụng</string>
+    <string name="entry_icon_run">Chạy bộ</string>
+    <string name="entry_icon_settings">Thiết đặt</string>
+    <string name="entry_icon_world_computer">Máy tính</string>
+    <string name="entry_icon_archive">Lưu trữ</string>
+    <string name="entry_icon_home_banking">Ngân hàng</string>
+    <string name="entry_icon_drive_windows">Windows</string>
+    <string name="entry_icon_clock">Đồng hồ</string>
+    <string name="entry_icon_email_search">Tìm thư</string>
+    <string name="entry_icon_paper_flag">Cờ</string>
+    <string name="entry_icon_memory">Bộ nhớ</string>
+    <string name="entry_icon_trash_bin">Thùng rác</string>
+    <string name="entry_icon_note">Ghi chú</string>
+    <string name="entry_icon_expired">Đã hết hạn</string>
+    <string name="entry_icon_info">Thông tin</string>
+    <string name="entry_icon_package">Gói hàng</string>
+    <string name="entry_icon_folder">Thư mục</string>
+    <string name="entry_icon_folder_open">Thư mục đang mở</string>
+    <string name="entry_icon_folder_package">Thư mục nén</string>
+    <string name="entry_icon_lock_open">Đã mở khóa</string>
+    <string name="entry_icon_paper_locked">Đã khóa</string>
+    <string name="entry_icon_checked">Đã đánh dấu</string>
+    <string name="entry_icon_pen">Bút</string>
+    <string name="entry_icon_thumbnail">Hình ảnh</string>
+    <string name="entry_icon_book">Sách</string>
+    <string name="entry_icon_list">Danh sách</string>
+    <string name="entry_icon_user_key">Tài khoản</string>
+    <string name="entry_icon_tool">Công cụ</string>
+    <string name="entry_icon_home">Nhà</string>
+    <string name="entry_icon_star">Ngôi sao</string>
+    <string name="entry_icon_tux">Linux</string>
+    <string name="entry_icon_feather">Lông vũ</string>
+    <string name="entry_icon_apple">Apple</string>
+    <string name="entry_icon_wiki">Wiki</string>
+    <string name="entry_icon_money">Tiền</string>
+    <string name="entry_icon_certificate">Chứng chỉ</string>
+    <string name="entry_icon_black_berry">BlackBerry</string>
     <string name="additem_header_new_title">Mục mới</string>
     <string name="additem_header_edit_title">Chỉnh sửa mục</string>
     <string name="additem_header_merge_title">Gộp các mục</string>
@@ -1297,8 +1477,8 @@
     <string name="additem_markdown_note_italic">in nghiêng</string>
     <string name="additem_markdown_note_bold">in đậm</string>
     <string name="additem_markdown_render_preview">Kết xuất bản xem trước</string>
-    <string name="additem_auth_reprompt_title">Nhắc lại xác thực</string>
-    <string name="additem_auth_reprompt_text">Yêu cầu xác thực lại khi bạn xem hoặc tự động điền mật mã</string>
+    <string name="additem_auth_reprompt_title">Yêu cầu xác thực lại</string>
+    <string name="additem_auth_reprompt_text">Yêu cầu xác thực lại khi bạn xem hoặc tự động điền một mục</string>
     <string name="additem_type_secure_note_title">Ghi chú bảo mật</string>
     <string name="additem_login_totp_label">Mật khẩu dùng một lần (TOTP)</string>
     <string name="additem_login_uri_label">Trang web (URI)</string>
@@ -1319,8 +1499,11 @@
     <string name="addaccount_promo_title">Kho của bạn đang trống. Hãy kết nối tài khoản để bắt đầu:</string>
     <string name="addaccount_promo_title_no_direct_action">Kho của bạn đang trống. Hãy vào Thiết đặt và thêm tài khoản để bắt đầu.</string>
     <string name="addaccount_promo_features">Bạn muốn tận dụng tối đa ứng dụng? Dưới đây là các tính năng chính của ứng dụng. Hãy xem chúng có thể giúp gì cho bạn.</string>
-    <string name="addaccount_description_short_bitwarden_text">Lưu kho được mã hóa trên đám mây.</string>
-    <string name="addaccount_description_short_keepass_text">Lưu kho được mã hóa cục bộ ở định dạng tệp KDBX.</string>
+    <string name="addaccount_description_short_bitwarden_text">Đám mây Bitwarden hoặc máy chủ tự lưu trữ.</string>
+    <string name="addaccount_description_short_keepass_text">Tệp KDBX, cục bộ hoặc từ xa.</string>
+    <string name="addaccount_description_short_private_vault_text">Đồng bộ ngang hàng, chỉ dành cho bạn.</string>
+    <string name="addaccount_description_short_shared_vault_text">Đồng bộ ngang hàng, chia sẻ với người khác.</string>
+    <string name="addaccount_vaults_sync_text">Kho riêng tư và kho chia sẻ đồng bộ trực tiếp giữa các thiết bị. Nếu chúng không thể kết nối trực tiếp, máy chủ chuyển tiếp sẽ chuyển tiếp dữ liệu đã mã hóa.</string>
     <string name="addaccount_header_title">Thêm tài khoản Bitwarden</string>
     <string name="addaccount_disclaimer_bitwarden_label">Chúng tôi không được liên kết, liên kết, ủy quyền, xác nhận hoặc theo bất kỳ cách nào được kết nối chính thức với Bitwarden, Inc. hoặc bất kỳ công ty con hoặc chi nhánh nào của nó.</string>
     <!--
@@ -1388,12 +1571,444 @@
     <string name="addkeepass_header_title">Thêm tài khoản KeePass</string>
     <string name="addkeepass_header_body">Lưu tất cả mật khẩu của bạn trong một tệp KDBX duy nhất được mã hóa mạnh và lưu trực tiếp trên thiết bị. Bạn có toàn quyền kiểm soát dữ liệu của mình. Lưu tệp trên máy tính, ổ USB hoặc tự đồng bộ hóa qua dịch vụ như Syncthing, Google Drive hay Dropbox.</string>
     <string name="addkeepass_use_at_your_own_risk_beta_text">Tính năng hỗ trợ KeePass đang ở giai đoạn beta và chưa hoàn toàn tương thích với các ứng dụng KeePass tiêu chuẩn. Bạn tự chịu rủi ro khi sử dụng. Hãy đảm bảo bạn có bản sao lưu cơ sở dữ liệu đã được kiểm tra trước khi tiếp tục.</string>
+    <!-- Create a private or shared vault -->
+    <string name="addnative_private_header_title">Kho riêng tư mới</string>
+    <string name="addnative_shared_header_title">Kho chia sẻ mới</string>
+    <string name="addnative_private_text">Chỉ bạn mới mở được kho này. Sau này bạn không thể chia sẻ nó.</string>
+    <string name="addnative_shared_text">Bạn sở hữu kho này và chọn ai có thể xem hoặc chỉnh sửa từng bộ sưu tập.</string>
+    <string name="addnative_guide_action">Cách hoạt động</string>
+    <string name="addnative_copy_relay">Copy settings from Linked devices</string>
+    <string name="addnative_relay_token_requires_server">Enter a custom relay URL to use an access token.</string>
+    <!-- Shown in the portable app, which people can copy with its data -->
+    <string name="addnative_portable_copy_title">Đừng dùng hai bản sao của Keyguard Portable</string>
+    <string name="addnative_portable_copy_text">Keyguard Portable lưu dữ liệu trong thư mục riêng của nó. Các bản sao của thư mục đó được tính là một thiết bị và không đồng bộ với nhau. Để dùng kho này trên máy tính khác, hãy thêm nó vào máy đó như một thiết bị mới.</string>
+    <string name="addnative_relay_storage_text">Khi cả hai thiết bị đều bật bộ nhớ chuyển tiếp, máy chủ chuyển tiếp có thể giữ các thay đổi đã mã hóa trong tối đa <xliff:g id="retention" example="7 days">%1$s</xliff:g>. Nếu không, cả hai thiết bị phải cùng trực tuyến để đồng bộ. Các thiết bị mới sẽ kế thừa thiết đặt này.</string>
+    <!-- Pairing, invitations and recovery -->
+    <string name="native_pair_premium_required">This vault uses Keyguard’s relay server. Pairing requires a Premium purchase on both devices. To use your own relay, open Sync → Relay server on the device showing the code.</string>
+    <string name="native_relay_guide_action">How to host a relay server</string>
+    <string name="native_pair_add_title">Thêm tài khoản này vào thiết bị khác</string>
+    <string name="native_pair_join_title">Thêm từ thiết bị khác</string>
+    <!-- Names the other side of a pairing, on its own line under the pairing titles. Here: the user’s other device. -->
+    <string name="native_pair_peer_label">Thiết bị khác của bạn</string>
+    <string name="native_pair_invite_title">Mời một người</string>
+    <!-- Names the other side of a pairing, on its own line under the pairing titles. Here: the person being invited. -->
+    <string name="native_pair_invitee_label">Người bạn mời</string>
+    <string name="native_pair_invited_title">Chấp nhận lời mời</string>
+    <!-- Names the other side of a pairing, on its own line under the pairing titles. Here: the vault owner’s device that sent the invitation. -->
+    <string name="native_pair_host_label">Thiết bị đã gửi lời mời</string>
+    <string name="native_pair_recover_help_title">Giúp người khác khôi phục</string>
+    <string name="native_pair_recover_title">Dùng mã khôi phục</string>
+    <!-- Names the other side of a pairing, on its own line under the pairing titles. Here: the new device that recovers access. -->
+    <string name="native_pair_recover_peer_label">Thiết bị mới</string>
+    <!-- Names the other side of a pairing, on its own line under the pairing titles. Here: the device that helps the new device recover. -->
+    <string name="native_pair_recover_helper_label">Thiết bị đang giúp bạn khôi phục</string>
+    <string name="native_removal_pending">Quyền truy cập đã bị gỡ. Thiết bị này thiếu một phần lịch sử tài khoản. Các mục bị ảnh hưởng đã được ẩn.</string>
+    <string name="native_pair_awaiting_confirmation_text">Đang chờ một thiết bị khác xác nhận thiết bị này. Hãy đưa cả hai thiết bị lên mạng và đồng bộ. Nếu thiết bị kia báo lỗi, hãy kiểm tra các thay đổi chưa đồng bộ trên thiết bị này trước khi gỡ tài khoản này khỏi thiết bị và tham gia hoặc khôi phục lại.</string>
+    <!-- Pairing limits and account compatibility -->
+    <string name="native_pair_private_history_near_limit_text">Lịch sử tài khoản trên thiết bị này sắp đạt giới hạn ghép nối. Nếu cần thêm thiết bị, hãy thêm sớm.</string>
+    <string name="native_pair_private_history_over_limit_text">Lịch sử tài khoản trên thiết bị này quá lớn để ghép nối. Hãy thử một thiết bị khác có ít lịch sử hơn.</string>
+    <string name="native_pair_shared_history_near_limit_text">Lịch sử tài khoản trên thiết bị này sắp đạt giới hạn để ghép nối và giúp khôi phục. Nếu cần thêm thiết bị, hãy thêm sớm.</string>
+    <string name="native_pair_shared_history_over_limit_text">Lịch sử tài khoản trên thiết bị này quá lớn để ghép nối hoặc giúp khôi phục. Một thiết bị khác có ít lịch sử hơn có thể vẫn làm được.</string>
+    <string name="native_pair_recovery_data_near_limit_text">Thiết bị này sắp đạt giới hạn gửi dữ liệu khôi phục. Có thể sắp tới nó sẽ không giúp khôi phục được nữa.</string>
+    <string name="native_pair_recovery_data_over_limit_text">Thiết bị này có quá nhiều dữ liệu khôi phục để gửi. Hãy thử một thiết bị khác có bản sao khớp của các khóa mã hóa.</string>
+    <string name="native_account_reader_required">Phiên bản Keyguard này không đọc được định dạng kho được lưu trên thiết bị này. Hãy cập nhật Keyguard để mở kho.</string>
+    <string name="native_account_too_old">Hãy cập nhật Keyguard để chỉnh sửa kho này. Bạn vẫn có thể xem dữ liệu trên thiết bị này.</string>
+    <!-- Pairing errors -->
+    <string name="native_pair_done_history_full">Ghép nối thành công. Thiết bị này hiện có quá nhiều lịch sử tài khoản để ghép nối thêm thiết bị khác. Đồng bộ vẫn hoạt động.</string>
+    <string name="native_pair_done_unconfirmed_history_full">Đã thêm trên thiết bị này. Hãy giữ cả hai thiết bị trực tuyến cho đến khi lần đồng bộ đầu tiên xác nhận kết nối. Thiết bị này hiện có quá nhiều lịch sử tài khoản để ghép nối thêm thiết bị khác.</string>
+    <string name="error_native_pair_history_full">Thiết bị này có quá nhiều lịch sử tài khoản để ghép nối. Hãy thử một thiết bị khác có ít lịch sử hơn.</string>
+    <string name="error_native_pair_history_incomplete">Thiếu một số thông tin gỡ. Hãy đồng bộ với một thiết bị đang hoạt động khác trước khi ghép nối.</string>
+    <string name="error_native_pair_cleanup_pending">Thiết bị này vẫn đang dọn dữ liệu từ lần cài đặt trước của tài khoản này. Hãy chờ dọn xong rồi ghép nối lại.</string>
+    <string name="error_native_pair_password_timeout">Đã hết thời gian xác nhận mật khẩu. Hãy bắt đầu ghép nối lại.</string>
+    <string name="error_native_pair_changed">Tài khoản đã thay đổi trong khi ghép nối. Hãy hiển thị mã mới.</string>
+    <string name="error_native_pair_refused">Thiết bị này không thể nhận dữ liệu ghép nối từ thiết bị kia.</string>
+    <string name="error_native_pair_account_unavailable">Không thể dùng tài khoản này để ghép nối trên thiết bị này.</string>
+    <string name="error_native_pair_removed">Thiết bị mới đã bị gỡ khỏi kho trong khi ghép nối.</string>
+    <string name="error_native_pair_not_host">Chỉ chủ sở hữu kho chia sẻ mới có thể mời người khác.</string>
+    <string name="error_native_pair_person_removed">Lời mời đã kết thúc vì người được mời hoặc thiết bị gửi lời mời đã bị gỡ.</string>
+    <string name="error_native_pair_recovery_code_invalid">Hãy kiểm tra mã khôi phục rồi thử lại.</string>
+    <string name="error_native_pair_recovery_code_unmatched">Mã này không khớp với dữ liệu khôi phục nào trên thiết bị kia.</string>
+    <string name="error_native_pair_recovery_private_vault">Kho riêng tư không hỗ trợ mã khôi phục.</string>
+    <!-- Collections and saving -->
+    <string name="native_sharing_title">Chia sẻ</string>
+    <string name="native_collection_new_title">Bộ sưu tập mới</string>
+    <string name="native_collections_empty_text">Các mục trong kho chia sẻ được đặt trong các bộ sưu tập. Bạn chọn ai có thể đọc từng bộ sưu tập.</string>
+    <string name="native_collections_none">Chưa có bộ sưu tập nào.</string>
+    <string name="native_collections_none_shared">Chưa có bộ sưu tập nào được chia sẻ với bạn.</string>
+    <string name="native_collections_show_all">Hiển thị tất cả</string>
+    <!-- Section title in the owner’s list of collections: collections shared with other people. The other section is “Only you”. -->
+    <string name="native_collections_shared_section_title">Đã chia sẻ</string>
+    <!-- Who can access a collection: only the user. Used as a row text and as a section title. -->
+    <string name="native_collection_only_you">Chỉ bạn</string>
+    <string name="native_collection_only_you_title">Chỉ bạn có quyền truy cập</string>
+    <string name="native_collection_not_on_device">Chưa có trên thiết bị này</string>
+    <string name="native_collection_readers_text">Mọi người trong danh sách này đều có thể đọc tất cả các mục trong bộ sưu tập này và thấy những ai khác có quyền truy cập.</string>
+    <string name="native_collection_access_ended">Bạn không còn quyền truy cập bộ sưu tập này.</string>
+    <string name="native_collection_deleted">Bộ sưu tập này đã bị xóa.</string>
+    <string name="native_collection_save_none">Kho này chưa có bộ sưu tập nào. Hãy tạo một bộ sưu tập trên màn hình tài khoản của kho.</string>
+    <string name="native_collection_save_view_only">Bạn chỉ có thể xem các bộ sưu tập này. Hãy đề nghị chủ sở hữu cấp quyền chỉnh sửa.</string>
+    <string name="native_collection_save_syncing">Hãy đồng bộ thiết bị này trước khi lưu vào bộ sưu tập này.</string>
+    <string name="native_collection_save_choose">Hãy chọn một bộ sưu tập.</string>
+    <!-- Collection deletion -->
+    <string name="native_collection_delete_title">Xóa <xliff:g id="collection" example="Family">%1$s</xliff:g></string>
+    <!-- Shown before deleting a collection. Lists the people who had access to it. -->
+    <string name="native_collection_delete_may_keep">Những người có thể còn giữ bản sao chỉ đọc: <xliff:g id="people" example="Ann, Ben">%1$s</xliff:g>.</string>
+    <string name="native_collection_delete_irreversible_text">Không thể hoàn tác thao tác này.</string>
+    <!-- People and person details -->
+    <string name="native_people_title">Thành viên</string>
+    <!-- Shown instead of the user’s own name in lists of people. -->
+    <string name="native_people_you">Bạn</string>
+    <string name="native_people_invite_text">Chia sẻ bộ sưu tập với một người. Hiển thị mã tại đây. Trên thiết bị của họ, họ thêm tài khoản, chọn “<xliff:g id="type" example="Shared vault">%1$s</xliff:g>”, rồi chọn “<xliff:g id="option" example="Accept an invitation">%2$s</xliff:g>”.</string>
+    <string name="native_people_removed_section_title">Thành viên đã gỡ</string>
+    <string name="native_people_how_remove_title">Thu hồi hoặc gỡ</string>
+    <string name="native_people_how_remove_text">Thu hồi quyền truy cập để ngừng chia sẻ một bộ sưu tập. Gỡ một thành viên để ngừng chia sẻ mọi bộ sưu tập và ngừng đồng bộ các thiết bị của họ. Họ vẫn giữ bản sao của những gì họ đã có thể đọc.</string>
+    <string name="native_people_how_cut_text">Bạn có thể chặn các chỉnh sửa tiếp theo từ một thiết bị ngay cả sau khi khách đã báo mất hoặc gỡ thiết bị đó. Để ngăn khách thêm thiết bị khác, hãy gỡ họ khỏi kho.</string>
+    <string name="native_person_unnamed">Thành viên chưa đặt tên</string>
+    <!-- Role of the person who owns the shared vault. -->
+    <string name="native_person_owner">Chủ sở hữu</string>
+    <!-- Status of a person who has been removed from a shared vault. -->
+    <string name="native_person_removed">Đã gỡ</string>
+    <string name="native_person_access_view"><xliff:g id="collection" example="Family">%1$s</xliff:g>: có thể xem</string>
+    <string name="native_person_access_edit"><xliff:g id="collection" example="Family">%1$s</xliff:g>: có thể chỉnh sửa</string>
+    <string name="native_person_no_access">Không có quyền truy cập</string>
+    <string name="native_person_access_all">Tất cả bộ sưu tập</string>
+    <string name="native_person_rename">Đổi tên thành viên</string>
+    <string name="native_person_rename_self">Đổi tên của tôi</string>
+    <string name="native_person_rename_self_text">Mọi người trong kho này đều thấy tên của bạn. Tên này cũng được dùng làm tên của kho chia sẻ.</string>
+    <string name="native_person_rename_text">Bạn và bất kỳ ai cùng chia sẻ một bộ sưu tập với thành viên này đều thấy tên của họ.</string>
+    <string name="native_person_rename_confirm">Đổi “<xliff:g id="current_name" example="Ann">%1$s</xliff:g>” thành “<xliff:g id="new_name" example="Anna">%2$s</xliff:g>”?</string>
+    <string name="native_person_name_changed">Một thiết bị khác đã đổi tên này thành “<xliff:g id="current_name" example="Ann">%1$s</xliff:g>”. Hãy kiểm tra chỉnh sửa của bạn trước khi tiếp tục.</string>
+    <string name="error_native_person_name_too_long">Hãy dùng tên ngắn hơn. Giới hạn là 256 byte UTF-8.</string>
+    <string name="native_person_remove_title">Gỡ khỏi kho</string>
+    <string name="native_person_remove_named_title">Gỡ <xliff:g id="name" example="Ann">%1$s</xliff:g> khỏi kho</string>
+    <!-- Access and sharing -->
+    <string name="native_grant_title">Cấp quyền truy cập</string>
+    <string name="native_grant_named_title">Cấp quyền truy cập <xliff:g id="collection" example="Family">%1$s</xliff:g></string>
+    <!-- Access level of a person to a collection. Also a section title in a guest’s list of collections. -->
+    <string name="native_grant_level_view">Có thể xem</string>
+    <!-- Access level of a person to a collection. Also a section title in a guest’s list of collections. -->
+    <string name="native_grant_level_edit">Có thể chỉnh sửa</string>
+    <string name="native_revoke_title">Thu hồi quyền truy cập</string>
+    <string name="native_revoke_named_title">Thu hồi quyền truy cập <xliff:g id="collection" example="Family">%1$s</xliff:g> của <xliff:g id="person" example="Ann">%2$s</xliff:g></string>
+    <string name="native_access_change_action">Thay đổi quyền truy cập</string>
+    <string name="native_access_change_title">Thay đổi quyền truy cập <xliff:g id="collection" example="Family">%1$s</xliff:g> của <xliff:g id="person" example="Ann">%2$s</xliff:g></string>
+    <string name="native_access_change_levels">Từ “<xliff:g id="previous_level" example="Can edit">%1$s</xliff:g>” thành “<xliff:g id="new_level" example="Can view">%2$s</xliff:g>”.</string>
+    <string name="native_share_collection_limit_reached">Tài khoản này đã đạt giới hạn số bộ sưu tập.</string>
+    <string name="native_share_selection_changed">Quyền truy cập đã thay đổi. Hãy xem lại lựa chọn của bạn.</string>
+    <string name="native_share_already_can_edit_all">Thành viên này đã có quyền chỉnh sửa mọi bộ sưu tập.</string>
+    <string name="native_share_choose_collection">Hãy chọn ít nhất một bộ sưu tập.</string>
+    <string name="native_share_choose_person">Hãy chọn ít nhất một người.</string>
+    <string name="native_share_everyone">Mọi người đều đã có quyền truy cập.</string>
+    <!-- Owner action errors -->
+    <string name="error_native_host_owner_required">Chỉ thiết bị đang hoạt động của chủ sở hữu kho mới làm được việc này.</string>
+    <string name="error_native_host_private">Không thể chia sẻ kho riêng tư.</string>
+    <string name="error_native_host_no_such_collection">Bộ sưu tập không còn tồn tại.</string>
+    <string name="error_native_host_no_such_person">Người đó không có trong kho.</string>
+    <string name="error_native_host_is_host">Chủ sở hữu có quyền truy cập mọi bộ sưu tập.</string>
+    <string name="error_native_host_access_target_removed">Người đó đã bị gỡ, hoặc bộ sưu tập đã bị xóa.</string>
+    <string name="error_native_host_person_key_unknown">Thiết bị này không có khóa của người đó.</string>
+    <string name="error_native_host_signer_not_host">Khóa ký của thiết bị này không khớp với khóa của chủ sở hữu.</string>
+    <string name="error_native_host_unusable_key">Không có sẵn một khóa cần cho thay đổi này.</string>
+    <string name="error_native_host_action_unavailable">Hiện không thể thực hiện thao tác này.</string>
+    <string name="error_native_host_cuts_itself">Thiết bị này không thể tự chặn chỉnh sửa của chính nó. Thay vào đó, hãy gỡ nó khỏi các thiết bị của bạn.</string>
+    <string name="error_native_host_plan_changed">Tài khoản đã thay đổi. Hãy thử lại.</string>
+    <string name="error_native_host_no_such_device">Thiết bị đó không hoạt động trong kho.</string>
+    <string name="error_native_host_lost_on_itself">Thiết bị này không thể tự báo mất chính nó.</string>
+    <string name="error_native_host_access_revoked">Quyền truy cập đã bị thu hồi.</string>
+    <!-- Devices -->
+    <string name="native_devices_title">Thiết bị của bạn</string>
+    <string name="native_devices_removed_section_title">Thiết bị đã gỡ</string>
+    <string name="native_devices_alone_title">Chỉ có trên thiết bị này</string>
+    <string name="native_devices_alone_text">Thêm kho này vào một thiết bị khác để giữ cả hai thiết bị đồng bộ.</string>
+    <string name="native_devices_add_text">Hiển thị mã tại đây. Trên thiết bị kia, hãy thêm tài khoản, chọn “<xliff:g id="type" example="Private vault">%1$s</xliff:g>”, rồi chọn “<xliff:g id="option" example="Add from another device">%2$s</xliff:g>”.</string>
+    <string name="native_devices_how_remove_title">Đã thay thế hoặc bị mất</string>
+    <string name="native_devices_how_remove_text">Gỡ một thiết bị vì đã thay thế sẽ khiến thiết bị đó ngừng đồng bộ. Nếu bạn là chủ sở hữu kho, báo mất còn chặn các chỉnh sửa tiếp theo từ thiết bị đó. Nếu bạn là khách, hãy đề nghị chủ sở hữu chặn chỉnh sửa từ thiết bị đó.</string>
+    <string name="native_devices_how_sync_text">Các thiết bị của bạn đồng bộ trực tiếp khi có thể. Nếu không, máy chủ chuyển tiếp sẽ chuyển tiếp các thay đổi đã mã hóa. Khi cả hai thiết bị đều bật bộ nhớ chuyển tiếp, máy chủ chuyển tiếp có thể giữ các thay đổi trong lúc một thiết bị ngoại tuyến.</string>
+    <string name="native_device_label">Thiết bị <xliff:g id="device_id" example="1a2b3c4d">%1$s</xliff:g></string>
+    <string name="native_device_named"><xliff:g id="device_name" example="Pixel 9">%1$s</xliff:g> (<xliff:g id="device_id" example="1a2b3c4d">%2$s</xliff:g>)</string>
+    <string name="native_device_of_person"><xliff:g id="device" example="Pixel 9">%2$s</xliff:g> của <xliff:g id="name" example="Ann">%1$s</xliff:g></string>
+    <!-- Menu action on a device: remove it because a new device replaced it. -->
+    <string name="native_device_remove_replaced">Gỡ vì đã thay thế</string>
+    <!-- Menu action on a device. -->
+    <string name="native_device_report_lost">Báo mất</string>
+    <!-- Menu action on a guest’s device: block further edits from it. -->
+    <string name="native_device_cut_off">Chặn chỉnh sửa</string>
+    <string name="native_device_remove_title">Gỡ thiết bị</string>
+    <string name="native_device_report_lost_text"><xliff:g id="device" example="Pixel 9 (1a2b3c4d)">%1$s</xliff:g> sẽ ngừng đồng bộ kho này. Để chặn các chỉnh sửa tiếp theo, hãy đề nghị chủ sở hữu chặn chỉnh sửa từ thiết bị đó.</string>
+    <string name="native_device_remove_text"><xliff:g id="device" example="Pixel 9 (1a2b3c4d)">%1$s</xliff:g> sẽ ngừng đồng bộ kho này.</string>
+    <string name="native_device_remove_self_title">Gỡ thiết bị này khỏi kho</string>
+    <string name="native_device_remove_self_text">Kho này sẽ chuyển sang chỉ đọc trên thiết bị này. Các thiết bị khác của bạn sẽ không được thông báo.</string>
+    <string name="native_device_remove_self_summary">Giữ một bản sao chỉ đọc trên thiết bị này.</string>
+    <string name="native_device_details">Device details</string>
+    <string name="native_device_details_failed">Couldn’t load device details</string>
+    <string name="native_device_unavailable">This device is no longer available in this vault.</string>
+    <string name="native_device_id">Device ID</string>
+    <string name="native_device_first_seen">First seen on this device</string>
+    <string name="native_device_last_contact">Last contact</string>
+    <string name="native_device_removal_received">Removal received</string>
+    <string name="native_device_compatibility">Compatibility</string>
+    <string name="native_device_formats">Vault format versions</string>
+    <string name="native_device_profiles">Session profile IDs</string>
+    <string name="native_device_profile_floor">Minimum session profile</string>
+    <string name="native_device_reported_at">Last reported</string>
+    <string name="native_device_not_reported">No compatibility information received yet</string>
+    <string name="native_device_connected">Hiện đã kết nối</string>
+    <!-- Status of a device that has been removed from a vault. -->
+    <string name="native_device_removed">Đã gỡ khỏi đồng bộ</string>
+    <!-- Status of a device that was reported lost. -->
+    <string name="native_device_reported_lost">Đã báo mất</string>
+    <string name="native_device_already_cut">Thiết bị đó đã bị chặn chỉnh sửa.</string>
+    <string name="native_device_cut_pending">Đã chặn chỉnh sửa · Đang chờ thông tin gỡ</string>
+    <!-- Status of a device that was cut off. -->
+    <string name="native_device_cut_status">Đã chặn chỉnh sửa</string>
+    <string name="native_device_this_removed_text">Thiết bị này đã bị gỡ. Kho ở chế độ chỉ đọc.</string>
+    <string name="native_device_cut_text">Thao tác này chặn các chỉnh sửa tiếp theo từ thiết bị đó. Những chỉnh sửa chưa đến được thiết bị của bạn có thể bị mất.</string>
+    <string name="native_device_cut_title">Chặn chỉnh sửa từ thiết bị</string>
+    <string name="native_device_lost_title">Báo mất thiết bị</string>
+    <!-- Removal previews -->
+    <string name="native_removal_newest">Thay đổi mới nhất từ <xliff:g id="device" example="Ann, Pixel 9">%1$s</xliff:g> đã đến vào <xliff:g id="date" example="24 Nov 2026">%2$s</xliff:g>.</string>
+    <string name="native_removal_none_held">Thiết bị này chưa nhận được thay đổi nào từ <xliff:g id="device" example="Ann, Pixel 9">%1$s</xliff:g>.</string>
+    <!-- Shown when reviewing a removal or an access change. “They” is the person or device losing access. The placeholder lists collection names. -->
+    <string name="native_removal_may_keep">Bên bị mất quyền truy cập có thể vẫn giữ bản sao của <xliff:g id="collections" example="Family, Work">%1$s</xliff:g>.</string>
+    <!-- Shown when revoking or changing a person’s access to one collection. “They” is that person. -->
+    <string name="native_removal_may_keep_titled">Thành viên đó có thể vẫn giữ một bản sao chỉ đọc.</string>
+    <!-- Shown when reviewing the removal of a device from a private vault. “They” is the device being removed, or whoever holds it. -->
+    <string name="native_removal_may_keep_vault">Thiết bị bị gỡ có thể vẫn giữ một bản sao của kho này.</string>
+    <!-- Shown when reviewing a removal or an access change. Lists the people who keep access to the collection. -->
+    <string name="native_removal_readers_after">Những người vẫn có quyền truy cập <xliff:g id="collection" example="Family">%1$s</xliff:g>: <xliff:g id="people" example="Ann, Ben">%2$s</xliff:g>.</string>
+    <string name="native_removal_readers_after_titled">Những người vẫn có quyền truy cập: <xliff:g id="people" example="Ann, Ben">%1$s</xliff:g>.</string>
+    <!-- Shown when reviewing a removal or an access change. Later changes give everyone else new keys, so the removed side can’t read new data. -->
+    <string name="native_removal_rekeys">Các thay đổi tiếp theo sẽ thay thế khóa mã hóa.</string>
+    <!-- Shown when reviewing a removal or an access change. A removal can carry only a limited number of the removed side’s changes. The rest are dropped. -->
+    <string name="native_removal_left_out_changes">Một số thay đổi từ thành viên hoặc thiết bị này vượt quá giới hạn của một lần gỡ và sẽ không còn được áp dụng.</string>
+    <!-- Shown when reviewing a removal or an access change. New keys that don’t fit in the removal are sent in later changes. -->
+    <string name="native_removal_left_out_keys">Một số khóa mới không vừa trong thay đổi này và sẽ được gửi trong các thay đổi sau.</string>
+    <string name="native_removal_enrols_another">Thành viên này vẫn có quyền truy cập trên các thiết bị khác của họ và có thể thêm thiết bị mới. Để ngăn điều đó, hãy gỡ họ khỏi kho.</string>
+    <!-- Sync status and relay -->
+    <string name="native_sync_add_device">Thêm thiết bị</string>
+    <!-- Shown instead of the list of other devices when the vault is only on this device. -->
+    <string name="native_sync_no_other_device">Không có thiết bị khác</string>
+    <!-- Status: the last sync with other devices finished. -->
+    <string name="native_sync_last_done">Lần đồng bộ gần nhất đã hoàn tất</string>
+    <string name="native_sync_no_exchange">Lần đồng bộ gần nhất chưa trao đổi xong dữ liệu</string>
+    <string name="native_sync_in_sync">Đã đồng bộ</string>
+    <string name="native_sync_paused">Đã tạm dừng đồng bộ</string>
+    <string name="native_sync_connecting">Đang kết nối…</string>
+    <string name="native_sync_paused_text">Keyguard chỉ đồng bộ khi ứng dụng đang mở và đã mở khóa.</string>
+    <string name="native_sync_removed">Thiết bị này đã bị gỡ</string>
+    <string name="native_sync_read_only">Kho ở chế độ chỉ đọc trên thiết bị này.</string>
+    <string name="native_sync_too_old">Hãy cập nhật Keyguard để đồng bộ kho này</string>
+    <string name="native_sync_relay_error_network">Hãy kiểm tra kết nối. Keyguard sẽ thử kết nối lại với máy chủ chuyển tiếp.</string>
+    <string name="native_sync_relay_error_refused">Máy chủ chuyển tiếp đã từ chối kết nối.</string>
+    <string name="error_native_pair_relay_token">The relay requires a valid access token. Check this vault’s Relay server settings.</string>
+    <string name="native_relay_token_prompt">Enter the access token for this relay only if you recognize its address.</string>
+    <string name="native_relay_token_rejected">The relay rejected the access token. Check the address and try again.</string>
+    <string name="native_sync_relay_error_busy">Máy chủ chuyển tiếp đang bận. Keyguard sẽ thử kết nối lại.</string>
+    <string name="native_sync_relay_error_other">Máy chủ chuyển tiếp đã đóng kết nối. Keyguard sẽ thử kết nối lại.</string>
+    <!-- The peer may be a device name or the name of another person. -->
+    <string name="native_sync_peer_connected">Đã kết nối với <xliff:g id="peer" example="Pixel 9">%1$s</xliff:g></string>
+    <string name="native_sync_last_exchange">Lần trao đổi gần nhất: <xliff:g id="time" example="5m ago">%1$s</xliff:g></string>
+    <string name="native_sync_last_exchange_just_now">Lần trao đổi gần nhất: vừa xong</string>
+    <string name="native_sync_relay_hint">Use the same relay URL on every device in this vault. Changes apply only to this device. Leave the URL empty to use Keyguard’s relay.</string>
+    <string name="native_sync_relay_storage_text">Khi cả hai thiết bị đều bật bộ nhớ chuyển tiếp, máy chủ chuyển tiếp có thể giữ các thay đổi đã mã hóa trong tối đa <xliff:g id="retention" example="7 days">%1$s</xliff:g>. Tắt tính năng này để chỉ đồng bộ khi cả hai thiết bị cùng trực tuyến. Thiết đặt này áp dụng cho thiết bị này.</string>
+    <!-- Activity and waiting changes -->
+    <string name="native_sync_activity_title">Hoạt động</string>
+    <string name="native_sync_sending_section_title">Đang chờ gửi</string>
+    <string name="native_sync_waiting_section_title">Đang chờ trên thiết bị này</string>
+    <string name="native_sync_nothing_waiting">Không có thay đổi đang chờ</string>
+    <string name="native_sync_oldest">Thay đổi cũ nhất: <xliff:g id="time" example="3h ago">%1$s</xliff:g></string>
+    <string name="native_sync_oldest_just_now">Thay đổi cũ nhất: vừa xong</string>
+    <string name="native_sync_waiting_key_title">Đang chờ khóa mã hóa</string>
+    <string name="native_sync_waiting_key_text">Keyguard có thể áp dụng các thay đổi khi khóa mã hóa đến nơi.</string>
+    <string name="native_sync_waiting_removal_title">Đang chờ thông tin gỡ</string>
+    <string name="native_sync_waiting_removal_text">Thiết bị này chưa nhận được thông tin gỡ.</string>
+    <string name="native_sync_waiting_earlier_changes_title">Đang chờ các thay đổi trước đó</string>
+    <string name="native_sync_waiting_earlier_changes_text">Các thay đổi trước đó cần đến trước.</string>
+    <string name="native_sync_waiting_next_sync_title">Đang chờ lần đồng bộ tiếp theo</string>
+    <string name="native_sync_waiting_next_sync_text">Keyguard sẽ kiểm tra lại ở lần đồng bộ tiếp theo.</string>
+    <!-- Title of a row in the list of changes waiting on this device. The placeholder is a person or device name. -->
+    <string name="native_sync_over_limit">Đã đạt giới hạn hằng ngày cho thay đổi từ <xliff:g id="sender" example="Ann">%1$s</xliff:g></string>
+    <string name="native_sync_over_limit_text">Keyguard sẽ xử lý các thay đổi còn lại vào ngày mai.</string>
+    <string name="native_sync_how_sending_text">Các thay đổi đang chờ đến thiết bị khác. Nếu cả hai thiết bị đều dùng bộ nhớ chuyển tiếp, máy chủ chuyển tiếp có thể giữ các thay đổi đã mã hóa cho đến khi thiết bị kia trực tuyến.</string>
+    <string name="native_sync_how_waiting_text">Các thay đổi này sẽ xuất hiện khi thiết bị này nhận được dữ liệu còn thiếu.</string>
+    <!-- Mailbox -->
+    <!-- The mailbox is the relay storage that holds encrypted changes for this device while it is offline. -->
+    <string name="native_sync_mailbox_section_title">Lần kiểm tra hộp nhận gần nhất</string>
+    <string name="native_sync_mailbox_nothing">Không có gì mới</string>
+    <!-- Result of the last mailbox check. -->
+    <string name="native_sync_mailbox_retry">Máy chủ chuyển tiếp yêu cầu Keyguard chờ</string>
+    <!-- Result of the last mailbox check. -->
+    <string name="native_sync_mailbox_ticket">Keyguard sẽ kiểm tra lại sau khi kết nối lại</string>
+    <string name="native_sync_mailbox_unsupported">Máy chủ chuyển tiếp này không lưu thay đổi cho thiết bị ngoại tuyến</string>
+    <string name="native_sync_mailbox_limited">Một số thông điệp vượt quá giới hạn kích thước hộp nhận của máy chủ chuyển tiếp này</string>
+    <string name="native_sync_mailbox_incomplete">Chưa kiểm tra xong hộp nhận</string>
+    <string name="native_sync_mailbox_failed">Kiểm tra không thành công</string>
+    <string name="native_sync_mailbox_not_yet">Chưa kiểm tra</string>
+    <!-- Storage -->
+    <string name="native_storage_manage">Manage storage</string>
+    <string name="native_storage_unavailable">Storage details are unavailable for this vault.</string>
+    <string name="native_storage_failed">Couldn’t load storage details</string>
+    <string name="native_storage_file_options">Options for <xliff:g id="file" example="Trip.zip">%1$s</xliff:g></string>
+    <string name="native_storage_files_more">Show more files</string>
+    <string name="native_storage_files_title">Files on this device</string>
+    <string name="native_storage_files_empty">No attachment files stored on this device</string>
+    <string name="native_storage_file">Attachment <xliff:g id="id" example="1a2b3c4d">%1$s</xliff:g></string>
+    <string name="native_storage_original">Added on this device</string>
+    <string name="native_storage_automatic">Kept by sync</string>
+    <string name="native_storage_offline">Kept for offline use</string>
+    <string name="native_storage_history">Item history</string>
+    <string name="native_storage_cache">Temporary copy</string>
+    <string name="native_storage_cache_used">Last used <xliff:g id="date" example="Nov 15, 2026">%1$s</xliff:g></string>
+    <string name="native_storage_clear">Clear cache</string>
+    <string name="native_storage_clear_file">Clear temporary copy</string>
+    <string name="native_storage_cache_empty">No temporary files to clear</string>
+    <string name="native_storage_cache_help">Only temporary downloads are removed.</string>
+    <string name="native_storage_clear_text">Remove <xliff:g id="files_and_size" example="3 files · 15 MB">%1$s</xliff:g> from this device? The attachments stay listed in the vault. To open them again, you’ll need another device that still has the files.</string>
+    <string name="native_storage_skipped">Some files are in use or no longer eligible. Keyguard kept them.</string>
+    <string name="native_storage_section_title">Trên thiết bị này</string>
+    <string name="native_attachment_download_title">Tự động tải xuống tệp đính kèm</string>
+    <string name="native_attachment_download_on_demand">Chỉ khi cần</string>
+    <string name="native_attachment_download_up_to">Up to <xliff:g id="size" example="4 MiB">%1$s</xliff:g></string>
+    <string name="native_attachment_download_all">Tất cả tệp đính kèm</string>
+    <string name="native_attachment_download_note">Áp dụng cho kho này trên thiết bị này. Hạ giới hạn sẽ không xóa các tệp hiện có. Thiết đặt tệp đính kèm ngoại tuyến trong Thiết đặt vẫn có thể tải xuống thêm tệp.</string>
+    <string name="native_storage_on_device"><xliff:g id="size" example="61 MB">%1$s</xliff:g> trên thiết bị này</string>
+    <!-- Storage used by items and their change history. -->
+    <string name="native_storage_items">Mục &amp; lịch sử</string>
+    <string name="native_storage_files">Tệp</string>
+    <string name="native_storage_waiting">Thay đổi đang chờ</string>
+    <!-- Review fields and conflicts -->
+    <string name="native_change_review_required_text">Thông tin chi tiết đã thay đổi. Hãy xem lại.</string>
+    <string name="native_review_password_modified">Mật khẩu sửa đổi lần cuối</string>
+    <string name="native_review_icon">Biểu tượng tùy chỉnh</string>
+    <string name="native_review_deleted_date">Ngày xóa</string>
+    <string name="native_review_archived_date">Ngày lưu trữ</string>
+    <string name="native_review_moved_from">Đã chuyển từ</string>
+    <!-- Field label in the change review: the copies of this item in other collections. -->
+    <string name="native_review_copies">Bản sao của mục</string>
+    <string name="native_review_no_preview">Không thể xem trước trường này.</string>
+    <string name="native_review_failed">Không thể xem lại các thay đổi này. Hãy thử lại.</string>
+    <string name="native_conflicts_title">Xem lại xung đột</string>
+    <string name="native_conflicts_empty">Không có giá trị xung đột nào trên thiết bị này.</string>
+    <string name="native_conflicts_help">Các trường này đã được thay đổi trên những thiết bị khác nhau. Mở rộng một trường để so sánh các phiên bản.</string>
+    <string name="native_conflicts_read_only">Mục này ở chế độ chỉ đọc. Bạn có thể so sánh các phiên bản, nhưng cần quyền chỉnh sửa để chọn một phiên bản.</string>
+    <string name="native_conflicts_current">Giá trị hiện tại</string>
+    <string name="native_conflicts_other">Giá trị khác</string>
+    <string name="native_conflicts_unavailable">Chưa nhận được giá trị. Hãy đồng bộ trước khi chọn phiên bản.</string>
+    <string name="native_conflicts_deleted">Đã xóa trường</string>
+    <!-- Button: keep this version of a conflicting field. -->
+    <string name="native_conflicts_use">Giữ phiên bản này</string>
+    <string name="native_conflicts_confirm">Lưu phiên bản này thành một thay đổi mới? Các thiết bị khác sẽ nhận được nó khi đồng bộ.</string>
+    <string name="native_conflicts_show">Hiển thị các phiên bản</string>
+    <string name="native_conflicts_author"><xliff:g id="author" example="Ann">%1$s</xliff:g> · <xliff:g id="device" example="Pixel 9">%2$s</xliff:g> · <xliff:g id="time" example="12:30">%3$s</xliff:g></string>
+    <!-- Kept copies and excluded changes -->
+    <!-- Label of a read-only copy of a collection that this device kept after losing access. -->
+    <string name="native_kept_copy_title">Bản sao giữ lại</string>
+    <string name="native_kept_copy_text">Bản sao chỉ đọc này không còn đồng bộ. Nội dung của nó có thể đã cũ.</string>
+    <string name="native_kept_title">Bản sao giữ lại</string>
+    <string name="native_kept_help">Bản sao giữ lại ở chế độ chỉ đọc và không còn đồng bộ. Một số chỉnh sửa có thể chỉ có trên thiết bị này. Hãy xem lại các thay đổi bị loại trừ trước khi loại bỏ bản sao.</string>
+    <string name="native_kept_review_action">Xem lại thay đổi bị loại trừ</string>
+    <string name="native_kept_discard_title">Loại bỏ bản sao</string>
+    <string name="native_kept_discard_text">Thao tác này xóa bản sao của <xliff:g id="collection" example="Family">%1$s</xliff:g> trên thiết bị này, bao gồm mọi chỉnh sửa bị loại trừ chỉ có ở đây. Hãy xem lại chúng trước khi loại bỏ. Không thể hoàn tác thao tác này.</string>
+    <string name="native_excluded_title">Thay đổi bị loại trừ của bạn</string>
+    <string name="native_excluded_help">Bạn đã thực hiện các thay đổi này trước khi thiết bị này biết mình đã mất quyền truy cập. Chúng sẽ không được đồng bộ.</string>
+    <string name="native_excluded_item">Mục <xliff:g id="item" example="1a2b3c4d">%1$s</xliff:g> · Thiết bị <xliff:g id="device" example="5a6b7c8d">%2$s</xliff:g> · <xliff:g id="time" example="12:30">%3$s</xliff:g></string>
+    <string name="native_excluded_show">Hiển thị thay đổi</string>
+    <string name="native_excluded_unavailable">Bản sao này không có giá trị đó.</string>
+    <string name="native_excluded_empty">Bản sao này không có thay đổi bị loại trừ nào của bạn.</string>
+    <!-- Recovery code -->
+    <string name="native_recovery_code_title">Mã khôi phục</string>
+    <string name="native_recovery_code_text">Hãy cất mã này ở nơi an toàn và giữ bí mật. Để khôi phục quyền truy cập vào kho này, bạn cũng cần một thiết bị đang hoạt động có bản sao đã mã hóa của các khóa của bạn.</string>
+    <string name="native_recovery_code_saved">Tôi đã lưu mã</string>
+    <string name="native_recovery_code_discard">Loại bỏ mã</string>
+    <string name="native_recovery_code_discard_title">Loại bỏ mã khôi phục?</string>
+    <string name="native_recovery_code_discard_text">Keyguard không thể hiển thị lại mã này. Không có nó, bạn không thể khôi phục quyền truy cập vào kho này.</string>
+    <string name="error_native_recovery_code_unavailable">Không có mã khôi phục nào để hiển thị trên thiết bị này.</string>
+    <string name="native_recovery_code_not_saved">Chưa lưu</string>
+    <string name="native_recovery_code_saved_on">Đã lưu ngày <xliff:g id="date" example="24 Nov 2026">%1$s</xliff:g></string>
+    <!-- Native account activity -->
+    <string name="native_activity_title">Activity log</string>
+    <string name="native_activity_more">Show earlier activity</string>
+    <string name="native_activity_help">Times show when this device received each change. Names are current.</string>
+    <string name="native_activity_empty">No activity on this device</string>
+    <string name="native_activity_failed">Couldn’t load the activity log</string>
+    <string name="native_activity_created">Created the vault</string>
+    <string name="native_activity_invited">Invited <xliff:g id="person" example="Ann">%1$s</xliff:g></string>
+    <string name="native_activity_removed">Removed <xliff:g id="person" example="Ann">%1$s</xliff:g> from the vault</string>
+    <string name="native_activity_renamed">Changed the name of <xliff:g id="person" example="Ann">%1$s</xliff:g></string>
+    <string name="native_activity_added_device">Added <xliff:g id="device" example="Pixel 9">%1$s</xliff:g></string>
+    <string name="native_activity_removed_device">Removed <xliff:g id="device" example="Pixel 9">%1$s</xliff:g></string>
+    <string name="native_activity_lost_device">Reported <xliff:g id="device" example="Pixel 9">%1$s</xliff:g> as lost</string>
+    <string name="native_activity_cut_device">Cut off <xliff:g id="device" example="Pixel 9">%1$s</xliff:g></string>
+    <string name="native_activity_grant_edit">Gave <xliff:g id="person" example="Ann">%1$s</xliff:g> edit access to <xliff:g id="collection" example="Family">%2$s</xliff:g></string>
+    <string name="native_activity_grant_view">Gave <xliff:g id="person" example="Ann">%1$s</xliff:g> view access to <xliff:g id="collection" example="Family">%2$s</xliff:g></string>
+    <string name="native_activity_revoke_edit">Revoked edit access for <xliff:g id="person" example="Ann">%1$s</xliff:g> in <xliff:g id="collection" example="Family">%2$s</xliff:g></string>
+    <string name="native_activity_revoke_view">Revoked view access for <xliff:g id="person" example="Ann">%1$s</xliff:g> in <xliff:g id="collection" example="Family">%2$s</xliff:g></string>
+    <string name="native_activity_collection_created">Created collection “<xliff:g id="collection" example="Family">%1$s</xliff:g>”</string>
+    <string name="native_activity_collection_deleted">Deleted collection “<xliff:g id="collection" example="Family">%1$s</xliff:g>”</string>
+    <string name="native_activity_icon_changed">Changed the shared vault icon</string>
+    <string name="native_activity_icon_removed">Removed the shared vault icon</string>
+    <string name="native_activity_minimum">Set the minimum vault version to <xliff:g id="version" example="2">%1$s</xliff:g></string>
+    <string name="native_activity_keys">Updated collection keys</string>
+    <!-- Vault fingerprint, separate from the temporary pairing digits. -->
+    <!-- The first digit groups of a security code, shortened. -->
+    <string name="native_fingerprint_short"><xliff:g id="digits" example="48210 93755 62118">%1$s</xliff:g> …</string>
+    <string name="native_fingerprint_text">So sánh từng nhóm chữ số với thiết bị kia khi gặp trực tiếp hoặc qua cuộc gọi. Nếu tất cả đều khớp, cả hai thiết bị có cùng một kho.</string>
+    <!-- Key protection and app password -->
+    <string name="native_key_protection_title">Bảo vệ khóa mã hóa</string>
+    <string name="native_key_protection_signing_key">Khóa ký</string>
+    <string name="native_key_protection_derived">Được mã hóa bằng một khóa dẫn xuất từ mật khẩu ứng dụng của bạn</string>
+    <string name="native_key_protection_hardware">Được mã hóa bằng một khóa dẫn xuất từ mật khẩu ứng dụng của bạn và một bí mật phần cứng</string>
+    <!-- Row label. Its value is “App password” or “App password or biometrics”. -->
+    <string name="native_key_protection_approval">Phê duyệt thay đổi bằng</string>
+    <string name="native_password_finishing">Keyguard sẽ hoàn tất việc cập nhật bảo vệ khóa mã hóa vào lần tới bạn mở kho.</string>
+    <string name="native_password_repair">Cập nhật bảo vệ khóa mã hóa</string>
+    <string name="native_password_earlier">Mật khẩu ứng dụng trước đây</string>
+    <string name="native_key_protection_repair_signing_key_text">Khóa ký của bạn vẫn đang dùng mật khẩu ứng dụng trước đây.</string>
+    <string name="native_key_protection_repair_recovery_code_text">Mã khôi phục của bạn vẫn đang dùng mật khẩu ứng dụng trước đây.</string>
+    <!-- Biometric approvals -->
+    <string name="native_approve_methods">Mật khẩu ứng dụng hoặc sinh trắc học</string>
+    <string name="native_approve_biometric">Phê duyệt thay đổi bằng sinh trắc học</string>
+    <string name="native_approve_enable_text">Bất kỳ ai có thể xác thực bằng sinh trắc học trên thiết bị này đều có thể phê duyệt thay đổi cho tài khoản này, kể cả việc thêm thiết bị.</string>
+    <string name="native_approve_password">Dùng mật khẩu ứng dụng</string>
+    <string name="native_approve_disable">Tắt phê duyệt bằng sinh trắc học</string>
+    <string name="native_approve_disable_all">Tắt phê duyệt bằng sinh trắc học cho mọi tài khoản trên thiết bị này</string>
+    <string name="native_approve_unavailable">Không thể phê duyệt bằng sinh trắc học. Hãy dùng mật khẩu ứng dụng.</string>
+    <string name="native_approve_independent">Tắt mở khóa bằng sinh trắc học sẽ không tắt phê duyệt bằng sinh trắc học cho các tài khoản ngang hàng của bạn.</string>
+    <!-- Saving vault items -->
+    <string name="error_native_item_changed">Mục đã thay đổi. Hãy mở lại mục.</string>
+    <string name="error_native_item_conflict">Hãy mở mục và chọn “<xliff:g id="action" example="Review conflicts">%1$s</xliff:g>” để giải quyết các thay đổi xung đột trước khi chỉnh sửa trường này.</string>
+    <string name="error_native_not_supported">Kho này chưa hỗ trợ thao tác này.</string>
+    <string name="error_native_move_not_supported">Kho này chưa hỗ trợ di chuyển mục giữa các bộ sưu tập.</string>
+    <string name="error_native_purge_refused">Thiết bị này không thể xóa các mục này.</string>
+    <!-- Reasons a change could not be saved. -->
+    <string name="error_native_refused_no_account">Tài khoản không có trên thiết bị này.</string>
+    <string name="error_native_refused_not_enrolled">Thiết bị này chưa được thêm vào kho.</string>
+    <string name="error_native_refused_stopped">Thiết bị này không thể thay đổi kho nữa.</string>
+    <string name="error_native_refused_too_old">Phiên bản Keyguard này quá cũ để thay đổi tài khoản này. Hãy cập nhật Keyguard.</string>
+    <string name="error_native_refused_no_edit">Bạn chỉ có thể xem bộ sưu tập này.</string>
+    <string name="error_native_refused_no_key">Thiết bị này không có khóa của bộ sưu tập.</string>
+    <string name="error_native_refused_item_missing">Mục không còn tồn tại.</string>
+    <string name="error_native_refused_item_exists">Đã có một mục với ID này.</string>
+    <string name="error_native_refused_invalid_id">ID không hợp lệ.</string>
+    <string name="error_native_refused_unknown_field">Mục này không có trường bạn đang muốn thay đổi.</string>
+    <string name="error_native_refused_duplicate_field">Thay đổi này chứa cùng một trường hai lần.</string>
+    <string name="error_native_refused_value_not_received">Một phần của mục chưa đến được thiết bị này.</string>
+    <string name="error_native_refused_value_too_large">Một giá trị quá lớn.</string>
+    <string name="error_native_refused_change_too_large">Thay đổi quá lớn.</string>
+    <string name="error_native_refused_attachment_wrong_item">Tệp đính kèm thuộc về một mục khác.</string>
+    <string name="error_native_refused_attachment_not_encrypted">Tệp đính kèm chưa được mã hóa.</string>
+    <string name="error_native_refused_unsupported_type">Kho này chưa hỗ trợ loại mục hoặc giá trị này.</string>
+    <!-- Attachments on this device and on other devices. -->
+    <string name="error_native_attachment_unreadable">Không thể mở tệp đính kèm.</string>
+    <string name="error_native_attachment_elsewhere">Tệp này nằm trên một thiết bị khác. Hãy thử lại khi một thiết bị có tệp đang trực tuyến.</string>
+    <string name="error_native_copy_file_elsewhere">Một tệp của mục này nằm trên thiết bị khác. Hãy mở tệp để tải xuống, rồi sao chép mục.</string>
+    <string name="error_native_file_unreadable">Không thể đọc tệp.</string>
     <string name="provider_2fa_authenticator">Trình xác thực</string>
     <string name="provider_2fa_duo_organization">Duo (Tổ chức)</string>
-    <string name="provider_2fa_fido2_webauthn">Xác thực Web FIDO2</string>
+    <string name="provider_2fa_fido2_webauthn">FIDO2 WebAuthn</string>
     <string name="provider_2fa_email">Email</string>
     <string name="yubikey_usb_title">Kết nối YubiKey qua USB</string>
-    <string name="yubikey_usb_text">Yêu cầu hỗ trợ USB-OTG.</string>
+    <string name="yubikey_usb_text">Yêu cầu hỗ trợ USB OTG.</string>
     <string name="yubikey_usb_touch_the_gold_sensor_note">Hãy chạm vào cảm biến vàng trên YubiKey của bạn ngay bây giờ.</string>
     <string name="yubikey_nfc_title">Giữ YubiKey của bạn phẳng trên mặt sau của thiết bị</string>
     <string name="yubikey_nfc_text">Yêu cầu hỗ trợ NFC.</string>
@@ -1464,9 +2079,9 @@
     <string name="password_strength_fair_label">Khá</string>
     <string name="password_strength_weak_label">Yếu</string>
     <!-- Shown next to a focused password field. -->
-    <string name="password_keyboard_hint_caps_lock">Caps Lock is on</string>
+    <string name="password_keyboard_hint_caps_lock">Caps Lock đang bật</string>
     <!-- Shown next to a focused password field, if the keyboard language is not English. -->
-    <string name="password_keyboard_hint_language">Keyboard language: <xliff:g id="language" example="RU">%1$s</xliff:g></string>
+    <string name="password_keyboard_hint_language">Ngôn ngữ bàn phím: <xliff:g id="language" example="RU">%1$s</xliff:g></string>
     <string name="passwords_very_strong_label">Mật khẩu rất mạnh</string>
     <string name="passwords_strong_label">Mật khẩu mạnh</string>
     <string name="passwords_good_label">Mật khẩu tốt</string>
@@ -1773,20 +2388,23 @@
     <string name="generator_gpg_key_email_title">Email</string>
     <string name="generator_gpg_key_modern_note">Tạo khóa OpenPGP với khóa ký/chứng nhận Ed25519 và một khóa phụ mã hóa X25519.</string>
     <string name="generator_gpg_key_rsa_note">Tạo khóa OpenPGP với một khóa chứng nhận RSA và các khóa phụ RSA riêng biệt để ký và mã hóa.</string>
-    <string name="generator_gpg_key_rfc9980_note">Creates a v6 OpenPGP key with <xliff:g id="signing_algorithm" example="ML-DSA-65+Ed25519">%1$s</xliff:g> signing/certification keys and an <xliff:g id="encryption_algorithm" example="ML-KEM-768+X25519">%2$s</xliff:g> encryption subkey (RFC 9980). Stays secure unless both the post-quantum and the classical algorithm are broken. GnuPG can't use it yet, and the GPG agent doesn't offer it.</string>
+    <string name="generator_gpg_key_rfc9980_note">Tạo khóa OpenPGP v6 với khóa ký/chứng nhận <xliff:g id="signing_algorithm" example="ML-DSA-65+Ed25519">%1$s</xliff:g> và khóa con mã hóa <xliff:g id="encryption_algorithm" example="ML-KEM-768+X25519">%2$s</xliff:g> (RFC 9980). An toàn trừ khi cả thuật toán kháng lượng tử lẫn thuật toán cổ điển đều bị phá vỡ. GnuPG chưa thể dùng khóa này, và GPG agent không cung cấp nó.</string>
     <string name="gpg_key_version_title">Phiên bản chứng chỉ</string>
     <string name="gpg_key_version_v4_note">Tương thích với GnuPG và các ứng dụng OpenPGP cũ.</string>
     <string name="gpg_key_version_v6_note">Sử dụng RFC 9580. Yêu cầu ứng dụng hỗ trợ chứng chỉ v6.</string>
     <string name="generator_gpg_key_modern_text">Dạng khóa OpenPGP hiện đại</string>
-    <string name="generator_gpg_key_post_quantum_text">Post-quantum, needs a client that supports RFC 9980</string>
+    <string name="generator_gpg_key_post_quantum_text">Kháng lượng tử, cần ứng dụng khách hỗ trợ RFC 9980</string>
     <string name="generator_key_length_title">Độ dài</string>
+    <string name="generator_key_curve_title">Đường cong</string>
     <string name="generator_key_length_item"><xliff:g id="length" example="1024">%1$s</xliff:g> bit</string>
-    <string name="generator_key_rsa_note">Tất cả các máy khách SSH đều hỗ trợ thuật toán này. Kích thước khóa ít nhất là 2048 bit được khuyến nghị cho RSA; 4096 bit là tốt hơn. Thuật toán RSA hoàn toàn có khả năng bị phá vỡ trong tương lai gần.</string>
-    <string name="generator_key_rsa_text">Tương thích với tất cả các máy chủ SSH</string>
-    <string name="generator_key_ed25519_note">Đây là tiêu chuẩn nhanh nhất và hiện đại nhất. Hỗ trợ trong các máy khách SSH vẫn chưa phổ biến.</string>
+    <string name="generator_key_rsa_note">Hoạt động với mọi ứng dụng khách và máy chủ SSH, kể cả các phiên bản cũ. Khóa và chữ ký có kích thước lớn, việc ký diễn ra chậm. Hãy dùng từ 3072 bit trở lên.</string>
+    <string name="generator_key_rsa_text">Tương thích với mọi máy chủ, khóa có kích thước lớn</string>
+    <string name="generator_key_ed25519_note">Nhanh, khóa và chữ ký ngắn. OpenSSH hỗ trợ thuật toán này từ năm 2014. Một số thiết bị cũ và hệ thống ở chế độ FIPS từ chối thuật toán này.</string>
     <string name="generator_key_ed25519_text">Tiêu chuẩn nhanh nhất và hiện đại nhất</string>
-    <string name="generator_key_mldsa44_ed25519_note">Combines post-quantum ML-DSA-44 with Ed25519. A signature stays secure unless both algorithms are broken. Both the client and the server must support it; OpenSSH needs version 10.6 or later.</string>
-    <string name="generator_key_mldsa44_ed25519_text">Post-quantum, needs OpenSSH 10.6 or later on both ends</string>
+    <string name="generator_key_mldsa44_ed25519_note">Kết hợp ML-DSA-44 kháng lượng tử với Ed25519. Chữ ký vẫn an toàn trừ khi cả hai thuật toán đều bị phá vỡ. Cả ứng dụng khách và máy chủ đều phải hỗ trợ; OpenSSH cần phiên bản 10.6 trở lên.</string>
+    <string name="generator_key_mldsa44_ed25519_text">Kháng lượng tử, cần OpenSSH 10.6 trở lên ở cả hai đầu</string>
+    <string name="generator_key_ecdsa_note">Ký bằng đường cong elliptic NIST. OpenSSH hỗ trợ thuật toán này từ năm 2011 và các hệ thống ở chế độ FIPS chấp nhận nó. Đường cong lớn hơn thì mạnh hơn nhưng chậm hơn; P-384 phù hợp với hầu hết nhu cầu.</string>
+    <string name="generator_key_ecdsa_text">Đường cong NIST, hoạt động trên hệ thống ở chế độ FIPS</string>
     <string name="generator_create_item_with_password_title">Tạo thông tin đăng nhập mới bằng mật khẩu</string>
     <string name="generator_create_item_with_username_title">Tạo thông tin đăng nhập mới với tên người dùng</string>
     <string name="generator_create_item_with_ssh_key_title">Tạo mục Khóa SSH mới</string>
@@ -1838,8 +2456,8 @@
     <string name="watchtower_item_unsecure_websites_text">Thay đổi các URL sử dụng giao thức HTTP để sử dụng giao thức HTTPS, vì giao thức sau sử dụng mã hóa tiên tiến nhất hiện có.</string>
     <string name="watchtower_item_inactive_2fa_title">Xác thực hai yếu tố chưa bật</string>
     <string name="watchtower_item_inactive_2fa_text">Các trang web có sẵn xác thực hai yếu tố nhưng bạn chưa thiết lập.</string>
-    <string name="watchtower_item_unusable_2fa_title">Unusable two-factor authentication</string>
-    <string name="watchtower_item_unusable_2fa_text">Items with a one-time password that Keyguard can't generate codes from.</string>
+    <string name="watchtower_item_unusable_2fa_title">Xác thực hai yếu tố không dùng được</string>
+    <string name="watchtower_item_unusable_2fa_text">Các mục có mật khẩu dùng một lần mà Keyguard không thể tạo mã.</string>
     <string name="watchtower_item_inactive_passkey_title">Các khóa truy cập có sẵn</string>
     <string name="watchtower_item_inactive_passkey_text">Những trang web đã có sẵn khóa truy cập nhưng bạn chưa thiết lập. Nó đơn giản và an toàn hơn mật khẩu.</string>
     <string name="watchtower_item_incomplete_items_title">Các mục chưa hoàn thành</string>
@@ -1859,32 +2477,39 @@
     <string name="watchtower_item_compromised_accounts_title">Tài khoản bị xâm phạm</string>
     <string name="watchtower_item_compromised_accounts_text">Kiểm tra vi phạm dữ liệu bằng tên người dùng hoặc địa chỉ email.</string>
     <string name="watchtower_notification_new_alerts_title">Cảnh báo mới của Tháp canh</string>
-    <string name="update_available_title">Update available</string>
+    <string name="update_available_title">Có bản cập nhật</string>
     <!-- Describes a new release of the app: the text of the notification and of the "Update available" item at the top of Settings. The placeholder is the version, e.g. 3.8.2. -->
     <string name="update_available_version_text">Keyguard %1$s</string>
-    <string name="notification_app_update_channel_name">App updates</string>
+    <string name="notification_app_update_channel_name">Cập nhật ứng dụng</string>
     <string name="watchtower_alerts_header_title">Các cảnh báo tháp canh mới</string>
     <string name="watchtower_alerts_new_title">Cảnh báo mới</string>
     <string name="watchtower_alerts_empty_title">Không có cảnh báo mới</string>
     <string name="watchtower_alerts_empty_text">Cảnh báo bảo mật về các mục trong kho của bạn sẽ xuất hiện ở đây.</string>
     <string name="watchtower_alerts_unread_label">Chưa đọc</string>
     <string name="watchtower_mark_all_as_read_title">Đánh dấu tất cả như đã đọc</string>
+    <!-- Android foreground notification for both sharing flows. Do not include vault or website details. -->
+    <string name="notification_vault_share_channel_name">Chia sẻ với trình duyệt</string>
+    <string name="notification_vault_share_title">Đang chia sẻ với trình duyệt</string>
+    <string name="notification_vault_share_connected">Đã kết nối · Còn <xliff:g id="time" example="4:59">%1$s</xliff:g></string>
+    <string name="notification_vault_share_requested">Xem lại yêu cầu điền · Còn <xliff:g id="time" example="0:59">%1$s</xliff:g></string>
+    <string name="notification_vault_share_review">Xem lại</string>
+    <string name="notification_vault_share_stop">Dừng</string>
     <string name="notification_vault_backup_title">Đang sao lưu kho</string>
     <string name="changepassword_header_title">Thay đổi mật khẩu ứng dụng</string>
     <string name="changepassword_change_password_button">Đổi mật khẩu</string>
     <string name="changepassword_disclaimer_local_note">Mật khẩu ứng dụng không bao giờ được lưu trữ trên thiết bị cũng như không được gửi qua mạng. Nó được sử dụng để tạo khóa bí mật dùng để mã hóa dữ liệu cục bộ.</string>
     <string name="changepassword_disclaimer_abuse_note">Trừ khi bạn nghi ngờ có sự truy cập trái phép hoặc phát hiện phần mềm độc hại trên thiết bị, không cần phải thay đổi mật khẩu nếu đó là mật khẩu mạnh, duy nhất.</string>
     <string name="changepassword_password_changed_successfully">Mật khẩu đã được thay đổi thành công</string>
-    <string name="changepassword_master_password_title">Thay đổi mật khẩu chính</string>
+    <string name="changepassword_master_password_title">Thay đổi mật khẩu ứng dụng</string>
     <string name="exportaccount_header_title">Xuất các mục</string>
     <string name="exportaccount_password_label">Mật khẩu tệp lưu trữ</string>
     <string name="exportaccount_format_note">Xuất kho lưu trữ dưới dạng tệp ZIP được mã hóa.</string>
-    <string name="exportaccount_bitwarden_compatibility">Bitwarden compatibility</string>
-    <string name="exportaccount_bitwarden_compatibility_note">Improves compatibility with Bitwarden imports. Some data may be changed or lost in the export.</string>
+    <string name="exportaccount_bitwarden_compatibility">Tương thích với Bitwarden</string>
+    <string name="exportaccount_bitwarden_compatibility_note">Cải thiện khả năng tương thích với việc nhập vào Bitwarden. Một số dữ liệu có thể bị thay đổi hoặc mất khi xuất.</string>
     <string name="exportaccount_format_title">Định dạng</string>
     <string name="exportaccount_format_zip">Tệp nén ZIP</string>
-    <string name="exportaccount_format_zip_age">ZIP archive + age</string>
-    <string name="exportaccount_format_zip_age_note">Export vault as a ZIP archive encrypted with age. Import it into Keyguard, or decrypt it with age and extract the ZIP.</string>
+    <string name="exportaccount_format_zip_age">Tệp lưu trữ ZIP + age</string>
+    <string name="exportaccount_format_zip_age_note">Xuất kho dưới dạng tệp lưu trữ ZIP được mã hóa bằng age. Nhập vào Keyguard, hoặc giải mã bằng age rồi giải nén ZIP.</string>
     <string name="exportaccount_format_kdbx">Cơ sở dữ liệu KeePass (KDBX)</string>
     <string name="exportaccount_kdbx_password_label">Mật khẩu cơ sở dữ liệu</string>
     <string name="exportaccount_format_kdbx_note">Xuất kho dưới dạng cơ sở dữ liệu KeePass. Thư mục sẽ trở thành nhóm. Tổ chức và danh mục sẽ không được xuất.</string>
@@ -1919,8 +2544,8 @@
     <string name="credential_exchange_export_credential_note">Ghi chú</string>
     <string name="credential_exchange_export_credential_fields">Trường tùy chỉnh</string>
     <string name="credential_exchange_export_credential_ssh_key">Khóa SSH</string>
-    <string name="credential_exchange_export_credential_gpg_key">GPG key</string>
-    <string name="credential_exchange_export_credential_environment">Environment</string>
+    <string name="credential_exchange_export_credential_gpg_key">Khóa GPG</string>
+    <string name="credential_exchange_export_credential_environment">Môi trường</string>
     <string name="credential_exchange_export_export_button">Chuyển</string>
     <string name="credential_exchange_export_error_unknown">Đã xảy ra lỗi khi chuẩn bị các mục.</string>
     <string name="credential_exchange_import_review_all_items_section">Tất cả các mục</string>
@@ -1938,9 +2563,15 @@
     <string name="credential_exchange_import_error_no_providers">Không có ứng dụng nào đã cài đặt có thể chia sẻ thông tin xác thực theo cách này.</string>
     <string name="credential_exchange_import_error_parse">Không thể đọc dữ liệu đã nhận.</string>
     <string name="credential_exchange_import_error_unknown">Đã xảy ra lỗi khi nhập các mục.</string>
-    <string name="import_error_save">Không thể nhập thông tin xác thực.</string>
+    <string name="import_error_review_item">Mục <xliff:g id="position" example="12">%1$d</xliff:g> trong danh sách xem lại</string>
+    <string name="import_error_prepare_item">Keyguard không thể chuẩn bị mục này. Chưa có gì được nhập. Hãy bỏ chọn mục này rồi thử lại.</string>
+    <string name="import_error_start">Quá trình nhập chưa bắt đầu. Hãy quay lại tài khoản rồi thử lại.</string>
+    <string name="import_error_destination">Keyguard không thể kiểm tra tài khoản đích. Chưa có gì được nhập. Hãy đảm bảo bạn có thể chỉnh sửa tài khoản rồi thử lại.</string>
+    <string name="import_error_prepare">Keyguard không thể chuẩn bị các mục đã chọn. Chưa có gì được nhập. Hãy thử nhập ít mục hơn mỗi lần.</string>
+    <string name="import_error_folders">Keyguard không thể tạo xong các thư mục. Chưa có mục nào được lưu. Hãy kiểm tra các thư mục mới trong tài khoản đích trước khi thử lại.</string>
+    <string name="import_error_save_unconfirmed">Keyguard không thể xác nhận dữ liệu nhập đã được lưu. Để tránh trùng lặp, hãy kiểm tra tài khoản đích trước khi thử lại.</string>
     <string name="import_success_title">Đã nhập xong</string>
-    <string name="untitled">Untitled</string>
+    <string name="untitled">Không có tiêu đề</string>
     <string name="import_header_text">Chuyển các mục từ trình quản lý mật khẩu khác. Không có gì được lưu cho đến khi bạn xem lại các mục và xác nhận nhập.</string>
     <string name="import_source_device_section">Ứng dụng khác trên thiết bị này</string>
     <string name="import_source_credential_exchange_title">Trao đổi thông tin xác thực</string>
@@ -1950,6 +2581,7 @@
     <string name="import_error_parse">Tệp không phải bản xuất <xliff:g id="format" example="Chrome">%1$s</xliff:g>.</string>
     <string name="import_error_too_large">Tệp quá lớn để nhập.</string>
     <string name="import_error_attachment_too_large">Một tệp đính kèm quá lớn để nhập.</string>
+    <string name="import_error_attachment_unreadable">Keyguard không thể đọc hoặc lưu một tệp đính kèm. Chưa có gì được nhập. Hãy kiểm tra nguồn và dung lượng lưu trữ còn trống, hoặc bỏ chọn mục rồi thử lại.</string>
     <string name="import_error_unreadable">Không thể đọc tệp.</string>
     <string name="import_error_premium">Nhập mục yêu cầu Keyguard Premium.</string>
     <string name="import_error_wrong_password">Sai mật khẩu</string>
@@ -1960,14 +2592,14 @@
     <string name="import_source_backup_section">Bản sao lưu Keyguard</string>
     <string name="import_key_file_password_text">Cơ sở dữ liệu <xliff:g id="format" example="KeePass">%1$s</xliff:g> đã bị khóa. Nhập mật khẩu, chọn tệp khóa của nó, hoặc cả hai.</string>
     <string name="import_error_wrong_password_or_key_file">Sai mật khẩu hoặc tệp khóa</string>
-    <string name="import_backup_password_text">The backup is encrypted. Enter the backup password.</string>
-    <string name="import_backup_snapshots_text">Choose the snapshot to import.</string>
-    <string name="import_backup_empty_label">The snapshot has no items that can be imported.</string>
-    <string name="import_backup_error_not_found">This location has no Keyguard backup.</string>
-    <string name="import_backup_error_access_denied">The location rejected the credentials or denied access.</string>
-    <string name="import_backup_error_unreachable">The location couldn't be reached.</string>
-    <string name="import_backup_error_unreadable">The backup couldn't be read. It may be damaged, or made by a newer version of Keyguard.</string>
-    <string name="import_backup_error_empty">The backup has no snapshots.</string>
+    <string name="import_backup_password_text">Bản sao lưu đã được mã hóa. Hãy nhập mật khẩu sao lưu.</string>
+    <string name="import_backup_snapshots_text">Chọn bản chụp nhanh để nhập.</string>
+    <string name="import_backup_empty_label">Bản chụp nhanh không có mục nào có thể nhập.</string>
+    <string name="import_backup_error_not_found">Vị trí này không có bản sao lưu Keyguard.</string>
+    <string name="import_backup_error_access_denied">Vị trí đã từ chối thông tin xác thực hoặc từ chối quyền truy cập.</string>
+    <string name="import_backup_error_unreachable">Không thể kết nối đến vị trí này.</string>
+    <string name="import_backup_error_unreadable">Không thể đọc bản sao lưu. Bản sao lưu có thể bị hỏng hoặc được tạo bởi phiên bản Keyguard mới hơn.</string>
+    <string name="import_backup_error_empty">Bản sao lưu không có bản chụp nhanh nào.</string>
     <string name="import_source_authenticator_section">Ứng dụng xác thực</string>
     <string name="import_source_google_authenticator_text">Quét mã QR của bản xuất.</string>
     <string name="otp_migration_header_text">Trong <xliff:g id="app" example="Google Authenticator">%1$s</xliff:g>, hãy xuất tài khoản và quét mọi mã QR mà ứng dụng hiển thị. Sẽ không có gì được lưu cho đến khi bạn nhập.</string>
@@ -2017,12 +2649,12 @@
     <string name="settingssearch_backup_location_keywords">đích thư mục máy chủ WebDAV S3 bucket</string>
     <string name="settingssearch_backup_password_keywords">mã hóa mật khẩu đã cấu hình</string>
     <string name="settingssearch_build_ref_keywords">phiên bản commit mã nguồn bản dựng tham chiếu</string>
-    <string name="settingssearch_app_update_level_keywords">update release new version notification</string>
-    <string name="settingssearch_app_update_delay_keywords">update release new version delay</string>
+    <string name="settingssearch_app_update_level_keywords">cập nhật bản phát hành phiên bản mới thông báo</string>
+    <string name="settingssearch_app_update_delay_keywords">cập nhật bản phát hành phiên bản mới trì hoãn</string>
     <string name="settingssearch_license_keywords">giấy phép bản quyền mã quyền sử dụng</string>
     <string name="settingssearch_search_placeholder">Tìm các thiết đặt</string>
     <string name="settings_appearance_header_title">Diện mạo</string>
-    <string name="settings_behavior_header_title">Behavior</string>
+    <string name="settings_behavior_header_title">Hành vi</string>
     <string name="settings_autofill_header_title">Tự động điền</string>
     <string name="settings_dev_header_title">Phát triển</string>
     <string name="settings_experimental_header_title">Thử nghiệm</string>
@@ -2084,6 +2716,7 @@
     <string name="pref_item_behavior_title">Hành vi</string>
     <string name="pref_item_behavior_desktop_text">Khởi động, cửa sổ và phím tắt</string>
     <string name="pref_item_behavior_mobile_text">Liên kết và màn hình</string>
+    <string name="pref_item_behavior_portable_text">Thu nhỏ khi sao chép, phím tắt và tự gõ</string>
     <string name="pref_item_appearance_restart_note">Có hiệu lực sau khi khởi động lại Keyguard.</string>
     <string name="pref_item_dev_title">Phát triển</string>
     <string name="pref_item_dev_text">Kiểm thử các thiết đặt để phát triển</string>
@@ -2098,7 +2731,7 @@
     <string name="backup_step_with_progress"><xliff:g id="step" example="Backing up attachments">%1$s</xliff:g> - <xliff:g id="progress" example="3 MB / 10 MB">%2$s</xliff:g></string>
     <string name="backup_step_preparing">Đang chuẩn bị bản sao lưu</string>
     <string name="backup_step_opening_repository">Đang mở kho bản sao lưu</string>
-    <string name="backup_step_upgrading_encryption">Upgrading encryption</string>
+    <string name="backup_step_upgrading_encryption">Đang nâng cấp mã hóa</string>
     <string name="backup_step_exporting_vault">Đang xuất dữ liệu kho</string>
     <string name="backup_step_scanning_attachments">Đang quét tệp đính kèm</string>
     <string name="backup_step_backing_up_attachments">Đang sao lưu tệp đính kèm</string>
@@ -2115,6 +2748,7 @@
     <string name="pref_item_automatic_backups_status_upgrade_pending_text">Quá trình nâng cấp mã hóa sao lưu bị gián đoạn. Hãy chạy lại nâng cấp để hoàn tất.</string>
     <string name="pref_item_automatic_backups_status_skipped_title">Lần sao lưu gần nhất đã bị bỏ qua</string>
     <string name="pref_item_automatic_backups_status_skipped_text">%1$s</string>
+    <string name="pref_item_automatic_backups_status_first_pending">Lần sao lưu đầu tiên đang chờ. Hãy giữ Keyguard mở và đã mở khóa cho đến khi sao lưu xong.</string>
     <string name="pref_item_automatic_backups_status_never_title">Chưa có bản sao lưu</string>
     <string name="pref_item_automatic_backups_status_never_text">Cấu hình sao lưu tự động, rồi chạy lần sao lưu đầu tiên theo cách thủ công hoặc chờ kho có thay đổi.</string>
     <string name="pref_item_automatic_backups_status_reason_vault_locked">Kho đã bị khóa.</string>
@@ -2134,6 +2768,7 @@
     <string name="pref_item_automatic_backups_panel_blobs_label">Khối dữ liệu tệp đính kèm</string>
     <string name="pref_item_automatic_backups_panel_blobs_value">%1$d mới, %2$d được dùng lại</string>
     <string name="pref_item_automatic_backups_panel_last_change_label">Lần thay đổi kho gần nhất</string>
+    <string name="pref_item_automatic_backups_panel_success_label">Lần sao lưu thành công gần nhất</string>
     <string name="pref_item_automatic_backups_panel_pending_changes_label">Thay đổi đang chờ sao lưu</string>
     <string name="pref_item_automatic_backups_run_now_title">Sao lưu ngay</string>
     <string name="pref_item_automatic_backups_import_title">Nhập từ bản sao lưu</string>
@@ -2150,7 +2785,7 @@
     <string name="pref_item_automatic_backups_details_repository_structure_title">Cấu trúc kho bản sao lưu</string>
     <string name="pref_item_automatic_backups_details_repository_structure_text">Kho sao lưu được mã hóa dùng age cho siêu dữ liệu và chỉ mục, còn ảnh chụp nhanh và blob dùng ZIP AES-256. Giải mã repo.zip.age bằng mật khẩu sao lưu với bất kỳ công cụ age nào, rồi giải nén; repo.json lưu khóa chỉ mục trong keys.index. Dùng khóa đó để giải mã indexes/*.zip.age mới nhất. Chỉ mục trỏ đến từng tệp nén snapshots/*.zip và blobs/**/*.zip, đồng thời lưu mật khẩu ZIP của tệp đó trong encryption.keyBase64. repo.zip chỉ là tệp đánh dấu, không chứa khóa. Kho cũ hơn dùng ZIP AES-256 cho mọi thành phần: mở repo.zip và indexes/*.zip bằng mật khẩu sao lưu. Nếu chưa đặt mật khẩu sao lưu, các tệp này là tệp nén ZIP thông thường.</string>
     <string name="pref_item_automatic_backups_details_retention_title">Lưu giữ ảnh chụp nhanh</string>
-    <string name="pref_item_automatic_backups_details_retention_text">Ảnh chụp nhanh được lưu giữ theo từng nhóm thời gian, nên lịch sử không chỉ gồm các ảnh chụp nhanh gần nhất theo thứ tự. Keyguard giữ lại ảnh chụp nhanh mới nhất, sau đó ưu tiên các mốc hằng ngày trong tuần qua và các mốc hằng tuần trong tháng qua; số chỗ còn lại dành cho các ảnh chụp nhanh mới nhất hiện có.</string>
+    <string name="pref_item_automatic_backups_details_retention_text">Mỗi lần sao lưu đều giữ lại bản chụp nhanh mà nó tạo ra, ngay cả khi đồng hồ thiết bị bị lùi lại. Trong giới hạn bạn đặt, Keyguard sau đó giữ các bản chụp nhanh hằng tuần trong tháng qua, các bản chụp nhanh hằng ngày trong tuần qua và số bản chụp nhanh gần đây nhiều nhất mà giới hạn còn cho phép.</string>
     <string name="pref_item_automatic_backups_details_sync_title">Đồng bộ hóa đám mây</string>
     <string name="pref_item_automatic_backups_details_sync_text">Đồng bộ hóa toàn bộ thư mục sao lưu. Dùng cùng một mật khẩu sao lưu trên mọi thiết bị đọc các tệp nén được mã hóa.</string>
     <string name="pref_item_automatic_backups_location_title">Vị trí sao lưu</string>
@@ -2192,10 +2827,10 @@
     <string name="pref_item_app_build_ref_title">Giới thiệu bản dựng ứng dụng</string>
     <string name="pref_item_app_changelog_title">Nhật ký thay đổi ứng dụng</string>
     <string name="pref_item_app_update_level_title">Thông báo về bản cập nhật</string>
-    <string name="app_update_level_off">Off</string>
-    <string name="app_update_level_major">Major releases</string>
-    <string name="app_update_level_minor">Major and minor releases</string>
-    <string name="app_update_level_all">All releases</string>
+    <string name="app_update_level_off">Tắt</string>
+    <string name="app_update_level_major">Bản phát hành chính</string>
+    <string name="app_update_level_minor">Bản phát hành chính và phụ</string>
+    <string name="app_update_level_all">Tất cả bản phát hành</string>
     <!-- A title of the setting: how long a new release must be public before the app tells the user about it. -->
     <string name="pref_item_app_update_delay_title">Chờ sau khi phát hành</string>
     <string name="pref_item_app_update_delay_immediately_text">Ngay lập tức</string>
@@ -2259,7 +2894,7 @@
     <string name="pref_item_contact_us_title">Liên hệ chúng tôi</string>
     <string name="pref_item_experimental_title">Thử nghiệm</string>
     <string name="pref_item_change_app_password_title">Thay đổi mật khẩu ứng dụng</string>
-    <string name="pref_item_change_master_password_action">Đổi mật khẩu chính…</string>
+    <string name="pref_item_change_master_password_action">Đổi mật khẩu ứng dụng…</string>
     <string name="pref_item_require_app_password_title">Yêu cầu mật khẩu ứng dụng</string>
     <string name="pref_item_require_app_password_note">Ngoài thiết đặt bảo mật thông thường, mật khẩu ứng dụng của bạn sẽ được yêu cầu sau thời gian này hoặc khi thiết đặt sinh trắc học được thay đổi</string>
     <string name="pref_item_require_app_password_immediately_text">Ngay lập tức</string>
@@ -2320,7 +2955,7 @@
     <string name="pref_item_network_proxy_host_label">Máy chủ</string>
     <string name="pref_item_network_proxy_port_label">Cổng</string>
     <!-- The page of a two-factor method can not use the network proxy, for example a SOCKS5 proxy with a password. -->
-    <string name="network_proxy_webview_unsupported">This page can't load through the network proxy. Change the proxy in Settings &gt; Other, or use another method.</string>
+    <string name="network_proxy_webview_unsupported">Trang này không thể tải qua proxy mạng. Hãy đổi proxy trong Thiết đặt &gt; Khác, hoặc dùng cách khác.</string>
     <string name="pref_item_autotype_speed_title">Tốc độ gõ tự động</string>
     <string name="pref_item_autotype_speed_fast">Nhanh</string>
     <string name="pref_item_autotype_speed_normal">Bình thường</string>
@@ -2374,7 +3009,7 @@
     <string name="pref_item_agent_filters_summary_active">Bộ lọc đang hoạt động</string>
     <string name="pref_item_agent_history_title">Nhật ký yêu cầu</string>
     <string name="pref_item_generator_history_retention_title">Xóa lịch sử trình tạo sau</string>
-    <string name="settingssearch_history_retention_keywords">retention cleanup</string>
+    <string name="settingssearch_history_retention_keywords">lưu giữ dọn dẹp</string>
     <string name="pref_item_agent_history_retention_title">Xóa nhật ký yêu cầu sau</string>
     <string name="pref_item_agent_history_retention_note">Áp dụng cho nhật ký yêu cầu của tác nhân SSH, tác nhân GPG và dòng lệnh.</string>
     <string name="pref_item_ssh_agent_enable_title">Bật SSH agent</string>
@@ -2431,8 +3066,8 @@
         A title of the system popup that asks a user to use his biometric to later
         be able to use it to unlock the vault. -->
     <string name="pref_item_biometric_unlock_confirm_title">Mở khóa sinh trắc học</string>
-    <string name="pref_item_biometric_unlock_timeout_title">Yêu cầu mật khẩu chính sau</string>
-    <string name="pref_item_biometric_unlock_description">Mở khóa kho bằng sinh trắc học thay vì nhập mật khẩu chính. Bạn cần xác thực sinh trắc học để bật tính năng này.</string>
+    <string name="pref_item_biometric_unlock_timeout_title">Yêu cầu mật khẩu ứng dụng sau</string>
+    <string name="pref_item_biometric_unlock_description">Mở khóa kho bằng sinh trắc học thay vì nhập mật khẩu ứng dụng. Bạn cần xác thực sinh trắc học để bật tính năng này.</string>
     <string name="pref_item_keep_screen_on_title">Giữ màn hình bật trong khi xem các mục</string>
     <string name="pref_item_autofill_service_title">Dịch vụ tự động điền</string>
     <string name="pref_item_autofill_service_text">Sử dụng Khung tự động điền Android để hỗ trợ điền thông tin đăng nhập vào các ứng dụng khác trên thiết bị</string>
@@ -2452,6 +3087,8 @@
     <string name="pref_item_autofill_auto_copy_otp_title">Tự động sao chép mật khẩu một lần</string>
     <string name="pref_item_autofill_auto_copy_otp_text">Khi điền thông tin đăng nhập, tự động sao chép mật khẩu một lần</string>
     <string name="pref_item_autofill_default_match_detection_title">Phát hiện kết quả khớp mặc định</string>
+    <string name="pref_item_autofill_locked_suggestions_title">Gợi ý thông tin đăng nhập khi đang khóa</string>
+    <string name="pref_item_autofill_locked_suggestions_text">Lưu tên thông tin đăng nhập, tên người dùng đã che, trạng thái yêu thích và dữ liệu khớp ứng dụng hoặc trang web bên ngoài kho trên thiết bị này. Mở khóa để điền.</string>
     <string name="pref_item_autofill_inline_suggestions_title">Đề xuất nội tuyến</string>
     <string name="pref_item_autofill_inline_suggestions_text">Nhúng đề xuất tự động điền trực tiếp vào bàn phím tương thích</string>
     <!-- Keyguard keyboard, Android: the name of Keyguard's fill keyboard, a panel without letters that fills logins into the focused field. Titles its settings switch -->
@@ -2497,7 +3134,7 @@
     <string name="pref_item_premium_membership_benefit_support_development">Ủng hộ việc phát triển độc lập</string>
     <string name="pref_item_premium_membership_footer">Đăng ký gói hoặc mua một lần để mở khóa toàn bộ tính năng. Gói trọn đời chỉ cần thanh toán một lần.</string>
     <string name="pref_item_premium_membership_direct_note">Bản dựng này bao gồm tất cả các tính năng Cao cấp.</string>
-    <string name="pref_item_premium_membership_included_note">Vì lý do lịch sử, bản dựng này bao gồm tất cả các tính năng Cao cấp.</string>
+    <string name="pref_item_premium_membership_included_note">Vì lý do lịch sử, bản dựng này bao gồm một số tính năng Premium.</string>
     <string name="pref_item_premium_membership_relay_note">Đã bao gồm chỉnh sửa kho và nhiều tài khoản. Để liên kết thiết bị qua máy chủ chuyển tiếp của Keyguard, hãy mua giấy phép hoặc liên kết mã quyền sử dụng hiện có.</string>
     <string name="pref_item_premium_membership_buy_license_title">Mua giấy phép</string>
     <string name="pref_item_premium_status_active">Hiệu lực</string>
@@ -2579,11 +3216,11 @@
     <string name="feat_item_duplicate_items_text">Tìm và gộp các mục trùng lặp.</string>
     <string name="feat_section_misc_title">Linh tinh</string>
     <string name="feat_item_multi_selection_title">Nhiều lựa chọn</string>
-    <string name="feat_item_multi_selection_text">Gộp các mật mã, tăng cường tái cấu trúc bằng các thao tác hàng loạt.</string>
+    <string name="feat_item_multi_selection_text">Gộp các mục hoặc dùng thao tác hàng loạt để sắp xếp chúng.</string>
     <string name="feat_item_show_barcode_title">Hiển thị dưới dạng mã vạch</string>
     <string name="feat_item_show_barcode_text">Mã hóa văn bản thành các mã vạch khác nhau.</string>
     <string name="feat_item_generator_title">Bộ tạo</string>
-    <string name="feat_item_generator_text">Tạo các mật khẩu hoặc tên người dùng.</string>
+    <string name="feat_item_generator_text">Tạo mật khẩu, tên người dùng, email và khóa.</string>
     <string name="feat_item_export_title">Xuất</string>
     <string name="feat_item_export_text">Xuất dữ liệu của Kho, bao gồm cả tệp đính kèm.</string>
     <string name="datasafety_header_title">An toàn dữ liệu</string>
@@ -2594,16 +3231,16 @@
     <string name="datasafety_local_settings_note">Các thiết đặt người dùng được mã hóa bằng khóa dành riêng cho thiết bị.</string>
     <string name="datasafety_local_settings_no_app_encryption_note">Thiết đặt người dùng được lưu trữ cục bộ và không được mã hóa ở cấp ứng dụng.</string>
     <string name="datasafety_local_vault_section">Kho</string>
-    <string name="datasafety_local_encryption_algorithm_intro_v2">The Vault is encrypted with a random Key. The App password protects that Key:</string>
-    <string name="datasafety_local_encryption_algorithm_outro_v2">The Salt and the Key, encrypted with the Key-encryption key, are then stored locally on a device. Unlocking derives the Key-encryption key again to decrypt the Key.</string>
+    <string name="datasafety_local_encryption_algorithm_intro_v2">Kho được mã hóa bằng một khóa mã hóa ngẫu nhiên. Mật khẩu ứng dụng bảo vệ khóa đó:</string>
+    <string name="datasafety_local_encryption_algorithm_outro_v2">Sau đó, thiết bị lưu cục bộ muối và khóa đã được mã hóa bằng khóa mã hóa khóa. Khi mở khóa, khóa mã hóa khóa được dẫn xuất lại để giải mã khóa.</string>
     <string name="datasafety_local_unlocking_vault">Mở khóa một kho có nghĩa là lưu trữ một Chìa khóa chính xác trong RAM của thiết bị, có được khả năng đọc và sửa đổi Kho đã mã hóa.</string>
     <string name="datasafety_local_stored_on_device_text">Dữ liệu cục bộ bao gồm các tệp tải xuống, thiết đặt người dùng và kho được lưu trữ trên thiết bị này.</string>
-    <string name="datasafety_local_kdf_versions_note">Việc dẫn xuất khóa (KDF) sử dụng Argon2id cho phiên bản 1 và PBKDF2 cho phiên bản cũ 0.</string>
+    <string name="datasafety_local_kdf_versions_note">Việc dẫn xuất khóa (KDF) sử dụng Argon2id với các tham số được đặt trong ứng dụng. Các kho cũ hơn dẫn xuất Khóa trực tiếp từ Mật khẩu ứng dụng, như bên dưới: phiên bản 1 dùng Argon2id với các tham số mặc định, phiên bản cũ 0 dùng PBKDF2. Lần thay đổi Mật khẩu ứng dụng hoặc cách dẫn xuất khóa tiếp theo sẽ giữ nguyên Khóa của các kho này và bảo vệ nó như trên.</string>
     <string name="datasafety_remote_section">Dữ liệu từ xa</string>
     <string name="datasafety_remote_text">Dữ liệu từ xa được lưu trữ trên máy chủ Bitwarden với mã hóa không-kiến ​​thức.</string>
     <string name="webdav_settings_header_title">Cấu hình máy chủ WebDAV</string>
     <string name="webdav_settings_url_title">URL WebDAV</string>
-    <string name="webdav_settings_auth_note">Nếu máy chủ WebDAV yêu cầu xác thực, hãy nhập thông tin đăng nhập máy chủ tại đây. Không nhập mật khẩu chính của bạn.</string>
+    <string name="webdav_settings_auth_note">Nếu máy chủ WebDAV yêu cầu xác thực, hãy nhập thông tin đăng nhập máy chủ tại đây. Không nhập mật khẩu ứng dụng hoặc mật khẩu cơ sở dữ liệu của bạn.</string>
     <string name="webdav_settings_test_title">Kiểm tra kết nối</string>
     <string name="webdav_settings_test_text">Ghi rồi xóa một tệp thử nghiệm nhỏ để xác minh quyền truy cập máy chủ.</string>
     <string name="webdav_settings_test_text_read_only">Đọc tài nguyên để xác minh quyền truy cập máy chủ.</string>
@@ -2625,8 +3262,8 @@
     <string name="s3_settings_region_title">Khu vực</string>
     <string name="s3_settings_bucket_title">Bucket</string>
     <string name="s3_settings_prefix_title">Tiền tố thư mục</string>
-    <string name="s3_settings_keepass_requirements">Phải có bucket, tên đối tượng, ID khóa truy cập và khóa truy cập bí mật. Tên đối tượng phải kết thúc bằng .kdbx.</string>
-    <string name="s3_settings_key_title">Tên đối tượng</string>
+    <string name="s3_settings_keepass_requirements">Phải có bucket, khóa đối tượng, ID khóa truy cập và khóa truy cập bí mật. Khóa đối tượng phải kết thúc bằng .kdbx.</string>
+    <string name="s3_settings_key_title">Khóa đối tượng</string>
     <string name="s3_settings_access_key_id_title">ID khóa truy cập</string>
     <string name="s3_settings_secret_access_key_title">Khóa truy cập bí mật</string>
     <string name="s3_settings_auth_note">Nhập khóa truy cập cho bucket này.</string>
@@ -2669,7 +3306,7 @@
     <string name="gpg_agent_request_approval_decrypt_message_known_app"><xliff:g id="who" example="Keyguard">%1$s</xliff:g> muốn sử dụng khóa GPG sau đây để giải mã dữ liệu:</string>
     <string name="gpg_agent_request_approval_decrypt_message_unknown_app">Một ứng dụng muốn sử dụng khóa GPG sau đây để giải mã dữ liệu:</string>
     <string name="gpg_agent_setup_intro">Thiết lập GnuPG để sử dụng GPG agent của Keyguard cho việc ký và giải mã mà không để lộ dữ liệu khóa riêng tư.</string>
-    <string name="gpg_agent_setup_unsupported_text">GPG agent chỉ khả dụng trong phiên bản máy tính để bàn của Keyguard.</string>
+    <string name="gpg_agent_setup_unsupported_text">Tác nhân GPG không khả dụng trên thiết bị này.</string>
     <string name="gpg_agent_setup_step_1_title">1. Bật GPG agent trong Keyguard</string>
     <string name="gpg_agent_setup_step_1_text">Mở thiết đặt GPG, bật GPG agent và đảm bảo kho chứa một khóa GPG mà agent được phép sử dụng.</string>
     <string name="gpg_agent_setup_step_2_title">2. Cấu hình GNUPGHOME</string>
@@ -2708,6 +3345,7 @@
     <string name="gpg_tools_public_key_invalid">Hãy dán các chứng chỉ công khai hợp lệ ở dạng armor. Không thể thêm dữ liệu đầu vào không được hỗ trợ hoặc không đầy đủ.</string>
     <string name="gpg_tools_public_key_private">Chỉ dán các chứng chỉ công khai. Không thể thêm khóa riêng tư tại đây.</string>
     <string name="gpg_tools_public_key_not_encryptable">Mỗi người nhận phải có khóa mã hóa hiện có thể sử dụng.</string>
+    <string name="gpg_encryption_recipient_limit">Bạn có thể mã hóa cho tối đa <xliff:g id="limit" example="64">%1$d</xliff:g> khóa người nhận mỗi lần.</string>
     <string name="gpg_tools_export_failed">Không thể lưu kết quả. Hãy thử một vị trí khác.</string>
     <string name="gpg_tools_importing">Đang nhập tệp…</string>
     <string name="gpg_tools_exporting">Đang lưu tệp…</string>
@@ -2732,10 +3370,10 @@
     <string name="gpg_tools_operation_decrypt_text">Giải mã văn bản hoặc tệp bằng các khóa riêng tư đã lưu</string>
     <string name="gpg_tools_operation_sign_text">Ký văn bản hoặc tệp bằng một khóa riêng tư đã lưu</string>
     <string name="gpg_tools_operation_verify_text">Xác minh chữ ký nội tuyến hoặc tách rời</string>
-    <string name="gpg_tools_drop_file_to_encrypt">Drop a file to encrypt it</string>
-    <string name="gpg_tools_drop_file_to_decrypt">Drop a file to decrypt it</string>
-    <string name="gpg_tools_drop_file_to_sign">Drop a file to sign it</string>
-    <string name="gpg_tools_drop_file_to_verify">Drop a file to verify it</string>
+    <string name="gpg_tools_drop_file_to_encrypt">Thả tệp vào đây để mã hóa</string>
+    <string name="gpg_tools_drop_file_to_decrypt">Thả tệp vào đây để giải mã</string>
+    <string name="gpg_tools_drop_file_to_sign">Thả tệp vào đây để ký</string>
+    <string name="gpg_tools_drop_file_to_verify">Thả tệp vào đây để xác minh chữ ký</string>
     <string name="gpg_tools_mode_cleartext">Văn bản rõ</string>
     <string name="gpg_tools_mode_inline">Nội tuyến</string>
     <string name="gpg_tools_mode_detached">Tách rời</string>
@@ -2850,6 +3488,14 @@
     <string name="pref_item_automatic_backups_not_configured">Chưa cấu hình</string>
     <string name="pref_item_automatic_backups_choose_folder_action">Chọn thư mục…</string>
     <string name="pref_item_automatic_backups_save_verify_action">Lưu và kiểm tra</string>
+    <string name="pref_item_automatic_backups_wizard_destination_portable_detail">Chọn một thư mục WebDAV có sẵn hoặc một tiền tố S3.</string>
+    <string name="pref_item_automatic_backups_check_destination">Kiểm tra nơi lưu</string>
+    <string name="pref_item_automatic_backups_create_repository">Nơi lưu này đang trống. Bật sao lưu sẽ tạo một kho sao lưu tại đây.</string>
+    <string name="pref_item_automatic_backups_adopt_empty">Kho sao lưu này chưa có bản chụp nhanh nào. Hãy bật sao lưu để dùng nó.</string>
+    <plurals name="pref_item_automatic_backups_adopt_repository">
+        <item quantity="other">This repository has %1$d snapshots. The latest is from %2$s. Your retention setting may delete older snapshots.</item>
+    </plurals>
+    <string name="pref_item_automatic_backups_setup_again">Hãy thiết lập lại sao lưu để xác minh nơi lưu trước khi ghi.</string>
     <string name="pref_item_automatic_backups_wizard_title">Thiết lập sao lưu</string>
     <string name="pref_item_automatic_backups_wizard_destination_title">Chọn nơi lưu</string>
     <string name="pref_item_automatic_backups_wizard_destination_detail">Lưu bản sao lưu vào thư mục, máy chủ WebDAV hoặc dịch vụ lưu trữ tương thích với S3.</string>
@@ -2857,8 +3503,10 @@
     <string name="pref_item_automatic_backups_wizard_protection_detail">Đặt mật khẩu để mã hóa các tệp sao lưu. Hãy giữ mật khẩu ở nơi an toàn; bạn sẽ cần mật khẩu này để khôi phục các bản sao lưu.</string>
     <string name="pref_item_automatic_backups_wizard_contents_title">Chọn nội dung cần lưu giữ</string>
     <string name="pref_item_automatic_backups_wizard_contents_detail">Bao gồm tệp đính kèm và chọn số lượng ảnh chụp nhanh cần giữ lại.</string>
+    <string name="pref_item_automatic_backups_wizard_shared_retention">Nếu nhiều thiết bị dùng chung một nơi lưu, mỗi thiết bị có thể xóa các bản chụp nhanh cũ hơn của thiết bị khác theo giới hạn riêng của nó.</string>
     <string name="pref_item_automatic_backups_wizard_review_title">Xem lại cấu hình</string>
     <string name="pref_item_automatic_backups_wizard_review_detail">Keyguard sẽ kiểm tra khả năng đọc và ghi tệp tại nơi lưu trước khi lưu cấu hình này.</string>
+    <string name="pref_item_automatic_backups_wizard_exclusions">Bản sao lưu không bao gồm các mục “Gửi” và tệp đính kèm đang chờ tải lên.</string>
     <string name="pref_item_automatic_backups_wizard_step_label">Bước %1$d trên %2$d</string>
     <string name="pref_item_automatic_backups_wizard_folder_detail">Chọn thư mục trên thiết bị này hoặc tại nhà cung cấp dịch vụ lưu trữ đã kết nối.</string>
     <string name="pref_item_automatic_backups_wizard_webdav_detail">Lưu bản sao lưu trên máy chủ WebDAV của riêng bạn.</string>
@@ -2921,6 +3569,7 @@
     <string name="storage_missing_configuration">Bản dựng này thiếu cấu hình lưu trữ dùng chung. Hãy cài đặt bản dựng được cấu hình đúng để tiếp tục.</string>
     <string name="storage_unavailable">Keyguard không thể truy cập vùng chứa dữ liệu của ứng dụng. Hãy thử lại. Nếu sự cố vẫn tiếp diễn, hãy kiểm tra cấu hình ký ứng dụng và App Group.</string>
     <string name="storage_unwritable">Keyguard không thể ghi vào vùng chứa dữ liệu của ứng dụng. Kiểm tra dung lượng trống và quyền truy cập bộ nhớ lưu trữ, rồi thử lại.</string>
+    <string name="portable_data_error_text">Keyguard không thể mở thư mục dữ liệu của Keyguard Portable. Hãy chạy ứng dụng từ một thư mục có quyền ghi trên ổ đĩa cục bộ hỗ trợ quyền truy cập tệp. Nếu thư mục dữ liệu đã tồn tại, hãy dùng tài khoản người dùng đã tạo ra nó.</string>
     <string name="sso_login">Đăng nhập bằng SSO</string>
     <string name="sso_unlock">Tiếp tục</string>
     <string name="sso_unlock_note">Nhập mật khẩu chính Bitwarden để giải mã tài khoản của bạn.</string>
@@ -2979,6 +3628,7 @@
     <string name="gpg_user_ids_empty">Không có ID người dùng đang hoạt động</string>
     <string name="gpg_user_ids_retry_at">Thời điểm ký của khóa không cho phép thực hiện thay đổi này. Hãy thử lại sau %1$s. Kiểm tra xem đồng hồ trên các thiết bị của bạn có chính xác không.</string>
     <string name="gpg_user_ids_time_conflict">Thời điểm ký của khóa không cho phép thực hiện thay đổi này. Kiểm tra xem đồng hồ trên các thiết bị của bạn có chính xác không.</string>
+    <!-- Vault item picker title shared by field linking and Send to web. -->
     <string name="cipher_field_picker_items_title">Chọn một mục</string>
     <string name="cipher_field_picker_fields_title">Chọn một trường</string>
     <string name="cipher_field_picker_items_empty">Không có mục nào chứa mật khẩu hoặc trường tùy chỉnh</string>
@@ -3093,10 +3743,10 @@
     <string name="agent_auto_setup_step_check_title">Kiểm tra kết nối</string>
     <string name="agent_auto_setup_step_check_detail">Mở terminal mới để sử dụng cấu hình. Bạn vẫn cần thử ký và xác thực từ xa bằng khóa đã chọn.</string>
     <string name="agent_auto_setup_step_finish_title">Hoàn tất</string>
-    <string name="agent_auto_setup_hosts_all">Tất cả hệ thống chủ SSH</string>
-    <string name="agent_auto_setup_hosts_one">Một hệ thống chủ SSH hoặc bí danh</string>
-    <string name="agent_auto_setup_host_label">Hệ thống chủ hoặc bí danh</string>
-    <string name="agent_auto_setup_host_error">Nhập hệ thống chủ hoặc bí danh bằng chữ cái, chữ số, dấu chấm, dấu gạch nối hoặc dấu gạch dưới.</string>
+    <string name="agent_auto_setup_hosts_all">Tất cả host SSH</string>
+    <string name="agent_auto_setup_hosts_one">Một host SSH hoặc bí danh</string>
+    <string name="agent_auto_setup_host_label">Host hoặc bí danh</string>
+    <string name="agent_auto_setup_host_error">Nhập host hoặc bí danh bằng chữ cái, chữ số, dấu chấm, dấu gạch nối hoặc dấu gạch dưới.</string>
     <string name="agent_auto_setup_ssh_config_only">Chỉ cấu hình SSH</string>
     <string name="agent_auto_setup_reviewing_status">Đang xem lại các thay đổi</string>
     <string name="agent_auto_setup_applying_status">Đang áp dụng các thay đổi</string>
@@ -3155,10 +3805,10 @@
     <string name="text_diff_removed_line">Dòng bị xóa</string>
     <string name="text_diff_original_line">Dòng <xliff:g id="number" example="12">%1$d</xliff:g> trong bản gốc</string>
     <string name="text_diff_new_line">Dòng <xliff:g id="number" example="12">%1$d</xliff:g> trong bản mới</string>
-    <string name="attachment_drag_preparing">Preparing file. Keep holding to drag.</string>
-    <string name="attachment_drag_hint">Drag attachment to another app</string>
-    <string name="attachment_drag_error">Could not prepare the attachment for dragging</string>
-    <string name="drag_out_error">Could not start dragging</string>
+    <string name="attachment_drag_preparing">Đang chuẩn bị tệp. Hãy giữ để kéo.</string>
+    <string name="attachment_drag_hint">Kéo tệp đính kèm sang ứng dụng khác</string>
+    <string name="attachment_drag_error">Không thể chuẩn bị tệp đính kèm để kéo</string>
+    <string name="drag_out_error">Không thể bắt đầu kéo</string>
     <string name="client_certificate">Chứng chỉ máy khách</string>
     <string name="client_certificate_not_configured">Chưa cấu hình</string>
     <string name="client_certificate_add">Thêm chứng chỉ</string>
@@ -3249,6 +3899,8 @@
     <string name="app_link_link_device_text">Hiển thị mã tại đây, hoặc quét mã của thiết bị kia.</string>
     <string name="app_link_link_another_device">Liên kết thiết bị khác</string>
     <string name="app_link_sync_section_title">Đồng bộ trên thiết bị này</string>
+    <!-- A kind of data that linked devices sync: which Watchtower alerts were marked as read. -->
+    <string name="app_link_sync_watchtower_read_title">Trạng thái đã đọc của cảnh báo Tháp canh</string>
     <string name="app_link_other_devices_section_title">Thiết bị khác</string>
     <string name="app_link_this_device">Thiết bị này</string>
     <string name="app_link_device_name_label">Tên thiết bị</string>
@@ -3262,7 +3914,10 @@
     <string name="app_link_device_added_on">Đã thêm <xliff:g id="date" example="Oct 29, 2026">%1$s</xliff:g></string>
     <string name="app_link_device_added_by">Đã thêm <xliff:g id="date" example="Oct 29, 2026">%1$s</xliff:g> bởi <xliff:g id="device" example="Work laptop">%2$s</xliff:g></string>
     <string name="app_link_device_last_seen">Lần cuối thấy <xliff:g id="time" example="5m ago">%1$s</xliff:g> qua <xliff:g id="transport" example="relay">%2$s</xliff:g></string>
+    <string name="app_link_device_last_seen_at">Lần cuối thấy <xliff:g id="time" example="5m ago">%1$s</xliff:g></string>
     <string name="app_link_device_connected_via">Đã kết nối qua <xliff:g id="transport" example="relay">%1$s</xliff:g></string>
+    <!-- The placeholder is a lowercase connection type, such as “relay” or “local network”. -->
+    <string name="app_link_device_behind_via">Chưa cập nhật. Đã kết nối qua <xliff:g id="transport" example="relay">%1$s</xliff:g></string>
     <string name="app_link_device_never_seen">Chưa từng kết nối</string>
     <string name="app_link_transport_lan">mạng cục bộ</string>
     <string name="app_link_transport_stun">kết nối trực tiếp</string>
@@ -3275,9 +3930,8 @@
     <string name="app_link_unlink_title">Hủy liên kết thiết bị này</string>
     <string name="app_link_unlink_text">Chỉ giữ dữ liệu trên thiết bị này.</string>
     <string name="app_link_unlink_confirm_text">Thiết bị này sẽ ngừng đồng bộ với các thiết bị đã liên kết của bạn. Dữ liệu vẫn được giữ trên thiết bị này.</string>
-    <string name="app_link_removed_this_device_text">Thiết bị này đã bị gỡ. Hãy thêm lại từ một thiết bị khác.</string>
+    <string name="app_link_removed_relink_text">Thiết bị này đã bị gỡ. Để kết nối lại, hãy hủy liên kết thiết bị này rồi liên kết lại.</string>
     <string name="app_link_authority_password_title">Nhập mật khẩu ứng dụng của bạn</string>
-    <string name="app_link_authority_password_text">Thêm, gỡ hoặc hủy liên kết thiết bị cần có mật khẩu ứng dụng của bạn.</string>
     <string name="app_link_connection_title">Máy chủ chuyển tiếp</string>
     <string name="app_link_connection_default_relay">Máy chủ chuyển tiếp Keyguard</string>
     <string name="app_link_connection_lan_off">Mạng cục bộ đang tắt</string>
@@ -3329,6 +3983,7 @@
     <string name="app_link_pairing_connecting_text">Đang kết nối với thiết bị kia…</string>
     <string name="app_link_pairing_transferring_text">Đang sao chép dữ liệu…</string>
     <string name="app_link_pairing_sas_title">Nhập các chữ số này trên thiết bị kia</string>
+    <string name="app_link_pairing_sas_compare_title">Kiểm tra thiết bị kia có hiển thị cùng các chữ số không</string>
     <string name="app_link_pairing_sas_compare_text">Khi thiết bị kia hiển thị cùng các chữ số, hãy chọn Có, khớp.</string>
     <string name="app_link_pairing_sas_match_yes">Có, khớp</string>
     <string name="app_link_pairing_sas_enter_title">Nhập các chữ số hiển thị trên thiết bị kia</string>
@@ -3338,6 +3993,7 @@
     <string name="app_link_pairing_sas_matched_text">Bây giờ hãy chọn Có, khớp trên thiết bị kia.</string>
     <string name="app_link_pairing_sas_waiting_text">Đang chờ thiết bị kia…</string>
     <string name="app_link_pairing_done_title">Đã liên kết thiết bị</string>
+    <string name="app_link_pairing_done_unconfirmed_text">Đã thêm trên thiết bị này. Hãy giữ cả hai thiết bị trực tuyến cho đến khi lần đồng bộ đầu tiên xác nhận kết nối.</string>
     <string name="app_link_pairing_failed_title">Không thể liên kết các thiết bị</string>
     <string name="app_link_pairing_error_expired">Mã đã hết hạn.</string>
     <string name="app_link_pairing_error_rejected">Thiết bị kia đã từ chối ghép nối.</string>
@@ -3361,8 +4017,130 @@
     <string name="app_link_alert_removed_this_by_former_text">Một thiết bị không còn được liên kết đã gỡ thiết bị này. Nếu không phải bạn làm, hãy liên kết lại các thiết bị.</string>
     <string name="app_link_alert_removed_with_text"><xliff:g id="device" example="Phone">%1$s</xliff:g> đã bị gỡ cùng với thiết bị đã thêm nó.</string>
     <string name="app_link_alert_left_text"><xliff:g id="device" example="Phone">%1$s</xliff:g> đã rời đi.</string>
+    <!-- Temporary browser access and one-time web transfers. The phone displays the digits. -->
+    <string name="vault_share_password_safety_note">Chỉ nhập mật khẩu ứng dụng trong Keyguard trên thiết bị này.</string>
+    <string name="vault_share_confirm_button">Có, tiếp tục</string>
+    <string name="vault_share_cancel_button">Không, hủy</string>
+    <string name="vault_share_time_remaining">Còn <xliff:g id="time" example="2:59">%1$s</xliff:g></string>
+    <string name="vault_share_encryption_title">Mã hóa đầu cuối</string>
+    <string name="vault_share_verify_step_title">Xác minh kết nối</string>
+    <string name="vault_share_relay_note">Kết nối qua máy chủ chuyển tiếp Keyguard</string>
+    <!-- Share with a browser. The phone reviews each login request, even during timed access. -->
+    <string name="phone_share_title">Chia sẻ với trình duyệt</string>
+    <string name="phone_share_scan_title">Điền thông tin đăng nhập từ điện thoại</string>
+    <string name="phone_share_intro_text">Kết nối tạm thời tiện ích mở rộng Keyguard. Bạn phê duyệt từng lần điền trên điện thoại.</string>
+    <string name="phone_share_scan_step_title">Mở tiện ích mở rộng Keyguard</string>
+    <string name="phone_share_scan_text">Trên máy tính bạn tin cậy, chọn “<xliff:g id="action" example="Use phone">%1$s</xliff:g>”, rồi chọn “<xliff:g id="show" example="Show QR code">%2$s</xliff:g>” nếu được nhắc.</string>
+    <string name="phone_share_check_step_title">Kiểm tra mã QR</string>
+    <string name="phone_share_verify_step_text">Quét mã QR, nhập sáu chữ số vào tiện ích mở rộng, rồi xác nhận trên điện thoại.</string>
+    <string name="phone_share_scanned_verify_step_text">Nhập sáu chữ số vào tiện ích mở rộng, rồi xác nhận trên điện thoại.</string>
+    <string name="phone_share_fill_step_text">Trên trang đăng nhập, yêu cầu điền. Kiểm tra địa chỉ và chọn thông tin đăng nhập trên điện thoại.</string>
+    <string name="phone_share_encryption_text">Máy chủ chuyển tiếp Keyguard không thể đọc thông tin đăng nhập của bạn. Trình duyệt có thể giữ lại mật khẩu của bạn sau khi quyền truy cập kết thúc.</string>
+    <string name="phone_share_scan_warning">Chỉ quét mã từ tiện ích mở rộng Keyguard. Không bao giờ dùng mã từ trang web hoặc tin nhắn.</string>
+    <string name="phone_share_code_title">Nhập các chữ số này vào tiện ích mở rộng Keyguard.</string>
+    <string name="phone_share_confirm_title">Tiện ích mở rộng có chấp nhận mã bạn đã nhập không?</string>
+    <string name="phone_share_ready_title">Sẵn sàng nhận yêu cầu</string>
+    <string name="phone_share_ready_text">Giữ màn hình này mở. Trên trang đăng nhập, yêu cầu tiện ích mở rộng Keyguard điền từ điện thoại.</string>
+    <string name="phone_share_ready_background_text">Trên trang đăng nhập, yêu cầu tiện ích mở rộng Keyguard điền từ điện thoại. Nhấn vào thông báo để xem lại từng yêu cầu. Khóa kho sẽ kết thúc quyền truy cập.</string>
+    <string name="phone_share_fill">Điền từ điện thoại</string>
+    <string name="phone_share_origin_warning">Kiểm tra địa chỉ trên thanh địa chỉ của trình duyệt. Điện thoại của bạn không thể xác minh địa chỉ do tiện ích mở rộng báo cáo.</string>
+    <string name="phone_share_choose_login_title">Chọn thông tin đăng nhập</string>
+    <string name="phone_share_duration_title">Thời gian truy cập</string>
+    <string name="phone_share_duration_once">Điền một lần</string>
+    <string name="phone_share_scope_note">Bạn phê duyệt từng yêu cầu trên điện thoại.</string>
+    <string name="phone_share_select_all_logins">Chọn mọi thông tin đăng nhập đủ điều kiện trong tài khoản này</string>
+    <string name="phone_share_password_retention_warning">Trình duyệt có thể giữ lại mật khẩu của bạn sau khi quyền truy cập kết thúc.</string>
+    <string name="phone_share_approve_button">Phê duyệt và điền</string>
+    <string name="phone_share_end_access_button">Kết thúc truy cập</string>
+    <string name="phone_share_ended_title">Đã kết thúc truy cập</string>
+    <string name="phone_share_empty_text">Không có thông tin đăng nhập đủ điều kiện nào khớp với địa chỉ này.</string>
+    <string name="phone_share_failed_title">Không thể hoàn tất yêu cầu</string>
+    <string name="phone_share_failed_text">Yêu cầu không thành công hoặc đã hết hạn. Hãy bắt đầu lại với mã mới.</string>
+    <!-- Send to web. Send is a one-time action here, separate from Bitwarden Send. -->
+    <string name="web_share_title">Gửi lên web</string>
+    <string name="web_share_scan_title">Gửi một mục đến trình duyệt</string>
+    <string name="web_share_intro_text">Chia sẻ một bản sao dùng một lần của các trường và tệp đính kèm đã chọn. Máy tính không cần cài đặt Keyguard.</string>
+    <string name="web_share_scan_step_title">Mở trang nhận</string>
+    <string name="web_share_address_step_title">Kiểm tra địa chỉ</string>
+    <string name="web_share_verify_step_text">Quét mã QR, nhập sáu chữ số từ điện thoại vào trang, rồi xác nhận trên điện thoại.</string>
+    <string name="web_share_scanned_verify_step_text">Nhập sáu chữ số từ điện thoại vào trang, rồi xác nhận trên điện thoại.</string>
+    <string name="web_share_send_step_title">Xem lại và gửi</string>
+    <string name="web_share_send_step_text">Chọn một mục, xem lại các trường và tệp đính kèm bạn muốn chia sẻ, rồi nhấn “Gửi một lần”.</string>
+    <string name="web_share_selected_step_text">Xem lại lựa chọn của bạn và nhấn “Gửi một lần”.</string>
+    <string name="web_share_encryption_text">Điện thoại mã hóa lựa chọn của bạn và tab trình duyệt giải mã nó. Máy chủ chuyển tiếp Keyguard không thể đọc nội dung này.</string>
+    <string name="web_share_scan_text">Trên máy tính bạn tin cậy, mở <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> và hiển thị mã QR.</string>
+    <string name="web_share_code_title">Nhập sáu chữ số này tại <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g>.</string>
+    <string name="web_share_confirm_title">Trang tại <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> có chấp nhận mã của bạn không?</string>
+    <string name="web_share_pick_text">Chọn một mục. Tiếp theo, bạn sẽ quyết định gửi những trường và tệp đính kèm nào.</string>
+    <string name="web_share_search_placeholder">Tìm kiếm mục</string>
+    <string name="web_share_unlock_text">Xác nhận danh tính của bạn để chọn nội dung cần chia sẻ từ mục này.</string>
+    <string name="web_share_select_title">Chọn nội dung cần gửi</string>
+    <string name="web_share_connect_button">Kết nối trình duyệt</string>
+    <string name="web_share_end_title">Kết thúc truyền?</string>
+    <string name="web_share_end_text">Bạn sẽ cần quét mã QR mới để bắt đầu lại.</string>
+    <string name="web_share_end_button">Kết thúc truyền</string>
+    <!-- The field and attachment arguments are independently pluralized counts, including their nouns. -->
+    <string name="web_share_limits_title">Giới hạn truyền</string>
+    <string name="web_share_limits_note">Tối đa mỗi lần truyền: <xliff:g id="fields" example="512 fields">%1$s</xliff:g> và <xliff:g id="attachments" example="5 attachments">%2$s</xliff:g> (tổng cộng <xliff:g id="size" example="10 MiB">%3$s</xliff:g>). Chỉ có thể gửi các tệp đính kèm đã đồng bộ.</string>
+    <string name="web_share_empty_note">Chọn ít nhất một trường hoặc tệp đính kèm.</string>
+    <string name="web_share_selection_summary"><xliff:g id="fields" example="2 fields">%1$s</xliff:g> · <xliff:g id="attachments" example="1 attachment">%2$s</xliff:g></string>
+    <string name="web_share_size_estimate">Kích thước tệp ước tính · <xliff:g id="size" example="2.5 MiB">%1$s</xliff:g></string>
+    <string name="web_share_size_warning">Các tệp có thể vượt quá <xliff:g id="size" example="10 MiB">%1$s</xliff:g>. Keyguard kiểm tra kích thước thực tế trước khi gửi.</string>
+    <string name="web_share_review_title">Xem lại lựa chọn</string>
+    <string name="web_share_review_warning">Kiểm tra xem thanh địa chỉ có hiển thị <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> không.</string>
+    <string name="web_share_copy_note">Trình duyệt có thể giữ bản sao của mọi thứ bạn gửi.</string>
+    <string name="web_share_send_button">Gửi một lần</string>
+    <string name="web_share_background_button">Tiếp tục ở chế độ nền</string>
+    <string name="web_share_keep_open_note">Giữ màn hình này mở cho đến khi quá trình truyền hoàn tất.</string>
+    <string name="web_share_preparing_title">Đang chuẩn bị lựa chọn của bạn…</string>
+    <string name="web_share_sending_title">Đang gửi · <xliff:g id="percent" example="42%">%1$s</xliff:g></string>
+    <!-- A transfer can reach 100% before the browser acknowledges receipt. -->
+    <string name="web_share_waiting_for_receipt">Đang chờ xác nhận đã nhận…</string>
+    <string name="web_share_received_title">Trình duyệt đã nhận</string>
+    <string name="web_share_data_sent">Dữ liệu đã gửi · <xliff:g id="size" example="2.5 MiB">%1$s</xliff:g></string>
+    <string name="web_share_closing_in">Đóng sau <xliff:g id="time" example="0:10">%1$s</xliff:g></string>
+    <string name="web_share_canceled_title">Đã hủy truyền</string>
+    <string name="web_share_failed_title">Không thể gửi mục này</string>
+    <string name="web_share_failed_text">Kiểm tra lựa chọn, kích thước tệp và kết nối, rồi thử lại với mã mới.</string>
+    <string name="web_share_uncertain_title">Chưa xác nhận được việc gửi đến</string>
+    <string name="web_share_uncertain_text">Mục có thể đã đến nơi. Hãy kiểm tra trình duyệt trước khi thử lại.</string>
     <!-- Browser extension: the name and description in the browser's extension list -->
+    <!-- Only the desktop app can fill one-time passwords and payment cards. -->
     <string name="browser_extension_description">Điền thông tin đăng nhập, mật khẩu dùng một lần và thẻ thanh toán từ ứng dụng máy tính Keyguard.</string>
+    <!-- Browser extension. The toolbar popup, form suggestions and setup tab connect to a phone temporarily. -->
+    <string name="browser_extension_phone_setup_title">Dùng Keyguard trong trình duyệt này</string>
+    <string name="browser_extension_phone_setup_text">Ghép nối với ứng dụng máy tính hoặc kết nối tạm thời điện thoại của bạn qua máy chủ chuyển tiếp Keyguard.</string>
+    <string name="browser_extension_phone_use_button">Dùng điện thoại</string>
+    <string name="browser_extension_phone_show_qr_button">Hiện mã QR</string>
+    <string name="browser_extension_phone_inline_setup_text">Một tab Keyguard sẽ mở ra. Quét mã QR trong đó bằng điện thoại, rồi quay lại trang này.</string>
+    <string name="browser_extension_phone_connecting_title">Đang kết nối với điện thoại…</string>
+    <string name="browser_extension_phone_scan_title">Quét bằng điện thoại</string>
+    <string name="browser_extension_phone_scan_text">Trong Keyguard trên điện thoại, mở trình quét mã QR trong kho và quét mã này.</string>
+    <string name="browser_extension_phone_scan_warning">Chỉ dùng tiện ích mở rộng Keyguard trên máy tính bạn tin cậy. Không bao giờ quét mã từ trang web hoặc tin nhắn. Trình duyệt có thể giữ lại mật khẩu của bạn sau khi quyền truy cập kết thúc.</string>
+    <string name="browser_extension_phone_code_title">Nhập sáu chữ số hiển thị trên điện thoại.</string>
+    <string name="browser_extension_phone_confirm_title">Xác nhận kết nối trên điện thoại.</string>
+    <string name="browser_extension_phone_confirm_text">Mã đã được chấp nhận. Hãy xác nhận kết nối trong Keyguard trên điện thoại.</string>
+    <string name="browser_extension_phone_connected_title">Đã kết nối điện thoại</string>
+    <string name="browser_extension_phone_connected_text">Quay lại trang đăng nhập. Chọn điền từ điện thoại trong phần gợi ý hoặc cửa sổ bật lên trên thanh công cụ Keyguard.</string>
+    <string name="browser_extension_phone_close_tab_note">Giữ Keyguard mở trên điện thoại. Đóng tab này vẫn giữ kết nối.</string>
+    <string name="browser_extension_phone_close_tab_button">Đóng tab</string>
+    <string name="browser_extension_phone_url_note">Điện thoại của bạn nhận địa chỉ trang đầy đủ khi bạn yêu cầu điền.</string>
+    <string name="browser_extension_phone_fill_site_text">Điền thông tin đăng nhập trên <xliff:g id="site" example="https://example.com">%1$s</xliff:g></string>
+    <string name="browser_extension_phone_no_page_text">Mở một trang đăng nhập HTTPS trong tab thường để điền từ điện thoại.</string>
+    <string name="browser_extension_phone_pending_title">Kiểm tra điện thoại</string>
+    <string name="browser_extension_phone_pending_text">Chọn thông tin đăng nhập trên điện thoại.</string>
+    <string name="browser_extension_phone_waiting_label">Đang chờ…</string>
+    <string name="browser_extension_phone_back_to_logins_button">Quay lại thông tin đăng nhập</string>
+    <string name="browser_extension_phone_filled_title">Đã điền thông tin đăng nhập</string>
+    <string name="browser_extension_phone_fill_error">Không thể điền trang này.</string>
+    <string name="browser_extension_phone_failed_title">Kết nối không thành công</string>
+    <string name="browser_extension_phone_disconnected_text">Để kết nối lại, hãy mở tiện ích mở rộng Keyguard từ thanh công cụ trình duyệt và chọn dùng điện thoại lần nữa.</string>
+    <string name="browser_extension_phone_new_code_button">Mã mới</string>
+    <!-- These countdowns describe different deadlines. The time is formatted as minutes and seconds. -->
+    <string name="browser_extension_phone_code_timer">Mã hết hạn sau <xliff:g id="time" example="1:30">%1$s</xliff:g></string>
+    <string name="browser_extension_phone_setup_timer">Thiết lập hết hạn sau <xliff:g id="time" example="1:30">%1$s</xliff:g></string>
+    <string name="browser_extension_phone_review_timer">Xem lại trong vòng <xliff:g id="time" example="1:30">%1$s</xliff:g></string>
+    <string name="browser_extension_phone_access_timer">Quyền truy cập kết thúc sau <xliff:g id="time" example="1:30">%1$s</xliff:g></string>
     <string name="browser_extension_connector_missing_title">Chưa cài trình kết nối</string>
     <string name="browser_extension_connector_missing_text">Bật Thiết đặt → Tự động điền → Tiện ích mở rộng trình duyệt trong ứng dụng máy tính Keyguard.</string>
     <string name="browser_extension_app_unavailable_title">Keyguard chưa chạy</string>
@@ -3444,6 +4222,7 @@
     <string name="browser_extension_suggestions_shown">Đã hiển thị gợi ý của Keyguard. Nhấn mũi tên xuống để duyệt.</string>
     <string name="browser_extension_menu_available">Tự động điền của Keyguard khả dụng. Nhấn mũi tên xuống để mở menu.</string>
     <string name="browser_extension_menu_fill_totp">Điền mật khẩu dùng một lần</string>
+    <string name="browser_extension_menu_no_totp">Không có mật khẩu dùng một lần phù hợp</string>
     <!-- Browser extension: the popup button and the inline menu row that open the app's window with a new login for the page -->
     <string name="browser_extension_new_login">Thông tin đăng nhập mới</string>
     <!-- Browser extension: marks the login filled last on the tab, listed first on the next step of a sign-in -->
@@ -3458,9 +4237,13 @@
     <!-- Browser extension options: the menu that the extension shows next to login and payment fields -->
     <string name="browser_extension_options_inline_menu_title">Hiện biểu tượng Keyguard trong ô biểu mẫu</string>
     <string name="browser_extension_options_auto_menu_title">Hiện gợi ý tự động điền khi ô biểu mẫu được chọn</string>
+    <string name="browser_extension_options_filter_menu_title">Lọc gợi ý khi bạn nhập</string>
     <!-- Browser extension options: a sign-in that asks for the username on one page and for the password on the next -->
     <string name="browser_extension_options_password_step_title">Điền bước mật khẩu</string>
     <string name="browser_extension_options_password_step_text">Sau khi bạn điền tên người dùng trên một trang riêng, tự điền mật khẩu ở trang tiếp theo.</string>
+    <!-- Browser extension options: a sign-in that asks for an authenticator app code after the password -->
+    <string name="browser_extension_options_totp_step_title">Điền bước mật khẩu dùng một lần</string>
+    <string name="browser_extension_options_totp_step_text">Điền mã xác minh sau mật khẩu. Một số trang web đăng nhập cho bạn ngay khi mã được điền.</string>
     <string name="browser_extension_options_submit_title">Đăng nhập sau khi điền</string>
     <!-- Browser extension options: the save bar after a form submit; "data" because it will save more than logins -->
     <string name="browser_extension_options_save_title">Đề nghị lưu dữ liệu</string>
@@ -3511,6 +4294,7 @@
     <string name="browser_extension_error_field_off_screen">Ô này nằm ngoài màn hình. Hãy cuộn tới ô, rồi thử lại.</string>
     <string name="browser_extension_error_field_covered">Có thứ gì đó trên trang che ô này nên Keyguard không điền.</string>
     <string name="browser_extension_error_popup_covered">Trang che Keyguard. Hãy đóng những gì đang mở trên trang, rồi thử lại.</string>
+    <string name="browser_extension_error_popup_unavailable">Hãy mở Keyguard từ thanh công cụ hoặc menu tiện ích mở rộng của trình duyệt.</string>
     <string name="browser_extension_error_frame_hidden">Trang ẩn hoặc che khung chứa ô này.</string>
     <string name="browser_extension_error_frame_unchecked">Keyguard không thể kiểm tra trang xung quanh khung này nên không điền.</string>
     <string name="browser_extension_error_page_changed">Trang đã thay đổi. Hãy thử lại.</string>
@@ -3519,6 +4303,7 @@
     <string name="cli_agent_history_request_browser_pair">Ghép nối trình duyệt</string>
     <string name="cli_agent_history_request_browser_authorize">Xác nhận trình duyệt</string>
     <string name="cli_agent_history_request_browser_unlock">Mở khóa kho</string>
+    <string name="cli_agent_history_request_browser_fill_identity">Điền danh tính</string>
     <string name="cli_agent_history_request_browser_fill_card">Điền thông tin thẻ thanh toán</string>
     <string name="cli_agent_history_request_browser_fill_key">Chèn khóa công khai</string>
     <string name="cli_agent_history_request_browser_fill">Điền thông tin đăng nhập</string>
@@ -3553,12 +4338,22 @@
     <string name="browser_extension_approval_unidentified_extension">Keyguard không thể nhận dạng tiện ích mở rộng.</string>
     <string name="browser_extension_approval_origin">Tiện ích mở rộng: <xliff:g id="origin" example="chrome-extension://abcdefghijklmnop/">%1$s</xliff:g></string>
     <string name="browser_extension_approval_fill_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> muốn điền thông tin đăng nhập trên <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
+    <string name="browser_extension_approval_identity_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> muốn điền danh tính trên <xliff:g id="site" example="https://example.com">%2$s</xliff:g>.</string>
+    <string name="browser_extension_approval_identity_shipping">Thông tin giao hàng</string>
+    <string name="browser_extension_approval_identity_billing">Thông tin thanh toán</string>
+    <string name="browser_extension_approval_identity_fields">Thông tin cá nhân</string>
     <string name="browser_extension_approval_card_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> muốn điền thẻ thanh toán trên <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
     <string name="browser_extension_approval_ssh_key_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> muốn điền khóa công khai SSH trên <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
     <string name="browser_extension_approval_gpg_key_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> muốn điền khóa công khai GPG trên <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
     <string name="browser_extension_logins">Thông tin đăng nhập</string>
     <string name="browser_extension_more_cards">Hiện thêm thẻ</string>
-    <string name="browser_extension_vault_search_empty">Không có thẻ hoặc thông tin đăng nhập phù hợp</string>
+    <string name="browser_extension_vault_search_empty">Không có mục phù hợp</string>
+    <string name="browser_extension_identities">Danh tính</string>
+    <string name="browser_extension_identities_text">Điền tên, thông tin liên hệ và địa chỉ trên các trang HTTPS. Phê duyệt từng lần điền trong Keyguard.</string>
+    <string name="browser_extension_identities_empty">Không có danh tính nào dùng được cho biểu mẫu này.</string>
+    <string name="browser_extension_more_identities">Hiện thêm danh tính</string>
+    <string name="browser_extension_identity_focus">Đặt con trỏ vào một trường trong phần địa chỉ hoặc liên hệ mà bạn muốn điền.</string>
+    <string name="browser_extension_identity_incomplete">Không thể điền một số thông tin cá nhân. Hãy kiểm tra biểu mẫu trước khi tiếp tục.</string>
     <string name="browser_extension_cards">Thẻ thanh toán</string>
     <string name="browser_extension_cards_empty">Không có thẻ nào cho biểu mẫu này.</string>
     <string name="browser_extension_ssh_keys_empty">Không có khóa SSH nào.</string>
@@ -3567,7 +4362,7 @@
     <string name="browser_extension_approval_totp_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> muốn lấy mật khẩu dùng một lần cho <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
     <string name="browser_extension_approval_remember_note">Keyguard ghi nhớ phê duyệt này cho mục và trang web này: <xliff:g id="duration" example="1 hour">%1$s</xliff:g>.</string>
     <string name="browser_extension_approval_always_ask_note">Keyguard hỏi mỗi lần.</string>
-    <string name="browser_extension_approval_reprompt_note">This item asks for your master password every time.</string>
+    <string name="browser_extension_approval_reprompt_note">Mục này yêu cầu bạn xác minh danh tính mỗi lần.</string>
     <string name="browser_extension_approval_top_site_note">Trang web được nhúng trong một trang của <xliff:g id="site" example="https://example.net">%1$s</xliff:g>.</string>
     <!-- Browser extension: the page that asks, when its host isn't the site that the prompt names -->
     <string name="browser_extension_approval_origin_note">Yêu cầu đến từ <xliff:g id="origin" example="https://login.example.com">%1$s</xliff:g>.</string>
@@ -3637,6 +4432,9 @@
     <string name="secret_scan_dotenv_intro">Tìm các tệp .env trên máy tính này và nhập chúng vào kho của bạn.</string>
     <!-- The list of folders is comma-separated, for example "~, /work" -->
     <string name="secret_scan_intro_where">Tìm trong các thư mục sau: <xliff:g id="folders" example="~, /work">%1$s</xliff:g>.</string>
+    <!-- One folder in the list inserted into “Searches {folders}.” It starts lowercase because it sits mid-sentence. -->
+    <string name="secret_scan_portable_home_folder">thư mục chính của bạn trên máy tính này (~)</string>
+    <string name="secret_scan_portable_intro_import">Quá trình quét chạy cục bộ và để nguyên các tệp của bạn. Các mục bạn nhập có thể được đồng bộ với tài khoản của bạn.</string>
     <string name="secret_scan_ssh_intro_import">Không có gì rời khỏi thiết bị này, và các tệp vẫn nằm nguyên tại chỗ. Sau khi thiết lập SSH agent, bạn có thể xóa chúng.</string>
     <string name="secret_scan_dotenv_intro_import">Không có gì rời khỏi thiết bị này, và các tệp vẫn nằm nguyên tại chỗ.</string>
     <string name="secret_scan_rescan">Quét lại</string>
@@ -3652,8 +4450,10 @@
     <string name="secret_scan_passphrase_message"><xliff:g id="path" example="~/.ssh/id_ed25519">%1$s</xliff:g> đã được mã hóa. Chọn Hủy để bỏ qua khóa này.</string>
     <string name="secret_scan_passphrase_wrong_message">Sai cụm mật khẩu cho <xliff:g id="path" example="~/.ssh/id_ed25519">%1$s</xliff:g>. Chọn Hủy để bỏ qua khóa này.</string>
     <string name="auth_request_title">Yêu cầu truy cập</string>
-    <string name="auth_requests_title">Pending access requests</string>
-    <string name="auth_requests_empty_label">No pending requests</string>
+    <string name="auth_requests_title">Yêu cầu truy cập đang chờ</string>
+    <!-- Button: reload the list of login requests. -->
+    <string name="auth_requests_refresh">Làm mới yêu cầu</string>
+    <string name="auth_requests_empty_label">Không có yêu cầu đang chờ</string>
     <string name="auth_request_device">Thiết bị</string>
     <string name="auth_request_ip_address">Địa chỉ IP</string>
     <string name="auth_request_requested">Thời gian yêu cầu</string>
@@ -3667,4 +4467,51 @@
     <string name="auth_request_changed_note">Yêu cầu truy cập này đã thay đổi trên máy chủ và không thể phê duyệt nữa.</string>
     <string name="auth_request_superseded_note">Thiết bị đã gửi một yêu cầu truy cập mới, thay thế yêu cầu này.</string>
     <string name="auth_request_closed_note">Yêu cầu truy cập này không còn đang chờ xử lý.</string>
+    <string name="editor_discard_title">Loại bỏ thay đổi?</string>
+    <string name="editor_discard_message">Các thay đổi chưa lưu sẽ bị mất.</string>
+    <string name="editor_discard_action">Loại bỏ</string>
+    <string name="editor_draft_title">Đã khôi phục bản nháp</string>
+    <string name="editor_draft_updated">Chỉnh sửa lần cuối: %1$s</string>
+    <string name="editor_draft_discard">Loại bỏ bản nháp</string>
+    <string name="editor_draft_discard_title">Loại bỏ bản nháp?</string>
+    <string name="editor_draft_discard_message">Bạn sẽ mất bản nháp này và mọi chỉnh sửa mới.</string>
+    <string name="editor_draft_discard_error">Không thể loại bỏ bản nháp. Các thay đổi của bạn vẫn còn ở đây.</string>
+    <string name="editor_draft_discarding">Đang loại bỏ bản nháp…</string>
+    <string name="editor_draft_reselect_files">Hãy chọn lại các tệp mới đính kèm.</string>
+    <string name="editor_unmatched_draft">Không thể khớp một số thay đổi đã lưu với phiên bản này. Dùng phiên bản mới nhất sẽ loại bỏ các thay đổi đó.</string>
+    <string name="editor_draft_occupied">Tài khoản này đã có một bản nháp thuộc loại này. Thay đổi ở đây sẽ không được tự động lưu.</string>
+    <string name="editor_draft_error">Không thể truy cập bản nháp đã lưu. Thay đổi có thể bị mất nếu ứng dụng đóng.</string>
+    <string name="editor_changed">Mục này đã thay đổi ở nơi khác. Hãy xem lại các thay đổi của bạn trước khi lưu.</string>
+    <string name="editor_review">Xem lại thay đổi</string>
+    <string name="editor_review_count">Xem lại thay đổi (%1$d)</string>
+    <string name="editor_review_hint">Chọn những thay đổi cần giữ. Bạn có thể chỉnh sửa kết quả trước khi lưu.</string>
+    <string name="editor_apply_choices">Áp dụng lựa chọn</string>
+    <string name="editor_review_updated">Đã thay đổi lần nữa. Hãy chọn lại.</string>
+    <string name="editor_review_empty">Trống</string>
+    <string name="editor_review_hidden">Giá trị bị ẩn</string>
+    <string name="editor_review_details">Dùng thông tin chi tiết đã lưu sẽ loại bỏ các thay đổi xung đột trong phần này.</string>
+    <string name="editor_review_access">Phương thức truy cập, người nhận và mật khẩu được xem lại cùng nhau. Không thể hiển thị mật khẩu đã lưu.</string>
+    <string name="editor_save_as_new">Lưu thành bản mới</string>
+    <string name="editor_deleted">Bản gốc đã bị xóa. Bạn có thể lưu bản nháp thành một mục mới.</string>
+    <string name="editor_copy_item">Tạo một mục mới trong tài khoản này? Bản gốc vẫn ở trạng thái đã xóa. Không thể sao chép tệp đính kèm và khóa truy cập hiện có. Các tệp mới thêm sẽ được đưa vào.</string>
+    <string name="editor_copy_send">Tạo một mục gửi mới với liên kết mới? Nếu bạn dùng các tùy chọn đó, mục gửi mới cần mật khẩu hoặc tệp riêng.</string>
+    <string name="editor_send_file_restored">Mục gửi gốc đã có thể dùng lại. Xóa tệp thay thế để tiếp tục chỉnh sửa nó.</string>
+    <string name="editor_not_ready">Các thay đổi của bạn chưa được lưu. Biểu mẫu đang cập nhật. Hãy kiểm tra các thay đổi và thử lại.</string>
+    <string name="editor_target_changed">Mục đã thay đổi. Hãy kiểm tra trạng thái hiện tại trước khi lưu lại.</string>
+    <string name="editor_save_again">Lưu lần nữa</string>
+    <string name="editor_save_interrupted">Mục đã thay đổi trước khi lưu. Các chỉnh sửa của bạn vẫn còn ở đây.</string>
+    <string name="editor_already_current">Các thay đổi của bạn đã có trong mục đã lưu.</string>
+    <string name="editor_validation_title">Kiểm tra các trường này</string>
+    <string name="editor_go_to_first_error">Đến lỗi đầu tiên</string>
+    <string name="editor_saving">Đang lưu…</string>
+    <string name="editor_invalid_recipients">Nhập các địa chỉ email hợp lệ, phân tách bằng dấu phẩy.</string>
+    <string name="editor_send_future_date">Chọn ngày và giờ trong tương lai.</string>
+    <string name="editor_expiration_after_deletion">Ngày hết hạn phải trùng hoặc trước ngày xóa.</string>
+    <string name="editor_merge_sources_changed">Một mục gốc đã thay đổi. Hãy cập nhật bản hợp nhất để xem lại các giá trị mới nhất. Các mục gốc sẽ được giữ lại trừ khi bạn chọn khác.</string>
+    <string name="editor_use_latest">Dùng bản mới nhất</string>
+    <string name="editor_keep_mine">Giữ thay đổi của tôi</string>
+    <string name="editor_unavailable">Mục này không còn chỉnh sửa được nữa.</string>
+    <string name="editor_read_error">Không thể kiểm tra thay đổi. Hãy thử lại trước khi lưu.</string>
+    <string name="editor_reload">Tải lại mục</string>
+    <string name="editor_item_details">Chi tiết mục</string>
 </resources>

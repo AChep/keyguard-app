@@ -171,6 +171,24 @@ class NativeAccountFilesTest {
     // ---------------------------------------------------------------- adding and removing
 
     @Test
+    fun receivedItemUsesTheNativeBlobStoreWithoutOpeningAFileUri() = runBlocking<Unit> {
+        val writers = NativeWritersHarness()
+        val bytes = Random(48).nextBytes(70_000)
+        val file = CreateRequest.Attachment.Local(
+            id = "received",
+            uri = leParseUri("keyguard-received:///received"),
+            name = "received.bin",
+            size = bytes.size.toLong(),
+            openSource = { Buffer().apply { write(bytes) } },
+        )
+        val request = writers.created(noteRow("Received note"))
+        val id = writers.save(null, request.copy(attachments = request.attachments.adding(file)))
+        val attachment = attachmentOf(writers.harness, id)
+        assertEquals("received.bin", attachment.fileName)
+        assertContentEquals(bytes, open(writers.harness, id, attachment))
+    }
+
+    @Test
     fun `an attachment added through the edit screen is sealed, listed and opens`() = runBlocking<Unit> {
         val writers = NativeWritersHarness()
         val harness = writers.harness

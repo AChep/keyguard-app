@@ -47,7 +47,7 @@ If you still control the old device, see
 
 1. On your other device, open the account in **Settings**.
 2. Select the card with your device count.
-3. Select the missing device.
+3. Open the three-dot menu next to the missing device.
 4. Select **Report lost**.
 5. Check the device ID and recent changes.
 6. Select **Continue**, then approve the removal.
@@ -65,7 +65,7 @@ You can still do this after the guest reports the loss or replaces the device.
 
 1. In **Settings**, open the shared account.
 2. Select the card with the number of people.
-3. On the **People** screen, select the missing device under the guest's name.
+3. In **People**, open the three-dot menu next to the guest's missing device.
 4. Select **Cut off**. Keyguard syncs first.
 5. Review the device ID and the latest change shown.
 6. Select **Continue**, then approve the cut-off.
@@ -76,21 +76,20 @@ the row shows **Cut off**. The guest keeps access on their other devices.
 
 ## Recover a shared vault
 
-Any member with an active device holding your encrypted keys can help,
-including a guest.
+Any member with your encrypted keys on an active device can help, including
+guests. Recovery skips the relay purchase requirement. See [Premium](/docs/premium/#features) for account limits.
 
-**Keep your recovery code private.** Your helper shows a temporary pairing
-code and confirms the digits. They don't need your code or password.
+**Keep your recovery code private.** Your helper doesn't need your code or password.
 
 1. On your new device, in **Settings > Add account**, select **Shared vault**.
 2. Select **Use a recovery code**.
 3. In **Recovery code**, enter your saved code for this vault.
 4. Your helper opens the account in **Settings** on their device.
 5. In the three-dot menu, they select **Help someone recover**. A pairing code appears.
-6. On your new device, scan that code. Or paste it into **Pairing code** and select **Continue**.
-7. Enter the new device's app password. Both screens show six digits.
-8. Compare all six digits in person or on a call. If any differ, select **No** and stop.
-9. On both devices, select **Yes, they match**.
+6. Scan the code or paste it into **Pairing code** and select **Continue**.
+7. Enter your app password. Verify the relay address before entering any access token.
+8. In person or by phone, give your helper the six digits to enter.
+9. If they match, select **Yes, they match**. Otherwise, select **No** and stop.
 10. When **Devices linked** appears, select **Done** on both devices.
 11. Keep Keyguard open and unlocked on both devices until the first sync finishes.
 

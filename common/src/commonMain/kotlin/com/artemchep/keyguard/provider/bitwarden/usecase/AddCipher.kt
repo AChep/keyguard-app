@@ -129,6 +129,7 @@ class AddCipherImpl(
                                 hierarchyMode = hierarchyMode,
                             ),
                         )
+                        request.checkBeforeCommit?.invoke()
                         val rs = addFolder(rq)
                             .bind()
                         rs.first()
@@ -144,6 +145,7 @@ class AddCipherImpl(
             // Revalidate after waiting for the vault database mutex. Disabling an
             // integration revokes its authority without canceling ordinary writes.
             requestContext.checkEnvironmentOperation()
+            map.values.forEach { it.checkBeforeCommit?.invoke() }
             val dao = database.cipherQueries
             val now = Clock.System.now()
             val oldCiphersMap = map
@@ -233,6 +235,7 @@ class AddCipherImpl(
                 // Preparing uploads may suspend after the database lock. Check the
                 // original caller again at the last boundary before persistence.
                 requestContext.checkEnvironmentOperation()
+                map.values.forEach { it.checkBeforeCommit?.invoke() }
                 dao.transactionWithResult {
                     map.forEach { (cipherId, request) ->
                         database.verifyDeletedCopy(cipherId, request)
@@ -385,20 +388,24 @@ internal suspend fun prepareCipherPendingUploads(
                     }
                         .let(base64Service::decode)
                         .useAndClear { borrowedFileKey ->
-                            pendingUploadCoordinator.stage(
+                            pendingUploadCoordinator.stageAttachment(
                                 target = PendingUploadTarget.CipherAttachment(
                                     accountId = cipher.accountId,
                                     cipherId = cipher.cipherId,
                                     attachmentId = attachment.id,
                                 ),
-                                sourceUri = requestAttachment.uri.toString(),
+                                attachment = requestAttachment,
                                 fileKey = borrowedFileKey,
                             )
                         }
                     createdPendingUploads += stagedPendingUpload
                     attachment.copy(
                         size = attachment.size ?: stagedPendingUpload.plainSize,
-                        url = stagedPendingUpload.ref.managedUri ?: attachment.url,
+                        url = if (requestAttachment.openSource != null) {
+                            stagedPendingUpload.editorUri()
+                        } else {
+                            stagedPendingUpload.ref.managedUri ?: attachment.url
+                        },
                         pendingUpload = stagedPendingUpload,
                     )
                 }

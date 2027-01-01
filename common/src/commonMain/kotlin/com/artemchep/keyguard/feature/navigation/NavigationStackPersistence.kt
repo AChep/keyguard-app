@@ -85,6 +85,7 @@ private fun RouteDescriptor.canPersist(): Boolean = when (this) {
     is RouteDescriptor.Export -> filter.canPersist()
     is RouteDescriptor.Watchtower -> filter.canPersist()
     is RouteDescriptor.WatchtowerAlerts -> filter.canPersist()
+    is RouteDescriptor.AccountView,
     is RouteDescriptor.VaultCipherView,
     is RouteDescriptor.SendList,
     is RouteDescriptor.SendView,

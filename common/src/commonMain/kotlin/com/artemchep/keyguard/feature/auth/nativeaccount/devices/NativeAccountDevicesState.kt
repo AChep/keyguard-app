@@ -1,10 +1,10 @@
 package com.artemchep.keyguard.feature.auth.nativeaccount.devices
 
 import androidx.compose.runtime.Immutable
+import com.artemchep.keyguard.feature.auth.nativeaccount.NativeAddDevice
 import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDevicesState
 import com.artemchep.keyguard.ui.SimpleNote
 import kotlinx.collections.immutable.ImmutableList
-import org.jetbrains.compose.resources.StringResource
 
 /**
  * The devices of this device's person in a native account, in the shapes of the linked devices
@@ -22,12 +22,10 @@ data class NativeAccountDevicesState(
     val header: KeyguardDevicesState.Header,
     /** Why this device changes nothing: its version of the app is too old, or it was removed. */
     val notes: ImmutableList<SimpleNote>,
-    /** Shows a code that adds the account to another device; `null` where this device cannot. */
-    val onAddDevice: (() -> Unit)?,
+    /** Adds the account to another device; `null` where this device cannot. */
+    val addDevice: NativeAddDevice?,
     /** Asks for the app password, then removes this device; `null` where it cannot. */
     val onRemoveThis: (() -> Unit)?,
     /** A change is under way: no other starts until it ends. */
     val busy: Boolean,
-    /** The name of the account's type, which the other device picks to add it: private or shared vault. */
-    val vaultLabel: StringResource,
 )

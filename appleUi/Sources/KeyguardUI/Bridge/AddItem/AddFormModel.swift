@@ -70,6 +70,12 @@ final class AddFormModel: SnapshotObserving {
         start(session: core.addItem.makeAddSendSession(type: type))
     }
 
+    func startReceivedItemObservation(_ receiver: ItemReceiveSession) -> Bool {
+        guard let form = core.addItem.makeReceivedItemSession(receiver: receiver) else { return false }
+        start(session: form)
+        return true
+    }
+
     func startEditCipherObservation(requestId: String) {
         start(session: core.addItem.makeEditCipherSession(requestId: requestId))
     }

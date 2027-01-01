@@ -20,6 +20,7 @@ import com.artemchep.keyguard.feature.nativeaccount.pair.JoiningDevice
 import com.artemchep.keyguard.feature.nativeaccount.pair.JoiningPerson
 import com.artemchep.keyguard.feature.nativeaccount.pair.PairingEnd
 import com.artemchep.keyguard.feature.nativeaccount.pair.PairingHistory
+import com.artemchep.keyguard.feature.nativeaccount.pair.PairingRelay
 import com.artemchep.keyguard.feature.nativeaccount.pass.StatementsHeld
 import com.artemchep.keyguard.feature.nativeaccount.write.FinishedStatement
 import com.artemchep.keyguard.feature.nativeaccount.write.StatementBasis
@@ -104,28 +105,30 @@ class NativeJoiningPerson internal constructor(
 }
 
 /**
- * The showing device's inputs, read under the lock. Adding a device uses the whole history.
+ * The inputs of the device that has the account, read under the lock. Adding a device uses the whole history.
  * Invitation and recovery need only genesis and the helper's deviceAdd until approval.
  */
 class NativeShowerInputs internal constructor(
     val statements: List<ByteArray>,
     val basis: StatementBasis,
-    /** The X25519 half of this device's `sessionKey`: the key its code names. */
+    /** The X25519 half of this device's `sessionKey`: the key of its handshake, and what its code names. */
     val handshakeKey: PublicBytes,
     /** The complete holdings, even if the initial byte list contains only the helper's identity. */
     val held: StatementsHeld,
+    /** The account's relay settings: what its code, or message 1 to a device that showed one, names. */
+    val relay: PairingRelay,
 ) {
     override fun toString(): String = "NativeShowerInputs(${statements.size} statements)"
 }
 
 /**
  * The app's side of adding an account to a device, for the pairing's screens and transport to
- * call around the module's `pair.AddDeviceShower` and `pair.AddDeviceReader`:
+ * call around the module's `pair.AddDeviceMember` and `pair.AddDeviceJoiner`:
  *
  * - On the device that is added: [newDeviceKeys] before it pairs; on `PairingEnd.Joined`, the
  *   [token] outside the lock (Argon2id wraps the person's signing seed), then [install] under
  *   it, which stores the token and the statements and runs the first rebuild.
- * - On the device that shows the code: [showerInputs] under the lock; on `PairingEnd.Added`,
+ * - On the device that has the account: [showerInputs] under the lock; on `PairingEnd.Added`,
  *   [takeAdded] under it, which takes the new device's `deviceAdd` as any statement.
  *
  * Every statement is taken by the module's rules.
@@ -157,10 +160,10 @@ class NativeDeviceEnrolment(
         }
     }
 
-    // ---------------------------------------------------------------- the device that shows
+    // ---------------------------------------------------------------- the device that has the account
 
     /**
-     * What the device of [accountId] that shows the code hands flow 1, inside the caller's
+     * What the device that has the account [accountId] hands flow 1, inside the caller's
      * transaction; with [shared], the vault's snapshots in it, which the statements are taken from.
      */
     @Suppress("ReturnCount") // No account, or no keys of its own.
@@ -184,7 +187,8 @@ class NativeDeviceEnrolment(
         sessionKeys.wipe()
         val store = NativeAccountStore(database, token, primitives, shared = shared)
         val held = store.statements()
-        return NativeShowerInputs(history(store), statementBasis(held), key, held)
+        val relay = PairingRelay(token.relayUrl, token.iceUrl, token.relayStorage)
+        return NativeShowerInputs(history(store), statementBasis(held), key, held, relay)
     }
 
     /**
@@ -261,8 +265,9 @@ class NativeDeviceEnrolment(
         token: NativeAccountToken,
         joined: PairingEnd.Install,
         now: Instant,
+        firstPeer: Id? = null,
     ): NativeAccountStore {
-        val store = installStatements(database, token, joined.statements, joined.deviceAdd, now)
+        val store = installStatements(database, token, joined.statements, joined.deviceAdd, now, firstPeer)
         when (joined) {
             is PairingEnd.Joined -> Unit
 
@@ -318,6 +323,7 @@ class NativeDeviceEnrolment(
         statements: List<PublicBytes>,
         deviceAdd: FinishedStatement,
         now: Instant,
+        firstPeer: Id?,
     ): NativeAccountStore {
         database.accountQueries.insert(accountId = token.id, data = token)
         database.nativeAccountStateQueries.insert(accountId = token.id, rowsModel = 0L)
@@ -347,7 +353,9 @@ class NativeDeviceEnrolment(
         }
         check(store.device == deviceAdd.statement.id)
         val taken = takeStatements(store, typed)
-        store.recordInstallation(taken, now) { id -> checkNotNull(readAt(positions.getValue(id))) to checks[id] }
+        store.recordInstallation(taken, now, firstPeer) { id ->
+            checkNotNull(readAt(positions.getValue(id))) to checks[id]
+        }
         val held = store.statements().statements
         check(store.account.host in held) { "The rules do not take the account's genesis." }
         check(Id.parseHex(token.person) in held) { "The rules do not take the person's own statement." }

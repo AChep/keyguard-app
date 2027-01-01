@@ -4793,7 +4793,6 @@ common/src/commonMain/kotlin/com/artemchep/keyguard/provider/keyguard/P2pMembers
 common/src/commonMain/kotlin/com/artemchep/keyguard/provider/keyguard/applink/AppLinkBlobs.kt
 common/src/commonMain/kotlin/com/artemchep/keyguard/provider/keyguard/applink/AppLinkComponents.kt
 common/src/commonMain/kotlin/com/artemchep/keyguard/provider/keyguard/applink/AppLinkDeviceSettings.kt
-common/src/commonMain/kotlin/com/artemchep/keyguard/provider/keyguard/applink/AppLinkEligibility.kt
 common/src/commonMain/kotlin/com/artemchep/keyguard/provider/keyguard/applink/AppLinkHost.kt
 common/src/commonMain/kotlin/com/artemchep/keyguard/provider/keyguard/applink/AppLinkService.kt
 common/src/commonMain/kotlin/com/artemchep/keyguard/provider/keyguard/applink/AppLinkSync.kt
@@ -5611,7 +5610,6 @@ common/src/commonTest/kotlin/com/artemchep/keyguard/provider/bitwarden/usecase/n
 common/src/commonTest/kotlin/com/artemchep/keyguard/provider/bitwarden/usecase/notifications/NotificationsHubTestDoubles.kt
 common/src/commonTest/kotlin/com/artemchep/keyguard/provider/bitwarden/usecase/notifications/NotificationsHubTokenProviderTest.kt
 common/src/commonTest/kotlin/com/artemchep/keyguard/provider/bitwarden/usecase/util/RefreshTokenTest.kt
-common/src/commonTest/kotlin/com/artemchep/keyguard/provider/keyguard/applink/AppLinkEligibilityTest.kt
 common/src/commonTest/kotlin/com/artemchep/keyguard/provider/keyguard/applink/AppLinkWorkerTest.kt
 common/src/commonTest/kotlin/com/artemchep/keyguard/provider/keyguard/applink/AppSyncCategoriesTest.kt
 common/src/commonTest/kotlin/com/artemchep/keyguard/provider/keyguard/applink/WordlistBlobTest.kt

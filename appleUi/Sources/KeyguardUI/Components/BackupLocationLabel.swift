@@ -6,11 +6,14 @@ struct BackupLocationLabel: View {
     let location: String?
 
     var body: some View {
-        LabeledContent(kind == "local" || kind == "googledrive" ? L10n.folder : L10n.server, value: displayName)
-            .help(location ?? L10n.prefItemAutomaticBackupsNotConfigured)
+        LabeledContent(
+            kind == "local" || kind == "googledrive" ? L10n.folder : L10n.server,
+            value: Self.displayName(kind: kind, location: location)
+        )
+        .help(location ?? L10n.prefItemAutomaticBackupsNotConfigured)
     }
 
-    private var displayName: String {
+    static func displayName(kind: String, location: String?) -> String {
         guard let location, !location.isEmpty else { return L10n.prefItemAutomaticBackupsNotConfigured }
         if kind == "local", let url = URL(string: location), url.isFileURL, !url.lastPathComponent.isEmpty {
             return url.lastPathComponent

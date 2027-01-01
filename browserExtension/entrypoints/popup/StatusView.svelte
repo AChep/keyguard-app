@@ -1,8 +1,17 @@
 <script lang="ts">
+  import { browser } from "wxt/browser";
+  import ErrorDetails from "./ErrorDetails.svelte";
   import PhoneLauncher from "./PhoneLauncher.svelte";
-  import type { CallMethod, ExtensionStatus } from "../../src/lib/background/api";
+  import type { CallMethod, ExtensionStatus, PopupStatus } from "../../src/lib/background/api";
   import { t, tp, type I18nKey, type I18nPluralKey } from "../../src/lib/i18n";
+  import {
+    OptionsStore,
+    watchOptions,
+    type ExtensionOptions,
+    type ObservableStorageArea,
+  } from "../../src/lib/options/store";
   import Code from "../../src/lib/ui/components/Code.svelte";
+  import ConnectionSelect from "../../src/lib/ui/components/ConnectionSelect.svelte";
   import Icon from "../../src/lib/ui/components/Icon.svelte";
   import LoadingIndicator from "../../src/lib/ui/components/LoadingIndicator.svelte";
   import Logo from "../../src/lib/ui/components/Logo.svelte";
@@ -17,7 +26,7 @@
   interface Props {
     start?: () => void;
     client: PopupClient;
-    status: ExtensionStatus;
+    status: PopupStatus;
     statusRevision: number;
     choice: boolean;
   }
@@ -43,6 +52,8 @@
     text?: Message;
     action?: { label: I18nKey; method: CallMethod; icon: IconName };
     docs?: boolean;
+    /** The app is unreachable: offers the connection choice, and the docs within the text. */
+    connection?: boolean;
     progress?: boolean;
     danger?: boolean;
     /** WebSocket and signed pairings require confirmation in the browser too (protocol §8). */
@@ -60,11 +71,11 @@
       case "connecting":
         return { progress: true };
       case "connector_missing":
-        return { text: "browser_extension_connector_missing_text", action: RETRY, docs: true };
+        return { text: "browser_extension_connector_missing_text", action: RETRY, connection: true };
       case "app_unavailable":
-        return { text: "browser_extension_app_unavailable_text", docs: true };
+        return { text: "browser_extension_connection_failed_text", action: RETRY, connection: true };
       case "websocket_unavailable":
-        return { text: "browser_extension_websocket_unavailable_text", action: RETRY, docs: true };
+        return { text: "browser_extension_websocket_unavailable_text", action: RETRY, connection: true };
       case "integration_disabled":
         return { text: "browser_extension_integration_disabled_text", docs: true };
       case "update_required":
@@ -80,8 +91,7 @@
       case "wasm_unavailable":
         return { text: "browser_extension_wasm_unavailable_text", action: RETRY, docs: true };
       case "protocol_error":
-        if (status.identityInterrupted) return { text: "browser_extension_identity_interrupted", action: RETRY };
-        return status.suiteError ? { text: "browser_extension_suite_error_text", action: RETRY } : { action: RETRY };
+        return { action: RETRY };
       case "not_paired": {
         const { pairing, upgrading, webSocket } = status;
         if (pairing.phase === "starting") return { progress: true };
@@ -169,7 +179,19 @@
     }
   }
 
+  // Keep the disclosure open across automatic reconnects.
+  let detailsOpen = $state(false);
   const view = $derived(content(status));
+  // The background reconnects when the same preference changes on either page.
+  const showConnection = $derived(view.connection && !import.meta.env.SAFARI);
+  const storage = browser.storage.local as unknown as ObservableStorageArea;
+  const store = new OptionsStore(storage);
+  let options = $state.raw<ExtensionOptions | null>(null);
+  $effect(() => {
+    if (showConnection) return watchOptions(storage, (next) => (options = next));
+    options = null;
+  });
+
   /** The code comparison of a pairing, or of the confirmation of a new run. */
   const codeProgress = $derived(
     status.kind === "not_paired" ? status.pairing : status.kind === "unconfirmed" ? status.confirmation : null,
@@ -232,7 +254,19 @@
         </div>
       {/if}
       {#if view.text}
-        <p class="message body-medium">{choice ? t("browser_extension_phone_setup_text") : messageText(view.text)}</p>
+        <p class="message body-medium">
+          {choice ? t("browser_extension_phone_setup_text") : messageText(view.text)}
+          {#if view.connection}
+            <a href={DOCS_URL} target="_blank" rel="noreferrer"
+              >{t("learn_more")} <Icon name="open_in_new" size={14} /></a
+            >
+          {/if}
+        </p>
+      {/if}
+      {#if status.report && !choice}
+        {#key status.report}
+          <ErrorDetails report={status.report} bind:open={detailsOpen} />
+        {/key}
       {/if}
       {#if shownError}
         <p class="banner" role="alert"><Icon name="error_outline" />{shownError}</p>
@@ -276,6 +310,14 @@
   {/if}
 </section>
 
+{#if showConnection && options}
+  <label class="connection label-large">
+    <Icon name="link" size={20} />
+    <span>{t("browser_extension_options_connection_title")}</span>
+    <ConnectionSelect {store} {options} flat />
+  </label>
+{/if}
+
 <style>
   .status {
     display: flex;
@@ -291,6 +333,7 @@
     flex-direction: column;
     align-items: center;
     width: 100%;
+    min-width: 0;
     max-width: 320px;
     margin: auto;
     text-align: center;
@@ -334,6 +377,35 @@
 
   .code + .message {
     margin-top: 16px;
+  }
+
+  .message:has(a) {
+    text-wrap: balance;
+  }
+
+  .message a {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    text-underline-offset: 2px;
+  }
+
+  .connection {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 8px;
+    padding-block: 8px;
+    padding-inline: 20px 12px;
+    border-top: 1px solid var(--outline-variant);
+    color: var(--on-surface-variant);
+  }
+
+  /* Firefox's overflow panel can be much narrower than the toolbar popup. */
+  @media (max-width: 360px) {
+    .connection > span {
+      display: none;
+    }
   }
 
   .banner {

@@ -41,10 +41,10 @@ internal class ExitPrompt {
         question?.invoke(false)
     }
 
-    fun show(answer: (Boolean) -> Unit) {
+    fun show(answer: (Boolean) -> Unit): ((Boolean) -> Unit)? {
         if (pending.value != null) {
             answer(false)
-            return
+            return null
         }
         val question = object : (Boolean) -> Unit {
             override fun invoke(allowed: Boolean) {
@@ -54,6 +54,7 @@ internal class ExitPrompt {
             }
         }
         pending.value = question
+        return question
     }
 }
 
@@ -75,6 +76,7 @@ internal fun List<ExitGuard>.requestExit(
         }
         guard(object : ExitReply {
             private var answered = false
+            private var hosted: ((Boolean) -> Unit)? = null
 
             override fun onCommit(action: (done: () -> Unit) -> Unit) {
                 if (!answered) approved += action
@@ -82,13 +84,16 @@ internal fun List<ExitGuard>.requestExit(
 
             override fun present(answer: (Boolean) -> Unit): Boolean {
                 if (prompt == null) return false
-                prompt.show(answer)
+                hosted = prompt.show(answer)
                 return true
             }
 
             override fun invoke(allowed: Boolean) {
                 if (answered) return
                 answered = true
+                // The guard can withdraw its vote when its editor expires. The question
+                // ignores this if already answered or replaced by another guard's.
+                hosted?.invoke(false)
                 if (allowed) ask(index + 1)
             }
         })

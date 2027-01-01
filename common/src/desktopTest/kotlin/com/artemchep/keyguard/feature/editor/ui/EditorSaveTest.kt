@@ -12,6 +12,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.input.TextFieldValue
+import com.artemchep.keyguard.feature.editor.EditorState
 import com.artemchep.keyguard.feature.editor.keyboard.editorSaveShortcuts
 import com.artemchep.keyguard.feature.environments.edit.EnvironmentEditState
 import com.artemchep.keyguard.feature.home.vault.add.AddStateTestScope
@@ -26,7 +27,9 @@ import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
 import com.artemchep.keyguard.feature.navigation.withNavigationHarness
 import com.artemchep.keyguard.platform.CurrentPlatform
 import com.artemchep.keyguard.platform.Platform
+import com.artemchep.keyguard.ui.MutableFabScope
 import com.artemchep.keyguard.ui.mergedNodes
+import com.artemchep.keyguard.ui.nodeWithDescription
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -38,6 +41,30 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class EditorSaveTest {
+    @Test
+    fun saveActionHasItsCurrentAccessibleLabelEvenWhenCollapsed() = withNavigationHarness {
+        val expanded = mutableStateOf(true)
+        var editor by mutableStateOf(EditorState())
+        var saves = 0
+        start(
+            object : Route {
+                @Composable
+                override fun Content() {
+                    val state = rememberSaveFabState(onSave = { saves++ })
+                    MutableFabScope(state, expanded).EditorSaveFab(editor)
+                }
+            },
+        )
+        click(scene.nodeWithDescription("Save").boundsInRoot.center)
+        assertEquals(1, saves)
+
+        expanded.value = false
+        editor = editor.copy(saveFeedback = EditorState.SaveFeedback.SaveAgain)
+        frame()
+        click(scene.nodeWithDescription("Save again").boundsInRoot.center)
+        assertEquals(2, saves)
+    }
+
     @Test
     fun otherModifiersDoNotSave() = withNavigationHarness {
         val editor = Editor()

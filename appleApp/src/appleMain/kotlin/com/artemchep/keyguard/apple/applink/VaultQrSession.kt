@@ -11,9 +11,9 @@ import com.artemchep.keyguard.feature.qr.VaultQrCapabilities
 import com.artemchep.keyguard.feature.qr.VaultQrScan
 import com.artemchep.keyguard.feature.qr.scanAuthenticator
 
-class VaultQrScanner(webSharing: Boolean) {
+class VaultQrScanner {
     // iOS recognizes a passkey code and directs the user to the system Camera.
-    private val capabilities = VaultQrCapabilities(webSharing, passkeys = true)
+    private val capabilities = VaultQrCapabilities(passkeys = true)
     val actions = capabilities.actions.map { it.name }
 
     fun read(

@@ -138,6 +138,7 @@ Each fact lives on one page. Other pages link to it and never restate it. (revie
 | Install channels and commands | the Download page (`PLATFORMS` in `src/consts.ts`) |
 | Custom-field formats | `item-extras` |
 | Merge rules | `sync-and-conflicts` |
+| Temporary browser fills from a phone and one-time transfers to another device | `vault-sharing` and `send-to-another-device`, respectively |
 | Peer-to-peer vault setup and device pairing | `peer-to-peer/vaults` |
 | Invitations, collection access and saving a recovery code | `peer-to-peer/shared-collections` |
 | Lost devices and shared vault recovery | `peer-to-peer/recover-from-a-lost-device` |

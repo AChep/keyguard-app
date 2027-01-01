@@ -12,10 +12,9 @@ import com.artemchep.keyguard.platform.Platform
 import com.artemchep.keyguard.platform.util.hasAutofill
 import com.artemchep.keyguard.platform.withTestAppleStorage
 import com.artemchep.keyguard.common.io.bind
-import com.artemchep.keyguard.util.webauthn.ENABLE_ES384_PASSKEY_CREATION
-import com.artemchep.keyguard.util.webauthn.ENABLE_ML_DSA_PASSKEY_CREATION
 import com.artemchep.keyguard.util.webauthn.PasskeyCredentialId
 import com.artemchep.keyguard.util.webauthn.WebAuthnAllowedCredentialDescriptors
+import com.artemchep.keyguard.util.webauthn.crypto.PasskeyKeyProfile
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -145,15 +144,14 @@ class AutofillMetadataTest {
     @Test
     fun supportedPasskeyOnlyLoginsAppearInIndexAndPickerWithoutPasswordSuggestions() {
         val id = "59e2144e-f203-48dd-8aa1-65986c24d87d"
-        assertTrue(KeyguardAutofillCore.supportsPasskeyRegistration(-7))
-        assertEquals(ENABLE_ES384_PASSKEY_CREATION, KeyguardAutofillCore.supportsPasskeyRegistration(-35))
-        assertEquals(ENABLE_ML_DSA_PASSKEY_CREATION, KeyguardAutofillCore.supportsPasskeyRegistration(-48))
-        assertEquals(ENABLE_ML_DSA_PASSKEY_CREATION, KeyguardAutofillCore.supportsPasskeyRegistration(-49))
-        val credentials = listOf(
-            passkey(id).copy(keyCurve = "P-384"),
-            passkey(id).copy(keyAlgorithm = "ML-DSA-44", keyCurve = ""),
-            passkey(id).copy(keyAlgorithm = "ML-DSA-65", keyCurve = ""),
-        )
+        for (algorithm in listOf(-7, -35, -36, -48, -49, -50, -8, -257)) {
+            assertTrue(KeyguardAutofillCore.supportsPasskeyRegistration(algorithm))
+        }
+        // PS256
+        assertFalse(KeyguardAutofillCore.supportsPasskeyRegistration(-37))
+        val credentials = PasskeyKeyProfile.entries.map { profile ->
+            passkey(id).copy(keyAlgorithm = profile.keyAlgorithm, keyCurve = profile.keyCurve)
+        }
         for (stored in credentials) {
             val ciphers = listOf(cipher(BitwardenCipher.Login(uris = listOf(uri), fido2Credentials = listOf(stored))))
             val snapshot = ciphers.toAutofillIndex(excludeInheritedUris = false)
@@ -171,7 +169,7 @@ class AutofillMetadataTest {
     fun malformedPasskeyCannotBlockValidPasswordAndPasskeyIndexing() {
         val id = "59e2144e-f203-48dd-8aa1-65986c24d87d"
         // Keys the authenticator cannot sign with.
-        val unsignable = listOf(passkey(id).copy(keyValue = ""), passkey(id).copy(keyCurve = "P-521"))
+        val unsignable = listOf(passkey(id).copy(keyValue = ""), passkey(id).copy(keyCurve = "secp256k1"))
         val cipher = cipher(BitwardenCipher.Login(uris = listOf(uri), password = "password", fido2Credentials = listOf(
             passkey(null), passkey("not-a-uuid").copy(userHandle = "%%%"),
             // A padded user handle carries the same bytes as the canonical one.

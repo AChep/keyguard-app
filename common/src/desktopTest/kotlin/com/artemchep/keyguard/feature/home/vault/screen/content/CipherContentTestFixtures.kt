@@ -23,6 +23,7 @@ import com.artemchep.keyguard.common.usecase.GetJustGetMyDataByUrl
 import com.artemchep.keyguard.common.usecase.GetPasswordStrength
 import com.artemchep.keyguard.common.usecase.GetTotpCode
 import com.artemchep.keyguard.crypto.NativeCryptoGenerator
+import com.artemchep.keyguard.feature.auth.AccountViewRouteFactoryDefault
 import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountType
 import com.artemchep.keyguard.feature.home.vault.VaultRouteFactoryDefault
 import com.artemchep.keyguard.feature.home.vault.apple.InMemoryScreenStateStore
@@ -82,6 +83,7 @@ internal fun testCipherContentServices(
     androidAppGooglePlayParser = AndroidAppGooglePlayParser(unusedHttpClient, Json),
     androidAppFDroidParser = AndroidAppFDroidParser(unusedHttpClient),
     executeCommand = unusedService(),
+    accountViewRouteFactory = AccountViewRouteFactoryDefault,
     vaultViewRouteFactory = VaultViewRouteFactoryDefault,
     vaultRouteFactory = VaultRouteFactoryDefault,
     placeholderFactories = emptyList(),

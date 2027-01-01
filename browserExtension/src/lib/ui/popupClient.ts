@@ -7,7 +7,7 @@ import {
   type CallError,
   type CallMethod,
   type CallResult,
-  type ExtensionStatus,
+  type PopupStatus,
   type PopupMessage,
 } from "../background/api";
 
@@ -43,7 +43,7 @@ export class PopupClient {
   private silentCloses = 0;
 
   constructor(
-    private readonly onStatus: (status: ExtensionStatus) => void,
+    private readonly onStatus: (status: PopupStatus) => void,
     private readonly connect: () => PopupPort = () =>
       browser.runtime.connect({ name: POPUP_PORT }) as unknown as PopupPort,
   ) {

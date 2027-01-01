@@ -229,7 +229,7 @@ export const PLATFORMS: DownloadPlatform[] = [
   {
     id: 'browser',
     name: 'Browser extension',
-    subtitle: 'Needs the desktop app',
+    subtitle: 'Fill logins from your phone or desktop',
     options: [
       {
         name: 'Chrome Web Store',

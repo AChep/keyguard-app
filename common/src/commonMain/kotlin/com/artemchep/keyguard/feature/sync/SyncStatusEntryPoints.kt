@@ -26,6 +26,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
@@ -36,8 +39,8 @@ import com.artemchep.keyguard.common.usecase.GetSyncStatus
 import com.artemchep.keyguard.feature.navigation.LocalNavigationController
 import com.artemchep.keyguard.feature.navigation.NavigationController
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
-import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
+import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.ui.AnimatedCounterBadge
 import com.artemchep.keyguard.ui.DisabledEmphasisAlpha
 import com.artemchep.keyguard.ui.SyncStatusMark
@@ -66,10 +69,14 @@ fun rememberSyncStatusState(): State<DSyncStatus> {
 fun SyncStatusRailBadge(
     status: DSyncStatus,
     modifier: Modifier = Modifier,
+    hasPendingInvitations: Boolean = false,
 ) {
     val updatedController by rememberUpdatedState(LocalNavigationController.current)
     val anchorState = remember { mutableStateOf<IntRect?>(null) }
     val title = syncStatusShortTitle(status.state)
+    // The count grows above the status mark as text scales up.
+    val badgeHeight = with(LocalDensity.current) { MaterialTheme.typography.labelSmall.lineHeight.toDp() }
+    val invitationHint = if (hasPendingInvitations) stringResource(Res.string.linked_vault_review_action) else null
     Column(
         modifier = modifier
             .width(80.dp)
@@ -77,6 +84,9 @@ fun SyncStatusRailBadge(
             .padding(4.dp)
             .clip(MaterialTheme.shapes.medium)
             .captureAnchor(anchorState)
+            .semantics {
+                if (invitationHint != null) stateDescription = invitationHint
+            }
             .clickable {
                 openSyncStatus(
                     controller = updatedController,
@@ -84,15 +94,12 @@ fun SyncStatusRailBadge(
                     anchor = anchorState.value,
                 )
             }
-            .padding(
-                horizontal = 4.dp,
-                vertical = 12.dp,
-            ),
+            .padding(top = maxOf(12.dp, badgeHeight - 12.dp), bottom = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         BadgedBox(
             badge = {
-                SyncStatusBadge(status)
+                SyncStatusBadge(status, hasPendingInvitations)
             },
         ) {
             SyncStatusMark(
@@ -100,15 +107,11 @@ fun SyncStatusRailBadge(
                 size = 28.dp,
             )
         }
-        Spacer(
-            modifier = Modifier
-                .height(6.dp),
-        )
+        Spacer(Modifier.height(6.dp))
         Text(
             text = title,
             style = MaterialTheme.typography.labelSmall,
             textAlign = TextAlign.Center,
-            maxLines = 2,
         )
         val time = syncStatusShortTime(status)
         if (status.state == DSyncStatus.State.UP_TO_DATE && time != null) {
@@ -129,10 +132,10 @@ fun SyncStatusRailBadge(
 @Composable
 private fun SyncStatusBadge(
     status: DSyncStatus,
+    hasPendingInvitations: Boolean,
 ) {
-    val suggestions = status.state == DSyncStatus.State.UP_TO_DATE &&
-            status.issues.isNotEmpty()
-    if (suggestions) {
+    val suggestions = status.state == DSyncStatus.State.UP_TO_DATE && status.issues.isNotEmpty()
+    if (status.problemCount == 0 && (hasPendingInvitations || suggestions)) {
         Badge(
             containerColor = MaterialTheme.colorScheme.primary,
         )

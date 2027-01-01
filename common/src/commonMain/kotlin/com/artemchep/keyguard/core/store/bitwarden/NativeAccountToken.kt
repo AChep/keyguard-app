@@ -50,6 +50,8 @@ data class NativeAccountToken(
     val relayUrl: String? = null,
     /** The address of the relay's ICE servers, or `null` for the relay's own. */
     val iceUrl: String? = null,
+    /** This device's bearer token for the relay. Never included in a pairing code or sent to peers. */
+    val relayAccessToken: String? = null,
     /**
      * `true` to let the relay keep encrypted changes for this account's devices that are
      * offline, its mailbox. Off, this device leaves nothing
@@ -67,7 +69,15 @@ data class NativeAccountToken(
     val pendingRewrap: PendingRewrap? = null,
     /** Invitation and recovery commit locally first. A recorded peer contact confirms enrolment. */
     val installedBeforePeer: Boolean = false,
+    /** Local names for first-sync guidance before the invited vault has a synced profile. */
+    val invitation: Invitation? = null,
 ) : ServiceToken {
+    @Serializable
+    data class Invitation(
+        val deviceName: String,
+        val vaultName: String,
+    )
+
     /** The fresh vault salts identify the two fingerprints without storing a password verifier. */
     @Serializable
     data class PendingRewrap(

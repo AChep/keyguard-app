@@ -17,6 +17,7 @@ import com.artemchep.keyguard.feature.auth.nativeaccount.closeDuringDialog
 import com.artemchep.keyguard.feature.auth.nativeaccount.collections
 import com.artemchep.keyguard.feature.auth.nativeaccount.collections.NativeCollectionRoute
 import com.artemchep.keyguard.feature.auth.nativeaccount.devices.NativeAccountDevicesState
+import com.artemchep.keyguard.feature.auth.nativeaccount.devices.NativeDeviceDetailsRoute
 import com.artemchep.keyguard.feature.auth.nativeaccount.devices.nativeAccountDevicesStateProducer
 import com.artemchep.keyguard.feature.auth.nativeaccount.nativeActions
 import com.artemchep.keyguard.feature.auth.nativeaccount.people
@@ -139,6 +140,8 @@ class NativeAccountPeopleStateProducerTest {
             assertEquals(listOf("remove_self"), you.devices.first().dropdown.ids())
             // A guest's device: what its `deviceAdd` calls it, its platform, and that it was never met.
             val benDevice = state.person(ben.person).devices.single()
+            benDevice.details?.onClick?.invoke()
+            assertEquals(NativeDeviceDetailsRoute(host.accountId, ben.device), screen.routes.single())
             assertEquals("Work laptop", benDevice.label)
             assertEquals("linux", benDevice.platform)
             assertFalse(benDevice.isThisDevice)
@@ -1006,6 +1009,7 @@ class NativeAccountPeopleStateProducerTest {
                 .nativeAccountDevicesStateProducer(
                     changes = device.accountChanges(),
                     tokenFlow = flowOf(device.token),
+                    hasLinkedDevices = flowOf(true),
                 )
                 .mapNotNull { (it as? Loadable.Ok)?.value }
                 .first()
@@ -1013,7 +1017,10 @@ class NativeAccountPeopleStateProducerTest {
 
     private fun NativeAccountPeopleState.person(id: Id) = people.single { it.id == id.toString() }
 
-    private fun KeyguardDevicesState.Device.withoutMenu() = copy(dropdown = persistentListOf())
+    private fun KeyguardDevicesState.Device.withoutMenu() = copy(
+        dropdown = persistentListOf(),
+        details = details?.copy(onClick = null),
+    )
 
     private fun List<ContextItem>.ids() = filterIsInstance<FlatItemAction>().map { it.id }
 

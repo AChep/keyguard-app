@@ -2,6 +2,7 @@ package com.artemchep.keyguard.feature.keyguardsync.devices
 
 import androidx.compose.runtime.Immutable
 import com.artemchep.keyguard.ui.ContextItem
+import com.artemchep.keyguard.ui.FlatItemAction
 import kotlinx.collections.immutable.ImmutableList
 import kotlin.time.Instant
 
@@ -57,8 +58,6 @@ data class KeyguardDevicesState(
         /** `null` where the group shows none. */
         val fingerprint: String?,
         val isThisDevice: Boolean,
-        /** For example "Added Oct 29, 2026"; `null` where the group does not know. */
-        val addedText: String?,
         /** How this device reaches the device; `null` for this device. */
         val health: Health?,
         /**
@@ -71,7 +70,13 @@ data class KeyguardDevicesState(
         val onRemove: (() -> Unit)?,
         /** [onRemove] as a menu item. */
         val dropdown: ImmutableList<ContextItem>,
-    )
+        val details: FlatItemAction? = null,
+        /** Whether this linked device can receive a vault, independently of live presence. */
+        val invitationText: String? = null,
+    ) {
+        /** The mesh has one menu per device. List rows open details directly. */
+        val meshActions: List<ContextItem> get() = details?.let { listOf(it) + dropdown } ?: dropdown
+    }
 
     /**
      * When the devices last had a session, and over what. The screens show the time

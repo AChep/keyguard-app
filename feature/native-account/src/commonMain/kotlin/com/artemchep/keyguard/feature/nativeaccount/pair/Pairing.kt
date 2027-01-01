@@ -24,6 +24,10 @@ import com.artemchep.keyguard.feature.nativeaccount.write.PersonSigner
 
 // What both sides of a pairing share: what the handshake gave, what goes
 // in, what comes out.
+//
+// The existing device has the account and the new device gets it; in flow 2 the new device is the
+// invitee's. The showing device shows the code and the reading device reads it. The existing device
+// is the showing one, except with `PairingPurpose.Join`.
 
 /**
  * Count encoded objects across all Statements messages, excluding framing
@@ -67,6 +71,26 @@ class PairingHandshake(
     }
 }
 
+/**
+ * The relay settings of an account, as message 1 of a [PairingPurpose.Join] gives them to the new
+ * device. The code of the other purposes carries the same three ([NativePairingCode]).
+ *
+ * @property url the relay's URL, at most [NativePairingCode.MAX_URL_SIZE] bytes; null for the default one.
+ * @property ice the ICE servers' URL, of the same limit; null for the default one.
+ * @property storage `false` where the account keeps relay storage off.
+ */
+data class PairingRelay(
+    val url: String?,
+    val ice: String?,
+    val storage: Boolean,
+) {
+    init {
+        require(NativePairingCode.urlFits(url) && NativePairingCode.urlFits(ice)) {
+            "A URL of the relay settings is at most ${NativePairingCode.MAX_URL_SIZE} bytes."
+        }
+    }
+}
+
 /** What a side of a pairing is given: what arrived, or what its person did. */
 sealed interface PairingInput {
     /** A whole message from the stream, as a `FrameJoiner` gave it. */
@@ -79,7 +103,13 @@ sealed interface PairingInput {
     data object DigitsRejected : PairingInput
 
     /**
-     * The showing device's person gave the app password: [signer] signs with the person's
+     * Flow 1, on a new device that showed the code: it takes the account and the relay settings of
+     * [PairingAsk.AcceptAccount]. To refuse them, the caller ends the pairing instead.
+     */
+    data object AccountAccepted : PairingInput
+
+    /**
+     * Flow 1, on the existing device: its person gave the app password. [signer] signs with the person's
      * key, and [signingSeed] and [sealingSecret] are the person's two secrets, which go to the
      * new device sealed. The two arrays are the caller's, which wipes them once the step that
      * took them returned.
@@ -131,6 +161,17 @@ sealed interface PairingAsk {
     }
 
     /**
+     * Flow 1, on a new device that showed the code: it now knows which [account] it is added to
+     * and that account's [relay] settings, and has signed but not sent its `deviceAdd`. Decide
+     * whether this device takes them, and hand in [PairingInput.AccountAccepted]. Until then the
+     * existing device was asked for nothing, and a message that arrives ends the pairing.
+     */
+    data class AcceptAccount(
+        val account: Id,
+        val relay: PairingRelay,
+    ) : PairingAsk
+
+    /**
      * Ask for the app password and hand in [PairingInput.PersonKeys] (flow 1) or
      * [PairingInput.Signer] (flow 2).
      */
@@ -161,10 +202,10 @@ enum class PairingFailure {
     CommitmentMismatch,
 
     /**
-     * A key is not the one it must be: the showing device's handshake key is not the code's,
-     * or the X25519 half of the new device's `sessionKey` is not the key it used in the
-     * handshake; in flows 2 and 3, the showing device's handshake key is not the X25519 half of
-     * the `sessionKey` in its own `deviceAdd`.
+     * A key is not the one it must be: the handshake key of the device that shows the code is not
+     * the code's, or the X25519 half of the new device's `sessionKey` is not the key it used in
+     * the handshake; in flows 2 and 3, the existing device's handshake key is not the X25519 half
+     * of the `sessionKey` in its own `deviceAdd`.
      */
     WrongKey,
 
@@ -176,7 +217,7 @@ enum class PairingFailure {
 
     /**
      * A `deviceAdd` other than the one given: a body whose account, person, `n` or `prev` are
-     * not those the showing device gave, or a statement whose bytes are not those the new
+     * not those the existing device gave, or a statement whose bytes are not those the new
      * device signed; in flow 3, a statement that is not a `deviceAdd` of the account.
      */
     NotAsGiven,
@@ -185,13 +226,13 @@ enum class PairingFailure {
      * The statements do not establish a complete account. A removal may still be missing
      * cut pages. Other causes include an unreadable statement, an unusable key, a misplaced
      * `genesis`, a statement from another account or a signature that does not check.
-     * The reader also rejects more than [PAIRING_STATEMENTS_LIMIT] bytes or
+     * The new device also rejects more than [PAIRING_STATEMENTS_LIMIT] bytes or
      * [PAIRING_STATEMENTS_COUNT_LIMIT] statements as they arrive.
      */
     BadStatements,
 
     /**
-     * The showing device's `deviceAdd` does not count, is not active, or does not hold the key
+     * The existing device's `deviceAdd` does not count, is not active, or does not hold the key
      * it used in the handshake. In flow 3 also: the helping device is not an active device by
      * what it holds, and shows no code.
      */
@@ -203,7 +244,7 @@ enum class PairingFailure {
     /** The opened secrets do not give the person's `signKey` and `sealKey`. */
     SecretsDoNotFit,
 
-    /** The showing device's caller handed in keys that are not the person's. */
+    /** The existing device's caller handed in keys that are not the person's. */
     WrongPersonKeys,
 
     /**
@@ -214,7 +255,7 @@ enum class PairingFailure {
      * or the statements are more than [PAIRING_STATEMENTS_LIMIT] bytes or
      * [PAIRING_STATEMENTS_COUNT_LIMIT] statements; the host's device finds so before it signs.
      * In flow 3 the same of the statements and, counted apart, of the recovery boxes, on
-     * either side; and of the new device's `deviceAdd`. In flow 1 also: the showing device's
+     * either side; and of the new device's `deviceAdd`. In flow 1 also: the existing device's
      * statements are more than those limits, found before it sends anything.
      */
     TooLarge,
@@ -265,9 +306,9 @@ enum class PairingFailure {
     NotTaken,
 
     /**
-     * This build is below the account's minimum version. On a showing
-     * device: what it holds gives a minimum above the build, and it helps no pairing, before it
-     * shows a code and again before it signs or sends the account. On a reading device: a
+     * This build is below the account's minimum version. On an existing
+     * device: what it holds gives a minimum above the build, and it helps no pairing, before the
+     * code and again before it signs or sends the account. On a new device: a
      * statement it was sent waits (a `genesis` of a later format, a field this build does not know
      * that is needed), or the statements give a minimum above the build; it installs nothing and
      * signs nothing from then on. The app shows "update the app". It blames nobody.
@@ -276,8 +317,8 @@ enum class PairingFailure {
 }
 
 /**
- * The original, immutable statement list from a successful reader. Only the reader can attach
- * its checks. Copying or editing the list gives ordinary bytes that installation checks afresh.
+ * The original, immutable statement list of a new device's successful pairing. Only the pairing can
+ * attach its checks. Copying or editing the list gives ordinary bytes that installation checks afresh.
  * An id hashes the whole signed statement. No parsed objects survive the password prompt.
  */
 class PairingHistory internal constructor(
@@ -306,7 +347,7 @@ interface PairingMachine {
 
 /** How a pairing ended. */
 sealed interface PairingEnd {
-    /** The three successful reader ends share the account and history to install. */
+    /** The three successful ends of a new device share the account and history to install. */
     sealed interface Install : PairingEnd {
         val account: Id
         val type: AccountType
@@ -316,7 +357,7 @@ sealed interface PairingEnd {
     }
 
     /**
-     * The showing device's end in all three flows. The caller takes the signed [deviceAdd]
+     * The existing device's end in all three flows. The caller takes the signed [deviceAdd]
      * once. In flow 2 the caller has already stored the person and name from [PairingStep.store].
      */
     class Added(val deviceAdd: FinishedStatement) : PairingEnd {
@@ -333,6 +374,8 @@ sealed interface PairingEnd {
      * @property deviceAdd the device's own `deviceAdd`, signed by both.
      * @property secrets the person's signing seed and sealing secret, opened and checked: the
      * caller's to keep securely, and to wipe.
+     * @property relay the account's relay settings, as [PairingAsk.AcceptAccount] gave them; null
+     * where the code this device read, or the link it came by, has them.
      */
     class Joined(
         override val type: AccountType,
@@ -341,6 +384,7 @@ sealed interface PairingEnd {
         override val statements: List<PublicBytes>,
         override val deviceAdd: FinishedStatement,
         val secrets: PersonSecrets,
+        val relay: PairingRelay? = null,
     ) : Install {
         override fun toString(): String = "Joined(account=$account, person=$person, ${statements.size} statements)"
     }

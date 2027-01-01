@@ -1,10 +1,7 @@
 package com.artemchep.keyguard.feature.nativeaccount.pair
 
 import com.artemchep.keyguard.feature.nativeaccount.codec.CborBytes
-import com.artemchep.keyguard.feature.nativeaccount.codec.CborList
-import com.artemchep.keyguard.feature.nativeaccount.codec.CborUInt
 import com.artemchep.keyguard.feature.nativeaccount.codec.DeviceAddFields
-import com.artemchep.keyguard.feature.nativeaccount.codec.ID_SIZE
 import com.artemchep.keyguard.feature.nativeaccount.codec.KEY_SIZE
 import com.artemchep.keyguard.feature.nativeaccount.codec.Labels
 import com.artemchep.keyguard.feature.nativeaccount.codec.PersonKeys
@@ -81,43 +78,52 @@ internal fun StatementWriter.deviceAddHalf(
 )
 
 /**
- * Flow 1 of a pairing, on the device that read the code and is added: B. A state machine with
- * no I/O, as [AddDeviceShower] is.
+ * Flow 1 of a pairing, on the new device, which is added to the account: B. A state machine with
+ * no I/O, as [AddDeviceMember] is.
  *
- * 1. [start] checks that the showing device used the code's key in the handshake, and this
- *    device the X25519 half of its own `sessionKey`.
- * 2. On Commit it sends its Nonce; on Reveal it checks the nonce against the commitment and
- *    asks to show the digits. Once its person confirmed, it sends Confirm. Nothing may arrive
- *    in between: the showing device sends nothing until both confirmed.
+ * It reads the existing device's code with [PairingPurpose.AddDevice], and shows its own with
+ * [PairingPurpose.Join].
+ *
+ * 1. [start] checks that the device that shows the code used the code's key in the handshake, and
+ *    this device the X25519 half of its own `sessionKey`. Where this device shows the code, both
+ *    are its own key.
+ * 2. With the other side it agrees on the digits, and asks to show them. Once its person
+ *    confirmed, it sends Confirm. Nothing may arrive in between: the existing device sends
+ *    nothing of the account until both confirmed.
  * 3. It takes Statements messages, up to [PAIRING_STATEMENTS_LIMIT] bytes and
- *    [PAIRING_STATEMENTS_COUNT_LIMIT] statements, each of 1 to 262,144 bytes, until `[1, n,
- *    prev]`, and reads each statement as it arrives: one that does not read ends
+ *    [PAIRING_STATEMENTS_COUNT_LIMIT] statements, each of 1 to 262,144 bytes, until message 1
+ *    ([AddDeviceFirst]), and reads each statement as it arrives: one that does not read ends
  *    it with [PairingFailure.BadStatements] there, and one that waits is kept until message 1.
  *    Then it checks the statements: each carries usable keys, `genesis`
  *    comes first and the others are of its account, every signature checks, and by the
- *    account's rules the `deviceAdd` that holds the key the showing device used in the
+ *    account's rules the `deviceAdd` that holds the key the existing device used in the
  *    handshake counts and is active. A statement that waits, or a minimum version above this
  *    build, ends it with [PairingFailure.BelowMinimum] before it signs anything.
- *    The `by` of that `deviceAdd` identifies the person. The reader builds its
+ *    The `by` of that `deviceAdd` identifies the person. This device builds its
  *    `deviceAdd` body with its `signKey`, `sessionKey` and `pqSignKey`, its label and platform,
  *    and the given `n` and `prev`; where the statement, both signatures on it, would not fit
  *    262,144 bytes, or the label or the platform is over its limit, it ends with
- *    [PairingFailure.TooLarge], else it signs it with both of its signing keys and sends `[2,
- *    body, deviceSig]`.
- * 4. On `[3, deviceAdd, sealed]` it checks that the statement is the body and signature it
+ *    [PairingFailure.TooLarge], else it signs it with both of its signing keys.
+ * 4. With [PairingPurpose.Join] it asks its caller to accept the account and its relay settings
+ *    ([PairingAsk.AcceptAccount]), which no code told it, and waits for
+ *    [PairingInput.AccountAccepted]. Nothing may arrive meanwhile. A caller that refuses ends
+ *    the pairing, and the existing device signs nothing.
+ * 5. It sends `[2, body, deviceSig]`.
+ * 6. On `[3, deviceAdd, sealed]` it checks that the statement is the body and signature it
  *    sent, signed by the person; opens the seal for this account, person, `deviceAdd` and
  *    `hh`; and checks both secrets against the person's `signKey`, `pqSignKey` and `sealKey`. It ends with
  *    [PairingEnd.Joined], handed out once: every later step gives [PairingEnd.Over].
  *
- * @param code the code it read.
+ * @param code the code it read or shows.
  * @param handshake what the handshake gave.
- * @param nonce the reader's nonce, 32 random bytes the caller draws.
+ * @param nonce this side's nonce, 32 random bytes the caller draws, owns and wipes after the end;
+ * where this device shows the code, it is secret until it is revealed.
  * @param device this device's keys.
  */
 @Suppress("LongParameterList") // Flow inputs and optional storage.
-class AddDeviceReader(
+class AddDeviceJoiner(
     private val primitives: Primitives,
-    code: NativePairingCode,
+    private val code: NativePairingCode,
     private val handshake: PairingHandshake,
     nonce: ByteArray,
     private val device: JoiningDevice,
@@ -125,9 +131,9 @@ class AddDeviceReader(
     countLimit: Int = PAIRING_STATEMENTS_COUNT_LIMIT,
     statementStorage: PairingStorage? = null,
 ) : PairingMachine {
-    private enum class State { AwaitFirst, AwaitThird }
+    private enum class State { AwaitFirst, AwaitAccepted, AwaitThird }
 
-    private val confirmation = ReaderConfirmation(primitives, code, handshake, nonce)
+    private val confirmation = Confirmation(primitives, code, handshake, nonce, PairingRole.Joiner)
     private val codec = Statements(primitives)
     private val writer = StatementWriter(primitives)
     private val accounts = AccountCheck(primitives)
@@ -135,6 +141,7 @@ class AddDeviceReader(
     private var state = State.AwaitFirst
     private val statements = PairingBatch(statementsLimit, countLimit, statementStorage, codec::read)
     private var account: CheckedAccount? = null
+    private var relay: PairingRelay? = null
     private var half: DeviceAddHalf? = null
     private var end: PairingEnd? = null
 
@@ -142,20 +149,24 @@ class AddDeviceReader(
     internal val readsHeld: Int get() = statements.held
 
     init {
-        require(code.purpose == PairingPurpose.AddDevice) { "Flow 1 adds an account to a device." }
+        require(code.purpose.isAddDevice) { "Flow 1 adds an account to a device." }
         require(nonce.size == KEY_SIZE) { "A nonce of the digits is 32 bytes." }
     }
 
-    /** The first step: it checks the handshake's keys, and sends nothing. */
+    /** The first step: it checks the handshake's keys, and sends Commit where it shows the code. */
     override fun start(): PairingStep {
         check(end == null) { "The pairing has ended." }
-        return confirmation.start(PairingPurpose.AddDevice, device)?.let(::fail) ?: PairingStep()
+        return confirmation.start(code.purpose, device, ::fail)
     }
 
     /** The step for [input]. A successful end is handed out once. */
     override fun step(input: PairingInput): PairingStep {
         end?.let { return PairingStep(end = it) }
-        return confirmation.step(input, ::fail, ::arrived)
+        return if (input == PairingInput.AccountAccepted && state == State.AwaitAccepted) {
+            second()
+        } else {
+            confirmation.step(input, ::fail, ::arrived)
+        }
     }
 
     private fun arrived(message: PairingMessage): PairingStep = when {
@@ -173,12 +184,7 @@ class AddDeviceReader(
 
     @Suppress("ReturnCount") // Each check of message 1 ends the pairing.
     private fun first(message: PairingMessage.Flow): PairingStep {
-        val n = (message.items.getOrNull(0) as? CborUInt)?.value
-        val prev = (message.items.getOrNull(1) as? CborList)?.items?.map { item ->
-            (item as? CborBytes)?.value?.takeIf { it.size == ID_SIZE }?.let(Id::of)
-        }
-        val wellFormed = message.items.size == 2 && n != null && prev?.all { it != null } == true
-        if (!wellFormed) return fail(PairingFailure.Malformed)
+        val given = AddDeviceFirst.read(message.items, code.purpose) ?: return fail(PairingFailure.Malformed)
         val checked = when (val check = accounts.check(statements.reads, handshake.peerKey)) {
             is AccountCheck.Result.Checked -> check.account
             is AccountCheck.Result.Failed -> return fail(check.failure)
@@ -186,11 +192,20 @@ class AddDeviceReader(
         // The app password may take a while. Keep only the original bytes and checks by id.
         statements.releaseReads()
         account = checked
-        val given = prev.filterNotNull()
-        if (!writer.deviceAddFits(checked.acct, checked.person, n, given, device)) return fail(PairingFailure.TooLarge)
-        val made = writer.deviceAddHalf(checked.acct, checked.person, n, given, device, checked.minimum)
+        if (!writer.deviceAddFits(checked.acct, checked.person, given.n, given.prev, device)) {
+            return fail(PairingFailure.TooLarge)
+        }
+        half = writer.deviceAddHalf(checked.acct, checked.person, given.n, given.prev, device, checked.minimum)
             ?: return fail(PairingFailure.BelowMinimum)
-        half = made
+        relay = given.relay
+        // Relay settings come only where no code gave them: the caller has yet to agree to them.
+        val settings = given.relay ?: return second()
+        state = State.AwaitAccepted
+        return PairingStep(ask = PairingAsk.AcceptAccount(checked.acct, settings))
+    }
+
+    private fun second(): PairingStep {
+        val made = requireNotNull(half)
         state = State.AwaitThird
         val second = PairingMessage.Flow(
             AddDeviceMessages.SECOND,
@@ -217,7 +232,7 @@ class AddDeviceReader(
             ?: return fail(PairingFailure.SealDoesNotOpen)
         val secrets = personKeysOf(plaintext)
         plaintext.fill(0)
-        if (secrets == null || !fits(secrets, checked.keys)) {
+        if (secrets == null || !primitives.fits(secrets, checked.keys)) {
             secrets?.wipe()
             return fail(PairingFailure.SecretsDoNotFit)
         }
@@ -228,21 +243,12 @@ class AddDeviceReader(
             statements = PairingHistory(checked.acct, statements.bytes, checked.checks),
             deviceAdd = FinishedStatement(bytes, read.toStatement(signatures)),
             secrets = secrets,
+            relay = relay,
         )
         // Handed out once: the machine keeps that it ended, and nothing secret.
         end = PairingEnd.Over
         clear()
         return PairingStep(end = ended)
-    }
-
-    private fun fits(
-        secrets: PersonSecrets,
-        keys: PersonKeys,
-    ): Boolean {
-        val signKey = PublicBytes(primitives.crypto.ed25519PublicKey(secrets.signingSeed))
-        val sealKey = SealingKeys.publicKeyOf(primitives, secrets.sealingSecret)
-        return signKey == keys.signKey && sealKey == keys.sealKey &&
-            pqSignKeyOf(primitives, secrets.signingSeed) == keys.pqSignKey
     }
 
     private fun fail(failure: PairingFailure): PairingStep {
@@ -255,6 +261,17 @@ class AddDeviceReader(
     private fun clear() {
         statements.clear()
         account = null
+        relay = null
         half = null
     }
+}
+
+internal fun Primitives.fits(
+    secrets: PersonSecrets,
+    keys: PersonKeys,
+): Boolean {
+    val signKey = PublicBytes(crypto.ed25519PublicKey(secrets.signingSeed))
+    val sealKey = SealingKeys.publicKeyOf(this, secrets.sealingSecret)
+    return signKey == keys.signKey && sealKey == keys.sealKey &&
+        pqSignKeyOf(this, secrets.signingSeed) == keys.pqSignKey
 }

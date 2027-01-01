@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -37,6 +38,9 @@ import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.common.model.fold
 import com.artemchep.keyguard.common.model.getOrNull
 import com.artemchep.keyguard.feature.auth.keyguard.pairing.rememberMotionEnabled
+import com.artemchep.keyguard.feature.auth.nativeaccount.NativeActionMenu
+import com.artemchep.keyguard.feature.auth.nativeaccount.NativeAddDevice
+import com.artemchep.keyguard.feature.home.vault.component.FlatItemSimpleExpressive
 import com.artemchep.keyguard.feature.home.vault.component.ItemGroup
 import com.artemchep.keyguard.feature.home.vault.component.Section
 import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDevicesInfoSection
@@ -46,6 +50,7 @@ import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardRelayItem
 import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardSyncRoute
 import com.artemchep.keyguard.feature.navigation.NavigationIcon
 import com.artemchep.keyguard.res.Res
+import com.artemchep.keyguard.res.native_storage_manage
 import com.artemchep.keyguard.res.native_storage_section_title
 import com.artemchep.keyguard.res.native_sync_add_device
 import com.artemchep.keyguard.res.sync
@@ -55,6 +60,7 @@ import com.artemchep.keyguard.ui.DefaultFab
 import com.artemchep.keyguard.ui.FabScope
 import com.artemchep.keyguard.ui.FabState
 import com.artemchep.keyguard.ui.ScaffoldColumn
+import com.artemchep.keyguard.ui.icons.ChevronIcon
 import com.artemchep.keyguard.ui.icons.SyncIcon
 import com.artemchep.keyguard.ui.screenMaxWidth
 import com.artemchep.keyguard.ui.time.SharedRelativeTimeClock
@@ -174,7 +180,7 @@ private fun NativeAccountSyncBody(state: NativeAccountSyncState) {
     ) {
         KeyguardSyncRoute(state = state.route)
     }
-    NativeAccountSyncAddDevice(onAddDevice = state.onAddDevice)
+    NativeAccountSyncAddDevice(add = state.addDevice)
     NativeAccountSyncDevices(
         devices = state.devices,
     )
@@ -198,6 +204,16 @@ private fun NativeAccountSyncBody(state: NativeAccountSyncState) {
         )
         ItemGroup {
             item { NativeAccountSyncStorage(storage) }
+            state.onManageStorage?.let { manage ->
+                item {
+                    FlatItemSimpleExpressive(
+                        leading = { Icon(Icons.Outlined.Storage, contentDescription = null) },
+                        title = { Text(stringResource(Res.string.native_storage_manage)) },
+                        trailing = { ChevronIcon() },
+                        onClick = manage,
+                    )
+                }
+            }
             state.onAttachmentDownloadsChange?.let { change ->
                 item { NativeAttachmentDownloadSetting(state.attachmentDownloads, change) }
             }
@@ -210,8 +226,8 @@ private fun NativeAccountSyncBody(state: NativeAccountSyncState) {
 
 /** Adds the account to another device, under the headline of an account that has no other one. */
 @Composable
-private fun NativeAccountSyncAddDevice(onAddDevice: (() -> Unit)?) {
-    if (onAddDevice == null) {
+private fun NativeAccountSyncAddDevice(add: NativeAddDevice?) {
+    if (add == null) {
         return
     }
     Spacer(Modifier.height(8.dp))
@@ -220,19 +236,21 @@ private fun NativeAccountSyncAddDevice(onAddDevice: (() -> Unit)?) {
             .fillMaxWidth(),
         contentAlignment = Alignment.Center,
     ) {
-        FilledTonalButton(
-            onClick = onAddDevice,
-        ) {
-            Icon(
-                modifier = Modifier
-                    .size(ButtonDefaults.IconSize),
-                imageVector = Icons.Outlined.Add,
-                contentDescription = null,
-            )
-            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-            Text(
-                text = stringResource(Res.string.native_sync_add_device),
-            )
+        NativeActionMenu(add.onClick, add.actions) { onClick ->
+            FilledTonalButton(
+                onClick = onClick,
+            ) {
+                Icon(
+                    modifier = Modifier
+                        .size(ButtonDefaults.IconSize),
+                    imageVector = Icons.Outlined.Add,
+                    contentDescription = null,
+                )
+                Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                Text(
+                    text = stringResource(Res.string.native_sync_add_device),
+                )
+            }
         }
     }
 }

@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.feature.home.vault.screen
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -9,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
@@ -22,6 +24,7 @@ import com.artemchep.keyguard.feature.navigation.LocalNavigationRouter
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
 import com.artemchep.keyguard.feature.navigation.isNavigationNodeFinishing
 import com.artemchep.keyguard.res.*
+import com.artemchep.keyguard.ui.wizard.WizardNote
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration.Companion.seconds
@@ -49,7 +52,7 @@ internal fun WebResult(view: WebView) {
         }
     }
     ShareStatusPage(
-        title = Res.string.web_share_title,
+        title = Res.string.item_share_title,
         step = view.stage,
         bottomBar = {
             ShareActionBar(stringResource(Res.string.done), done) {
@@ -71,13 +74,17 @@ private fun WebResultContent(
     receipt: WebReceipt?,
 ) {
     when (stage) {
-        WebStage.RECEIVED -> ShareOutcomeStatus(Res.string.web_share_received_title, ShareOutcome.RECEIVED) {
+        WebStage.RECEIVED -> ShareOutcomeStatus(Res.string.item_share_delivered_title, ShareOutcome.RECEIVED) {
             val sent = checkNotNull(receipt)
-            Text(webSelectionSummary(sent.fields, sent.files), textAlign = TextAlign.Center)
-            ShareNote(stringResource(Res.string.web_share_data_sent, sent.size), textAlign = TextAlign.Center)
+            Text(
+                webSelectionSummary(sent.fields, sent.files),
+                style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content),
+                textAlign = TextAlign.Center,
+            )
+            WizardNote(stringResource(Res.string.web_share_data_sent, sent.size), textAlign = TextAlign.Center)
         }
 
-        WebStage.CANCELED -> ShareOutcomeStatus(Res.string.web_share_canceled_title, ShareOutcome.NEUTRAL)
+        WebStage.CANCELED -> ShareOutcomeStatus(Res.string.web_share_canceled_title, ShareOutcome.CANCELED)
 
         WebStage.FAILED -> ShareOutcomeStatus(
             Res.string.web_share_failed_title,
@@ -88,7 +95,7 @@ private fun WebResultContent(
         WebStage.UNCERTAIN -> ShareOutcomeStatus(
             Res.string.web_share_uncertain_title,
             ShareOutcome.UNCERTAIN,
-            stringResource(Res.string.web_share_uncertain_text),
+            stringResource(Res.string.item_share_uncertain_text),
         )
 
         else -> error("Expected a transfer result")

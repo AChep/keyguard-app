@@ -1,0 +1,9 @@
+CREATE TABLE linkedVault (
+  groupId TEXT NOT NULL,
+  peerId TEXT NOT NULL,
+  payload TEXT NOT NULL,
+  PRIMARY KEY (groupId, peerId),
+  FOREIGN KEY (groupId) REFERENCES p2pGroup(groupId) ON DELETE CASCADE
+);
+
+ALTER TABLE nativePeer ADD COLUMN firstSyncUntil INTEGER;

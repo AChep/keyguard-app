@@ -34,6 +34,7 @@ struct AddItemSheetContent: View {
     let prefill: AddCipherPrefill?
     /// Edit or clone request: skips the type chooser and starts the form from the stashed model.
     let editRequest: AddEditPrefill?
+    let receiver: ItemReceiveSession?
     /// Whether an account can create a File send; the Send type chooser hides
     /// File otherwise, as the shared list does.
     let canCreateFileSend: Bool
@@ -49,15 +50,17 @@ struct AddItemSheetContent: View {
         mode: AddSheetMode,
         prefill: AddCipherPrefill? = nil,
         editRequest: AddEditPrefill? = nil,
+        receiver: ItemReceiveSession? = nil,
         canCreateFileSend: Bool = true
     ) {
         self.mode = mode
         self.prefill = prefill
         self.editRequest = editRequest
+        self.receiver = receiver
         self.canCreateFileSend = canCreateFileSend
         // The edit form has no type chooser. The concrete cipher / Send type
         // comes from the stashed model, so any non-nil placeholder skips the chooser.
-        _chosenType = State(initialValue: prefill?.type ?? (editRequest != nil ? "" : nil))
+        _chosenType = State(initialValue: prefill?.type ?? (editRequest != nil || receiver != nil ? "" : nil))
     }
 
     private var isEditing: Bool { editRequest != nil }
@@ -188,7 +191,9 @@ struct AddItemSheetContent: View {
             // its producer and unsaved draft alive until the sheet is dismissed.
             guard !didStartObservation else { return }
             didStartObservation = true
-            if let editRequest {
+            if let receiver {
+                if !addItemModel.startReceivedItemObservation(receiver) { dismiss() }
+            } else if let editRequest {
                 if editRequest.isSend {
                     addItemModel.startEditSendObservation(requestId: editRequest.requestId)
                 } else {

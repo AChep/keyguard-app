@@ -638,7 +638,6 @@ internal class VaultOperationsModule {
                     cleanup = get(),
                     markBackupAsDirty = get(),
                     clock = Clock.System,
-                    getNetworkSettings = get(),
                     getAppLinkThisDevice = get(),
                 )
             }

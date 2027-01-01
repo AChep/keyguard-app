@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.provider.keyguard.session
 
+import com.artemchep.keyguard.provider.nativeaccount.pairing.LinkedVaultInvitations
 import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.io.closeQuietly
 import com.artemchep.keyguard.common.io.runCatchingUnlessCancelled
@@ -109,6 +110,7 @@ class KeyguardSessionDependencies internal constructor(
     val mailboxTimings: KeyguardMailboxTimings = KeyguardMailboxTimings(),
     val relayStorageUse: KeyguardRelayStorageUse = KeyguardRelayStorageUse.inMemory(),
     val objectDownloads: KeyguardObjectDownloads = KeyguardObjectDownloads(),
+    internal val invitations: LinkedVaultInvitations? = null,
     internal val managerTimings: KeyguardSessionManagerTimings = KeyguardSessionManagerTimings(),
 )
 

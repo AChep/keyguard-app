@@ -117,6 +117,7 @@ import com.artemchep.keyguard.platform.leNavigationBars
 import com.artemchep.keyguard.platform.leStatusBars
 import com.artemchep.keyguard.platform.leSystemBars
 import com.artemchep.keyguard.res.*
+import com.artemchep.keyguard.provider.nativeaccount.pairing.LinkedVaultInvitations
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.ui.AnimatedBadgeVisibility
 import com.artemchep.keyguard.ui.AnimatedNewCounterBadge
@@ -201,6 +202,8 @@ fun HomeScreen(
             backStack = backStack,
             routes = navRoutes,
             navBarVisible = navBarVisible,
+            hasPendingInvitations = navBarVisible &&
+                    koinInject<LinkedVaultInvitations>().hasPending.collectAsState(false).value,
         )
     }
 }
@@ -211,6 +214,7 @@ fun HomeScreenContent(
     backStack: PersistentList<NavigationEntry>,
     routes: ImmutableList<HomeNavigationItem>,
     navBarVisible: Boolean = true,
+    hasPendingInvitations: Boolean = false,
 ) {
     // Read next to the back stack, so the node inside the
     // layout gets both of them in the same recomposition.
@@ -398,6 +402,7 @@ fun HomeScreenContent(
                         ) {
                             SyncStatusRailBadge(
                                 status = syncStatusState.value,
+                                hasPendingInvitations = hasPendingInvitations,
                             )
                         }
                     }
@@ -631,6 +636,7 @@ fun HomeScreenContent(
                     .align(Alignment.TopCenter)
                     .windowInsetsPadding(topInsets),
                 status = syncStatusState.value,
+                hasPendingInvitations = hasPendingInvitations,
             )
         }
     }

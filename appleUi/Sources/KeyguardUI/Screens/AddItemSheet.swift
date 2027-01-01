@@ -1,4 +1,5 @@
 import SwiftUI
+import KeyguardShared
 
 struct AddItemSheet: View {
     @Environment(SessionFactory.self) private var sessions
@@ -6,6 +7,7 @@ struct AddItemSheet: View {
     let mode: AddSheetMode
     var prefill: AddCipherPrefill? = nil
     var editRequest: AddEditPrefill? = nil
+    var receiver: ItemReceiveSession? = nil
     var canCreateFileSend = true
 
     var body: some View {
@@ -15,6 +17,7 @@ struct AddItemSheet: View {
                     mode: mode,
                     prefill: prefill,
                     editRequest: editRequest,
+                    receiver: receiver,
                     canCreateFileSend: canCreateFileSend
                 )
                 .environment(model)

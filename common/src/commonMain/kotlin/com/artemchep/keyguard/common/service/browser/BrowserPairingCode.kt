@@ -40,6 +40,9 @@ internal object BrowserPairingCode {
     /** The number of digits. */
     const val DIGITS: Int = 6
 
+    /** Whether a person has typed in the whole code. */
+    fun isComplete(code: String): Boolean = code.length == DIGITS && code.all { it in '0'..'9' }
+
     private const val OUTPUT_BYTES = 4
     private const val MODULUS = 1_000_000L
 

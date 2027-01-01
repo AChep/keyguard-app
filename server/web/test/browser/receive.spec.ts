@@ -127,8 +127,11 @@ test('the isolated receiver connects only on demand and forgets canceled and exp
   await expect(guide).toBeVisible();
   await expect(devices).toBeHidden();
   await expect(start).toBeInViewport({ ratio: 1 });
-  await guide.getByText('What do the six digits verify?').press('Enter');
   await expect(guide.getByText(/keyguard\.dev\/receive\//)).toBeVisible();
+  await expect(guide.getByText('Vault → More → Send to another device', { exact: true })).toBeVisible();
+  await expect(guide.getByRole('link', { name: 'Send to another device guide' })).toHaveAttribute('href', '/docs/send-to-another-device/');
+  await guide.getByText('What do the six digits verify?').press('Enter');
+  await expect(guide.getByText(/who controls the browser/)).toBeVisible();
   await guide.getByText('What does this tab keep?').click();
   await expect(guide.getByText(/five minutes/)).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

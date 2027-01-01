@@ -77,6 +77,7 @@ struct AppLinkMeshView: View {
     /// Removes a peer, after asking.
     let model: KeyguardDevicesModel
     let thisDeviceLabel: String
+    let showDetails: ((String) -> Void)?
     let rename: @MainActor () -> Void
     let openConnection: @MainActor () -> Void
 
@@ -144,6 +145,9 @@ struct AppLinkMeshView: View {
         let minute = Date(timeIntervalSinceReferenceDate: (now.timeIntervalSinceReferenceDate / 60).rounded(.down) * 60)
         AppLinkMeshNodeMenu(diameter: geometry.centerRadius * 2) {
             Section(thisDeviceLabel) {
+                if let showDetails, let local = model.snapshot.devices.first(where: \.isThisDevice) {
+                    Button(L10n.nativeDeviceDetails, systemImage: "info.circle") { showDetails(local.id) }
+                }
                 Button(L10n.rename, systemImage: "pencil", action: rename)
                 Button(L10n.appLinkConnectionTitle, systemImage: "cloud", action: openConnection)
             }
@@ -153,6 +157,7 @@ struct AppLinkMeshView: View {
             AppLinkMeshPeerMenu(
                 device: device,
                 model: model,
+                showDetails: showDetails,
                 now: minute,
                 diameter: geometry.peerRadius * 2
             )
@@ -288,6 +293,7 @@ private struct MeshGeometry {
 private struct AppLinkMeshPeerMenu: View {
     let device: KeyguardDevicesSnapshot.Device
     let model: KeyguardDevicesModel
+    let showDetails: ((String) -> Void)?
     let now: Date
     let diameter: CGFloat
 
@@ -304,6 +310,9 @@ private struct AppLinkMeshPeerMenu: View {
             }
             // A section of its own: the menu divides it from the device.
             Section {
+                if let showDetails {
+                    Button(L10n.nativeDeviceDetails, systemImage: "info.circle") { showDetails(device.id) }
+                }
                 KeyguardDeviceActions(device: device) {
                     model.remove(id: device.id)
                 }

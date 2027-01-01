@@ -18,16 +18,24 @@ import {
   type RequestType,
   type ResponseOf,
 } from "../protocol/messages";
-import { isCancelled, ProtocolError, ProtocolSession, SessionClosed, type SessionEnd } from "../protocol/session";
+import {
+  HANDSHAKE_TIMEOUT_MS,
+  isCancelled,
+  ProtocolError,
+  ProtocolSession,
+  SessionClosed,
+  type SessionEnd,
+} from "../protocol/session";
 import { requiresSigningPin, SUITES, type BrowserSuites } from "../protocol/suites";
 import { signingMode, type Pairing } from "../pairing/pin";
 import { RunTokenStore, type SessionArea } from "../pairing/runToken";
 import { DamagedIdentity, PairingStore, UnsupportedStoreVersion, type StorageArea } from "../pairing/store";
 import { TransportSwitch, type TransportSwitchOptions } from "../transport/switch";
 import type { Disconnect, HostStatus, TransportKind, TransportListener } from "../transport/transport";
-import type { CallArgs, CallHandlers, ExtensionStatus, PageCallMethod } from "./api";
+import type { CallArgs, CallHandlers, ExtensionStatus, PageCallMethod, ProtocolFailure } from "./api";
 import { identityRecovery, vaultStatus, type ActiveSession } from "./appSession";
 import { CallFailure, callErrorOf, releaseCopy } from "./calls";
+import { protocolFailure } from "./connectionReport";
 import { webUrl, type TabInfo } from "./frames";
 import { PairingFlow } from "./pairingFlow";
 import { SharedCall } from "./sharedCall";
@@ -76,7 +84,13 @@ export class BackgroundController implements TransportListener {
     retry: () => {
       if (this.current.kind === "pinned_key_mismatch" && this.current.provisional) {
         this.upgrades.clear(this.transport);
-      } else if (this.current.kind === "protocol_error" && this.current.suiteError) {
+      } else if (
+        this.current.kind === "protocol_error" &&
+        (this.current.reason === "suite" ||
+          this.current.reason === "handshake_timeout" ||
+          this.current.reason === "storage")
+      ) {
+        // A timeout or failed write can also interrupt a pending upgrade.
         this.upgrades.renegotiate(this.transport);
       }
       return this.retry();
@@ -230,11 +244,11 @@ export class BackgroundController implements TransportListener {
     }
     switch (reason.cause) {
       case "connector_missing":
-        this.setStatus({ kind: "connector_missing" });
+        this.setStatus({ kind: "connector_missing", detail: reason.detail });
         return;
       case "unreachable":
         // Only the WebSocket reports it.
-        this.setStatus({ kind: "websocket_unavailable" });
+        this.setStatus({ kind: "websocket_unavailable", detail: reason.detail });
         return;
       case "status":
         // The status the socket closed after still applies.
@@ -247,7 +261,7 @@ export class BackgroundController implements TransportListener {
           this.current.kind !== "update_required" &&
           this.current.kind !== "unverified_host"
         ) {
-          this.setStatus({ kind: "app_unavailable" });
+          this.setStatus({ kind: "app_unavailable", detail: reason.detail });
         }
     }
   }
@@ -388,26 +402,33 @@ export class BackgroundController implements TransportListener {
     let pairing: Pairing | null;
     const transport = this.transports.kind;
     try {
-      // Verify the stored public key against the key Noise actually uses.
       noise = await this.deps.loadNoise();
-      ({ keys, pairing } = await this.store.load(noise, transport));
     } catch (error) {
-      if (error instanceof DamagedIdentity) {
-        if (generation === this.generation) this.halt(identityRecovery(error, transport));
-        return;
-      }
-      if (error instanceof UnsupportedStoreVersion) {
-        if (generation === this.generation) this.halt({ kind: "extension_update_required" });
-        return;
-      }
+      if (generation !== this.generation) return;
       if (error instanceof WasmUnavailable) {
         // Only the user can allow it, and the browser applies it on restart.
         console.warn("Keyguard: the browser blocks WebAssembly");
-        if (generation === this.generation) this.halt({ kind: "wasm_unavailable" });
-        return;
+        this.halt({ kind: "wasm_unavailable", detail: "WebAssembly unavailable" });
+      } else {
+        console.error("Keyguard: failed to initialize encryption", error);
+        this.setStatus(protocolFailure("loadNoise", error, "crypto"));
       }
-      console.error("Keyguard: failed to load the crypto or the static key", error);
-      if (generation === this.generation) this.setStatus({ kind: "protocol_error" });
+      return;
+    }
+    if (generation !== this.generation) return;
+    try {
+      // Verify the stored public key against the key Noise actually uses.
+      ({ keys, pairing } = await this.store.load(noise, transport));
+    } catch (error) {
+      if (generation !== this.generation) return;
+      if (error instanceof DamagedIdentity) {
+        this.halt(identityRecovery(error, transport));
+      } else if (error instanceof UnsupportedStoreVersion) {
+        this.halt({ kind: "extension_update_required" });
+      } else {
+        console.error("Keyguard: failed to load the browser identity", error);
+        this.setStatus(protocolFailure("loadIdentity", error));
+      }
       return;
     }
     if (generation !== this.generation) return;
@@ -418,7 +439,7 @@ export class BackgroundController implements TransportListener {
       prepared = await this.upgrades.prepare(transport, pairing);
       if (generation !== this.generation) return;
       if (!prepared) {
-        this.halt({ kind: "protocol_error", suiteError: true });
+        this.halt({ kind: "protocol_error", reason: "suite", detail: "prepare: incompatible pairing" });
         return;
       }
       pairing = prepared.pairing;
@@ -439,7 +460,7 @@ export class BackgroundController implements TransportListener {
     } catch (error) {
       if (generation !== this.generation) return;
       if (error instanceof DamagedIdentity) this.halt(identityRecovery(error, transport));
-      else this.failSession();
+      else this.restartSession(protocolFailure("prepare", error));
       return;
     }
     const protocol: ProtocolSession = new ProtocolSession({
@@ -486,7 +507,7 @@ export class BackgroundController implements TransportListener {
       const decision = await this.upgrades.negotiate(prepared, active.handshake, hello);
       if (this.session !== active) return;
       if (decision.kind === "reject") {
-        this.halt({ kind: "protocol_error", suiteError: true });
+        this.halt({ kind: "protocol_error", reason: "suite", detail: "hello: suite rejected" });
         return;
       }
       if (decision.kind === "reconnect") {
@@ -512,7 +533,8 @@ export class BackgroundController implements TransportListener {
         this.halt(identityRecovery(error, transport));
       } else {
         console.warn("Keyguard: the session failed to start", error);
-        this.failSession();
+        const stage = active.version === null ? "hello" : "resume";
+        this.restartSession(protocolFailure(stage, error, this.startFailure(active)));
       }
     }
   }
@@ -530,7 +552,7 @@ export class BackgroundController implements TransportListener {
         return;
       case "invalid":
         // Above the version we offered: the app broke the protocol.
-        this.halt({ kind: "protocol_error" });
+        this.halt({ kind: "protocol_error", reason: "handshake", detail: "hello: invalid protocol version" });
         return;
       case "ok":
         active.version = version.version;
@@ -586,9 +608,16 @@ export class BackgroundController implements TransportListener {
         );
         return;
       case "violation":
+        console.warn("Keyguard: the session ended", end);
+        this.restartSession({ kind: "protocol_error", reason: this.startFailure(active), detail: end.detail });
+        return;
       case "handshake_timeout":
         console.warn("Keyguard: the session ended", end);
-        this.failSession(this.startingUpgrade(active));
+        this.restartSession({
+          kind: "protocol_error",
+          reason: "handshake_timeout",
+          detail: `handshake: ${HANDSHAKE_TIMEOUT_MS} ms`,
+        });
         return;
       case "closed":
         return;
@@ -605,8 +634,10 @@ export class BackgroundController implements TransportListener {
   /** A silent close before the signed handshake finishes has no diagnostic from the app. */
   private interruptedHandshake(): ExtensionStatus | null {
     if (this.session && requiresSigningPin(this.session.protocol.suite.identity) && !this.session.handshake)
-      return { kind: "protocol_error", identityInterrupted: true };
-    return this.startingUpgrade() ? { kind: "protocol_error", suiteError: true } : null;
+      return { kind: "protocol_error", reason: "identity_interrupted", detail: "identity: connection closed" };
+    return this.startingUpgrade()
+      ? { kind: "protocol_error", reason: "suite", detail: "upgrade: connection closed" }
+      : null;
   }
 
   /** Whether [session] is an upgraded connection that hasn't finished `hello`. */
@@ -614,9 +645,10 @@ export class BackgroundController implements TransportListener {
     return session !== null && session.version === null && this.upgrades.isBound(session.transport);
   }
 
-  /** Ends the session and reconnects with backoff. */
-  private failSession(suiteError = this.startingUpgrade()) {
-    this.restartSession(suiteError ? { kind: "protocol_error", suiteError: true } : { kind: "protocol_error" });
+  /** Why [session] failed, if it hasn't finished `hello`. */
+  private startFailure(session: ActiveSession): ProtocolFailure | undefined {
+    if (session.version !== null) return undefined;
+    return this.startingUpgrade(session) ? "suite" : "handshake";
   }
 
   /** Ends the session and waits for the user; stopping reports no disconnect. */

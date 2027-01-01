@@ -1712,6 +1712,18 @@ internal enum class PasskeyAlgorithmProto {
 
     @ProtoNumber(4)
     ML_DSA_65,
+
+    @ProtoNumber(5)
+    EDDSA,
+
+    @ProtoNumber(6)
+    RS256,
+
+    @ProtoNumber(7)
+    ES512,
+
+    @ProtoNumber(8)
+    ML_DSA_87,
 }
 
 @Serializable
@@ -1730,6 +1742,18 @@ internal enum class PasskeyKeyProfileProto {
 
     @ProtoNumber(4)
     ML_DSA_65,
+
+    @ProtoNumber(5)
+    ED25519,
+
+    @ProtoNumber(6)
+    RSA,
+
+    @ProtoNumber(7)
+    EC_P521,
+
+    @ProtoNumber(8)
+    ML_DSA_87,
 }
 
 @Serializable
@@ -1783,6 +1807,10 @@ internal data class PasskeyKeyMaterialProto(
     val publicKeySpki: ByteArray = byteArrayOf(),
     @ProtoNumber(6)
     val publicKeyRaw: ByteArray = byteArrayOf(),
+    @ProtoNumber(7)
+    val publicKeyN: ByteArray = byteArrayOf(),
+    @ProtoNumber(8)
+    val publicKeyE: ByteArray = byteArrayOf(),
 )
 
 @Serializable

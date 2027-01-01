@@ -5,11 +5,11 @@ section: autofill
 type: feature
 order: 70
 platforms: [linux, macos, windows]
-related: [agent-approvals, url-matching, blocked-uris, passkeys, cli]
+related: [vault-sharing, agent-approvals, url-matching, blocked-uris, passkeys, cli]
 ---
 
-Fills are end-to-end encrypted. **Use phone** connects through Keyguard’s
-relay without desktop pairing.
+The extension fills logins from your phone or Keyguard desktop.
+Fills are end-to-end encrypted.
 
 Confirmed browsers fill matching logins from unlocked Keyguard desktop.
 **Auth re-prompt** items, unmatched logins and cross-site frames need
@@ -33,9 +33,10 @@ outside frames. Approve each fill, including shipping and billing separately.
 
 ## Set up the extension
 
-Select **Use phone**, then **Show QR code** if prompted. Use **Scan QR code**
-on your phone to scan a trusted computer’s extension tab. Enter the six
-digits there and confirm on your phone.
+For **Use phone**, see [Vault sharing](/docs/vault-sharing/). You can skip
+desktop pairing.
+
+To pair with Keyguard desktop, follow these steps.
 
 1. On desktop, open **Settings > Autofill > Browser extension**.
 2. Keep **Enable browser extension** on. Keyguard installs connectors for
@@ -45,6 +46,10 @@ digits there and confirm on your phone.
 5. Compare the 6-digit codes. If they differ, select **Deny**. Otherwise,
    select **Keyguard shows this code** when prompted.
 6. Check **Browser name** and select **Approve** in Keyguard.
+
+For WebSocket, select **Connection > WebSocket** in the extension popup
+or options (automatic in Safari). In Keyguard, enable **Connect over WebSocket**,
+select **Pair over WebSocket**, then complete steps 4–6 within 5 minutes.
 
 Pair again after resetting or replacing the vault. Remove pairings after
 resetting a key.
@@ -73,26 +78,18 @@ Keyguard couldn’t check the program that connected."
 
 :::platform[Safari]{macos #safari}
 1. Enable **Keyguard** under **Settings > Extensions**.
-2. For desktop pairing, turn on **Enable browser extension** and
-   **Connect over WebSocket** in Keyguard.
-3. Select **Pair over WebSocket** and complete steps 4–6 within 5 minutes.
-4. To prevent overlapping menus, turn off **Settings > AutoFill > User names
+2. For desktop pairing, follow the WebSocket steps above.
+3. To prevent overlapping menus, turn off **Settings > AutoFill > User names
    and passwords** in Safari.
 :::
 
 ## Fill a login
 
-Choose **Fill from phone** on an HTTPS form. Your phone receives the full
-address, including query and fragment. Check it and any warning before
-approving. See [URL matching](/docs/url-matching/).
+If you connected a phone, see
+[Fill a login from your phone](/docs/vault-sharing/#fill-a-login-from-your-phone).
 
-Choose **Fill once** or allow requests for five minutes. Approve each fill.
-For **Auth re-prompt** logins, confirm separately with your app password or biometrics.
-
-**End access** cannot erase filled passwords.
-
-On desktop, focus a login field or select its Keyguard icon. Choose a
-login and **Approve** if prompted. Typing filters by username, then name.
+With a paired desktop app, focus a login field or select its Keyguard icon.
+Choose a login and **Approve** if prompted. Typing filters by username, then name.
 **Show all items** restores loaded suggestions until you edit the username.
 
 Down Arrow opens or enters suggestions. Screen readers announce the shortcut.
@@ -196,27 +193,33 @@ browsers and results. Private windows leave no request or item usage history.
 | **Not installed** | The browser has no connector. | Turn the switch on. |
 | **Needs repair** | The connector changed or points to another Keyguard installation. | Follow the instructions and select **Retry**. |
 
-While **Enable browser extension** is on, Keyguard repairs connectors at
-startup and in its settings. It skips browsers you turned off and files it
-didn't write.
+When enabled, Keyguard repairs connectors at startup and in settings.
+It skips disabled browsers and files it didn't write.
 
-Browsers that read one connector share a switch, such as Chrome and Brave on
-macOS. On Windows, one switch covers every browser.
+Browsers sharing a connector share a switch (Chrome and Brave on macOS,
+all browsers on Windows).
 
 ## Connection statuses
 
+For bug reports, open **Error details** and select **Copy details**.
+
 | Message | Cause | Fix |
 | --- | --- | --- |
-| "Connector not installed" | The browser has no connector. | Turn on **Enable browser extension**, or the browser's switch under **Browser connectors**. Then switch back to the browser. |
-| "Keyguard isn’t running" | The app isn't running or closed the connection. | Open Keyguard. |
-| "Browser extension is off" | **Enable browser extension** is off. | Turn on **Enable browser extension**. |
-| "Connector needs an update" | The app or its connector is out of date. | Update Keyguard, then open it. |
-| "Update the Keyguard extension" | The app no longer supports this extension. | Update the extension. |
+| "Connector not installed" | No connector. | Check **Enable browser extension** and **Browser connectors**. |
+| "Can’t connect to Keyguard" | Connection failed or closed. | Open Keyguard and retry. |
+| "Can’t reach Keyguard" | WebSocket unavailable. | Enable **Connect over WebSocket** in Keyguard. |
+| "Can’t access pairing data" | Browser storage unavailable. | Check storage permissions and disk space. |
+| "Encryption couldn’t start" | Encryption module unavailable. | Restart the browser. |
+| "Secure connection failed" | Connection setup failed. | Update both app and extension. |
+| "Secure connection timed out" | Setup took too long. | Restart the desktop app. |
+| "Browser extension is off" | Integration disabled. | Turn on **Enable browser extension**. |
+| "Connector needs an update" | Outdated app or connector. | Update and reopen Keyguard. |
+| "Update the Keyguard extension" | Unsupported extension version. | Update the extension. |
 | "Update the Keyguard app" | The app can't read its browser pairings. | Update the app, then select **Retry**. |
 | "Browser pairing conflict" | Saved identities disagree. | Remove the pairing under [Manage paired browsers](#manage-paired-browsers), then **Retry** and pair again. |
 | "Connector not verified" | Keyguard refused a connector it didn't bundle. | Restart Keyguard, which repairs its connectors. |
-| "Too many browsers connected" | Keyguard serves at most 8 connector and 4 WebSocket connections. | Close another connection of the same kind, then select **Retry**. |
-| "WebAssembly is blocked" | The browser blocks WebAssembly, which the extension needs for encryption. | In Chromium browsers, allow **JavaScript optimization** for the extension in site settings. In Firefox, set `javascript.options.wasm` to `true` in `about:config`. Then restart the browser. |
+| "Too many browsers connected" | Limit of 8 connector or 4 WebSocket connections. | Close another connection of that kind and retry. |
+| "WebAssembly is blocked" | Encryption requires WebAssembly. | In Chromium, allow **JavaScript optimization** for the extension in site settings. In Firefox, set `javascript.options.wasm` to `true` in `about:config`. Restart the browser. |
 
 ## Limitations
 
@@ -229,8 +232,8 @@ page and the security code on a payment provider’s subdomain.
 | Build or platform | Limitation |
 | --- | --- |
 | Mac App Store, native macOS app | No browser extension. Use the DMG build. |
-| Microsoft Store, MSIX | Keep the `keyguard-browser-host.exe` app execution alias on. |
-| Linux | Snap browsers can't start the connector. Turn on **Connect over WebSocket**, set the extension's **Connection** to **WebSocket**, then pair as in the Safari steps of [Set up the extension](#set-up-the-extension). |
+| Microsoft Store, MSIX | Keep the `keyguard-browser-host.exe` app execution alias on. If Firefox can't start it, use WebSocket. |
+| Linux | Snap browsers need WebSocket. See [Set up the extension](#set-up-the-extension). |
 | Safari | No **Connection** or **Turn off browser password saving** option. |
 
 ## Troubleshooting

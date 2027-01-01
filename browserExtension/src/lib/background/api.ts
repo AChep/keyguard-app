@@ -37,12 +37,16 @@ export type ConfirmationProgress =
   | { phase: "confirm"; code: string }
   | { phase: "failed"; error: CallError };
 
+/** Safe to show in the popup. Exceptions and protocol details stay in the background. */
+export type ProtocolFailure =
+  "crypto" | "storage" | "handshake" | "handshake_timeout" | "suite" | "identity_interrupted";
+
 export type ExtensionStatus =
   | { kind: "starting" }
-  | { kind: "connector_missing" }
-  | { kind: "app_unavailable" }
+  | { kind: "connector_missing"; detail?: string }
+  | { kind: "app_unavailable"; detail?: string }
   /** Nothing answers at the WebSocket address: the app's WebSocket is off, or the app isn't running. */
-  | { kind: "websocket_unavailable" }
+  | { kind: "websocket_unavailable"; detail?: string }
   | { kind: "integration_disabled" }
   | { kind: "update_required" }
   /** The app no longer speaks this extension's protocol versions. */
@@ -51,16 +55,16 @@ export type ExtensionStatus =
   | { kind: "unverified_host" }
   | { kind: "too_many_sessions" }
   /** The browser offers no WebAssembly, which the crypto needs; waits for Retry. */
-  | { kind: "wasm_unavailable" }
+  | { kind: "wasm_unavailable"; detail?: string }
   /** Explicit recovery for damaged keys or a single transport's pairing. */
   | { kind: "identity_recovery"; damage: IdentityDamage; otherTransport?: TransportKind }
   /** The desktop has a conflicting record. The extension keeps its keys and waits for Retry. */
   | { kind: "identity_conflict" }
   /**
    * The background backs off on session failure. A bad `hello` version or missing
-   * suite agreement waits for Retry. `suiteError` identifies a failed suite negotiation.
+   * suite agreement waits for Retry.
    */
-  | { kind: "protocol_error"; suiteError?: true; identityInterrupted?: true }
+  | { kind: "protocol_error"; reason?: ProtocolFailure; detail?: string }
   | { kind: "connecting" }
   /** `webSocket`: the session is over WebSocket, which the app pairs only after the user asks there. */
   | { kind: "not_paired"; pairing: PairingProgress; webSocket: boolean; signed?: true; upgrading?: true }
@@ -192,7 +196,9 @@ export type PageCallMethod =
 
 export type PopupMessage = { kind: "call"; id: number; method: CallMethod; args: unknown };
 
+export type PopupStatus = ExtensionStatus & { report?: string };
+
 export type BackgroundMessage =
-  | { kind: "status"; status: ExtensionStatus }
+  | { kind: "status"; status: PopupStatus }
   | { kind: "result"; id: number; ok: true; value: unknown }
   | { kind: "result"; id: number; ok: false; error: CallError };

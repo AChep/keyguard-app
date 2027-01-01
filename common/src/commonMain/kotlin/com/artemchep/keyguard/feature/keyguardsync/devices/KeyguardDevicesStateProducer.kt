@@ -24,7 +24,6 @@ import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
 import com.artemchep.keyguard.feature.navigation.state.TranslatorScope
 import com.artemchep.keyguard.feature.navigation.state.onClick
 import com.artemchep.keyguard.res.Res
-import com.artemchep.keyguard.res.app_link_device_added_by
 import com.artemchep.keyguard.res.app_link_device_added_on
 import com.artemchep.keyguard.res.app_link_device_behind_via
 import com.artemchep.keyguard.res.app_link_device_connected_via
@@ -45,16 +44,10 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlin.time.Instant
 
-/** A device the screen lists, with its "added" text, which only changes with the devices. */
-private data class KeyguardListedDevice(
-    val device: DKeyguardDevice,
-    val addedText: String,
-)
-
 private data class KeyguardDevicesSnapshot(
     val devices: List<DKeyguardDevice>,
     /** The active devices and this one, this one first. */
-    val listed: List<KeyguardListedDevice>,
+    val listed: List<DKeyguardDevice>,
     val peers: Map<String, DKeyguardPeerStatus>,
     val relay: DKeyguardRelayStatus,
     val storage: DKeyguardRelayStorageStatus?,
@@ -116,7 +109,7 @@ suspend fun RememberStateFlowScope.keyguardDevicesStateProducer(
 
     val addDeviceActions = pairingMethodActions(::onAddDevice)
 
-    // The order and the "added" texts depend on the devices only, not on their status.
+    // Sort only when the roster changes.
     val devicesFlow = useCases.getKeyguardDevices(groupId)
         .map { devices ->
             val listed = devices
@@ -126,12 +119,6 @@ suspend fun RememberStateFlowScope.keyguardDevicesStateProducer(
                         .thenBy { it.label.lowercase() }
                         .thenBy { it.id },
                 )
-                .map { device ->
-                    KeyguardListedDevice(
-                        device = device,
-                        addedText = keyguardDeviceAddedText(device, devices, dateFormatter),
-                    )
-                }
             devices to listed
         }
     val snapshotFlow = combine(
@@ -156,12 +143,12 @@ suspend fun RememberStateFlowScope.keyguardDevicesStateProducer(
             relay = snapshot.relay,
         )
         val devices = snapshot.listed
-            .map { (device, addedText) ->
+            .map { device ->
                 val canRemove = !device.isThisDevice && !summary.removed
                 keyguardDeviceState(
                     device = device,
                     peer = snapshot.peers[device.id],
-                    addedText = addedText,
+                    details = if (summary.removed) null else deviceDetailsAction(target.deviceDetailsRoute(device.id)),
                     onRemove = onClick { onRemove(device, snapshot.devices) }
                         .takeIf { canRemove },
                 )
@@ -184,23 +171,6 @@ suspend fun RememberStateFlowScope.keyguardDevicesStateProducer(
             texts = stateTexts,
         )
         Loadable.Ok(state)
-    }
-}
-
-/** Says when the [device] was added, and by which of the [devices] if it is one of them. */
-private suspend fun TranslatorScope.keyguardDeviceAddedText(
-    device: DKeyguardDevice,
-    devices: List<DKeyguardDevice>,
-    dateFormatter: DateFormatter,
-): String {
-    val date = dateFormatter.formatDate(device.addedAt)
-    val addedBy = devices
-        .firstOrNull { it.id == device.addedBy }
-        ?.label
-    return if (addedBy != null) {
-        translate(Res.string.app_link_device_added_by, date, addedBy)
-    } else {
-        translate(Res.string.app_link_device_added_on, date)
     }
 }
 
@@ -356,7 +326,7 @@ private suspend fun TranslatorScope.keyguardDevicesHeader(
 private suspend fun TranslatorScope.keyguardDeviceState(
     device: DKeyguardDevice,
     peer: DKeyguardPeerStatus?,
-    addedText: String,
+    details: FlatItemAction?,
     onRemove: (() -> Unit)?,
 ): KeyguardDevicesState.Device {
     val dropdown = buildContextItems {
@@ -386,7 +356,7 @@ private suspend fun TranslatorScope.keyguardDeviceState(
         platform = device.platform,
         fingerprint = device.fingerprint,
         isThisDevice = device.isThisDevice,
-        addedText = addedText,
+        details = details,
         health = connection?.let(::keyguardDeviceHealth),
         statusText = statusText,
         lastSeen = lastSeen,
@@ -402,17 +372,17 @@ private suspend fun TranslatorScope.keyguardDeviceLastSeen(
 ): KeyguardDevicesState.LastSeen? {
     val at = peer?.lastSeenAt
     val transport = peer?.lastTransport
-    if (connection is DKeyguardPeerStatus.Connection.Connected || at == null || transport == null) {
+    if (connection is DKeyguardPeerStatus.Connection.Connected || at == null) {
         return null
     }
     return KeyguardDevicesState.LastSeen(
         at = at,
-        transportText = translate(transport.textRes),
+        transportText = transport?.let { translate(it.textRes) },
     )
 }
 
 /** How the device is connected over the [connection], or that it never was. */
-private suspend fun TranslatorScope.keyguardDeviceStatusText(
+internal suspend fun TranslatorScope.keyguardDeviceStatusText(
     connection: DKeyguardPeerStatus.Connection,
 ): String = when (connection) {
     is DKeyguardPeerStatus.Connection.Connected -> translate(

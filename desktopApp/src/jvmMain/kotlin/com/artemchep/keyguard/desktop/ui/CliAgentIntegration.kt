@@ -7,6 +7,7 @@ import com.artemchep.keyguard.common.service.cli.CliPlatformCapability
 import com.artemchep.keyguard.common.service.cli.agent.CliAgentHost
 import com.artemchep.keyguard.common.service.cli.agent.CliAgentManager
 import com.artemchep.keyguard.common.service.cli.agent.supervise
+import com.artemchep.keyguard.common.service.flavor.AppDistribution
 import com.artemchep.keyguard.common.usecase.ShowMessage
 import com.artemchep.keyguard.feature.cli.cliMcpArguments
 import com.artemchep.keyguard.feature.navigation.state.TranslatorScope
@@ -26,11 +27,13 @@ import org.koin.compose.koinInject
 internal fun CliAgentIntegration() {
     val host: CliAgentHost = koinInject()
     val manager: CliAgentManager = koinInject()
+    val distribution: AppDistribution = koinInject()
     val showMessage: ShowMessage = koinInject()
     LaunchedEffect(manager) {
         val cliPath = manager.cliBinaryPath?.let { bundledCli ->
             externalCliPath(
                 bundledCli = bundledCli,
+                isStore = distribution.isStore,
                 packageFamilyName = currentWindowsPackageFamilyName(),
                 localAppData = System.getenv("LOCALAPPDATA"),
                 userHome = System.getProperty("user.home"),
@@ -72,11 +75,13 @@ internal fun CliAgentIntegration() {
 
 internal fun externalCliPath(
     bundledCli: Path,
+    isStore: Boolean,
     packageFamilyName: String?,
     localAppData: String?,
     userHome: String,
 ): Path {
-    if (packageFamilyName == null) return bundledCli.toAbsolutePath()
+    // Store packages omit the CLI alias pending HeadlessAppBypass approval (#1692).
+    if (isStore || packageFamilyName == null) return bundledCli.toAbsolutePath()
 
     val local = localAppData?.takeIf(String::isNotBlank)?.let(Path::of)?.takeIf(Path::isAbsolute)
         ?: Path.of(userHome, "AppData", "Local")

@@ -11,6 +11,7 @@ import com.artemchep.keyguard.common.service.browser.PhoneShareState
 import com.artemchep.keyguard.common.service.browser.phoneShare
 import com.artemchep.keyguard.feature.home.vault.screen.showAccessDialog
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
+import kotlinx.coroutines.launch
 import org.koin.core.scope.Scope
 
 class PhoneShareLogin(
@@ -27,7 +28,6 @@ class PhoneShareSnapshot internal constructor(
     val request: Int,
 ) {
     val stage = state.stage.name
-    val seconds = state.seconds
     val digits = state.digits.orEmpty()
     val origin = state.review?.origin.orEmpty()
     val url = state.review?.url
@@ -35,16 +35,28 @@ class PhoneShareSnapshot internal constructor(
     val password = state.review?.password == true
     val grantMinutes = state.review?.grantMinutes ?: 0
     val canExtend = state.review?.canExtend == true
-    val logins = state.review?.logins.orEmpty().mapIndexed { index, login ->
-        PhoneShareLogin(
-            id = index.toString(),
-            title = login.title,
-            accountId = login.accountId,
-            account = login.account,
-            matches = login.matches,
-            suggested = login.suggested,
-        )
+    val matches: List<PhoneShareLogin>
+    val suggestions: List<PhoneShareLogin>
+    private val accounts: Map<String, List<PhoneShareLogin>>
+
+    init {
+        val logins = state.review?.logins.orEmpty().mapIndexedNotNull { index, login ->
+            if (!canExtend && !login.offered) return@mapIndexedNotNull null
+            PhoneShareLogin(
+                id = index.toString(),
+                title = login.title,
+                accountId = login.accountId,
+                account = login.account,
+                matches = login.matches,
+                suggested = login.suggested,
+            )
+        }
+        matches = logins.filter { it.matches }
+        suggestions = logins.filter { it.suggested }
+        accounts = if (canExtend) logins.groupBy { it.accountId } else emptyMap()
     }
+
+    fun scope(accountId: String): List<PhoneShareLogin> = accounts[accountId].orEmpty()
 }
 
 /** Only the review currently shown can be answered. */
@@ -62,19 +74,26 @@ class PhoneShareSession internal constructor(
 
     fun observe(
         onChange: (PhoneShareSnapshot) -> Unit,
+        onSeconds: (Int) -> Unit,
         onClose: () -> Unit,
     ): KeyguardCancellable = session.observe(onChange, onClose) { publish, finish ->
+        val tick = session.gated(onSeconds)
         context.launchSessionObserver(onLocked = finish) { vault ->
             val owner = vault.sessionKoin.phoneShare(this)
+            launch { owner.seconds.collectOnMain(tick) }
             var request = 0
             var review: PhoneReview? = null
-            owner.state.collectOnMain { state ->
+            owner.state.collect { state ->
                 if (review !== state.review) {
                     review = state.review
                     request++
                 }
-                publish(PhoneShareSnapshot(state, request), Actions(owner, state, request))
-                state.unlock?.showAccessDialog { interceptor(vault.sessionKoin)(it) }
+                val snapshot = PhoneShareSnapshot(state, request)
+                context.publishOnMain {
+                    if (owner.state.value !== state) return@publishOnMain
+                    publish(snapshot, Actions(owner, state, request))
+                    state.unlock?.showAccessDialog { interceptor(vault.sessionKoin)(it) }
+                }
             }
         }
     }
@@ -89,7 +108,7 @@ class PhoneShareSession internal constructor(
         selection: List<String>,
     ) = session.withActions { actions ->
         val review = actions.state.review ?: return@withActions
-        if (actions.request != request) return@withActions
+        if (actions.request != request || actions.owner.state.value.review !== review) return@withActions
         val selected = login?.toIntOrNull()?.let(review.logins::getOrNull)
         val items = selection.map { review.logins[it.toInt()] }
         review.decide(selected, items)

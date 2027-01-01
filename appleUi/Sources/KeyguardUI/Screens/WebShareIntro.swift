@@ -23,24 +23,19 @@ struct WebItemIdentity: View {
     let state: WebShareSnapshot
 
     var body: some View {
-        DetailIdentityHeader(title: state.title, subtitle: state.account) { size in
-            WebItemAvatar(icon: state.icon, type: state.typeIcon, size: size)
+        HStack(spacing: 12) {
+            WebItemAvatar(icon: state.icon, type: state.typeIcon, size: 36)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: state.title.isEmpty ? L10n.emptyValue : state.title).font(.headline)
+                if let account = state.account, !account.isEmpty {
+                    Text(verbatim: account).font(.subheadline).foregroundStyle(.secondary)
+                }
+            }
         }
+        .fixedSize(horizontal: false, vertical: true)
+        .multilineTextAlignment(.leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
-        .accessibilityRemoveTraits(.isHeader)
-    }
-}
-
-struct WebReviewWarning: View {
-    let compact: Bool
-
-    var body: some View {
-        let address = L10n.webShareReviewWarning(L10n.isolatedWebShareAddress)
-        if compact {
-            ShareBarWarning(text: address)
-        } else {
-            ShareInfoNote(title: address, text: L10n.webShareCopyNote, warning: true)
-        }
     }
 }
 
@@ -53,30 +48,34 @@ struct WebShareIntro: View {
         ShareIntro(
             steps: [
                 (
-                    scanned ? L10n.webShareAddressStepTitle : L10n.webShareScanStepTitle,
+                    "qrcode", scanned ? L10n.itemShareCheckDeviceStepTitle : L10n.itemShareScanStepTitle,
                     scanned
-                        ? L10n.scanqrConfirmWebText(L10n.isolatedWebShareAddress)
-                        : L10n.webShareScanText(L10n.isolatedWebShareAddress)
+                        ? L10n.scanqrConfirmItemShareText(L10n.isolatedWebShareAddress)
+                        : L10n.itemShareScanText(
+                            L10n.homeVaultLabel, L10n.more, L10n.itemReceiveAction, L10n.isolatedWebShareAddress)
                 ),
                 (
-                    L10n.vaultShareVerifyStepTitle,
-                    scanned ? L10n.webShareScannedVerifyStepText : L10n.webShareVerifyStepText
+                    "checkmark.shield", L10n.vaultShareVerifyStepTitle,
+                    scanned ? L10n.itemShareScannedVerifyStepText : L10n.itemShareVerifyStepText
                 ),
-                (L10n.webShareSendStepTitle, item == nil ? L10n.webShareSendStepText : L10n.webShareSelectedStepText),
+                (
+                    "paperplane", L10n.webShareSendStepTitle,
+                    item == nil
+                        ? L10n.webShareSendStepText(L10n.webShareSendButton)
+                        : L10n.webShareSelectedStepText(L10n.webShareSendButton)
+                ),
             ],
-            infoText: L10n.webShareEncryptionText,
+            infoText: L10n.itemShareEncryptionText,
+            warning: L10n.itemShareScanWarning,
             scanned: scanned, scan: scan
         ) {
-            if let item {
-                WebItemIdentity(state: item)
-            } else {
-                ShareIntroHeader(title: L10n.webShareScanTitle, detail: L10n.webShareIntroText)
-            }
+            ShareIntroHeader(title: L10n.itemShareScanTitle, detail: item == nil ? L10n.itemShareDescription : nil)
+            if let item { WebItemIdentity(state: item) }
         }
     }
 }
 
-#Preview("Send to web") {
+#Preview("Send to another device") {
     WebShareIntro(item: nil, scanned: false, scan: {})
 }
 #endif

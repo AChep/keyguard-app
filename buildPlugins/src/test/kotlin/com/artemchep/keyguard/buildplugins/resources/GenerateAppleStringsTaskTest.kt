@@ -13,6 +13,26 @@ class GenerateAppleStringsTaskTest {
     val temporaryFolder = TemporaryFolder()
 
     @Test
+    fun `a plural in strings xml keeps its existing translations`() {
+        val resources = temporaryFolder.newFolder()
+        for ((directory, value) in mapOf("values" to "%d items", "values-fr" to "%d éléments")) {
+            resources.resolve("$directory/strings.xml").apply {
+                parentFile.mkdirs()
+                writeText("""
+                    <resources>
+                        <string name="label">Label</string>
+                        <plurals name="items"><item quantity="other">$value</item></plurals>
+                    </resources>
+                """.trimIndent())
+            }
+        }
+        val parsed = readStringResources(resources) { if (it == "values") "en" else it.removePrefix("values-") }
+        assertEquals("Label", parsed.strings["label"]?.get("en"))
+        assertEquals("%d items", parsed.plurals["items"]?.get("en")?.get("other"))
+        assertEquals("%d éléments", parsed.plurals["items"]?.get("fr")?.get("other"))
+    }
+
+    @Test
     fun `incomplete locales receive English strings and whole plurals while translations win`() {
         val root = temporaryFolder.newFolder()
         val resources = root.resolve("resources")

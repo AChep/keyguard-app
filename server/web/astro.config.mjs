@@ -29,6 +29,7 @@ export default defineConfig({
   redirects: {
     '/docs/qr-codes/': '/docs/items/#qr-codes-and-large-type',
     '/docs/large-type/': '/docs/items/#qr-codes-and-large-type',
+    '/docs/send-to-web/': '/docs/send-to-another-device/',
   },
   markdown: {
     // Callouts, collapsed blocks and platform blocks, see CONTRIBUTING.md.

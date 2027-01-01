@@ -12,10 +12,10 @@ import com.artemchep.keyguard.common.model.MasterSession
 import com.artemchep.keyguard.common.model.MatchDetection
 import com.artemchep.keyguard.common.model.UrlBlockScope
 import com.artemchep.keyguard.common.service.agent.AGENT_APPROVAL_WINDOW_NEVER_ASK
-import com.artemchep.keyguard.util.webauthn.ENABLE_ES384_PASSKEY_CREATION
-import com.artemchep.keyguard.util.webauthn.ENABLE_ML_DSA_PASSKEY_CREATION
 import com.artemchep.keyguard.util.webauthn.PasskeyBase64
 import com.artemchep.keyguard.util.webauthn.PasskeyCredentialId
+import com.artemchep.keyguard.util.webauthn.crypto.PasskeyKeyProfile
+import com.artemchep.keyguard.util.webauthn.crypto.PasskeySignatureAlgorithm
 import java.security.KeyFactory
 import java.security.MessageDigest
 import java.security.Signature
@@ -117,20 +117,27 @@ class BrowserPasskeyTest {
     }
 
     @Test
-    fun `a stored ML-DSA-65 passkey returns its complete signature to the browser`() = browserTest { scope ->
-        val fixture = BrowserFixture(scope)
-        val passkey = fixture.passkeyLogin("a").credential.copy(
-            keyAlgorithm = "ML-DSA-65",
-            keyCurve = "",
-            keyValue = "MDQCAQAwCwYJYIZIAWUDBAMSBCKAIAABAgMEBQYHCAkKCwwNDg8QERITFBUWFxgZGhscHR4f",
-        )
-        val cipher = fixture.cipher("a")
-        val login = checkNotNull(cipher.login).copy(fido2Credentials = listOf(passkey))
-        fixture.ciphers.value = listOf(cipher.copy(login = login))
-        val client = paired(fixture)
-        val result = fixture.approve(client, passkeyGet(11, handle = client.passkeyHandle(10)))
-        val signature = PasskeyBase64.decode(checkNotNull(result.response().string("signature")))
-        assertEquals(3309, signature.size)
+    fun `stored ML-DSA passkeys return their complete signatures to the browser`() = browserTest { scope ->
+        // The keys differ in the last byte of the algorithm OID only.
+        for ((algorithm, oid, signatureSize) in listOf(
+            Triple("ML-DSA-44", "R", 2420),
+            Triple("ML-DSA-65", "S", 3309),
+            Triple("ML-DSA-87", "T", 4627),
+        )) {
+            val fixture = BrowserFixture(scope)
+            val passkey = fixture.passkeyLogin("a").credential.copy(
+                keyAlgorithm = algorithm,
+                keyCurve = "",
+                keyValue = "MDQCAQAwCwYJYIZIAWUDBAM${oid}BCKAIAABAgMEBQYHCAkKCwwNDg8QERITFBUWFxgZGhscHR4f",
+            )
+            val cipher = fixture.cipher("a")
+            val login = checkNotNull(cipher.login).copy(fido2Credentials = listOf(passkey))
+            fixture.ciphers.value = listOf(cipher.copy(login = login))
+            val client = paired(fixture)
+            val result = fixture.approve(client, passkeyGet(11, handle = client.passkeyHandle(10)))
+            val signature = PasskeyBase64.decode(checkNotNull(result.response().string("signature")))
+            assertEquals(signatureSize, signature.size, algorithm)
+        }
     }
 
     @Test
@@ -853,8 +860,8 @@ class BrowserPasskeyTest {
         val client = paired(fixture)
 
         for ((request, error) in listOf(
-            // The browser may support the algorithm.
-            passkeyCreate(10, options = createOptions(alg = -257)) to "not_supported",
+            // PS256, which the browser may support.
+            passkeyCreate(10, options = createOptions(alg = -37)) to "not_supported",
             passkeyCreate(11, sameOrigin = false) to "not_supported",
             passkeyCreate(12, options = createOptions(rpId = "other.org")) to "security",
             passkeyCreate(13, options = """{"challenge":"$CHALLENGE"}""") to "invalid_request",
@@ -874,17 +881,24 @@ class BrowserPasskeyTest {
         fixture.lock()
         client.send(passkeyCreate(18, options = createOptions(userId = "")))
         assertEquals("invalid_request", client.receiveResponse(18).string("error"))
-        if (!ENABLE_ES384_PASSKEY_CREATION) {
-            client.send(passkeyCreate(19, options = createOptions(alg = -35)))
-            assertEquals("not_supported", client.receiveResponse(19).string("error"))
-        }
-        if (!ENABLE_ML_DSA_PASSKEY_CREATION) {
-            client.send(passkeyCreate(20, options = createOptions(alg = -48)))
-            assertEquals("not_supported", client.receiveResponse(20).string("error"))
-            client.send(passkeyCreate(21, options = createOptions(alg = -49)))
-            assertEquals("not_supported", client.receiveResponse(21).string("error"))
-        }
+        client.send(passkeyCreate(19, options = createOptions(alg = -37)))
+        assertEquals("not_supported", client.receiveResponse(19).string("error"))
         assertTrue(fixture.service.approvals.value.isEmpty())
+    }
+
+    @Test
+    fun `create saves a passkey of every algorithm`() = browserTest { scope ->
+        val fixture = BrowserFixture(scope)
+        val client = paired(fixture)
+        for ((index, algorithm) in PasskeySignatureAlgorithm.entries.withIndex()) {
+            fixture.login("login$index")
+            client.send(passkeyCreate(10 + index, options = createOptions(alg = algorithm.coseValue)))
+            assertIs<AppMode.SavePasskey>(fixture.picker().mode).onComplete(fixture.cipher("login$index"))
+            assertEquals(true, client.receive()?.bool("ok"), algorithm.coseName)
+            val stored = checkNotNull(fixture.cipher("login$index").login).fido2Credentials.single()
+            val profile = PasskeyKeyProfile.fromStored(stored.keyAlgorithm, stored.keyCurve)
+            assertEquals(algorithm, profile?.signatureAlgorithm)
+        }
     }
 
     @Test

@@ -26,8 +26,7 @@ save the file on this device. To transfer it, keep Keyguard open and
 unlocked on both devices at the same time.
 
 By default, each device downloads files up to 4 MiB. To change this for a
-private or shared vault, open its **Sync** screen and select **Automatically
-download attachments**.
+private or shared vault, select **Sync > Auto-download attachments**.
 
 Raising the limit includes existing attachments.
 Lowering it keeps files already downloaded. **On demand only** still lets
@@ -80,6 +79,11 @@ encrypted file. Removing the offline copy keeps files you added or synced
 automatically. Even after you delete an attachment, its file can stay
 on the device while item history references it. Files opened on demand
 can expire after 24 hours without use.
+
+To clear temporary copies sooner, open the account in **Settings** and
+select **Sync > Manage storage**. Open the menu next to a file and select
+**Clear temporary copy**, or select **Clear cache** for all temporary copies.
+To open a cleared file again, you need another device that still has it.
 
 If the attachment shows **Couldn't save for offline use**, select **Retry**.
 

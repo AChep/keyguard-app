@@ -15,9 +15,12 @@ import androidx.compose.material.icons.outlined.SyncDisabled
 import androidx.compose.material.icons.outlined.Update
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.artemchep.keyguard.core.store.bitwarden.NativeAccountToken
+import com.artemchep.keyguard.feature.auth.nativeaccount.NativeAddDevice
 import com.artemchep.keyguard.feature.auth.nativeaccount.NativeDeviceRow
 import com.artemchep.keyguard.feature.auth.nativeaccount.NativeOwnDevices
-import com.artemchep.keyguard.feature.auth.nativeaccount.devices.openNativePairing
+import com.artemchep.keyguard.feature.auth.nativeaccount.awaitingFirstContact
+import com.artemchep.keyguard.feature.auth.nativeaccount.firstSyncText
+import com.artemchep.keyguard.feature.auth.nativeaccount.nativeAddDevice
 import com.artemchep.keyguard.feature.auth.nativeaccount.nativeDeviceName
 import com.artemchep.keyguard.feature.auth.nativeaccount.nativeDeviceOrder
 import com.artemchep.keyguard.feature.auth.nativeaccount.nativeOwnDevices
@@ -36,6 +39,7 @@ import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.app_link_device_never_seen
 import com.artemchep.keyguard.res.app_link_status_relay_failed
 import com.artemchep.keyguard.res.generic_detail_pair
+import com.artemchep.keyguard.res.linked_vault_first_sync_waiting
 import com.artemchep.keyguard.res.native_account_too_old
 import com.artemchep.keyguard.res.native_device_of_person
 import com.artemchep.keyguard.res.native_devices_alone_text
@@ -141,6 +145,7 @@ internal fun nativeSyncModel(inputs: NativeSyncInputs): NativeSyncModel? {
         tooOld = own.tooOld,
         hasPeers = peers.isNotEmpty(),
         outgoing = outgoing,
+        firstSync = inputs.token.invitation != null && inputs.token.awaitingFirstContact(inputs.snapshot.presence),
     )
     return NativeSyncModel(inputs, own, peers, headline, outgoing)
 }
@@ -150,12 +155,14 @@ internal fun nativeSyncCanSyncNow(model: NativeSyncModel): Boolean =
     !model.snapshot.syncing && !model.own.stopped && !model.own.tooOld
 
 /** Adds the account to another device: while it has none, where this device can. */
-internal fun RememberStateFlowScope.nativeSyncAddDevice(model: NativeSyncModel): (() -> Unit)? =
-    if (model.headline == NativeSyncHeadline.Alone && model.own.signs) {
-        { openNativePairing(model.inputs.token.id) }
-    } else {
-        null
-    }
+internal fun RememberStateFlowScope.nativeSyncAddDevice(
+    model: NativeSyncModel,
+    hasLinkedDevices: Boolean,
+): NativeAddDevice? = if (model.headline == NativeSyncHeadline.Alone && model.own.signs) {
+    nativeAddDevice(model.inputs.token.id, hasLinkedDevices)
+} else {
+    null
+}
 
 /** The active devices of the active [people] but [thisDevice]: this person's first, each by name. */
 internal fun nativeSyncPeers(
@@ -247,39 +254,33 @@ internal suspend fun RememberStateFlowScope.nativeSyncPeerLabel(peer: NativeSync
 private suspend fun RememberStateFlowScope.nativeSyncTitle(model: NativeSyncModel): String =
     when (val headline = model.headline) {
         NativeSyncHeadline.Removed -> translate(Res.string.native_sync_removed)
-
         NativeSyncHeadline.TooOld -> translate(Res.string.native_sync_too_old)
-
         NativeSyncHeadline.Syncing -> translate(Res.string.syncstatus_status_syncing)
-
         NativeSyncHeadline.Failed -> translate(Res.string.syncstatus_status_failed)
-
         is NativeSyncHeadline.RelayFailed -> translate(Res.string.app_link_status_relay_failed)
-
         NativeSyncHeadline.Paused -> translate(Res.string.native_sync_paused)
-
         NativeSyncHeadline.Alone -> translate(Res.string.native_devices_alone_title)
-
         NativeSyncHeadline.Connecting -> translate(Res.string.native_sync_connecting)
-
-        is NativeSyncHeadline.Waiting -> {
-            val devices = headline.devices
-            val recipient = devices.singleOrNull()?.device
-            val peer = model.peers.firstOrNull { it.row.device == recipient }
-            if (peer != null) {
-                val count = devices.single().count
-                translate(Res.plurals.native_sync_waiting_for_plural, count, count, nativeSyncPeerName(peer))
-            } else {
-                translate(Res.plurals.native_sync_waiting_for_devices_plural, devices.size, devices.size)
-            }
-        }
-
+        is NativeSyncHeadline.Waiting -> nativeWaitingTitle(model, headline.devices)
         NativeSyncHeadline.Incoming -> translate(Res.string.native_sync_waiting_section_title)
-
         NativeSyncHeadline.NoExchange -> translate(Res.string.native_sync_no_exchange)
-
+        NativeSyncHeadline.FirstSync -> translate(Res.string.linked_vault_first_sync_waiting)
         NativeSyncHeadline.InSync -> translate(Res.string.native_sync_in_sync)
     }
+
+private suspend fun RememberStateFlowScope.nativeWaitingTitle(
+    model: NativeSyncModel,
+    devices: List<NativeOutboxWait>,
+): String {
+    val recipient = devices.singleOrNull()?.device
+    val peer = model.peers.firstOrNull { it.row.device == recipient }
+    return if (peer != null) {
+        val count = devices.single().count
+        translate(Res.plurals.native_sync_waiting_for_plural, count, count, nativeSyncPeerName(peer))
+    } else {
+        translate(Res.plurals.native_sync_waiting_for_devices_plural, devices.size, devices.size)
+    }
+}
 
 /** What explains the headline; where nothing is wrong, the account's type and how many devices it is on. */
 private suspend fun RememberStateFlowScope.nativeSyncText(model: NativeSyncModel): String? =
@@ -291,6 +292,8 @@ private suspend fun RememberStateFlowScope.nativeSyncText(model: NativeSyncModel
         NativeSyncHeadline.Failed -> translate(Res.string.syncstatus_issue_retry_text)
 
         is NativeSyncHeadline.RelayFailed -> headline.cause.problemMessage()?.let { translate(it) }
+
+        NativeSyncHeadline.FirstSync -> firstSyncText(model.inputs.token)
 
         NativeSyncHeadline.Paused -> translate(Res.string.native_sync_paused_text)
 
@@ -326,5 +329,6 @@ internal val NativeSyncHeadline.icon: ImageVector
         NativeSyncHeadline.Incoming -> Icons.Outlined.Schedule
         is NativeSyncHeadline.Waiting -> Icons.Outlined.Schedule
         NativeSyncHeadline.NoExchange -> Icons.Outlined.CloudSync
+        NativeSyncHeadline.FirstSync -> Icons.Outlined.Schedule
         NativeSyncHeadline.InSync -> Icons.Outlined.CloudDone
     }

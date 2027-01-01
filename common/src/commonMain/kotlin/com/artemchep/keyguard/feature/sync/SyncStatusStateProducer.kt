@@ -15,6 +15,7 @@ import com.artemchep.keyguard.common.usecase.QueueSyncById
 import com.artemchep.keyguard.feature.auth.AccountViewRouteFactory
 import com.artemchep.keyguard.feature.auth.certificate.AccountClientCertificateRoute
 import com.artemchep.keyguard.feature.auth.keepass.access.KeePassAccessRoute
+import com.artemchep.keyguard.feature.auth.nativeaccount.LinkedVaultRoute
 import com.artemchep.keyguard.feature.home.vault.VaultRoute
 import com.artemchep.keyguard.feature.home.vault.VaultRouteFactory
 import com.artemchep.keyguard.feature.home.vault.folders.FoldersRoute
@@ -26,13 +27,17 @@ import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
 import com.artemchep.keyguard.feature.navigation.state.navigatePopSelf
 import com.artemchep.keyguard.feature.navigation.state.produceScreenState
 import com.artemchep.keyguard.feature.send.failedSendsRoute
+import com.artemchep.keyguard.provider.nativeaccount.pairing.LinkedVaultInvitations
 import com.artemchep.keyguard.provider.nativeaccount.people.NativeAccountPeople
 import com.artemchep.keyguard.provider.nativeaccount.sync.NativeSyncStatus
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toPersistentList
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import org.koin.compose.currentKoinScope
 
 @Composable
@@ -48,6 +53,7 @@ fun produceSyncStatusState(
         db = get(),
         nativePeople = get(),
         nativeSync = get(),
+        pendingInvitations = get<LinkedVaultInvitations>().hasPending,
     )
 }
 
@@ -62,6 +68,7 @@ fun produceSyncStatusState(
     db: VaultDatabaseManager,
     nativePeople: NativeAccountPeople,
     nativeSync: NativeSyncStatus,
+    pendingInvitations: Flow<Boolean>,
 ): Loadable<SyncStatusState> = produceScreenState(
     key = "sync_status",
     initial = Loadable.Loading,
@@ -94,57 +101,73 @@ fun produceSyncStatusState(
     val statusFlow = getSyncStatus()
         .shareInScreenScope()
     val nativeFlow = syncStatusNativeFlow(statusFlow, db, nativePeople, nativeSync)
-    combine(statusFlow, nativeFlow, ::Pair)
-        .map { (status, native) ->
-            val itemsTitle = translate(Res.string.items)
-            val sendsTitle = translate(Res.string.sends)
-            val titles = status.accounts.associate { it.id to it.title }
-            val issues = status.issues
-                .map { issue ->
-                    createIssue(
-                        issue = issue,
-                        titles = titles,
-                        onRecover = { id, recovery ->
-                            when (recovery) {
-                                SyncRecovery.RETRY -> onSyncAccount(id)
-                                SyncRecovery.REPLACE_CERTIFICATE ->
-                                    navigateInstead(AccountClientCertificateRoute(id.id))
-                                SyncRecovery.RECONNECT_DRIVE, SyncRecovery.EDIT_S3, SyncRecovery.EDIT_WEBDAV,
-                                SyncRecovery.UPDATE_DATABASE_CREDENTIALS,
-                                SyncRecovery.SIGN_IN, SyncRecovery.REVIEW -> onOpenAccount(id)
-                                SyncRecovery.RESTORE_DATABASE_ACCESS -> navigateInstead(KeePassAccessRoute(id))
-                            }
-                        },
-                        onReviewItems = { accountId ->
-                            navigateInstead(vaultRouteFactory.failedItemsRoute(accountId, itemsTitle))
-                        },
-                        onReviewFolders = ::onReviewFolders,
-                        onReviewSends = { navigateInstead(failedSendsRoute(it.id, sendsTitle)) },
-                    )
-                }
-                .toImmutableList()
-            val accounts = status.accounts
-                .map { account -> createAccount(account, native[account.id.id], ::onOpenAccount) }
-                .toImmutableList()
-            val state = SyncStatusState(
-                status = status.state,
-                lastSyncTimestamp = status.lastSyncTimestamp,
-                exchange = status.exchange,
-                problemCount = status.problemCount,
-                pendingCount = status.pendingCount,
-                syncingAccountCount = status.accounts.count { it.syncing },
-                upload = createUpload(status),
-                issues = issues,
-                accounts = accounts,
-                onSyncAll = when {
-                    !status.canSyncAll -> null
-                    status.manualSyncAccountIds.size == status.accounts.size -> ::onSyncAll
-                    else -> ({ status.manualSyncAccountIds.forEach(::onSyncAccount) })
-                },
-                onClose = { navigatePopSelf() },
-            )
-            Loadable.Ok(state)
-        }
+    // The status can open before the invitation inbox has loaded.
+    val inboxFlow = pendingInvitations.onStart { emit(false) }
+    combine(statusFlow, nativeFlow, inboxFlow) { status, native, hasPendingInvitations ->
+        val itemsTitle = translate(Res.string.items)
+        val sendsTitle = translate(Res.string.sends)
+        val titles = status.accounts.associate { it.id to it.title }
+        val issues = status.issues
+            .map { issue ->
+                createIssue(
+                    issue = issue,
+                    titles = titles,
+                    onRecover = { id, recovery ->
+                        when (recovery) {
+                            SyncRecovery.RETRY -> onSyncAccount(id)
+                            SyncRecovery.REPLACE_CERTIFICATE ->
+                                navigateInstead(AccountClientCertificateRoute(id.id))
+                            SyncRecovery.RECONNECT_DRIVE, SyncRecovery.EDIT_S3, SyncRecovery.EDIT_WEBDAV,
+                            SyncRecovery.UPDATE_DATABASE_CREDENTIALS,
+                            SyncRecovery.SIGN_IN, SyncRecovery.REVIEW -> onOpenAccount(id)
+                            SyncRecovery.RESTORE_DATABASE_ACCESS -> navigateInstead(KeePassAccessRoute(id))
+                        }
+                    },
+                    onReviewItems = { accountId ->
+                        navigateInstead(vaultRouteFactory.failedItemsRoute(accountId, itemsTitle))
+                    },
+                    onReviewFolders = ::onReviewFolders,
+                    onReviewSends = { navigateInstead(failedSendsRoute(it.id, sendsTitle)) },
+                )
+            }
+        val accounts = status.accounts
+            .map { account -> createAccount(account, native[account.id.id], ::onOpenAccount) }
+            .toImmutableList()
+        val state = SyncStatusState(
+            status = status.state,
+            lastSyncTimestamp = status.lastSyncTimestamp,
+            exchange = status.exchange,
+            problemCount = status.problemCount,
+            pendingCount = status.pendingCount,
+            syncingAccountCount = status.accounts.count { it.syncing },
+            upload = createUpload(status),
+            issues = syncStatusIssues(issues, hasPendingInvitations),
+            accounts = accounts,
+            onSyncAll = when {
+                !status.canSyncAll -> null
+                status.manualSyncAccountIds.size == status.accounts.size -> ::onSyncAll
+                else -> ({ status.manualSyncAccountIds.forEach(::onSyncAccount) })
+            },
+            onClose = { navigatePopSelf() },
+        )
+        Loadable.Ok(state)
+    }
+}
+
+/** Put the inbox after sync failures and before permission and update suggestions. */
+internal fun RememberStateFlowScope.syncStatusIssues(
+    issues: List<SyncStatusState.Issue>,
+    hasPendingInvitations: Boolean,
+): ImmutableList<SyncStatusState.Issue> {
+    val rows = issues.toPersistentList()
+    if (!hasPendingInvitations) return rows
+    val invitations = SyncStatusState.Issue(
+        key = "vault_invitations",
+        kind = SyncStatusState.Issue.Kind.VAULT_INVITATIONS,
+        problem = false,
+        onClick = { navigateInstead(LinkedVaultRoute()) },
+    )
+    return rows.addingAt(rows.indexOfLast { it.problem } + 1, invitations)
 }
 
 private fun createAccount(

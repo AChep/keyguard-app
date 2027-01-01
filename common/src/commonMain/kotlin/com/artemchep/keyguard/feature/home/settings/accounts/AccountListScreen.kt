@@ -21,6 +21,7 @@ import com.artemchep.keyguard.feature.home.settings.accounts.component.AccountLi
 import com.artemchep.keyguard.feature.navigation.LocalNavigationController
 import com.artemchep.keyguard.feature.navigation.NavigationIcon
 import com.artemchep.keyguard.res.*
+import com.artemchep.keyguard.feature.auth.nativeaccount.LinkedVaultEntry
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.ui.DefaultFab
 import com.artemchep.keyguard.ui.FabState
@@ -103,6 +104,7 @@ fun AccountListScreenContent(
             )
         },
     ) {
+        item("linked_invitations") { LinkedVaultEntry() }
         if (state.items.isEmpty()) {
             item("header") {
                 if (state.isLoading) {

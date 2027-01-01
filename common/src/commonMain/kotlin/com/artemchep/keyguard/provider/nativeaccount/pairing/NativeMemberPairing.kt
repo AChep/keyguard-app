@@ -5,13 +5,14 @@ import com.artemchep.keyguard.common.exception.PasswordMismatchException
 import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.model.P2pGroupId
 import com.artemchep.keyguard.core.store.bitwarden.NativeAccountToken
+import com.artemchep.keyguard.core.store.bitwarden.P2pNetwork
 import com.artemchep.keyguard.data.Database
 import com.artemchep.keyguard.feature.nativeaccount.account.AccountState
 import com.artemchep.keyguard.feature.nativeaccount.account.StatementAnswer
 import com.artemchep.keyguard.feature.nativeaccount.codec.MessageBytes
 import com.artemchep.keyguard.feature.nativeaccount.codec.PublicBytes
 import com.artemchep.keyguard.feature.nativeaccount.model.Id
-import com.artemchep.keyguard.feature.nativeaccount.pair.AddDeviceShower
+import com.artemchep.keyguard.feature.nativeaccount.pair.AddDeviceMember
 import com.artemchep.keyguard.feature.nativeaccount.pair.NativePairingCode
 import com.artemchep.keyguard.feature.nativeaccount.pair.PAIRING_STATEMENTS_COUNT_LIMIT
 import com.artemchep.keyguard.feature.nativeaccount.pair.PAIRING_STATEMENTS_LIMIT
@@ -25,6 +26,7 @@ import com.artemchep.keyguard.feature.nativeaccount.pair.PairingPurpose
 import com.artemchep.keyguard.feature.nativeaccount.pair.PairingSize
 import com.artemchep.keyguard.feature.nativeaccount.write.PersonSigner
 import com.artemchep.keyguard.feature.nativeaccount.write.statementBasis
+import com.artemchep.keyguard.feature.p2psync.enroll.DisplayMode
 import com.artemchep.keyguard.feature.p2psync.enroll.EnrollmentRole
 import com.artemchep.keyguard.provider.keyguard.enroll.EnrollmentStep
 import com.artemchep.keyguard.provider.keyguard.enroll.KeyguardPairingError
@@ -37,28 +39,28 @@ import com.artemchep.keyguard.provider.nativeaccount.keys.sameSigningKey
 import com.artemchep.keyguard.provider.nativeaccount.link.handshakeSecret
 import com.artemchep.keyguard.provider.nativeaccount.link.linkableToken
 import com.artemchep.keyguard.provider.nativeaccount.link.relayEndpoint
+import com.artemchep.keyguard.provider.nativeaccount.link.relayNetwork
 import com.artemchep.keyguard.provider.nativeaccount.nativeAccountToken
 import com.artemchep.keyguard.provider.nativeaccount.sync.NativeKeptPeersListener
 import com.artemchep.keyguard.provider.nativeaccount.sync.NativeRemovals
 import com.artemchep.keyguard.provider.nativeaccount.sync.NativeShowerInputs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.io.encoding.Base64
-import kotlin.time.Instant
 
-/** The bytes of a code's secret and of a nonce of the digits. */
-private const val SECRET_SIZE = 32
+/** The bytes of a nonce of the digits. */
+private const val NONCE_SIZE = 32
 
 /** How many times the app password is asked for before the pairing ends. */
 private const val PASSWORD_ATTEMPTS = 3
 
-private const val MILLIS_PER_SECOND = 1_000L
-
-/** Registers the guard before reading the account and keeps it until the room closes. */
-internal abstract class NativeShowingPairing(
+/**
+ * A pairing on the device that has the account. It shows a code, unless its flow also lets it
+ * read one. Registers the guard before reading the account and keeps it until the room closes.
+ */
+@Suppress("TooManyFunctions") // What each flow fills in, and the ways to meet the new device.
+internal abstract class NativeMemberPairing(
     parts: NativePairingParts,
     scope: CoroutineScope,
     protected val accountId: String,
@@ -70,32 +72,36 @@ internal abstract class NativeShowingPairing(
     protected open val countLimit: Int = PAIRING_STATEMENTS_COUNT_LIMIT
 
     /**
-     * What the device reads under the lock before it shows a code. No secret byte is made under
-     * the lock: the X25519 secret is made from [sessionSecret], the token's text, after.
+     * What the device reads under the lock before it shows a code, or once it read one. No secret
+     * byte is made under the lock: the X25519 secret is made from [sessionSecret], the token's
+     * text, after.
+     *
+     * @property network the account's relay settings, with this device's access token for it.
      */
-    private class Prepared(
+    protected class Prepared(
         val inputs: NativeShowerInputs,
         val endpoint: RelayEndpoint,
         val sessionSecret: String,
-        val relayUrl: String?,
-        val iceUrl: String?,
-        val relayStorage: Boolean,
+        val network: P2pNetwork,
     ) {
         override fun toString(): String = "Prepared"
     }
 
-    override fun showCode() = begin()
+    override fun showCode() = begin(DisplayMode.DISPLAYER)
 
     override fun scanCode() = Unit
 
     override suspend fun run(): EnrollmentStep {
         val stopListening = parts.sessions.addKeptListener(guard)
         try {
-            return runShowing()
+            return pair()
         } finally {
             stopListening()
         }
     }
+
+    /** Runs the pairing with the guard registered. */
+    protected open suspend fun pair(): EnrollmentStep = showing()
 
     override val drainGuard: NativePairingGuard get() = guard
 
@@ -120,40 +126,43 @@ internal abstract class NativeShowingPairing(
         inputs: NativeShowerInputs,
     ): EnrollmentStep
 
-    @Suppress("ReturnCount") // Missing account, refused pairing, or the result from the room.
-    private suspend fun runShowing(): EnrollmentStep {
+    /** Reads the account under the lock and runs [pair] with it, unless this device may not pair it. */
+    protected suspend fun withAccount(pair: suspend (Prepared) -> EnrollmentStep): EnrollmentStep {
         val prepared = parts.locked { database ->
             database.transactionWithResult<Prepared?> { prepare(database, this) }
         } ?: return failedStep(NativePairingException.Reason.GONE)
+        return refusal(prepared.inputs) ?: pair(prepared)
+    }
+
+    private suspend fun showing(): EnrollmentStep = withAccount { prepared ->
         val inputs = prepared.inputs
-        refusal(inputs)?.let { return it }
+        parts.pairingRefusal(purpose, inputs.relay.url)?.let { return@withAccount it }
         val lifetime = if (purpose == PairingPurpose.Invite) {
             parts.timings.inviteLifetimeMs
         } else {
             parts.timings.codeLifetimeMs
         }
-        val expiresAt = (parts.nowMillis() + lifetime) / MILLIS_PER_SECOND
-        val secret = parts.crypto.randomBytes(SECRET_SIZE)
+        withNewCode(purpose, inputs.handshakeKey, inputs.relay, lifetime) { code ->
+            meet(prepared, code, prepared.endpoint)
+        }
+    }
+
+    /** Meets the new device in the room of [code] at [endpoint], and runs the flow with it. */
+    protected suspend fun meet(
+        prepared: Prepared,
+        code: NativePairingCode,
+        endpoint: RelayEndpoint,
+    ): EnrollmentStep {
+        val inputs = prepared.inputs
         var nonce: ByteArray? = null
         var privateKey: ByteArray? = null
         try {
-            val code = NativePairingCode(
-                secret = secret,
-                showerKey = inputs.handshakeKey,
-                expiresAt = expiresAt,
-                relay = prepared.relayUrl,
-                ice = prepared.iceUrl,
-                relayStorage = prepared.relayStorage,
-                purpose = purpose,
-            )
-            nonce = parts.crypto.randomBytes(SECRET_SIZE)
+            nonce = parts.crypto.randomBytes(NONCE_SIZE)
             privateKey = handshakeKeyOf(prepared.sessionSecret)
-            show(EnrollmentStep.ShowCode(code.toText(), Instant.fromEpochSeconds(expiresAt)))
-            return inPairingRoom(prepared.endpoint, code, privateKey, readerKey = null) { handshake, wire ->
+            return inPairingRoom(endpoint, code, privateKey, inputs.handshakeKey) { handshake, wire ->
                 drive(this, machine(inputs, code, handshake, nonce), wire, inputs)
             }
         } finally {
-            secret.fill(0)
             nonce?.fill(0)
             privateKey?.fill(0)
         }
@@ -187,7 +196,7 @@ internal abstract class NativeShowingPairing(
         val sessionSecret = (token.deviceKeys as? NativeAccountToken.DeviceKeys.InVault)
             ?.sessionSecret
             ?: return null
-        return Prepared(inputs, endpoint, sessionSecret, token.relayUrl, token.iceUrl, token.relayStorage)
+        return Prepared(inputs, endpoint, sessionSecret, token.relayNetwork())
     }
 
     /** The last message of an invitation or recovery can also arrive through sync. */
@@ -243,7 +252,7 @@ internal abstract class NativeSigningPairing(
     peerLabel: String,
     purpose: PairingPurpose,
     private val password: NativePairApproval,
-) : NativeShowingPairing(parts, scope, accountId, peerLabel, purpose) {
+) : NativeMemberPairing(parts, scope, accountId, peerLabel, purpose) {
     protected sealed interface Signing {
         data object WrongPassword : Signing
         class Stop(val step: EnrollmentStep) : Signing
@@ -256,7 +265,6 @@ internal abstract class NativeSigningPairing(
     }
 
     private val action = NativeSigningAction.Pair()
-    private var prompting: Job? = null
 
     protected abstract fun notSent(): EnrollmentStep
 
@@ -285,7 +293,6 @@ internal abstract class NativeSigningPairing(
     ): EnrollmentStep {
         var attempts = 0
         suspend fun onPassword(given: NativeApproval?): EnrollmentStep? {
-            prompting = null
             if (given == null) return failedStep(KeyguardPairingError.CANCELLED)
             show(EnrollmentStep.Transferring)
             return when (val signing = sign(machine, given, inputs)) {
@@ -294,7 +301,7 @@ internal abstract class NativeSigningPairing(
                     if (attempts >= PASSWORD_ATTEMPTS) {
                         EnrollmentStep.Failed(KeyguardPairingError.FAILED, PasswordMismatchException())
                     } else {
-                        askPassword(scope, retry = true)
+                        askPassword(scope, retry = true) { onPassword(it) }
                         null
                     }
                 }
@@ -304,32 +311,31 @@ internal abstract class NativeSigningPairing(
                 is Signing.Stored -> sent(wire, signing, inputs.handshakeKey)
             }
         }
-        try {
-            return converse(machine, EnrollmentRole.MEMBER, ::onPassword) { step ->
-                if (!guard.send(wire, step.send)) return@converse notSent()
-                if (step.ask == PairingAsk.AppPassword) askPassword(scope)
-                when (val end = step.end) {
-                    null -> null
-                    is PairingEnd.Failed -> end.failure.toStep()
-                    is PairingEnd.Added if purpose == PairingPurpose.Invite -> takeLastDevice(end)
-                    else -> failedStep(KeyguardPairingError.FAILED)
-                }
+        return converse(machine, EnrollmentRole.MEMBER) { step ->
+            if (!guard.send(wire, step.send)) return@converse notSent()
+            if (step.ask == PairingAsk.AppPassword) {
+                parts.pairingRefusal(purpose, inputs.relay.url)?.let { return@converse it }
+                askPassword(scope, retry = false, ::onPassword)
             }
-        } finally {
-            prompting?.cancel()
+            when (val end = step.end) {
+                null -> null
+                is PairingEnd.Failed -> end.failure.toStep()
+                is PairingEnd.Added if purpose == PairingPurpose.Invite -> takeLastDevice(end)
+                else -> failedStep(KeyguardPairingError.FAILED)
+            }
         }
     }
-
-    override val waitingForPassword: Boolean get() = prompting != null
 
     private fun askPassword(
         scope: CoroutineScope,
-        retry: Boolean = false,
-    ) {
-        prompting = scope.launch {
-            events.act(NativePairingEvent.Password(password(action, retry)))
-        }
-    }
+        retry: Boolean,
+        onPassword: suspend (NativeApproval?) -> EnrollmentStep?,
+    ) = openPrompt(
+        scope,
+        prompt = { password(action, retry) },
+        unanswered = failedStep(NativePairingException.Reason.PASSWORD_TIMEOUT),
+        take = onPassword,
+    )
 
     /**
      * Opens the person's seed with [password] outside the lock, then signs and stores the
@@ -347,8 +353,9 @@ internal abstract class NativeSigningPairing(
         var stored = false
         var returned = false
         try {
-            // Argon2id: never under the lock.
             return withContext(Dispatchers.Default) {
+                parts.pairingRefusal(purpose, token.relayUrl)?.let { return@withContext Signing.Stop(it) }
+                // Argon2id: never under the lock.
                 val opened = password.open(token, parts.wrapping, action)
                     ?: return@withContext when (password) {
                         is NativeApproval.Device -> Signing.Stop(failedStep(NativePairingException.Reason.CHANGED))
@@ -381,9 +388,18 @@ internal abstract class NativeSigningPairing(
 }
 
 /**
- * The device that has the account [accountId] and shows a code: the code, with the X25519 half
- * of its `sessionKey` and the account's relay; the first completed handshake in the room of the
- * code, which uses it up; then `AddDeviceShower` step by step. When the module asks, the app
+ * The device that has the account [accountId] and adds a new device to it, whichever of the two
+ * shows the code ([showCode], [scanCode]):
+ *
+ * - It shows one, with the X25519 half of its `sessionKey` and the account's relay. The first
+ *   completed handshake in the room of the code uses it up.
+ * - It reads the new device's, of [PairingPurpose.Join], and only then reads the account. The
+ *   devices meet at the relay of the code. The account's access token goes there only where that
+ *   is the account's relay, and this device's saved one only where it was saved for it; else
+ *   [relayToken] is asked. The account's own relay decides whether the pairing needs a purchase,
+ *   as well as the code's: another device's relay does not lift that.
+ *
+ * Then `AddDeviceMember` step by step. When the module asks, the app
  * [password] is asked for outside the lock and opens the person's signing seed; under the lock
  * the account's state is read again, and where the `n` and `prev` the other device signed no
  * longer fit, the pairing ends and a new code is needed. Else the finished `deviceAdd` is taken
@@ -399,19 +415,38 @@ internal abstract class NativeSigningPairing(
  * vault tells it the same way ([NativePairingGuard]): no device is active then. Whether the account keeps a room with
  * the new device does not count: of many devices, one not met yet has none.
  */
-internal class NativeShowerPairing(
+internal class NativeAddDeviceMemberPairing(
     parts: NativePairingParts,
     scope: CoroutineScope,
     accountId: String,
     peerLabel: String,
     password: NativePairApproval,
-    /** The most bytes of statements a reader takes, asked before a code is shown: lowered by tests. */
+    /** Asked where the relay of a code this device read refuses it. */
+    private val relayToken: NativeRelayTokenPrompt? = null,
+    /** The most bytes of statements a new device takes, asked before the devices meet: lowered by tests. */
     override val statementsLimit: Int = PAIRING_STATEMENTS_LIMIT,
-    /** The most statements a reader takes, asked before a code is shown: lowered by tests. */
+    /** The most statements a new device takes, asked before the devices meet: lowered by tests. */
     override val countLimit: Int = PAIRING_STATEMENTS_COUNT_LIMIT,
 ) : NativeSigningPairing(parts, scope, accountId, peerLabel, PairingPurpose.AddDevice, password) {
+    override fun scanCode() = begin(DisplayMode.SCANNER)
+
+    override suspend fun pair(): EnrollmentStep = if (showsCode) {
+        super.pair()
+    } else {
+        withScannedCode(accepts = { it.purpose == PairingPurpose.Join }, ::reading)
+    }
+
+    /** Pairs with the new device that shows [code]. */
+    private suspend fun reading(code: NativePairingCode): EnrollmentStep = withAccount { prepared ->
+        val endpoint = namedRelay(code.relay, code.ice, prepared.network, parts.thisDevice().network)
+            ?: return@withAccount failedStep(KeyguardPairingError.INVALID_CODE)
+        val refusal = parts.pairingRefusal(purpose, code.relay)
+            ?: parts.pairingRefusal(purpose, prepared.inputs.relay.url)
+        refusal ?: atRelay(endpoint, code, relayToken) { meet(prepared, code, it) }
+    }
+
     override fun refusal(inputs: NativeShowerInputs): EnrollmentStep? {
-        AddDeviceShower.refusal(inputs.held, inputs.statements, statementsLimit, countLimit)
+        AddDeviceMember.refusal(inputs.held, inputs.statements, statementsLimit, countLimit)
             ?.let { return it.toStep() }
         return if (guard.tooOld) PairingFailure.BelowMinimum.toStep() else null
     }
@@ -421,13 +456,15 @@ internal class NativeShowerPairing(
         code: NativePairingCode,
         handshake: PairingHandshake,
         nonce: ByteArray,
-    ) = AddDeviceShower(
+    ) = AddDeviceMember(
         primitives = parts.primitives,
         code = code,
         handshake = handshake,
         nonce = nonce,
         statements = inputs.statements,
         basis = inputs.basis,
+        // The new device read no code that names them.
+        relay = inputs.relay.takeIf { code.purpose == PairingPurpose.Join },
     )
 
     @Suppress("ReturnCount", "LongParameterList") // Each way the state no longer fits.
@@ -445,8 +482,8 @@ internal class NativeShowerPairing(
         val current = store.statements()
         // The minimum rose meanwhile above this build: it signs nothing. Asked
         // first: a `settings` that raised it changed the basis too, and its reason is this one.
-        AddDeviceShower.refusal(current)?.let { return Signing.Stop(it.toStep()) }
-        // The other device signed the `n` and `prev` it was inputs: a new code is needed.
+        AddDeviceMember.refusal(current)?.let { return Signing.Stop(it.toStep()) }
+        // The other device signed the `n` and `prev` it was given: a new code is needed.
         if (statementBasis(current) != inputs.basis || current.statements.keys != inputs.held.statements.keys) {
             return Signing.Stop(failedStep(NativePairingException.Reason.CHANGED))
         }

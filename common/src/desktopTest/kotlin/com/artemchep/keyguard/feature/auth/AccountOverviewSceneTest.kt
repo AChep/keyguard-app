@@ -17,6 +17,8 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import com.artemchep.keyguard.feature.auth.keyguard.pairing.pairingMethodActions
+import com.artemchep.keyguard.feature.auth.nativeaccount.NativeAddDevice
 import com.artemchep.keyguard.feature.auth.nativeaccount.sync.NativeVaultHero
 import com.artemchep.keyguard.feature.auth.nativeaccount.sync.NativeVaultHeroState
 import com.artemchep.keyguard.feature.auth.nativeaccount.sync.syncState
@@ -24,6 +26,7 @@ import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountType
 import com.artemchep.keyguard.feature.home.vault.model.VaultViewItem
 import com.artemchep.keyguard.test.createAccount
 import com.artemchep.keyguard.ui.advanceTimeBy
+import com.artemchep.keyguard.ui.clickMenuOption
 import com.artemchep.keyguard.ui.draw
 import com.artemchep.keyguard.ui.mergedNodes
 import com.artemchep.keyguard.ui.mouseClick
@@ -104,7 +107,7 @@ class AccountOverviewSceneTest {
             peersText = null,
             lastExchangeAt = null,
             onSyncNow = null,
-            onAddDevice = { clicks += "add" },
+            addDevice = NativeAddDevice(onClick = { clicks += "add" }),
             onDetails = { clicks += "details" },
         )
         withScene({ Box(Modifier.width(360.dp)) { NativeVaultHero(hero) } }) {
@@ -114,6 +117,15 @@ class AccountOverviewSceneTest {
             mouseClick(button.center)
             mouseClick(Offset(button.center.x, card.bottom - 8f))
             assertEquals(listOf("details", "add", "details"), clicks)
+        }
+        clicks.clear()
+        val actions = pairingMethodActions { scan -> clicks += if (scan) "scan" else "show" }
+        val alone = hero.copy(addDevice = NativeAddDevice(actions = actions))
+        withScene({ Box(Modifier.width(360.dp)) { NativeVaultHero(alone) } }) {
+            mouseClick(nodeWithDescription("Add a device").boundsInRoot.center)
+            advanceTimeBy(300)
+            clickMenuOption("Show a code")
+            assertEquals(listOf("show"), clicks)
         }
     }
 

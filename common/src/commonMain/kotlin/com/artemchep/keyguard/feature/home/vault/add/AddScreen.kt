@@ -30,6 +30,7 @@ import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.common.model.create.CreateRequest
 import com.artemchep.keyguard.common.model.fold
 import com.artemchep.keyguard.common.model.getOrNull
+import com.artemchep.keyguard.feature.auth.common.LocalMaskOnFocusLoss
 import com.artemchep.keyguard.feature.editor.ui.EditorItemContent
 import com.artemchep.keyguard.feature.editor.ui.EditorOwnershipToolbar
 import com.artemchep.keyguard.feature.editor.ui.EditorReviewMarker
@@ -98,10 +99,12 @@ fun AddScreen(
         val items = loadableState.getOrNull()?.items.orEmpty()
         addScreenScope.updateItems(items)
     }
-    AddScreenContent(
-        addScreenScope = addScreenScope,
-        loadableState = loadableState,
-    )
+    CompositionLocalProvider(LocalMaskOnFocusLoss provides (args.received != null)) {
+        AddScreenContent(
+            addScreenScope = addScreenScope,
+            loadableState = loadableState,
+        )
+    }
 }
 
 @Composable

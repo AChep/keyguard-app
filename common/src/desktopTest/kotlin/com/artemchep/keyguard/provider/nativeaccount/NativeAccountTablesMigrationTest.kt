@@ -4,7 +4,7 @@ import app.cash.sqldelight.db.QueryResult
 import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.artemchep.keyguard.data.Database
-import com.artemchep.keyguard.provider.keyguard.sync.assertMigratesToSchema
+import com.artemchep.keyguard.provider.keyguard.sync.describeTable
 import com.artemchep.keyguard.provider.keyguard.sync.openDriver
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -14,29 +14,27 @@ import kotlin.test.assertTrue
 class NativeAccountTablesMigrationTest {
     @Test
     fun `fresh and upgraded vaults have the same native tables and upgrade guards`() {
-        fun checkSchema(driver: JdbcSqliteDriver) {
+        fun schema(driver: JdbcSqliteDriver): Map<String, List<String>> {
             assertEquals(36, upgradeTriggers(driver).size)
             val tables = rows(driver, "SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'native%'", 1)
             assertEquals(NATIVE_TABLES.toSet(), tables.toSet())
             val required = rows(driver, "SELECT name FROM pragma_table_info('nativeEntry') WHERE [notnull] = 1", 1)
             assertTrue("payloadHash" in required)
+            return (NATIVE_TABLES + listOf("folder", "collection", "linkedVault"))
+                .associateWith { describeTable(driver, it) }
         }
-        openDriver().use { driver ->
+        val fresh = openDriver().use { driver ->
             Database.Schema.create(driver)
-            checkSchema(driver)
+            schema(driver)
         }
-        openDriver().use { driver ->
+        val upgraded = openDriver().use { driver ->
             createVersion38(driver)
             Database.Schema.migrate(driver, 38, 40)
-            checkSchema(driver)
+            // The fixture already includes the unrelated changes in migrations 40 and 41.
+            Database.Schema.migrate(driver, 42, 43)
+            schema(driver)
         }
-    }
-
-    @Test
-    fun `migrations 38 and 39 give every table the form the schema declares`() {
-        (NATIVE_TABLES + listOf("folder", "collection")).forEach { table ->
-            assertMigratesToSchema(table = table, version = 38, ::createVersion38, later = listOf(39L))
-        }
+        assertEquals(fresh, upgraded)
     }
 
     @Test
@@ -150,13 +148,14 @@ class NativeAccountTablesMigrationTest {
     }
 
     /**
-     * The schema of version 38: the current one, without the native tables, and with the
+     * The tables under test before migration 38, without native accounts or linked invitations, and with the
      * folders and collections that had no revision yet.
      */
     private fun createVersion38(driver: JdbcSqliteDriver) {
         Database.Schema.create(driver)
         upgradeTriggers(driver).forEach { execute(driver, "DROP TRIGGER $it") }
         execute(driver, "DROP VIEW nativeEntryEnd")
+        execute(driver, "DROP TABLE linkedVault")
         NATIVE_TABLES.forEach { execute(driver, "DROP TABLE $it") }
         execute(driver, "DROP TABLE folder")
         execute(

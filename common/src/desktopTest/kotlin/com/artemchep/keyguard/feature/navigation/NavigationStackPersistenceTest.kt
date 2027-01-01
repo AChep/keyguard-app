@@ -161,6 +161,7 @@ class NavigationStackPersistenceTest {
         val routes = listOf(
             safeRoute,
             RouteDescriptor.VaultCipherView("item-1", "account-1"),
+            RouteDescriptor.AccountView("account-1"),
             RouteDescriptor.Folders(safeFilter, empty = true),
             RouteDescriptor.Duplicates(safeFilter),
             RouteDescriptor.Export("Export", safeFilter),

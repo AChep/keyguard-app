@@ -8,6 +8,8 @@ import { chromium, firefox, webkit, type Browser } from "@playwright/test";
 declare global {
   interface Window {
     emitPhone(message: unknown): void;
+    emitStub(message: unknown): void;
+    EXTENSION_STUBS: { phoneWithoutDesktop: { options: { webSocket: boolean; passkeys: boolean } } };
     phoneRequests?: unknown[];
   }
 }
@@ -67,6 +69,31 @@ async function check(browser: Browser, build: string) {
       await button("Use phone").click();
       await button("Show QR code").click();
       assert.deepEqual(await page.evaluate(() => window.phoneRequests), ["start"]);
+    }
+
+    // With desktop offline, changing the connection must leave phone access available.
+    await page.goto(origin + "/popup.html#stub=phoneWithoutDesktop");
+    await button("Retry").waitFor();
+    const connection = page.getByRole("combobox", { name: "Connection" });
+    if (build.startsWith("safari")) {
+      assert.equal(await connection.count(), 0);
+    } else {
+      assert.equal(await connection.inputValue(), "websocket");
+      await connection.selectOption("native");
+      await page.waitForFunction(() => !window.EXTENSION_STUBS.phoneWithoutDesktop.options.webSocket);
+      assert.equal(await page.evaluate(() => window.EXTENSION_STUBS.phoneWithoutDesktop.options.passkeys), false);
+      for (const [kind, name] of [
+        ["app_unavailable", "Can’t connect to Keyguard"],
+        ["connector_missing", "Connector not installed"],
+      ] as const) {
+        await page.evaluate((kind) => window.emitStub({ kind: "status", status: { kind } }), kind);
+        await page.getByRole("heading", { name }).waitFor();
+        await button("Retry").waitFor();
+        await button("Use phone").waitFor();
+        assert.equal(await connection.inputValue(), "native");
+      }
+      await connection.selectOption("websocket");
+      await page.waitForFunction(() => window.EXTENSION_STUBS.phoneWithoutDesktop.options.webSocket);
     }
 
     await page.goto(origin + "/phone.html#stub=phoneScan");

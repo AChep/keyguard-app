@@ -86,9 +86,9 @@ class WebTransfer(private val limits: WebLimits = WebLimits.local) {
         const val MAX_METADATA = 256 * 1024
         const val MAX_FIELDS = 512
         const val TIMEOUT_MS = 180_000L
-        private const val CHUNK = 15 * 1024
-        private const val WINDOW = 4
-        private const val OFFSET_BYTES = 3
-        private const val HEADER = 1 + OFFSET_BYTES
+        internal const val CHUNK = 15 * 1024
+        internal const val WINDOW = 4
+        internal const val OFFSET_BYTES = 3
+        internal const val HEADER = 1 + OFFSET_BYTES
     }
 }

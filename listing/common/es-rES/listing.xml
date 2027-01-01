@@ -24,7 +24,7 @@
     <string name="listing_description_highlight_quick_search_desktop">Búsqueda rápida: Encuentra un elemento desde cualquier app con un atajo global y copia sus valores.</string>
     <string name="listing_description_highlight_watchtower">Watchtower: Detecta contraseñas filtradas, reutilizadas o débiles, cuentas comprometidas, falta de autenticación de dos factores, webs inseguras y elementos duplicados o que caducan.</string>
     <!-- A list item that starts with the name of the feature. The app password is the password that unlocks Keyguard -->
-    <string name="listing_description_highlight_unlock">Desbloqueo: Usa la contraseña de la app o un método más rápido, como la biometría, una YubiKey o una llave de seguridad.</string>
+    <string name="listing_description_highlight_unlock">Desbloqueo: Usa la contraseña de la aplicación o un método más rápido, como la biometría, una YubiKey o una llave de seguridad.</string>
     <string name="listing_description_highlight_ssh_agent">Agente SSH: Accede a servidores y servicios de alojamiento Git con claves SSH que nunca salen de tu bóveda.</string>
     <string name="listing_description_highlight_gpg_agent">Agente y herramientas GPG: Firma y descifra desde otras apps o en Keyguard con claves GPG que nunca salen de tu bóveda.</string>
     <!-- Desktop only. A list item that starts with the name of the feature. Coding agents are AI tools that write code -->

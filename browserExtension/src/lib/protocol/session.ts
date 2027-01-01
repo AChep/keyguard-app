@@ -22,6 +22,7 @@ import {
   type ResponseOf,
 } from "./messages";
 import { checkIdentity, identityHello, type SigningIdentity, type VerifiedIdentity } from "./identity";
+import { errorDetail } from "../util/errorDetail";
 import { XX, type BrowserSuite } from "./suites";
 
 export const SUITE_ID = XX.id;
@@ -438,5 +439,6 @@ function cancelled(): ProtocolError {
 }
 
 function describe(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
+  // ProtocolViolation messages are fixed local descriptions, never peer text.
+  return error instanceof ProtocolViolation ? error.message : errorDetail(error);
 }

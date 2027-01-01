@@ -133,7 +133,7 @@ class PairingCodeTest {
         assertEquals(CodeRefusal.TwoPurposes, refusal(raw(extensions = extensions(0x81, 0, 1, 1, 0x81, 0, 1, 2))))
         assertEquals(CodeRefusal.NoPurpose, refusal(raw(extensions = ByteArray(0))))
         assertEquals(CodeRefusal.NoPurpose, refusal(raw(extensions = byteArrayOf(0x02, 0, 0))))
-        assertEquals(CodeRefusal.UnknownPurpose, refusal(raw(extensions = byteArrayOf(0x81.toByte(), 0, 1, 4))))
+        assertEquals(CodeRefusal.UnknownPurpose, refusal(raw(extensions = byteArrayOf(0x81.toByte(), 0, 1, 5))))
         assertEquals(CodeRefusal.UnknownPurpose, refusal(raw(extensions = byteArrayOf(0x81.toByte(), 0, 1, 0))))
         assertEquals(CodeRefusal.UnknownPurpose, refusal(raw(extensions = byteArrayOf(0x81.toByte(), 0, 2, 1, 0))))
         assertEquals(CodeRefusal.NeededExtension, refusal(raw(extensions = extensions(0x81, 0, 1, 1, 0x90, 0, 0))))

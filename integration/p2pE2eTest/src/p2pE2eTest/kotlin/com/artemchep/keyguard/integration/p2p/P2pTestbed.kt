@@ -82,7 +82,8 @@ internal class P2pTestbed(
         transports: KeyguardTransportFactory,
         live: Boolean = true,
         relayStorage: Boolean = false,
-    ): P2pE2eDevice = P2pE2eDevice(name, relay, transports, relayStorage)
+        invitations: Boolean = false,
+    ): P2pE2eDevice = P2pE2eDevice(name, relay, transports, relayStorage, invitations)
         .also(devices::add)
         .also { if (live) it.startLive() }
 

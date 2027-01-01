@@ -234,6 +234,7 @@ suspend inline fun <reified T> RememberStateFlowScope.awaitConfirmationDialog(
     noinline icon: (@Composable () -> Unit)? = null,
     title: String? = null,
     message: String? = null,
+    confirmLabel: String? = null,
 ): T? {
     val result = awaitConfirmation(
         confirmationRouteFactory = confirmationRouteFactory,
@@ -241,6 +242,7 @@ suspend inline fun <reified T> RememberStateFlowScope.awaitConfirmationDialog(
             icon = icon,
             title = title,
             message = message,
+            confirmLabel = confirmLabel,
             items = listOf(item),
         ),
     ) as? ConfirmationResult.Confirm

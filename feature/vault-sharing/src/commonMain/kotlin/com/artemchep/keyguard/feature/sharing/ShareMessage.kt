@@ -23,7 +23,9 @@ sealed class ShareMessage {
         val version: Int,
         val capabilities: List<String>,
         val limits: WebLimits? = null,
-    ) : ShareMessage()
+    ) : ShareMessage() {
+        val typedFields get() = profile == ShareProfile.Web.prefix && ShareProtocol.TYPED_FIELDS in capabilities
+    }
 
     @Serializable
     @SerialName("error")

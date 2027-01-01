@@ -25,13 +25,9 @@ enum class VaultQrAction(val cameraOnly: Boolean = false) {
 }
 
 /** The same set drives both the guide and acceptance of live and imported codes. */
-class VaultQrCapabilities(
-    webSharing: Boolean,
-    passkeys: Boolean,
-) {
+class VaultQrCapabilities(passkeys: Boolean) {
     val actions = VaultQrAction.entries.filter {
         when (it) {
-            VaultQrAction.WEB -> webSharing
             VaultQrAction.PASSKEY -> passkeys
             VaultQrAction.UNSUPPORTED -> false
             else -> true

@@ -198,15 +198,15 @@ def find_resources(root: Path, target_platform: str) -> Path:
     return candidates[0]
 
 
-def inspect_desktop(root: Path, target_platform: str, arch: str) -> None:
+def inspect_desktop(root: Path, target_platform: str, arch: str, msix_flavor: str | None = None) -> None:
     if not root.is_dir():
         raise InspectionError(f"{root}: expected an extracted/installed package directory")
     if target_platform == "windows":
         inspect_windows_runtime(root, arch)
-        if (root / "AppxManifest.xml").is_file():
+        if msix_flavor or (root / "AppxManifest.xml").is_file():
             inspect_msix_passkey_provider(root)
             inspect_msix_browser_host_alias(root)
-            inspect_msix_cli_alias(root)
+            inspect_msix_cli_alias(root, msix_flavor)
             inspect_msix_startup(root)
     resources = find_resources(root, target_platform)
     suffix = LIBRARY_SUFFIX[target_platform]
@@ -386,8 +386,8 @@ def inspect_msix_browser_host_alias(root: Path) -> None:
     print(f"OK {root} (browser connector execution alias)")
 
 
-def inspect_msix_cli_alias(root: Path) -> None:
-    """The CLI alias must activate the bundled console binary from its own application entry."""
+def inspect_msix_cli_alias(root: Path, flavor: str | None = None) -> None:
+    """Only sideload packages can register the hidden CLI until the Store grants HeadlessAppBypass."""
     try:
         manifest = ET.parse(root / "AppxManifest.xml")
         ns = {
@@ -399,6 +399,18 @@ def inspect_msix_cli_alias(root: Path) -> None:
         subsystem = f"{{{desktop4}}}Subsystem"
         executable = r"app\resources\keyguard.exe"
         apps = manifest.findall("appx:Applications/appx:Application", ns)
+        options = (root / "app/Keyguard.cfg").read_text(encoding="utf-8").splitlines()
+        is_store = "java-options=-Dkeyguard.distribution=msix-store" in options
+        if flavor and is_store != (flavor == "store"):
+            raise ValueError(f"launcher distribution does not match the {flavor} package")
+        if is_store:
+            hidden = manifest.find(".//uap:VisualElements[@AppListEntry='none']", ns)
+            if hidden is not None or any(app.get("Id") == "KeyguardCli" for app in apps):
+                raise ValueError("Store package must not declare a hidden application or KeyguardCli")
+            if any(element.get("Alias", "").lower() == "keyguard.exe" for element in manifest.iter()):
+                raise ValueError("Store package must not register the CLI alias")
+            print(f"OK {root} (Store package without a hidden CLI application)")
+            return
         aliases = [
             (app, extension, alias)
             for app in apps
@@ -524,6 +536,8 @@ def parse_arguments(argv: Sequence[str]) -> argparse.Namespace:
     desktop.add_argument("root", type=Path)
     desktop.add_argument("--platform", choices=tuple(LIBRARY_SUFFIX), required=True)
     desktop.add_argument("--arch", choices=("x86_64", "aarch64"), required=True)
+    desktop.add_argument("--msix-flavor", choices=("store", "sideload"),
+                         help="require an MSIX manifest and check the launcher's distribution")
     launch = desktop.add_mutually_exclusive_group()
     launch.add_argument("--launcher", type=Path)
     launch.add_argument("--flatpak-app-id")
@@ -547,7 +561,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.mode == "portable":
             inspect_portable_zip(args.root, args.arch)
         elif args.mode == "desktop":
-            inspect_desktop(args.root, args.platform, args.arch)
+            inspect_desktop(args.root, args.platform, args.arch, args.msix_flavor)
             if args.platform == "macos":
                 inspect_safari_extension(args.root, args.arch, args.require_safari_extension)
             inspect_dependency_policy([args.root])

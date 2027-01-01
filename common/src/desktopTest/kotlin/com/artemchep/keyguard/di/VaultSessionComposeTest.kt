@@ -56,7 +56,7 @@ class VaultSessionComposeTest {
             var firstService: Service? = null
             var secondService: Service? = null
             val first = compose {
-                VaultSessionContent(session) {
+                VaultSessionProvider(session) {
                     val service = koinInject<Service>()
                     DisposableEffect(Unit) {
                         firstActive = true
@@ -66,7 +66,7 @@ class VaultSessionComposeTest {
                 }
             }
             compose {
-                VaultSessionContent(session) {
+                VaultSessionProvider(session) {
                     val tick = trigger.intValue
                     val service = koinInject<Service>()
                     DisposableEffect(Unit) {
@@ -114,7 +114,7 @@ class VaultSessionComposeTest {
             var remembered: Any? = null
             var injected: Service? = null
             compose {
-                VaultSessionContent(current.value) {
+                VaultSessionProvider(current.value) {
                     val token = remember { Any() }
                     val service = koinInject<Service>()
                     SideEffect {
@@ -142,8 +142,8 @@ class VaultSessionComposeTest {
     fun `a closed session keeps its container until every composition has left it`() = runTest {
         withHarness {
             val session = factory.create(masterKey)
-            val first = compose { VaultSessionContent(session) { koinInject<Service>() } }
-            compose { VaultSessionContent(session) { koinInject<Service>() } }
+            val first = compose { VaultSessionProvider(session) { koinInject<Service>() } }
+            compose { VaultSessionProvider(session) { koinInject<Service>() } }
             frame()
             val work = checkNotNull(session.resolve { getSource<VaultScopeSource>() }).coroutineScope
 
@@ -166,7 +166,7 @@ class VaultSessionComposeTest {
     fun `services stop when the session closes and not when the UI leaves`() = runTest {
         withHarness {
             val session = factory.create(masterKey)
-            compose { VaultSessionContent(session) { koinInject<Service>() } }
+            compose { VaultSessionProvider(session) { koinInject<Service>() } }
             frame()
             val worker = checkNotNull(session.resolve { get<Worker>() })
             assertEquals(0, worker.stops)
@@ -186,7 +186,7 @@ class VaultSessionComposeTest {
         withHarness {
             val session = factory.create(masterKey)
             val container = checkNotNull(session.resolve { this })
-            compose { VaultSessionContent(session) { koinInject<Service>() } }
+            compose { VaultSessionProvider(session) { koinInject<Service>() } }
             frame()
 
             session.close()
@@ -198,7 +198,7 @@ class VaultSessionComposeTest {
     fun `a service that fails to stop does not lift the limit`() = runTest {
         withHarness {
             val session = factory.create(masterKey)
-            compose { VaultSessionContent(session) { koinInject<Service>() } }
+            compose { VaultSessionProvider(session) { koinInject<Service>() } }
             frame()
             session.resolve { getSource<VaultScopeSource>() }?.onSessionClose { error("Failed to stop") }
 
@@ -214,7 +214,7 @@ class VaultSessionComposeTest {
     fun `a composition that gets no frames keeps a closed session only until the limit`() = runTest {
         withHarness {
             val session = factory.create(masterKey)
-            compose { VaultSessionContent(session) { koinInject<Service>() } }
+            compose { VaultSessionProvider(session) { koinInject<Service>() } }
             frame()
 
             session.close()

@@ -6,6 +6,7 @@ import app.keemobile.kotpass.models.TimeData
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.icon.EntryImage
 import com.artemchep.keyguard.common.model.icon.encodeIcon
+import com.artemchep.keyguard.common.service.credentialexchange.passkeyPkcs8
 import com.artemchep.keyguard.common.service.file.FileService
 import com.artemchep.keyguard.common.service.file.FileServiceImpl
 import com.artemchep.keyguard.common.service.keepass.createCheapKeePassDatabase
@@ -15,6 +16,7 @@ import com.artemchep.keyguard.common.service.keepass.saveKeePassDatabase
 import com.artemchep.keyguard.common.service.logging.LogRepositoryBridge
 import com.artemchep.keyguard.common.usecase.GetCiphers
 import com.artemchep.keyguard.common.usecase.GetSends
+import com.artemchep.keyguard.common.util.useAndClear
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenMeta
 import com.artemchep.keyguard.core.store.bitwarden.KeePassToken
@@ -26,6 +28,7 @@ import com.artemchep.keyguard.provider.bitwarden.sync.v2.UploadTestPasswordStren
 import com.artemchep.keyguard.provider.bitwarden.upload.FailingPendingUploadCoordinator
 import com.artemchep.keyguard.provider.bitwarden.usecase.accountStorageUsage
 import com.artemchep.keyguard.test.withTempDirectory
+import com.artemchep.keyguard.util.webauthn.crypto.PasskeyKeyProfile
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
@@ -94,6 +97,41 @@ class KeePassLocalSyncTest {
         val after = file.readBytes()
         coordinator.sync(token)
         assertContentEquals(after, file.readBytes())
+    }
+
+    @Test
+    fun `an edit keeps an EdDSA passkey of another app and fixes its cached algorithm`() = runTest {
+        withTempDirectory("keepass-passkey") { dir ->
+            val files = FileServiceImpl()
+            val db = createTestDatabase()
+            val token = insertAccount(db, uri = dir.toFile().resolve("vault.kdbx").toURI().toString())
+            val coordinator = createOfflineCoordinator(db, files)
+            val fields = passkeyPkcs8(PasskeyKeyProfile.ED25519).useAndClear(::keePassXcPasskeyFields)
+            val mutator = KeePassDbMutator(createTestKeePassDatabase())
+            mutator.addEntry(buildEntry(title = "Original", username = "alice", extraFields = fields))
+            saveKeePassDatabase(files, token, mutator.database, testBase64Service)
+            coordinator.sync(token)
+
+            fun cached() = db.cipherQueries.getByAccountId(token.id).executeAsOne().data_
+            fun BitwardenCipher.passkey() = assertNotNull(login).fido2Credentials.single()
+            val synced = cached()
+            assertEquals("EdDSA", synced.passkey().keyAlgorithm)
+
+            // Older versions cached every passkey of the file as a P-256 one.
+            fun BitwardenCipher.legacy() = copy(
+                login = login?.copy(
+                    fido2Credentials = listOf(passkey().copy(keyAlgorithm = "ECDSA", keyCurve = "P-256")),
+                ),
+            )
+            val legacy = synced.legacy().copy(remoteEntity = synced.remoteEntity?.legacy())
+            insertLocalCipher(db, legacy.copy(name = "Edited", revisionDate = synced.revisionDate + 1.seconds))
+            coordinator.sync(token)
+
+            val entry = openKeePassDatabase(token, files, testBase64Service).content.group.entries.single()
+            assertEquals("Edited", entry.fields[BasicField.Title()]?.content)
+            fields.forEach { (key, value) -> assertEquals(value.content, entry.fields[key]?.content, key) }
+            assertEquals(synced.passkey(), cached().passkey())
+        }
     }
 
     @Test

@@ -39,6 +39,7 @@ import com.artemchep.keyguard.common.usecase.KeyCertificateExport
 import com.artemchep.keyguard.common.usecase.KeyPrivateExport
 import com.artemchep.keyguard.common.usecase.KeyPublicExport
 import com.artemchep.keyguard.common.usecase.PasskeyTargetCheck
+import com.artemchep.keyguard.feature.auth.AccountViewRouteFactory
 import com.artemchep.keyguard.feature.home.vault.VaultRouteFactory
 import com.artemchep.keyguard.feature.home.vault.model.VaultViewItem
 import com.artemchep.keyguard.feature.home.vault.model.Visibility
@@ -97,6 +98,7 @@ class CipherContentServices(
     val androidAppGooglePlayParser: AndroidAppGooglePlayParser,
     val androidAppFDroidParser: AndroidAppFDroidParser,
     val executeCommand: ExecuteCommand,
+    val accountViewRouteFactory: AccountViewRouteFactory,
     val vaultViewRouteFactory: VaultViewRouteFactory,
     val vaultRouteFactory: VaultRouteFactory,
     val placeholderFactories: List<Placeholder.Factory>,
@@ -121,6 +123,7 @@ fun Scope.cipherContentServices() = CipherContentServices(
     androidAppGooglePlayParser = get(),
     androidAppFDroidParser = get(),
     executeCommand = get(),
+    accountViewRouteFactory = get(),
     vaultViewRouteFactory = get(),
     vaultRouteFactory = get(),
     placeholderFactories = get<PlaceholderFactoryRegistry>().values,

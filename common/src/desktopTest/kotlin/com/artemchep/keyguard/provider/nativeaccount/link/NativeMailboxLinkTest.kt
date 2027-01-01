@@ -1,11 +1,13 @@
 package com.artemchep.keyguard.provider.nativeaccount.link
 
 import com.artemchep.keyguard.core.store.bitwarden.NativeAccountToken
+import com.artemchep.keyguard.core.store.bitwarden.P2pNetwork
 import com.artemchep.keyguard.feature.nativeaccount.codec.Ends
 import com.artemchep.keyguard.provider.keyguard.session.eventually
 import com.artemchep.keyguard.provider.keyguard.session.realTime
 import com.artemchep.keyguard.provider.keyguard.sync.openDriver
 import com.artemchep.keyguard.provider.keyguard.transport.KeyguardRelayQueues
+import com.artemchep.keyguard.provider.keyguard.transport.RelayEndpoint
 import com.artemchep.keyguard.provider.keyguard.transport.RelayQueueBudget
 import com.artemchep.keyguard.provider.keyguard.transport.RelayQueueBudgets
 import com.artemchep.keyguard.provider.keyguard.transport.RelayQueuePriority
@@ -27,6 +29,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -377,5 +380,43 @@ class NativeMailboxLinkTest {
 
         /** The units of the busy budget that only active work may spend, and as many beside them. */
         const val BUSY_UNITS = 20
+    }
+}
+
+class NativeRelayTokenLinkTest {
+    @Test
+    fun `changing the token or either server reconnects a held link and its mailbox`() = realTime {
+        val mail = TestMail()
+        val a = firstDevice("A")
+        val b = pairDevice(a, "B")
+        settle(listOf(a, b))
+        val token = b.token.copy(relayUrl = "wss://relay.example.org", relayAccessToken = "first-token")
+        b.locked { it.accountQueries.insert(accountId = b.accountId, data = token) }
+        val seen = CopyOnWriteArrayList<RelayEndpoint>()
+        val queues = KeyguardRelayQueues { endpoint ->
+            seen += endpoint
+            mail.relay.queues.get(endpoint)
+        }
+        LinkedVault(b, mail.relay, queues = queues).use { vault ->
+            vault.hold()
+            eventually { seen.size == 1 }
+            val storage = NativeRelayStorage(b.manager)
+            val network = token.relayNetwork()
+            assertTrue(storage.set(b.accountId, network.copy(accessToken = " second-token ")))
+            eventually { seen.size == 2 }
+            assertTrue(storage.set(b.accountId, network.copy(accessToken = null)))
+            eventually { seen.size == 3 }
+            assertEquals(listOf("first-token", "second-token", null), seen.map { it.token })
+            val changed = P2pNetwork(relayUrl = "wss://other.example.org")
+            assertTrue(storage.set(b.accountId, changed))
+            eventually { seen.size == 4 }
+            assertEquals("wss://other.example.org/v1/ws", seen.last().webSocketUrl)
+            assertNull(seen.last().token)
+            val ice = "https://ice.example.org/servers"
+            assertTrue(storage.set(b.accountId, changed.copy(iceUrl = ice)))
+            eventually { seen.size == 5 }
+            assertEquals(ice, seen.last().iceServersUrl)
+            assertEquals(5, vault.opened[b.accountId])
+        }
     }
 }

@@ -12,7 +12,13 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.use
 import com.artemchep.keyguard.common.model.Loadable
+import com.artemchep.keyguard.feature.auth.keyguard.pairing.pairingMethodActions
+import com.artemchep.keyguard.feature.auth.nativeaccount.NativeAddDevice
+import com.artemchep.keyguard.feature.localization.TextHolder
+import com.artemchep.keyguard.ui.FlatItemAction
+import com.artemchep.keyguard.ui.advanceTimeBy
 import com.artemchep.keyguard.ui.assertWhole
+import com.artemchep.keyguard.ui.clickMenuOption
 import com.artemchep.keyguard.ui.clickText
 import com.artemchep.keyguard.ui.draw
 import com.artemchep.keyguard.ui.focusedTexts
@@ -134,10 +140,19 @@ class NativeAccountSyncScreenTest {
             nodeWithText("OTHER DEVICES")
             nodeWithText("Pixel 9")
         }
-        withScreen(syncState(emptyList(), onAddDevice = {})) {
-            nodeWithText("Add a device")
+        // Without linked devices, the button asks who shows the code.
+        val picked = mutableListOf<Boolean>()
+        val add = NativeAddDevice(actions = pairingMethodActions { picked += it })
+        withScreen(syncState(emptyList(), addDevice = add)) {
             assertNull(nodeWithTextOrNull("OTHER DEVICES"))
             assertNull(nodeWithTextOrNull("ACTIVITY"))
+            for (method in listOf("Scan a code", "Show a code")) {
+                clickText("Add a device")
+                advanceTimeBy(300)
+                clickMenuOption(method)
+                advanceTimeBy(300)
+            }
+            assertEquals(listOf(true, false), picked)
         }
     }
 
@@ -149,7 +164,14 @@ class NativeAccountSyncScreenTest {
             changes = "1204 changes",
             oldest = now - 9.days,
         )
-        withScreen(syncState(listOf(long, laptop)), width = 360, fontScale = 2f) {
+        var opened = false
+        val details = FlatItemAction(title = TextHolder.Value("Details"), onClick = { opened = true })
+        val link = long.copy(device = long.device.copy(details = details))
+        withScreen(syncState(listOf(link, laptop)), width = 360, fontScale = 2f) {
+            val action = nodeWithText(link.device.label).config[SemanticsActions.OnClick]
+            assertEquals("Device details", action.label)
+            clickText(link.device.label)
+            assertTrue(opened)
             val headline = nodeWithText("In sync")
             assertTrue(SemanticsProperties.Heading in headline.config)
             assertTrue(headline.boundsInRoot.bottom <= nodeWithText("OTHER DEVICES").boundsInRoot.top)

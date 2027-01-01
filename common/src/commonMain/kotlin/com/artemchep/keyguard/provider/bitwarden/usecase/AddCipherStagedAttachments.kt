@@ -4,9 +4,19 @@ import com.artemchep.keyguard.common.model.create.CreateRequest
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenCipher
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadCoordinator
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadFile
+import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadTarget
 import com.artemchep.keyguard.provider.bitwarden.upload.deleteBestEffort
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
+
+internal suspend fun PendingUploadCoordinator.stageAttachment(
+    target: PendingUploadTarget.CipherAttachment,
+    attachment: CreateRequest.Attachment.Local,
+    fileKey: ByteArray,
+): PendingUploadFile {
+    val open = attachment.openSource ?: return stage(target, attachment.uri.toString(), fileKey)
+    return open().use { source -> stage(target, source, fileKey) }
+}
 
 internal fun CreateRequest.Attachment.Staged.toBitwardenLocalAttachment(): BitwardenCipher.Attachment.Local =
     BitwardenCipher.Attachment.Local(

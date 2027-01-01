@@ -58,8 +58,7 @@ struct BackupWebDavSection: View {
             Text(L10n.prefItemAutomaticBackupsWebdavServerTitle)
         } footer: {
             if !url.isEmpty && !isValidURL(url) {
-                Label(L10n.prefItemAutomaticBackupsWizardInvalidUrlError, systemImage: "exclamationmark.circle")
-                    .foregroundStyle(.red)
+                WizardErrorLabel(message: L10n.prefItemAutomaticBackupsWizardInvalidUrlError)
             } else if keepsPassword {
                 Text(L10n.prefItemAutomaticBackupsWebdavKeepPassword)
             }
@@ -106,8 +105,7 @@ struct BackupS3Sections: View {
             }
         } footer: {
             if !fields.bucket.isEmpty, let error = s3ErrorMessage(errorKind) {
-                Label(error, systemImage: "exclamationmark.circle")
-                    .foregroundStyle(.red)
+                WizardErrorLabel(message: error)
             } else if keepsSecret {
                 Text(L10n.prefItemAutomaticBackupsS3KeepSecret)
             } else {

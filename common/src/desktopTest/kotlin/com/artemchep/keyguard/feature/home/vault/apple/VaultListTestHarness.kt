@@ -45,6 +45,7 @@ internal typealias VaultListPipeline = suspend RememberStateFlowScope.(
 internal val CanonicalVaultListPipeline: VaultListPipeline = { koinScope, args, mode ->
     with(koinScope) {
         vaultListScreenStateProducer(
+            sessionId = koinScope.id,
             filterContext = get(),
             addCipherFilter = get(),
             confirmationRouteFactory = get(),
@@ -84,6 +85,7 @@ internal val CanonicalVaultListPipeline: VaultListPipeline = { koinScope, args, 
             clipboardService = get(),
             bitwardenLoginRouteFactory = get(),
             passkeysCredentialViewRouteFactory = get(),
+            shareScanner = getOrNull(),
         )
     }
 }

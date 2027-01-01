@@ -47,12 +47,16 @@ internal class KeyguardNetworkAdvanced(
 internal fun RememberStateFlowScope.keyguardNetworkFlow(
     initial: P2pNetwork = P2pNetwork(),
 ): Flow<KeyguardNetworkAdvanced> {
-    val relayUrlFlow = textFieldHandle("relay_url", initial = initial.relayUrl.orEmpty())
-        .fieldFlow { validatedServerUrl(it, KEYGUARD_RELAY_URL_SCHEMES) }
+    val relayUrlHandle = textFieldHandle("relay_url", initial = initial.relayUrl.orEmpty())
+    val relayUrlFlow = relayUrlHandle.fieldFlow { validatedServerUrl(it, KEYGUARD_RELAY_URL_SCHEMES) }
     val iceUrlFlow = textFieldHandle("ice_url", initial = initial.iceUrl.orEmpty())
         .fieldFlow { validatedServerUrl(it, KEYGUARD_ICE_URL_SCHEMES) }
+    // A restored draft may name a different server. Never prefill its predecessor's token.
+    val token = initial.accessToken.takeIf {
+        relayUrlHandle.sink.value.text.trim() == initial.relayUrl.orEmpty().trim()
+    }
     val accessTokenHandle = TextFieldHandle(
-        sink = MutableStateFlow(TextCell(text = initial.accessToken.orEmpty())),
+        sink = MutableStateFlow(TextCell(text = token.orEmpty())),
         id = "relay_token",
     )
     val accessTokenFlow = accessTokenHandle

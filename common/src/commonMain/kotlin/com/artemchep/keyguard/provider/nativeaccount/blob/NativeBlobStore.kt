@@ -1042,6 +1042,39 @@ class NativeBlobStore(
         }.bind()
     }
 
+    /** Recheck the reviewed files under the vault lock. Leave every payload and listing intact. */
+    internal suspend fun clearCache(
+        accountId: String,
+        entries: Set<NativeCacheEntry>,
+    ): Int {
+        if (entries.isEmpty()) return 0
+        val removed = db.mutate(TAG) { database ->
+            database.transactionWithResult {
+                val store = storeOf(database, accountId) ?: return@transactionWithResult 0
+                if (store.device == null || store.isStopped() || store.isBelowMinimum()) return@transactionWithResult 0
+                val held = database.nativeBlobQueries.getByState(accountId, NativeBlobState.HELD).executeAsList()
+                val ciphers = database.cipherQueries.getDataNamingNativeBlobs(accountId).executeAsList()
+                val clearable = database.nativeStoredFiles(accountId, held, ciphers)
+                    .mapNotNull { it.cacheEntry }
+                    .filter { it in entries }
+                    .filterNot { isOwned(accountId, it.id.toString()) || isOwned(accountId, FETCH_PREFIX + it.id) }
+                clearable.forEach { entry ->
+                    database.nativeBlobQueries.deleteByBlobId(accountId, entry.id.toByteArray())
+                    // The existing cleanup queue survives a crash and checks for new owners before unlinking.
+                    database.nativeCleanupQueries.insert(
+                        accountId = accountId,
+                        account = store.account.host.toString(),
+                        kind = NativeCleanupKind.BLOB,
+                        target = entry.id.toString(),
+                    )
+                }
+                clearable.size
+            }
+        }.bind()
+        if (removed > 0) deleteFreed(accountId)
+        return removed
+    }
+
     /**
      * Deletes the blob files of [accountId] that discarding a kept copy freed, as the list
      * `nativeCleanup` keeps them: each by its name, see [deleteFreedFile], and the row of each

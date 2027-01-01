@@ -37,7 +37,10 @@ internal suspend fun RememberStateFlowScope.produceLoginSection(
     val passwordState = password.fieldStateIn(screenScope) { it.model() }
     val totpState = totpState(totp, copyText, otpMigrationService, confirmationRouteFactory)
     return listOfNotNull(
-        EditorItem.Username(id = username.id, state = usernameState(username, profileFlow, getGravatarUrl)),
+        EditorItem.Username(
+            id = username.id,
+            state = usernameState(username, profileFlow, getGravatarUrl.takeIf { args.received == null }),
+        ),
         loginSuggestion(args, username) { it.login?.username },
         EditorItem.Password(id = password.id, state = passwordState),
         loginSuggestion(args, password, concealed = true) { it.login?.password },
@@ -64,7 +67,7 @@ private suspend fun RememberStateFlowScope.loginSuggestion(
 private suspend fun RememberStateFlowScope.usernameState(
     username: TextFieldHandle,
     profileFlow: Flow<DProfile?>,
-    getGravatarUrl: GetGravatarUrl,
+    getGravatarUrl: GetGravatarUrl?,
 ): StateFlow<EditorItem.Username.State> {
     val suggestions = profileFlow.map { profile ->
         profile?.email?.let { persistentListOf(it) } ?: persistentListOf()
@@ -72,7 +75,7 @@ private suspend fun RememberStateFlowScope.usernameState(
     return username.fieldStateIn(screenScope, suggestions) { field, options ->
         EditorItem.Username.State(
             value = field.model(autocompleteOptions = options ?: persistentListOf()),
-            type = if (options == null) {
+            type = if (options == null || getGravatarUrl == null) {
                 UsernameVariation2.default
             } else {
                 UsernameVariation2.of(getGravatarUrl, field.text)

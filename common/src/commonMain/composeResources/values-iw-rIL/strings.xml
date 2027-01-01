@@ -6,10 +6,12 @@
     <string name="quit">יציאה</string>
     <string name="yes">כן</string>
     <string name="no">לא</string>
+    <!-- Main window title for the portable edition of Keyguard -->
+    <string name="portable_window_title">Keyguard Portable</string>
     <!-- On click brings Keyguard app to the front -->
     <string name="show_keyguard">הצגת Keyguard</string>
     <!-- On click closes the Keyguard app -->
-    <string name="quit_keyguard">Quit Keyguard</string>
+    <string name="quit_keyguard">יציאה מ־Keyguard</string>
     <string name="loading">טעינה…</string>
     <string name="select">בחירה</string>
     <string name="open_action">פתיחה</string>
@@ -22,7 +24,7 @@
     <string name="server">שרת</string>
     <string name="confirm">אישור</string>
     <!-- Returns to the previous step -->
-    <string name="back">Back</string>
+    <string name="back">חזרה</string>
     <string name="change">שינוי</string>
     <string name="website">אתר</string>
     <string name="phone">טלפון</string>
@@ -39,6 +41,10 @@
     <string name="instance_service_stopped_text">שירות המופעים הפסיק לפעול ולא הצליח להתאושש. יש לסיים את העריכות, לצאת מ-Keyguard ולפתוח אותו מחדש. עד להפעלה מחדש, פתיחה נוספת של Keyguard לא תוכל להביא את החלון הזה לקדמת המסך.</string>
     <!-- A name of a thing, such as an account -->
     <string name="generic_name">שם</string>
+    <!-- Two independent details shown on one line, for example a label and a short ID. -->
+    <string name="generic_detail_pair"><xliff:g id="first" example="Private vault">%1$s</xliff:g> · <xliff:g id="second" example="3 devices">%2$s</xliff:g></string>
+    <!-- Punctuation and spacing between names in a compact list. -->
+    <string name="generic_list_separator">, </string>
     <string name="description">תיאור</string>
     <string name="result">תוצאה</string>
     <!-- Text input -->
@@ -72,10 +78,10 @@
     <string name="file_status_downloading_failed">ההורדה נכשלה</string>
     <string name="file_status_download_failed_auto_resuming">ההורדה נכשלה ותימשך אוטומטית</string>
     <string name="file_status_downloaded">ההורדה הושלמה</string>
-    <string name="file_status_available_offline">Available offline</string>
-    <string name="file_status_saving_offline">Saving for offline use</string>
-    <string name="file_status_saving_offline_failed">Couldn't save for offline use</string>
-    <string name="file_status_waiting_for_unmetered_network">Waiting for an unmetered network</string>
+    <string name="file_status_available_offline">זמין במצב לא מקוון</string>
+    <string name="file_status_saving_offline">שומר לשימוש לא מקוון</string>
+    <string name="file_status_saving_offline_failed">השמירה לשימוש לא מקוון נכשלה</string>
+    <string name="file_status_waiting_for_unmetered_network">ממתין לרשת ללא הגבלת נפח</string>
     <string name="email">דוא"ל</string>
     <string name="email_verified">מאומת</string>
     <string name="email_not_verified">לא מאומת</string>
@@ -100,6 +106,7 @@
     <string name="status_starting">בתהליך הפעלה</string>
     <string name="status_ready">מוכן</string>
     <string name="ready_status_beta">בטא</string>
+    <string name="ready_status_beta_text">תכונה זו נמצאת בגרסת בטא. אנחנו משפרים אותה כל הזמן.</string>
     <string name="ready_status_alpha">אלפא</string>
     <string name="learn_more">מידע נוסף</string>
     <string name="phone_number">מספר טלפון</string>
@@ -113,6 +120,8 @@
     <string name="card_cvv_short_label">CVV</string>
     <string name="card_valid_from">בתוקף מ־</string>
     <string name="card_valid_to">בתוקף עד</string>
+    <string name="card_valid_from_month">חודש תחילת התוקף</string>
+    <string name="card_valid_from_year">שנת תחילת התוקף</string>
     <string name="card_expiry_month">חודש תפוגת הכרטיס</string>
     <string name="card_expiry_year">שנת תפוגת הכרטיס</string>
     <string name="cardholder_name">שם בעל הכרטיס</string>
@@ -120,7 +129,7 @@
     <string name="bank_account_name_on_account">שם בעל החשבון</string>
     <string name="bank_account_type">סוג חשבון</string>
     <string name="bank_account_number">מספר חשבון</string>
-    <!-- The number that identifies a bank, such as the ABA routing number in the US -->
+    <!-- Use the local domestic bank code, such as sort code in the UK. Branch number has a separate field. -->
     <string name="bank_account_routing_number">קוד בנק</string>
     <string name="bank_account_branch_number">מספר סניף</string>
     <!-- Personal identification number of a bank account -->
@@ -131,7 +140,7 @@
     <string name="bank_account_iban">IBAN</string>
     <!-- The phone number to contact the bank -->
     <string name="bank_account_phone">טלפון הבנק</string>
-    <!-- A type of a bank account -->
+    <!-- Use the local term for an everyday payment account, such as current account in the UK. -->
     <string name="bank_account_type_checking">חשבון עובר ושב</string>
     <!-- A type of a bank account -->
     <string name="bank_account_type_savings">חיסכון</string>
@@ -177,9 +186,10 @@
     <string name="visible">גלוי</string>
     <!-- Shows up instead of a value if a value is an empty text -->
     <string name="empty_value">ריק</string>
-    <!-- Social Security Number -->
+    <!-- Personal ID number. Use the local name, such as BSN in the Netherlands or CPR-nummer in Denmark. -->
     <string name="ssn">מספר ביטוח לאומי אמריקאי (SSN)</string>
     <string name="city">עיר</string>
+    <!-- Use the local address term for a state, province, county or region. -->
     <string name="state">מדינה או מחוז</string>
     <string name="info">מידע</string>
     <string name="info_dialog_empty_text">אין מידע נוסף</string>
@@ -209,9 +219,9 @@
     <string name="item_incomplete_title">מידע חסר</string>
     <string name="item_incomplete_text">בפריט זה חסרים כמה פרטים חשובים.</string>
     <string name="item_content_missing_text">השרת שלח את הפריט הזה ללא תוכנו. העותק הקיים נשמר ב־Keyguard.</string>
-    <string name="item_totp_unsupported_title">Unsupported one-time password</string>
-    <string name="item_totp_unsupported_text">Keyguard can't generate codes from this one-time password. The value is kept as is.</string>
-    <string name="item_totp_unsupported_badge">Unsupported</string>
+    <string name="item_totp_unsupported_title">סיסמה חד־פעמית שאינה נתמכת</string>
+    <string name="item_totp_unsupported_text">Keyguard אינו יכול ליצור קודים מהסיסמה החד־פעמית הזו. הערך נשמר כפי שהוא.</string>
+    <string name="item_totp_unsupported_badge">לא נתמך</string>
     <string name="item">פריט</string>
     <string name="items">פריטים</string>
     <string name="items_n"><xliff:g id="size" example="15">%1$s</xliff:g> פריטים</string>
@@ -254,6 +264,10 @@
     <string name="add">הוספה</string>
     <string name="add_integration">הוספת חיבור</string>
     <string name="account">חשבון</string>
+    <!-- Peer-to-peer account types. Only the owner of a shared vault can invite guests. -->
+    <string name="account_private_vault">כספת פרטית</string>
+    <!-- Peer-to-peer account type. The owner shares collections with invited people. -->
+    <string name="account_shared_vault">כספת משותפת</string>
     <string name="accounts">חשבונות</string>
     <string name="accounts_empty_label">אין חשבונות</string>
     <string name="account_none">אין חשבון</string>
@@ -283,8 +297,8 @@
     <string name="select_linked_type">בחירת סוג</string>
     <string name="select_file">בחירת קובץ</string>
     <string name="additem_attachments_drop_here">יש לשחרר כאן קובץ כדי להוסיף אותו כקובץ מצורף</string>
-    <string name="file_drop_single_file_only">Drop one file at a time</string>
-    <string name="file_drop_here">Drop a file here</string>
+    <string name="file_drop_single_file_only">אפשר לשחרר קובץ אחד בכל פעם</string>
+    <string name="file_drop_here">יש לשחרר כאן קובץ</string>
     <string name="addsend_drop_file_to_replace">יש לשחרר קובץ כדי להחליף את הקובץ שנבחר</string>
     <string name="autofill">מילוי אוטומטי</string>
     <string name="autofill_and_save_uri">מילוי אוטומטי ושמירת פרטי היישום או האתר</string>
@@ -314,7 +328,7 @@
     <string name="passkey_discoverable">ניתן לגילוי</string>
     <string name="passkey_user_username">שם משתמש</string>
     <string name="passkey_user_display_name">שם תצוגה</string>
-    <string name="passkey_unknown_username">Unknown username</string>
+    <string name="passkey_unknown_username">שם משתמש לא ידוע</string>
     <string name="ignored_alerts">התראות שהתעלמו מהן</string>
     <string name="api_key">מפתח API</string>
     <string name="api_token">אסימון API</string>
@@ -322,7 +336,7 @@
     <string name="destination_email">כתובת הדוא״ל של היעד</string>
     <string name="domain">דומיין</string>
     <string name="add_to_home_screen">הוספה למסך הבית</string>
-    <string name="favorite">Favorite</string>
+    <string name="favorite">מועדף</string>
     <string name="edit">עריכה</string>
     <string name="delete">מחיקה</string>
     <string name="remove">הסרה</string>
@@ -340,7 +354,7 @@
     <string name="passkey_available">מפתח גישה זמין</string>
     <string name="passkey_credential_load_failed_title">טעינת מפתח הגישה נכשלה</string>
     <string name="passkey_credential_id_label">מזהה פרטי הכניסה</string>
-    <string name="passkey_approval_sign_in_message">Sign in to <xliff:g id="site" example="example.com">%1$s</xliff:g> with a passkey:</string>
+    <string name="passkey_approval_sign_in_message">התחברות ל־<xliff:g id="site" example="example.com">%1$s</xliff:g> באמצעות מפתח גישה:</string>
     <string name="twofa_available">אימות דו־שלבי זמין</string>
     <string name="custom">מותאם אישית</string>
     <string name="grant_permission">מתן הרשאה</string>
@@ -374,7 +388,7 @@
     <string name="encryption_hash">ערך גיבוב</string>
     <string name="encryption_salt">מלח</string>
     <!-- A key that encrypts another key, such as the key of the vault -->
-    <string name="encryption_key_encryption_key">Key-encryption key</string>
+    <string name="encryption_key_encryption_key">מפתח להצפנת מפתחות</string>
     <string name="encryption_algorithm_256bit_aes">AES ב־256 סיביות</string>
     <string name="encryption_random_bits_data"><xliff:g id="length" example="64">%1$d</xliff:g> סיביות של נתונים אקראיים</string>
     <string name="none">ללא</string>
@@ -408,25 +422,26 @@
     <string name="filter_auth_reprompt_items">דרישה לאימות חוזר</string>
     <string name="filter_pending_items">ממתינים לסנכרון</string>
     <string name="filter_failed_items">נכשלו</string>
-    <string name="storage_title">Storage</string>
-    <string name="account_storage_personal">Personal files</string>
-    <string name="account_storage_unique">Unique files</string>
-    <string name="account_storage_kdbx">KDBX file</string>
-    <string name="account_storage_at_sync">Size at last sync</string>
-    <string name="account_storage_organization">Organization files</string>
-    <string name="account_storage_sends">File Sends</string>
-    <string name="account_storage_largest">Largest files</string>
-    <string name="account_storage_unknown_size">Size unknown</string>
-    <string name="account_storage_minimum">At least <xliff:g id="size" example="10 MB">%1$s</xliff:g></string>
+    <string name="storage_title">אחסון</string>
+    <string name="account_storage_personal">קבצים אישיים</string>
+    <string name="account_storage_unique">קבצים ייחודיים</string>
+    <string name="account_storage_kdbx">קובץ KDBX</string>
+    <string name="account_storage_at_sync">הגודל בסנכרון האחרון</string>
+    <string name="account_storage_organization">קבצי ארגון</string>
+    <string name="account_storage_sends">שליחות עם קובץ</string>
+    <string name="account_storage_largest">הקבצים הגדולים ביותר</string>
+    <string name="account_storage_unknown_size">הגודל לא ידוע</string>
+    <string name="account_storage_minimum">לפחות <xliff:g id="size" example="10 MB">%1$s</xliff:g></string>
     <string name="account_storage_detail"><xliff:g id="first" example="Attachments">%1$s</xliff:g> · <xliff:g id="second" example="20">%2$s</xliff:g></string>
-    <string name="account_premium_organization">Through an organization</string>
-    <string name="account_premium_personal">Personal subscription</string>
-    <string name="account_created_date">Created on <xliff:g id="date" example="1 January 1970">%1$s</xliff:g></string>
+    <string name="account_premium_organization">דרך ארגון</string>
+    <string name="account_premium_personal">מנוי אישי</string>
+    <string name="account_created_date">נוצר ב־<xliff:g id="date" example="1 January 1970">%1$s</xliff:g></string>
     <string name="bitwarden_premium">Bitwarden Premium</string>
     <string name="bitwarden_premium_required">נדרש מינוי Bitwarden Premium</string>
     <string name="bitwarden_unofficial_server">שרת Bitwarden לא רשמי</string>
     <string name="server_version">גרסת השרת <xliff:g id="version" example="1.0.0">%1$s</xliff:g></string>
     <string name="database_version">גרסת מסד הנתונים <xliff:g id="version" example="1.0.0">%1$s</xliff:g></string>
+    <string name="account_kdbx_version">KDBX <xliff:g id="version" example="4.1">%1$s</xliff:g></string>
     <string name="clear_file">ניקוי</string>
     <string name="replace_key_file">החלפת קובץ מפתח</string>
     <string name="select_key_file">בחירת קובץ מפתח</string>
@@ -436,6 +451,25 @@
     <string name="database_location_local">קובץ מקומי</string>
     <string name="open_database">פתיחת מסד נתונים</string>
     <string name="create_database">יצירת מסד נתונים</string>
+    <string name="keepass_database_access">גישה למסד הנתונים</string>
+    <string name="keepass_restore_access">שחזור גישה</string>
+    <string name="keepass_access_busy">יש להמתין לסיום הסנכרון ולנסות שוב.</string>
+    <string name="keepass_access_select">יש לבחור שוב את <xliff:g id="file" example="Vault.kdbx">%1$s</xliff:g> כדי לתת ל-Keyguard הרשאת קריאה וכתיבה.</string>
+    <string name="keepass_access_folder">אם יישום סנכרון מחליף את הקובץ, יש לבחור את התיקייה של הקובץ כדי לשמור על הגישה. ל-Keyguard תהיה גישה לכל הקבצים ותיקיות המשנה שבתוכה.</string>
+    <string name="keepass_access_wrong_file">יש לבחור את מסד הנתונים המקורי במיקומו המקורי.</string>
+    <string name="keepass_access_wrong_folder">יש לבחור את התיקייה שמכילה ישירות את מסד הנתונים.</string>
+    <string name="keepass_access_read_only">Keyguard זקוק להרשאת קריאה וכתיבה קבועה למסד הנתונים.</string>
+    <string name="keepass_access_invalid">Keyguard לא הצליח לפתוח את מסד הנתונים הזה. יש לבדוק את הקובץ ולנסות שוב.</string>
+    <!-- Shown when the user picks another database while restoring access. The storage account is the Google Drive account, WebDAV server or S3 bucket that holds the database. -->
+    <string name="keepass_access_wrong_target">יש להשתמש במסד הנתונים המקורי, באותו חשבון אחסון ובאותו מיקום.</string>
+    <string name="keepass_access_unavailable">לא ניתן היה לאמת את מסד הנתונים הזה. לא נשמרו שינויים.</string>
+    <string name="keepass_confirm_original">האם זה מסד הנתונים המקורי?</string>
+    <string name="keepass_confirm_original_message">הסנכרון עשוי לכתוב את השינויים הממתינים שלך למסד נתונים זה.</string>
+    <string name="keepass_credentials_update">עדכון פרטי הגישה למסד הנתונים</string>
+    <string name="keepass_credentials_update_message">יש להזין את הסיסמה, לבחור קובץ מפתח, או את שניהם. פעולה זו לא תשנה את הסיסמה או את קובץ המפתח של מסד הנתונים.</string>
+    <string name="keepass_credentials_keep_key_file">שימוש בקובץ המפתח השמור</string>
+    <string name="keepass_credentials_no_key_file">ללא קובץ מפתח</string>
+    <string name="keepass_key_file_too_large">יש לבחור קובץ מפתח בגודל של עד <xliff:g id="size" example="4 MiB">%1$s</xliff:g>.</string>
     <string name="addaccount_method_header_title">הוספת חשבון</string>
     <string name="addaccount_method_manual_title">כניסה ידנית</string>
     <string name="addaccount_method_manual_text">הזנת פרטי הכניסה בשעון הזה</string>
@@ -466,8 +500,21 @@
     <string name="pro_tip">טיפ למתקדמים: <xliff:g id="tip" example="Wake up early and work a lot!">%1$s</xliff:g></string>
     <string name="pro_tip_generate_email_relay_title">יצירת כתובות דוא״ל ייחודיות משפרת את הפרטיות.</string>
     <string name="account_last_synced_at">סנכרון אחרון: <xliff:g id="date" example="1 January 1970 12:30">%1$s</xliff:g></string>
+    <string name="account_sync_sign_in_required">נדרשת כניסה לחשבון</string>
+    <string name="account_sync_failed_at">הסנכרון נכשל ב-<xliff:g id="date" example="1 January 1970 12:30">%1$s</xliff:g></string>
     <string name="account_action_change_name_title">שינוי שם</string>
     <string name="account_action_change_color_title">שינוי צבע</string>
+    <string name="account_action_change_icon_title">שינוי סמל</string>
+    <string name="native_icon_personal">הסמל שלי</string>
+    <string name="native_icon_personal_hint">רק המכשירים שלך בכספת זו מקבלים את הסמל הזה.</string>
+    <string name="native_icon_shared">סמל הכספת המשותפת</string>
+    <string name="native_icon_shared_hint">כל מי שבכספת זו יכול לראות את הסמל המשותף. לסמלים אישיים יש עדיפות.</string>
+    <string name="native_icon_shared_missing">הסמל המשותף עדיין לא סונכרן למכשיר זה.</string>
+    <string name="native_icon_publish">הגדרת סמל לכספת המשותפת</string>
+    <string name="native_icon_remove_shared">הסרת סמל הכספת המשותפת</string>
+    <string name="native_icon_using_personal">בשימוש: הסמל שלי</string>
+    <string name="native_icon_using_shared">בשימוש: סמל הכספת המשותפת</string>
+    <string name="native_icon_using_default">בשימוש: סמל ברירת המחדל</string>
     <string name="account_action_change_master_password_hint_title">שינוי הרמז לסיסמה הראשית</string>
     <string name="account_action_sign_out_title">יציאה</string>
     <string name="account_action_sign_in_title">כניסה</string>
@@ -485,6 +532,10 @@
     <string name="account_action_tfa_active_status">פעיל</string>
     <string name="account_action_items_title">פריטים</string>
     <string name="account_action_log_out_title">יציאה מהחשבון</string>
+    <string name="account_sign_in_error_no_verified_profile">Keyguard לא יכול לאמת את החשבון הזה. יציאה מהחשבון מוחקת שינויים שלא סונכרנו. יש לשמור אותם לפני היציאה מהחשבון והוספתו מחדש.</string>
+    <string name="account_changed_retry">החשבון השתנה. יש לפתוח אותו מחדש ולנסות שוב.</string>
+    <string name="account_updated">החשבון עודכן</string>
+    <string name="account_updated_without_sync">החשבון עודכן. יש לסנכרן ידנית כדי לאמת את השינויים.</string>
     <string name="account_log_out_confirmation_title">לצאת מהחשבון?</string>
     <string name="account_log_out_confirmation_text">כל השינויים שלא סונכרנו יאבדו!</string>
     <string name="folder_action_change_name_title">שינוי שם</string>
@@ -525,7 +576,7 @@
     <string name="ciphers_action_change_passwords_title">שינוי סיסמאות</string>
     <string name="ciphers_action_view_password_history_title">הצגת היסטוריית הסיסמאות</string>
     <string name="ciphers_action_view_ssh_agent_history_title">הצגת היסטוריית סוכן SSH</string>
-    <string name="ciphers_action_view_request_log_title">View request log</string>
+    <string name="ciphers_action_view_request_log_title">הצגת יומן בקשות</string>
     <string name="ciphers_action_upload_gpg_public_key_title">העלאת מפתח GPG ציבורי</string>
     <string name="ciphers_action_upload_gpg_public_key_confirmation_title">להעלות את המפתח הציבורי לשרת המפתחות?</string>
     <string name="ciphers_action_upload_gpg_public_key_confirmation_text">Keyguard ישלח לשרת המפתחות שהוגדר את מפתח ה־GPG הציבורי של הפריט בקידוד ASCII Armor. המפתח הציבורי עשוי לכלול טביעות אצבע, מזהי משתמש כגון שמות וכתובות דוא״ל, מפתחות משנה, תאריכים ומצב ביטול. שרת המפתחות עשוי לשמור את הנתונים הציבוריים האלה ולהפיץ אותם מחדש.</string>
@@ -578,8 +629,8 @@
     <string name="file_action_open_in_file_manager_title">פתיחה במנהל הקבצים</string>
     <string name="file_action_delete_local_title">מחיקת הקובץ המקומי</string>
     <string name="file_action_delete_local_many_title">מחיקת קבצים מקומיים</string>
-    <string name="file_action_make_available_offline_title">Make available offline</string>
-    <string name="file_action_remove_offline_copy_title">Remove offline copy</string>
+    <string name="file_action_make_available_offline_title">הפיכה לזמין במצב לא מקוון</string>
+    <string name="file_action_remove_offline_copy_title">הסרת עותק לא מקוון</string>
     <string name="file_action_view_cipher_title">הצגת הפריט שאליו הקובץ מצורף</string>
     <string name="file_action_reveal_title">הצגה</string>
     <string name="attachment_preview_error_unsupported_file">לא ניתן להציג תצוגה מקדימה של קובץ מסוג זה.</string>
@@ -683,12 +734,14 @@
     <string name="field_linked_to_identity_address2">השדה <xliff:g id="name" example="usernameField">%1$s</xliff:g> מקושר לשורת הכתובת (2)</string>
     <string name="field_linked_to_identity_address3">השדה <xliff:g id="name" example="usernameField">%1$s</xliff:g> מקושר לשורת הכתובת (3)</string>
     <string name="field_linked_to_identity_city">השדה <xliff:g id="name" example="usernameField">%1$s</xliff:g> מקושר לעיר</string>
+    <!-- Match the local address label in state. -->
     <string name="field_linked_to_identity_state">השדה <xliff:g id="name" example="usernameField">%1$s</xliff:g> מקושר למדינה או למחוז</string>
     <string name="field_linked_to_identity_postalcode">השדה <xliff:g id="name" example="usernameField">%1$s</xliff:g> מקושר למיקוד</string>
     <string name="field_linked_to_identity_country">השדה <xliff:g id="name" example="usernameField">%1$s</xliff:g> מקושר למדינה</string>
     <string name="field_linked_to_identity_company">השדה <xliff:g id="name" example="usernameField">%1$s</xliff:g> מקושר לחברה</string>
     <string name="field_linked_to_identity_email">השדה <xliff:g id="name" example="usernameField">%1$s</xliff:g> מקושר לכתובת הדוא״ל</string>
     <string name="field_linked_to_identity_phone">השדה <xliff:g id="name" example="usernameField">%1$s</xliff:g> מקושר למספר הטלפון</string>
+    <!-- Match the local personal ID label in ssn. -->
     <string name="field_linked_to_identity_ssn">השדה <xliff:g id="name" example="usernameField">%1$s</xliff:g> מקושר למספר הביטוח הלאומי האמריקאי (SSN)</string>
     <string name="field_linked_to_identity_username">השדה <xliff:g id="name" example="usernameField">%1$s</xliff:g> מקושר לשם המשתמש</string>
     <string name="field_linked_to_identity_passportnumber">השדה <xliff:g id="name" example="usernameField">%1$s</xliff:g> מקושר למספר הדרכון</string>
@@ -729,10 +782,10 @@
     <string name="gpg_key_import_error_reconcile">לא ניתן היה למזג את מפתח ה־GPG בבטחה.</string>
     <string name="key_import_passphrase_hint">הזנת ביטוי הסיסמה של מפתח <xliff:g id="protocol" example="SSH">%1$s</xliff:g></string>
     <string name="gpg_key_import_passphrase_dialog_message">המפתח הפרטי הזה מסוג <xliff:g id="format_label" example="OpenPGP">%1$s</xliff:g> מוצפן. לאחר הייבוא, Keyguard ישמור אותו ללא ביטוי הסיסמה של המפתח.</string>
-    <string name="gpg_key_import_component_passphrases_title">Enter subkey passphrases</string>
-    <string name="gpg_key_import_component_passphrases_dialog_message">These parts of the key use a different passphrase than the one you entered.</string>
-    <string name="gpg_key_import_component_primary_key">Primary key <xliff:g id="key_id" example="1A2B3C4D">%1$s</xliff:g></string>
-    <string name="gpg_key_import_component_passphrase_invalid">Invalid passphrase</string>
+    <string name="gpg_key_import_component_passphrases_title">הזן ביטויי סיסמה של מפתחות משנה</string>
+    <string name="gpg_key_import_component_passphrases_dialog_message">חלקים אלה של המפתח משתמשים בביטוי סיסמה שונה מזה שהזנת.</string>
+    <string name="gpg_key_import_component_primary_key">מפתח ראשי <xliff:g id="key_id" example="1A2B3C4D">%1$s</xliff:g></string>
+    <string name="gpg_key_import_component_passphrase_invalid">ביטוי סיסמה לא תקין</string>
     <string name="gpg_key_expiry_title">תפוגה</string>
     <string name="gpg_key_expiry_never">ללא תפוגה</string>
     <string name="gpg_key_expiry_same_as_primary">כמו המפתח הראשי (<xliff:g id="expiry" example="Jan 1, 2030">%1$s</xliff:g>)</string>
@@ -784,7 +837,7 @@
     <string name="gpg_user_id_mutation_key_revoked_message">לא ניתן לשנות מפתח GPG שבוטל.</string>
     <string name="ssh_key_import_drop_here">יש לשחרר קובץ כדי לייבא מפתח SSH או תעודה</string>
     <string name="ssh_key_import_error_unsupported_format">פורמט המפתח הפרטי של SSH אינו נתמך.</string>
-    <string name="ssh_key_import_error_unsupported_algorithm">נתמכים רק מפתחות SSH מסוג RSA, Ed25519 ו־ML-DSA-44 + Ed25519.</string>
+    <string name="ssh_key_import_error_unsupported_algorithm">נתמכים רק מפתחות SSH מסוג RSA, Ed25519, ECDSA (P-256, P-384 או P-521) ו־ML-DSA-44 + Ed25519.</string>
     <string name="key_import_error_read">לא ניתן לקרוא את הקובץ שנבחר.</string>
     <string name="key_import_passphrase_title">ביטוי סיסמה</string>
     <string name="ssh_key_import_passphrase_dialog_message">מפתח זה בפורמט <xliff:g id="format_label" example="OpenSSH">%1$s</xliff:g> מוצפן.</string>
@@ -803,21 +856,21 @@
     <string name="ssh_certificate_problem_key_mismatch">תעודה זו מיועדת למפתח אחר.</string>
     <string name="ssh_certificate_problem_not_yet_valid">תעודה זו תקפה החל מ־<xliff:g id="date" example="Jan 1, 2027">%1$s</xliff:g>.</string>
     <string name="ssh_certificate_problem_expired">תוקפה של תעודה זו פג ב־<xliff:g id="date" example="Jan 1, 2026">%1$s</xliff:g>.</string>
-    <string name="ssh_bookmark">SSH bookmark</string>
-    <string name="ssh_bookmarks">SSH bookmarks</string>
-    <string name="ssh_bookmark_invalid">Not a valid SSH bookmark</string>
+    <string name="ssh_bookmark">סימנייה של SSH</string>
+    <string name="ssh_bookmarks">סימניות של SSH</string>
+    <string name="ssh_bookmark_invalid">זו אינה סימנייה תקינה של SSH</string>
     <string name="ssh_bookmark_placeholder">ssh://user@host:port</string>
-    <string name="ssh_bookmark_copy_command">Copy SSH command</string>
-    <string name="ssh_bookmark_connect">Connect</string>
+    <string name="ssh_bookmark_copy_command">העתקת פקודת SSH</string>
+    <string name="ssh_bookmark_connect">התחברות</string>
     <string name="selection_n_selected">נבחרו <xliff:g id="size" example="15">%1$d</xliff:g></string>
     <string name="selection_clear_action">ביטול הבחירה</string>
-    <string name="selection_deselect_action">Deselect</string>
+    <string name="selection_deselect_action">ביטול בחירה</string>
     <string name="selection_select_all_action">בחירת הכול</string>
     <string name="selection_actions_title">פעולות על הבחירה</string>
     <string name="copy">העתקה</string>
     <string name="copy_value">העתקת ערך</string>
-    <string name="copy_all">Copy all</string>
-    <string name="copy_json">Copy JSON</string>
+    <string name="copy_all">העתקת הכול</string>
+    <string name="copy_json">העתקת JSON</string>
     <string name="copy_url">העתקת כתובת URL</string>
     <string name="copy_uri">העתקת כתובת URI</string>
     <string name="copy_send">העתקת שליחה</string>
@@ -833,6 +886,7 @@
     <string name="copy_card_number">העתקת מספר כרטיס</string>
     <string name="copy_cardholder_name">העתקת שם בעל הכרטיס</string>
     <string name="copy_account_number">העתקת מספר חשבון</string>
+    <!-- Match the local bank code label in bank_account_routing_number. -->
     <string name="copy_routing_number">העתקת קוד בנק</string>
     <string name="copy_iban">העתקת IBAN</string>
     <string name="copy_expiration_year">העתקת שנת התפוגה</string>
@@ -867,9 +921,9 @@
     <string name="found_otp_code">נמצאה סיסמה חד־פעמית</string>
     <string name="found_value">נמצא ערך</string>
     <string name="autofill_unlock_keyguard">ביטול הנעילה של Keyguard</string>
-    <string name="autofill_unlock_subtitle">יש להזין את הסיסמה הראשית כדי למלא את פרטי הכניסה שנבחרו.</string>
+    <string name="autofill_unlock_subtitle">יש להזין את סיסמת היישום כדי למלא את פרטי הכניסה שנבחרו.</string>
     <!-- Shown in the iOS AutoFill extension when the key derivation of the vault needs more memory than iOS gives the extension -->
-    <string name="autofill_unlock_password_out_of_memory">AutoFill does not have enough memory to unlock with the master password. Unlock with Face ID or Touch ID, or open Keyguard.</string>
+    <string name="autofill_unlock_password_out_of_memory">למילוי האוטומטי אין מספיק זיכרון כדי לפתוח את הנעילה באמצעות סיסמת היישום. יש לפתוח את הנעילה באמצעות Face ID או Touch ID, או לפתוח את Keyguard.</string>
     <string name="autofill_open_keyguard">פתיחת Keyguard</string>
     <!--
         Shows up as an entry in the system credential picker when the app
@@ -990,9 +1044,14 @@
     <string name="error_s3_access_key_id_invalid">יש להזין מזהה מפתח גישה תקין</string>
     <string name="error_s3_secret_access_key_required">נדרש מפתח גישה סודי</string>
     <string name="error_s3_conditional_writes_unsupported">שרת ה־S3 מתעלם מתנאי הכתיבה</string>
+    <string name="error_backup_destination_changed">מאגר הגיבויים השתנה. יש לבדוק את היעד לפני הגדרת הגיבויים מחדש.</string>
+    <string name="error_backup_destination_missing">מאגר הגיבויים חסר. יש לחבר מחדש את היעד המקורי ולנסות שוב.</string>
+    <string name="error_backup_destination_not_empty">יש לבחור תיקייה או קידומת ריקה, או גיבוי קיים של Keyguard.</string>
+    <string name="error_backup_destination_upgrade">יש להשלים את שדרוג ההצפנה ביישום שהתחיל אותו, או לבחור יעד אחר.</string>
+    <string name="error_backup_destination_verify">לא ניתן היה לאמת את הגיבוי. יש לבדוק את החיבור, את פרטי הגישה ואת סיסמת הגיבוי.</string>
+    <string name="error_backup_webdav_folder_missing">תיקיית WebDAV לא נמצאה. יש לבדוק את הכתובת או ליצור את התיקייה בשרת.</string>
     <string name="error_backup_storage_full">אין מקום פנוי במיקום הגיבוי. יש לפנות מקום או לבחור מיקום אחר.</string>
     <string name="error_google_drive_reauthorize">הגישה ל-Google Drive פגה או הוסרה. יש להיכנס ל-Google Drive שוב.</string>
-    <string name="error_google_drive_reauthorize_keepass">הגישה ל-Google Drive פגה או הוסרה. יש להוסיף את מסד הנתונים שוב כדי להתחבר מחדש.</string>
     <string name="error_google_drive_unavailable">גרסה זו של Keyguard אינה תומכת ב-Google Drive</string>
     <string name="error_google_drive_scope_denied">ל־Keyguard נדרשת גישה לקבצים שהוא יוצר ב-Google Drive. יש להיכנס שוב ולאשר זאת.</string>
     <string name="error_google_drive_sign_in_failed">לא ניתן היה להשלים את הכניסה ל-Google. יש לנסות שוב.</string>
@@ -1021,6 +1080,7 @@
     <string name="error_failed_use_password">אישור הבקשה נכשל</string>
     <string name="error_failed_open_uri">פתיחת כתובת URI נכשלה</string>
     <string name="error_failed_open_file">לא ניתן לפתוח קובץ זה</string>
+    <string name="error_file_access_unavailable">לא ניתן היה לגשת לקובץ או לתיקייה שנבחרו. יש לבדוק את ההרשאות ולנסות שוב.</string>
     <string name="error_failed_format_placeholder">עיבוד מציין המיקום נכשל</string>
     <string name="error_failed_open_app_for">אין יישום מותקן שיכול לטפל בבקשה זו</string>
     <string name="error_failed_open_link">לא ניתן לפתוח את הקישור הזה</string>
@@ -1055,6 +1115,27 @@
     <string name="scanqr_load_from_image_note">טעינה ופענוח של קוד QR מקובץ תמונה.</string>
     <string name="scanqr_camera_permission_required_text">נדרשת הרשאת גישה למצלמה כדי לסרוק קודי QR.</string>
     <string name="scanqr_camera_unavailable_text">סריקה במצלמה אינה זמינה במכשיר זה.</string>
+    <!-- Vault QR scanner. Check the source of the code before continuing a sharing session. -->
+    <string name="scanqr_supported_title">מה אפשר לסרוק</string>
+    <string name="scanqr_passkey_text">כניסה או יצירת מפתח גישה במכשיר קרוב.</string>
+    <string name="scanqr_browser_text">מילוי פרטי כניסה בתוסף הדפדפן של Keyguard.</string>
+    <string name="scanqr_web_text">שליחת שדות וקבצים מצורפים נבחרים לדפדפן.</string>
+    <string name="scanqr_link_text">סנכרון הגדרות היישום עם מכשיר אחר שמריץ את Keyguard.</string>
+    <string name="scanqr_authenticator_text">הוספת סיסמה חד־פעמית לפרטי כניסה חדשים או קיימים.</string>
+    <string name="scanqr_migration_text">ייבוא חשבונות מקוד QR של ייצוא.</string>
+    <string name="scanqr_file_support_note">אפשר גם לטעון מתמונה קישורי מכשירים, מפתחות אימות וייצואים מ־Google Authenticator.</string>
+    <string name="scanqr_unsupported_error">קוד ה־QR הזה אינו תקין, פג תוקפו או אינו נתמך כאן.</string>
+    <string name="scanqr_ios_passkey_camera_note">כדי להשתמש במפתח גישה קרוב, יש לסרוק את הקוד הזה באפליקציה ״מצלמה״ ב־iPhone.</string>
+    <string name="scanqr_confirm_browser_text">יש להמשיך רק אם התחלת חיבור טלפון בתוסף של Keyguard במחשב מהימן.</string>
+    <string name="scanqr_confirm_web_text">יש להמשיך רק אם פתחת את <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> במחשב מהימן.</string>
+    <!-- An authenticator key is the setup secret used to generate one-time passwords. -->
+    <string name="scanqr_authenticator_title">הוספת מפתח אימות</string>
+    <string name="scanqr_authenticator_suggested_logins">פרטי כניסה מוצעים</string>
+    <string name="scanqr_authenticator_replace_button">החלפת מפתח האימות</string>
+    <string name="scanqr_authenticator_replace_warning">פעולה זו תחליף את מפתח האימות הקיים. יש לוודא שעדיין אפשר להיכנס.</string>
+    <string name="scanqr_authenticator_saved_title">מפתח האימות נשמר</string>
+    <string name="scanqr_authenticator_error">לא ניתן היה להוסיף את מפתח האימות. יש לבדוק את הקוד, את פרטי הכניסה ואת הגישה לכספת.</string>
+    <string name="scanqr_authenticator_partial_warning">מוצגים רק החשבונות הנתמכים בקוד הזה. יש לסרוק כל קוד ייצוא נוסף בנפרד.</string>
     <string name="post_notifications_permission_banner_title">ההתראות מושבתות</string>
     <string name="post_notifications_permission_banner_text">יש לתת הרשאה להצגת התראות כדי לאפשר ל־Keyguard להציג סיסמאות חד־פעמיות בעת מילוי אוטומטי ועוד.</string>
     <string name="local_network_permission_banner_title">מתן גישה לרשת המקומית</string>
@@ -1162,9 +1243,9 @@
     <string name="emailrelay_base_env_note">יש לציין את כתובת ה-URL הבסיסית של ההתקנה באירוח עצמי.</string>
     <string name="emailrelay_addyio_recipient_id_label">מזהה נמען (לא חובה)</string>
     <string name="emailrelay_addyio_recipient_id_note">מזהה של נמען מאומת ב־addy.io. יש להשאיר ריק כדי להשתמש בנמען המוגדר כברירת מחדל.</string>
-    <string name="emailrelay_stalwart_api_key_note">Use an API key with only the authenticate and sysMaskedEmailCreate permissions.</string>
-    <string name="emailrelay_stalwart_domain_label">Domain (optional)</string>
-    <string name="emailrelay_stalwart_domain_note">Choose a domain where you have an address. Leave blank to use your account domain.</string>
+    <string name="emailrelay_stalwart_api_key_note">יש להשתמש במפתח API שיש לו רק את ההרשאות authenticate ו־sysMaskedEmailCreate.</string>
+    <string name="emailrelay_stalwart_domain_label">דומיין (אופציונלי)</string>
+    <string name="emailrelay_stalwart_domain_note">יש לבחור דומיין שיש לך בו כתובת. יש להשאיר ריק כדי להשתמש בדומיין החשבון שלך.</string>
     <string name="emailrelay_add_action">הוספת שירות העברת דוא"ל</string>
     <string name="emailrelay_edit_action">עריכת שירות העברת דוא"ל</string>
     <string name="emailrelay_documentation_title">תיעוד</string>
@@ -1178,17 +1259,17 @@
     <string name="wordlist_add_wordlist_title">הוספת רשימת מילים</string>
     <string name="wordlist_add_wordlist_via_file_title">טעינה מקובץ</string>
     <string name="wordlist_add_wordlist_via_url_title">טעינה מכתובת URL</string>
-    <string name="wordlist_drop_file_here">Drop a file to add a wordlist</string>
+    <string name="wordlist_drop_file_here">יש לשחרר קובץ כדי להוסיף רשימת מילים</string>
     <string name="wordlist_empty_label">אין רשימות מילים</string>
     <string name="wordlist_word_search_placeholder">חיפוש מילים</string>
     <string name="wordlist_rename_action">שינוי שם רשימת המילים</string>
     <string name="wordlist_words_empty_label">רשימת המילים הזו ריקה</string>
-    <string name="wordlist_word">Word</string>
-    <string name="wordlist_words">Words</string>
-    <string name="wordlist_add_words_title">Add words</string>
-    <string name="wordlist_add_words_description">One word per line. Lines that start with #, ;, - or / are skipped.</string>
-    <string name="wordlist_edit_word_title">Edit a word</string>
-    <string name="wordlist_delete_word_confirmation_title">Delete the word?</string>
+    <string name="wordlist_word">מילה</string>
+    <string name="wordlist_words">מילים</string>
+    <string name="wordlist_add_words_title">הוספת מילים</string>
+    <string name="wordlist_add_words_description">מילה אחת בכל שורה. המערכת מדלגת על שורות שמתחילות באחד מהתווים #, ;, - או /.</string>
+    <string name="wordlist_edit_word_title">עריכת מילה</string>
+    <string name="wordlist_delete_word_confirmation_title">למחוק את המילה?</string>
     <string name="urloverride_header_title">כלל החלפה לכתובת URL</string>
     <string name="urloverride_list_header_title">כללי החלפה לכתובות URL</string>
     <string name="urloverride_list_section_title">כללי החלפה לכתובות URL</string>
@@ -1206,10 +1287,10 @@
     <string name="urlblock_expose_title">חשיפת נתונים למנגנון המילוי האוטומטי לפני ביטול נעילת הכספת</string>
     <string name="urlblock_expose_text">כשהאפשרות מופעלת, הפריט נשמר מחוץ לכספת, וכך ניתן להסתיר לחלוטין את הצעות המילוי האוטומטי גם כשהכספת נעולה</string>
     <!-- Blocked URIs: what a rule blocks -->
-    <string name="urlblock_scope_title">Block</string>
-    <string name="urlblock_scope_all">Autofill and saving</string>
+    <string name="urlblock_scope_title">חסימה</string>
+    <string name="urlblock_scope_all">מילוי אוטומטי ושמירה</string>
     <!-- Blocked URIs: the rule keeps autofill and only stops offers to save logins -->
-    <string name="urlblock_scope_save">Saving only</string>
+    <string name="urlblock_scope_save">שמירה בלבד</string>
     <string name="urlrule_global_label">כללי</string>
     <string name="urlrule_excluded_label">מוחרג</string>
     <string name="privilegedapps_header_title">יישומים בעלי הרשאות מיוחדות</string>
@@ -1226,7 +1307,7 @@
     <string name="setup_biometric_auth_confirm_title">יצירת כספת</string>
     <string name="setup_button_send_crash_reports">שליחת דוחות קריסה</string>
     <string name="setup_button_create_vault">יצירת כספת</string>
-    <string name="setup_kdf_invalid_text">The advanced settings are not valid.</string>
+    <string name="setup_kdf_invalid_text">ההגדרות המתקדמות אינן תקינות.</string>
     <string name="setup_action_erase_data_title">מחיקת נתוני היישום</string>
     <string name="setup_action_erase_data_text">סגירת היישום ומחיקת כל נתוני היישום המקומיים</string>
     <string name="setup_erase_vault_confirmation_text">הפעולה תמחק לצמיתות את הכספת המקומית במכשיר הזה. לא ניתן לבטל את הפעולה.</string>
@@ -1247,7 +1328,7 @@
     <string name="masterkdf_summary_memory"><xliff:g id="memory" example="64">%1$s</xliff:g> MiB</string>
     <!-- The key derivation of a vault created by an older version of the app -->
     <string name="masterkdf_summary_pbkdf2_legacy">PBKDF2 (ישן)</string>
-    <string name="changekdf_changed_successfully">Key derivation changed</string>
+    <string name="changekdf_changed_successfully">גזירת המפתח שונתה</string>
     <string name="unlock_header_text">הכספת נעולה. כדי להמשיך, יש להזין את סיסמת היישום.</string>
     <string name="unlock_button_unlock">פתיחת הכספת</string>
     <!-- A title of the system popup that asks a user to use his biometric to unlock a vault. -->
@@ -1264,7 +1345,7 @@
     <string name="confirm_biometric_face_id_title">אישור באמצעות Face ID</string>
     <string name="confirm_biometric_title">אישור באמצעות אימות ביומטרי</string>
     <string name="unlock_biometric_auth_failed">האימות הביומטרי נכשל</string>
-    <string name="unlock_biometric_key_unavailable">פתיחה באמצעות אימות ביומטרי אינה זמינה. יש לפתוח את הכספת באמצעות סיסמת הכספת ולהפעיל שוב פתיחה באמצעות אימות ביומטרי בהגדרות.</string>
+    <string name="unlock_biometric_key_unavailable">פתיחה באמצעות אימות ביומטרי אינה זמינה. יש לפתוח את הכספת באמצעות סיסמת היישום ולהפעיל שוב פתיחה באמצעות אימות ביומטרי בהגדרות.</string>
     <string name="userverification_header_text">נדרש אימות משתמש. כדי להמשיך, יש להזין את סיסמת היישום.</string>
     <string name="userverification_button_go">אימות</string>
     <string name="syncstatus_header_title">מצב סנכרון</string>
@@ -1274,17 +1355,116 @@
     <string name="syncstatus_status_failed">הסנכרון נכשל</string>
     <string name="syncstatus_status_signed_out">מנותק</string>
     <string name="syncstatus_last_synced">סונכרן לאחרונה: <xliff:g id="time" example="2m ago">%1$s</xliff:g></string>
+    <string name="syncstatus_last_synced_just_now">סונכרן לאחרונה: הרגע</string>
     <string name="syncstatus_never_synced">טרם סונכרן</string>
     <string name="syncstatus_sync_now">סנכרן עכשיו</string>
     <string name="syncstatus_upload_progress">העלאה: <xliff:g id="uploaded" example="3">%1$d</xliff:g> מתוך <xliff:g id="total" example="8">%2$d</xliff:g></string>
     <string name="syncstatus_needs_attention">דורש תשומת לב</string>
     <string name="syncstatus_issue_sign_in_title">היכנס אל <xliff:g id="account" example="me@example.com">%1$s</xliff:g></string>
-    <string name="syncstatus_issue_sign_in_text">תוקף ההפעלה פג. היכנס כדי להמשיך בסנכרון.</string>
+    <string name="syncstatus_issue_sign_in_required_text">יש להיכנס שוב כדי לחדש את הסנכרון.</string>
     <string name="syncstatus_issue_sync_failed_title">לא ניתן היה לסנכרן את <xliff:g id="account" example="me@example.com">%1$s</xliff:g></string>
-    <string name="syncstatus_issue_sync_failed_text">Keyguard מנסה שוב באופן אוטומטי.</string>
+    <string name="syncstatus_issue_retry_text">יש לנסות לסנכרן שוב. אם הבעיה נמשכת, יש לבדוק את הגדרות החשבון.</string>
+    <string name="syncstatus_issue_unknown_text">Keyguard אינו מזהה את בעיית הסנכרון הזו. יש לבדוק אם יש עדכון.</string>
+    <string name="syncstatus_issue_untrusted_profile_text">Keyguard לא הצליח לאמת את זהות החשבון או את הגדרות האבטחה. יש לבדוק את השרת ואת החשבון לפני ניסיון נוסף.</string>
+    <string name="syncstatus_issue_file_changed_text">Keyguard לא הצליח לאמת את גרסת מסד הנתונים. יש לבדוק אם הקובץ השתנה.</string>
+    <string name="syncstatus_issue_file_denied_text">יש לבחור שוב את מסד הנתונים המקורי כדי לשחזר את הגישה.</string>
+    <string name="syncstatus_issue_file_missing_text">יש לוודא שמסד הנתונים נמצא במיקומו המקורי ולבחור אותו שוב.</string>
+    <string name="syncstatus_issue_wrong_file_text">יש לוודא שמסד הנתונים המקורי נמצא במיקומו המקורי.</string>
+    <string name="syncstatus_issue_storage_missing_text">מסד הנתונים לא נמצא. יש לבדוק את מיקומו ולנסות שוב.</string>
+    <string name="syncstatus_issue_storage_denied_text">הגישה למסד הנתונים נדחתה. יש לבדוק את הרשאות הקריאה והכתיבה.</string>
+    <string name="syncstatus_issue_storage_full_text">יש לפנות מקום במיקום שבו מאוחסן מסד הנתונים ולנסות שוב.</string>
+    <string name="syncstatus_issue_clock_skew_text">השעונים של המכשיר ושל השרת שונים. יש לבדוק את השעה בשניהם.</string>
+    <string name="syncstatus_issue_drive_authorization_text">יש להיכנס עם אותו חשבון Google ולבחור את מסד הנתונים המקורי.</string>
+    <string name="syncstatus_issue_webdav_authorization_text">WebDAV דחה את הכניסה. יש לבדוק את פרטי הגישה לשרת.</string>
+    <string name="syncstatus_issue_s3_authorization_text">S3 דחה את פרטי הגישה. יש לבדוק את מזהה מפתח הגישה ואת מפתח הגישה הסודי.</string>
+    <string name="syncstatus_issue_s3_region_text">יש לוודא שהאזור שנבחר תואם לאזור של ה-Bucket.</string>
+    <string name="syncstatus_issue_s3_access_denied_text">S3 דחה את הגישה למסד הנתונים. יש לבדוק את הרשאות האובייקט.</string>
     <string name="syncstatus_action_review">בדיקה</string>
+    <string name="syncstatus_action_reconnect_drive">חיבור מחדש של Google Drive</string>
+    <string name="syncstatus_action_edit_webdav">עריכת הגדרות WebDAV</string>
+    <string name="syncstatus_action_edit_s3">עריכת הגדרות S3</string>
     <string name="syncstatus_action_allow">אפשר</string>
     <string name="syncstatus_action_update">עדכון</string>
+    <string name="entry_icon_choose">בחירת סמל</string>
+    <string name="entry_icon_choose_image">בחירת תמונה…</string>
+    <string name="entry_icon_images">סמלים מותאמים אישית</string>
+    <string name="entry_icon_image">סמל מותאם אישית %1$d</string>
+    <string name="entry_icon_invalid_image">יש לבחור תמונה בפורמט PNG, JPEG או WebP בגודל של עד 8 MiB וברזולוציה של עד 16 מגה־פיקסל.</string>
+    <string name="entry_icon_conflict">יש לשנות את שם השדה הקיים keyguard.icon.png לפני בחירת תמונה מותאמת אישית.</string>
+    <string name="entry_icon_automatic">אוטומטי</string>
+    <string name="entry_icon_category_accounts">חשבונות ואבטחה</string>
+    <string name="entry_icon_category_internet">אינטרנט ותקשורת</string>
+    <string name="entry_icon_category_devices">מכשירים ותוכנה</string>
+    <string name="entry_icon_category_files">קבצים ומסמכים</string>
+    <string name="entry_icon_category_other">אחר</string>
+    <string name="entry_icon_world">עולם</string>
+    <string name="entry_icon_warning">אזהרה</string>
+    <string name="entry_icon_network_server">שרת</string>
+    <string name="entry_icon_marked_directory">תיקייה מסומנת</string>
+    <string name="entry_icon_user_communication">תקשורת</string>
+    <string name="entry_icon_parts">קוביות</string>
+    <string name="entry_icon_notepad">פנקס</string>
+    <string name="entry_icon_world_socket">רשת</string>
+    <string name="entry_icon_identity">זהות</string>
+    <string name="entry_icon_paper_ready">פנקס כתובות</string>
+    <string name="entry_icon_digicam">מצלמה</string>
+    <string name="entry_icon_ircommunication">אלחוטי</string>
+    <string name="entry_icon_multi_keys">מפתחות</string>
+    <string name="entry_icon_energy">אנרגיה</string>
+    <string name="entry_icon_scanner">סורק</string>
+    <string name="entry_icon_world_star">סימנייה</string>
+    <string name="entry_icon_cdrom">תקליטור</string>
+    <string name="entry_icon_monitor">צג</string>
+    <string name="entry_icon_email">דוא״ל</string>
+    <string name="entry_icon_configuration">תצורה</string>
+    <string name="entry_icon_clipboard_ready">לוח</string>
+    <string name="entry_icon_paper_new">מסמך חדש</string>
+    <string name="entry_icon_screen">שולחן עבודה</string>
+    <string name="entry_icon_energy_careful">מתח גבוה</string>
+    <string name="entry_icon_email_box">תיבת דואר</string>
+    <string name="entry_icon_disk">דיסק</string>
+    <string name="entry_icon_drive">כונן</string>
+    <string name="entry_icon_paper_q">שאלה</string>
+    <string name="entry_icon_terminal_encrypted">מסוף מוצפן</string>
+    <string name="entry_icon_console">מסוף</string>
+    <string name="entry_icon_printer">מדפסת</string>
+    <string name="entry_icon_program_icons">יישומים</string>
+    <string name="entry_icon_run">הפעלה</string>
+    <string name="entry_icon_settings">הגדרות</string>
+    <string name="entry_icon_world_computer">מחשב</string>
+    <string name="entry_icon_archive">ארכיון</string>
+    <string name="entry_icon_home_banking">בנק</string>
+    <string name="entry_icon_drive_windows">Windows</string>
+    <string name="entry_icon_clock">שעון</string>
+    <string name="entry_icon_email_search">חיפוש בדואר</string>
+    <string name="entry_icon_paper_flag">דגל</string>
+    <string name="entry_icon_memory">זיכרון</string>
+    <string name="entry_icon_trash_bin">אשפה</string>
+    <string name="entry_icon_note">הערה</string>
+    <string name="entry_icon_expired">פג תוקף</string>
+    <string name="entry_icon_info">מידע</string>
+    <string name="entry_icon_package">חבילה</string>
+    <string name="entry_icon_folder">תיקייה</string>
+    <string name="entry_icon_folder_open">תיקייה פתוחה</string>
+    <string name="entry_icon_folder_package">תיקייה דחוסה</string>
+    <string name="entry_icon_lock_open">לא נעול</string>
+    <string name="entry_icon_paper_locked">נעול</string>
+    <string name="entry_icon_checked">מסומן</string>
+    <string name="entry_icon_pen">עט</string>
+    <string name="entry_icon_thumbnail">תמונה</string>
+    <string name="entry_icon_book">ספר</string>
+    <string name="entry_icon_list">רשימה</string>
+    <string name="entry_icon_user_key">חשבון</string>
+    <string name="entry_icon_tool">כלי</string>
+    <string name="entry_icon_home">בית</string>
+    <string name="entry_icon_star">כוכב</string>
+    <string name="entry_icon_tux">Linux</string>
+    <string name="entry_icon_feather">נוצה</string>
+    <string name="entry_icon_apple">Apple</string>
+    <string name="entry_icon_wiki">ויקי</string>
+    <string name="entry_icon_money">כסף</string>
+    <string name="entry_icon_certificate">תעודה</string>
+    <string name="entry_icon_black_berry">BlackBerry</string>
     <string name="additem_header_new_title">פריט חדש</string>
     <string name="additem_header_edit_title">עריכת פריט</string>
     <string name="additem_header_merge_title">מיזוג פריטים</string>
@@ -1319,8 +1499,11 @@
     <string name="addaccount_promo_title">הכספת שלך ריקה. כדי להתחיל, יש לחבר חשבון:</string>
     <string name="addaccount_promo_title_no_direct_action">הכספת ריקה. כדי להתחיל, יש לעבור להגדרות ולהוסיף חשבון.</string>
     <string name="addaccount_promo_features">כדי להפיק את המרב מהיישום, ריכזנו כאן את התכונות העיקריות שלו. אפשר לעיין בהן ולראות כיצד הן יכולות לשמש אותך.</string>
-    <string name="addaccount_description_short_bitwarden_text">אחסון כספת מוצפנת בענן.</string>
-    <string name="addaccount_description_short_keepass_text">אחסון כספת מוצפנת באופן מקומי בפורמט KDBX.</string>
+    <string name="addaccount_description_short_bitwarden_text">הענן של Bitwarden או שרת באירוח עצמי.</string>
+    <string name="addaccount_description_short_keepass_text">קובץ KDBX, מקומי או מרוחק.</string>
+    <string name="addaccount_description_short_private_vault_text">סנכרון עמית לעמית, רק בשבילך.</string>
+    <string name="addaccount_description_short_shared_vault_text">סנכרון עמית לעמית, משותף עם אחרים.</string>
+    <string name="addaccount_vaults_sync_text">כספות פרטיות ומשותפות מסתנכרנות ישירות בין מכשירים. אם אין אפשרות להתחבר ישירות, ממסר מעביר את הנתונים המוצפנים.</string>
     <string name="addaccount_header_title">הוספת חשבון Bitwarden</string>
     <string name="addaccount_disclaimer_bitwarden_label">איננו קשורים או מסונפים לחברת Bitwarden, Inc., לחברות הבת שלה או לגופים המסונפים אליה. איננו פועלים בהרשאתם או בתמיכתם, ואין לנו קשר רשמי כלשהו עמם.</string>
     <!--
@@ -1338,7 +1521,7 @@
     <string name="addaccount_http_header_section">כותרות HTTP</string>
     <string name="addaccount_http_header_type">כותרת HTTP</string>
     <string name="addaccount_http_header_note">ניתן להוסיף כותרות HTTP מותאמות אישית שיישלחו עם כל בקשה לשרת.</string>
-    <string name="addaccount_http_header_key_label">מפתח</string>
+    <string name="addaccount_http_header_key_label">שם</string>
     <string name="addaccount_http_header_value_label">ערך</string>
     <string name="addaccount_http_header_add_more_button">הוספת עוד</string>
     <string name="addaccount_base_env_server_url_label">כתובת URL של השרת</string>
@@ -1388,9 +1571,441 @@
     <string name="addkeepass_header_title">הוספת חשבון KeePass</string>
     <string name="addkeepass_header_body">שמירת כל הסיסמאות בקובץ KDBX יחיד בהצפנה חזקה, ישירות במכשיר שלך. הנתונים בשליטתך המלאה. אפשר לשמור את הקובץ במחשב, בכונן USB, או לסנכרן אותו עצמאית באמצעות שירות כמו Syncthing, Google Drive או Dropbox.</string>
     <string name="addkeepass_use_at_your_own_risk_beta_text">התמיכה ב־KeePass נמצאת בגרסת בטא ועדיין אינה תואמת באופן מלא ליישומי KeePass סטנדרטיים. השימוש באחריותך. לפני המשך התהליך, יש לוודא שקיים גיבוי בדוק של מסד הנתונים.</string>
+    <!-- Create a private or shared vault -->
+    <string name="addnative_private_header_title">כספת פרטית חדשה</string>
+    <string name="addnative_shared_header_title">כספת משותפת חדשה</string>
+    <string name="addnative_private_text">רק לך יש אפשרות לפתוח את הכספת הזו. לא ניתן לשתף אותה מאוחר יותר.</string>
+    <string name="addnative_shared_text">הכספת הזו בבעלותך, ובאפשרותך לבחור מי יכול לצפות בכל אוסף או לערוך אותו.</string>
+    <string name="addnative_guide_action">איך זה עובד</string>
+    <string name="addnative_copy_relay">Copy settings from Linked devices</string>
+    <string name="addnative_relay_token_requires_server">Enter a custom relay URL to use an access token.</string>
+    <!-- Shown in the portable app, which people can copy with its data -->
+    <string name="addnative_portable_copy_title">אין להשתמש בשני עותקים של הגרסה הניידת</string>
+    <string name="addnative_portable_copy_text">הגרסה הניידת שומרת את הנתונים שלה בתיקייה משלה. עותקים של התיקייה הזו נחשבים למכשיר אחד ואינם מסתנכרנים זה עם זה. כדי להשתמש בכספת הזו במחשב אחר, יש להוסיף אותה שם כמכשיר חדש.</string>
+    <string name="addnative_relay_storage_text">כשהאחסון בממסר פועל בשני המכשירים, הממסר יכול לשמור שינויים מוצפנים עד <xliff:g id="retention" example="7 days">%1$s</xliff:g>. אחרת, שני המכשירים צריכים להיות מקוונים כדי להסתנכרן. מכשירים חדשים יורשים הגדרה זו.</string>
+    <!-- Pairing, invitations and recovery -->
+    <string name="native_pair_premium_required">This vault uses Keyguard’s relay server. Pairing requires a Premium purchase on both devices. To use your own relay, open Sync → Relay server on the device showing the code.</string>
+    <string name="native_relay_guide_action">How to host a relay server</string>
+    <string name="native_pair_add_title">הוספת חשבון זה למכשיר אחר</string>
+    <string name="native_pair_join_title">הוספה ממכשיר אחר</string>
+    <!-- Names the other side of a pairing, on its own line under the pairing titles. Here: the user’s other device. -->
+    <string name="native_pair_peer_label">המכשיר האחר שלך</string>
+    <string name="native_pair_invite_title">הזמנת אדם</string>
+    <!-- Names the other side of a pairing, on its own line under the pairing titles. Here: the person being invited. -->
+    <string name="native_pair_invitee_label">האדם המוזמן</string>
+    <string name="native_pair_invited_title">קבלת הזמנה</string>
+    <!-- Names the other side of a pairing, on its own line under the pairing titles. Here: the vault owner’s device that sent the invitation. -->
+    <string name="native_pair_host_label">המכשיר ששלח את ההזמנה</string>
+    <string name="native_pair_recover_help_title">עזרה בשחזור</string>
+    <string name="native_pair_recover_title">שימוש בקוד שחזור</string>
+    <!-- Names the other side of a pairing, on its own line under the pairing titles. Here: the new device that recovers access. -->
+    <string name="native_pair_recover_peer_label">המכשיר החדש</string>
+    <!-- Names the other side of a pairing, on its own line under the pairing titles. Here: the device that helps the new device recover. -->
+    <string name="native_pair_recover_helper_label">המכשיר שעוזר לך בשחזור</string>
+    <string name="native_removal_pending">הגישה הוסרה. חלק מהיסטוריית החשבון חסר במכשיר זה. פריטים מושפעים מוסתרים.</string>
+    <string name="native_pair_awaiting_confirmation_text">ממתין שמכשיר אחר יאמת את המכשיר הזה. יש לחבר את שני המכשירים לרשת ולסנכרן. אם המכשיר האחר דיווח על כשל, יש לבדוק כאן אם יש שינויים שלא סונכרנו לפני הסרת החשבון הזה והצטרפות או שחזור מחדש.</string>
+    <!-- Pairing limits and account compatibility -->
+    <string name="native_pair_private_history_near_limit_text">היסטוריית החשבון במכשיר זה קרובה למגבלת הצימוד. אם יש צורך במכשיר נוסף, כדאי להוסיף אותו בקרוב.</string>
+    <string name="native_pair_private_history_over_limit_text">היסטוריית החשבון במכשיר זה גדולה מדי לצימוד. יש לנסות מכשיר אחר עם פחות היסטוריה.</string>
+    <string name="native_pair_shared_history_near_limit_text">היסטוריית החשבון במכשיר זה קרובה למגבלה לצימוד ולעזרה בשחזור. אם יש צורך במכשיר נוסף, כדאי להוסיף אותו בקרוב.</string>
+    <string name="native_pair_shared_history_over_limit_text">היסטוריית החשבון במכשיר זה גדולה מדי לצימוד או לעזרה בשחזור. ייתכן שמכשיר אחר עם פחות היסטוריה עדיין יצליח.</string>
+    <string name="native_pair_recovery_data_near_limit_text">מכשיר זה קרוב למגבלה לשליחת נתוני שחזור. ייתכן שבקרוב הוא לא יוכל לעזור בשחזור.</string>
+    <string name="native_pair_recovery_data_over_limit_text">במכשיר זה יש יותר מדי נתוני שחזור לשליחה. יש לנסות מכשיר אחר עם עותק תואם של המפתחות המוצפנים שלך.</string>
+    <string name="native_account_reader_required">גרסה זו של Keyguard אינה יכולה לקרוא את תבנית הכספת שמאוחסנת במכשיר זה. יש לעדכן את Keyguard כדי לפתוח אותה.</string>
+    <string name="native_account_too_old">יש לעדכן את Keyguard כדי לערוך את הכספת הזו. עדיין אפשר לצפות בנתונים במכשיר זה.</string>
+    <!-- Pairing errors -->
+    <string name="native_pair_done_history_full">הצימוד הצליח. היסטוריית החשבון במכשיר זה גדולה כעת מדי לצימוד מכשיר נוסף. הסנכרון ממשיך לפעול.</string>
+    <string name="native_pair_done_unconfirmed_history_full">החשבון נוסף למכשיר זה. יש להשאיר את שני המכשירים מקוונים עד שהסנכרון הראשון יאמת את החיבור. היסטוריית החשבון במכשיר זה גדולה כעת מדי לצימוד מכשיר נוסף.</string>
+    <string name="error_native_pair_history_full">היסטוריית החשבון במכשיר זה גדולה מדי לצימוד. יש לנסות מכשיר אחר עם פחות היסטוריה.</string>
+    <string name="error_native_pair_history_incomplete">חלק מנתוני ההסרה חסרים. יש לסנכרן עם מכשיר פעיל אחר לפני הצימוד.</string>
+    <string name="error_native_pair_cleanup_pending">מכשיר זה עדיין מוחק נתונים מההתקנה הקודמת של החשבון הזה. יש להמתין לסיום המחיקה ואז לבצע צימוד שוב.</string>
+    <string name="error_native_pair_password_timeout">הזמן לאימות הסיסמה פג. יש להתחיל את הצימוד מחדש.</string>
+    <string name="error_native_pair_changed">החשבון השתנה במהלך הצימוד. יש להציג קוד חדש.</string>
+    <string name="error_native_pair_refused">מכשיר זה לא הצליח לקבל את נתוני הצימוד מהמכשיר האחר.</string>
+    <string name="error_native_pair_account_unavailable">חשבון זה אינו זמין לצימוד במכשיר זה.</string>
+    <string name="error_native_pair_removed">המכשיר החדש הוסר מהכספת במהלך הצימוד.</string>
+    <string name="error_native_pair_not_host">רק בעלי הכספת המשותפת יכולים להזמין אנשים.</string>
+    <string name="error_native_pair_person_removed">ההזמנה הסתיימה כי האדם או המכשיר המזמין הוסרו.</string>
+    <string name="error_native_pair_recovery_code_invalid">יש לבדוק את קוד השחזור ולנסות שוב.</string>
+    <string name="error_native_pair_recovery_code_unmatched">הקוד הזה אינו תואם לנתוני שחזור כלשהם במכשיר האחר.</string>
+    <string name="error_native_pair_recovery_private_vault">כספות פרטיות אינן תומכות בקודי שחזור.</string>
+    <!-- Collections and saving -->
+    <string name="native_sharing_title">שיתוף</string>
+    <string name="native_collection_new_title">אוסף חדש</string>
+    <string name="native_collections_empty_text">הפריטים בכספת משותפת נשמרים באוספים. ההחלטה מי יכול לקרוא כל אוסף היא שלך.</string>
+    <string name="native_collections_none">אין עדיין אוספים.</string>
+    <string name="native_collections_none_shared">עדיין לא שותפו איתך אוספים.</string>
+    <string name="native_collections_show_all">הצגת הכול</string>
+    <!-- Section title in the owner’s list of collections: collections shared with other people. The other section is “Only you”. -->
+    <string name="native_collections_shared_section_title">משותפים</string>
+    <!-- Who can access a collection: only the user. Used as a row text and as a section title. -->
+    <string name="native_collection_only_you">רק לך</string>
+    <string name="native_collection_only_you_title">רק לך יש גישה</string>
+    <string name="native_collection_not_on_device">עדיין לא במכשיר זה</string>
+    <string name="native_collection_readers_text">כל מי שמופיע כאן יכול לקרוא את כל הפריטים באוסף הזה ולראות למי עוד יש גישה.</string>
+    <string name="native_collection_access_ended">אין לך עוד גישה לאוסף הזה.</string>
+    <string name="native_collection_deleted">האוסף הזה נמחק.</string>
+    <string name="native_collection_save_none">אין עדיין אוספים בכספת הזו. אפשר ליצור אוסף במסך החשבון שלה.</string>
+    <string name="native_collection_save_view_only">יש לך הרשאת צפייה בלבד באוספים האלה. אפשר לבקש מהבעלים הרשאת עריכה.</string>
+    <string name="native_collection_save_syncing">יש לסנכרן מכשיר זה לפני השמירה באוסף הזה.</string>
+    <string name="native_collection_save_choose">יש לבחור אוסף.</string>
+    <!-- Collection deletion -->
+    <string name="native_collection_delete_title">מחיקת <xliff:g id="collection" example="Family">%1$s</xliff:g></string>
+    <!-- Shown before deleting a collection. Lists the people who had access to it. -->
+    <string name="native_collection_delete_may_keep">אנשים שעשויים לשמור עותק לקריאה בלבד: <xliff:g id="people" example="Ann, Ben">%1$s</xliff:g>.</string>
+    <string name="native_collection_delete_irreversible_text">לא ניתן לבטל פעולה זו.</string>
+    <!-- People and person details -->
+    <string name="native_people_title">אנשים</string>
+    <!-- Shown instead of the user’s own name in lists of people. -->
+    <string name="native_people_you">אני</string>
+    <string name="native_people_invite_text">שיתוף אוספים עם אדם אחר: יש להציג כאן קוד. במכשיר של האדם האחר מוסיפים חשבון, בוחרים “<xliff:g id="type" example="Shared vault">%1$s</xliff:g>” ואז “<xliff:g id="option" example="Accept an invitation">%2$s</xliff:g>”.</string>
+    <string name="native_people_removed_section_title">אנשים שהוסרו</string>
+    <string name="native_people_how_remove_title">ביטול הרשאה או הסרה</string>
+    <string name="native_people_how_remove_text">ביטול הרשאה מפסיק את השיתוף של אוסף אחד. הסרת אדם מפסיקה את השיתוף של כל האוספים ואת הסנכרון של המכשירים שלו. האדם שומר עותק של כל מה שהייתה לו גישה לקרוא.</string>
+    <string name="native_people_how_cut_text">אפשר לחסום עריכות נוספות גם אחרי שאורח דיווח על אובדן מכשיר או הסיר אותו. כדי למנוע מהאורח להוסיף מכשיר אחר, יש להסיר אותו מהכספת.</string>
+    <string name="native_person_unnamed">אדם ללא שם</string>
+    <!-- Role of the person who owns the shared vault. -->
+    <string name="native_person_owner">בעלים</string>
+    <!-- Status of a person who has been removed from a shared vault. -->
+    <string name="native_person_removed">הוסר</string>
+    <string name="native_person_access_view"><xliff:g id="collection" example="Family">%1$s</xliff:g>: הרשאת צפייה</string>
+    <string name="native_person_access_edit"><xliff:g id="collection" example="Family">%1$s</xliff:g>: הרשאת עריכה</string>
+    <string name="native_person_no_access">אין גישה</string>
+    <string name="native_person_access_all">כל האוספים</string>
+    <string name="native_person_rename">שינוי שם האדם</string>
+    <string name="native_person_rename_self">שינוי השם שלי</string>
+    <string name="native_person_rename_self_text">כל מי שבכספת זו יכול לראות את השם שלך. הוא מופיע גם כשם הכספת המשותפת.</string>
+    <string name="native_person_rename_text">השם של האדם הזה גלוי לך ולכל מי שמשתף איתו אוסף.</string>
+    <string name="native_person_rename_confirm">לשנות את “<xliff:g id="current_name" example="Ann">%1$s</xliff:g>” ל-“<xliff:g id="new_name" example="Anna">%2$s</xliff:g>”?</string>
+    <string name="native_person_name_changed">מכשיר אחר שינה את השם הזה ל-“<xliff:g id="current_name" example="Ann">%1$s</xliff:g>”. יש לבדוק את העריכה שלך לפני שממשיכים.</string>
+    <string name="error_native_person_name_too_long">יש להשתמש בשם קצר יותר. המגבלה היא 256 בייטים ב-UTF-8.</string>
+    <string name="native_person_remove_title">הסרה מהכספת</string>
+    <string name="native_person_remove_named_title">הסרת <xliff:g id="name" example="Ann">%1$s</xliff:g> מהכספת</string>
+    <!-- Access and sharing -->
+    <string name="native_grant_title">מתן גישה</string>
+    <string name="native_grant_named_title">מתן גישה ל-<xliff:g id="collection" example="Family">%1$s</xliff:g></string>
+    <!-- Access level of a person to a collection. Also a section title in a guest’s list of collections. -->
+    <string name="native_grant_level_view">הרשאת צפייה</string>
+    <!-- Access level of a person to a collection. Also a section title in a guest’s list of collections. -->
+    <string name="native_grant_level_edit">הרשאת עריכה</string>
+    <string name="native_revoke_title">ביטול הרשאה</string>
+    <string name="native_revoke_named_title">ביטול ההרשאה של <xliff:g id="person" example="Ann">%2$s</xliff:g> ל-<xliff:g id="collection" example="Family">%1$s</xliff:g></string>
+    <string name="native_access_change_action">שינוי הרשאה</string>
+    <string name="native_access_change_title">שינוי ההרשאה של <xliff:g id="person" example="Ann">%2$s</xliff:g> ל-<xliff:g id="collection" example="Family">%1$s</xliff:g></string>
+    <string name="native_access_change_levels">מ-“<xliff:g id="previous_level" example="Can edit">%1$s</xliff:g>” ל-“<xliff:g id="new_level" example="Can view">%2$s</xliff:g>”.</string>
+    <string name="native_share_collection_limit_reached">החשבון הזה הגיע למגבלת האוספים.</string>
+    <string name="native_share_selection_changed">הגישה השתנתה. יש לבדוק שוב את הבחירה.</string>
+    <string name="native_share_already_can_edit_all">לאדם הזה כבר יש הרשאת עריכה בכל האוספים.</string>
+    <string name="native_share_choose_collection">יש לבחור אוסף אחד לפחות.</string>
+    <string name="native_share_choose_person">יש לבחור אדם אחד לפחות.</string>
+    <string name="native_share_everyone">לכולם כבר יש גישה.</string>
+    <!-- Owner action errors -->
+    <string name="error_native_host_owner_required">רק מכשיר פעיל של בעלי הכספת יכול לבצע פעולה זו.</string>
+    <string name="error_native_host_private">לא ניתן לשתף כספת פרטית.</string>
+    <string name="error_native_host_no_such_collection">האוסף כבר לא קיים.</string>
+    <string name="error_native_host_no_such_person">האדם אינו בכספת.</string>
+    <string name="error_native_host_is_host">לבעלים יש גישה לכל האוספים.</string>
+    <string name="error_native_host_access_target_removed">האדם הוסר, או שהאוסף נמחק.</string>
+    <string name="error_native_host_person_key_unknown">למכשיר זה אין את המפתחות של האדם.</string>
+    <string name="error_native_host_signer_not_host">מפתח החתימה של מכשיר זה אינו תואם למפתח של הבעלים.</string>
+    <string name="error_native_host_unusable_key">מפתח שנדרש לשינוי הזה אינו זמין.</string>
+    <string name="error_native_host_action_unavailable">פעולה זו אינה זמינה כרגע.</string>
+    <string name="error_native_host_cuts_itself">מכשיר זה אינו יכול לחסום את עצמו. במקום זאת, יש להסיר אותו מהמכשירים שלך.</string>
+    <string name="error_native_host_plan_changed">החשבון השתנה. יש לנסות שוב.</string>
+    <string name="error_native_host_no_such_device">המכשיר אינו פעיל בכספת.</string>
+    <string name="error_native_host_lost_on_itself">מכשיר זה אינו יכול לדווח על אובדן של עצמו.</string>
+    <string name="error_native_host_access_revoked">ההרשאה כבר בוטלה.</string>
+    <!-- Devices -->
+    <string name="native_devices_title">המכשירים שלך</string>
+    <string name="native_devices_removed_section_title">מכשירים שהוסרו</string>
+    <string name="native_devices_alone_title">רק במכשיר זה</string>
+    <string name="native_devices_alone_text">יש להוסיף את הכספת הזו למכשיר אחר כדי ששני המכשירים יישארו מסונכרנים.</string>
+    <string name="native_devices_add_text">יש להציג כאן קוד. במכשיר האחר, יש להוסיף חשבון, לבחור “<xliff:g id="type" example="Private vault">%1$s</xliff:g>” ואז “<xliff:g id="option" example="Add from another device">%2$s</xliff:g>”.</string>
+    <string name="native_devices_how_remove_title">הוחלף או אבד</string>
+    <string name="native_devices_how_remove_text">הסרת מכשיר שהוחלף מפסיקה את הסנכרון שלו. אם הכספת בבעלותך, דיווח על אובדן המכשיר גם חוסם ממנו עריכות נוספות. אם הכספת אינה בבעלותך, יש לבקש מהבעלים לחסום את המכשיר.</string>
+    <string name="native_devices_how_sync_text">המכשירים שלך מסתנכרנים ישירות כשאפשר. אחרת, ממסר מעביר את השינויים המוצפנים. כשהאחסון בממסר פועל בשני המכשירים, הממסר יכול לשמור שינויים בזמן שאחד מהם אינו מקוון.</string>
+    <string name="native_device_label">מכשיר <xliff:g id="device_id" example="1a2b3c4d">%1$s</xliff:g></string>
+    <string name="native_device_named"><xliff:g id="device_name" example="Pixel 9">%1$s</xliff:g> (<xliff:g id="device_id" example="1a2b3c4d">%2$s</xliff:g>)</string>
+    <string name="native_device_of_person"><xliff:g id="name" example="Ann">%1$s</xliff:g>, <xliff:g id="device" example="Pixel 9">%2$s</xliff:g></string>
+    <!-- Menu action on a device: remove it because a new device replaced it. -->
+    <string name="native_device_remove_replaced">הסרה כמכשיר שהוחלף</string>
+    <!-- Menu action on a device. -->
+    <string name="native_device_report_lost">דיווח על אובדן</string>
+    <!-- Menu action on a guest’s device: block further edits from it. -->
+    <string name="native_device_cut_off">חסימה</string>
+    <string name="native_device_remove_title">הסרת המכשיר</string>
+    <string name="native_device_report_lost_text">הסנכרון של הכספת הזו ב-<xliff:g id="device" example="Pixel 9 (1a2b3c4d)">%1$s</xliff:g> ייפסק. כדי לחסום עריכות נוספות, יש לבקש מהבעלים לחסום את המכשיר.</string>
+    <string name="native_device_remove_text">הסנכרון של הכספת הזו ב-<xliff:g id="device" example="Pixel 9 (1a2b3c4d)">%1$s</xliff:g> ייפסק.</string>
+    <string name="native_device_remove_self_title">הסרת מכשיר זה</string>
+    <string name="native_device_remove_self_text">הכספת הזו תהיה לקריאה בלבד במכשיר זה. המכשירים האחרים שלך לא יקבלו על כך הודעה.</string>
+    <string name="native_device_remove_self_summary">שמירת עותק לקריאה בלבד במכשיר זה.</string>
+    <string name="native_device_details">Device details</string>
+    <string name="native_device_details_failed">Couldn’t load device details</string>
+    <string name="native_device_unavailable">This device is no longer available in this vault.</string>
+    <string name="native_device_id">Device ID</string>
+    <string name="native_device_first_seen">First seen on this device</string>
+    <string name="native_device_last_contact">Last contact</string>
+    <string name="native_device_removal_received">Removal received</string>
+    <string name="native_device_compatibility">Compatibility</string>
+    <string name="native_device_formats">Vault format versions</string>
+    <string name="native_device_profiles">Session profile IDs</string>
+    <string name="native_device_profile_floor">Minimum session profile</string>
+    <string name="native_device_reported_at">Last reported</string>
+    <string name="native_device_not_reported">No compatibility information received yet</string>
+    <string name="native_device_connected">מחובר כעת</string>
+    <!-- Status of a device that has been removed from a vault. -->
+    <string name="native_device_removed">הוסר מהסנכרון</string>
+    <!-- Status of a device that was reported lost. -->
+    <string name="native_device_reported_lost">דווח כאבוד</string>
+    <string name="native_device_already_cut">המכשיר הזה כבר נחסם.</string>
+    <string name="native_device_cut_pending">חסום · ממתין לפרטי ההסרה</string>
+    <!-- Status of a device that was cut off. -->
+    <string name="native_device_cut_status">חסום</string>
+    <string name="native_device_this_removed_text">מכשיר זה הוסר. הכספת זמינה לקריאה בלבד.</string>
+    <string name="native_device_cut_text">פעולה זו חוסמת עריכות נוספות מהמכשיר הזה. עריכות שעדיין לא הגיעו אליך עלולות להיעלם.</string>
+    <string name="native_device_cut_title">חסימת מכשיר</string>
+    <string name="native_device_lost_title">דיווח על אובדן המכשיר</string>
+    <!-- Removal previews -->
+    <string name="native_removal_newest">השינוי האחרון מ-<xliff:g id="device" example="Ann, Pixel 9">%1$s</xliff:g> התקבל ב-<xliff:g id="date" example="24 Nov 2026">%2$s</xliff:g>.</string>
+    <string name="native_removal_none_held">מכשיר זה לא קיבל שינויים מ-<xliff:g id="device" example="Ann, Pixel 9">%1$s</xliff:g>.</string>
+    <!-- Shown when reviewing a removal or an access change. “They” is the person or device losing access. The placeholder lists collection names. -->
+    <string name="native_removal_may_keep">ייתכן שמי שמאבד את הגישה ישמור עותק של האוספים: <xliff:g id="collections" example="Family, Work">%1$s</xliff:g>.</string>
+    <!-- Shown when revoking or changing a person’s access to one collection. “They” is that person. -->
+    <string name="native_removal_may_keep_titled">ייתכן שהאדם ישמור עותק לקריאה בלבד.</string>
+    <!-- Shown when reviewing the removal of a device from a private vault. “They” is the device being removed, or whoever holds it. -->
+    <string name="native_removal_may_keep_vault">ייתכן שהמכשיר, או מי שמחזיק בו, ישמור עותק של הכספת הזו.</string>
+    <!-- Shown when reviewing a removal or an access change. Lists the people who keep access to the collection. -->
+    <string name="native_removal_readers_after">למי עדיין יש גישה ל-<xliff:g id="collection" example="Family">%1$s</xliff:g>: <xliff:g id="people" example="Ann, Ben">%2$s</xliff:g>.</string>
+    <string name="native_removal_readers_after_titled">למי עדיין יש גישה: <xliff:g id="people" example="Ann, Ben">%1$s</xliff:g>.</string>
+    <!-- Shown when reviewing a removal or an access change. Later changes give everyone else new keys, so the removed side can’t read new data. -->
+    <string name="native_removal_rekeys">שינויי ההמשך יחליפו את מפתחות ההצפנה.</string>
+    <!-- Shown when reviewing a removal or an access change. A removal can carry only a limited number of the removed side’s changes. The rest are dropped. -->
+    <string name="native_removal_left_out_changes">חלק מהשינויים מהאדם או מהמכשיר הזה חורגים מהמגבלה להסרה אחת, והם לא יחולו עוד.</string>
+    <!-- Shown when reviewing a removal or an access change. New keys that don’t fit in the removal are sent in later changes. -->
+    <string name="native_removal_left_out_keys">חלק מהמפתחות החדשים אינם נכנסים בשינוי הזה, והם יישלחו בשינויים מאוחרים יותר.</string>
+    <string name="native_removal_enrols_another">האדם הזה שומר על הגישה במכשירים האחרים שלו ויכול להוסיף מכשיר חדש. כדי למנוע זאת, יש להסיר אותו מהכספת.</string>
+    <!-- Sync status and relay -->
+    <string name="native_sync_add_device">הוספת מכשיר</string>
+    <!-- Shown instead of the list of other devices when the vault is only on this device. -->
+    <string name="native_sync_no_other_device">אין מכשיר אחר</string>
+    <!-- Status: the last sync with other devices finished. -->
+    <string name="native_sync_last_done">הסנכרון האחרון הושלם</string>
+    <string name="native_sync_no_exchange">הסנכרון האחרון לא השלים את חילופי הנתונים</string>
+    <string name="native_sync_in_sync">מסונכרן</string>
+    <string name="native_sync_paused">הסנכרון מושהה</string>
+    <string name="native_sync_connecting">מתחבר…</string>
+    <string name="native_sync_paused_text">Keyguard מסתנכרן כשהוא פתוח ולא נעול.</string>
+    <string name="native_sync_removed">מכשיר זה הוסר</string>
+    <string name="native_sync_read_only">הכספת זמינה לקריאה בלבד במכשיר זה.</string>
+    <string name="native_sync_too_old">יש לעדכן את Keyguard כדי לסנכרן את הכספת הזו</string>
+    <string name="native_sync_relay_error_network">יש לבדוק את החיבור. Keyguard ינסה להתחבר שוב לממסר.</string>
+    <string name="native_sync_relay_error_refused">הממסר דחה את החיבור.</string>
+    <string name="error_native_pair_relay_token">The relay requires a valid access token. Check this vault’s Relay server settings.</string>
+    <string name="native_relay_token_prompt">Enter the access token for this relay only if you recognize its address.</string>
+    <string name="native_relay_token_rejected">The relay rejected the access token. Check the address and try again.</string>
+    <string name="native_sync_relay_error_busy">הממסר עמוס. Keyguard ינסה להתחבר שוב.</string>
+    <string name="native_sync_relay_error_other">הממסר סגר את החיבור. Keyguard ינסה להתחבר שוב.</string>
+    <!-- The peer may be a device name or the name of another person. -->
+    <string name="native_sync_peer_connected">מחובר אל <xliff:g id="peer" example="Pixel 9">%1$s</xliff:g></string>
+    <string name="native_sync_last_exchange">חילופי נתונים אחרונים: <xliff:g id="time" example="5m ago">%1$s</xliff:g></string>
+    <string name="native_sync_last_exchange_just_now">חילופי נתונים אחרונים: הרגע</string>
+    <string name="native_sync_relay_hint">Use the same relay URL on every device in this vault. Changes apply only to this device. Leave the URL empty to use Keyguard’s relay.</string>
+    <string name="native_sync_relay_storage_text">כשהאחסון בממסר פועל בשני המכשירים, הממסר יכול לשמור שינויים מוצפנים עד <xliff:g id="retention" example="7 days">%1$s</xliff:g>. כדי לסנכרן רק כששני המכשירים מקוונים, יש לכבות אותו. הגדרה זו חלה על מכשיר זה.</string>
+    <!-- Activity and waiting changes -->
+    <string name="native_sync_activity_title">פעילות</string>
+    <string name="native_sync_sending_section_title">ממתינים לשליחה</string>
+    <string name="native_sync_waiting_section_title">ממתינים במכשיר זה</string>
+    <string name="native_sync_nothing_waiting">אין שינויים ממתינים</string>
+    <string name="native_sync_oldest">השינוי הוותיק ביותר: <xliff:g id="time" example="3h ago">%1$s</xliff:g></string>
+    <string name="native_sync_oldest_just_now">השינוי הוותיק ביותר: הרגע</string>
+    <string name="native_sync_waiting_key_title">ממתין למפתח</string>
+    <string name="native_sync_waiting_key_text">Keyguard יוכל להחיל את השינויים כשהמפתח יגיע.</string>
+    <string name="native_sync_waiting_removal_title">ממתין לפרטי הסרה</string>
+    <string name="native_sync_waiting_removal_text">מכשיר זה עדיין לא קיבל את פרטי ההסרה.</string>
+    <string name="native_sync_waiting_earlier_changes_title">ממתין לשינויים קודמים</string>
+    <string name="native_sync_waiting_earlier_changes_text">שינויים קודמים צריכים להגיע קודם.</string>
+    <string name="native_sync_waiting_next_sync_title">ממתין לסנכרון הבא</string>
+    <string name="native_sync_waiting_next_sync_text">Keyguard יבדוק שוב בסנכרון הבא.</string>
+    <!-- Title of a row in the list of changes waiting on this device. The placeholder is a person or device name. -->
+    <string name="native_sync_over_limit">הושגה המגבלה היומית לשינויים מ-<xliff:g id="sender" example="Ann">%1$s</xliff:g></string>
+    <string name="native_sync_over_limit_text">Keyguard יעבד את שאר השינויים מחר.</string>
+    <string name="native_sync_how_sending_text">שינויים שממתינים להגיע למכשיר אחר. אם שני המכשירים משתמשים באחסון בממסר, הממסר יכול לשמור שינויים מוצפנים עד שהמכשיר האחר יהיה מקוון.</string>
+    <string name="native_sync_how_waiting_text">השינויים האלה יופיעו כשמכשיר זה יקבל את הנתונים החסרים.</string>
+    <!-- Mailbox -->
+    <!-- The mailbox is the relay storage that holds encrypted changes for this device while it is offline. -->
+    <string name="native_sync_mailbox_section_title">בדיקה אחרונה של תיבת ההודעות</string>
+    <string name="native_sync_mailbox_nothing">אין חדש</string>
+    <!-- Result of the last mailbox check. -->
+    <string name="native_sync_mailbox_retry">הממסר ביקש מ-Keyguard להמתין</string>
+    <!-- Result of the last mailbox check. -->
+    <string name="native_sync_mailbox_ticket">Keyguard יבדוק שוב אחרי חיבור מחדש</string>
+    <string name="native_sync_mailbox_unsupported">הממסר הזה אינו שומר שינויים עבור מכשירים לא מקוונים</string>
+    <string name="native_sync_mailbox_limited">חלק מההודעות חורגות ממגבלת הגודל של תיבת ההודעות בממסר הזה</string>
+    <string name="native_sync_mailbox_incomplete">בדיקת תיבת ההודעות לא הושלמה</string>
+    <string name="native_sync_mailbox_failed">הבדיקה נכשלה</string>
+    <string name="native_sync_mailbox_not_yet">עדיין לא נבדק</string>
+    <!-- Storage -->
+    <string name="native_storage_manage">Manage storage</string>
+    <string name="native_storage_unavailable">Storage details are unavailable for this vault.</string>
+    <string name="native_storage_failed">Couldn’t load storage details</string>
+    <string name="native_storage_file_options">Options for <xliff:g id="file" example="Trip.zip">%1$s</xliff:g></string>
+    <string name="native_storage_files_more">Show more files</string>
+    <string name="native_storage_files_title">Files on this device</string>
+    <string name="native_storage_files_empty">No attachment files stored on this device</string>
+    <string name="native_storage_file">Attachment <xliff:g id="id" example="1a2b3c4d">%1$s</xliff:g></string>
+    <string name="native_storage_original">Added on this device</string>
+    <string name="native_storage_automatic">Kept by sync</string>
+    <string name="native_storage_offline">Kept for offline use</string>
+    <string name="native_storage_history">Item history</string>
+    <string name="native_storage_cache">Temporary copy</string>
+    <string name="native_storage_cache_used">Last used <xliff:g id="date" example="Nov 15, 2026">%1$s</xliff:g></string>
+    <string name="native_storage_clear">Clear cache</string>
+    <string name="native_storage_clear_file">Clear temporary copy</string>
+    <string name="native_storage_cache_empty">No temporary files to clear</string>
+    <string name="native_storage_cache_help">Only temporary downloads are removed.</string>
+    <string name="native_storage_clear_text">Remove <xliff:g id="files_and_size" example="3 files · 15 MB">%1$s</xliff:g> from this device? The attachments stay listed in the vault. To open them again, you’ll need another device that still has the files.</string>
+    <string name="native_storage_skipped">Some files are in use or no longer eligible. Keyguard kept them.</string>
+    <string name="native_storage_section_title">במכשיר זה</string>
+    <string name="native_attachment_download_title">הורדה אוטומטית של קבצים מצורפים</string>
+    <string name="native_attachment_download_on_demand">רק לפי דרישה</string>
+    <string name="native_attachment_download_up_to">Up to <xliff:g id="size" example="4 MiB">%1$s</xliff:g></string>
+    <string name="native_attachment_download_all">כל הקבצים המצורפים</string>
+    <string name="native_attachment_download_note">חל על הכספת הזו במכשיר זה. הקטנת המגבלה משאירה את הקבצים הקיימים. הגדרות הקבצים המצורפים במצב לא מקוון שב“הגדרות” עדיין יכולות להוריד קבצים נוספים.</string>
+    <string name="native_storage_on_device"><xliff:g id="size" example="61 MB">%1$s</xliff:g> במכשיר זה</string>
+    <!-- Storage used by items and their change history. -->
+    <string name="native_storage_items">פריטים &amp; היסטוריה</string>
+    <string name="native_storage_files">קבצים</string>
+    <string name="native_storage_waiting">שינויים ממתינים</string>
+    <!-- Review fields and conflicts -->
+    <string name="native_change_review_required_text">הפרטים השתנו. יש לבדוק אותם שוב.</string>
+    <string name="native_review_password_modified">הסיסמה שונתה לאחרונה</string>
+    <string name="native_review_icon">סמל מותאם אישית</string>
+    <string name="native_review_deleted_date">תאריך מחיקה</string>
+    <string name="native_review_archived_date">תאריך העברה לארכיון</string>
+    <string name="native_review_moved_from">מקור ההעברה</string>
+    <!-- Field label in the change review: the copies of this item in other collections. -->
+    <string name="native_review_copies">עותקים של הפריט</string>
+    <string name="native_review_no_preview">אין תצוגה מקדימה לשדה זה.</string>
+    <string name="native_review_failed">לא ניתן היה לבדוק את השינויים האלה. יש לנסות שוב.</string>
+    <string name="native_conflicts_title">בדיקת התנגשויות</string>
+    <string name="native_conflicts_empty">אין ערכים מתנגשים במכשיר זה.</string>
+    <string name="native_conflicts_help">השדות האלה השתנו במכשירים שונים. יש להרחיב שדה כדי להשוות בין הגרסאות.</string>
+    <string name="native_conflicts_read_only">פריט זה לקריאה בלבד. אפשר להשוות בין הגרסאות, אבל כדי לבחור אחת מהן נדרשת הרשאת עריכה.</string>
+    <string name="native_conflicts_current">ערך נוכחי</string>
+    <string name="native_conflicts_other">ערך אחר</string>
+    <string name="native_conflicts_unavailable">הערך לא התקבל. יש לסנכרן לפני בחירת גרסה.</string>
+    <string name="native_conflicts_deleted">השדה נמחק</string>
+    <!-- Button: keep this version of a conflicting field. -->
+    <string name="native_conflicts_use">שמירה על גרסה זו</string>
+    <string name="native_conflicts_confirm">לשמור את הגרסה הזו כשינוי חדש? מכשירים אחרים יקבלו אותה כשהם יסתנכרנו.</string>
+    <string name="native_conflicts_show">הצגת הגרסאות</string>
+    <string name="native_conflicts_author"><xliff:g id="author" example="Ann">%1$s</xliff:g> · <xliff:g id="device" example="Pixel 9">%2$s</xliff:g> · <xliff:g id="time" example="12:30">%3$s</xliff:g></string>
+    <!-- Kept copies and excluded changes -->
+    <!-- Label of a read-only copy of a collection that this device kept after losing access. -->
+    <string name="native_kept_copy_title">עותק שנותר</string>
+    <string name="native_kept_copy_text">העותק הזה לקריאה בלבד ואינו מסתנכרן עוד. ייתכן שהתוכן שלו אינו עדכני.</string>
+    <string name="native_kept_title">עותקים שנותרו</string>
+    <string name="native_kept_help">עותקים שנותרו הם לקריאה בלבד ואינם מסתנכרנים עוד. ייתכן שחלק מהעריכות קיימות רק במכשיר זה. לפני מחיקת עותק, יש לבדוק את השינויים שלא נכללו.</string>
+    <string name="native_kept_review_action">בדיקת שינויים שלא נכללו</string>
+    <string name="native_kept_discard_title">מחיקת העותק</string>
+    <string name="native_kept_discard_text">פעולה זו מוחקת את העותק של <xliff:g id="collection" example="Family">%1$s</xliff:g> במכשיר זה, כולל עריכות שלא נכללו וקיימות רק כאן. יש לבדוק אותן לפני המחיקה. לא ניתן לבטל פעולה זו.</string>
+    <string name="native_excluded_title">השינויים שלך שלא נכללו</string>
+    <string name="native_excluded_help">ביצעת את השינויים האלה לפני שמכשיר זה גילה שאיבד את הגישה. הם לא יסתנכרנו.</string>
+    <string name="native_excluded_item">פריט <xliff:g id="item" example="1a2b3c4d">%1$s</xliff:g> · מכשיר <xliff:g id="device" example="5a6b7c8d">%2$s</xliff:g> · <xliff:g id="time" example="12:30">%3$s</xliff:g></string>
+    <string name="native_excluded_show">הצגת השינויים</string>
+    <string name="native_excluded_unavailable">הערך אינו זמין בעותק הזה.</string>
+    <string name="native_excluded_empty">בעותק הזה אין שינויים שלך שלא נכללו.</string>
+    <!-- Recovery code -->
+    <string name="native_recovery_code_title">קוד שחזור</string>
+    <string name="native_recovery_code_text">יש לשמור את הקוד הזה במקום בטוח ולא לשתף אותו. כדי לשחזר את הגישה לכספת הזו, יידרש גם מכשיר פעיל עם עותק מוצפן של המפתחות שלך.</string>
+    <string name="native_recovery_code_saved">שמרתי אותו</string>
+    <string name="native_recovery_code_discard">ויתור על הקוד</string>
+    <string name="native_recovery_code_discard_title">לוותר על קוד השחזור?</string>
+    <string name="native_recovery_code_discard_text">Keyguard לא יוכל להציג את הקוד הזה שוב. בלעדיו, לא תהיה אפשרות לשחזר את הגישה לכספת הזו.</string>
+    <string name="error_native_recovery_code_unavailable">אין במכשיר זה קוד שחזור להצגה.</string>
+    <string name="native_recovery_code_not_saved">עדיין לא נשמר</string>
+    <string name="native_recovery_code_saved_on">נשמר ב-<xliff:g id="date" example="24 Nov 2026">%1$s</xliff:g></string>
+    <!-- Native account activity -->
+    <string name="native_activity_title">Activity log</string>
+    <string name="native_activity_more">Show earlier activity</string>
+    <string name="native_activity_help">Times show when this device received each change. Names are current.</string>
+    <string name="native_activity_empty">No activity on this device</string>
+    <string name="native_activity_failed">Couldn’t load the activity log</string>
+    <string name="native_activity_created">Created the vault</string>
+    <string name="native_activity_invited">Invited <xliff:g id="person" example="Ann">%1$s</xliff:g></string>
+    <string name="native_activity_removed">Removed <xliff:g id="person" example="Ann">%1$s</xliff:g> from the vault</string>
+    <string name="native_activity_renamed">Changed the name of <xliff:g id="person" example="Ann">%1$s</xliff:g></string>
+    <string name="native_activity_added_device">Added <xliff:g id="device" example="Pixel 9">%1$s</xliff:g></string>
+    <string name="native_activity_removed_device">Removed <xliff:g id="device" example="Pixel 9">%1$s</xliff:g></string>
+    <string name="native_activity_lost_device">Reported <xliff:g id="device" example="Pixel 9">%1$s</xliff:g> as lost</string>
+    <string name="native_activity_cut_device">Cut off <xliff:g id="device" example="Pixel 9">%1$s</xliff:g></string>
+    <string name="native_activity_grant_edit">Gave <xliff:g id="person" example="Ann">%1$s</xliff:g> edit access to <xliff:g id="collection" example="Family">%2$s</xliff:g></string>
+    <string name="native_activity_grant_view">Gave <xliff:g id="person" example="Ann">%1$s</xliff:g> view access to <xliff:g id="collection" example="Family">%2$s</xliff:g></string>
+    <string name="native_activity_revoke_edit">Revoked edit access for <xliff:g id="person" example="Ann">%1$s</xliff:g> in <xliff:g id="collection" example="Family">%2$s</xliff:g></string>
+    <string name="native_activity_revoke_view">Revoked view access for <xliff:g id="person" example="Ann">%1$s</xliff:g> in <xliff:g id="collection" example="Family">%2$s</xliff:g></string>
+    <string name="native_activity_collection_created">Created collection “<xliff:g id="collection" example="Family">%1$s</xliff:g>”</string>
+    <string name="native_activity_collection_deleted">Deleted collection “<xliff:g id="collection" example="Family">%1$s</xliff:g>”</string>
+    <string name="native_activity_icon_changed">Changed the shared vault icon</string>
+    <string name="native_activity_icon_removed">Removed the shared vault icon</string>
+    <string name="native_activity_minimum">Set the minimum vault version to <xliff:g id="version" example="2">%1$s</xliff:g></string>
+    <string name="native_activity_keys">Updated collection keys</string>
+    <!-- Vault fingerprint, separate from the temporary pairing digits. -->
+    <!-- The first digit groups of a security code, shortened. -->
+    <string name="native_fingerprint_short"><xliff:g id="digits" example="48210 93755 62118">%1$s</xliff:g> …</string>
+    <string name="native_fingerprint_text">יש להשוות כל קבוצת ספרות עם המכשיר האחר, פנים אל פנים או בשיחה. אם כולן תואמות, בשני המכשירים נמצאת אותה כספת.</string>
+    <!-- Key protection and app password -->
+    <string name="native_key_protection_title">הגנת מפתחות</string>
+    <string name="native_key_protection_signing_key">מפתח חתימה</string>
+    <string name="native_key_protection_derived">מוצפן במפתח שנגזר מסיסמת היישום שלך</string>
+    <string name="native_key_protection_hardware">מוצפן במפתח שנגזר מסיסמת היישום שלך ומסוד חומרה</string>
+    <!-- Row label. Its value is “App password” or “App password or biometrics”. -->
+    <string name="native_key_protection_approval">אישור שינויים באמצעות</string>
+    <string name="native_password_finishing">Keyguard ישלים את עדכון הגנת המפתחות בפעם הבאה שהכספת תיפתח.</string>
+    <string name="native_password_repair">עדכון הגנת המפתחות</string>
+    <string name="native_password_earlier">סיסמת היישום הקודמת</string>
+    <string name="native_key_protection_repair_signing_key_text">מפתח החתימה שלך עדיין משתמש בסיסמת יישום קודמת.</string>
+    <string name="native_key_protection_repair_recovery_code_text">קוד השחזור שלך עדיין משתמש בסיסמת יישום קודמת.</string>
+    <!-- Biometric approvals -->
+    <string name="native_approve_methods">סיסמת היישום או אימות ביומטרי</string>
+    <string name="native_approve_biometric">אישור שינויים באמצעות אימות ביומטרי</string>
+    <string name="native_approve_enable_text">כל מי שיכול לעבור אימות ביומטרי במכשיר זה יוכל לאשר שינויים בחשבון הזה, כולל הוספת מכשירים.</string>
+    <string name="native_approve_password">שימוש בסיסמת היישום</string>
+    <string name="native_approve_disable">כיבוי אישורים ביומטריים</string>
+    <string name="native_approve_disable_all">כיבוי אישורים ביומטריים לכל החשבונות במכשיר זה</string>
+    <string name="native_approve_unavailable">אישור ביומטרי אינו זמין. יש להשתמש בסיסמת היישום.</string>
+    <string name="native_approve_independent">כיבוי הפתיחה באמצעות אימות ביומטרי משאיר את האישורים הביומטריים פעילים בחשבונות עמית לעמית שלך.</string>
+    <!-- Saving vault items -->
+    <string name="error_native_item_changed">הפריט השתנה. יש לפתוח אותו שוב.</string>
+    <string name="error_native_item_conflict">לפני עריכת השדה הזה, יש לפתוח את הפריט ולבחור “<xliff:g id="action" example="Review conflicts">%1$s</xliff:g>” כדי לפתור את השינויים המתנגשים.</string>
+    <string name="error_native_not_supported">הכספת הזו עדיין אינה תומכת בפעולה זו.</string>
+    <string name="error_native_move_not_supported">הכספת הזו עדיין אינה תומכת בהעברת פריטים בין אוספים.</string>
+    <string name="error_native_purge_refused">מכשיר זה אינו יכול למחוק את הפריטים האלה.</string>
+    <!-- Reasons a change could not be saved. -->
+    <string name="error_native_refused_no_account">החשבון אינו נמצא במכשיר זה.</string>
+    <string name="error_native_refused_not_enrolled">מכשיר זה לא נוסף לכספת.</string>
+    <string name="error_native_refused_stopped">מכשיר זה כבר אינו יכול לבצע שינויים בכספת.</string>
+    <string name="error_native_refused_too_old">גרסה זו של Keyguard ישנה מדי לשינוי החשבון הזה. יש לעדכן את Keyguard.</string>
+    <string name="error_native_refused_no_edit">יש לך הרשאת צפייה בלבד באוסף הזה.</string>
+    <string name="error_native_refused_no_key">למכשיר זה אין מפתח לאוסף.</string>
+    <string name="error_native_refused_item_missing">הפריט כבר לא קיים.</string>
+    <string name="error_native_refused_item_exists">כבר קיים פריט עם המזהה הזה.</string>
+    <string name="error_native_refused_invalid_id">המזהה אינו תקין.</string>
+    <string name="error_native_refused_unknown_field">השדה שמנסים לשנות אינו קיים בפריט הזה.</string>
+    <string name="error_native_refused_duplicate_field">השינוי הזה כולל את אותו שדה פעמיים.</string>
+    <string name="error_native_refused_value_not_received">חלק מהפריט עדיין לא הגיע למכשיר זה.</string>
+    <string name="error_native_refused_value_too_large">אחד הערכים גדול מדי.</string>
+    <string name="error_native_refused_change_too_large">השינוי גדול מדי.</string>
+    <string name="error_native_refused_attachment_wrong_item">הקובץ המצורף שייך לפריט אחר.</string>
+    <string name="error_native_refused_attachment_not_encrypted">הקובץ המצורף עדיין לא הוצפן.</string>
+    <string name="error_native_refused_unsupported_type">הכספת הזו עדיין אינה תומכת בסוג זה של פריט או ערך.</string>
+    <!-- Attachments on this device and on other devices. -->
+    <string name="error_native_attachment_unreadable">לא ניתן לפתוח את הקובץ המצורף.</string>
+    <string name="error_native_attachment_elsewhere">הקובץ הזה נמצא במכשיר אחר. יש לנסות שוב כשמכשיר שבו נמצא הקובץ יהיה מקוון.</string>
+    <string name="error_native_copy_file_elsewhere">אחד הקבצים של הפריט הזה נמצא במכשיר אחר. יש לפתוח את הקובץ כדי להוריד אותו, ואז להעתיק את הפריט.</string>
+    <string name="error_native_file_unreadable">לא ניתן לקרוא את הקובץ.</string>
     <string name="provider_2fa_authenticator">יישום אימות</string>
     <string name="provider_2fa_duo_organization">Duo (ארגון)</string>
-    <string name="provider_2fa_fido2_webauthn">אימות באינטרנט באמצעות FIDO2</string>
+    <string name="provider_2fa_fido2_webauthn">FIDO2 WebAuthn</string>
     <string name="provider_2fa_email">דוא"ל</string>
     <string name="yubikey_usb_title">חיבור YubiKey באמצעות USB</string>
     <string name="yubikey_usb_text">נדרשת תמיכה ב-USB OTG.</string>
@@ -1464,9 +2079,9 @@
     <string name="password_strength_fair_label">סבירה</string>
     <string name="password_strength_weak_label">חלשה</string>
     <!-- Shown next to a focused password field. -->
-    <string name="password_keyboard_hint_caps_lock">Caps Lock is on</string>
+    <string name="password_keyboard_hint_caps_lock">Caps Lock מופעל</string>
     <!-- Shown next to a focused password field, if the keyboard language is not English. -->
-    <string name="password_keyboard_hint_language">Keyboard language: <xliff:g id="language" example="RU">%1$s</xliff:g></string>
+    <string name="password_keyboard_hint_language">שפת המקלדת: <xliff:g id="language" example="RU">%1$s</xliff:g></string>
     <string name="passwords_very_strong_label">סיסמאות חזקות מאוד</string>
     <string name="passwords_strong_label">סיסמאות חזקות</string>
     <string name="passwords_good_label">סיסמאות טובות</string>
@@ -1773,20 +2388,23 @@
     <string name="generator_gpg_key_email_title">דוא״ל</string>
     <string name="generator_gpg_key_modern_note">יצירת מפתח OpenPGP עם מפתחות Ed25519 לחתימה ולאישור ומפתח משנה X25519 להצפנה.</string>
     <string name="generator_gpg_key_rsa_note">יצירת מפתח OpenPGP עם מפתח אישור מסוג RSA ומפתחות משנה נפרדים מסוג RSA לחתימה ולהצפנה.</string>
-    <string name="generator_gpg_key_rfc9980_note">Creates a v6 OpenPGP key with <xliff:g id="signing_algorithm" example="ML-DSA-65+Ed25519">%1$s</xliff:g> signing/certification keys and an <xliff:g id="encryption_algorithm" example="ML-KEM-768+X25519">%2$s</xliff:g> encryption subkey (RFC 9980). Stays secure unless both the post-quantum and the classical algorithm are broken. GnuPG can't use it yet, and the GPG agent doesn't offer it.</string>
+    <string name="generator_gpg_key_rfc9980_note">יוצר מפתח OpenPGP בגרסה v6 עם מפתחות חתימה והסמכה מסוג <xliff:g id="signing_algorithm" example="ML-DSA-65+Ed25519">%1$s</xliff:g> ומפתח משנה להצפנה מסוג <xliff:g id="encryption_algorithm" example="ML-KEM-768+X25519">%2$s</xliff:g> (RFC 9980). נשאר מאובטח אלא אם שני האלגוריתמים, הפוסט־קוונטי והקלאסי, נשברו. GnuPG אינו יכול להשתמש בו עדיין, וסוכן GPG אינו מציע אותו.</string>
     <string name="gpg_key_version_title">גרסת התעודה</string>
     <string name="gpg_key_version_v4_note">תאימות ל-GnuPG וללקוחות OpenPGP ישנים יותר.</string>
     <string name="gpg_key_version_v6_note">שימוש ב-RFC 9580. נדרש לקוח שתומך בתעודות v6.</string>
     <string name="generator_gpg_key_modern_text">מבנה עדכני למפתח OpenPGP</string>
-    <string name="generator_gpg_key_post_quantum_text">Post-quantum, needs a client that supports RFC 9980</string>
+    <string name="generator_gpg_key_post_quantum_text">פוסט־קוונטי, דורש לקוח התומך ב־RFC 9980</string>
     <string name="generator_key_length_title">אורך</string>
+    <string name="generator_key_curve_title">עקומה</string>
     <string name="generator_key_length_item"><xliff:g id="length" example="1024">%1$s</xliff:g> סיביות</string>
-    <string name="generator_key_rsa_note">כל לקוחות SSH תומכים באלגוריתם הזה. ב־RSA מומלץ להשתמש במפתח בגודל של 2048 סיביות לפחות; 4096 סיביות עדיפות. ייתכן בהחלט שבעתיד הנראה לעין יהיה ניתן לפרוץ את אלגוריתם RSA בפועל.</string>
-    <string name="generator_key_rsa_text">תואם לכל שרתי SSH</string>
-    <string name="generator_key_ed25519_note">זהו התקן המהיר והמודרני ביותר. לא כל לקוחות SSH תומכים בו עדיין.</string>
+    <string name="generator_key_rsa_note">תואם לכל לקוח ושרת SSH, כולל ישנים. המפתחות והחתימות גדולים, והחתימה איטית. יש להשתמש ב־3072 סיביות או יותר.</string>
+    <string name="generator_key_rsa_text">תואם לכל שרת, מפתחות גדולים</string>
+    <string name="generator_key_ed25519_note">מהיר, עם מפתחות וחתימות קצרים. OpenSSH תומך בו מאז 2014. חלק מהמכשירים הישנים והמערכות במצב FIPS דוחים אותו.</string>
     <string name="generator_key_ed25519_text">התקן המהיר והמודרני ביותר</string>
-    <string name="generator_key_mldsa44_ed25519_note">Combines post-quantum ML-DSA-44 with Ed25519. A signature stays secure unless both algorithms are broken. Both the client and the server must support it; OpenSSH needs version 10.6 or later.</string>
-    <string name="generator_key_mldsa44_ed25519_text">Post-quantum, needs OpenSSH 10.6 or later on both ends</string>
+    <string name="generator_key_mldsa44_ed25519_note">משלב את ML-DSA-44 הפוסט־קוונטי עם Ed25519. החתימה נשארת מאובטחת אלא אם שני האלגוריתמים נשברו. הלקוח והשרת חייבים לתמוך בכך, ו־OpenSSH דורש גרסה 10.6 ומעלה.</string>
+    <string name="generator_key_mldsa44_ed25519_text">פוסט־קוונטי, דורש OpenSSH 10.6 ומעלה בשני הצדדים</string>
+    <string name="generator_key_ecdsa_note">חותם באמצעות עקומה אליפטית של NIST. OpenSSH תומך בו מאז 2011, ומערכות במצב FIPS מקבלות אותו. עקומה גדולה יותר חזקה יותר אך איטית יותר; P-384 מתאים לרוב השימושים.</string>
+    <string name="generator_key_ecdsa_text">עקומות NIST, פועל במערכות במצב FIPS</string>
     <string name="generator_create_item_with_password_title">יצירת פרטי כניסה חדשים עם הסיסמה</string>
     <string name="generator_create_item_with_username_title">יצירת פרטי כניסה חדשים עם שם המשתמש</string>
     <string name="generator_create_item_with_ssh_key_title">יצירת פריט חדש עם מפתח SSH</string>
@@ -1838,8 +2456,8 @@
     <string name="watchtower_item_unsecure_websites_text">יש לשנות כתובות URL מפרוטוקול HTTP לפרוטוקול HTTPS, המשתמש בהצפנה המתקדמת ביותר הזמינה.</string>
     <string name="watchtower_item_inactive_2fa_title">אימות דו־שלבי לא פעיל</string>
     <string name="watchtower_item_inactive_2fa_text">אתרים שבהם זמין אימות דו־שלבי שטרם הוגדר.</string>
-    <string name="watchtower_item_unusable_2fa_title">Unusable two-factor authentication</string>
-    <string name="watchtower_item_unusable_2fa_text">Items with a one-time password that Keyguard can't generate codes from.</string>
+    <string name="watchtower_item_unusable_2fa_title">אימות דו־שלבי שאינו ניתן לשימוש</string>
+    <string name="watchtower_item_unusable_2fa_text">פריטים עם סיסמה חד־פעמית ש־Keyguard אינו יכול ליצור ממנה קודים.</string>
     <string name="watchtower_item_inactive_passkey_title">מפתחות גישה זמינים</string>
     <string name="watchtower_item_inactive_passkey_text">אתרים שתומכים במפתחות גישה אך טרם הוגדר בהם מפתח גישה. השימוש במפתח גישה פשוט ובטוח יותר משימוש בסיסמה.</string>
     <string name="watchtower_item_incomplete_items_title">פריטים עם מידע חסר</string>
@@ -1859,32 +2477,39 @@
     <string name="watchtower_item_compromised_accounts_title">חשבונות שנחשפו</string>
     <string name="watchtower_item_compromised_accounts_text">בדיקת דליפות נתונים לפי שם משתמש או כתובת דוא״ל.</string>
     <string name="watchtower_notification_new_alerts_title">התראות חדשות ממגדל השמירה</string>
-    <string name="update_available_title">Update available</string>
+    <string name="update_available_title">עדכון זמין</string>
     <!-- Describes a new release of the app: the text of the notification and of the "Update available" item at the top of Settings. The placeholder is the version, e.g. 3.8.2. -->
     <string name="update_available_version_text">Keyguard %1$s</string>
-    <string name="notification_app_update_channel_name">App updates</string>
+    <string name="notification_app_update_channel_name">עדכוני יישום</string>
     <string name="watchtower_alerts_header_title">התרעות חדשות ממגדל השמירה</string>
     <string name="watchtower_alerts_new_title">התרעות חדשות</string>
     <string name="watchtower_alerts_empty_title">אין התרעות חדשות</string>
     <string name="watchtower_alerts_empty_text">התרעות אבטחה על פריטי הכספת יופיעו כאן.</string>
     <string name="watchtower_alerts_unread_label">לא נקראה</string>
     <string name="watchtower_mark_all_as_read_title">סימון הכול כנקרא</string>
+    <!-- Android foreground notification for both sharing flows. Do not include vault or website details. -->
+    <string name="notification_vault_share_channel_name">שיתוף עם דפדפן</string>
+    <string name="notification_vault_share_title">משתף עם דפדפן</string>
+    <string name="notification_vault_share_connected">מחובר · נותרו <xliff:g id="time" example="4:59">%1$s</xliff:g></string>
+    <string name="notification_vault_share_requested">יש לבדוק בקשת מילוי · נותרו <xliff:g id="time" example="0:59">%1$s</xliff:g></string>
+    <string name="notification_vault_share_review">בדיקה</string>
+    <string name="notification_vault_share_stop">עצירה</string>
     <string name="notification_vault_backup_title">גיבוי הכספת</string>
     <string name="changepassword_header_title">שינוי סיסמת היישום</string>
     <string name="changepassword_change_password_button">שינוי סיסמה</string>
     <string name="changepassword_disclaimer_local_note">סיסמת היישום אינה נשמרת במכשיר ואינה נשלחת ברשת. היא משמשת ליצירת מפתח סודי המשמש להצפנת הנתונים המקומיים.</string>
     <string name="changepassword_disclaimer_abuse_note">אם הסיסמה חזקה וייחודית, אין צורך לשנות אותה, אלא אם יש חשד לגישה לא מורשית או אם התגלתה תוכנה זדונית במכשיר.</string>
     <string name="changepassword_password_changed_successfully">הסיסמה שונתה בהצלחה</string>
-    <string name="changepassword_master_password_title">שינוי הסיסמה הראשית</string>
+    <string name="changepassword_master_password_title">שינוי סיסמת היישום</string>
     <string name="exportaccount_header_title">ייצוא פריטים</string>
     <string name="exportaccount_password_label">סיסמת הארכיון</string>
     <string name="exportaccount_format_note">ייצוא הכספת כארכיון ZIP מוצפן.</string>
-    <string name="exportaccount_bitwarden_compatibility">Bitwarden compatibility</string>
-    <string name="exportaccount_bitwarden_compatibility_note">Improves compatibility with Bitwarden imports. Some data may be changed or lost in the export.</string>
+    <string name="exportaccount_bitwarden_compatibility">תאימות ל־Bitwarden</string>
+    <string name="exportaccount_bitwarden_compatibility_note">משפר את התאימות לייבוא אל Bitwarden. ייתכן שחלק מהנתונים ישתנו או יאבדו בייצוא.</string>
     <string name="exportaccount_format_title">פורמט</string>
     <string name="exportaccount_format_zip">ארכיון ZIP</string>
-    <string name="exportaccount_format_zip_age">ZIP archive + age</string>
-    <string name="exportaccount_format_zip_age_note">Export vault as a ZIP archive encrypted with age. Import it into Keyguard, or decrypt it with age and extract the ZIP.</string>
+    <string name="exportaccount_format_zip_age">ארכיון ZIP + age</string>
+    <string name="exportaccount_format_zip_age_note">ייצוא הכספת כארכיון ZIP מוצפן באמצעות age. אפשר לייבא אותו אל Keyguard, או לפענח אותו באמצעות age ולחלץ את קובץ ה־ZIP.</string>
     <string name="exportaccount_format_kdbx">מסד נתונים של KeePass (KDBX)</string>
     <string name="exportaccount_kdbx_password_label">סיסמת מסד הנתונים</string>
     <string name="exportaccount_format_kdbx_note">ייצוא הכספת כמסד נתונים של KeePass. התיקיות הופכות לקבוצות. ארגונים ואוספים אינם מיוצאים.</string>
@@ -1919,8 +2544,8 @@
     <string name="credential_exchange_export_credential_note">הערה</string>
     <string name="credential_exchange_export_credential_fields">שדות מותאמים אישית</string>
     <string name="credential_exchange_export_credential_ssh_key">מפתח SSH</string>
-    <string name="credential_exchange_export_credential_gpg_key">GPG key</string>
-    <string name="credential_exchange_export_credential_environment">Environment</string>
+    <string name="credential_exchange_export_credential_gpg_key">מפתח GPG</string>
+    <string name="credential_exchange_export_credential_environment">סביבה</string>
     <string name="credential_exchange_export_export_button">העברה</string>
     <string name="credential_exchange_export_error_unknown">אירעה שגיאה בהכנת הפריטים.</string>
     <string name="credential_exchange_import_review_all_items_section">כל הפריטים</string>
@@ -1938,9 +2563,15 @@
     <string name="credential_exchange_import_error_no_providers">אף אחד מהיישומים המותקנים אינו יכול לשתף פרטי כניסה בדרך זו.</string>
     <string name="credential_exchange_import_error_parse">לא ניתן לקרוא את הנתונים שהתקבלו.</string>
     <string name="credential_exchange_import_error_unknown">אירעה שגיאה במהלך ייבוא הפריטים.</string>
-    <string name="import_error_save">ייבוא פרטי הכניסה נכשל.</string>
+    <string name="import_error_review_item">פריט <xliff:g id="position" example="12">%1$d</xliff:g> בסקירה</string>
+    <string name="import_error_prepare_item">Keyguard לא הצליח להכין את הפריט הזה. שום דבר לא יובא. יש לבטל את הבחירה בו ולנסות שוב.</string>
+    <string name="import_error_start">הייבוא לא התחיל. יש לחזור לחשבון ולנסות שוב.</string>
+    <string name="import_error_destination">Keyguard לא הצליח לבדוק את חשבון היעד. שום דבר לא יובא. יש לוודא שיש לך הרשאה לערוך את החשבון ולנסות שוב.</string>
+    <string name="import_error_prepare">Keyguard לא הצליח להכין את הפריטים שנבחרו. שום דבר לא יובא. כדאי לנסות לייבא פחות פריטים בכל פעם.</string>
+    <string name="import_error_folders">Keyguard לא הצליח להשלים את יצירת התיקיות. לא נשמרו פריטים. לפני שמנסים שוב, יש לבדוק אם נוצרו תיקיות חדשות בחשבון היעד.</string>
+    <string name="import_error_save_unconfirmed">Keyguard לא הצליח לוודא שהייבוא נשמר. כדי להימנע מכפילויות, יש לבדוק את חשבון היעד לפני שמנסים שוב.</string>
     <string name="import_success_title">הייבוא הושלם</string>
-    <string name="untitled">Untitled</string>
+    <string name="untitled">ללא כותרת</string>
     <string name="import_header_text">יש להעביר פריטים ממנהל סיסמאות אחר. דבר לא יישמר עד שהפריטים ייבדקו והייבוא יאושר.</string>
     <string name="import_source_device_section">יישום אחר במכשיר הזה</string>
     <string name="import_source_credential_exchange_title">Credential Exchange</string>
@@ -1950,6 +2581,7 @@
     <string name="import_error_parse">הקובץ אינו ייצוא של <xliff:g id="format" example="Chrome">%1$s</xliff:g>.</string>
     <string name="import_error_too_large">הקובץ גדול מכדי לייבא.</string>
     <string name="import_error_attachment_too_large">קובץ מצורף גדול מכדי לייבא.</string>
+    <string name="import_error_attachment_unreadable">Keyguard לא הצליח לקרוא או לשמור קובץ מצורף. שום דבר לא יובא. יש לבדוק את המקור ואת שטח האחסון הפנוי, או לבטל את הבחירה בפריט ולנסות שוב.</string>
     <string name="import_error_unreadable">לא ניתן היה לקרוא את הקובץ.</string>
     <string name="import_error_premium">ייבוא פריטים דורש Keyguard Premium.</string>
     <string name="import_error_wrong_password">סיסמה שגויה</string>
@@ -1960,14 +2592,14 @@
     <string name="import_source_backup_section">גיבוי Keyguard</string>
     <string name="import_key_file_password_text">מסד הנתונים של <xliff:g id="format" example="KeePass">%1$s</xliff:g> נעול. יש להזין את הסיסמה שלו, לבחור את קובץ המפתח שלו, או את שניהם.</string>
     <string name="import_error_wrong_password_or_key_file">סיסמה או קובץ מפתח שגויים</string>
-    <string name="import_backup_password_text">The backup is encrypted. Enter the backup password.</string>
-    <string name="import_backup_snapshots_text">Choose the snapshot to import.</string>
-    <string name="import_backup_empty_label">The snapshot has no items that can be imported.</string>
-    <string name="import_backup_error_not_found">This location has no Keyguard backup.</string>
-    <string name="import_backup_error_access_denied">The location rejected the credentials or denied access.</string>
-    <string name="import_backup_error_unreachable">The location couldn't be reached.</string>
-    <string name="import_backup_error_unreadable">The backup couldn't be read. It may be damaged, or made by a newer version of Keyguard.</string>
-    <string name="import_backup_error_empty">The backup has no snapshots.</string>
+    <string name="import_backup_password_text">הגיבוי מוצפן. הזן את סיסמת הגיבוי.</string>
+    <string name="import_backup_snapshots_text">בחר את תמונת המצב לייבוא.</string>
+    <string name="import_backup_empty_label">בתמונת המצב אין פריטים שניתן לייבא.</string>
+    <string name="import_backup_error_not_found">במיקום הזה אין גיבוי של Keyguard.</string>
+    <string name="import_backup_error_access_denied">המיקום דחה את פרטי הכניסה או שלל גישה.</string>
+    <string name="import_backup_error_unreachable">לא ניתן היה להגיע למיקום.</string>
+    <string name="import_backup_error_unreadable">לא ניתן היה לקרוא את הגיבוי. ייתכן שהוא פגום, או שנוצר בגרסה חדשה יותר של Keyguard.</string>
+    <string name="import_backup_error_empty">בגיבוי אין תמונות מצב.</string>
     <string name="import_source_authenticator_section">יישום אימות</string>
     <string name="import_source_google_authenticator_text">יש לסרוק את קודי ה־QR של ייצוא.</string>
     <string name="otp_migration_header_text">ב-<xliff:g id="app" example="Google Authenticator">%1$s</xliff:g>, ייצאו את החשבונות וסרקו כל קוד QR שמוצג. דבר לא יישמר עד הייבוא.</string>
@@ -2017,12 +2649,12 @@
     <string name="settingssearch_backup_location_keywords">יעד תיקייה שרת WebDAV S3 דלי</string>
     <string name="settingssearch_backup_password_keywords">הצפנה סיסמה הוגדרה</string>
     <string name="settingssearch_build_ref_keywords">גרסה commit מקור בנייה מזהה</string>
-    <string name="settingssearch_app_update_level_keywords">update release new version notification</string>
-    <string name="settingssearch_app_update_delay_keywords">update release new version delay</string>
+    <string name="settingssearch_app_update_level_keywords">עדכון מהדורה גרסה חדשה התראה</string>
+    <string name="settingssearch_app_update_delay_keywords">עדכון מהדורה גרסה חדשה השהיה</string>
     <string name="settingssearch_license_keywords">רישיון רשיון זכאות אסימון</string>
     <string name="settingssearch_search_placeholder">חיפוש בהגדרות</string>
     <string name="settings_appearance_header_title">מראה</string>
-    <string name="settings_behavior_header_title">Behavior</string>
+    <string name="settings_behavior_header_title">התנהגות</string>
     <string name="settings_autofill_header_title">מילוי אוטומטי</string>
     <string name="settings_dev_header_title">פיתוח</string>
     <string name="settings_experimental_header_title">ניסיוני</string>
@@ -2084,6 +2716,7 @@
     <string name="pref_item_behavior_title">התנהגות</string>
     <string name="pref_item_behavior_desktop_text">הפעלה, חלון וקיצורי דרך</string>
     <string name="pref_item_behavior_mobile_text">קישורים ומסך</string>
+    <string name="pref_item_behavior_portable_text">מזעור בעת העתקה, קיצורי מקשים והקלדה אוטומטית</string>
     <string name="pref_item_appearance_restart_note">השינוי ייכנס לתוקף לאחר הפעלה מחדש של Keyguard.</string>
     <string name="pref_item_dev_title">פיתוח</string>
     <string name="pref_item_dev_text">הגדרות בדיקה לצורכי פיתוח</string>
@@ -2098,7 +2731,7 @@
     <string name="backup_step_with_progress"><xliff:g id="step" example="Backing up attachments">%1$s</xliff:g> - <xliff:g id="progress" example="3 MB / 10 MB">%2$s</xliff:g></string>
     <string name="backup_step_preparing">הכנת הגיבוי</string>
     <string name="backup_step_opening_repository">פתיחת מאגר הגיבויים</string>
-    <string name="backup_step_upgrading_encryption">Upgrading encryption</string>
+    <string name="backup_step_upgrading_encryption">שדרוג ההצפנה</string>
     <string name="backup_step_exporting_vault">ייצוא נתוני הכספת</string>
     <string name="backup_step_scanning_attachments">סריקת הקבצים המצורפים</string>
     <string name="backup_step_backing_up_attachments">גיבוי הקבצים המצורפים</string>
@@ -2115,6 +2748,7 @@
     <string name="pref_item_automatic_backups_status_upgrade_pending_text">שדרוג הצפנת הגיבוי הופסק. הפעל את השדרוג שוב כדי להשלים אותו.</string>
     <string name="pref_item_automatic_backups_status_skipped_title">בוצע דילוג על הגיבוי האחרון</string>
     <string name="pref_item_automatic_backups_status_skipped_text">%1$s</string>
+    <string name="pref_item_automatic_backups_status_first_pending">הגיבוי הראשון ממתין. יש להשאיר את Keyguard פתוח ולא נעול עד שהגיבוי יסתיים.</string>
     <string name="pref_item_automatic_backups_status_never_title">עדיין אין גיבוי</string>
     <string name="pref_item_automatic_backups_status_never_text">יש להגדיר גיבויים אוטומטיים, ואז להפעיל את הגיבוי הראשון ידנית או להמתין לשינויים בכספת.</string>
     <string name="pref_item_automatic_backups_status_reason_vault_locked">הכספת הייתה נעולה.</string>
@@ -2134,6 +2768,7 @@
     <string name="pref_item_automatic_backups_panel_blobs_label">גושי נתונים של קבצים מצורפים</string>
     <string name="pref_item_automatic_backups_panel_blobs_value">חדשים: %1$d, בשימוש חוזר: %2$d</string>
     <string name="pref_item_automatic_backups_panel_last_change_label">השינוי האחרון בכספת</string>
+    <string name="pref_item_automatic_backups_panel_success_label">הגיבוי המוצלח האחרון</string>
     <string name="pref_item_automatic_backups_panel_pending_changes_label">שינויים ממתינים</string>
     <string name="pref_item_automatic_backups_run_now_title">הפעלת גיבוי כעת</string>
     <string name="pref_item_automatic_backups_import_title">ייבוא מגיבוי</string>
@@ -2192,10 +2827,10 @@
     <string name="pref_item_app_build_ref_title">מזהה הבנייה של היישום</string>
     <string name="pref_item_app_changelog_title">יומן השינויים של היישום</string>
     <string name="pref_item_app_update_level_title">התראה על עדכונים</string>
-    <string name="app_update_level_off">Off</string>
-    <string name="app_update_level_major">Major releases</string>
-    <string name="app_update_level_minor">Major and minor releases</string>
-    <string name="app_update_level_all">All releases</string>
+    <string name="app_update_level_off">כבוי</string>
+    <string name="app_update_level_major">גרסאות ראשיות</string>
+    <string name="app_update_level_minor">גרסאות ראשיות ומשניות</string>
+    <string name="app_update_level_all">כל הגרסאות</string>
     <!-- A title of the setting: how long a new release must be public before the app tells the user about it. -->
     <string name="pref_item_app_update_delay_title">המתנה לאחר פרסום גרסה</string>
     <string name="pref_item_app_update_delay_immediately_text">מיד</string>
@@ -2259,7 +2894,7 @@
     <string name="pref_item_contact_us_title">יצירת קשר</string>
     <string name="pref_item_experimental_title">ניסיוני</string>
     <string name="pref_item_change_app_password_title">שינוי סיסמת היישום</string>
-    <string name="pref_item_change_master_password_action">שינוי הסיסמה הראשית…</string>
+    <string name="pref_item_change_master_password_action">שינוי סיסמת היישום…</string>
     <string name="pref_item_require_app_password_title">דרישת סיסמת היישום</string>
     <string name="pref_item_require_app_password_note">בנוסף להגדרות האבטחה הרגילות, סיסמת היישום תידרש לאחר פרק הזמן הזה או בעקבות שינוי בהגדרות הביומטריה</string>
     <string name="pref_item_require_app_password_immediately_text">מייד</string>
@@ -2320,7 +2955,7 @@
     <string name="pref_item_network_proxy_host_label">מארח</string>
     <string name="pref_item_network_proxy_port_label">יציאה</string>
     <!-- The page of a two-factor method can not use the network proxy, for example a SOCKS5 proxy with a password. -->
-    <string name="network_proxy_webview_unsupported">This page can't load through the network proxy. Change the proxy in Settings &gt; Other, or use another method.</string>
+    <string name="network_proxy_webview_unsupported">לא ניתן לטעון את הדף הזה דרך שרת proxy של הרשת. יש לשנות את שרת ה־proxy בהגדרות &gt; אחר, או להשתמש בדרך אחרת.</string>
     <string name="pref_item_autotype_speed_title">מהירות ההקלדה האוטומטית</string>
     <string name="pref_item_autotype_speed_fast">מהירה</string>
     <string name="pref_item_autotype_speed_normal">רגילה</string>
@@ -2374,7 +3009,7 @@
     <string name="pref_item_agent_filters_summary_active">המסננים פעילים</string>
     <string name="pref_item_agent_history_title">יומן בקשות</string>
     <string name="pref_item_generator_history_retention_title">מחיקת היסטוריית המחולל לאחר</string>
-    <string name="settingssearch_history_retention_keywords">retention cleanup</string>
+    <string name="settingssearch_history_retention_keywords">שמירה ניקוי</string>
     <string name="pref_item_agent_history_retention_title">מחיקת יומני בקשות לאחר</string>
     <string name="pref_item_agent_history_retention_note">חל על יומני הבקשות של סוכן SSH, סוכן GPG ושורת הפקודה.</string>
     <string name="pref_item_ssh_agent_enable_title">הפעלת סוכן SSH</string>
@@ -2431,8 +3066,8 @@
         A title of the system popup that asks a user to use his biometric to later
         be able to use it to unlock the vault. -->
     <string name="pref_item_biometric_unlock_confirm_title">פתיחה באמצעות אימות ביומטרי</string>
-    <string name="pref_item_biometric_unlock_timeout_title">דרישת הסיסמה הראשית לאחר</string>
-    <string name="pref_item_biometric_unlock_description">פתיחת הכספת באמצעות אימות ביומטרי במקום הקלדת הסיסמה הראשית. הפעלת אפשרות זו מחייבת אימות ביומטרי.</string>
+    <string name="pref_item_biometric_unlock_timeout_title">דרישת סיסמת היישום לאחר</string>
+    <string name="pref_item_biometric_unlock_description">פתיחת הכספת באמצעות אימות ביומטרי במקום הקלדת סיסמת היישום. הפעלת אפשרות זו מחייבת אימות ביומטרי.</string>
     <string name="pref_item_keep_screen_on_title">השארת המסך דולק בעת הצגת פריטים</string>
     <string name="pref_item_autofill_service_title">שירות מילוי אוטומטי</string>
     <string name="pref_item_autofill_service_text">שימוש במנגנון המילוי האוטומטי של Android לסיוע במילוי פרטי כניסה ביישומים אחרים במכשיר</string>
@@ -2452,6 +3087,8 @@
     <string name="pref_item_autofill_auto_copy_otp_title">העתקה אוטומטית של סיסמאות חד־פעמיות</string>
     <string name="pref_item_autofill_auto_copy_otp_text">העתקה אוטומטית של סיסמאות חד־פעמיות בעת מילוי פרטי כניסה</string>
     <string name="pref_item_autofill_default_match_detection_title">זיהוי התאמה כברירת מחדל</string>
+    <string name="pref_item_autofill_locked_suggestions_title">הצעת פרטי כניסה כשהכספת נעולה</string>
+    <string name="pref_item_autofill_locked_suggestions_text">שומר במכשיר זה, מחוץ לכספת, שמות של פרטי כניסה, שמות משתמש מוסתרים חלקית, סימון מועדפים ונתוני התאמה ליישומים או לאתרים. יש לפתוח את הנעילה כדי למלא.</string>
     <string name="pref_item_autofill_inline_suggestions_title">הצעות משולבות</string>
     <string name="pref_item_autofill_inline_suggestions_text">שילוב הצעות מילוי אוטומטי ישירות במקלדות תואמות</string>
     <!-- Keyguard keyboard, Android: the name of Keyguard's fill keyboard, a panel without letters that fills logins into the focused field. Titles its settings switch -->
@@ -2594,8 +3231,8 @@
     <string name="datasafety_local_settings_note">הגדרות המשתמש מוצפנות באמצעות מפתח ייחודי למכשיר.</string>
     <string name="datasafety_local_settings_no_app_encryption_note">הגדרות המשתמש נשמרות מקומית ללא הצפנה ברמת היישום.</string>
     <string name="datasafety_local_vault_section">כספת</string>
-    <string name="datasafety_local_encryption_algorithm_intro_v2">The Vault is encrypted with a random Key. The App password protects that Key:</string>
-    <string name="datasafety_local_encryption_algorithm_outro_v2">The Salt and the Key, encrypted with the Key-encryption key, are then stored locally on a device. Unlocking derives the Key-encryption key again to decrypt the Key.</string>
+    <string name="datasafety_local_encryption_algorithm_intro_v2">הכספת מוצפנת באמצעות מפתח אקראי. סיסמת היישום מגינה על המפתח הזה:</string>
+    <string name="datasafety_local_encryption_algorithm_outro_v2">המלח והמפתח, המוצפן באמצעות מפתח להצפנת מפתחות, נשמרים לאחר מכן מקומית במכשיר. פתיחת הנעילה גוזרת מחדש את המפתח להצפנת מפתחות כדי לפענח את המפתח.</string>
     <string name="datasafety_local_unlocking_vault">פתיחת הכספת שומרת את המפתח הנכון בזיכרון ה־RAM של המכשיר, ומאפשרת לקרוא את הכספת המוצפנת ולשנות אותה.</string>
     <string name="datasafety_local_stored_on_device_text">הנתונים המקומיים כוללים הורדות, הגדרות משתמש ואת הכספת השמורה במכשיר זה.</string>
     <string name="datasafety_local_kdf_versions_note">גזירת המפתח (KDF) משתמשת ב־Argon2id עם הפרמטרים שהוגדרו ביישום. כספות ישנות גוזרות את המפתח ישירות מסיסמת היישום, כמפורט להלן: גרסה 1 עם Argon2id בפרמטרי ברירת המחדל, וגרסה ישנה 0 עם PBKDF2. שינוי סיסמת היישום או גזירת המפתח בפעם הבאה ישמור את המפתח שלהן ויגן עליו כמתואר לעיל.</string>
@@ -2603,7 +3240,7 @@
     <string name="datasafety_remote_text">הנתונים המרוחקים נשמרים בשרתי Bitwarden בהצפנת אפס ידיעה.</string>
     <string name="webdav_settings_header_title">הגדרות שרת WebDAV</string>
     <string name="webdav_settings_url_title">כתובת WebDAV</string>
-    <string name="webdav_settings_auth_note">אם שרת ה־WebDAV דורש אימות, יש להזין כאן את פרטי הכניסה לשרת. אין להזין את הסיסמה הראשית.</string>
+    <string name="webdav_settings_auth_note">אם שרת ה־WebDAV דורש אימות, יש להזין כאן את פרטי הכניסה לשרת. אין להזין את סיסמת היישום או את סיסמת מסד הנתונים.</string>
     <string name="webdav_settings_test_title">בדיקת החיבור</string>
     <string name="webdav_settings_test_text">כותבת ומוחקת קובץ בדיקה קטן כדי לוודא שיש גישה לשרת.</string>
     <string name="webdav_settings_test_text_read_only">קריאת המשאב כדי לוודא שיש גישה לשרת.</string>
@@ -2708,6 +3345,7 @@
     <string name="gpg_tools_public_key_invalid">יש להדביק תעודות ציבוריות תקינות בפורמט ASCII Armor. לא ניתן להוסיף קלט שאינו נתמך או שאינו שלם.</string>
     <string name="gpg_tools_public_key_private">יש להדביק תעודות ציבוריות בלבד. לא ניתן להוסיף כאן מפתחות פרטיים.</string>
     <string name="gpg_tools_public_key_not_encryptable">לכל נמען חייב להיות מפתח הצפנה שניתן להשתמש בו כעת.</string>
+    <string name="gpg_encryption_recipient_limit">אפשר להצפין עבור עד <xliff:g id="limit" example="64">%1$d</xliff:g> מפתחות נמענים בבת אחת.</string>
     <string name="gpg_tools_export_failed">לא ניתן לשמור את התוצאה. יש לנסות מיקום אחר.</string>
     <string name="gpg_tools_importing">ייבוא קובץ…</string>
     <string name="gpg_tools_exporting">שמירת קובץ…</string>
@@ -2732,10 +3370,10 @@
     <string name="gpg_tools_operation_decrypt_text">פענוח טקסט או קבצים באמצעות מפתחות פרטיים שמורים</string>
     <string name="gpg_tools_operation_sign_text">חתימה על טקסט או קבצים באמצעות מפתח פרטי שמור</string>
     <string name="gpg_tools_operation_verify_text">אימות חתימות משולבות או נפרדות</string>
-    <string name="gpg_tools_drop_file_to_encrypt">Drop a file to encrypt it</string>
-    <string name="gpg_tools_drop_file_to_decrypt">Drop a file to decrypt it</string>
-    <string name="gpg_tools_drop_file_to_sign">Drop a file to sign it</string>
-    <string name="gpg_tools_drop_file_to_verify">Drop a file to verify it</string>
+    <string name="gpg_tools_drop_file_to_encrypt">שחרר קובץ כדי להצפין אותו</string>
+    <string name="gpg_tools_drop_file_to_decrypt">שחרר קובץ כדי לפענח אותו</string>
+    <string name="gpg_tools_drop_file_to_sign">שחרר קובץ כדי לחתום עליו</string>
+    <string name="gpg_tools_drop_file_to_verify">שחרר קובץ כדי לאמת את החתימה שלו</string>
     <string name="gpg_tools_mode_cleartext">טקסט גלוי</string>
     <string name="gpg_tools_mode_inline">משולבת</string>
     <string name="gpg_tools_mode_detached">נפרדת</string>
@@ -2850,6 +3488,16 @@
     <string name="pref_item_automatic_backups_not_configured">לא הוגדר</string>
     <string name="pref_item_automatic_backups_choose_folder_action">בחירת תיקייה…</string>
     <string name="pref_item_automatic_backups_save_verify_action">שמירה ובדיקה</string>
+    <string name="pref_item_automatic_backups_wizard_destination_portable_detail">יש לבחור תיקיית WebDAV קיימת או קידומת S3.</string>
+    <string name="pref_item_automatic_backups_check_destination">בדיקת היעד</string>
+    <string name="pref_item_automatic_backups_create_repository">היעד הזה ריק. הפעלת הגיבויים תיצור כאן מאגר.</string>
+    <string name="pref_item_automatic_backups_adopt_empty">במאגר הזה אין תמונות מצב. יש להפעיל את הגיבויים כדי להשתמש בו.</string>
+    <plurals name="pref_item_automatic_backups_adopt_repository">
+        <item quantity="one">This repository has %1$d snapshot. The latest is from %2$s. Your retention setting may delete older snapshots.</item>
+        <item quantity="two">This repository has %1$d snapshots. The latest is from %2$s. Your retention setting may delete older snapshots.</item>
+        <item quantity="other">This repository has %1$d snapshots. The latest is from %2$s. Your retention setting may delete older snapshots.</item>
+    </plurals>
+    <string name="pref_item_automatic_backups_setup_again">יש להגדיר את הגיבויים מחדש כדי לאמת את היעד לפני הכתיבה.</string>
     <string name="pref_item_automatic_backups_wizard_title">הגדרת גיבויים</string>
     <string name="pref_item_automatic_backups_wizard_destination_title">בחירת יעד</string>
     <string name="pref_item_automatic_backups_wizard_destination_detail">שמירת גיבויים בתיקייה, בשרת WebDAV או באחסון תואם S3.</string>
@@ -2857,8 +3505,10 @@
     <string name="pref_item_automatic_backups_wizard_protection_detail">יש להוסיף סיסמה להצפנת קובצי הגיבוי. יש לשמור אותה במקום בטוח; היא תידרש לשחזורם.</string>
     <string name="pref_item_automatic_backups_wizard_contents_title">בחירת התוכן לשמירה</string>
     <string name="pref_item_automatic_backups_wizard_contents_detail">יש לבחור אם לכלול קבצים מצורפים וכמה תמונות מצב לשמור.</string>
+    <string name="pref_item_automatic_backups_wizard_shared_retention">אם כמה מכשירים משתמשים באותו מיקום גיבוי, כל מכשיר יכול למחוק תמונות מצב ישנות של המכשירים האחרים לפי המגבלה שלו.</string>
     <string name="pref_item_automatic_backups_wizard_review_title">בדיקת ההגדרות</string>
     <string name="pref_item_automatic_backups_wizard_review_detail">לפני שמירת ההגדרות, Keyguard יבדוק שניתן לקרוא ולכתוב קבצים ביעד.</string>
+    <string name="pref_item_automatic_backups_wizard_exclusions">הגיבויים אינם כוללים שליחות וקבצים מצורפים שממתינים להעלאה.</string>
     <string name="pref_item_automatic_backups_wizard_step_label">שלב %1$d מתוך %2$d</string>
     <string name="pref_item_automatic_backups_wizard_folder_detail">יש לבחור תיקייה במכשיר הזה או אצל ספק אחסון מחובר.</string>
     <string name="pref_item_automatic_backups_wizard_webdav_detail">שמירת גיבויים בשרת WebDAV משלך.</string>
@@ -2921,6 +3571,7 @@
     <string name="storage_missing_configuration">תצורת האחסון המשותף חסרה בגרסה זו. כדי להמשיך, יש להתקין גרסה שהוגדרה כראוי.</string>
     <string name="storage_unavailable">ל־Keyguard אין גישה למכל האחסון שלו. יש לנסות שוב. אם הבעיה נמשכת, יש לבדוק את חתימת היישום ואת תצורת App Group.</string>
     <string name="storage_unwritable">Keyguard אינו יכול לכתוב למכל האחסון שלו. יש לבדוק את השטח הפנוי ואת הגישה לאחסון ולנסות שוב.</string>
+    <string name="portable_data_error_text">Keyguard אינו יכול לפתוח את תיקיית הנתונים של הגרסה הניידת. יש להפעיל את היישום מתיקייה עם הרשאת כתיבה, בכונן מקומי שתומך בהרשאות קבצים. אם תיקיית הנתונים כבר קיימת, יש להשתמש בחשבון המשתמש שיצר אותה.</string>
     <string name="sso_login">כניסה באמצעות SSO</string>
     <string name="sso_unlock">המשך</string>
     <string name="sso_unlock_note">יש להזין את הסיסמה הראשית של Bitwarden כדי לפענח את החשבון שלך.</string>
@@ -2979,6 +3630,7 @@
     <string name="gpg_user_ids_empty">אין מזהי משתמש פעילים</string>
     <string name="gpg_user_ids_retry_at">זמני החתימות של המפתח מונעים את השינוי הזה. ניתן לנסות שוב אחרי %1$s. יש לוודא שהשעונים במכשירים מכוונים נכון.</string>
     <string name="gpg_user_ids_time_conflict">זמני החתימות של המפתח מונעים את השינוי הזה. יש לוודא שהשעונים במכשירים מכוונים נכון.</string>
+    <!-- Vault item picker title shared by field linking and Send to web. -->
     <string name="cipher_field_picker_items_title">בחירת פריט</string>
     <string name="cipher_field_picker_fields_title">בחירת שדה</string>
     <string name="cipher_field_picker_items_empty">אין פריטים עם סיסמה או שדות מותאמים אישית</string>
@@ -3155,10 +3807,10 @@
     <string name="text_diff_removed_line">שורה שהוסרה</string>
     <string name="text_diff_original_line">שורה מקורית <xliff:g id="number" example="12">%1$d</xliff:g></string>
     <string name="text_diff_new_line">שורה חדשה <xliff:g id="number" example="12">%1$d</xliff:g></string>
-    <string name="attachment_drag_preparing">Preparing file. Keep holding to drag.</string>
-    <string name="attachment_drag_hint">Drag attachment to another app</string>
-    <string name="attachment_drag_error">Could not prepare the attachment for dragging</string>
-    <string name="drag_out_error">Could not start dragging</string>
+    <string name="attachment_drag_preparing">הקובץ בהכנה. יש להמשיך להחזיק כדי לגרור.</string>
+    <string name="attachment_drag_hint">יש לגרור את הקובץ המצורף ליישום אחר</string>
+    <string name="attachment_drag_error">לא ניתן היה להכין את הקובץ המצורף לגרירה</string>
+    <string name="drag_out_error">לא ניתן היה להתחיל את הגרירה</string>
     <string name="client_certificate">תעודת לקוח</string>
     <string name="client_certificate_not_configured">לא הוגדר</string>
     <string name="client_certificate_add">הוספת תעודה</string>
@@ -3249,6 +3901,8 @@
     <string name="app_link_link_device_text">הצגת קוד כאן, או סריקת הקוד של המכשיר האחר.</string>
     <string name="app_link_link_another_device">קישור מכשיר נוסף</string>
     <string name="app_link_sync_section_title">סנכרון במכשיר זה</string>
+    <!-- A kind of data that linked devices sync: which Watchtower alerts were marked as read. -->
+    <string name="app_link_sync_watchtower_read_title">מצב הקריאה של התרעות Watchtower</string>
     <string name="app_link_other_devices_section_title">מכשירים אחרים</string>
     <string name="app_link_this_device">מכשיר זה</string>
     <string name="app_link_device_name_label">שם המכשיר</string>
@@ -3262,7 +3916,10 @@
     <string name="app_link_device_added_on">נוסף ב-<xliff:g id="date" example="Oct 29, 2026">%1$s</xliff:g></string>
     <string name="app_link_device_added_by">נוסף ב-<xliff:g id="date" example="Oct 29, 2026">%1$s</xliff:g> על ידי <xliff:g id="device" example="Work laptop">%2$s</xliff:g></string>
     <string name="app_link_device_last_seen">נראה לאחרונה <xliff:g id="time" example="5m ago">%1$s</xliff:g> דרך <xliff:g id="transport" example="relay">%2$s</xliff:g></string>
+    <string name="app_link_device_last_seen_at">נראה לאחרונה <xliff:g id="time" example="5m ago">%1$s</xliff:g></string>
     <string name="app_link_device_connected_via">מחובר דרך <xliff:g id="transport" example="relay">%1$s</xliff:g></string>
+    <!-- The placeholder is a lowercase connection type, such as “relay” or “local network”. -->
+    <string name="app_link_device_behind_via">לא מעודכן. מחובר דרך <xliff:g id="transport" example="relay">%1$s</xliff:g></string>
     <string name="app_link_device_never_seen">מעולם לא התחבר</string>
     <string name="app_link_transport_lan">רשת מקומית</string>
     <string name="app_link_transport_stun">חיבור ישיר</string>
@@ -3275,9 +3932,8 @@
     <string name="app_link_unlink_title">ניתוק מכשיר זה</string>
     <string name="app_link_unlink_text">שמירת הנתונים במכשיר זה בלבד.</string>
     <string name="app_link_unlink_confirm_text">מכשיר זה יפסיק להסתנכרן עם המכשירים המקושרים שלך. הנתונים שלו יישארו במכשיר זה.</string>
-    <string name="app_link_removed_this_device_text">מכשיר זה הוסר. יש להוסיף אותו מחדש ממכשיר אחר.</string>
+    <string name="app_link_removed_relink_text">מכשיר זה הוסר. כדי להתחבר מחדש, יש לנתק את מכשיר זה ואז לקשר אותו שוב.</string>
     <string name="app_link_authority_password_title">יש להזין את סיסמת היישום</string>
-    <string name="app_link_authority_password_text">הוספה, הסרה או ניתוק של מכשיר דורשים את סיסמת היישום שלך.</string>
     <string name="app_link_connection_title">שרת ממסר</string>
     <string name="app_link_connection_default_relay">ממסר של Keyguard</string>
     <string name="app_link_connection_lan_off">הרשת המקומית כבויה</string>
@@ -3329,6 +3985,7 @@
     <string name="app_link_pairing_connecting_text">מתחבר למכשיר האחר…</string>
     <string name="app_link_pairing_transferring_text">מעתיק את הנתונים…</string>
     <string name="app_link_pairing_sas_title">יש להזין ספרות אלה במכשיר האחר</string>
+    <string name="app_link_pairing_sas_compare_title">יש לוודא שהמכשיר האחר מציג את אותן ספרות</string>
     <string name="app_link_pairing_sas_compare_text">לאחר שהמכשיר האחר יציג את אותן ספרות, יש לבחור "כן, הן תואמות".</string>
     <string name="app_link_pairing_sas_match_yes">כן, הן תואמות</string>
     <string name="app_link_pairing_sas_enter_title">יש להזין את הספרות שמוצגות במכשיר האחר</string>
@@ -3338,6 +3995,7 @@
     <string name="app_link_pairing_sas_matched_text">כעת יש לבחור "כן, הן תואמות" במכשיר האחר.</string>
     <string name="app_link_pairing_sas_waiting_text">ממתין למכשיר האחר…</string>
     <string name="app_link_pairing_done_title">המכשירים קושרו</string>
+    <string name="app_link_pairing_done_unconfirmed_text">הקישור נוסף במכשיר זה. יש להשאיר את שני המכשירים מקוונים עד שהסנכרון הראשון יאמת את החיבור.</string>
     <string name="app_link_pairing_failed_title">קישור המכשירים נכשל</string>
     <string name="app_link_pairing_error_expired">תוקף הקוד פג.</string>
     <string name="app_link_pairing_error_rejected">המכשיר האחר דחה את הצימוד.</string>
@@ -3361,8 +4019,130 @@
     <string name="app_link_alert_removed_this_by_former_text">מכשיר שאינו מקושר עוד הסיר מכשיר זה. אם לא ביצעת פעולה זו, יש לקשר את המכשירים שלך מחדש.</string>
     <string name="app_link_alert_removed_with_text"><xliff:g id="device" example="Phone">%1$s</xliff:g> הוסר יחד עם המכשיר שהוסיף אותו.</string>
     <string name="app_link_alert_left_text"><xliff:g id="device" example="Phone">%1$s</xliff:g> עזב.</string>
+    <!-- Temporary browser access and one-time web transfers. The phone displays the digits. -->
+    <string name="vault_share_password_safety_note">יש להזין את סיסמת היישום רק ב־Keyguard במכשיר זה.</string>
+    <string name="vault_share_confirm_button">כן, להמשיך</string>
+    <string name="vault_share_cancel_button">לא, לבטל</string>
+    <string name="vault_share_time_remaining">נותרו <xliff:g id="time" example="2:59">%1$s</xliff:g></string>
+    <string name="vault_share_encryption_title">מוצפן מקצה לקצה</string>
+    <string name="vault_share_verify_step_title">אימות החיבור</string>
+    <string name="vault_share_relay_note">מתחבר דרך שרת הממסר של Keyguard</string>
+    <!-- Share with a browser. The phone reviews each login request, even during timed access. -->
+    <string name="phone_share_title">שיתוף עם דפדפן</string>
+    <string name="phone_share_scan_title">מילוי פרטי כניסה מהטלפון</string>
+    <string name="phone_share_intro_text">חיבור זמני של התוסף של Keyguard. כל מילוי מאושר בטלפון.</string>
+    <string name="phone_share_scan_step_title">פתיחת התוסף של Keyguard</string>
+    <string name="phone_share_scan_text">במחשב מהימן, יש לבחור “<xliff:g id="action" example="Use phone">%1$s</xliff:g>”, ואז “<xliff:g id="show" example="Show QR code">%2$s</xliff:g>” אם תופיע בקשה לכך.</string>
+    <string name="phone_share_check_step_title">בדיקת קוד ה־QR</string>
+    <string name="phone_share_verify_step_text">יש לסרוק את קוד ה־QR, להקליד את שש הספרות בתוסף ואז לאשר בטלפון.</string>
+    <string name="phone_share_scanned_verify_step_text">יש להקליד את שש הספרות בתוסף ואז לאשר בטלפון.</string>
+    <string name="phone_share_fill_step_text">בדף הכניסה יש לבקש מילוי. יש לבדוק את הכתובת ולבחור פרטי כניסה בטלפון.</string>
+    <string name="phone_share_encryption_text">שרת הממסר של Keyguard אינו יכול לקרוא את פרטי הכניסה. הדפדפן יכול להחזיק בסיסמה גם אחרי שהגישה מסתיימת.</string>
+    <string name="phone_share_scan_warning">יש לסרוק רק קוד מהתוסף של Keyguard. אין להשתמש לעולם בקוד מאתר או מהודעה.</string>
+    <string name="phone_share_code_title">יש להקליד את הספרות האלה בתוסף של Keyguard.</string>
+    <string name="phone_share_confirm_title">האם התוסף קיבל את הקוד שהוזן?</string>
+    <string name="phone_share_ready_title">מוכן לבקשות</string>
+    <string name="phone_share_ready_text">יש להשאיר את המסך הזה פתוח. בדף הכניסה, יש לבקש מהתוסף של Keyguard למלא מהטלפון.</string>
+    <string name="phone_share_ready_background_text">בדף הכניסה, יש לבקש מהתוסף של Keyguard למלא מהטלפון. יש להקיש על ההתראה כדי לבדוק כל בקשה. נעילת הכספת מסיימת את הגישה.</string>
+    <string name="phone_share_fill">מילוי מהטלפון</string>
+    <string name="phone_share_origin_warning">יש לבדוק את הכתובת בשורת הכתובת של הדפדפן. הטלפון אינו יכול לאמת את הכתובת שהתוסף מדווח עליה.</string>
+    <string name="phone_share_choose_login_title">בחירת פרטי כניסה</string>
+    <string name="phone_share_duration_title">משך הגישה</string>
+    <string name="phone_share_duration_once">מילוי פעם אחת</string>
+    <string name="phone_share_scope_note">כל בקשה מאושרת בטלפון.</string>
+    <string name="phone_share_select_all_logins">בחירת כל פרטי הכניסה המתאימים בחשבון הזה</string>
+    <string name="phone_share_password_retention_warning">הדפדפן יכול להחזיק בסיסמה גם אחרי שהגישה מסתיימת.</string>
+    <string name="phone_share_approve_button">אישור ומילוי</string>
+    <string name="phone_share_end_access_button">סיום הגישה</string>
+    <string name="phone_share_ended_title">הגישה הסתיימה</string>
+    <string name="phone_share_empty_text">אין פרטי כניסה מתאימים לכתובת הזו.</string>
+    <string name="phone_share_failed_title">לא ניתן היה להשלים את הבקשה</string>
+    <string name="phone_share_failed_text">הבקשה נכשלה או שפג תוקפה. יש להתחיל מחדש עם קוד חדש.</string>
+    <!-- Send to web. Send is a one-time action here, separate from Bitwarden Send. -->
+    <string name="web_share_title">שליחה לאינטרנט</string>
+    <string name="web_share_scan_title">שליחת פריט לדפדפן</string>
+    <string name="web_share_intro_text">שיתוף עותק חד־פעמי של שדות וקבצים מצורפים נבחרים. אין צורך להתקין את Keyguard במחשב.</string>
+    <string name="web_share_scan_step_title">פתיחת דף הקבלה</string>
+    <string name="web_share_address_step_title">בדיקת הכתובת</string>
+    <string name="web_share_verify_step_text">יש לסרוק את קוד ה־QR, להזין בדף את שש הספרות מהטלפון ואז לאשר בטלפון.</string>
+    <string name="web_share_scanned_verify_step_text">יש להזין בדף את שש הספרות מהטלפון ואז לאשר בטלפון.</string>
+    <string name="web_share_send_step_title">בדיקה ושליחה</string>
+    <string name="web_share_send_step_text">יש לבחור פריט אחד, לבדוק את השדות והקבצים המצורפים לשיתוף, ואז להקיש על “שליחה חד־פעמית”.</string>
+    <string name="web_share_selected_step_text">יש לבדוק את הבחירה ולהקיש על “שליחה חד־פעמית”.</string>
+    <string name="web_share_encryption_text">הטלפון מצפין את הבחירה, ולשונית הדפדפן מפענחת אותה. שרת הממסר של Keyguard אינו יכול לקרוא אותה.</string>
+    <string name="web_share_scan_text">במחשב מהימן, יש לפתוח את <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> ולהציג את קוד ה־QR.</string>
+    <string name="web_share_code_title">יש להזין את שש הספרות האלה בכתובת <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g>.</string>
+    <string name="web_share_confirm_title">האם הדף בכתובת <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> קיבל את הקוד?</string>
+    <string name="web_share_pick_text">יש לבחור פריט אחד. בשלב הבא בוחרים אילו שדות וקבצים מצורפים לשלוח.</string>
+    <string name="web_share_search_placeholder">חיפוש פריטים</string>
+    <string name="web_share_unlock_text">יש לאמת את הזהות כדי לבחור מה לשתף מהפריט הזה.</string>
+    <string name="web_share_select_title">בחירת מה לשלוח</string>
+    <string name="web_share_connect_button">חיבור דפדפן</string>
+    <string name="web_share_end_title">לסיים את ההעברה?</string>
+    <string name="web_share_end_text">כדי להתחיל מחדש יהיה צורך לסרוק קוד QR חדש.</string>
+    <string name="web_share_end_button">סיום ההעברה</string>
+    <!-- The field and attachment arguments are independently pluralized counts, including their nouns. -->
+    <string name="web_share_limits_title">מגבלות העברה</string>
+    <string name="web_share_limits_note">עד <xliff:g id="fields" example="512 fields">%1$s</xliff:g> ו־<xliff:g id="attachments" example="5 attachments">%2$s</xliff:g> בכל העברה (סה״כ <xliff:g id="size" example="10 MiB">%3$s</xliff:g>). אפשר לשלוח רק קבצים מצורפים מסונכרנים.</string>
+    <string name="web_share_empty_note">יש לבחור לפחות שדה אחד או קובץ מצורף אחד.</string>
+    <string name="web_share_selection_summary"><xliff:g id="fields" example="2 fields">%1$s</xliff:g> · <xliff:g id="attachments" example="1 attachment">%2$s</xliff:g></string>
+    <string name="web_share_size_estimate">גודל קובץ משוער · <xliff:g id="size" example="2.5 MiB">%1$s</xliff:g></string>
+    <string name="web_share_size_warning">הקבצים עשויים לחרוג מ־<xliff:g id="size" example="10 MiB">%1$s</xliff:g>. Keyguard בודק את הגודל בפועל לפני השליחה.</string>
+    <string name="web_share_review_title">בדיקת הבחירה</string>
+    <string name="web_share_review_warning">יש לוודא ששורת הכתובת מציגה <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g>.</string>
+    <string name="web_share_copy_note">הדפדפן יכול להחזיק עותק של כל מה שנשלח.</string>
+    <string name="web_share_send_button">שליחה חד־פעמית</string>
+    <string name="web_share_background_button">המשך ברקע</string>
+    <string name="web_share_keep_open_note">יש להשאיר את המסך הזה פתוח עד לסיום ההעברה.</string>
+    <string name="web_share_preparing_title">מכין את הבחירה…</string>
+    <string name="web_share_sending_title">שולח · <xliff:g id="percent" example="42%">%1$s</xliff:g></string>
+    <!-- A transfer can reach 100% before the browser acknowledges receipt. -->
+    <string name="web_share_waiting_for_receipt">ממתין לאישור קבלה…</string>
+    <string name="web_share_received_title">התקבל בדפדפן</string>
+    <string name="web_share_data_sent">נתונים שנשלחו · <xliff:g id="size" example="2.5 MiB">%1$s</xliff:g></string>
+    <string name="web_share_closing_in">נסגר בעוד <xliff:g id="time" example="0:10">%1$s</xliff:g></string>
+    <string name="web_share_canceled_title">ההעברה בוטלה</string>
+    <string name="web_share_failed_title">לא ניתן היה לשלוח את הפריט הזה</string>
+    <string name="web_share_failed_text">יש לבדוק את הבחירה, את גודלי הקבצים ואת החיבור, ואז לנסות שוב עם קוד חדש.</string>
+    <string name="web_share_uncertain_title">המסירה לא אושרה</string>
+    <string name="web_share_uncertain_text">ייתכן שהפריט הגיע. יש לבדוק בדפדפן לפני ניסיון חוזר.</string>
     <!-- Browser extension: the name and description in the browser's extension list -->
+    <!-- Only the desktop app can fill one-time passwords and payment cards. -->
     <string name="browser_extension_description">מילוי פרטי כניסה, סיסמאות חד־פעמיות וכרטיסי תשלום מיישום Keyguard השולחני.</string>
+    <!-- Browser extension. The toolbar popup, form suggestions and setup tab connect to a phone temporarily. -->
+    <string name="browser_extension_phone_setup_title">שימוש ב־Keyguard בדפדפן הזה</string>
+    <string name="browser_extension_phone_setup_text">צימוד עם היישום השולחני או חיבור זמני של הטלפון דרך שרת הממסר של Keyguard.</string>
+    <string name="browser_extension_phone_use_button">שימוש בטלפון</string>
+    <string name="browser_extension_phone_show_qr_button">הצגת קוד QR</string>
+    <string name="browser_extension_phone_inline_setup_text">תיפתח לשונית של Keyguard. יש לסרוק בטלפון את קוד ה־QR שבה ואז לחזור לדף הזה.</string>
+    <string name="browser_extension_phone_connecting_title">מתחבר לטלפון…</string>
+    <string name="browser_extension_phone_scan_title">סריקה בטלפון</string>
+    <string name="browser_extension_phone_scan_text">ב־Keyguard בטלפון, יש לפתוח את סורק ה־QR בכספת ולסרוק את הקוד הזה.</string>
+    <string name="browser_extension_phone_scan_warning">יש להשתמש בתוסף של Keyguard רק במחשב מהימן. אין לסרוק לעולם קוד מאתר או מהודעה. הדפדפן יכול להחזיק בסיסמה גם אחרי שהגישה מסתיימת.</string>
+    <string name="browser_extension_phone_code_title">יש להזין את שש הספרות שמוצגות בטלפון.</string>
+    <string name="browser_extension_phone_confirm_title">יש לאשר את החיבור בטלפון.</string>
+    <string name="browser_extension_phone_confirm_text">הקוד התקבל. יש לאשר את החיבור ב־Keyguard בטלפון.</string>
+    <string name="browser_extension_phone_connected_title">הטלפון מחובר</string>
+    <string name="browser_extension_phone_connected_text">יש לחזור לדף הכניסה ולבחור מילוי מהטלפון בהצעות או בחלון הקופץ של Keyguard בסרגל הכלים.</string>
+    <string name="browser_extension_phone_close_tab_note">יש להשאיר את Keyguard פתוח בטלפון. סגירת הלשונית הזו משאירה את החיבור פעיל.</string>
+    <string name="browser_extension_phone_close_tab_button">סגירת הלשונית</string>
+    <string name="browser_extension_phone_url_note">הטלפון מקבל את כתובת הדף המלאה כשמבקשים מילוי.</string>
+    <string name="browser_extension_phone_fill_site_text">מילוי פרטי כניסה באתר <xliff:g id="site" example="https://example.com">%1$s</xliff:g></string>
+    <string name="browser_extension_phone_no_page_text">כדי למלא מהטלפון, יש לפתוח דף כניסה ב־HTTPS בלשונית רגילה.</string>
+    <string name="browser_extension_phone_pending_title">יש לבדוק את הטלפון</string>
+    <string name="browser_extension_phone_pending_text">יש לבחור פרטי כניסה בטלפון.</string>
+    <string name="browser_extension_phone_waiting_label">ממתין…</string>
+    <string name="browser_extension_phone_back_to_logins_button">חזרה לפרטי הכניסה</string>
+    <string name="browser_extension_phone_filled_title">פרטי הכניסה מולאו</string>
+    <string name="browser_extension_phone_fill_error">לא ניתן היה למלא את הדף הזה.</string>
+    <string name="browser_extension_phone_failed_title">החיבור נכשל</string>
+    <string name="browser_extension_phone_disconnected_text">כדי להתחבר מחדש, יש לפתוח את התוסף של Keyguard מסרגל הכלים של הדפדפן ולבחור שוב להשתמש בטלפון.</string>
+    <string name="browser_extension_phone_new_code_button">קוד חדש</string>
+    <!-- These countdowns describe different deadlines. The time is formatted as minutes and seconds. -->
+    <string name="browser_extension_phone_code_timer">תוקף הקוד יפוג בעוד <xliff:g id="time" example="1:30">%1$s</xliff:g></string>
+    <string name="browser_extension_phone_setup_timer">תוקף ההגדרה יפוג בעוד <xliff:g id="time" example="1:30">%1$s</xliff:g></string>
+    <string name="browser_extension_phone_review_timer">יש לבדוק תוך <xliff:g id="time" example="1:30">%1$s</xliff:g></string>
+    <string name="browser_extension_phone_access_timer">הגישה תסתיים בעוד <xliff:g id="time" example="1:30">%1$s</xliff:g></string>
     <string name="browser_extension_connector_missing_title">המחבר אינו מותקן</string>
     <string name="browser_extension_connector_missing_text">ביישום Keyguard השולחני, יש להפעיל את הגדרות → מילוי אוטומטי → תוסף דפדפן.</string>
     <string name="browser_extension_app_unavailable_title">Keyguard אינו פועל</string>
@@ -3444,6 +4224,7 @@
     <string name="browser_extension_suggestions_shown">הצעות Keyguard מוצגות. יש ללחוץ על חץ למטה כדי לדפדף.</string>
     <string name="browser_extension_menu_available">המילוי האוטומטי של Keyguard זמין. יש ללחוץ על חץ למטה כדי לפתוח את התפריט.</string>
     <string name="browser_extension_menu_fill_totp">מילוי סיסמה חד־פעמית</string>
+    <string name="browser_extension_menu_no_totp">אין סיסמאות חד־פעמיות תואמות</string>
     <!-- Browser extension: the popup button and the inline menu row that open the app's window with a new login for the page -->
     <string name="browser_extension_new_login">פרטי כניסה חדשים</string>
     <!-- Browser extension: marks the login filled last on the tab, listed first on the next step of a sign-in -->
@@ -3458,9 +4239,13 @@
     <!-- Browser extension options: the menu that the extension shows next to login and payment fields -->
     <string name="browser_extension_options_inline_menu_title">הצגת הסמל של Keyguard בשדות טופס</string>
     <string name="browser_extension_options_auto_menu_title">הצגת הצעות מילוי אוטומטי כשהמיקוד בשדה בטופס</string>
+    <string name="browser_extension_options_filter_menu_title">סינון הצעות בזמן ההקלדה</string>
     <!-- Browser extension options: a sign-in that asks for the username on one page and for the password on the next -->
     <string name="browser_extension_options_password_step_title">מילוי שלב הסיסמה</string>
     <string name="browser_extension_options_password_step_text">לאחר מילוי שם משתמש בדף נפרד, ממלא את הסיסמה בדף הבא.</string>
+    <!-- Browser extension options: a sign-in that asks for an authenticator app code after the password -->
+    <string name="browser_extension_options_totp_step_title">מילוי שלב הסיסמה החד־פעמית</string>
+    <string name="browser_extension_options_totp_step_text">ממלא את קוד האימות אחרי הסיסמה. אתרים מסוימים מבצעים כניסה מיד כשהקוד ממולא.</string>
     <string name="browser_extension_options_submit_title">כניסה לאחר המילוי</string>
     <!-- Browser extension options: the save bar after a form submit; "data" because it will save more than logins -->
     <string name="browser_extension_options_save_title">הצעה לשמור נתונים</string>
@@ -3511,6 +4296,7 @@
     <string name="browser_extension_error_field_off_screen">השדה מחוץ למסך. יש לגלול אליו ולנסות שוב.</string>
     <string name="browser_extension_error_field_covered">משהו בדף מכסה את השדה, ולכן Keyguard לא מילא אותו.</string>
     <string name="browser_extension_error_popup_covered">הדף מכסה את Keyguard. יש לסגור את מה שפתוח בדף ולנסות שוב.</string>
+    <string name="browser_extension_error_popup_unavailable">יש לפתוח את Keyguard מסרגל הכלים של הדפדפן או מתפריט התוספים.</string>
     <string name="browser_extension_error_frame_hidden">הדף מסתיר או מכסה את המסגרת שבה נמצא השדה הזה.</string>
     <string name="browser_extension_error_frame_unchecked">Keyguard לא הצליח לבדוק את הדף סביב המסגרת הזו, ולכן לא מילא אותה.</string>
     <string name="browser_extension_error_page_changed">הדף השתנה. יש לנסות שוב.</string>
@@ -3519,6 +4305,7 @@
     <string name="cli_agent_history_request_browser_pair">צימוד דפדפן</string>
     <string name="cli_agent_history_request_browser_authorize">אישור דפדפן</string>
     <string name="cli_agent_history_request_browser_unlock">פתיחת נעילה של הכספת</string>
+    <string name="cli_agent_history_request_browser_fill_identity">מילוי זהות</string>
     <string name="cli_agent_history_request_browser_fill_card">מילוי פרטי כרטיס תשלום</string>
     <string name="cli_agent_history_request_browser_fill_key">הוספת מפתח ציבורי</string>
     <string name="cli_agent_history_request_browser_fill">מילוי פרטי התחברות</string>
@@ -3553,12 +4340,22 @@
     <string name="browser_extension_approval_unidentified_extension">Keyguard אינו יכול לזהות את התוסף.</string>
     <string name="browser_extension_approval_origin">תוסף: <xliff:g id="origin" example="chrome-extension://abcdefghijklmnop/">%1$s</xliff:g></string>
     <string name="browser_extension_approval_fill_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> מבקש למלא פרטי כניסה באתר <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
+    <string name="browser_extension_approval_identity_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> מבקש למלא זהות באתר <xliff:g id="site" example="https://example.com">%2$s</xliff:g>.</string>
+    <string name="browser_extension_approval_identity_shipping">פרטי משלוח</string>
+    <string name="browser_extension_approval_identity_billing">פרטי חיוב</string>
+    <string name="browser_extension_approval_identity_fields">פרטים אישיים</string>
     <string name="browser_extension_approval_card_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> מבקש למלא כרטיס תשלום באתר <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
     <string name="browser_extension_approval_ssh_key_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> מבקש למלא מפתח SSH ציבורי באתר <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
     <string name="browser_extension_approval_gpg_key_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> מבקש למלא מפתח GPG ציבורי באתר <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
     <string name="browser_extension_logins">פרטי כניסה</string>
     <string name="browser_extension_more_cards">הצגת עוד כרטיסים</string>
-    <string name="browser_extension_vault_search_empty">אין כרטיסים או פרטי כניסה תואמים</string>
+    <string name="browser_extension_vault_search_empty">אין פריטים תואמים</string>
+    <string name="browser_extension_identities">זהויות</string>
+    <string name="browser_extension_identities_text">מילוי שמות, פרטי קשר וכתובות בדפי HTTPS. יש לאשר כל מילוי ב־Keyguard.</string>
+    <string name="browser_extension_identities_empty">אין זהויות זמינות לטופס הזה.</string>
+    <string name="browser_extension_more_identities">הצגת זהויות נוספות</string>
+    <string name="browser_extension_identity_focus">יש להעביר את המיקוד לשדה בקטע הכתובת או פרטי הקשר שברצונך למלא.</string>
+    <string name="browser_extension_identity_incomplete">לא ניתן היה למלא חלק מהפרטים האישיים. יש לבדוק את הטופס לפני שממשיכים.</string>
     <string name="browser_extension_cards">כרטיסי תשלום</string>
     <string name="browser_extension_cards_empty">אין כרטיסים זמינים לטופס הזה.</string>
     <string name="browser_extension_ssh_keys_empty">אין מפתחות SSH זמינים.</string>
@@ -3567,7 +4364,7 @@
     <string name="browser_extension_approval_totp_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> מבקש סיסמה חד־פעמית עבור <xliff:g id="site" example="https://example.com">%2$s</xliff:g>:</string>
     <string name="browser_extension_approval_remember_note">Keyguard זוכר את האישור הזה עבור הפריט והאתר האלה: <xliff:g id="duration" example="1 hour">%1$s</xliff:g>.</string>
     <string name="browser_extension_approval_always_ask_note">Keyguard שואל בכל פעם.</string>
-    <string name="browser_extension_approval_reprompt_note">This item asks for your master password every time.</string>
+    <string name="browser_extension_approval_reprompt_note">פריט זה דורש אימות זהות בכל פעם.</string>
     <string name="browser_extension_approval_top_site_note">האתר מוטמע בדף של <xliff:g id="site" example="https://example.net">%1$s</xliff:g>.</string>
     <!-- Browser extension: the page that asks, when its host isn't the site that the prompt names -->
     <string name="browser_extension_approval_origin_note">הבקשה מגיעה מ־<xliff:g id="origin" example="https://login.example.com">%1$s</xliff:g>.</string>
@@ -3637,6 +4434,9 @@
     <string name="secret_scan_dotenv_intro">חפשו קובצי .env במחשב הזה וייבאו אותם לכספת שלכם.</string>
     <!-- The list of folders is comma-separated, for example "~, /work" -->
     <string name="secret_scan_intro_where">תיקיות לסריקה: <xliff:g id="folders" example="~, /work">%1$s</xliff:g>.</string>
+    <!-- One folder in the list inserted into “Searches {folders}.” It starts lowercase because it sits mid-sentence. -->
+    <string name="secret_scan_portable_home_folder">תיקיית הבית שלכם במחשב הזה (~)</string>
+    <string name="secret_scan_portable_intro_import">הסריקה מתבצעת במכשיר הזה, והקבצים נשארים במקומם. פריטים שתייבאו עשויים להסתנכרן עם החשבון שלכם.</string>
     <string name="secret_scan_ssh_intro_import">שום דבר לא עוזב את המכשיר הזה, והקבצים נשארים במקומם. לאחר הגדרת סוכן ה-SSH תוכלו למחוק אותם.</string>
     <string name="secret_scan_dotenv_intro_import">שום דבר לא עוזב את המכשיר הזה, והקבצים נשארים במקומם.</string>
     <string name="secret_scan_rescan">סריקה חוזרת</string>
@@ -3652,8 +4452,10 @@
     <string name="secret_scan_passphrase_message"><xliff:g id="path" example="~/.ssh/id_ed25519">%1$s</xliff:g> מוצפן. בטלו כדי לדלג על המפתח הזה.</string>
     <string name="secret_scan_passphrase_wrong_message">ביטוי הסיסמה של <xliff:g id="path" example="~/.ssh/id_ed25519">%1$s</xliff:g> שגוי. בטלו כדי לדלג על המפתח הזה.</string>
     <string name="auth_request_title">בקשת גישה</string>
-    <string name="auth_requests_title">Pending access requests</string>
-    <string name="auth_requests_empty_label">No pending requests</string>
+    <string name="auth_requests_title">בקשות גישה ממתינות</string>
+    <!-- Button: reload the list of login requests. -->
+    <string name="auth_requests_refresh">רענון הבקשות</string>
+    <string name="auth_requests_empty_label">אין בקשות ממתינות</string>
     <string name="auth_request_device">מכשיר</string>
     <string name="auth_request_ip_address">כתובת IP</string>
     <string name="auth_request_requested">זמן הבקשה</string>
@@ -3667,4 +4469,51 @@
     <string name="auth_request_changed_note">בקשת הגישה הזו השתנתה בשרת ולא ניתן עוד לאשר אותה.</string>
     <string name="auth_request_superseded_note">המכשיר שלח בקשת גישה חדשה יותר, שמחליפה את הבקשה הזו.</string>
     <string name="auth_request_closed_note">בקשת הגישה הזו אינה ממתינה עוד.</string>
+    <string name="editor_discard_title">לבטל את השינויים?</string>
+    <string name="editor_discard_message">השינויים שלא נשמרו יאבדו.</string>
+    <string name="editor_discard_action">ביטול השינויים</string>
+    <string name="editor_draft_title">הטיוטה שוחזרה</string>
+    <string name="editor_draft_updated">נערך לאחרונה: %1$s</string>
+    <string name="editor_draft_discard">מחיקת הטיוטה</string>
+    <string name="editor_draft_discard_title">למחוק את הטיוטה?</string>
+    <string name="editor_draft_discard_message">הטיוטה הזו וכל עריכה חדשה יאבדו.</string>
+    <string name="editor_draft_discard_error">לא ניתן היה למחוק את הטיוטה. השינויים עדיין כאן.</string>
+    <string name="editor_draft_discarding">מוחק את הטיוטה…</string>
+    <string name="editor_draft_reselect_files">יש לבחור שוב את הקבצים שצורפו לאחרונה.</string>
+    <string name="editor_unmatched_draft">לא ניתן היה להתאים חלק מהשינויים השמורים לגרסה זו. שימוש בגרסה העדכנית ביותר ימחק את השינויים האלה.</string>
+    <string name="editor_draft_occupied">בחשבון הזה כבר יש טיוטה מסוג זה. שינויים כאן לא יישמרו אוטומטית.</string>
+    <string name="editor_draft_error">לא ניתן לגשת לטיוטה השמורה. שינויים עלולים ללכת לאיבוד אם היישום ייסגר.</string>
+    <string name="editor_changed">הפריט הזה השתנה במקום אחר. יש לבדוק את השינויים לפני השמירה.</string>
+    <string name="editor_review">בדיקת השינויים</string>
+    <string name="editor_review_count">בדיקת השינויים (%1$d)</string>
+    <string name="editor_review_hint">יש לבחור אילו שינויים לשמור. אפשר לערוך את התוצאה לפני השמירה.</string>
+    <string name="editor_apply_choices">החלת הבחירות</string>
+    <string name="editor_review_updated">השתנה שוב. יש לבחור מחדש.</string>
+    <string name="editor_review_empty">ריק</string>
+    <string name="editor_review_hidden">הערך מוסתר</string>
+    <string name="editor_review_details">שימוש בפרטים השמורים ימחק שינויים סותרים בקטע זה.</string>
+    <string name="editor_review_access">שיטת הגישה, הנמענים והסיסמה נבדקים יחד. לא ניתן להציג סיסמאות שמורות.</string>
+    <string name="editor_save_as_new">שמירה כעותק חדש</string>
+    <string name="editor_deleted">המקור נמחק. אפשר לשמור את הטיוטה כפריט חדש.</string>
+    <string name="editor_copy_item">ליצור פריט חדש בחשבון הזה? המקור יישאר מחוק. לא ניתן להעתיק קבצים מצורפים ומפתחות גישה קיימים. קבצים שנוספו לאחרונה ייכללו.</string>
+    <string name="editor_copy_send">ליצור שליחה חדשה עם קישור חדש? אם נעשה שימוש באפשרויות אלה, השליחה החדשה דורשת סיסמה או קובץ משלה.</string>
+    <string name="editor_send_file_restored">השליחה המקורית זמינה שוב. יש לנקות את הקובץ החלופי כדי להמשיך לערוך אותה.</string>
+    <string name="editor_not_ready">השינויים לא נשמרו. הטופס מתעדכן. יש לבדוק את השינויים ולנסות שוב.</string>
+    <string name="editor_target_changed">הפריט השתנה. יש לבדוק את מצבו הנוכחי לפני שמירה חוזרת.</string>
+    <string name="editor_save_again">שמירה חוזרת</string>
+    <string name="editor_save_interrupted">הפריט השתנה לפני השמירה. העריכות עדיין כאן.</string>
+    <string name="editor_already_current">השינויים כבר נמצאים בפריט השמור.</string>
+    <string name="editor_validation_title">יש לבדוק את השדות האלה</string>
+    <string name="editor_go_to_first_error">מעבר לשגיאה הראשונה</string>
+    <string name="editor_saving">שומר…</string>
+    <string name="editor_invalid_recipients">יש להזין כתובות דוא״ל תקינות מופרדות בפסיקים.</string>
+    <string name="editor_send_future_date">יש לבחור תאריך ושעה בעתיד.</string>
+    <string name="editor_expiration_after_deletion">תאריך התפוגה חייב להיות בתאריך המחיקה או לפניו.</string>
+    <string name="editor_merge_sources_changed">אחד מהפריטים המקוריים השתנה. יש לעדכן את המיזוג כדי לבדוק את הערכים העדכניים. הפריטים המקוריים יישמרו אלא אם תיבחר אפשרות אחרת.</string>
+    <string name="editor_use_latest">שימוש בעדכני ביותר</string>
+    <string name="editor_keep_mine">שמירת השינוי שלי</string>
+    <string name="editor_unavailable">הפריט הזה כבר אינו זמין לעריכה.</string>
+    <string name="editor_read_error">לא ניתן היה לבדוק אם יש שינויים. יש לנסות שוב לפני השמירה.</string>
+    <string name="editor_reload">טעינה מחדש של הפריט</string>
+    <string name="editor_item_details">פרטי הפריט</string>
 </resources>

@@ -67,6 +67,7 @@ import com.artemchep.keyguard.feature.search.filter.FilterScreen
 import com.artemchep.keyguard.feature.search.filter.component.FilterChipItemComposable
 import com.artemchep.keyguard.feature.search.sort.SortButton
 import com.artemchep.keyguard.feature.twopane.TwoPaneScreen
+import com.artemchep.keyguard.feature.auth.nativeaccount.LinkedVaultFirstSync
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.ui.DropdownMenuExpandableContainer
@@ -640,9 +641,11 @@ private fun VaultHomeScreenListPane(
         pullRefreshState = pullRefreshState,
         bottomBar = {
             val selectionOrNull = (state.content as? VaultListState.Content.Items)?.selection
-            DefaultSelection(
-                state = selectionOrNull,
-            )
+            if (selectionOrNull == null && LocalAppMode.current is AppMode.Main) {
+                LinkedVaultFirstSync()
+            } else {
+                DefaultSelection(state = selectionOrNull)
+            }
         },
         overlay = {
             DefaultProgressBar(

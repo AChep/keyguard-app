@@ -1,6 +1,8 @@
 package com.artemchep.keyguard.feature.home.vault.screen
 
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
@@ -12,6 +14,8 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.common.model.AccountId
 import com.artemchep.keyguard.common.model.DProfile
 import com.artemchep.keyguard.common.model.displayName
@@ -32,7 +36,12 @@ import com.artemchep.keyguard.feature.qr.scanAuthenticator
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.ui.focus.FocusRequester2
 import com.artemchep.keyguard.ui.icons.icon
+import com.artemchep.keyguard.ui.theme.Dimens
 import com.artemchep.keyguard.ui.wizard.WizardBottomBar
+import com.artemchep.keyguard.ui.wizard.WizardHeading
+import com.artemchep.keyguard.ui.wizard.WizardLoading
+import com.artemchep.keyguard.ui.wizard.WizardSecondaryButton
+import com.artemchep.keyguard.ui.wizard.WizardWarning
 import kotlinx.coroutines.flow.map
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.currentKoinScope
@@ -70,11 +79,16 @@ internal fun ScannedAuthenticatorScreen(scan: VaultQrScan) {
     val view = produceScreenState("scan_authenticator", initial = AuthenticatorView(AuthenticatorStep.LOADING)) {
         koin.scanAuthenticator(screenScope, scan, translate(Res.string.one_time_password_authenticator_key)).state
     }
+    ScannedAuthenticatorContent(view)
+}
+
+@Composable
+internal fun ScannedAuthenticatorContent(view: AuthenticatorView) {
     val title = Res.string.scanqr_authenticator_title
     key(view) {
         when (view.step) {
             AuthenticatorStep.LOADING -> ShareList(stringResource(title)) {
-                item { ShareLoading(stringResource(title)) }
+                item { WizardLoading(stringResource(title)) }
             }
 
             AuthenticatorStep.KEYS, AuthenticatorStep.TARGET -> AuthenticatorPicker(view)
@@ -128,7 +142,7 @@ private fun AuthenticatorPicker(view: AuthenticatorView) {
             )
         },
     ) {
-        item { ShareHeader(view.title, view.detail.takeUnless { it == view.title }) }
+        item { WizardHeading(view.title, view.detail.takeUnless { it == view.title }) }
         if (groups.isEmpty()) item { ShareNoMatches() }
         groups.forEach { (section, rows) ->
             item { Section(text = stringResource(section)) }
@@ -164,14 +178,22 @@ private fun ConfirmAuthenticator(view: AuthenticatorView) {
             )
         },
     ) {
-        item { ShareHeader(view.title, view.detail.takeUnless { it == view.title }) }
+        item { WizardHeading(view.title, view.detail.takeUnless { it == view.title }) }
         item {
             val heading = if (row.create) Res.string.otp_migration_target_new else Res.string.cipher_type_login
             Section(text = stringResource(heading))
             ShareRow(row.title, row.detail)
         }
-        if (row.replaces) item { ShareWarning(Res.string.scanqr_authenticator_replace_warning) }
+        if (row.replaces) item { WizardWarning(Res.string.scanqr_authenticator_replace_warning) }
         if (row.reprompt) item { SharePassword(password) }
-        item { ShareDecline(Res.string.otp_migration_picker_title) { view.submit(ScanAuthenticator.BACK, "") } }
+        item {
+            WizardSecondaryButton(
+                text = stringResource(Res.string.otp_migration_picker_title),
+                onClick = { view.submit(ScanAuthenticator.BACK, "") },
+                modifier = Modifier.fillMaxWidth()
+                    .padding(horizontal = Dimens.fieldHorizontalPadding)
+                    .padding(bottom = 8.dp),
+            )
+        }
     }
 }

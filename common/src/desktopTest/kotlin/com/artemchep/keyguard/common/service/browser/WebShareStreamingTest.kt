@@ -276,7 +276,7 @@ class WebShareStreamingTest {
             WebShareVault(getProfiles, getCiphers, getCollections, prepare)
         }
         val parts = WebCatalog().build(item).filter { it.file != null }
-        vault.withPayload(vault.items().single(), parts, checkActive, limits, send)
+        vault.withPayload(vault.items().single(), parts, checkActive, limits, use = send)
     }
 
     private class Source(

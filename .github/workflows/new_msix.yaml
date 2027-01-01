@@ -45,6 +45,7 @@ jobs:
         run: >-
           python -m unittest
           scripts.test_verify_native_bundle.WindowsRuntimeTest
+          scripts.test_verify_native_bundle.MsixCliAliasTest
           scripts.test_run_native_package_smoke.WindowsLauncherTest
       - name: "Setup Gradle (x64)"
         if: matrix.msix_arch == 'x64'
@@ -91,39 +92,12 @@ jobs:
           ./gradlew
           :desktopApp:packageReleaseMsix
           "-Pkeyguard.nativeCargo.cargoOffline=true"
-      - name: "Unpack sideload MSIX"
-        shell: pwsh
-        run: |
-          Get-ChildItem "desktopApp/build/compose/binaries/main-release/msix"
-          $packages = @(Get-ChildItem "desktopApp/build/compose/binaries/main-release/msix/*.msix" |
-            Where-Object { $_.Name -notlike "*-store.msix" })
-          if ($packages.Count -ne 1) {
-            throw "Expected one ${{ matrix.msix_arch }} sideload MSIX package; found $($packages.Count)."
-          }
-          $toolArch = "${{ matrix.msix_arch }}"
-          $candidates = @(Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\$toolArch\makeappx.exe" `
-            -ErrorAction SilentlyContinue)
-          if ($candidates.Count -eq 0 -and $toolArch -ne "x64") {
-            $candidates = @(Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64\makeappx.exe" `
-              -ErrorAction SilentlyContinue)
-          }
-          $makeappx = $candidates |
-            Sort-Object { [version]$_.Directory.Parent.Name } |
-            Select-Object -Last 1
-          if ($null -eq $makeappx) {
-            throw "makeappx.exe was not found for $toolArch or x64."
-          }
-          $target = Join-Path $env:RUNNER_TEMP "keyguard-msix"
-          & $makeappx.FullName unpack /o /p $packages[0].FullName /d $target
-          if ($LASTEXITCODE -ne 0) {
-            throw "makeappx unpack exited $LASTEXITCODE."
-          }
-      - name: "Verify final MSIX native bundle"
+      - name: "Unpack and verify final MSIX native bundles"
         shell: pwsh
         run: >-
-          python scripts/verify_native_bundle.py desktop
-          (Join-Path $env:RUNNER_TEMP "keyguard-msix")
-          --platform windows --arch ${{ matrix.native_arch }}
+          ./scripts/verify_windows_msix.ps1
+          -Directory desktopApp/build/compose/binaries/main-release/msix
+          -Architecture ${{ matrix.native_arch }}
       - name: 'Upload .msix'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:

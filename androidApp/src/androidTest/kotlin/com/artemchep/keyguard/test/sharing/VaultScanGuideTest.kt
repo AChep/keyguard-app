@@ -45,7 +45,7 @@ class VaultScanGuideTest {
                             ScanQrScreen(
                                 state = ScanQrState(),
                                 onLoad = {},
-                                capabilities = VaultQrCapabilities(webSharing = true, passkeys = true),
+                                capabilities = VaultQrCapabilities(passkeys = true),
                             )
                         }
                     }

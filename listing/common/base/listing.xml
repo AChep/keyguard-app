@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-    <string name="listing_summary">Manage passwords</string>
+    <string name="listing_summary">Manage passwords with peer-to-peer sync and shared vaults</string>
     <string name="listing_summary_long">Manage passwords with ease</string>
-    <string name="listing_description_title">Keyguard is a secure password manager that's also nice to use. It works offline and syncs with Bitwarden® and KeePass (KDBX).</string>
+    <string name="listing_description_title">Keyguard is a password manager with peer-to-peer accounts. Pair your devices to sync private or shared vaults. You can also use Bitwarden® or KeePass (KDBX).</string>
     <string name="listing_description_disclaimer_bitwarden_legal">Can be used with any Bitwarden® installation. This product is not associated with the Bitwarden project nor Bitwarden, Inc. Bitwarden® is a registered trademark of Bitwarden Inc.</string>
     <!-- A heading above the list of the most used features -->
     <string name="listing_description_section_essentials">Essentials</string>
@@ -29,10 +29,12 @@
     <string name="listing_description_highlight_gpg_agent">GPG agent and tools: Sign and decrypt with GPG keys that never leave your vault, from other apps or in Keyguard.</string>
     <!-- Desktop only. A list item that starts with the name of the feature. Coding agents are AI tools that write code -->
     <string name="listing_description_highlight_environments_desktop">Environments (beta): Keep environment variables, such as API keys, in your vault and pass them to local tools and coding agents.</string>
-    <string name="listing_description_highlight_multiple_accounts">Multiple accounts: Sign in to several Bitwarden and KeePass accounts and see their items in one vault.</string>
+    <!-- A shared vault is a peer-to-peer account. The owner grants guests access to collections of items. -->
+    <string name="listing_description_highlight_shared_vaults">Shared vaults let you choose who can view or edit each collection.</string>
+    <string name="listing_description_highlight_multiple_accounts">See items from multiple accounts in one vault.</string>
     <!-- A list item that starts with the name of the feature. The server is a Bitwarden server that the user hosts -->
     <string name="listing_description_highlight_self_hosted">Self-hosted servers: Connect to your own server with single sign-on, client certificates and custom HTTP headers.</string>
-    <string name="listing_description_highlight_offline">Offline: View your vault and add or edit items without a connection. Edits merge field by field on the next sync.</string>
+    <string name="listing_description_highlight_offline">View, add and edit items offline. Changes merge field by field when you sync.</string>
     <!-- A list item that starts with the name of the feature -->
     <string name="listing_description_highlight_import">Import: Move your passwords from browsers and other password managers.</string>
     <!-- Android only. A list item that starts with the name of the feature -->

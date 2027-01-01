@@ -268,7 +268,10 @@ class WebAuthnAuthenticator(
             val coseKey = when (publicKey) {
                 is PasskeyPublicKey.EcP256 -> coseKeyEs256(publicKey.x, publicKey.y)
                 is PasskeyPublicKey.EcP384 -> coseKeyEs384(publicKey.x, publicKey.y)
+                is PasskeyPublicKey.EcP521 -> coseKeyEs512(publicKey.x, publicKey.y)
                 is PasskeyPublicKey.MlDsa -> coseKeyMlDsa(publicKey)
+                is PasskeyPublicKey.Ed25519 -> coseKeyEdDsa(publicKey.raw)
+                is PasskeyPublicKey.Rsa -> coseKeyRs256(publicKey.modulus, publicKey.exponent)
             }
             return RegistrationKey(
                 profile = material.profile,

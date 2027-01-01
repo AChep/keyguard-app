@@ -17,6 +17,7 @@ import java.net.ServerSocket
 import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /** Optional cross-runtime test. The loopback control socket stands in for the camera and keyboard. */
@@ -58,6 +59,13 @@ class PhoneShareInteropTest {
                         assertEquals(session, manager.resume(session.id))
                         val status = foreground.status.first() as VaultShareStatus.Connected
                         assertTrue(status.review)
+                        if (timed) {
+                            val prompt = owner.state.value
+                            foreground.status.first {
+                                it is VaultShareStatus.Connected && it.review && it.seconds in 1 until status.seconds
+                            }
+                            assertSame(prompt, owner.state.value)
+                        }
                     }
                     assertEquals(session.id, foreground.finished.await())
                 }

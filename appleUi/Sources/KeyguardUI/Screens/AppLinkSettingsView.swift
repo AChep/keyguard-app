@@ -30,7 +30,8 @@ struct AppLinkSettingsView: View {
                 AppLinkLinkedView(
                     snapshot: snapshot,
                     makeDevicesSession: { [sessions] in sessions.makeAppLinkDevicesSession() },
-                    thisDevice: { thisDeviceSection(fingerprint: $0) },
+                    thisDevice: { thisDeviceSection(fingerprint: $0, deviceId: $1) },
+                    showDetails: { destination = .details($0) },
                     categories: { categoriesSection },
                     addDevice: { scan in destination = .pair(scan: scan) },
                     rename: model.rename,
@@ -71,40 +72,57 @@ struct AppLinkSettingsView: View {
                 .disabled(!snapshot.canLink)
             }
 
-            thisDeviceSection(fingerprint: nil)
+            thisDeviceSection(fingerprint: nil, deviceId: nil)
             categoriesSection
             AppLinkInfoSection(notes: AppLinkInfoSection.howItWorks)
         }
     }
 
     /// This device: its name and the relay it reaches the other devices through.
-    private func thisDeviceSection(fingerprint: String?) -> some View {
+    private func thisDeviceSection(fingerprint: String?, deviceId: String?) -> some View {
         Section(L10n.appLinkThisDevice) {
-            Button(action: model.rename) {
-                HStack {
-                    Label {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(snapshot.deviceLabel)
-                                .fixedSize(horizontal: false, vertical: true)
-                            if let fingerprint, !fingerprint.isEmpty {
-                                Text(fingerprint)
-                                    .font(.footnote.monospaced())
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
-                    } icon: {
-                        Image(systemName: PairingStageView.thisDeviceSymbol)
+            HStack {
+                Button {
+                    if let deviceId {
+                        destination = .details(deviceId)
+                    } else {
+                        model.rename()
                     }
-                    Spacer(minLength: 8)
-                    Image(systemName: "pencil")
-                        .foregroundStyle(.secondary)
-                        .accessibilityHidden(true)
+                } label: {
+                    HStack {
+                        Label {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(snapshot.deviceLabel)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                if let fingerprint, !fingerprint.isEmpty {
+                                    Text(fingerprint)
+                                        .font(.footnote.monospaced())
+                                        .foregroundStyle(.secondary)
+                                }
+                            }
+                        } icon: {
+                            Image(systemName: PairingStageView.thisDeviceSymbol)
+                        }
+                        Spacer(minLength: 8)
+                        if deviceId == nil {
+                            Image(systemName: "pencil")
+                                .foregroundStyle(.secondary)
+                                .accessibilityHidden(true)
+                        }
+                    }
+                    .touchTarget()
+                    .contentShape(Rectangle())
                 }
-                .touchTarget()
-                .contentShape(Rectangle())
+                .accessibilityHint(deviceId == nil ? L10n.rename : L10n.nativeDeviceDetails)
+                if deviceId != nil {
+                    Button(action: model.rename) {
+                        Label(L10n.rename, systemImage: "pencil")
+                            .labelStyle(.iconOnly)
+                            .touchTarget()
+                    }
+                }
             }
             .buttonStyle(.plain)
-            .accessibilityHint(L10n.rename)
             Button {
                 destination = .connection
             } label: {
@@ -151,6 +169,8 @@ struct AppLinkSettingsView: View {
                 addAnotherTitle: L10n.appLinkLinkAnotherDevice,
                 onComplete: { self.destination = nil }
             )
+        case .details(let id):
+            AppLinkDeviceDetailsView(deviceId: id, makeSession: sessions.makeAppLinkDeviceDetailsSession)
         case .connection:
             AppLinkConnectionView(
                 makeSource: { [sessions] in sessions.makeAppLinkConnectionSession() }
@@ -163,6 +183,7 @@ struct AppLinkSettingsView: View {
 private enum AppLinkDestination: Hashable {
     /// Links a device; this device scans the code of the other one, or shows its own.
     case pair(scan: Bool)
+    case details(String)
     /// How this device reaches the other ones.
     case connection
 }
@@ -170,7 +191,8 @@ private enum AppLinkDestination: Hashable {
 /// The devices of the link as a mesh, this device, what it syncs, and unlinking.
 private struct AppLinkLinkedView<ThisDevice: View, Categories: View>: View {
     let snapshot: AppLinkSnapshot
-    @ViewBuilder let thisDevice: (String?) -> ThisDevice
+    @ViewBuilder let thisDevice: (String?, String?) -> ThisDevice
+    let showDetails: (String) -> Void
     @ViewBuilder let categories: () -> Categories
     /// Links another device, scanning its code if `true`, or showing one.
     let addDevice: @MainActor (_ scan: Bool) -> Void
@@ -183,7 +205,8 @@ private struct AppLinkLinkedView<ThisDevice: View, Categories: View>: View {
     init(
         snapshot: AppLinkSnapshot,
         makeDevicesSession: @escaping () -> KeyguardDevicesSession,
-        @ViewBuilder thisDevice: @escaping (String?) -> ThisDevice,
+        @ViewBuilder thisDevice: @escaping (String?, String?) -> ThisDevice,
+        showDetails: @escaping (String) -> Void,
         @ViewBuilder categories: @escaping () -> Categories,
         addDevice: @escaping @MainActor (_ scan: Bool) -> Void,
         rename: @escaping @MainActor () -> Void,
@@ -191,6 +214,7 @@ private struct AppLinkLinkedView<ThisDevice: View, Categories: View>: View {
     ) {
         self.snapshot = snapshot
         self.thisDevice = thisDevice
+        self.showDetails = showDetails
         self.categories = categories
         self.addDevice = addDevice
         self.rename = rename
@@ -205,6 +229,8 @@ private struct AppLinkLinkedView<ThisDevice: View, Categories: View>: View {
             if devices.loaded {
                 SettingsForm {
                     let peers = devices.devices.filter { !$0.isThisDevice }
+                    let local = devices.devices.first(where: \.isThisDevice)
+                    let openDetails = devices.removed ? nil : showDetails
                     if devices.removed {
                         Section {
                             KeyguardDevicesRemovedRow(snapshot: devices)
@@ -218,6 +244,7 @@ private struct AppLinkLinkedView<ThisDevice: View, Categories: View>: View {
                                     peers: peers,
                                     model: devicesModel,
                                     thisDeviceLabel: snapshot.deviceLabel,
+                                    showDetails: openDetails,
                                     rename: rename,
                                     openConnection: openConnection
                                 )
@@ -236,9 +263,10 @@ private struct AppLinkLinkedView<ThisDevice: View, Categories: View>: View {
                     KeyguardDevicesListSection(
                         title: L10n.appLinkOtherDevicesSectionTitle,
                         model: devicesModel,
+                        showDetails: openDetails,
                         addDevice: devices.canAddDevice ? addDevice : nil
                     )
-                    thisDevice(devices.devices.first(where: \.isThisDevice)?.fingerprint)
+                    thisDevice(local?.fingerprint, devices.removed ? nil : local?.id)
                     categories()
                     KeyguardDevicesLeaveSection(model: devicesModel)
                     AppLinkInfoSection(notes: AppLinkInfoSection.howItWorks)

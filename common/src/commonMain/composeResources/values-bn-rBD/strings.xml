@@ -6,10 +6,12 @@
     <string name="quit">বের হোন</string>
     <string name="yes">হ্যাঁ</string>
     <string name="no">না</string>
+    <!-- Main window title for the portable edition of Keyguard -->
+    <string name="portable_window_title">Keyguard Portable</string>
     <!-- On click brings Keyguard app to the front -->
-    <string name="show_keyguard">কীগার্ডে দেখুন</string>
+    <string name="show_keyguard">Keyguard দেখান</string>
     <!-- On click closes the Keyguard app -->
-    <string name="quit_keyguard">Quit Keyguard</string>
+    <string name="quit_keyguard">Keyguard বন্ধ করুন</string>
     <string name="loading">লোড হচ্ছে…</string>
     <string name="select">নির্বাচন করুন</string>
     <string name="open_action">খুলুন</string>
@@ -22,7 +24,7 @@
     <string name="server">সার্ভার</string>
     <string name="confirm">নিশ্চিত করুন</string>
     <!-- Returns to the previous step -->
-    <string name="back">Back</string>
+    <string name="back">ফিরে যান</string>
     <string name="change">পরিবর্তন করুন</string>
     <string name="website">ওয়েবসাইট</string>
     <string name="phone">ফোন</string>
@@ -39,6 +41,10 @@
     <string name="instance_service_stopped_text">ইনস্ট্যান্স সেবা বন্ধ হয়ে গেছে এবং পুনরুদ্ধার করা যায়নি। সম্পাদনার কাজ শেষ করে Keyguard থেকে প্রস্থান করুন এবং আবার খুলুন। পুনরায় চালু করার আগে Keyguard আবার খোলার চেষ্টা করলেও এই উইন্ডো সক্রিয় হবে না।</string>
     <!-- A name of a thing, such as an account -->
     <string name="generic_name">নাম</string>
+    <!-- Two independent details shown on one line, for example a label and a short ID. -->
+    <string name="generic_detail_pair"><xliff:g id="first" example="Private vault">%1$s</xliff:g> · <xliff:g id="second" example="3 devices">%2$s</xliff:g></string>
+    <!-- Punctuation and spacing between names in a compact list. -->
+    <string name="generic_list_separator">, </string>
     <string name="description">বর্ণনা</string>
     <string name="result">ফলাফল</string>
     <!-- Text input -->
@@ -57,7 +63,7 @@
     <string name="wordlist">শব্দের তালিকা</string>
     <string name="username">ইউজারনেম</string>
     <string name="password">পাসওয়ার্ড</string>
-    <string name="app_password">অ্যাপের পাসওয়ার্ড</string>
+    <string name="app_password">অ্যাপ পাসওয়ার্ড</string>
     <string name="current_password">বর্তমান পাসওয়ার্ড</string>
     <string name="new_password">নতুন পাসওয়ার্ড</string>
     <string name="no_password">পাসওয়ার্ড ছাড়া</string>
@@ -72,10 +78,10 @@
     <string name="file_status_downloading_failed">ডাউনলোড ব্যর্থ</string>
     <string name="file_status_download_failed_auto_resuming">ডাউনলোড ব্যর্থ হয়েছে, স্বয়ংক্রিয়ভাবে আবার শুরু হচ্ছে</string>
     <string name="file_status_downloaded">ডাউনলোড হয়েছে</string>
-    <string name="file_status_available_offline">Available offline</string>
-    <string name="file_status_saving_offline">Saving for offline use</string>
-    <string name="file_status_saving_offline_failed">Couldn't save for offline use</string>
-    <string name="file_status_waiting_for_unmetered_network">Waiting for an unmetered network</string>
+    <string name="file_status_available_offline">অফলাইনে উপলব্ধ</string>
+    <string name="file_status_saving_offline">অফলাইনের জন্য সংরক্ষণ করা হচ্ছে</string>
+    <string name="file_status_saving_offline_failed">অফলাইনের জন্য সংরক্ষণ করা যায়নি</string>
+    <string name="file_status_waiting_for_unmetered_network">আনমিটারড নেটওয়ার্কের অপেক্ষায়</string>
     <string name="email">ইমেইল</string>
     <string name="email_verified">যাচাইকৃত</string>
     <string name="email_not_verified">যাচাই করা হয় নি</string>
@@ -100,6 +106,7 @@
     <string name="status_starting">শুরু হচ্ছে</string>
     <string name="status_ready">প্রস্তুত</string>
     <string name="ready_status_beta">বেটা</string>
+    <string name="ready_status_beta_text">এই ফিচারটি বেটা পর্যায়ে আছে। আমরা এটিকে আরও উন্নত করতে কাজ করছি।</string>
     <string name="ready_status_alpha">আলফা</string>
     <string name="learn_more">আরো জানুন</string>
     <string name="phone_number">ফোন নাম্বার</string>
@@ -109,10 +116,12 @@
     <string name="card_number">কার্ড নাম্বার</string>
     <string name="card_number_empty_label">কার্ড নাম্বার ছাড়া</string>
     <string name="card_type">ব্র্যান্ড</string>
-    <string name="card_cvv">সিকিউরিটি কোড</string>
+    <string name="card_cvv">নিরাপত্তা কোড</string>
     <string name="card_cvv_short_label">CVV</string>
     <string name="card_valid_from">শুরুর তারিখ</string>
     <string name="card_valid_to">শেষের তারিখ</string>
+    <string name="card_valid_from_month">শুরুর মাস</string>
+    <string name="card_valid_from_year">শুরুর বছর</string>
     <string name="card_expiry_month">কার্ডের মেয়াদ শেষের মাস</string>
     <string name="card_expiry_year">কার্ডের মেয়াদ শেষের বছর</string>
     <string name="cardholder_name">কার্ডহোল্ডারের নাম</string>
@@ -120,7 +129,7 @@
     <string name="bank_account_name_on_account">অ্যাকাউন্টধারীর নাম</string>
     <string name="bank_account_type">অ্যাকাউন্টের ধরন</string>
     <string name="bank_account_number">অ্যাকাউন্ট নম্বর</string>
-    <!-- The number that identifies a bank, such as the ABA routing number in the US -->
+    <!-- Use the local domestic bank code, such as sort code in the UK. Branch number has a separate field. -->
     <string name="bank_account_routing_number">রাউটিং নম্বর</string>
     <string name="bank_account_branch_number">শাখা নম্বর</string>
     <!-- Personal identification number of a bank account -->
@@ -131,7 +140,7 @@
     <string name="bank_account_iban">IBAN</string>
     <!-- The phone number to contact the bank -->
     <string name="bank_account_phone">ব্যাংকের ফোন নম্বর</string>
-    <!-- A type of a bank account -->
+    <!-- Use the local term for an everyday payment account, such as current account in the UK. -->
     <string name="bank_account_type_checking">চলতি হিসাব</string>
     <!-- A type of a bank account -->
     <string name="bank_account_type_savings">সঞ্চয়ী হিসাব</string>
@@ -177,9 +186,10 @@
     <string name="visible">দৃশ্যমান</string>
     <!-- Shows up instead of a value if a value is an empty text -->
     <string name="empty_value">খালি</string>
-    <!-- Social Security Number -->
+    <!-- Personal ID number. Use the local name, such as BSN in the Netherlands or CPR-nummer in Denmark. -->
     <string name="ssn">জাতীয় পরিচয়পত্র নম্বর</string>
     <string name="city">শহর</string>
+    <!-- Use the local address term for a state, province, county or region. -->
     <string name="state">বিভাগ</string>
     <string name="info">তথ্য</string>
     <string name="info_dialog_empty_text">অতিরিক্ত কোনো তথ্য নেই</string>
@@ -209,9 +219,9 @@
     <string name="item_incomplete_title">অসম্পূর্ণ তথ্য</string>
     <string name="item_incomplete_text">এই ভল্ট আইটেমটিতে কিছু গুরুত্বপূর্ণ তথ্য অনুপস্থিত।</string>
     <string name="item_content_missing_text">সার্ভার এই আইটেমটি বিষয়বস্তু ছাড়া পাঠিয়েছে। Keyguard নিজের কাছে থাকা কপিটি রেখে দেয়।</string>
-    <string name="item_totp_unsupported_title">Unsupported one-time password</string>
-    <string name="item_totp_unsupported_text">Keyguard can't generate codes from this one-time password. The value is kept as is.</string>
-    <string name="item_totp_unsupported_badge">Unsupported</string>
+    <string name="item_totp_unsupported_title">অসমর্থিত ওয়ান-টাইম পাসওয়ার্ড</string>
+    <string name="item_totp_unsupported_text">Keyguard এই ওয়ান-টাইম পাসওয়ার্ড থেকে কোড তৈরি করতে পারে না। মান যেমন আছে তেমনই রাখা হয়েছে।</string>
+    <string name="item_totp_unsupported_badge">অসমর্থিত</string>
     <string name="item">আইটেম</string>
     <string name="items">আইটেমগুলো</string>
     <string name="items_n"><xliff:g id="size" example="15">%1$s</xliff:g> আইটেম</string>
@@ -241,8 +251,8 @@
     <string name="organizations">সংগঠনসমূহ</string>
     <string name="organizations_empty_label">সংগঠন ছাড়া</string>
     <string name="organizations_empty_text">আপনি যেসব সংস্থার সদস্য, সেগুলো এখানে দেখা যাবে।</string>
-    <string name="equivalent_domains">কাছাকাছি ডোমেইনগুলো</string>
-    <string name="equivalent_domains_empty_label">কাছাকাছি কোনো ডোমেইন নেই</string>
+    <string name="equivalent_domains">সমতুল্য ডোমেইনগুলো</string>
+    <string name="equivalent_domains_empty_label">কোনো সমতুল্য ডোমেইন নেই</string>
     <string name="equivalent_domains_empty_text">মিল খোঁজার সময় সার্ভার যেসব ডোমেইনকে সমতুল্য হিসেবে গণ্য করে, সেগুলো এখানে দেখা যাবে।</string>
     <string name="retry">পুনরায় চেষ্টা</string>
     <string name="misc">বিবিধ</string>
@@ -254,6 +264,10 @@
     <string name="add">যুক্ত করুন</string>
     <string name="add_integration">ইন্টিগ্রেশন যোগ করুন</string>
     <string name="account">অ্যাকাউন্ট</string>
+    <!-- Peer-to-peer account types. Only the owner of a shared vault can invite guests. -->
+    <string name="account_private_vault">ব্যক্তিগত ভল্ট</string>
+    <!-- Peer-to-peer account type. The owner shares collections with invited people. -->
+    <string name="account_shared_vault">শেয়ার করা ভল্ট</string>
     <string name="accounts">অ্যাকাউন্টগুলো</string>
     <string name="accounts_empty_label">কোনো অ্যাকাউন্ট নেই</string>
     <string name="account_none">অ্যাকাউন্ট ছাড়া</string>
@@ -283,8 +297,8 @@
     <string name="select_linked_type">একটি ধরন নির্বাচন করুন</string>
     <string name="select_file">একটি ফাইল নির্বাচন করুন</string>
     <string name="additem_attachments_drop_here">সংযুক্তি হিসেবে যুক্ত করতে এখানে একটি ফাইল ড্রপ করুন</string>
-    <string name="file_drop_single_file_only">Drop one file at a time</string>
-    <string name="file_drop_here">Drop a file here</string>
+    <string name="file_drop_single_file_only">একবারে একটিই ফাইল ড্রপ করুন</string>
+    <string name="file_drop_here">এখানে একটি ফাইল ড্রপ করুন</string>
     <string name="addsend_drop_file_to_replace">সিলেক্টেড ফাইলটি প্রতিস্থাপন করতে একটি ফাইল ড্রপ করুন</string>
     <string name="autofill">অটোফিল</string>
     <string name="autofill_and_save_uri">অটোফিল ও অ্যাপ কিংবা ওয়েবসাইটের তথ্য সংরক্ষণ করুন</string>
@@ -314,15 +328,15 @@
     <string name="passkey_discoverable">খুঁজে পাওয়া সম্ভব</string>
     <string name="passkey_user_username">ইউজারনেম</string>
     <string name="passkey_user_display_name">প্রদর্শিত নাম</string>
-    <string name="passkey_unknown_username">Unknown username</string>
+    <string name="passkey_unknown_username">অজানা ইউজারনেম</string>
     <string name="ignored_alerts">উপেক্ষা করা সতর্কতাগুলো</string>
-    <string name="api_key">API চাবি</string>
+    <string name="api_key">API কী</string>
     <string name="api_token">API টোকেন</string>
     <string name="zone_id">জোন ID</string>
     <string name="destination_email">গন্তব্য ইমেইল</string>
     <string name="domain">ডোমেইন</string>
     <string name="add_to_home_screen">হোমস্ক্রিনে যুক্ত করুন</string>
-    <string name="favorite">Favorite</string>
+    <string name="favorite">ফেভারিট</string>
     <string name="edit">সম্পাদন</string>
     <string name="delete">মুছুন</string>
     <string name="remove">সরান</string>
@@ -332,7 +346,7 @@
     <string name="pkcs12_password_note">এই PKCS#12 বান্ডলটি এনক্রিপ্ট করা আছে।</string>
     <string name="reused_password">পুনঃব্যবহার করা পাসওয়ার্ড</string>
     <string name="reused_passwords">পুনঃব্যবহার করা পাসওয়ার্ডগুলো</string>
-    <string name="one_time_password">ওয়ান টাইম পাসওয়ার্ড</string>
+    <string name="one_time_password">ওয়ান-টাইম পাসওয়ার্ড</string>
     <string name="one_time_password_authenticator_key">অথেন্টিকেটর চাবি</string>
     <string name="passkey_use_short">ব্যবহার করুন</string>
     <string name="password_save">পাসওয়ার্ড সংরক্ষণ করুন</string>
@@ -340,7 +354,7 @@
     <string name="passkey_available">পাসকী উপলব্ধ</string>
     <string name="passkey_credential_load_failed_title">পাসকী লোড করা যায়নি</string>
     <string name="passkey_credential_id_label">ক্রেডেনশিয়াল ID</string>
-    <string name="passkey_approval_sign_in_message">Sign in to <xliff:g id="site" example="example.com">%1$s</xliff:g> with a passkey:</string>
+    <string name="passkey_approval_sign_in_message"><xliff:g id="site" example="example.com">%1$s</xliff:g>-এ পাসকী দিয়ে সাইন ইন করুন:</string>
     <string name="twofa_available">দুই-ধাপের যাচাইকরণ উপলব্ধ</string>
     <string name="custom">পছন্দমতো</string>
     <string name="grant_permission">অনুমতি দিন</string>
@@ -374,7 +388,7 @@
     <string name="encryption_hash">হ্যাশ</string>
     <string name="encryption_salt">সল্ট</string>
     <!-- A key that encrypts another key, such as the key of the vault -->
-    <string name="encryption_key_encryption_key">Key-encryption key</string>
+    <string name="encryption_key_encryption_key">কী-এনক্রিপশন কী</string>
     <string name="encryption_algorithm_256bit_aes">256-bit AES</string>
     <string name="encryption_random_bits_data"><xliff:g id="length" example="64">%1$d</xliff:g> বিটের এলোমেলো ডেটা</string>
     <string name="none">কোনোটাই নয়</string>
@@ -390,10 +404,10 @@
     <string name="hide_secure_note">একটি নিরাপদ নোট লুকান</string>
     <string name="master_password_hint">মাস্টার পাসওয়ার্ডের ইঙ্গিত</string>
     <string name="public_key">উন্মুক্ত চাবি</string>
-    <string name="private_key">গোপন চাবি</string>
+    <string name="private_key">প্রাইভেট কী</string>
     <string name="fingerprint">ফিঙ্গারপ্রিন্ট</string>
     <string name="key_type">চাবির ধরন</string>
-    <string name="key_pair">চাবির জোড়া</string>
+    <string name="key_pair">কী পেয়ার</string>
     <string name="key_id">চাবির আইডি</string>
     <string name="keygrip">কীগ্রিপ</string>
     <string name="algorithm">অ্যালগরিদম</string>
@@ -405,28 +419,29 @@
     <string name="key_gpg_value_placeholder">এখানে কিছু নেই। শুরু করতে একটি GPG চাবি তৈরি করুন!</string>
     <string name="fingerprint_phrase">ফিঙ্গারপ্রিন্ট বাক্যাংশ</string>
     <string name="fingerprint_phrase_help_title">ফিঙ্গারপ্রিন্ট কী?</string>
-    <string name="filter_auth_reprompt_items">পুনরায় যাচাইকরণের অনুরোধ</string>
+    <string name="filter_auth_reprompt_items">পুনরায় যাচাইকরণ</string>
     <string name="filter_pending_items">সিঙ্কের অপেক্ষায়</string>
     <string name="filter_failed_items">ব্যর্থ</string>
-    <string name="storage_title">Storage</string>
-    <string name="account_storage_personal">Personal files</string>
-    <string name="account_storage_unique">Unique files</string>
-    <string name="account_storage_kdbx">KDBX file</string>
-    <string name="account_storage_at_sync">Size at last sync</string>
-    <string name="account_storage_organization">Organization files</string>
-    <string name="account_storage_sends">File Sends</string>
-    <string name="account_storage_largest">Largest files</string>
-    <string name="account_storage_unknown_size">Size unknown</string>
-    <string name="account_storage_minimum">At least <xliff:g id="size" example="10 MB">%1$s</xliff:g></string>
+    <string name="storage_title">স্টোরেজ</string>
+    <string name="account_storage_personal">ব্যক্তিগত ফাইল</string>
+    <string name="account_storage_unique">অনন্য ফাইল</string>
+    <string name="account_storage_kdbx">KDBX ফাইল</string>
+    <string name="account_storage_at_sync">শেষ সিঙ্কের সময় আকার</string>
+    <string name="account_storage_organization">অর্গানাইজেশনের ফাইল</string>
+    <string name="account_storage_sends">ফাইল সেন্ড</string>
+    <string name="account_storage_largest">বৃহত্তম ফাইল</string>
+    <string name="account_storage_unknown_size">আকার অজানা</string>
+    <string name="account_storage_minimum">কমপক্ষে <xliff:g id="size" example="10 MB">%1$s</xliff:g></string>
     <string name="account_storage_detail"><xliff:g id="first" example="Attachments">%1$s</xliff:g> · <xliff:g id="second" example="20">%2$s</xliff:g></string>
-    <string name="account_premium_organization">Through an organization</string>
-    <string name="account_premium_personal">Personal subscription</string>
-    <string name="account_created_date">Created on <xliff:g id="date" example="1 January 1970">%1$s</xliff:g></string>
-    <string name="bitwarden_premium">বিটওয়ার্ডেন প্রিমিয়াম</string>
-    <string name="bitwarden_premium_required">বিটওয়ার্ডেন প্রিমিয়াম প্রয়োজন</string>
-    <string name="bitwarden_unofficial_server">আনঅফিশিয়াল বিটওয়ার্ডেন সার্ভার</string>
+    <string name="account_premium_organization">অর্গানাইজেশনের মাধ্যমে</string>
+    <string name="account_premium_personal">ব্যক্তিগত সাবস্ক্রিপশন</string>
+    <string name="account_created_date">তৈরি হয়েছে <xliff:g id="date" example="1 January 1970">%1$s</xliff:g></string>
+    <string name="bitwarden_premium">Bitwarden প্রিমিয়াম</string>
+    <string name="bitwarden_premium_required">Bitwarden প্রিমিয়াম প্রয়োজন</string>
+    <string name="bitwarden_unofficial_server">আনঅফিশিয়াল Bitwarden সার্ভার</string>
     <string name="server_version">সার্ভার ভার্সন <xliff:g id="version" example="1.0.0">%1$s</xliff:g></string>
     <string name="database_version">ডাটাবেজ ভার্সন <xliff:g id="version" example="1.0.0">%1$s</xliff:g></string>
+    <string name="account_kdbx_version">KDBX <xliff:g id="version" example="4.1">%1$s</xliff:g></string>
     <string name="clear_file">মুছুন</string>
     <string name="replace_key_file">একটি চাবি ফাইল প্রতিস্থাপন করুন</string>
     <string name="select_key_file">একটি চাবি ফাইল নির্বাচন করুন</string>
@@ -436,6 +451,25 @@
     <string name="database_location_local">স্থানীয় ফাইল</string>
     <string name="open_database">একটি ডাটাবেজ খুলুন</string>
     <string name="create_database">একটি ডাটাবেজ তৈরি করুন</string>
+    <string name="keepass_database_access">ডেটাবেসে অ্যাক্সেস</string>
+    <string name="keepass_restore_access">অ্যাক্সেস ফিরিয়ে আনুন</string>
+    <string name="keepass_access_busy">সিঙ্ক শেষ হওয়া পর্যন্ত অপেক্ষা করুন, তারপর আবার চেষ্টা করুন।</string>
+    <string name="keepass_access_select">Keyguard-কে পড়া ও লেখার অনুমতি দিতে <xliff:g id="file" example="Vault.kdbx">%1$s</xliff:g> আবার নির্বাচন করুন।</string>
+    <string name="keepass_access_folder">সিঙ্ক অ্যাপ ফাইলটি প্রতিস্থাপন করলে অ্যাক্সেস ধরে রাখতে ফাইলটি যে ফোল্ডারে আছে, সেটি নির্বাচন করুন। ওই ফোল্ডারের ভেতরের সব ফাইল ও সাবফোল্ডারে Keyguard-এর অ্যাক্সেস থাকবে।</string>
+    <string name="keepass_access_wrong_file">মূল ডেটাবেসটি যেখানে ছিল, সেখান থেকেই নির্বাচন করুন।</string>
+    <string name="keepass_access_wrong_folder">ডেটাবেসটি যে ফোল্ডারে সরাসরি রয়েছে, সেই ফোল্ডারটি বেছে নিন।</string>
+    <string name="keepass_access_read_only">ডেটাবেস পড়তে ও তাতে লিখতে Keyguard-এর স্থায়ী অনুমতি প্রয়োজন।</string>
+    <string name="keepass_access_invalid">Keyguard এই ডেটাবেসটি খুলতে পারেনি। ফাইলটি পরীক্ষা করে আবার চেষ্টা করুন।</string>
+    <!-- Shown when the user picks another database while restoring access. The storage account is the Google Drive account, WebDAV server or S3 bucket that holds the database. -->
+    <string name="keepass_access_wrong_target">একই স্টোরেজ অ্যাকাউন্ট ও অবস্থানে থাকা মূল ডেটাবেসটি ব্যবহার করুন।</string>
+    <string name="keepass_access_unavailable">এই ডেটাবেসটি যাচাই করা যায়নি। কোনো পরিবর্তন সংরক্ষণ করা হয়নি।</string>
+    <string name="keepass_confirm_original">এটাই কি আসল ডেটাবেস?</string>
+    <string name="keepass_confirm_original_message">সিঙ্কের সময় আপনার অপেক্ষমাণ পরিবর্তনগুলো এই ডেটাবেসে লেখা হতে পারে।</string>
+    <string name="keepass_credentials_update">ডেটাবেসের ক্রেডেনশিয়াল হালনাগাদ করুন</string>
+    <string name="keepass_credentials_update_message">পাসওয়ার্ড লিখুন, কী ফাইল নির্বাচন করুন, অথবা দুটিই দিন। এতে ডেটাবেস পাসওয়ার্ড বা কী ফাইল বদলাবে না।</string>
+    <string name="keepass_credentials_keep_key_file">সংরক্ষিত কী ফাইল ব্যবহার করুন</string>
+    <string name="keepass_credentials_no_key_file">কী ফাইল ছাড়া</string>
+    <string name="keepass_key_file_too_large">সর্বোচ্চ <xliff:g id="size" example="4 MiB">%1$s</xliff:g> আকারের একটি কী ফাইল বেছে নিন।</string>
     <string name="addaccount_method_header_title">অ্যাকাউন্ট যোগ করুন</string>
     <string name="addaccount_method_manual_title">ম্যানুয়াল লগইন</string>
     <string name="addaccount_method_manual_text">এই ঘড়িতে লগইন তথ্য দিন</string>
@@ -461,13 +495,26 @@
     <string name="addaccount_method_phone_pick">ফোন নির্বাচন করুন</string>
     <string name="companionauth_header_title">ঘড়ি সেটআপ</string>
     <string name="companionauth_header_text">এই অ্যাকাউন্টটি আপনার ঘড়িতে যোগ করতে সাইন ইন করুন</string>
-    <string name="qr_wifi_description_text">এই ওয়াইফাই নেটওয়ার্কে যুক্ত হতে অন্য ডিভাইস দিয়ে এই QR কোডটি স্ক্যান করুন।</string>
+    <string name="qr_wifi_description_text">এই Wi-Fi নেটওয়ার্কে যুক্ত হতে অন্য ডিভাইস দিয়ে এই QR কোডটি স্ক্যান করুন।</string>
     <string name="qr_generate_button">QR কোড জেনারেট করুন</string>
     <string name="pro_tip">গুরুত্বপূর্ণ উপদেশ: <xliff:g id="tip" example="Wake up early and work a lot!">%1$s</xliff:g></string>
     <string name="pro_tip_generate_email_relay_title">আরও গোপনীয়তার জন্য প্রতিবার আলাদা ইমেইল ঠিকানা তৈরি করুন।</string>
     <string name="account_last_synced_at">সর্বশেষ সিঙ্ক হয়েছে <xliff:g id="date" example="1 January 1970 12:30">%1$s</xliff:g></string>
+    <string name="account_sync_sign_in_required">সাইন ইন করা প্রয়োজন</string>
+    <string name="account_sync_failed_at">সিঙ্ক ব্যর্থ হয়েছে: <xliff:g id="date" example="1 January 1970 12:30">%1$s</xliff:g></string>
     <string name="account_action_change_name_title">নাম পরিবর্তন করুন</string>
     <string name="account_action_change_color_title">রং পরিবর্তন করুন</string>
+    <string name="account_action_change_icon_title">আইকন পরিবর্তন করুন</string>
+    <string name="native_icon_personal">আমার আইকন</string>
+    <string name="native_icon_personal_hint">এই ভল্টে শুধু আপনার ডিভাইসগুলো এই আইকনটি পাবে।</string>
+    <string name="native_icon_shared">শেয়ার করা ভল্টের আইকন</string>
+    <string name="native_icon_shared_hint">এই ভল্টের সবাই শেয়ার করা আইকনটি দেখতে পাবেন। ব্যক্তিগত আইকন অগ্রাধিকার পায়।</string>
+    <string name="native_icon_shared_missing">শেয়ার করা আইকনটি এখনো এই ডিভাইসে সিঙ্ক হয়নি।</string>
+    <string name="native_icon_publish">শেয়ার করা ভল্টের আইকন সেট করুন</string>
+    <string name="native_icon_remove_shared">শেয়ার করা ভল্টের আইকন সরিয়ে দিন</string>
+    <string name="native_icon_using_personal">আমার আইকন ব্যবহার করা হচ্ছে</string>
+    <string name="native_icon_using_shared">শেয়ার করা ভল্টের আইকন ব্যবহার করা হচ্ছে</string>
+    <string name="native_icon_using_default">ডিফল্ট আইকন ব্যবহার করা হচ্ছে</string>
     <string name="account_action_change_master_password_hint_title">মাস্টার পাসওয়ার্ডের হিন্ট পরিবর্তন করুন</string>
     <string name="account_action_sign_out_title">সাইন আউট</string>
     <string name="account_action_sign_in_title">সাইন ইন</string>
@@ -485,6 +532,10 @@
     <string name="account_action_tfa_active_status">সক্রিয়</string>
     <string name="account_action_items_title">আইটেম</string>
     <string name="account_action_log_out_title">সাইন আউট</string>
+    <string name="account_sign_in_error_no_verified_profile">Keyguard এই অ্যাকাউন্টটি যাচাই করতে পারছে না। সাইন আউট করলে সিঙ্ক না হওয়া পরিবর্তনগুলো মুছে যাবে। সাইন আউট করার আগেই ওই পরিবর্তনগুলো সংরক্ষণ করুন, তারপর সাইন আউট করে অ্যাকাউন্টটি আবার যোগ করুন।</string>
+    <string name="account_changed_retry">অ্যাকাউন্টে পরিবর্তন হয়েছে। অ্যাকাউন্টটি আবার খুলে চেষ্টা করুন।</string>
+    <string name="account_updated">অ্যাকাউন্ট আপডেট হয়েছে</string>
+    <string name="account_updated_without_sync">অ্যাকাউন্ট আপডেট করা হয়েছে। পরিবর্তনগুলো যাচাই করতে নিজে সিঙ্ক করুন।</string>
     <string name="account_log_out_confirmation_title">সাইন আউট করবেন?</string>
     <string name="account_log_out_confirmation_text">সিঙ্ক না হওয়া সব পরিবর্তন হারিয়ে যাবে!</string>
     <string name="folder_action_change_name_title">নাম পরিবর্তন করুন</string>
@@ -514,7 +565,7 @@
     <string name="ciphers_copy_warning_links">কপিগুলোতে অন্য আইটেমের লিংক রাখা হয় না।</string>
     <string name="ciphers_copy_warning_environment_references">অন্য আইটেমকে রেফারেন্স করা ভেরিয়েবলগুলোর মান কপিগুলোতে আর সেট করা থাকে না।</string>
     <string name="ciphers_copy_error_unsupported_environment">কিছু এনভায়রনমেন্ট এমন বিন্যাস ব্যবহার করে যা Keyguard-এর এই সংস্করণ পড়তে পারে না। সেগুলো অন্য অ্যাকাউন্টে কপি করতে Keyguard আপডেট করুন।</string>
-    <string name="ciphers_action_export_title">এতে এক্সপোর্ট করা হচ্ছে…</string>
+    <string name="ciphers_action_export_title">এক্সপোর্ট করুন…</string>
     <string name="ciphers_action_change_folder_title">ফোল্ডারে সরান</string>
     <string name="ciphers_action_change_name_title">নাম পরিবর্তন করুন</string>
     <string name="ciphers_action_change_names_title">নাম পরিবর্তন করুন</string>
@@ -525,7 +576,7 @@
     <string name="ciphers_action_change_passwords_title">পাসওয়ার্ডগুলো পরিবর্তন করুন</string>
     <string name="ciphers_action_view_password_history_title">পাসওয়ার্ড এর ইতিহাস দেখুন</string>
     <string name="ciphers_action_view_ssh_agent_history_title">SSH এজেন্ট এর ইতিহাস</string>
-    <string name="ciphers_action_view_request_log_title">View request log</string>
+    <string name="ciphers_action_view_request_log_title">অনুরোধের লগ দেখুন</string>
     <string name="ciphers_action_upload_gpg_public_key_title">GPG উন্মুক্ত চাবি আপলোড করুন</string>
     <string name="ciphers_action_upload_gpg_public_key_confirmation_title">কীসার্ভারে উন্মুক্ত চাবি আপলোড করবেন?</string>
     <string name="ciphers_action_upload_gpg_public_key_confirmation_text">Keyguard এই আইটেমের আর্মার্ড GPG উন্মুক্ত চাবি আপনার নির্ধারিত কীসার্ভারে পাঠাবে। উন্মুক্ত চাবিতে ফিঙ্গারপ্রিন্ট, নাম ও ইমেইল ঠিকানার মতো ব্যবহারকারী আইডি, উপচাবি, তারিখ এবং বাতিলের অবস্থা থাকতে পারে। কীসার্ভার এই প্রকাশ্য তথ্য সংরক্ষণ ও পুনরায় বিতরণ করতে পারে।</string>
@@ -578,10 +629,10 @@
     <string name="file_action_open_in_file_manager_title">ফাইল ম্যানেজারে খুলুন</string>
     <string name="file_action_delete_local_title">স্থানীয় ফাইল মুছুন</string>
     <string name="file_action_delete_local_many_title">স্থানীয় ফাইলগুলো মুছুন</string>
-    <string name="file_action_make_available_offline_title">Make available offline</string>
-    <string name="file_action_remove_offline_copy_title">Remove offline copy</string>
+    <string name="file_action_make_available_offline_title">অফলাইনে উপলব্ধ করুন</string>
+    <string name="file_action_remove_offline_copy_title">অফলাইন কপি সরিয়ে দিন</string>
     <string name="file_action_view_cipher_title">মূল আইটেম দেখুন</string>
-    <string name="file_action_reveal_title">ফাইল ম্যানেজারে দেখান</string>
+    <string name="file_action_reveal_title">দেখান</string>
     <string name="attachment_preview_error_unsupported_file">এই ধরনের ফাইলের প্রিভিউ দেখা যায় না।</string>
     <string name="attachment_preview_error_unsupported_platform">এই প্ল্যাটফর্মে সংযুক্তির প্রিভিউ দেখার সুবিধা নেই।</string>
     <string name="attachment_preview_error_size_limit">এই সংযুক্তিটির আকার <xliff:g id="size_limit" example="8.0 MiB">%1$s</xliff:g> প্রিভিউ সীমার চেয়ে বড়।</string>
@@ -683,12 +734,14 @@
     <string name="field_linked_to_identity_address2"><xliff:g id="name" example="usernameField">%1$s</xliff:g> ঠিকানার লাইন (2)-এর সঙ্গে যুক্ত</string>
     <string name="field_linked_to_identity_address3"><xliff:g id="name" example="usernameField">%1$s</xliff:g> ঠিকানার লাইন (3)-এর সঙ্গে যুক্ত</string>
     <string name="field_linked_to_identity_city"><xliff:g id="name" example="usernameField">%1$s</xliff:g> শহরের সঙ্গে যুক্ত</string>
+    <!-- Match the local address label in state. -->
     <string name="field_linked_to_identity_state"><xliff:g id="name" example="usernameField">%1$s</xliff:g> রাজ্যের সঙ্গে যুক্ত</string>
     <string name="field_linked_to_identity_postalcode"><xliff:g id="name" example="usernameField">%1$s</xliff:g> পোস্টকোডের সঙ্গে যুক্ত</string>
     <string name="field_linked_to_identity_country"><xliff:g id="name" example="usernameField">%1$s</xliff:g> দেশের সঙ্গে যুক্ত</string>
     <string name="field_linked_to_identity_company"><xliff:g id="name" example="usernameField">%1$s</xliff:g> কোম্পানির সঙ্গে যুক্ত</string>
     <string name="field_linked_to_identity_email"><xliff:g id="name" example="usernameField">%1$s</xliff:g> ইমেইলের সঙ্গে যুক্ত</string>
     <string name="field_linked_to_identity_phone"><xliff:g id="name" example="usernameField">%1$s</xliff:g> ফোন নম্বরের সঙ্গে যুক্ত</string>
+    <!-- Match the local personal ID label in ssn. -->
     <string name="field_linked_to_identity_ssn"><xliff:g id="name" example="usernameField">%1$s</xliff:g> SSN-এর সঙ্গে যুক্ত</string>
     <string name="field_linked_to_identity_username"><xliff:g id="name" example="usernameField">%1$s</xliff:g> ইউজারনেমের সঙ্গে যুক্ত</string>
     <string name="field_linked_to_identity_passportnumber"><xliff:g id="name" example="usernameField">%1$s</xliff:g> পাসপোর্ট নম্বরের সঙ্গে যুক্ত</string>
@@ -702,9 +755,9 @@
     <string name="text_clear_action">লেখা মুছুন</string>
     <string name="key_action_save_unencrypted_keys_title">এনক্রিপ্ট না করা চাবিগুলো সংরক্ষণ করুন</string>
     <string name="key_action_save_unencrypted_keys_saved_downloads_success_title">চাবিগুলো ডাউনলোডসমূহে সংরক্ষণ করা হয়েছে</string>
-    <string name="key_action_save_public_key_title">উন্মুক্ত চাবি সংরক্ষণ করুন</string>
+    <string name="key_action_save_public_key_title">পাবলিক কী সংরক্ষণ করুন</string>
     <string name="key_action_save_public_key_saved_downloads_success_title">উন্মুক্ত চাবি ডাউনলোডসমূহে সংরক্ষণ করা হয়েছে</string>
-    <string name="key_action_save_unencrypted_private_key_title">এনক্রিপ্ট না করা গোপন চাবি সংরক্ষণ করুন</string>
+    <string name="key_action_save_unencrypted_private_key_title">এনক্রিপ্ট না করা প্রাইভেট কী সংরক্ষণ করুন</string>
     <string name="key_action_save_unencrypted_private_key_saved_downloads_success_title">এনক্রিপ্ট না করা গোপন চাবি ডাউনলোডসমূহে সংরক্ষণ করা হয়েছে</string>
     <string name="key_action_save_certificate_title">সার্টিফিকেট সংরক্ষণ করুন</string>
     <string name="key_action_save_certificate_saved_downloads_success_title">সার্টিফিকেট Downloads-এ সংরক্ষণ করা হয়েছে</string>
@@ -729,20 +782,20 @@
     <string name="gpg_key_import_error_reconcile">GPG চাবিটি নিরাপদে একত্র করা যায়নি।</string>
     <string name="key_import_passphrase_hint"><xliff:g id="protocol" example="SSH">%1$s</xliff:g> চাবির পাসফ্রেজ লিখুন</string>
     <string name="gpg_key_import_passphrase_dialog_message">এই <xliff:g id="format_label" example="OpenPGP">%1$s</xliff:g> গোপন চাবিটি এনক্রিপ্ট করা আছে। ইম্পোর্টের পর Keyguard চাবির পাসফ্রেজ ছাড়াই এটি সংরক্ষণ করবে।</string>
-    <string name="gpg_key_import_component_passphrases_title">Enter subkey passphrases</string>
-    <string name="gpg_key_import_component_passphrases_dialog_message">These parts of the key use a different passphrase than the one you entered.</string>
-    <string name="gpg_key_import_component_primary_key">Primary key <xliff:g id="key_id" example="1A2B3C4D">%1$s</xliff:g></string>
-    <string name="gpg_key_import_component_passphrase_invalid">Invalid passphrase</string>
+    <string name="gpg_key_import_component_passphrases_title">সাবকীর পাসফ্রেজ লিখুন</string>
+    <string name="gpg_key_import_component_passphrases_dialog_message">কী-এর এই অংশগুলো আপনার দেওয়া পাসফ্রেজ থেকে আলাদা পাসফ্রেজ ব্যবহার করে।</string>
+    <string name="gpg_key_import_component_primary_key">প্রাইমারি কী <xliff:g id="key_id" example="1A2B3C4D">%1$s</xliff:g></string>
+    <string name="gpg_key_import_component_passphrase_invalid">অবৈধ পাসফ্রেজ</string>
     <string name="gpg_key_expiry_title">মেয়াদ</string>
     <string name="gpg_key_expiry_never">কখনো নয়</string>
-    <string name="gpg_key_expiry_same_as_primary">প্রধান চাবির মতোই (<xliff:g id="expiry" example="Jan 1, 2030">%1$s</xliff:g>)</string>
+    <string name="gpg_key_expiry_same_as_primary">প্রাইমারি কী-এর মতোই (<xliff:g id="expiry" example="Jan 1, 2030">%1$s</xliff:g>)</string>
     <string name="gpg_key_expiry_unknown">অজানা</string>
     <string name="gpg_key_expiry_private_key_required">মেয়াদ পরিবর্তন করতে গোপন চাবিটি ইমপোর্ট করুন।</string>
     <string name="gpg_key_expiry_unavailable">এই প্ল্যাটফর্মে মেয়াদ পরিবর্তনের সুবিধা নেই।</string>
     <string name="gpg_key_expiry_key_unreadable">উন্মুক্ত চাবি বা তার ফিঙ্গারপ্রিন্ট যাচাই করা যায়নি।</string>
     <string name="gpg_key_expiry_dialog_title">GPG চাবির মেয়াদ পরিবর্তন করুন</string>
     <string name="gpg_key_expiry_dialog_message">মেয়াদ শেষ হলেও তা আবার বাড়ানো যায় এবং এতে অন্যের হাতে পড়া চাবি সুরক্ষিত হয় না। এমন চাবি বাতিল করুন।</string>
-    <string name="gpg_key_expiry_primary">প্রধান চাবি</string>
+    <string name="gpg_key_expiry_primary">প্রাইমারি কী</string>
     <string name="gpg_key_expiry_subkey">উপচাবি <xliff:g id="key_id" example="0A1B2C3D">%1$s</xliff:g></string>
     <string name="gpg_key_expiry_subkey_capabilities">সক্ষমতা: <xliff:g id="capabilities" example="sign, encrypt">%1$s</xliff:g>। বর্তমান মেয়াদ: <xliff:g id="expiry" example="Jan 1, 2030">%2$s</xliff:g></string>
     <string name="gpg_key_expiry_subkey_weak_self_signature_generic">দুর্বল অ্যালগরিদম দিয়ে স্বাক্ষর করা হয়েছে। নবায়ন করলে আধুনিক অ্যালগরিদম দিয়ে আবার স্বাক্ষর হবে।</string>
@@ -784,7 +837,7 @@
     <string name="gpg_user_id_mutation_key_revoked_message">বাতিল করা GPG চাবি পরিবর্তন করা যায় না।</string>
     <string name="ssh_key_import_drop_here">SSH কী বা সার্টিফিকেট ইমপোর্ট করতে একটি ফাইল এখানে টেনে ছেড়ে দিন</string>
     <string name="ssh_key_import_error_unsupported_format">SSH প্রাইভেট চাবির ফরম্যাট সমর্থিত নয়।</string>
-    <string name="ssh_key_import_error_unsupported_algorithm">শুধু RSA, Ed25519 এবং ML-DSA-44 + Ed25519 SSH চাবি সমর্থিত।</string>
+    <string name="ssh_key_import_error_unsupported_algorithm">শুধু RSA, Ed25519, ECDSA (P-256, P-384 বা P-521) এবং ML-DSA-44 + Ed25519 SSH কী সমর্থিত।</string>
     <string name="key_import_error_read">নির্বাচিত ফাইলটি পড়া যাচ্ছে না।</string>
     <string name="key_import_passphrase_title">পাসফ্রেজ</string>
     <string name="ssh_key_import_passphrase_dialog_message">এই <xliff:g id="format_label" example="OpenSSH">%1$s</xliff:g> চাবিটি এনক্রিপ্ট করা আছে।</string>
@@ -803,21 +856,21 @@
     <string name="ssh_certificate_problem_key_mismatch">এই সার্টিফিকেটটি অন্য একটি চাবির জন্য।</string>
     <string name="ssh_certificate_problem_not_yet_valid">এই সার্টিফিকেটটি <xliff:g id="date" example="Jan 1, 2027">%1$s</xliff:g> থেকে বৈধ।</string>
     <string name="ssh_certificate_problem_expired">এই সার্টিফিকেটটির মেয়াদ <xliff:g id="date" example="Jan 1, 2026">%1$s</xliff:g> তারিখে শেষ হয়েছে।</string>
-    <string name="ssh_bookmark">SSH bookmark</string>
-    <string name="ssh_bookmarks">SSH bookmarks</string>
-    <string name="ssh_bookmark_invalid">Not a valid SSH bookmark</string>
+    <string name="ssh_bookmark">SSH বুকমার্ক</string>
+    <string name="ssh_bookmarks">SSH বুকমার্ক</string>
+    <string name="ssh_bookmark_invalid">এটি বৈধ SSH বুকমার্ক নয়</string>
     <string name="ssh_bookmark_placeholder">ssh://user@host:port</string>
-    <string name="ssh_bookmark_copy_command">Copy SSH command</string>
-    <string name="ssh_bookmark_connect">Connect</string>
+    <string name="ssh_bookmark_copy_command">SSH কমান্ড কপি করুন</string>
+    <string name="ssh_bookmark_connect">সংযোগ করুন</string>
     <string name="selection_n_selected"><xliff:g id="size" example="15">%1$d</xliff:g>টি নির্বাচিত</string>
     <string name="selection_clear_action">নির্বাচন বাতিল করুন</string>
-    <string name="selection_deselect_action">Deselect</string>
+    <string name="selection_deselect_action">নির্বাচন বাতিল করুন</string>
     <string name="selection_select_all_action">সব নির্বাচন করুন</string>
     <string name="selection_actions_title">নির্বাচিত আইটেমের জন্য কাজ</string>
     <string name="copy">কপি করুন</string>
     <string name="copy_value">মান কপি করুন</string>
-    <string name="copy_all">Copy all</string>
-    <string name="copy_json">Copy JSON</string>
+    <string name="copy_all">সব কপি করুন</string>
+    <string name="copy_json">JSON কপি করুন</string>
     <string name="copy_url">URL কপি করুন</string>
     <string name="copy_uri">URI কপি করুন</string>
     <string name="copy_send">সেন্ড কপি করুন</string>
@@ -833,13 +886,14 @@
     <string name="copy_card_number">কার্ড নম্বর কপি করুন</string>
     <string name="copy_cardholder_name">কার্ডহোল্ডারের নাম কপি করুন</string>
     <string name="copy_account_number">অ্যাকাউন্ট নম্বর কপি করুন</string>
+    <!-- Match the local bank code label in bank_account_routing_number. -->
     <string name="copy_routing_number">রাউটিং নম্বর কপি করুন</string>
     <string name="copy_iban">IBAN কপি করুন</string>
     <string name="copy_expiration_year">মেয়াদ শেষের বছর কপি করুন</string>
     <string name="copy_expiration_month">মেয়াদ শেষের মাস কপি করুন</string>
     <string name="copy_cvv_code">নিরাপত্তা কোড কপি করুন</string>
     <string name="copy_otp_code">ওয়ান টাইম পাসওয়ার্ড কপি করুন</string>
-    <string name="copy_otp_secret_code">গোপন চাবি কপি করুন</string>
+    <string name="copy_otp_secret_code">অথেন্টিকেটর সেটআপ কী কপি করুন</string>
     <string name="copy_unencrypted_private_key">এনক্রিপ্ট না করা গোপন চাবি কপি করুন</string>
     <string name="copy_public_key">উন্মুক্ত চাবি কপি করুন</string>
     <string name="copy_fingerprint">ফিঙ্গারপ্রিন্ট কপি করুন</string>
@@ -863,13 +917,13 @@
     <string name="copied_expiration_month">মেয়াদ শেষের মাস কপি করা হয়েছে</string>
     <string name="copied_cvv_code">নিরাপত্তা কোড কপি করা হয়েছে</string>
     <string name="copied_otp_code">ওয়ান টাইম পাসওয়ার্ড কপি করা হয়েছে</string>
-    <string name="copied_otp_secret_code">গোপন চাবি কপি করা হয়েছে</string>
+    <string name="copied_otp_secret_code">অথেন্টিকেটর সেটআপ কী কপি করা হয়েছে</string>
     <string name="found_otp_code">একটি ওয়ান টাইম পাসওয়ার্ড পাওয়া গেছে</string>
     <string name="found_value">একটি মান পাওয়া গেছে</string>
     <string name="autofill_unlock_keyguard">Keyguard আনলক করুন</string>
-    <string name="autofill_unlock_subtitle">নির্বাচিত লগইনটি পূরণ করতে আপনার মাস্টার পাসওয়ার্ড দিন।</string>
+    <string name="autofill_unlock_subtitle">নির্বাচিত লগইনটি পূরণ করতে আপনার অ্যাপ পাসওয়ার্ড দিন।</string>
     <!-- Shown in the iOS AutoFill extension when the key derivation of the vault needs more memory than iOS gives the extension -->
-    <string name="autofill_unlock_password_out_of_memory">AutoFill does not have enough memory to unlock with the master password. Unlock with Face ID or Touch ID, or open Keyguard.</string>
+    <string name="autofill_unlock_password_out_of_memory">আপনার অ্যাপ পাসওয়ার্ড দিয়ে আনলক করার জন্য AutoFill-এর পর্যাপ্ত মেমরি নেই। Face ID বা Touch ID দিয়ে আনলক করুন, অথবা Keyguard খুলুন।</string>
     <string name="autofill_open_keyguard">Keyguard খুলুন</string>
     <!--
         Shows up as an entry in the system credential picker when the app
@@ -990,9 +1044,14 @@
     <string name="error_s3_access_key_id_invalid">একটি বৈধ অ্যাক্সেস কী ID দিন</string>
     <string name="error_s3_secret_access_key_required">গোপন অ্যাক্সেস কী প্রয়োজন</string>
     <string name="error_s3_conditional_writes_unsupported">S3 সার্ভার লেখার শর্তগুলো উপেক্ষা করে</string>
+    <string name="error_backup_destination_changed">ব্যাকআপ রিপোজিটরি বদলে গেছে। আবার ব্যাকআপ সেট আপ করার আগে গন্তব্যটি পরীক্ষা করুন।</string>
+    <string name="error_backup_destination_missing">ব্যাকআপ রিপোজিটরিটি পাওয়া যাচ্ছে না। মূল গন্তব্যটি আবার সংযুক্ত করে চেষ্টা করুন।</string>
+    <string name="error_backup_destination_not_empty">একটি খালি ফোল্ডার বা ফোল্ডার প্রিফিক্স, অথবা Keyguard-এর একটি বিদ্যমান ব্যাকআপ বেছে নিন।</string>
+    <string name="error_backup_destination_upgrade">যে অ্যাপে এনক্রিপশন আপগ্রেড শুরু হয়েছিল, সেখানেই সেটি শেষ করুন, অথবা অন্য একটি গন্তব্য বেছে নিন।</string>
+    <string name="error_backup_destination_verify">ব্যাকআপটি যাচাই করা যায়নি। আপনার সংযোগ, ক্রেডেনশিয়াল ও ব্যাকআপ পাসওয়ার্ড পরীক্ষা করুন।</string>
+    <string name="error_backup_webdav_folder_missing">WebDAV ফোল্ডারটি পাওয়া যায়নি। ঠিকানাটি পরীক্ষা করুন অথবা সার্ভারে ফোল্ডারটি তৈরি করুন।</string>
     <string name="error_backup_storage_full">ব্যাকআপের স্থানে জায়গা শেষ হয়ে গেছে। জায়গা খালি করুন, অথবা অন্য স্থান বেছে নিন।</string>
     <string name="error_google_drive_reauthorize">Google Drive-এ অ্যাক্সেসের মেয়াদ শেষ হয়েছে বা তা সরিয়ে ফেলা হয়েছে। আবার Google Drive-এ সাইন ইন করুন।</string>
-    <string name="error_google_drive_reauthorize_keepass">Google Drive-এ অ্যাক্সেসের মেয়াদ শেষ হয়েছে বা তা সরিয়ে ফেলা হয়েছে। ডেটাবেসটি আবার যোগ করে পুনরায় সংযোগ করুন।</string>
     <string name="error_google_drive_unavailable">Keyguard-এর এই বিল্ড Google Drive সমর্থন করে না</string>
     <string name="error_google_drive_scope_denied">Keyguard Google Drive-এ যে ফাইলগুলো তৈরি করে, সেগুলোতে অ্যাক্সেস প্রয়োজন। আবার সাইন ইন করে অনুমতি দিন।</string>
     <string name="error_google_drive_sign_in_failed">Google সাইন-ইন সম্পন্ন করা যায়নি। আবার চেষ্টা করুন।</string>
@@ -1021,6 +1080,7 @@
     <string name="error_failed_use_password">অনুরোধ অনুমোদন করা যায়নি</string>
     <string name="error_failed_open_uri">URI খুলতে ব্যর্থ হয়েছে</string>
     <string name="error_failed_open_file">এই ফাইলটি খোলা যায়নি</string>
+    <string name="error_file_access_unavailable">নির্বাচিত ফাইল বা ফোল্ডারটি অ্যাক্সেস করা যায়নি। সেটির অনুমতি পরীক্ষা করে আবার চেষ্টা করুন।</string>
     <string name="error_failed_format_placeholder">প্লেসহোল্ডার ফরম্যাট করা যায়নি</string>
     <string name="error_failed_open_app_for">ইনস্টল করা কোনো অ্যাপ এই অনুরোধটি পরিচালনা করতে পারে না</string>
     <string name="error_failed_open_link">এই লিংকটি খোলা যায়নি</string>
@@ -1055,6 +1115,27 @@
     <string name="scanqr_load_from_image_note">ছবির ফাইল থেকে QR কোড লোড করে পড়ুন।</string>
     <string name="scanqr_camera_permission_required_text">QR কোড স্ক্যান করতে ক্যামেরা ব্যবহারের অনুমতি প্রয়োজন।</string>
     <string name="scanqr_camera_unavailable_text">এই ডিভাইসে ক্যামেরা দিয়ে স্ক্যান করা যায় না।</string>
+    <!-- Vault QR scanner. Check the source of the code before continuing a sharing session. -->
+    <string name="scanqr_supported_title">যা স্ক্যান করতে পারবেন</string>
+    <string name="scanqr_passkey_text">কাছের কোনো ডিভাইসে সাইন ইন করুন বা পাসকী তৈরি করুন।</string>
+    <string name="scanqr_browser_text">Keyguard ব্রাউজার এক্সটেনশনে একটি লগইন পূরণ করুন।</string>
+    <string name="scanqr_web_text">নির্বাচিত ফিল্ড ও সংযুক্তি একটি ব্রাউজারে পাঠান।</string>
+    <string name="scanqr_link_text">Keyguard চালু থাকা অন্য একটি ডিভাইসের সাথে অ্যাপের সেটিংস সিঙ্ক করুন।</string>
+    <string name="scanqr_authenticator_text">নতুন বা বিদ্যমান লগইনে একটি ওয়ান-টাইম পাসওয়ার্ড যোগ করুন।</string>
+    <string name="scanqr_migration_text">এক্সপোর্টের QR কোড থেকে অ্যাকাউন্ট ইমপোর্ট করুন।</string>
+    <string name="scanqr_file_support_note">ছবি থেকেও ডিভাইস লিঙ্ক, অথেন্টিকেটর সেটআপ কী এবং Google Authenticator এক্সপোর্ট লোড করতে পারবেন।</string>
+    <string name="scanqr_unsupported_error">এই QR কোডটি অবৈধ, মেয়াদোত্তীর্ণ বা এখানে সমর্থিত নয়।</string>
+    <string name="scanqr_ios_passkey_camera_note">কাছের পাসকী ব্যবহার করতে iPhone-এর ক্যামেরা অ্যাপ দিয়ে এই কোডটি স্ক্যান করুন।</string>
+    <string name="scanqr_confirm_browser_text">শুধু তখনই চালিয়ে যান, যদি আপনার বিশ্বস্ত কোনো কম্পিউটারের Keyguard এক্সটেনশনে আপনি ফোন সংযোগ শুরু করে থাকেন।</string>
+    <string name="scanqr_confirm_web_text">শুধু তখনই চালিয়ে যান, যদি আপনার বিশ্বস্ত কোনো কম্পিউটারে আপনি <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> খুলে থাকেন।</string>
+    <!-- An authenticator key is the setup secret used to generate one-time passwords. -->
+    <string name="scanqr_authenticator_title">অথেন্টিকেটর সেটআপ কী যোগ করুন</string>
+    <string name="scanqr_authenticator_suggested_logins">প্রস্তাবিত লগইন</string>
+    <string name="scanqr_authenticator_replace_button">অথেন্টিকেটর সেটআপ কী বদলান</string>
+    <string name="scanqr_authenticator_replace_warning">এতে বিদ্যমান অথেন্টিকেটর সেটআপ কী বদলে যাবে। নিশ্চিত হয়ে নিন যে আপনি এখনও সাইন ইন করতে পারবেন।</string>
+    <string name="scanqr_authenticator_saved_title">অথেন্টিকেটর সেটআপ কী সংরক্ষিত হয়েছে</string>
+    <string name="scanqr_authenticator_error">অথেন্টিকেটর সেটআপ কী যোগ করা যায়নি। কোড, লগইন এবং ভল্টে আপনার অ্যাক্সেস পরীক্ষা করুন।</string>
+    <string name="scanqr_authenticator_partial_warning">এই কোডের শুধু সমর্থিত অ্যাকাউন্টগুলো দেখানো হচ্ছে। প্রতিটি অতিরিক্ত এক্সপোর্ট কোড আলাদাভাবে স্ক্যান করুন।</string>
     <string name="post_notifications_permission_banner_title">বিজ্ঞপ্তি বন্ধ আছে</string>
     <string name="post_notifications_permission_banner_text">অটোফিলের সময় ওয়ান টাইম পাসওয়ার্ড দেখানো ও অন্যান্য কাজের জন্য Keyguard-কে বিজ্ঞপ্তি দেখানোর অনুমতি দিন।</string>
     <string name="local_network_permission_banner_title">লোকাল নেটওয়ার্কে প্রবেশের অনুমতি দিন</string>
@@ -1162,9 +1243,9 @@
     <string name="emailrelay_base_env_note">নিজস্ব সার্ভারে হোস্ট করা ইনস্টলেশনের বেস URL দিন।</string>
     <string name="emailrelay_addyio_recipient_id_label">প্রাপকের আইডি (ঐচ্ছিক)</string>
     <string name="emailrelay_addyio_recipient_id_note">addy.io-এর যাচাইকৃত প্রাপকের আইডি। ডিফল্ট প্রাপক ব্যবহার করতে খালি রাখুন।</string>
-    <string name="emailrelay_stalwart_api_key_note">Use an API key with only the authenticate and sysMaskedEmailCreate permissions.</string>
-    <string name="emailrelay_stalwart_domain_label">Domain (optional)</string>
-    <string name="emailrelay_stalwart_domain_note">Choose a domain where you have an address. Leave blank to use your account domain.</string>
+    <string name="emailrelay_stalwart_api_key_note">শুধু authenticate ও sysMaskedEmailCreate অনুমতি আছে এমন একটি API কী ব্যবহার করুন।</string>
+    <string name="emailrelay_stalwart_domain_label">ডোমেইন (ঐচ্ছিক)</string>
+    <string name="emailrelay_stalwart_domain_note">আপনার ঠিকানা আছে এমন একটি ডোমেইন বেছে নিন। অ্যাকাউন্টের ডোমেইন ব্যবহার করতে ফাঁকা রাখুন।</string>
     <string name="emailrelay_add_action">ইমেইল ফরওয়ার্ডার যোগ করুন</string>
     <string name="emailrelay_edit_action">ইমেইল ফরওয়ার্ডার সম্পাদনা করুন</string>
     <string name="emailrelay_documentation_title">নথিপত্র</string>
@@ -1178,17 +1259,17 @@
     <string name="wordlist_add_wordlist_title">শব্দের তালিকা যোগ করুন</string>
     <string name="wordlist_add_wordlist_via_file_title">ফাইল থেকে লোড করুন</string>
     <string name="wordlist_add_wordlist_via_url_title">ইউআরএল থেকে লোড করুন</string>
-    <string name="wordlist_drop_file_here">Drop a file to add a wordlist</string>
+    <string name="wordlist_drop_file_here">শব্দতালিকা তৈরি করতে একটি ফাইল ড্রপ করুন</string>
     <string name="wordlist_empty_label">কোনো শব্দের তালিকা নেই</string>
     <string name="wordlist_word_search_placeholder">শব্দ খুঁজুন</string>
     <string name="wordlist_rename_action">শব্দের তালিকার নাম বদলান</string>
     <string name="wordlist_words_empty_label">এই শব্দের তালিকাটি খালি</string>
-    <string name="wordlist_word">Word</string>
-    <string name="wordlist_words">Words</string>
-    <string name="wordlist_add_words_title">Add words</string>
-    <string name="wordlist_add_words_description">One word per line. Lines that start with #, ;, - or / are skipped.</string>
-    <string name="wordlist_edit_word_title">Edit a word</string>
-    <string name="wordlist_delete_word_confirmation_title">Delete the word?</string>
+    <string name="wordlist_word">শব্দ</string>
+    <string name="wordlist_words">শব্দ</string>
+    <string name="wordlist_add_words_title">শব্দ যোগ করুন</string>
+    <string name="wordlist_add_words_description">প্রতি লাইনে একটি শব্দ। #, ;, - বা / দিয়ে শুরু হওয়া লাইন বাদ দেওয়া হয়।</string>
+    <string name="wordlist_edit_word_title">শব্দ সম্পাদনা করুন</string>
+    <string name="wordlist_delete_word_confirmation_title">শব্দটি মুছবেন?</string>
     <string name="urloverride_header_title">URL ওভাররাইড</string>
     <string name="urloverride_list_header_title">URL ওভাররাইড</string>
     <string name="urloverride_list_section_title">URL ওভাররাইড</string>
@@ -1206,10 +1287,10 @@
     <string name="urlblock_expose_title">ভল্ট আনলক করার আগেই অটোফিল ফ্রেমওয়ার্ককে ডেটা ব্যবহারের সুযোগ দিন</string>
     <string name="urlblock_expose_text">চালু থাকলে, আইটেমটি ভল্টের বাইরে সংরক্ষণ করা হয়। এতে ভল্ট লক থাকলেও অটোফিলের পরামর্শগুলো সম্পূর্ণ লুকানো যায়</string>
     <!-- Blocked URIs: what a rule blocks -->
-    <string name="urlblock_scope_title">Block</string>
-    <string name="urlblock_scope_all">Autofill and saving</string>
+    <string name="urlblock_scope_title">ব্লক</string>
+    <string name="urlblock_scope_all">অটোফিল ও সংরক্ষণ</string>
     <!-- Blocked URIs: the rule keeps autofill and only stops offers to save logins -->
-    <string name="urlblock_scope_save">Saving only</string>
+    <string name="urlblock_scope_save">শুধু সংরক্ষণ</string>
     <string name="urlrule_global_label">সর্বজনীন</string>
     <string name="urlrule_excluded_label">বাদ দেওয়া হয়েছে</string>
     <string name="privilegedapps_header_title">বিশেষ অধিকারপ্রাপ্ত অ্যাপ</string>
@@ -1221,12 +1302,12 @@
     <string name="privilegedapps_user_apps">ব্যবহারকারীর অ্যাপ</string>
     <string name="privilegedapps_community_apps">কমিউনিটির অ্যাপ</string>
     <string name="setup_header_text">স্থানীয় ডেটা সংরক্ষণের জন্য একটি এনক্রিপ্ট করা ভল্ট তৈরি করুন।</string>
-    <string name="setup_field_app_password_label">অ্যাপের পাসওয়ার্ড</string>
+    <string name="setup_field_app_password_label">অ্যাপ পাসওয়ার্ড</string>
     <string name="setup_checkbox_biometric_auth">বায়োমেট্রিক যাচাইকরণ</string>
     <string name="setup_biometric_auth_confirm_title">ভল্ট তৈরি করুন</string>
     <string name="setup_button_send_crash_reports">ক্র্যাশ রিপোর্ট পাঠান</string>
     <string name="setup_button_create_vault">একটি ভল্ট তৈরি করুন</string>
-    <string name="setup_kdf_invalid_text">The advanced settings are not valid.</string>
+    <string name="setup_kdf_invalid_text">উন্নত সেটিংস সঠিক নয়।</string>
     <string name="setup_action_erase_data_title">অ্যাপের ডেটা মুছে ফেলুন</string>
     <string name="setup_action_erase_data_text">অ্যাপ বন্ধ করে অ্যাপের সব স্থানীয় ডেটা মুছে ফেলুন</string>
     <string name="setup_erase_vault_confirmation_text">এতে এই ডিভাইসের স্থানীয় ভল্ট স্থায়ীভাবে মুছে যাবে। এটি আর ফিরিয়ে আনা যাবে না।</string>
@@ -1247,7 +1328,7 @@
     <string name="masterkdf_summary_memory"><xliff:g id="memory" example="64">%1$s</xliff:g> MiB</string>
     <!-- The key derivation of a vault created by an older version of the app -->
     <string name="masterkdf_summary_pbkdf2_legacy">PBKDF2 (লেগ্যাসি)</string>
-    <string name="changekdf_changed_successfully">Key derivation changed</string>
+    <string name="changekdf_changed_successfully">কী ডেরিভেশন পরিবর্তিত হয়েছে</string>
     <string name="unlock_header_text">ভল্ট লক করা আছে। চালিয়ে যেতে অ্যাপের পাসওয়ার্ড লিখুন।</string>
     <string name="unlock_button_unlock">আনলক করুন</string>
     <!-- A title of the system popup that asks a user to use his biometric to unlock a vault. -->
@@ -1274,17 +1355,116 @@
     <string name="syncstatus_status_failed">সিঙ্ক ব্যর্থ হয়েছে</string>
     <string name="syncstatus_status_signed_out">সাইন আউট করা হয়েছে</string>
     <string name="syncstatus_last_synced">সর্বশেষ সিঙ্ক: <xliff:g id="time" example="2m ago">%1$s</xliff:g></string>
+    <string name="syncstatus_last_synced_just_now">সর্বশেষ সিঙ্ক: এইমাত্র</string>
     <string name="syncstatus_never_synced">এখনও সিঙ্ক হয়নি</string>
     <string name="syncstatus_sync_now">এখনই সিঙ্ক করুন</string>
     <string name="syncstatus_upload_progress"><xliff:g id="uploaded" example="3">%1$d</xliff:g>/<xliff:g id="total" example="8">%2$d</xliff:g> আপলোড হয়েছে</string>
     <string name="syncstatus_needs_attention">মনোযোগ প্রয়োজন</string>
     <string name="syncstatus_issue_sign_in_title"><xliff:g id="account" example="me@example.com">%1$s</xliff:g>-এ সাইন ইন করুন</string>
-    <string name="syncstatus_issue_sign_in_text">সেশনের মেয়াদ শেষ হয়ে গেছে। সিঙ্ক চালু রাখতে সাইন ইন করুন।</string>
+    <string name="syncstatus_issue_sign_in_required_text">সিঙ্ক আবার চালু করতে পুনরায় সাইন ইন করুন।</string>
     <string name="syncstatus_issue_sync_failed_title"><xliff:g id="account" example="me@example.com">%1$s</xliff:g> সিঙ্ক করা যায়নি</string>
-    <string name="syncstatus_issue_sync_failed_text">Keyguard নিজে থেকেই আবার চেষ্টা করবে।</string>
+    <string name="syncstatus_issue_retry_text">আবার সিঙ্ক করার চেষ্টা করুন। সমস্যা থেকে গেলে অ্যাকাউন্টের সেটিংস পরীক্ষা করুন।</string>
+    <string name="syncstatus_issue_unknown_text">Keyguard সিঙ্কের এই সমস্যার ধরন শনাক্ত করতে পারেনি। কোনো আপডেট আছে কি না দেখুন।</string>
+    <string name="syncstatus_issue_untrusted_profile_text">Keyguard অ্যাকাউন্টের পরিচয় বা নিরাপত্তা সেটিংস যাচাই করতে পারেনি। আবার চেষ্টা করার আগে সার্ভার ও অ্যাকাউন্ট পরীক্ষা করুন।</string>
+    <string name="syncstatus_issue_file_changed_text">Keyguard ডেটাবেসের সংস্করণ যাচাই করতে পারেনি। ফাইলটিতে কোনো পরিবর্তন হয়েছে কি না দেখুন।</string>
+    <string name="syncstatus_issue_file_denied_text">অ্যাক্সেস ফিরে পেতে মূল ডেটাবেসটি আবার নির্বাচন করুন।</string>
+    <string name="syncstatus_issue_file_missing_text">ডেটাবেসটি আগের অবস্থানে আছে কি না দেখুন, তারপর সেটি আবার বেছে নিন।</string>
+    <string name="syncstatus_issue_wrong_file_text">আসল ডেটাবেসটি তার মূল অবস্থানেই আছে কি না পরীক্ষা করুন।</string>
+    <string name="syncstatus_issue_storage_missing_text">ডেটাবেসটি খুঁজে পাওয়া যায়নি। এর অবস্থান পরীক্ষা করে আবার চেষ্টা করুন।</string>
+    <string name="syncstatus_issue_storage_denied_text">ডেটাবেসে অ্যাক্সেস প্রত্যাখ্যান করা হয়েছে। পড়া ও লেখার অনুমতি পরীক্ষা করুন।</string>
+    <string name="syncstatus_issue_storage_full_text">ডেটাবেসটি যেখানে সংরক্ষিত আছে, সেখানে জায়গা খালি করে আবার চেষ্টা করুন।</string>
+    <string name="syncstatus_issue_clock_skew_text">ডিভাইস ও সার্ভারের ঘড়িতে সময় মিলছে না। দুটির সময়ই পরীক্ষা করুন।</string>
+    <string name="syncstatus_issue_drive_authorization_text">একই Google অ্যাকাউন্ট দিয়ে সাইন ইন করুন এবং মূল ডেটাবেসটি নির্বাচন করুন।</string>
+    <string name="syncstatus_issue_webdav_authorization_text">WebDAV সাইন ইন প্রত্যাখ্যান করেছে। সার্ভারের ক্রেডেনশিয়াল যাচাই করুন।</string>
+    <string name="syncstatus_issue_s3_authorization_text">S3 ক্রেডেনশিয়ালগুলো প্রত্যাখ্যান করেছে। অ্যাক্সেস কী ID ও সিক্রেট অ্যাক্সেস কী পরীক্ষা করুন।</string>
+    <string name="syncstatus_issue_s3_region_text">নির্বাচিত অঞ্চলটি বাকেটের অঞ্চলের সঙ্গে মেলে কি না, দেখে নিন।</string>
+    <string name="syncstatus_issue_s3_access_denied_text">S3 ডেটাবেসটি অ্যাক্সেস করার অনুমতি দেয়নি। অবজেক্টের অনুমতি পরীক্ষা করুন।</string>
     <string name="syncstatus_action_review">দেখুন</string>
+    <string name="syncstatus_action_reconnect_drive">Google Drive-এর সঙ্গে আবার সংযোগ স্থাপন করুন</string>
+    <string name="syncstatus_action_edit_webdav">WebDAV-এর সেটিংস সম্পাদনা করুন</string>
+    <string name="syncstatus_action_edit_s3">S3-এর সেটিংস সম্পাদনা করুন</string>
     <string name="syncstatus_action_allow">অনুমতি দিন</string>
     <string name="syncstatus_action_update">হালনাগাদ করুন</string>
+    <string name="entry_icon_choose">আইকন বেছে নিন</string>
+    <string name="entry_icon_choose_image">ছবি বেছে নিন…</string>
+    <string name="entry_icon_images">কাস্টম আইকন</string>
+    <string name="entry_icon_image">কাস্টম আইকন %1$d</string>
+    <string name="entry_icon_invalid_image">PNG, JPEG বা WebP ফরম্যাটের একটি ছবি বেছে নিন, যার ফাইলের আকার সর্বোচ্চ 8 MiB এবং রেজোলিউশন সর্বোচ্চ 16 মেগাপিক্সেল।</string>
+    <string name="entry_icon_conflict">কাস্টম ছবি বেছে নেওয়ার আগে বিদ্যমান keyguard.icon.png ফিল্ডটির নাম পরিবর্তন করুন।</string>
+    <string name="entry_icon_automatic">স্বয়ংক্রিয়</string>
+    <string name="entry_icon_category_accounts">অ্যাকাউন্ট &amp; নিরাপত্তা</string>
+    <string name="entry_icon_category_internet">ইন্টারনেট &amp; যোগাযোগ</string>
+    <string name="entry_icon_category_devices">ডিভাইস &amp; সফটওয়্যার</string>
+    <string name="entry_icon_category_files">ফাইল &amp; ডকুমেন্ট</string>
+    <string name="entry_icon_category_other">অন্যান্য</string>
+    <string name="entry_icon_world">বিশ্ব</string>
+    <string name="entry_icon_warning">সতর্কতা</string>
+    <string name="entry_icon_network_server">সার্ভার</string>
+    <string name="entry_icon_marked_directory">চিহ্নিত ফোল্ডার</string>
+    <string name="entry_icon_user_communication">যোগাযোগ</string>
+    <string name="entry_icon_parts">ব্লক</string>
+    <string name="entry_icon_notepad">নোটপ্যাড</string>
+    <string name="entry_icon_world_socket">নেটওয়ার্ক</string>
+    <string name="entry_icon_identity">পরিচয়</string>
+    <string name="entry_icon_paper_ready">ঠিকানা বই</string>
+    <string name="entry_icon_digicam">ক্যামেরা</string>
+    <string name="entry_icon_ircommunication">ওয়্যারলেস</string>
+    <string name="entry_icon_multi_keys">চাবি</string>
+    <string name="entry_icon_energy">শক্তি</string>
+    <string name="entry_icon_scanner">স্ক্যানার</string>
+    <string name="entry_icon_world_star">বুকমার্ক</string>
+    <string name="entry_icon_cdrom">অপটিক্যাল ডিস্ক</string>
+    <string name="entry_icon_monitor">মনিটর</string>
+    <string name="entry_icon_email">ইমেল</string>
+    <string name="entry_icon_configuration">কনফিগারেশন</string>
+    <string name="entry_icon_clipboard_ready">ক্লিপবোর্ড</string>
+    <string name="entry_icon_paper_new">নতুন ডকুমেন্ট</string>
+    <string name="entry_icon_screen">ডেস্কটপ</string>
+    <string name="entry_icon_energy_careful">উচ্চ ভোল্টেজ</string>
+    <string name="entry_icon_email_box">মেইলবক্স</string>
+    <string name="entry_icon_disk">ডিস্ক</string>
+    <string name="entry_icon_drive">ড্রাইভ</string>
+    <string name="entry_icon_paper_q">প্রশ্ন</string>
+    <string name="entry_icon_terminal_encrypted">এনক্রিপ্ট করা টার্মিনাল</string>
+    <string name="entry_icon_console">টার্মিনাল</string>
+    <string name="entry_icon_printer">প্রিন্টার</string>
+    <string name="entry_icon_program_icons">অ্যাপ</string>
+    <string name="entry_icon_run">চালান</string>
+    <string name="entry_icon_settings">সেটিংস</string>
+    <string name="entry_icon_world_computer">কম্পিউটার</string>
+    <string name="entry_icon_archive">আর্কাইভ</string>
+    <string name="entry_icon_home_banking">ব্যাংক</string>
+    <string name="entry_icon_drive_windows">Windows</string>
+    <string name="entry_icon_clock">ঘড়ি</string>
+    <string name="entry_icon_email_search">ইমেইল খুঁজুন</string>
+    <string name="entry_icon_paper_flag">পতাকা</string>
+    <string name="entry_icon_memory">মেমরি</string>
+    <string name="entry_icon_trash_bin">ট্র্যাশ</string>
+    <string name="entry_icon_note">নোট</string>
+    <string name="entry_icon_expired">মেয়াদোত্তীর্ণ</string>
+    <string name="entry_icon_info">তথ্য</string>
+    <string name="entry_icon_package">পার্সেল</string>
+    <string name="entry_icon_folder">ফোল্ডার</string>
+    <string name="entry_icon_folder_open">খোলা ফোল্ডার</string>
+    <string name="entry_icon_folder_package">কম্প্রেস করা ফোল্ডার</string>
+    <string name="entry_icon_lock_open">আনলক করা</string>
+    <string name="entry_icon_paper_locked">লক করা</string>
+    <string name="entry_icon_checked">টিক চিহ্ন</string>
+    <string name="entry_icon_pen">কলম</string>
+    <string name="entry_icon_thumbnail">ছবি</string>
+    <string name="entry_icon_book">বই</string>
+    <string name="entry_icon_list">তালিকা</string>
+    <string name="entry_icon_user_key">অ্যাকাউন্ট</string>
+    <string name="entry_icon_tool">সরঞ্জাম</string>
+    <string name="entry_icon_home">বাড়ি</string>
+    <string name="entry_icon_star">তারা</string>
+    <string name="entry_icon_tux">Linux</string>
+    <string name="entry_icon_feather">পালক</string>
+    <string name="entry_icon_apple">Apple</string>
+    <string name="entry_icon_wiki">উইকি</string>
+    <string name="entry_icon_money">অর্থ</string>
+    <string name="entry_icon_certificate">সার্টিফিকেট</string>
+    <string name="entry_icon_black_berry">BlackBerry</string>
     <string name="additem_header_new_title">নতুন আইটেম</string>
     <string name="additem_header_edit_title">আইটেম সম্পাদনা করুন</string>
     <string name="additem_header_merge_title">আইটেম একত্র করুন</string>
@@ -1319,8 +1499,11 @@
     <string name="addaccount_promo_title">আপনার ভল্ট খালি। শুরু করতে একটি অ্যাকাউন্ট সংযুক্ত করুন:</string>
     <string name="addaccount_promo_title_no_direct_action">আপনার ভল্ট খালি। শুরু করতে সেটিংসে যান এবং একটি অ্যাকাউন্ট যোগ করুন।</string>
     <string name="addaccount_promo_features">অ্যাপের সব সুবিধা কাজে লাগাতে চান? নিচে অ্যাপের প্রধান সুবিধাগুলো তুলে ধরা হয়েছে। এগুলো কীভাবে আপনার কাজে আসতে পারে, দেখে নিন।</string>
-    <string name="addaccount_description_short_bitwarden_text">এনক্রিপ্ট করা ভল্ট ক্লাউডে রাখুন।</string>
-    <string name="addaccount_description_short_keepass_text">KDBX ফাইল ফরম্যাটে এনক্রিপ্ট করা ভল্ট ডিভাইসে রাখুন।</string>
+    <string name="addaccount_description_short_bitwarden_text">Bitwarden ক্লাউড বা সেলফ-হোস্টেড সার্ভার।</string>
+    <string name="addaccount_description_short_keepass_text">একটি KDBX ফাইল, লোকাল বা রিমোট।</string>
+    <string name="addaccount_description_short_private_vault_text">পিয়ার-টু-পিয়ার সিঙ্ক, শুধু আপনার জন্য।</string>
+    <string name="addaccount_description_short_shared_vault_text">পিয়ার-টু-পিয়ার সিঙ্ক, অন্যদের সাথে শেয়ার করা।</string>
+    <string name="addaccount_vaults_sync_text">ব্যক্তিগত ও শেয়ার করা ভল্টগুলো ডিভাইসগুলোর মধ্যে সরাসরি সিঙ্ক হয়। ডিভাইসগুলো সরাসরি সংযোগ স্থাপন করতে না পারলে একটি রিলে এনক্রিপ্ট করা ডেটা পাঠিয়ে দেয়।</string>
     <string name="addaccount_header_title">Bitwarden অ্যাকাউন্ট যোগ করুন</string>
     <string name="addaccount_disclaimer_bitwarden_label">আমরা Bitwarden, Inc. বা এর কোনো অধীনস্থ বা সহযোগী প্রতিষ্ঠানের সঙ্গে সম্পৃক্ত বা সংশ্লিষ্ট নই, তাদের অনুমোদিত বা সমর্থিত নই এবং তাদের সঙ্গে আমাদের কোনোভাবেই আনুষ্ঠানিক সম্পর্ক নেই।</string>
     <!--
@@ -1388,6 +1571,438 @@
     <string name="addkeepass_header_title">KeePass অ্যাকাউন্ট যোগ করুন</string>
     <string name="addkeepass_header_body">আপনার সব পাসওয়ার্ড সরাসরি ডিভাইসে রাখা একটি শক্তিশালীভাবে এনক্রিপ্ট করা KDBX ফাইলে সংরক্ষণ করুন। আপনার তথ্যের সম্পূর্ণ নিয়ন্ত্রণ আপনার হাতে। এটি কম্পিউটারে বা USB ড্রাইভে রাখুন, অথবা Syncthing, Google Drive বা Dropbox-এর মতো পরিষেবা ব্যবহার করে নিজেই সিঙ্ক করুন।</string>
     <string name="addkeepass_use_at_your_own_risk_beta_text">KeePass সমর্থন এখনো বেটা পর্যায়ে রয়েছে এবং প্রচলিত KeePass ক্লায়েন্টগুলোর সঙ্গে পুরোপুরি সামঞ্জস্যপূর্ণ নয়। নিজ ঝুঁকিতে ব্যবহার করুন। এগিয়ে যাওয়ার আগে আপনার ডেটাবেসের একটি যাচাই করা ব্যাকআপ আছে কি না নিশ্চিত করুন।</string>
+    <!-- Create a private or shared vault -->
+    <string name="addnative_private_header_title">নতুন ব্যক্তিগত ভল্ট</string>
+    <string name="addnative_shared_header_title">নতুন শেয়ার করা ভল্ট</string>
+    <string name="addnative_private_text">শুধু আপনিই এই ভল্ট খুলতে পারবেন। পরে এটি শেয়ার করা যাবে না।</string>
+    <string name="addnative_shared_text">এই ভল্টের মালিক আপনি। কে কোন কালেকশন দেখতে বা সম্পাদনা করতে পারবেন, তা আপনি ঠিক করেন।</string>
+    <string name="addnative_guide_action">এটি কীভাবে কাজ করে</string>
+    <string name="addnative_copy_relay">Copy settings from Linked devices</string>
+    <string name="addnative_relay_token_requires_server">Enter a custom relay URL to use an access token.</string>
+    <!-- Shown in the portable app, which people can copy with its data -->
+    <string name="addnative_portable_copy_title">পোর্টেবল অ্যাপের দুটি কপি ব্যবহার করবেন না</string>
+    <string name="addnative_portable_copy_text">পোর্টেবল অ্যাপ তার ডেটা নিজের ফোল্ডারে রাখে। ওই ফোল্ডারের কপিগুলো একটি ডিভাইস হিসেবে গণ্য হয় এবং একে অপরের সঙ্গে সিঙ্ক হয় না। অন্য কম্পিউটারে এই ভল্ট ব্যবহার করতে সেখানে এটি নতুন ডিভাইস হিসেবে যোগ করুন।</string>
+    <string name="addnative_relay_storage_text">দুই ডিভাইসেই রিলে স্টোরেজ চালু থাকলে রিলে সর্বোচ্চ <xliff:g id="retention" example="7 days">%1$s</xliff:g> পর্যন্ত এনক্রিপ্ট করা পরিবর্তন ধরে রাখতে পারে। তা না হলে সিঙ্ক করার জন্য দুটি ডিভাইসকেই অনলাইনে থাকতে হবে। নতুন ডিভাইসগুলোতেও এই সেটিং থাকবে।</string>
+    <!-- Pairing, invitations and recovery -->
+    <string name="native_pair_premium_required">This vault uses Keyguard’s relay server. Pairing requires a Premium purchase on both devices. To use your own relay, open Sync → Relay server on the device showing the code.</string>
+    <string name="native_relay_guide_action">How to host a relay server</string>
+    <string name="native_pair_add_title">এই অ্যাকাউন্টটি অন্য ডিভাইসে যোগ করুন</string>
+    <string name="native_pair_join_title">অন্য ডিভাইস থেকে যোগ করুন</string>
+    <!-- Names the other side of a pairing, on its own line under the pairing titles. Here: the user’s other device. -->
+    <string name="native_pair_peer_label">আপনার অন্য ডিভাইস</string>
+    <string name="native_pair_invite_title">কাউকে আমন্ত্রণ জানান</string>
+    <!-- Names the other side of a pairing, on its own line under the pairing titles. Here: the person being invited. -->
+    <string name="native_pair_invitee_label">যাঁকে আপনি আমন্ত্রণ জানাচ্ছেন</string>
+    <string name="native_pair_invited_title">আমন্ত্রণ গ্রহণ করুন</string>
+    <!-- Names the other side of a pairing, on its own line under the pairing titles. Here: the vault owner’s device that sent the invitation. -->
+    <string name="native_pair_host_label">যে ডিভাইসটি আমন্ত্রণ পাঠিয়েছে</string>
+    <string name="native_pair_recover_help_title">কাউকে ভল্টে অ্যাক্সেস ফিরে পেতে সাহায্য করুন</string>
+    <string name="native_pair_recover_title">রিকভারি কোড ব্যবহার করুন</string>
+    <!-- Names the other side of a pairing, on its own line under the pairing titles. Here: the new device that recovers access. -->
+    <string name="native_pair_recover_peer_label">নতুন ডিভাইসটি</string>
+    <!-- Names the other side of a pairing, on its own line under the pairing titles. Here: the device that helps the new device recover. -->
+    <string name="native_pair_recover_helper_label">রিকভারিতে সহায়ক ডিভাইস</string>
+    <string name="native_removal_pending">অ্যাক্সেস প্রত্যাহার করা হয়েছে। এই ডিভাইসে অ্যাকাউন্টের ইতিহাসের কিছু অংশ নেই। প্রভাবিত আইটেমগুলো লুকিয়ে রাখা হয়েছে।</string>
+    <string name="native_pair_awaiting_confirmation_text">অন্য একটি ডিভাইস থেকে এই ডিভাইসটির নিশ্চিতকরণের অপেক্ষা চলছে। দুটি ডিভাইসই অনলাইনে এনে সিঙ্ক করুন। অন্য ডিভাইসটি ব্যর্থতার বার্তা দেখালে, এই অ্যাকাউন্ট সরিয়ে আবার যোগ করার বা ফিরিয়ে আনার আগে এখানে সিঙ্ক হয়নি এমন কোনো পরিবর্তন আছে কি না দেখুন।</string>
+    <!-- Pairing limits and account compatibility -->
+    <string name="native_pair_private_history_near_limit_text">এই ডিভাইসে অ্যাকাউন্টের ইতিহাসের পরিমাণ পেয়ারিংয়ের সীমার কাছাকাছি। আরেকটি ডিভাইসের প্রয়োজন হলে শিগগিরই সেটি যোগ করুন।</string>
+    <string name="native_pair_private_history_over_limit_text">এই ডিভাইসে অ্যাকাউন্টের ইতিহাসের পরিমাণ পেয়ারিংয়ের সীমা ছাড়িয়ে গেছে। অন্য কোনো ডিভাইসে এই ইতিহাসের পরিমাণ কম থাকলে সেটি দিয়ে চেষ্টা করুন।</string>
+    <string name="native_pair_shared_history_near_limit_text">এই ডিভাইসে অ্যাকাউন্টের ইতিহাসের পরিমাণ পেয়ারিং ও রিকভারিতে সহায়তা করার সীমার কাছাকাছি। আরেকটি ডিভাইসের প্রয়োজন হলে শিগগিরই সেটি যোগ করুন।</string>
+    <string name="native_pair_shared_history_over_limit_text">এই ডিভাইসে অ্যাকাউন্টের ইতিহাস এত বেশি জমেছে যে পেয়ারিং করা বা রিকভারিতে সহায়তা করা যাবে না। যে ডিভাইসে ইতিহাস কম, সেটি দিয়ে হয়তো কাজ হবে।</string>
+    <string name="native_pair_recovery_data_near_limit_text">এই ডিভাইসে রিকভারি ডেটার পরিমাণ পাঠানোর সীমার কাছাকাছি। শিগগিরই এই ডিভাইস দিয়ে রিকভারিতে সহায়তা করা সম্ভব না-ও হতে পারে।</string>
+    <string name="native_pair_recovery_data_over_limit_text">এই ডিভাইসে পাঠানোর সীমার চেয়ে বেশি রিকভারি ডেটা আছে। অন্য একটি ডিভাইস দিয়ে চেষ্টা করুন, যেখানে আপনার এনক্রিপ্ট করা কীগুলোর সঙ্গে মেলে এমন একটি কপি আছে।</string>
+    <string name="native_account_reader_required">Keyguard-এর এই সংস্করণ এই ডিভাইসে সংরক্ষিত ভল্টের ফরম্যাট পড়তে পারে না। ভল্টটি খুলতে Keyguard আপডেট করুন।</string>
+    <string name="native_account_too_old">এই ভল্টটি সম্পাদনা করতে Keyguard আপডেট করুন। এই ডিভাইসে ডেটা এখনো দেখতে পারবেন।</string>
+    <!-- Pairing errors -->
+    <string name="native_pair_done_history_full">পেয়ারিং সফল হয়েছে। এই ডিভাইসে অ্যাকাউন্টের ইতিহাস এত বেশি জমেছে যে আরেকটি ডিভাইস পেয়ার করা যাবে না। তবে সিঙ্ক করা যাবে।</string>
+    <string name="native_pair_done_unconfirmed_history_full">এই ডিভাইসে যোগ করা হয়েছে। প্রথম সিঙ্কে সংযোগ নিশ্চিত না হওয়া পর্যন্ত দুটি ডিভাইসই অনলাইনে রাখুন। এই ডিভাইসে এখন অ্যাকাউন্টের ইতিহাস এত বেশি জমেছে যে আরেকটি ডিভাইস পেয়ার করা যাবে না।</string>
+    <string name="error_native_pair_history_full">এই ডিভাইসে অ্যাকাউন্টের ইতিহাস এত বেশি জমেছে যে পেয়ারিং করা যাচ্ছে না। যে ডিভাইসে ইতিহাস কম, সেটি দিয়ে চেষ্টা করুন।</string>
+    <string name="error_native_pair_history_incomplete">সরানোর কিছু রেকর্ড পাওয়া যাচ্ছে না। পেয়ার করার আগে অন্য একটি সক্রিয় ডিভাইসের সঙ্গে সিঙ্ক করুন।</string>
+    <string name="error_native_pair_cleanup_pending">এই অ্যাকাউন্টের আগের ইনস্টলেশনের ডেটা এখনও এই ডিভাইস থেকে সরানো হচ্ছে। ডেটা সরানো শেষ হওয়া পর্যন্ত অপেক্ষা করুন, তারপর আবার পেয়ার করুন।</string>
+    <string name="error_native_pair_password_timeout">পাসওয়ার্ড নিশ্চিত করার সময়সীমা পেরিয়ে গেছে। পেয়ারিং আবার শুরু করুন।</string>
+    <string name="error_native_pair_changed">পেয়ারিংয়ের সময় অ্যাকাউন্টে পরিবর্তন হয়েছে। নতুন একটি কোড দেখান।</string>
+    <string name="error_native_pair_refused">এই ডিভাইস অন্য ডিভাইস থেকে পাওয়া পেয়ারিং ডেটা গ্রহণ করতে পারেনি।</string>
+    <string name="error_native_pair_account_unavailable">এই ডিভাইসে অ্যাকাউন্টটি পেয়ার করা যাচ্ছে না।</string>
+    <string name="error_native_pair_removed">পেয়ারিং চলাকালে নতুন ডিভাইসটিকে ভল্ট থেকে সরিয়ে দেওয়া হয়েছে।</string>
+    <string name="error_native_pair_not_host">শেয়ার করা ভল্টের মালিকই কেবল কাউকে আমন্ত্রণ জানাতে পারেন।</string>
+    <string name="error_native_pair_person_removed">ওই ব্যক্তিকে বা আমন্ত্রণ পাঠানো ডিভাইসটিকে সরিয়ে দেওয়ায় আমন্ত্রণটি আর কার্যকর নয়।</string>
+    <string name="error_native_pair_recovery_code_invalid">আপনার রিকভারি কোডটি পরীক্ষা করে আবার চেষ্টা করুন।</string>
+    <string name="error_native_pair_recovery_code_unmatched">এই কোডটি অন্য ডিভাইসে থাকা কোনো রিকভারি ডেটার সঙ্গে মেলে না।</string>
+    <string name="error_native_pair_recovery_private_vault">ব্যক্তিগত ভল্টে রিকভারি কোড ব্যবহার করা যায় না।</string>
+    <!-- Collections and saving -->
+    <string name="native_sharing_title">শেয়ারিং</string>
+    <string name="native_collection_new_title">নতুন কালেকশন</string>
+    <string name="native_collections_empty_text">শেয়ার করা ভল্টের আইটেমগুলো কালেকশনে রাখা হয়। প্রতিটি কালেকশন কারা পড়তে পারবেন, তা আপনি ঠিক করেন।</string>
+    <string name="native_collections_none">এখনো কোনো কালেকশন নেই।</string>
+    <string name="native_collections_none_shared">আপনার সঙ্গে এখনো কোনো কালেকশন শেয়ার করা হয়নি।</string>
+    <string name="native_collections_show_all">সব দেখান</string>
+    <!-- Section title in the owner’s list of collections: collections shared with other people. The other section is “Only you”. -->
+    <string name="native_collections_shared_section_title">শেয়ার করা</string>
+    <!-- Who can access a collection: only the user. Used as a row text and as a section title. -->
+    <string name="native_collection_only_you">শুধু আপনি</string>
+    <string name="native_collection_only_you_title">শুধু আপনারই অ্যাক্সেস আছে</string>
+    <string name="native_collection_not_on_device">এই ডিভাইসে এখনো নেই</string>
+    <string name="native_collection_readers_text">এখানে তালিকাভুক্ত সবাই এই কালেকশনের সব আইটেম পড়তে পারবেন। আর কার কার অ্যাক্সেস আছে, তা-ও তাঁরা দেখতে পারবেন।</string>
+    <string name="native_collection_access_ended">এই কালেকশনে আপনার আর অ্যাক্সেস নেই।</string>
+    <string name="native_collection_deleted">এই কালেকশনটি মুছে ফেলা হয়েছে।</string>
+    <string name="native_collection_save_none">এই ভল্টে এখনও কোনো কালেকশন নেই। এর অ্যাকাউন্ট স্ক্রিনে একটি তৈরি করুন।</string>
+    <string name="native_collection_save_view_only">এই কালেকশনগুলো আপনি শুধু দেখতে পারবেন। সম্পাদনার অনুমতি চাইতে মালিকের সঙ্গে যোগাযোগ করুন।</string>
+    <string name="native_collection_save_syncing">এই কালেকশনে সংরক্ষণ করার আগে এই ডিভাইসটি সিঙ্ক করুন।</string>
+    <string name="native_collection_save_choose">একটি কালেকশন বেছে নিন।</string>
+    <!-- Collection deletion -->
+    <string name="native_collection_delete_title"><xliff:g id="collection" example="Family">%1$s</xliff:g> মুছে ফেলুন</string>
+    <!-- Shown before deleting a collection. Lists the people who had access to it. -->
+    <string name="native_collection_delete_may_keep">যাঁরা শুধু দেখার জন্য একটি কপি রেখে দিতে পারেন: <xliff:g id="people" example="Ann, Ben">%1$s</xliff:g>।</string>
+    <string name="native_collection_delete_irreversible_text">এই কাজটি পূর্বাবস্থায় ফেরানো যাবে না।</string>
+    <!-- People and person details -->
+    <string name="native_people_title">সদস্যরা</string>
+    <!-- Shown instead of the user’s own name in lists of people. -->
+    <string name="native_people_you">আপনি</string>
+    <string name="native_people_invite_text">কারও সঙ্গে কালেকশন শেয়ার করুন। এখানে একটি কোড দেখান। তাঁর ডিভাইসে তিনি একটি অ্যাকাউন্ট যোগ করবেন, “<xliff:g id="type" example="Shared vault">%1$s</xliff:g>” বেছে নেবেন, তারপর “<xliff:g id="option" example="Accept an invitation">%2$s</xliff:g>”।</string>
+    <string name="native_people_removed_section_title">সরানো সদস্যরা</string>
+    <string name="native_people_how_remove_title">অ্যাক্সেস প্রত্যাহার বা কাউকে সরিয়ে দেওয়া</string>
+    <string name="native_people_how_remove_text">একটি কালেকশন শেয়ার করা বন্ধ করতে সেটির অ্যাক্সেস প্রত্যাহার করুন। কারও সঙ্গে সব কালেকশন শেয়ার করা বন্ধ করতে এবং তাঁর ডিভাইসগুলোর সিঙ্ক বন্ধ করতে তাঁকে সরিয়ে দিন। তিনি যা পড়তে পারতেন, তার একটি কপি তাঁর কাছে থাকবে।</string>
+    <string name="native_people_how_cut_text">কোনো অতিথি একটি ডিভাইস হারানোর কথা জানালেও বা সেটি সরিয়ে দিলেও, আপনি ওই ডিভাইস থেকে নতুন করে সম্পাদনা করা ঠেকাতে পারবেন। অতিথি যেন আরেকটি ডিভাইস যোগ করতে না পারেন, সে জন্য তাঁকে ভল্ট থেকে সরিয়ে দিন।</string>
+    <string name="native_person_unnamed">নামহীন ব্যক্তি</string>
+    <!-- Role of the person who owns the shared vault. -->
+    <string name="native_person_owner">মালিক</string>
+    <!-- Status of a person who has been removed from a shared vault. -->
+    <string name="native_person_removed">সরানো হয়েছে</string>
+    <string name="native_person_access_view"><xliff:g id="collection" example="Family">%1$s</xliff:g>: দেখতে পারবেন</string>
+    <string name="native_person_access_edit"><xliff:g id="collection" example="Family">%1$s</xliff:g>: সম্পাদনা করতে পারবেন</string>
+    <string name="native_person_no_access">অ্যাক্সেস নেই</string>
+    <string name="native_person_access_all">সব কালেকশন</string>
+    <string name="native_person_rename">এই ব্যক্তির নাম পরিবর্তন করুন</string>
+    <string name="native_person_rename_self">আমার নাম পরিবর্তন</string>
+    <string name="native_person_rename_self_text">এই ভল্টের সবাই আপনার নাম দেখতে পাবেন। শেয়ার করা ভল্টের নাম হিসেবেও আপনার নাম দেখানো হয়।</string>
+    <string name="native_person_rename_text">এই ব্যক্তির নাম আপনি দেখতে পারবেন। তাঁর সঙ্গে যাঁরা কোনো কালেকশন শেয়ার করেন, তাঁরাও নামটি দেখতে পারবেন।</string>
+    <string name="native_person_rename_confirm">“<xliff:g id="current_name" example="Ann">%1$s</xliff:g>” নামটি বদলে “<xliff:g id="new_name" example="Anna">%2$s</xliff:g>” করবেন?</string>
+    <string name="native_person_name_changed">অন্য একটি ডিভাইস এই নামটি বদলে “<xliff:g id="current_name" example="Ann">%1$s</xliff:g>” করেছে। চালিয়ে যাওয়ার আগে আপনার সম্পাদনা পরীক্ষা করুন।</string>
+    <string name="error_native_person_name_too_long">আরও ছোট নাম ব্যবহার করুন। সীমা 256 UTF-8 বাইট।</string>
+    <string name="native_person_remove_title">ভল্ট থেকে সরিয়ে দিন</string>
+    <string name="native_person_remove_named_title"><xliff:g id="name" example="Ann">%1$s</xliff:g>-কে ভল্ট থেকে সরিয়ে দিন</string>
+    <!-- Access and sharing -->
+    <string name="native_grant_title">অ্যাক্সেস দিন</string>
+    <string name="native_grant_named_title">অ্যাক্সেস দিন: <xliff:g id="collection" example="Family">%1$s</xliff:g></string>
+    <!-- Access level of a person to a collection. Also a section title in a guest’s list of collections. -->
+    <string name="native_grant_level_view">দেখতে পারবেন</string>
+    <!-- Access level of a person to a collection. Also a section title in a guest’s list of collections. -->
+    <string name="native_grant_level_edit">সম্পাদনা করতে পারবেন</string>
+    <string name="native_revoke_title">অ্যাক্সেস প্রত্যাহার করুন</string>
+    <string name="native_revoke_named_title"><xliff:g id="person" example="Ann">%2$s</xliff:g>-এর অ্যাক্সেস প্রত্যাহার করুন: <xliff:g id="collection" example="Family">%1$s</xliff:g></string>
+    <string name="native_access_change_action">অ্যাক্সেস পরিবর্তন করুন</string>
+    <string name="native_access_change_title"><xliff:g id="person" example="Ann">%2$s</xliff:g>-এর অ্যাক্সেস পরিবর্তন করুন: <xliff:g id="collection" example="Family">%1$s</xliff:g></string>
+    <string name="native_access_change_levels">“<xliff:g id="previous_level" example="Can edit">%1$s</xliff:g>” থেকে “<xliff:g id="new_level" example="Can view">%2$s</xliff:g>”।</string>
+    <string name="native_share_collection_limit_reached">এই অ্যাকাউন্টে কালেকশনের সংখ্যা সর্বোচ্চ সীমায় পৌঁছেছে।</string>
+    <string name="native_share_selection_changed">অ্যাক্সেস বদলেছে। আপনার নির্বাচন আবার পর্যালোচনা করুন।</string>
+    <string name="native_share_already_can_edit_all">এই ব্যক্তির ইতিমধ্যেই প্রতিটি কালেকশন সম্পাদনা করার অনুমতি আছে।</string>
+    <string name="native_share_choose_collection">অন্তত একটি কালেকশন নির্বাচন করুন।</string>
+    <string name="native_share_choose_person">অন্তত একজনকে নির্বাচন করুন।</string>
+    <string name="native_share_everyone">সবারই ইতিমধ্যে অ্যাক্সেস আছে।</string>
+    <!-- Owner action errors -->
+    <string name="error_native_host_owner_required">শুধু ভল্টের মালিকের কোনো সক্রিয় ডিভাইস থেকেই এই কাজটি করা যাবে।</string>
+    <string name="error_native_host_private">ব্যক্তিগত ভল্ট শেয়ার করা যায় না।</string>
+    <string name="error_native_host_no_such_collection">কালেকশনটি আর নেই।</string>
+    <string name="error_native_host_no_such_person">ওই ব্যক্তি এই ভল্টে নেই।</string>
+    <string name="error_native_host_is_host">সব কালেকশনেই মালিকের অ্যাক্সেস আছে।</string>
+    <string name="error_native_host_access_target_removed">ওই ব্যক্তিকে সরিয়ে দেওয়া হয়েছে, অথবা কালেকশনটি মুছে ফেলা হয়েছে।</string>
+    <string name="error_native_host_person_key_unknown">এই ডিভাইসে ওই ব্যক্তির কীগুলো নেই।</string>
+    <string name="error_native_host_signer_not_host">এই ডিভাইসের স্বাক্ষরের কী মালিকের কীটির সঙ্গে মিলছে না।</string>
+    <string name="error_native_host_unusable_key">এই পরিবর্তনের জন্য প্রয়োজনীয় একটি কী পাওয়া যাচ্ছে না।</string>
+    <string name="error_native_host_action_unavailable">এই কাজটি এখন করা যাচ্ছে না।</string>
+    <string name="error_native_host_cuts_itself">এই ডিভাইস নিজের থেকে আসা পরিবর্তন গ্রহণ বন্ধ করতে পারে না। এর বদলে আপনার ডিভাইসগুলোর তালিকা থেকে এটি সরিয়ে দিন।</string>
+    <string name="error_native_host_plan_changed">অ্যাকাউন্টটি বদলে গেছে। আবার চেষ্টা করুন।</string>
+    <string name="error_native_host_no_such_device">ডিভাইসটি ভল্টে সক্রিয় নয়।</string>
+    <string name="error_native_host_lost_on_itself">এই ডিভাইস নিজেকে হারিয়ে গেছে বলে জানাতে পারে না।</string>
+    <string name="error_native_host_access_revoked">অ্যাক্সেস আগেই প্রত্যাহার করা হয়েছে।</string>
+    <!-- Devices -->
+    <string name="native_devices_title">আপনার ডিভাইসগুলো</string>
+    <string name="native_devices_removed_section_title">সরানো ডিভাইসগুলো</string>
+    <string name="native_devices_alone_title">শুধু এই ডিভাইসে</string>
+    <string name="native_devices_alone_text">দুটি ডিভাইসের মধ্যে সিঙ্ক বজায় রাখতে এই ভল্টটি অন্য একটি ডিভাইসে যোগ করুন।</string>
+    <string name="native_devices_add_text">এখানে একটি কোড দেখান। অন্য ডিভাইসে একটি অ্যাকাউন্ট যোগ করুন, “<xliff:g id="type" example="Private vault">%1$s</xliff:g>” বেছে নিন, তারপর “<xliff:g id="option" example="Add from another device">%2$s</xliff:g>”।</string>
+    <string name="native_devices_how_remove_title">ডিভাইস বদলালে বা হারালে</string>
+    <string name="native_devices_how_remove_text">ডিভাইস প্রতিস্থাপন করলে সেটির সিঙ্ক বন্ধ হয়। আপনি ভল্টের মালিক হলে, ডিভাইসটি হারিয়ে গেছে বলে জানালে সেটি থেকে আর কোনো সম্পাদনা গ্রহণ করা হবে না। আপনি অতিথি হলে, ওই ডিভাইস থেকে সম্পাদনা গ্রহণ বন্ধ করতে মালিককে বলুন।</string>
+    <string name="native_devices_how_sync_text">সম্ভব হলে আপনার ডিভাইসগুলো সরাসরি একে অপরের সঙ্গে সিঙ্ক হয়। তা সম্ভব না হলে একটি রিলে এনক্রিপ্ট করা পরিবর্তনগুলো ফরওয়ার্ড করে। দুই ডিভাইসেই রিলে স্টোরেজ চালু থাকলে, একটি ডিভাইস অফলাইনে থাকার সময় রিলে পরিবর্তনগুলো ধরে রাখতে পারে।</string>
+    <string name="native_device_label">ডিভাইস <xliff:g id="device_id" example="1a2b3c4d">%1$s</xliff:g></string>
+    <string name="native_device_named"><xliff:g id="device_name" example="Pixel 9">%1$s</xliff:g> (<xliff:g id="device_id" example="1a2b3c4d">%2$s</xliff:g>)</string>
+    <string name="native_device_of_person"><xliff:g id="name" example="Ann">%1$s</xliff:g>, <xliff:g id="device" example="Pixel 9">%2$s</xliff:g></string>
+    <!-- Menu action on a device: remove it because a new device replaced it. -->
+    <string name="native_device_remove_replaced">প্রতিস্থাপিত ডিভাইস হিসেবে সরিয়ে দিন</string>
+    <!-- Menu action on a device. -->
+    <string name="native_device_report_lost">হারিয়ে গেছে বলে জানান</string>
+    <!-- Menu action on a guest’s device: block further edits from it. -->
+    <string name="native_device_cut_off">পরিবর্তন গ্রহণ বন্ধ করুন</string>
+    <string name="native_device_remove_title">ডিভাইসটি সরিয়ে দিন</string>
+    <string name="native_device_report_lost_text"><xliff:g id="device" example="Pixel 9 (1a2b3c4d)">%1$s</xliff:g> আর এই ভল্ট সিঙ্ক করবে না। আর কোনো সম্পাদনা ঠেকাতে ওই ডিভাইস থেকে পরিবর্তন গ্রহণ বন্ধ করতে মালিককে বলুন।</string>
+    <string name="native_device_remove_text"><xliff:g id="device" example="Pixel 9 (1a2b3c4d)">%1$s</xliff:g> আর এই ভল্ট সিঙ্ক করবে না।</string>
+    <string name="native_device_remove_self_title">এই ডিভাইস সরিয়ে দিন</string>
+    <string name="native_device_remove_self_text">এই ডিভাইসে ভল্টটি শুধু দেখা যাবে, পরিবর্তন করা যাবে না। এই ডিভাইসটি সরানোর কথা আপনার অন্য ডিভাইসগুলোকে জানানো হবে না।</string>
+    <string name="native_device_remove_self_summary">এই ডিভাইসে এমন একটি কপি রাখুন, যা শুধু দেখা যাবে।</string>
+    <string name="native_device_details">Device details</string>
+    <string name="native_device_details_failed">Couldn’t load device details</string>
+    <string name="native_device_unavailable">This device is no longer available in this vault.</string>
+    <string name="native_device_id">Device ID</string>
+    <string name="native_device_first_seen">First seen on this device</string>
+    <string name="native_device_last_contact">Last contact</string>
+    <string name="native_device_removal_received">Removal received</string>
+    <string name="native_device_compatibility">Compatibility</string>
+    <string name="native_device_formats">Vault format versions</string>
+    <string name="native_device_profiles">Session profile IDs</string>
+    <string name="native_device_profile_floor">Minimum session profile</string>
+    <string name="native_device_reported_at">Last reported</string>
+    <string name="native_device_not_reported">No compatibility information received yet</string>
+    <string name="native_device_connected">এখন সংযুক্ত</string>
+    <!-- Status of a device that has been removed from a vault. -->
+    <string name="native_device_removed">সিঙ্ক থেকে সরানো হয়েছে</string>
+    <!-- Status of a device that was reported lost. -->
+    <string name="native_device_reported_lost">হারিয়ে গেছে বলে জানানো হয়েছে</string>
+    <string name="native_device_already_cut">এই ডিভাইস থেকে পরিবর্তন গ্রহণ আগেই বন্ধ করা হয়েছে।</string>
+    <string name="native_device_cut_pending">পরিবর্তন গ্রহণ বন্ধ · সরানোর বিস্তারিত তথ্যের অপেক্ষায়</string>
+    <!-- Status of a device that was cut off. -->
+    <string name="native_device_cut_status">পরিবর্তন গ্রহণ বন্ধ</string>
+    <string name="native_device_this_removed_text">এই ডিভাইস সরিয়ে দেওয়া হয়েছে। ভল্টটি শুধু দেখা যাবে, পরিবর্তন করা যাবে না।</string>
+    <string name="native_device_cut_text">এই ডিভাইস থেকে আর কোনো পরিবর্তন গ্রহণ করা হবে না। যে পরিবর্তনগুলো এখনও আপনার কাছে পৌঁছায়নি, সেগুলো হারিয়ে যেতে পারে।</string>
+    <string name="native_device_cut_title">ডিভাইস থেকে পরিবর্তন গ্রহণ বন্ধ করুন</string>
+    <string name="native_device_lost_title">ডিভাইসটি হারিয়ে গেছে বলে জানান</string>
+    <!-- Removal previews -->
+    <string name="native_removal_newest"><xliff:g id="device" example="Ann, Pixel 9">%1$s</xliff:g> থেকে সর্বশেষ পরিবর্তন এসেছে <xliff:g id="date" example="24 Nov 2026">%2$s</xliff:g> তারিখে।</string>
+    <string name="native_removal_none_held">এই ডিভাইস <xliff:g id="device" example="Ann, Pixel 9">%1$s</xliff:g> থেকে কোনো পরিবর্তন পায়নি।</string>
+    <!-- Shown when reviewing a removal or an access change. “They” is the person or device losing access. The placeholder lists collection names. -->
+    <string name="native_removal_may_keep">অ্যাক্সেস হারানো পক্ষ এই কালেকশনগুলোর একটি কপি রেখে দিতে পারে: <xliff:g id="collections" example="Family, Work">%1$s</xliff:g>।</string>
+    <!-- Shown when revoking or changing a person’s access to one collection. “They” is that person. -->
+    <string name="native_removal_may_keep_titled">ওই ব্যক্তি একটি কপি রেখে দিতে পারেন, যা শুধু দেখা যাবে, পরিবর্তন করা যাবে না।</string>
+    <!-- Shown when reviewing the removal of a device from a private vault. “They” is the device being removed, or whoever holds it. -->
+    <string name="native_removal_may_keep_vault">অপসারিত পক্ষের কাছে এই ভল্টের একটি কপি থেকে যেতে পারে।</string>
+    <!-- Shown when reviewing a removal or an access change. Lists the people who keep access to the collection. -->
+    <string name="native_removal_readers_after"><xliff:g id="collection" example="Family">%1$s</xliff:g>-এ এখনো যাঁদের অ্যাক্সেস আছে: <xliff:g id="people" example="Ann, Ben">%2$s</xliff:g>।</string>
+    <string name="native_removal_readers_after_titled">এখনো যাঁদের অ্যাক্সেস আছে: <xliff:g id="people" example="Ann, Ben">%1$s</xliff:g>।</string>
+    <!-- Shown when reviewing a removal or an access change. Later changes give everyone else new keys, so the removed side can’t read new data. -->
+    <string name="native_removal_rekeys">পরবর্তী পরিবর্তনগুলো এনক্রিপশন কীগুলো বদলে দেবে।</string>
+    <!-- Shown when reviewing a removal or an access change. A removal can carry only a limited number of the removed side’s changes. The rest are dropped. -->
+    <string name="native_removal_left_out_changes">একবারে সরানোর সীমা ছাড়িয়ে যাওয়ায় এই ব্যক্তি বা ডিভাইস থেকে আসা কিছু পরিবর্তন আর কার্যকর থাকবে না।</string>
+    <!-- Shown when reviewing a removal or an access change. New keys that don’t fit in the removal are sent in later changes. -->
+    <string name="native_removal_left_out_keys">কিছু নতুন কী এই পরিবর্তনে আঁটেনি, সেগুলো পরের পরিবর্তনগুলোতে আসবে।</string>
+    <string name="native_removal_enrols_another">এই ব্যক্তির অন্য ডিভাইসগুলোতে ভল্টের অ্যাক্সেস থাকবে, আর তিনি নতুন একটি ডিভাইসও যোগ করতে পারবেন। তা ঠেকাতে তাঁকে ভল্ট থেকে সরিয়ে দিন।</string>
+    <!-- Sync status and relay -->
+    <string name="native_sync_add_device">ডিভাইস যোগ করুন</string>
+    <!-- Shown instead of the list of other devices when the vault is only on this device. -->
+    <string name="native_sync_no_other_device">অন্য কোনো ডিভাইস নেই</string>
+    <!-- Status: the last sync with other devices finished. -->
+    <string name="native_sync_last_done">সর্বশেষ সিঙ্ক সম্পন্ন হয়েছে</string>
+    <string name="native_sync_no_exchange">সর্বশেষ সিঙ্কে ডেটা আদান-প্রদান শেষ হয়নি</string>
+    <string name="native_sync_in_sync">সিঙ্ক হয়েছে</string>
+    <string name="native_sync_paused">সিঙ্ক আপাতত বন্ধ</string>
+    <string name="native_sync_connecting">সংযুক্ত হচ্ছে…</string>
+    <string name="native_sync_paused_text">খোলা ও আনলক থাকা অবস্থায় Keyguard সিঙ্ক করে।</string>
+    <string name="native_sync_removed">এই ডিভাইসটি সরিয়ে দেওয়া হয়েছে</string>
+    <string name="native_sync_read_only">এই ডিভাইসে ভল্টটি শুধু দেখা যাবে, সম্পাদনা করা যাবে না।</string>
+    <string name="native_sync_too_old">এই ভল্ট সিঙ্ক করতে Keyguard আপডেট করুন</string>
+    <string name="native_sync_relay_error_network">আপনার সংযোগ পরীক্ষা করুন। Keyguard আবার রিলের সঙ্গে সংযোগের চেষ্টা করবে।</string>
+    <string name="native_sync_relay_error_refused">রিলে সংযোগটি প্রত্যাখ্যান করেছে।</string>
+    <string name="error_native_pair_relay_token">The relay requires a valid access token. Check this vault’s Relay server settings.</string>
+    <string name="native_relay_token_prompt">Enter the access token for this relay only if you recognize its address.</string>
+    <string name="native_relay_token_rejected">The relay rejected the access token. Check the address and try again.</string>
+    <string name="native_sync_relay_error_busy">রিলে ব্যস্ত। Keyguard আবার সংযোগের চেষ্টা করবে।</string>
+    <string name="native_sync_relay_error_other">রিলে সংযোগ বন্ধ করে দিয়েছে। Keyguard আবার সংযোগ করার চেষ্টা করবে।</string>
+    <!-- The peer may be a device name or the name of another person. -->
+    <string name="native_sync_peer_connected"><xliff:g id="peer" example="Pixel 9">%1$s</xliff:g>-এর সঙ্গে সংযুক্ত</string>
+    <string name="native_sync_last_exchange">সর্বশেষ ডেটা আদান-প্রদান: <xliff:g id="time" example="5m ago">%1$s</xliff:g></string>
+    <string name="native_sync_last_exchange_just_now">সর্বশেষ ডেটা আদান-প্রদান: এইমাত্র</string>
+    <string name="native_sync_relay_hint">Use the same relay URL on every device in this vault. Changes apply only to this device. Leave the URL empty to use Keyguard’s relay.</string>
+    <string name="native_sync_relay_storage_text">দুই ডিভাইসেই রিলে স্টোরেজ চালু থাকলে রিলে সর্বোচ্চ <xliff:g id="retention" example="7 days">%1$s</xliff:g> পর্যন্ত এনক্রিপ্ট করা পরিবর্তন ধরে রাখতে পারে। দুটি ডিভাইসই অনলাইনে থাকলে তবেই সিঙ্ক করতে চাইলে এটি বন্ধ করুন। এই সেটিং শুধু এই ডিভাইসে প্রযোজ্য।</string>
+    <!-- Activity and waiting changes -->
+    <string name="native_sync_activity_title">কার্যক্রম</string>
+    <string name="native_sync_sending_section_title">পাঠানোর অপেক্ষায়</string>
+    <string name="native_sync_waiting_section_title">এই ডিভাইসে অপেক্ষমাণ</string>
+    <string name="native_sync_nothing_waiting">কোনো অপেক্ষমাণ পরিবর্তন নেই</string>
+    <string name="native_sync_oldest">সবচেয়ে পুরোনো পরিবর্তন: <xliff:g id="time" example="3h ago">%1$s</xliff:g></string>
+    <string name="native_sync_oldest_just_now">সবচেয়ে পুরোনো পরিবর্তন: এইমাত্র</string>
+    <string name="native_sync_waiting_key_title">কী পাওয়ার অপেক্ষায়</string>
+    <string name="native_sync_waiting_key_text">কীটি পেলেই Keyguard পরিবর্তনগুলো প্রয়োগ করতে পারবে।</string>
+    <string name="native_sync_waiting_removal_title">সরানোর তথ্যের অপেক্ষায়</string>
+    <string name="native_sync_waiting_removal_text">সরানোর বিবরণ এই ডিভাইসটি এখনও পায়নি।</string>
+    <string name="native_sync_waiting_earlier_changes_title">আগের পরিবর্তনগুলোর জন্য অপেক্ষা চলছে</string>
+    <string name="native_sync_waiting_earlier_changes_text">আগের পরিবর্তনগুলো আগে এসে পৌঁছাতে হবে।</string>
+    <string name="native_sync_waiting_next_sync_title">পরের সিঙ্কের অপেক্ষায়</string>
+    <string name="native_sync_waiting_next_sync_text">পরের সিঙ্কে Keyguard আবার পরীক্ষা করবে।</string>
+    <!-- Title of a row in the list of changes waiting on this device. The placeholder is a person or device name. -->
+    <string name="native_sync_over_limit"><xliff:g id="sender" example="Ann">%1$s</xliff:g> থেকে আসা পরিবর্তনের দৈনিক সীমা পূর্ণ হয়েছে</string>
+    <string name="native_sync_over_limit_text">Keyguard আগামীকাল বাকি পরিবর্তনগুলো প্রক্রিয়া করবে।</string>
+    <string name="native_sync_how_sending_text">এই পরিবর্তনগুলো অন্য ডিভাইসে পাঠানোর অপেক্ষায় আছে। উভয় ডিভাইসে রিলে স্টোরেজ ব্যবহার করা হলে, অন্য ডিভাইসটি অনলাইনে আসা পর্যন্ত রিলে এনক্রিপ্ট করা পরিবর্তনগুলো ধরে রাখতে পারে।</string>
+    <string name="native_sync_how_waiting_text">যে ডেটা এখনও আসেনি, তা এই ডিভাইসে পৌঁছালেই এই পরিবর্তনগুলো দেখা যাবে।</string>
+    <!-- Mailbox -->
+    <!-- The mailbox is the relay storage that holds encrypted changes for this device while it is offline. -->
+    <string name="native_sync_mailbox_section_title">সর্বশেষ মেলবক্স পরীক্ষা</string>
+    <string name="native_sync_mailbox_nothing">নতুন কিছু নেই</string>
+    <!-- Result of the last mailbox check. -->
+    <string name="native_sync_mailbox_retry">রিলে Keyguard-কে অপেক্ষা করতে বলেছে</string>
+    <!-- Result of the last mailbox check. -->
+    <string name="native_sync_mailbox_ticket">পুনরায় সংযুক্ত হওয়ার পর Keyguard আবার পরীক্ষা করবে</string>
+    <string name="native_sync_mailbox_unsupported">এই রিলে অফলাইন ডিভাইসগুলোর জন্য পরিবর্তন ধরে রাখে না</string>
+    <string name="native_sync_mailbox_limited">কিছু বার্তার আকার এই রিলের মেলবক্সের নির্ধারিত সীমার চেয়ে বেশি</string>
+    <string name="native_sync_mailbox_incomplete">মেলবক্স পরীক্ষা অসম্পূর্ণ</string>
+    <string name="native_sync_mailbox_failed">পরীক্ষা ব্যর্থ হয়েছে</string>
+    <string name="native_sync_mailbox_not_yet">এখনো পরীক্ষা করা হয়নি</string>
+    <!-- Storage -->
+    <string name="native_storage_manage">Manage storage</string>
+    <string name="native_storage_unavailable">Storage details are unavailable for this vault.</string>
+    <string name="native_storage_failed">Couldn’t load storage details</string>
+    <string name="native_storage_file_options">Options for <xliff:g id="file" example="Trip.zip">%1$s</xliff:g></string>
+    <string name="native_storage_files_more">Show more files</string>
+    <string name="native_storage_files_title">Files on this device</string>
+    <string name="native_storage_files_empty">No attachment files stored on this device</string>
+    <string name="native_storage_file">Attachment <xliff:g id="id" example="1a2b3c4d">%1$s</xliff:g></string>
+    <string name="native_storage_original">Added on this device</string>
+    <string name="native_storage_automatic">Kept by sync</string>
+    <string name="native_storage_offline">Kept for offline use</string>
+    <string name="native_storage_history">Item history</string>
+    <string name="native_storage_cache">Temporary copy</string>
+    <string name="native_storage_cache_used">Last used <xliff:g id="date" example="Nov 15, 2026">%1$s</xliff:g></string>
+    <string name="native_storage_clear">Clear cache</string>
+    <string name="native_storage_clear_file">Clear temporary copy</string>
+    <string name="native_storage_cache_empty">No temporary files to clear</string>
+    <string name="native_storage_cache_help">Only temporary downloads are removed.</string>
+    <string name="native_storage_clear_text">Remove <xliff:g id="files_and_size" example="3 files · 15 MB">%1$s</xliff:g> from this device? The attachments stay listed in the vault. To open them again, you’ll need another device that still has the files.</string>
+    <string name="native_storage_skipped">Some files are in use or no longer eligible. Keyguard kept them.</string>
+    <string name="native_storage_section_title">এই ডিভাইসে</string>
+    <string name="native_attachment_download_title">সংযুক্তি স্বয়ংক্রিয়ভাবে ডাউনলোড করুন</string>
+    <string name="native_attachment_download_on_demand">শুধু প্রয়োজন হলে</string>
+    <string name="native_attachment_download_up_to">Up to <xliff:g id="size" example="4 MiB">%1$s</xliff:g></string>
+    <string name="native_attachment_download_all">সব সংযুক্তি</string>
+    <string name="native_attachment_download_note">এই ডিভাইসে শুধু এই ভল্টের জন্য প্রযোজ্য। সীমা কমালে আগের ফাইলগুলো থেকে যায়। সেটিংসের অফলাইন সংযুক্তির সেটিংস দিয়ে এখনো আরও ফাইল ডাউনলোড হতে পারে।</string>
+    <string name="native_storage_on_device">এই ডিভাইসে <xliff:g id="size" example="61 MB">%1$s</xliff:g></string>
+    <!-- Storage used by items and their change history. -->
+    <string name="native_storage_items">আইটেম &amp; ইতিহাস</string>
+    <string name="native_storage_files">ফাইল</string>
+    <string name="native_storage_waiting">অপেক্ষমাণ পরিবর্তন</string>
+    <!-- Review fields and conflicts -->
+    <string name="native_change_review_required_text">বিবরণ বদলে গেছে। আবার পর্যালোচনা করুন।</string>
+    <string name="native_review_password_modified">পাসওয়ার্ডের সর্বশেষ পরিবর্তনের সময়</string>
+    <string name="native_review_icon">কাস্টম আইকন</string>
+    <string name="native_review_deleted_date">মুছে ফেলার তারিখ</string>
+    <string name="native_review_archived_date">আর্কাইভ করার তারিখ</string>
+    <string name="native_review_moved_from">আগের অবস্থান</string>
+    <!-- Field label in the change review: the copies of this item in other collections. -->
+    <string name="native_review_copies">আইটেমের কপিগুলো</string>
+    <string name="native_review_no_preview">এই ফিল্ডের প্রিভিউ নেই।</string>
+    <string name="native_review_failed">এই পরিবর্তনগুলো পর্যালোচনা করা যায়নি। আবার চেষ্টা করুন।</string>
+    <string name="native_conflicts_title">দ্বন্দ্বগুলো পর্যালোচনা করুন</string>
+    <string name="native_conflicts_empty">এই ডিভাইসে পরস্পরবিরোধী কোনো মান নেই।</string>
+    <string name="native_conflicts_help">এই ফিল্ডগুলো আলাদা আলাদা ডিভাইসে বদলেছে। সংস্করণগুলো তুলনা করতে সংশ্লিষ্ট ফিল্ডটি খুলুন।</string>
+    <string name="native_conflicts_read_only">এই আইটেমটি শুধু দেখা যাবে। সংস্করণগুলো তুলনা করতে পারবেন, কিন্তু একটি বেছে নিতে সম্পাদনার অনুমতি লাগবে।</string>
+    <string name="native_conflicts_current">বর্তমান মান</string>
+    <string name="native_conflicts_other">অন্য মান</string>
+    <string name="native_conflicts_unavailable">মানটি এখনও এই ডিভাইসে পৌঁছায়নি। কোনো সংস্করণ বেছে নেওয়ার আগে সিঙ্ক করুন।</string>
+    <string name="native_conflicts_deleted">ফিল্ডটি মুছে ফেলা হয়েছে</string>
+    <!-- Button: keep this version of a conflicting field. -->
+    <string name="native_conflicts_use">এই সংস্করণটি রাখুন</string>
+    <string name="native_conflicts_confirm">এই সংস্করণটি নতুন পরিবর্তন হিসেবে সংরক্ষণ করবেন? অন্য ডিভাইসগুলো সিঙ্ক করার সময় এটি পাবে।</string>
+    <string name="native_conflicts_show">সংস্করণগুলো দেখান</string>
+    <string name="native_conflicts_author"><xliff:g id="author" example="Ann">%1$s</xliff:g> · <xliff:g id="device" example="Pixel 9">%2$s</xliff:g> · <xliff:g id="time" example="12:30">%3$s</xliff:g></string>
+    <!-- Kept copies and excluded changes -->
+    <!-- Label of a read-only copy of a collection that this device kept after losing access. -->
+    <string name="native_kept_copy_title">রেখে দেওয়া কপি</string>
+    <string name="native_kept_copy_text">শুধু দেখার জন্য রাখা এই কপিটি আর সিঙ্ক হবে না। এর তথ্য পুরোনো হয়ে থাকতে পারে।</string>
+    <string name="native_kept_title">রেখে দেওয়া কপি</string>
+    <string name="native_kept_help">রেখে দেওয়া কপিগুলো শুধু দেখা যাবে, পরিবর্তন করা যাবে না। সেগুলো আর সিঙ্ক হয় না। কিছু সম্পাদনা শুধু এই ডিভাইসেই থাকতে পারে। কোনো কপি মুছে ফেলার আগে বাদ পড়া পরিবর্তনগুলো পর্যালোচনা করুন।</string>
+    <string name="native_kept_review_action">বাদ পড়া পরিবর্তনগুলো পর্যালোচনা করুন</string>
+    <string name="native_kept_discard_title">কপি মুছে ফেলুন</string>
+    <string name="native_kept_discard_text">এতে এই ডিভাইস থেকে <xliff:g id="collection" example="Family">%1$s</xliff:g>-এর কপি মুছে যাবে, শুধু এখানে থাকা বাদ পড়া সম্পাদনাগুলোসহ। মুছে ফেলার আগে সেগুলো পর্যালোচনা করুন। এই কাজটি পূর্বাবস্থায় ফেরানো যাবে না।</string>
+    <string name="native_excluded_title">আপনার বাদ পড়া পরিবর্তনগুলো</string>
+    <string name="native_excluded_help">এই ডিভাইসটি তার অ্যাক্সেস হারানোর খবর পাওয়ার আগেই আপনি এই পরিবর্তনগুলো করেছিলেন। এগুলো সিঙ্ক হবে না।</string>
+    <string name="native_excluded_item">আইটেম <xliff:g id="item" example="1a2b3c4d">%1$s</xliff:g> · ডিভাইস <xliff:g id="device" example="5a6b7c8d">%2$s</xliff:g> · <xliff:g id="time" example="12:30">%3$s</xliff:g></string>
+    <string name="native_excluded_show">পরিবর্তনগুলো দেখান</string>
+    <string name="native_excluded_unavailable">এই কপিতে মানটি পাওয়া যাচ্ছে না।</string>
+    <string name="native_excluded_empty">এই কপিতে আপনার কোনো বাদ পড়া পরিবর্তন নেই।</string>
+    <!-- Recovery code -->
+    <string name="native_recovery_code_title">রিকভারি কোড</string>
+    <string name="native_recovery_code_text">এই কোডটি নিরাপদ জায়গায় সংরক্ষণ করুন এবং গোপন রাখুন। এই ভল্টে আবার অ্যাক্সেস পেতে এমন একটি সক্রিয় ডিভাইসও লাগবে, যাতে আপনার কীগুলোর এনক্রিপ্ট করা কপি আছে।</string>
+    <string name="native_recovery_code_saved">আমি কোডটি সংরক্ষণ করেছি</string>
+    <string name="native_recovery_code_discard">কোডটি ফেলে দিন</string>
+    <string name="native_recovery_code_discard_title">রিকভারি কোডটি ফেলে দেবেন?</string>
+    <string name="native_recovery_code_discard_text">Keyguard এই কোডটি আর দেখাতে পারবে না। এটি ছাড়া আপনি এই ভল্টে অ্যাক্সেস ফিরে পাবেন না।</string>
+    <string name="error_native_recovery_code_unavailable">এই ডিভাইসে দেখানোর মতো কোনো রিকভারি কোড নেই।</string>
+    <string name="native_recovery_code_not_saved">এখনও সংরক্ষণ করা হয়নি</string>
+    <string name="native_recovery_code_saved_on"><xliff:g id="date" example="24 Nov 2026">%1$s</xliff:g> তারিখে সংরক্ষণ করা হয়েছে</string>
+    <!-- Native account activity -->
+    <string name="native_activity_title">Activity log</string>
+    <string name="native_activity_more">Show earlier activity</string>
+    <string name="native_activity_help">Times show when this device received each change. Names are current.</string>
+    <string name="native_activity_empty">No activity on this device</string>
+    <string name="native_activity_failed">Couldn’t load the activity log</string>
+    <string name="native_activity_created">Created the vault</string>
+    <string name="native_activity_invited">Invited <xliff:g id="person" example="Ann">%1$s</xliff:g></string>
+    <string name="native_activity_removed">Removed <xliff:g id="person" example="Ann">%1$s</xliff:g> from the vault</string>
+    <string name="native_activity_renamed">Changed the name of <xliff:g id="person" example="Ann">%1$s</xliff:g></string>
+    <string name="native_activity_added_device">Added <xliff:g id="device" example="Pixel 9">%1$s</xliff:g></string>
+    <string name="native_activity_removed_device">Removed <xliff:g id="device" example="Pixel 9">%1$s</xliff:g></string>
+    <string name="native_activity_lost_device">Reported <xliff:g id="device" example="Pixel 9">%1$s</xliff:g> as lost</string>
+    <string name="native_activity_cut_device">Cut off <xliff:g id="device" example="Pixel 9">%1$s</xliff:g></string>
+    <string name="native_activity_grant_edit">Gave <xliff:g id="person" example="Ann">%1$s</xliff:g> edit access to <xliff:g id="collection" example="Family">%2$s</xliff:g></string>
+    <string name="native_activity_grant_view">Gave <xliff:g id="person" example="Ann">%1$s</xliff:g> view access to <xliff:g id="collection" example="Family">%2$s</xliff:g></string>
+    <string name="native_activity_revoke_edit">Revoked edit access for <xliff:g id="person" example="Ann">%1$s</xliff:g> in <xliff:g id="collection" example="Family">%2$s</xliff:g></string>
+    <string name="native_activity_revoke_view">Revoked view access for <xliff:g id="person" example="Ann">%1$s</xliff:g> in <xliff:g id="collection" example="Family">%2$s</xliff:g></string>
+    <string name="native_activity_collection_created">Created collection “<xliff:g id="collection" example="Family">%1$s</xliff:g>”</string>
+    <string name="native_activity_collection_deleted">Deleted collection “<xliff:g id="collection" example="Family">%1$s</xliff:g>”</string>
+    <string name="native_activity_icon_changed">Changed the shared vault icon</string>
+    <string name="native_activity_icon_removed">Removed the shared vault icon</string>
+    <string name="native_activity_minimum">Set the minimum vault version to <xliff:g id="version" example="2">%1$s</xliff:g></string>
+    <string name="native_activity_keys">Updated collection keys</string>
+    <!-- Vault fingerprint, separate from the temporary pairing digits. -->
+    <!-- The first digit groups of a security code, shortened. -->
+    <string name="native_fingerprint_short"><xliff:g id="digits" example="48210 93755 62118">%1$s</xliff:g> …</string>
+    <string name="native_fingerprint_text">সরাসরি দেখা করে বা কলে কথা বলে অন্য ডিভাইসে দেখানো অঙ্কের গুচ্ছগুলোর সঙ্গে এখানকার প্রতিটি গুচ্ছ মিলিয়ে দেখুন। সবগুলো মিললে দুই ডিভাইসেই একই ভল্ট আছে।</string>
+    <!-- Key protection and app password -->
+    <string name="native_key_protection_title">কী সুরক্ষা</string>
+    <string name="native_key_protection_signing_key">স্বাক্ষরের কী</string>
+    <string name="native_key_protection_derived">আপনার অ্যাপ পাসওয়ার্ড থেকে তৈরি কী দিয়ে এনক্রিপ্ট করা</string>
+    <string name="native_key_protection_hardware">আপনার অ্যাপ পাসওয়ার্ড ও হার্ডওয়্যারের একটি গোপন মান থেকে তৈরি কী দিয়ে এনক্রিপ্ট করা</string>
+    <!-- Row label. Its value is “App password” or “App password or biometrics”. -->
+    <string name="native_key_protection_approval">পরিবর্তন অনুমোদনের পদ্ধতি</string>
+    <string name="native_password_finishing">পরের বার ভল্ট খুললে Keyguard কী সুরক্ষার আপডেট শেষ করবে।</string>
+    <string name="native_password_repair">কী সুরক্ষার ব্যবস্থা আপডেট করুন</string>
+    <string name="native_password_earlier">আগের অ্যাপ পাসওয়ার্ড</string>
+    <string name="native_key_protection_repair_signing_key_text">আপনার স্বাক্ষরের কী এখনো আগের একটি অ্যাপ পাসওয়ার্ড দিয়ে সুরক্ষিত।</string>
+    <string name="native_key_protection_repair_recovery_code_text">আপনার রিকভারি কোডের জন্য এখনও আগের একটি অ্যাপ পাসওয়ার্ড ব্যবহৃত হচ্ছে।</string>
+    <!-- Biometric approvals -->
+    <string name="native_approve_methods">অ্যাপ পাসওয়ার্ড বা বায়োমেট্রিক যাচাইকরণ</string>
+    <string name="native_approve_biometric">বায়োমেট্রিক দিয়ে পরিবর্তন অনুমোদন করুন</string>
+    <string name="native_approve_enable_text">এই ডিভাইসে বায়োমেট্রিক পদ্ধতিতে নিজের পরিচয় যাচাই করতে পারে এমন যে কেউ এই অ্যাকাউন্টের পরিবর্তন অনুমোদন করতে পারবে। এর মধ্যে ডিভাইস যোগ করাও অন্তর্ভুক্ত।</string>
+    <string name="native_approve_password">অ্যাপ পাসওয়ার্ড ব্যবহার করুন</string>
+    <string name="native_approve_disable">বায়োমেট্রিক অনুমোদন বন্ধ করুন</string>
+    <string name="native_approve_disable_all">এই ডিভাইসের সব অ্যাকাউন্টের জন্য বায়োমেট্রিক অনুমোদন বন্ধ করুন</string>
+    <string name="native_approve_unavailable">বায়োমেট্রিক অনুমোদন এখন ব্যবহার করা যাচ্ছে না। আপনার অ্যাপ পাসওয়ার্ড ব্যবহার করুন।</string>
+    <string name="native_approve_independent">বায়োমেট্রিক আনলক বন্ধ করলেও আপনার পিয়ার-টু-পিয়ার অ্যাকাউন্টগুলোর জন্য বায়োমেট্রিক অনুমোদন চালু থাকবে।</string>
+    <!-- Saving vault items -->
+    <string name="error_native_item_changed">আইটেমটি বদলে গেছে। আবার খুলুন।</string>
+    <string name="error_native_item_conflict">এই ফিল্ডটি সম্পাদনা করার আগে আইটেমটি খুলুন এবং পরস্পরবিরোধী পরিবর্তনগুলোর সমাধান করতে “<xliff:g id="action" example="Review conflicts">%1$s</xliff:g>” নির্বাচন করুন।</string>
+    <string name="error_native_not_supported">এই ভল্টে কাজটি এখনো সমর্থিত নয়।</string>
+    <string name="error_native_move_not_supported">এই ভল্টে এখনও একটি কালেকশন থেকে অন্যটিতে আইটেম সরানো যায় না।</string>
+    <string name="error_native_purge_refused">এই ডিভাইস দিয়ে এই আইটেমগুলো মুছে ফেলা যাবে না।</string>
+    <!-- Reasons a change could not be saved. -->
+    <string name="error_native_refused_no_account">অ্যাকাউন্টটি এই ডিভাইসে নেই।</string>
+    <string name="error_native_refused_not_enrolled">এই ডিভাইসটি ভল্টে যোগ করা হয়নি।</string>
+    <string name="error_native_refused_stopped">এই ডিভাইস থেকে ভল্টে আর পরিবর্তন করা যাবে না।</string>
+    <string name="error_native_refused_too_old">Keyguard-এর এই পুরোনো সংস্করণ দিয়ে এই অ্যাকাউন্টে পরিবর্তন করা যাবে না। Keyguard আপডেট করুন।</string>
+    <string name="error_native_refused_no_edit">আপনি এই কালেকশনটি শুধু দেখতে পারবেন।</string>
+    <string name="error_native_refused_no_key">এই ডিভাইসে কালেকশনটির কী নেই।</string>
+    <string name="error_native_refused_item_missing">আইটেমটি আর নেই।</string>
+    <string name="error_native_refused_item_exists">এই ID-সহ একটি আইটেম ইতিমধ্যে আছে।</string>
+    <string name="error_native_refused_invalid_id">ID-টি বৈধ নয়।</string>
+    <string name="error_native_refused_unknown_field">আপনি যে ফিল্ডটি পরিবর্তন করতে চাইছেন, সেটি এই আইটেমে নেই।</string>
+    <string name="error_native_refused_duplicate_field">এই পরিবর্তনে একই ফিল্ড দুবার রয়েছে।</string>
+    <string name="error_native_refused_value_not_received">আইটেমটির কিছু অংশ এখনও এই ডিভাইসে পৌঁছায়নি।</string>
+    <string name="error_native_refused_value_too_large">একটি মানের আকার অনেক বড়।</string>
+    <string name="error_native_refused_change_too_large">পরিবর্তনটির আকার অনেক বড়।</string>
+    <string name="error_native_refused_attachment_wrong_item">সংযুক্তিটি অন্য একটি আইটেমের।</string>
+    <string name="error_native_refused_attachment_not_encrypted">সংযুক্তিটি এখনও এনক্রিপ্ট করা হয়নি।</string>
+    <string name="error_native_refused_unsupported_type">এই ভল্টে এখনো এই ধরনের আইটেম বা মান সমর্থিত নয়।</string>
+    <!-- Attachments on this device and on other devices. -->
+    <string name="error_native_attachment_unreadable">সংযুক্তিটি খোলা যাচ্ছে না।</string>
+    <string name="error_native_attachment_elsewhere">এই ফাইলটি অন্য একটি ডিভাইসে আছে। ফাইলটি আছে এমন কোনো ডিভাইস অনলাইনে এলে আবার চেষ্টা করুন।</string>
+    <string name="error_native_copy_file_elsewhere">এই আইটেমের একটি ফাইল অন্য ডিভাইসে আছে। ডাউনলোড করতে ফাইলটি খুলুন, তারপর আইটেমটি কপি করুন।</string>
+    <string name="error_native_file_unreadable">ফাইলটি পড়া যাচ্ছে না।</string>
     <string name="provider_2fa_authenticator">অথেন্টিকেটর</string>
     <string name="provider_2fa_duo_organization">Duo (সংগঠন)</string>
     <string name="provider_2fa_fido2_webauthn">FIDO2 ওয়েব যাচাইকরণ</string>
@@ -1443,7 +2058,7 @@
     <string name="cipher_type_card">কার্ড</string>
     <string name="cipher_type_identity">পরিচয়</string>
     <string name="cipher_type_note">নোট</string>
-    <string name="cipher_type_ssh_key">SSH চাবি</string>
+    <string name="cipher_type_ssh_key">SSH কী</string>
     <string name="cipher_type_gpg_key">GPG চাবি</string>
     <string name="cipher_type_bank_account">ব্যাংক অ্যাকাউন্ট</string>
     <string name="cipher_type_drivers_license">ড্রাইভিং লাইসেন্স</string>
@@ -1464,9 +2079,9 @@
     <string name="password_strength_fair_label">মোটামুটি</string>
     <string name="password_strength_weak_label">দুর্বল</string>
     <!-- Shown next to a focused password field. -->
-    <string name="password_keyboard_hint_caps_lock">Caps Lock is on</string>
+    <string name="password_keyboard_hint_caps_lock">Caps Lock চালু আছে</string>
     <!-- Shown next to a focused password field, if the keyboard language is not English. -->
-    <string name="password_keyboard_hint_language">Keyboard language: <xliff:g id="language" example="RU">%1$s</xliff:g></string>
+    <string name="password_keyboard_hint_language">কীবোর্ডের ভাষা: <xliff:g id="language" example="RU">%1$s</xliff:g></string>
     <string name="passwords_very_strong_label">অত্যন্ত শক্তিশালী পাসওয়ার্ড</string>
     <string name="passwords_strong_label">শক্তিশালী পাসওয়ার্ড</string>
     <string name="passwords_good_label">ভালো পাসওয়ার্ড</string>
@@ -1773,20 +2388,23 @@
     <string name="generator_gpg_key_email_title">ইমেইল</string>
     <string name="generator_gpg_key_modern_note">Ed25519 স্বাক্ষর ও প্রত্যয়নের চাবি এবং X25519 এনক্রিপশনের উপচাবি দিয়ে একটি OpenPGP চাবি তৈরি করে।</string>
     <string name="generator_gpg_key_rsa_note">একটি RSA সার্টিফিকেশন চাবি এবং স্বাক্ষর ও এনক্রিপশনের জন্য আলাদা RSA উপচাবি দিয়ে একটি OpenPGP চাবি তৈরি করে।</string>
-    <string name="generator_gpg_key_rfc9980_note">Creates a v6 OpenPGP key with <xliff:g id="signing_algorithm" example="ML-DSA-65+Ed25519">%1$s</xliff:g> signing/certification keys and an <xliff:g id="encryption_algorithm" example="ML-KEM-768+X25519">%2$s</xliff:g> encryption subkey (RFC 9980). Stays secure unless both the post-quantum and the classical algorithm are broken. GnuPG can't use it yet, and the GPG agent doesn't offer it.</string>
+    <string name="generator_gpg_key_rfc9980_note"><xliff:g id="signing_algorithm" example="ML-DSA-65+Ed25519">%1$s</xliff:g> সাইনিং/সার্টিফিকেশন কী এবং একটি <xliff:g id="encryption_algorithm" example="ML-KEM-768+X25519">%2$s</xliff:g> এনক্রিপশন সাবকী সহ একটি v6 OpenPGP কী তৈরি করে (RFC 9980)। পোস্ট-কোয়ান্টাম ও ক্লাসিক্যাল অ্যালগরিদম দুটোই ভেঙে না গেলে নিরাপদ থাকে। GnuPG এখনো এটি ব্যবহার করতে পারে না, আর GPG এজেন্টও এটি দেয় না।</string>
     <string name="gpg_key_version_title">সার্টিফিকেটের সংস্করণ</string>
     <string name="gpg_key_version_v4_note">GnuPG এবং পুরোনো OpenPGP ক্লায়েন্টের সঙ্গে সামঞ্জস্যপূর্ণ।</string>
     <string name="gpg_key_version_v6_note">RFC 9580 ব্যবহার করে। v6 সার্টিফিকেট সমর্থন করে এমন ক্লায়েন্ট প্রয়োজন।</string>
     <string name="generator_gpg_key_modern_text">আধুনিক OpenPGP চাবির গঠন</string>
-    <string name="generator_gpg_key_post_quantum_text">Post-quantum, needs a client that supports RFC 9980</string>
+    <string name="generator_gpg_key_post_quantum_text">পোস্ট-কোয়ান্টাম, RFC 9980 সমর্থন করে এমন ক্লায়েন্ট লাগবে</string>
     <string name="generator_key_length_title">দৈর্ঘ্য</string>
+    <string name="generator_key_curve_title">কার্ভ</string>
     <string name="generator_key_length_item"><xliff:g id="length" example="1024">%1$s</xliff:g> বিট</string>
-    <string name="generator_key_rsa_note">সব SSH ক্লায়েন্ট এই অ্যালগরিদম সমর্থন করে। RSA-এর জন্য অন্তত 2048 বিটের চাবি ব্যবহার করার পরামর্শ দেওয়া হয়; 4096 বিট আরও ভালো। অদূর ভবিষ্যতে RSA অ্যালগরিদম বাস্তবে ভাঙা সম্ভব হয়ে উঠতে পারে।</string>
-    <string name="generator_key_rsa_text">সব SSH সার্ভারের সঙ্গে সামঞ্জস্যপূর্ণ</string>
-    <string name="generator_key_ed25519_note">এটি দ্রুততম এবং সবচেয়ে আধুনিক মান। সব SSH ক্লায়েন্টে এখনো এটি সমর্থিত নয়।</string>
+    <string name="generator_key_rsa_note">পুরোনোগুলোসহ সব SSH ক্লায়েন্ট ও সার্ভারে কাজ করে। কী ও স্বাক্ষর বড়, এবং স্বাক্ষর করা ধীর। 3072 বিট বা তার বেশি ব্যবহার করুন।</string>
+    <string name="generator_key_rsa_text">সব সার্ভারের সঙ্গে সামঞ্জস্যপূর্ণ, কী আকারে বড়</string>
+    <string name="generator_key_ed25519_note">দ্রুত, কী ও স্বাক্ষর ছোট। OpenSSH 2014 সাল থেকে এটি সমর্থন করে। কিছু পুরোনো ডিভাইস ও FIPS মোডে চলা সিস্টেম এটি গ্রহণ করে না।</string>
     <string name="generator_key_ed25519_text">দ্রুত ও সবচেয়ে আধুনিক মান</string>
-    <string name="generator_key_mldsa44_ed25519_note">Combines post-quantum ML-DSA-44 with Ed25519. A signature stays secure unless both algorithms are broken. Both the client and the server must support it; OpenSSH needs version 10.6 or later.</string>
-    <string name="generator_key_mldsa44_ed25519_text">Post-quantum, needs OpenSSH 10.6 or later on both ends</string>
+    <string name="generator_key_mldsa44_ed25519_note">পোস্ট-কোয়ান্টাম ML-DSA-44 ও Ed25519 একত্র করে। দুটি অ্যালগরিদম একসঙ্গে ভেঙে না গেলে স্বাক্ষর নিরাপদ থাকে। ক্লায়েন্ট ও সার্ভার দুটোকেই এটি সমর্থন করতে হবে; OpenSSH-এর সংস্করণ 10.6 বা তার পরের হতে হবে।</string>
+    <string name="generator_key_mldsa44_ed25519_text">পোস্ট-কোয়ান্টাম, দুই প্রান্তেই OpenSSH 10.6 বা তার পরের সংস্করণ লাগবে</string>
+    <string name="generator_key_ecdsa_note">NIST-এর একটি উপবৃত্তাকার বক্ররেখা দিয়ে ডিজিটাল স্বাক্ষর তৈরি করে। OpenSSH 2011 সাল থেকে এটি সমর্থন করে এবং FIPS মোডে চলা সিস্টেমগুলো এটি গ্রহণ করে। বড় বক্ররেখায় নিরাপত্তা বেশি, তবে কাজের গতি কম; বেশিরভাগ ব্যবহারের জন্য P-384 উপযুক্ত।</string>
+    <string name="generator_key_ecdsa_text">NIST কার্ভ, FIPS মোডের সিস্টেমে কাজ করে</string>
     <string name="generator_create_item_with_password_title">এই পাসওয়ার্ড দিয়ে নতুন লগইন তৈরি করুন</string>
     <string name="generator_create_item_with_username_title">এই ইউজারনেম দিয়ে নতুন লগইন তৈরি করুন</string>
     <string name="generator_create_item_with_ssh_key_title">নতুন SSH কী আইটেম তৈরি করুন</string>
@@ -1838,13 +2456,13 @@
     <string name="watchtower_item_unsecure_websites_text">যেসব ইউআরএলে HTTP প্রোটোকল ব্যবহৃত হয়, সেগুলোতে HTTPS প্রোটোকল ব্যবহার করুন, কারণ এটি সবচেয়ে উন্নত এনক্রিপশন ব্যবহার করে।</string>
     <string name="watchtower_item_inactive_2fa_title">নিষ্ক্রিয় দুই-ধাপের যাচাইকরণ</string>
     <string name="watchtower_item_inactive_2fa_text">যেসব সাইটে দুই-ধাপের যাচাইকরণের সুবিধা আছে, কিন্তু আপনি এখনো তা চালু করেননি।</string>
-    <string name="watchtower_item_unusable_2fa_title">Unusable two-factor authentication</string>
-    <string name="watchtower_item_unusable_2fa_text">Items with a one-time password that Keyguard can't generate codes from.</string>
+    <string name="watchtower_item_unusable_2fa_title">ব্যবহার-অযোগ্য ২-ধাপে যাচাইকরণ</string>
+    <string name="watchtower_item_unusable_2fa_text">যে ওয়ান-টাইম পাসওয়ার্ড থেকে Keyguard কোড তৈরি করতে পারে না, এমন আইটেম।</string>
     <string name="watchtower_item_inactive_passkey_title">উপলভ্য পাসকী</string>
     <string name="watchtower_item_inactive_passkey_text">যেসব সাইটে পাসকী ব্যবহার করা যায়, কিন্তু আপনি এখনো সেটি সেট আপ করেননি। এটি পাসওয়ার্ডের চেয়ে সহজ ও বেশি নিরাপদ।</string>
     <string name="watchtower_item_incomplete_items_title">অসম্পূর্ণ আইটেমগুলো</string>
     <string name="watchtower_item_incomplete_items_text">আপনার ভল্টে অনুপস্থিত বা অসম্পূর্ণ তথ্য শনাক্ত করতে সাহায্য করে। যেমন, নাম ছাড়া পরিচয় আইটেম বা ইউজারনেম ছাড়া লগইন আইটেম।</string>
-    <string name="watchtower_item_expiring_items_title">মেয়াদ শেষ হতে চলা আইটেমগুলো</string>
+    <string name="watchtower_item_expiring_items_title">মেয়াদ শেষ হতে চলা আইটেম</string>
     <string name="watchtower_item_expiring_items_text">যেসব আইটেমের মেয়াদ শেষ হয়েছে বা শীঘ্রই শেষ হবে।</string>
     <string name="watchtower_item_duplicate_websites_title">ডুপ্লিকেট URI</string>
     <string name="watchtower_item_duplicate_websites_text">মিল শনাক্তকরণের নিয়ম প্রয়োগের পর যেসব আইটেমের একাধিক URI একই ওয়েবসাইটের সঙ্গে মেলে।</string>
@@ -1854,21 +2472,28 @@
     <string name="watchtower_item_trashed_items_text">ট্র্যাশে সরানো আইটেমগুলো। ট্র্যাশে অতিরিক্ত আইটেম থাকলে ভল্টের কাজ ধীর হয়ে যেতে পারে।</string>
     <string name="watchtower_item_empty_folders_title">খালি ফোল্ডারগুলো</string>
     <string name="watchtower_item_empty_folders_text">যেসব ফোল্ডারে কোনো আইটেম নেই।</string>
-    <string name="watchtower_item_duplicate_items_title">ডুপ্লিকেট আইটেমগুলো</string>
+    <string name="watchtower_item_duplicate_items_title">ডুপ্লিকেট আইটেম</string>
     <string name="watchtower_item_duplicate_items_text">আপনার ভল্টে একই আইটেমের একাধিক কপি শনাক্ত ও সরাতে সাহায্য করে।</string>
     <string name="watchtower_item_compromised_accounts_title">তথ্য ফাঁস হওয়া অ্যাকাউন্টগুলো</string>
     <string name="watchtower_item_compromised_accounts_text">ইউজারনেম বা ইমেইল ঠিকানা দিয়ে তথ্য ফাঁসের ঘটনা খুঁজুন।</string>
     <string name="watchtower_notification_new_alerts_title">ওয়াচটাওয়ারের নতুন সতর্কবার্তা</string>
-    <string name="update_available_title">Update available</string>
+    <string name="update_available_title">আপডেট উপলব্ধ</string>
     <!-- Describes a new release of the app: the text of the notification and of the "Update available" item at the top of Settings. The placeholder is the version, e.g. 3.8.2. -->
     <string name="update_available_version_text">Keyguard %1$s</string>
-    <string name="notification_app_update_channel_name">App updates</string>
+    <string name="notification_app_update_channel_name">অ্যাপ আপডেট</string>
     <string name="watchtower_alerts_header_title">ওয়াচটাওয়ারের নতুন সতর্কবার্তা</string>
     <string name="watchtower_alerts_new_title">নতুন সতর্কবার্তা</string>
     <string name="watchtower_alerts_empty_title">নতুন কোনো সতর্কবার্তা নেই</string>
     <string name="watchtower_alerts_empty_text">আপনার ভল্টের আইটেমগুলোর নিরাপত্তা সংক্রান্ত সতর্কবার্তা এখানে দেখানো হয়।</string>
     <string name="watchtower_alerts_unread_label">অপঠিত</string>
     <string name="watchtower_mark_all_as_read_title">সবগুলো পড়া হয়েছে বলে চিহ্নিত করুন</string>
+    <!-- Android foreground notification for both sharing flows. Do not include vault or website details. -->
+    <string name="notification_vault_share_channel_name">ব্রাউজারের সাথে শেয়ারিং</string>
+    <string name="notification_vault_share_title">একটি ব্রাউজারের সাথে শেয়ার করা হচ্ছে</string>
+    <string name="notification_vault_share_connected">সংযুক্ত · বাকি <xliff:g id="time" example="4:59">%1$s</xliff:g></string>
+    <string name="notification_vault_share_requested">পূরণের অনুরোধ পর্যালোচনা করুন · বাকি <xliff:g id="time" example="0:59">%1$s</xliff:g></string>
+    <string name="notification_vault_share_review">পর্যালোচনা করুন</string>
+    <string name="notification_vault_share_stop">থামান</string>
     <string name="notification_vault_backup_title">ভল্টের ব্যাকআপ নেওয়া হচ্ছে</string>
     <string name="changepassword_header_title">অ্যাপের পাসওয়ার্ড পরিবর্তন করুন</string>
     <string name="changepassword_change_password_button">পাসওয়ার্ড পরিবর্তন করুন</string>
@@ -1877,16 +2502,16 @@
     <string name="changepassword_password_changed_successfully">পাসওয়ার্ড সফলভাবে পরিবর্তন করা হয়েছে</string>
     <string name="changepassword_master_password_title">মাস্টার পাসওয়ার্ড পরিবর্তন করুন</string>
     <string name="exportaccount_header_title">আইটেম এক্সপোর্ট করুন</string>
-    <string name="exportaccount_password_label">আর্কাইভের পাসওয়ার্ড</string>
+    <string name="exportaccount_password_label">আর্কাইভ পাসওয়ার্ড</string>
     <string name="exportaccount_format_note">এনক্রিপ্ট করা ZIP আর্কাইভ হিসেবে ভল্ট এক্সপোর্ট করুন।</string>
-    <string name="exportaccount_bitwarden_compatibility">Bitwarden compatibility</string>
-    <string name="exportaccount_bitwarden_compatibility_note">Improves compatibility with Bitwarden imports. Some data may be changed or lost in the export.</string>
+    <string name="exportaccount_bitwarden_compatibility">Bitwarden সামঞ্জস্য</string>
+    <string name="exportaccount_bitwarden_compatibility_note">Bitwarden ইমপোর্টের সঙ্গে সামঞ্জস্য উন্নত করে। এক্সপোর্টে কিছু ডেটা বদলে যেতে বা বাদ পড়তে পারে।</string>
     <string name="exportaccount_format_title">ফরম্যাট</string>
     <string name="exportaccount_format_zip">ZIP আর্কাইভ</string>
-    <string name="exportaccount_format_zip_age">ZIP archive + age</string>
-    <string name="exportaccount_format_zip_age_note">Export vault as a ZIP archive encrypted with age. Import it into Keyguard, or decrypt it with age and extract the ZIP.</string>
+    <string name="exportaccount_format_zip_age">ZIP আর্কাইভ + age</string>
+    <string name="exportaccount_format_zip_age_note">age দিয়ে এনক্রিপ্ট করা ZIP আর্কাইভ হিসেবে ভল্ট এক্সপোর্ট করুন। Keyguard-এ ইমপোর্ট করুন, অথবা age দিয়ে ডিক্রিপ্ট করে ZIP এক্সট্র্যাক্ট করুন।</string>
     <string name="exportaccount_format_kdbx">KeePass ডেটাবেস (KDBX)</string>
-    <string name="exportaccount_kdbx_password_label">ডেটাবেসের পাসওয়ার্ড</string>
+    <string name="exportaccount_kdbx_password_label">ডেটাবেস পাসওয়ার্ড</string>
     <string name="exportaccount_format_kdbx_note">KeePass ডেটাবেস হিসেবে ভল্ট এক্সপোর্ট করুন। ফোল্ডারগুলো গ্রুপে পরিণত হবে। সংগঠন ও সংগ্রহ এক্সপোর্ট করা হবে না।</string>
     <string name="exportaccount_kdbx_attachment_too_large">একটি সংযুক্তি KeePass ডেটাবেসের জন্য অতিরিক্ত বড়। ZIP আর্কাইভ হিসেবে অথবা সংযুক্তি ছাড়া এক্সপোর্ট করুন।</string>
     <string name="exportaccount_attachments_note">এক্সপোর্ট চলাকালে ভল্ট আনলক রাখা হবে। ভল্টের ডেটায় সংযুক্তিগুলোর উল্লেখ থাকে। এই প্রক্রিয়ায় সংযুক্তি কখনো এনক্রিপ্ট না করে সংরক্ষণ করা হয় না।</string>
@@ -1913,14 +2538,14 @@
     <string name="credential_exchange_export_empty_label">স্থানান্তর করার মতো কোনো ক্রেডেনশিয়াল নেই।</string>
     <string name="credential_exchange_export_credential_passkey">পাসকী</string>
     <string name="credential_exchange_export_credential_password">পাসওয়ার্ড</string>
-    <string name="credential_exchange_export_credential_totp">ওয়ান টাইম পাসওয়ার্ড</string>
+    <string name="credential_exchange_export_credential_totp">ওয়ান-টাইম পাসওয়ার্ড</string>
     <string name="credential_exchange_export_credential_card">কার্ড</string>
     <string name="credential_exchange_export_credential_identity">পরিচয়</string>
     <string name="credential_exchange_export_credential_note">নোট</string>
     <string name="credential_exchange_export_credential_fields">কাস্টম ফিল্ডগুলো</string>
     <string name="credential_exchange_export_credential_ssh_key">SSH কী</string>
-    <string name="credential_exchange_export_credential_gpg_key">GPG key</string>
-    <string name="credential_exchange_export_credential_environment">Environment</string>
+    <string name="credential_exchange_export_credential_gpg_key">GPG কী</string>
+    <string name="credential_exchange_export_credential_environment">এনভায়রনমেন্ট</string>
     <string name="credential_exchange_export_export_button">স্থানান্তর করুন</string>
     <string name="credential_exchange_export_error_unknown">আইটেমগুলো প্রস্তুত করার সময় কিছু সমস্যা হয়েছে।</string>
     <string name="credential_exchange_import_review_all_items_section">সব আইটেম</string>
@@ -1938,9 +2563,15 @@
     <string name="credential_exchange_import_error_no_providers">ইনস্টল করা কোনো অ্যাপই এভাবে লগইন তথ্য শেয়ার করতে পারে না।</string>
     <string name="credential_exchange_import_error_parse">পাওয়া ডেটা পড়া যায়নি।</string>
     <string name="credential_exchange_import_error_unknown">আইটেম ইমপোর্ট করার সময় একটি সমস্যা হয়েছে।</string>
-    <string name="import_error_save">ক্রেডেনশিয়াল ইমপোর্ট করা যায়নি।</string>
+    <string name="import_error_review_item">পর্যালোচনায় আইটেম <xliff:g id="position" example="12">%1$d</xliff:g></string>
+    <string name="import_error_prepare_item">Keyguard এই আইটেমটি প্রস্তুত করতে পারেনি। কিছুই ইমপোর্ট করা হয়নি। এটির নির্বাচন বাতিল করে আবার চেষ্টা করুন।</string>
+    <string name="import_error_start">ইমপোর্ট শুরু হয়নি। অ্যাকাউন্টে ফিরে গিয়ে আবার চেষ্টা করুন।</string>
+    <string name="import_error_destination">Keyguard গন্তব্য অ্যাকাউন্টটি পরীক্ষা করতে পারেনি। কিছুই ইমপোর্ট করা হয়নি। অ্যাকাউন্টটি সম্পাদনা করার অনুমতি আপনার আছে কি না নিশ্চিত হয়ে আবার চেষ্টা করুন।</string>
+    <string name="import_error_prepare">Keyguard নির্বাচিত আইটেমগুলো প্রস্তুত করতে পারেনি। কিছুই ইমপোর্ট করা হয়নি। একবারে কম আইটেম ইমপোর্ট করে দেখুন।</string>
+    <string name="import_error_folders">Keyguard ফোল্ডার তৈরি করা শেষ করতে পারেনি। কোনো আইটেম সংরক্ষণ করা হয়নি। আবার চেষ্টা করার আগে গন্তব্য অ্যাকাউন্টে নতুন ফোল্ডার তৈরি হয়েছে কি না দেখুন।</string>
+    <string name="import_error_save_unconfirmed">ইমপোর্ট সংরক্ষিত হয়েছে কি না, Keyguard তা নিশ্চিত করতে পারেনি। ডুপ্লিকেট এড়াতে আবার চেষ্টা করার আগে গন্তব্য অ্যাকাউন্টটি দেখুন।</string>
     <string name="import_success_title">ইমপোর্ট সম্পন্ন</string>
-    <string name="untitled">Untitled</string>
+    <string name="untitled">শিরোনামহীন</string>
     <string name="import_header_text">অন্য পাসওয়ার্ড ম্যানেজার থেকে আইটেম নিয়ে আসুন। আইটেম পর্যালোচনা করে ইমপোর্ট নিশ্চিত না করা পর্যন্ত কিছুই সংরক্ষিত হয় না।</string>
     <string name="import_source_device_section">এই ডিভাইসের অন্য অ্যাপ</string>
     <string name="import_source_credential_exchange_title">Credential Exchange</string>
@@ -1950,6 +2581,7 @@
     <string name="import_error_parse">ফাইলটি <xliff:g id="format" example="Chrome">%1$s</xliff:g> এক্সপোর্ট নয়।</string>
     <string name="import_error_too_large">ফাইলটি ইমপোর্ট করার জন্য অনেক বড়।</string>
     <string name="import_error_attachment_too_large">একটি অ্যাটাচমেন্ট ইমপোর্ট করার জন্য অনেক বড়।</string>
+    <string name="import_error_attachment_unreadable">Keyguard একটি সংযুক্তি পড়তে বা সংরক্ষণ করতে পারেনি। কিছুই ইমপোর্ট করা হয়নি। উৎসটি ও স্টোরেজের খালি জায়গা পরীক্ষা করুন, অথবা আইটেমটির নির্বাচন বাতিল করে আবার চেষ্টা করুন।</string>
     <string name="import_error_unreadable">ফাইলটি পড়া যায়নি।</string>
     <string name="import_error_premium">আইটেম ইমপোর্ট করতে Keyguard Premium প্রয়োজন।</string>
     <string name="import_error_wrong_password">ভুল পাসওয়ার্ড</string>
@@ -1960,14 +2592,14 @@
     <string name="import_source_backup_section">Keyguard ব্যাকআপ</string>
     <string name="import_key_file_password_text"><xliff:g id="format" example="KeePass">%1$s</xliff:g> ডেটাবেসটি লক করা আছে। এর পাসওয়ার্ড লিখুন, কী ফাইল নির্বাচন করুন, অথবা দুটিই দিন।</string>
     <string name="import_error_wrong_password_or_key_file">ভুল পাসওয়ার্ড বা কী ফাইল</string>
-    <string name="import_backup_password_text">The backup is encrypted. Enter the backup password.</string>
-    <string name="import_backup_snapshots_text">Choose the snapshot to import.</string>
-    <string name="import_backup_empty_label">The snapshot has no items that can be imported.</string>
-    <string name="import_backup_error_not_found">This location has no Keyguard backup.</string>
-    <string name="import_backup_error_access_denied">The location rejected the credentials or denied access.</string>
-    <string name="import_backup_error_unreachable">The location couldn't be reached.</string>
-    <string name="import_backup_error_unreadable">The backup couldn't be read. It may be damaged, or made by a newer version of Keyguard.</string>
-    <string name="import_backup_error_empty">The backup has no snapshots.</string>
+    <string name="import_backup_password_text">ব্যাকআপ এনক্রিপ্টেড। ব্যাকআপ পাসওয়ার্ড লিখুন।</string>
+    <string name="import_backup_snapshots_text">ইমপোর্ট করার জন্য স্ন্যাপশট বেছে নিন।</string>
+    <string name="import_backup_empty_label">স্ন্যাপশটে ইমপোর্ট করার মতো কোনো আইটেম নেই।</string>
+    <string name="import_backup_error_not_found">এই লোকেশনে কোনো Keyguard ব্যাকআপ নেই।</string>
+    <string name="import_backup_error_access_denied">লোকেশনটি ক্রেডেনশিয়াল প্রত্যাখ্যান করেছে বা অ্যাক্সেস অস্বীকার করেছে।</string>
+    <string name="import_backup_error_unreachable">লোকেশনটিতে পৌঁছানো যায়নি।</string>
+    <string name="import_backup_error_unreadable">ব্যাকআপটি পড়া যায়নি। এটি ক্ষতিগ্রস্ত হতে পারে, অথবা Keyguard-এর নতুন সংস্করণে তৈরি হয়ে থাকতে পারে।</string>
+    <string name="import_backup_error_empty">ব্যাকআপে কোনো স্ন্যাপশট নেই।</string>
     <string name="import_source_authenticator_section">অথেন্টিকেটর অ্যাপ</string>
     <string name="import_source_google_authenticator_text">এক্সপোর্ট করা QR কোড স্ক্যান করুন।</string>
     <string name="otp_migration_header_text"><xliff:g id="app" example="Google Authenticator">%1$s</xliff:g>-এ আপনার অ্যাকাউন্ট এক্সপোর্ট করুন এবং এটি যে সব QR কোড দেখায় সেগুলো স্ক্যান করুন। ইমপোর্ট না করা পর্যন্ত কিছুই সংরক্ষণ করা হবে না।</string>
@@ -2017,12 +2649,12 @@
     <string name="settingssearch_backup_location_keywords">গন্তব্য ফোল্ডার সার্ভার WebDAV S3 বাকেট</string>
     <string name="settingssearch_backup_password_keywords">এনক্রিপশন পাসওয়ার্ড কনফিগার করা</string>
     <string name="settingssearch_build_ref_keywords">রিভিশন কমিট সোর্স বিল্ড রেফারেন্স</string>
-    <string name="settingssearch_app_update_level_keywords">update release new version notification</string>
-    <string name="settingssearch_app_update_delay_keywords">update release new version delay</string>
+    <string name="settingssearch_app_update_level_keywords">আপডেট রিলিজ নতুন সংস্করণ বিজ্ঞপ্তি</string>
+    <string name="settingssearch_app_update_delay_keywords">আপডেট রিলিজ নতুন সংস্করণ বিলম্ব</string>
     <string name="settingssearch_license_keywords">লাইসেন্স ব্যবহারাধিকার টোকেন</string>
     <string name="settingssearch_search_placeholder">সেটিংস খুঁজুন</string>
     <string name="settings_appearance_header_title">চেহারা</string>
-    <string name="settings_behavior_header_title">Behavior</string>
+    <string name="settings_behavior_header_title">আচরণ</string>
     <string name="settings_autofill_header_title">অটোফিল</string>
     <string name="settings_dev_header_title">ডেভেলপমেন্ট</string>
     <string name="settings_experimental_header_title">পরীক্ষামূলক</string>
@@ -2084,6 +2716,7 @@
     <string name="pref_item_behavior_title">আচরণ</string>
     <string name="pref_item_behavior_desktop_text">স্টার্টআপ, উইন্ডো ও শর্টকাট</string>
     <string name="pref_item_behavior_mobile_text">লিঙ্ক ও স্ক্রিন</string>
+    <string name="pref_item_behavior_portable_text">কপি করলে মিনিমাইজ, কিবোর্ড শর্টকাট ও অটো-টাইপ</string>
     <string name="pref_item_appearance_restart_note">Keyguard আবার চালু করার পর কার্যকর হবে।</string>
     <string name="pref_item_dev_title">ডেভেলপমেন্ট</string>
     <string name="pref_item_dev_text">ডেভেলপমেন্টের জন্য পরীক্ষামূলক সেটিংস</string>
@@ -2098,7 +2731,7 @@
     <string name="backup_step_with_progress"><xliff:g id="step" example="Backing up attachments">%1$s</xliff:g> - <xliff:g id="progress" example="3 MB / 10 MB">%2$s</xliff:g></string>
     <string name="backup_step_preparing">ব্যাকআপ প্রস্তুত করা হচ্ছে</string>
     <string name="backup_step_opening_repository">ব্যাকআপ রিপোজিটরি খোলা হচ্ছে</string>
-    <string name="backup_step_upgrading_encryption">Upgrading encryption</string>
+    <string name="backup_step_upgrading_encryption">এনক্রিপশন আপগ্রেড করা হচ্ছে</string>
     <string name="backup_step_exporting_vault">ভল্টের ডেটা এক্সপোর্ট করা হচ্ছে</string>
     <string name="backup_step_scanning_attachments">সংযুক্তি স্ক্যান করা হচ্ছে</string>
     <string name="backup_step_backing_up_attachments">সংযুক্তিগুলোর ব্যাকআপ নেওয়া হচ্ছে</string>
@@ -2115,6 +2748,7 @@
     <string name="pref_item_automatic_backups_status_upgrade_pending_text">ব্যাকআপ এনক্রিপশন আপগ্রেড মাঝপথে বাধাপ্রাপ্ত হয়েছে। শেষ করতে আপগ্রেড আবার চালান।</string>
     <string name="pref_item_automatic_backups_status_skipped_title">সর্বশেষ ব্যাকআপ বাদ দেওয়া হয়েছে</string>
     <string name="pref_item_automatic_backups_status_skipped_text">%1$s</string>
+    <string name="pref_item_automatic_backups_status_first_pending">প্রথম ব্যাকআপটি অপেক্ষমাণ। এটি শেষ না হওয়া পর্যন্ত Keyguard খোলা ও আনলক রাখুন।</string>
     <string name="pref_item_automatic_backups_status_never_title">এখনও কোনো ব্যাকআপ নেই</string>
     <string name="pref_item_automatic_backups_status_never_text">স্বয়ংক্রিয় ব্যাকআপ কনফিগার করুন, তারপর প্রথম ব্যাকআপটি নিজে চালান অথবা ভল্টে পরিবর্তন হওয়ার জন্য অপেক্ষা করুন।</string>
     <string name="pref_item_automatic_backups_status_reason_vault_locked">ভল্ট লক করা ছিল।</string>
@@ -2134,6 +2768,7 @@
     <string name="pref_item_automatic_backups_panel_blobs_label">সংযুক্তির ব্লব</string>
     <string name="pref_item_automatic_backups_panel_blobs_value">%1$dটি নতুন, %2$dটি পুনরায় ব্যবহৃত</string>
     <string name="pref_item_automatic_backups_panel_last_change_label">ভল্টের সর্বশেষ পরিবর্তন</string>
+    <string name="pref_item_automatic_backups_panel_success_label">সর্বশেষ সফল ব্যাকআপ</string>
     <string name="pref_item_automatic_backups_panel_pending_changes_label">অপেক্ষমাণ পরিবর্তন</string>
     <string name="pref_item_automatic_backups_run_now_title">এখনই ব্যাকআপ চালান</string>
     <string name="pref_item_automatic_backups_import_title">ব্যাকআপ থেকে ইমপোর্ট করুন</string>
@@ -2150,7 +2785,7 @@
     <string name="pref_item_automatic_backups_details_repository_structure_title">রিপোজিটরির কাঠামো</string>
     <string name="pref_item_automatic_backups_details_repository_structure_text">এনক্রিপ্ট করা রিপোজিটরিতে মেটাডেটা ও সূচির জন্য age এবং স্ন্যাপশট ও ব্লবের জন্য ZIP AES-256 ব্যবহার করা হয়। যেকোনো age টুল দিয়ে ব্যাকআপ পাসওয়ার্ড ব্যবহার করে repo.zip.age ডিক্রিপ্ট করুন, তারপর সেটি আনজিপ করুন; repo.json সূচির কী keys.index হিসেবে সংরক্ষণ করে। সর্বশেষ indexes/*.zip.age ওই কী দিয়ে ডিক্রিপ্ট করুন। সূচিটি প্রতিটি snapshots/*.zip ও blobs/**/*.zip আর্কাইভের অবস্থান নির্দেশ করে এবং সেগুলোর ZIP পাসওয়ার্ড encryption.keyBase64 হিসেবে সংরক্ষণ করে। repo.zip একটি মার্কার ফাইল; এতে কোনো কী নেই। পুরোনো রিপোজিটরিতে সবকিছুর জন্য ZIP AES-256 ব্যবহার করা হয়: ব্যাকআপ পাসওয়ার্ড দিয়ে repo.zip এবং indexes/*.zip খুলুন। ব্যাকআপ পাসওয়ার্ড সেট করা না থাকলে এই ফাইলগুলো সাধারণ ZIP আর্কাইভ হিসেবে থাকে।</string>
     <string name="pref_item_automatic_backups_details_retention_title">স্ন্যাপশট সংরক্ষণ</string>
-    <string name="pref_item_automatic_backups_details_retention_text">স্ন্যাপশটগুলো সময়ভিত্তিক দলে ভাগ করে রাখা হয়, তাই ইতিহাসে শুধু ক্রমানুসারে সর্বশেষ স্ন্যাপশটগুলোই থাকে না। Keyguard সবচেয়ে নতুন স্ন্যাপশটটি রাখে, তারপর গত সপ্তাহের দৈনিক এবং গত মাসের সাপ্তাহিক চেকপয়েন্টগুলোকে অগ্রাধিকার দেয়; কোনো জায়গা বাকি থাকলে সেখানে পাওয়া যায় এমন সবচেয়ে নতুন স্ন্যাপশটগুলো রাখা হয়।</string>
+    <string name="pref_item_automatic_backups_details_retention_text">প্রতিটি ব্যাকআপ নিজের তৈরি করা স্ন্যাপশটটি রেখে দেয়, ডিভাইসের ঘড়ি পিছিয়ে গেলেও। এরপর আপনার সীমার মধ্যে Keyguard গত মাসের সাপ্তাহিক স্ন্যাপশট, গত সপ্তাহের দৈনিক স্ন্যাপশট এবং যতগুলো ধরে ততগুলো সাম্প্রতিক স্ন্যাপশট রাখে।</string>
     <string name="pref_item_automatic_backups_details_sync_title">ক্লাউড সিঙ্ক</string>
     <string name="pref_item_automatic_backups_details_sync_text">সম্পূর্ণ ব্যাকআপ ফোল্ডারটি সিঙ্ক করুন। এনক্রিপ্ট করা আর্কাইভ পড়ে এমন প্রতিটি ডিভাইসে একই ব্যাকআপ পাসওয়ার্ড ব্যবহার করুন।</string>
     <string name="pref_item_automatic_backups_location_title">ব্যাকআপের অবস্থান</string>
@@ -2192,10 +2827,10 @@
     <string name="pref_item_app_build_ref_title">অ্যাপ বিল্ডের রেফারেন্স</string>
     <string name="pref_item_app_changelog_title">অ্যাপের পরিবর্তনের তালিকা</string>
     <string name="pref_item_app_update_level_title">আপডেটের বিজ্ঞপ্তি দিন</string>
-    <string name="app_update_level_off">Off</string>
-    <string name="app_update_level_major">Major releases</string>
-    <string name="app_update_level_minor">Major and minor releases</string>
-    <string name="app_update_level_all">All releases</string>
+    <string name="app_update_level_off">বন্ধ</string>
+    <string name="app_update_level_major">মেজর রিলিজ</string>
+    <string name="app_update_level_minor">মেজর ও মাইনর রিলিজ</string>
+    <string name="app_update_level_all">সব রিলিজ</string>
     <!-- A title of the setting: how long a new release must be public before the app tells the user about it. -->
     <string name="pref_item_app_update_delay_title">রিলিজের পরে অপেক্ষা করুন</string>
     <string name="pref_item_app_update_delay_immediately_text">তাৎক্ষণিকভাবে</string>
@@ -2320,7 +2955,7 @@
     <string name="pref_item_network_proxy_host_label">হোস্ট</string>
     <string name="pref_item_network_proxy_port_label">পোর্ট</string>
     <!-- The page of a two-factor method can not use the network proxy, for example a SOCKS5 proxy with a password. -->
-    <string name="network_proxy_webview_unsupported">This page can't load through the network proxy. Change the proxy in Settings &gt; Other, or use another method.</string>
+    <string name="network_proxy_webview_unsupported">এই পেজ নেটওয়ার্ক প্রক্সির মাধ্যমে লোড হবে না। সেটিংস &gt; অন্যান্য-এ প্রক্সি পরিবর্তন করুন, অথবা অন্য পদ্ধতি ব্যবহার করুন।</string>
     <string name="pref_item_autotype_speed_title">অটো-টাইপের গতি</string>
     <string name="pref_item_autotype_speed_fast">দ্রুত</string>
     <string name="pref_item_autotype_speed_normal">স্বাভাবিক</string>
@@ -2374,7 +3009,7 @@
     <string name="pref_item_agent_filters_summary_active">ফিল্টার চালু</string>
     <string name="pref_item_agent_history_title">অনুরোধের লগ</string>
     <string name="pref_item_generator_history_retention_title">জেনারেটরের ইতিহাস মুছুন এর পরে</string>
-    <string name="settingssearch_history_retention_keywords">retention cleanup</string>
+    <string name="settingssearch_history_retention_keywords">সংরক্ষণ পরিষ্কার</string>
     <string name="pref_item_agent_history_retention_title">এর পরে অনুরোধের লগ মুছুন</string>
     <string name="pref_item_agent_history_retention_note">SSH এজেন্ট, GPG এজেন্ট ও কমান্ড লাইনের অনুরোধের লগে প্রযোজ্য।</string>
     <string name="pref_item_ssh_agent_enable_title">SSH এজেন্ট চালু করুন</string>
@@ -2452,6 +3087,8 @@
     <string name="pref_item_autofill_auto_copy_otp_title">ওয়ান টাইম পাসওয়ার্ড স্বয়ংক্রিয়ভাবে কপি করুন</string>
     <string name="pref_item_autofill_auto_copy_otp_text">লগইনের তথ্য পূরণ করার সময় স্বয়ংক্রিয়ভাবে ওয়ান টাইম পাসওয়ার্ড কপি করুন</string>
     <string name="pref_item_autofill_default_match_detection_title">ডিফল্ট মিল শনাক্তকরণ</string>
+    <string name="pref_item_autofill_locked_suggestions_title">ভল্ট লক থাকলেও লগইনের সাজেশন দেখান</string>
+    <string name="pref_item_autofill_locked_suggestions_text">এই ডিভাইসেই ভল্টের বাইরে লগইন আইটেমের নাম, আংশিকভাবে লুকানো ইউজারনেম, কোন আইটেম ফেভারিট হিসেবে চিহ্নিত তার তথ্য এবং অ্যাপ বা ওয়েবসাইটের সঙ্গে মেলানোর তথ্য সংরক্ষণ করে। ফর্ম পূরণ করতে ভল্ট আনলক করুন।</string>
     <string name="pref_item_autofill_inline_suggestions_title">ইনলাইন সাজেশন</string>
     <string name="pref_item_autofill_inline_suggestions_text">সমর্থিত কীবোর্ডে সরাসরি অটোফিলের সাজেশন দেখায়</string>
     <!-- Keyguard keyboard, Android: the name of Keyguard's fill keyboard, a panel without letters that fills logins into the focused field. Titles its settings switch -->
@@ -2497,7 +3134,7 @@
     <string name="pref_item_premium_membership_benefit_support_development">স্বাধীনভাবে অ্যাপের উন্নয়নে সহায়তা করুন</string>
     <string name="pref_item_premium_membership_footer">সাবস্ক্রিপশন বা এককালীন কেনাকাটায় সব ফিচার আনলক হয়। আজীবন ব্যবহারের জন্য একবারই অর্থ দিতে হয়।</string>
     <string name="pref_item_premium_membership_direct_note">এই সংস্করণে সব প্রিমিয়াম ফিচার রয়েছে।</string>
-    <string name="pref_item_premium_membership_included_note">পূর্বের ব্যবস্থার ধারাবাহিকতায় এই বিল্ডে সব প্রিমিয়াম ফিচার অন্তর্ভুক্ত রয়েছে।</string>
+    <string name="pref_item_premium_membership_included_note">পূর্বের ব্যবস্থার ধারাবাহিকতায় এই বিল্ডে কিছু প্রিমিয়াম ফিচার অন্তর্ভুক্ত রয়েছে।</string>
     <string name="pref_item_premium_membership_relay_note">ভল্ট সম্পাদনা ও একাধিক অ্যাকাউন্ট অন্তর্ভুক্ত। Keyguard-এর রিলের মাধ্যমে ডিভাইস লিঙ্ক করতে লাইসেন্স কিনুন বা বিদ্যমান ব্যবহারাধিকারের টোকেন লিঙ্ক করুন।</string>
     <string name="pref_item_premium_membership_buy_license_title">লাইসেন্স কিনুন</string>
     <string name="pref_item_premium_status_active">সক্রিয়</string>
@@ -2573,7 +3210,7 @@
     <string name="feat_item_unsecure_websites_text">HTTP প্রোটোকল ব্যবহার করা ওয়েবসাইট খুঁজুন এবং স্বয়ংক্রিয়ভাবে HTTPS-এ পরিবর্তন করুন।</string>
     <string name="feat_item_incomplete_items_title">অসম্পূর্ণ আইটেমগুলো</string>
     <string name="feat_item_incomplete_items_text">যেসব খালি আইটেমে তথ্য যোগ করার প্রয়োজন হতে পারে, সেগুলো খুঁজুন।</string>
-    <string name="feat_item_expiring_items_title">মেয়াদ শেষ হতে চলেছে এমন আইটেম</string>
+    <string name="feat_item_expiring_items_title">মেয়াদ শেষ হতে চলা আইটেম</string>
     <string name="feat_item_expiring_items_text">মেয়াদোত্তীর্ণ বা শীঘ্রই মেয়াদ শেষ হবে এমন আইটেম খুঁজুন।</string>
     <string name="feat_item_duplicate_items_title">ডুপ্লিকেট আইটেম</string>
     <string name="feat_item_duplicate_items_text">ডুপ্লিকেট আইটেম খুঁজুন এবং একত্র করুন।</string>
@@ -2594,16 +3231,16 @@
     <string name="datasafety_local_settings_note">ডিভাইসের নিজস্ব চাবি দিয়ে ব্যবহারকারীর সেটিংস এনক্রিপ্ট করা হয়।</string>
     <string name="datasafety_local_settings_no_app_encryption_note">ব্যবহারকারীর সেটিংস অ্যাপ পর্যায়ের এনক্রিপশন ছাড়াই ডিভাইসে সংরক্ষণ করা হয়।</string>
     <string name="datasafety_local_vault_section">ভল্ট</string>
-    <string name="datasafety_local_encryption_algorithm_intro_v2">The Vault is encrypted with a random Key. The App password protects that Key:</string>
-    <string name="datasafety_local_encryption_algorithm_outro_v2">The Salt and the Key, encrypted with the Key-encryption key, are then stored locally on a device. Unlocking derives the Key-encryption key again to decrypt the Key.</string>
+    <string name="datasafety_local_encryption_algorithm_intro_v2">ভল্ট একটি এলোমেলো কী দিয়ে এনক্রিপ্ট করা হয়। অ্যাপ পাসওয়ার্ড সেই কী সুরক্ষিত রাখে:</string>
+    <string name="datasafety_local_encryption_algorithm_outro_v2">সল্ট এবং কী-এনক্রিপশন কী দিয়ে এনক্রিপ্ট করা কী এরপর ডিভাইসে লোকালি সংরক্ষিত হয়। আনলকের সময় কী ডিক্রিপ্ট করতে কী-এনক্রিপশন কী আবার তৈরি করা হয়।</string>
     <string name="datasafety_local_unlocking_vault">ভল্ট আনলক করার অর্থ হলো ডিভাইসের RAM-এ সঠিক চাবি রাখা, যাতে এনক্রিপ্ট করা ভল্ট পড়া ও পরিবর্তন করা যায়।</string>
     <string name="datasafety_local_stored_on_device_text">স্থানীয় ডেটার মধ্যে রয়েছে ডাউনলোড, ব্যবহারকারীর সেটিংস এবং এই ডিভাইসে সংরক্ষিত ভল্ট।</string>
-    <string name="datasafety_local_kdf_versions_note">চাবি তৈরিতে (KDF) সংস্করণ 1-এর জন্য Argon2id এবং পুরোনো সংস্করণ 0-এর জন্য PBKDF2 ব্যবহার করা হয়।</string>
+    <string name="datasafety_local_kdf_versions_note">কী ডিরাইভেশন (KDF) অ্যাপে সেট করা প্যারামিটার দিয়ে Argon2id ব্যবহার করে। পুরোনো ভল্টগুলো নিচের মতো সরাসরি অ্যাপ পাসওয়ার্ড থেকে কী তৈরি করে: সংস্করণ 1 ডিফল্ট প্যারামিটারে Argon2id দিয়ে, পুরোনো সংস্করণ 0 PBKDF2 দিয়ে। অ্যাপ পাসওয়ার্ড বা কী ডিরাইভেশনের পরবর্তী পরিবর্তন তাদের কী অপরিবর্তিত রাখে এবং সেটিকে উপরের মতো সুরক্ষিত করে।</string>
     <string name="datasafety_remote_section">দূরবর্তী ডেটা</string>
     <string name="datasafety_remote_text">দূরবর্তী ডেটা জিরো-নলেজ এনক্রিপশন দিয়ে Bitwarden সার্ভারে সংরক্ষণ করা হয়।</string>
     <string name="webdav_settings_header_title">WebDAV সার্ভারের কনফিগারেশন</string>
     <string name="webdav_settings_url_title">WebDAV URL</string>
-    <string name="webdav_settings_auth_note">আপনার WebDAV সার্ভারে যাচাইকরণের প্রয়োজন হলে এখানে সার্ভারের লগইন তথ্য দিন। আপনার মাস্টার পাসওয়ার্ড দেবেন না।</string>
+    <string name="webdav_settings_auth_note">আপনার WebDAV সার্ভারে যাচাইকরণের প্রয়োজন হলে এখানে সার্ভারের লগইন তথ্য দিন। আপনার অ্যাপের পাসওয়ার্ড বা ডেটাবেসের পাসওয়ার্ড দেবেন না।</string>
     <string name="webdav_settings_test_title">সংযোগ পরীক্ষা করুন</string>
     <string name="webdav_settings_test_text">সার্ভারে প্রবেশাধিকার যাচাই করতে একটি ছোট পরীক্ষামূলক ফাইল লিখে পরে সেটি মুছে দেয়।</string>
     <string name="webdav_settings_test_text_read_only">সার্ভারে প্রবেশাধিকার যাচাই করতে রিসোর্সটি পড়ে।</string>
@@ -2703,11 +3340,12 @@
     <string name="gpg_key_does_not_expire">মেয়াদ শেষ হয় না</string>
     <string name="gpg_key_capability_encrypt_decrypt">এনক্রিপ্ট/ডিক্রিপ্ট</string>
     <string name="gpg_key_sec_pub">sec/pub</string>
-    <string name="gpg_key_secret_key">গোপন চাবি</string>
+    <string name="gpg_key_secret_key">প্রাইভেট কী</string>
     <string name="gpg_key_subkey_n">উপচাবি <xliff:g id="index" example="1">%1$d</xliff:g></string>
     <string name="gpg_tools_public_key_invalid">বৈধ আর্মারযুক্ত উন্মুক্ত সার্টিফিকেট পেস্ট করুন। অসমর্থিত বা অসম্পূর্ণ ইনপুট যোগ করা যাবে না।</string>
     <string name="gpg_tools_public_key_private">শুধু উন্মুক্ত সার্টিফিকেট পেস্ট করুন। এখানে গোপন চাবি যোগ করা যাবে না।</string>
     <string name="gpg_tools_public_key_not_encryptable">প্রত্যেক প্রাপকের বর্তমানে ব্যবহারযোগ্য একটি এনক্রিপশন চাবি থাকতে হবে।</string>
+    <string name="gpg_encryption_recipient_limit">একবারে সর্বোচ্চ <xliff:g id="limit" example="64">%1$d</xliff:g>টি প্রাপক কী-এর জন্য এনক্রিপ্ট করতে পারবেন।</string>
     <string name="gpg_tools_export_failed">ফলাফল সংরক্ষণ করা যায়নি। অন্য কোনো স্থানে চেষ্টা করুন।</string>
     <string name="gpg_tools_importing">ফাইল ইমপোর্ট করা হচ্ছে…</string>
     <string name="gpg_tools_exporting">ফাইল সংরক্ষণ করা হচ্ছে…</string>
@@ -2732,10 +3370,10 @@
     <string name="gpg_tools_operation_decrypt_text">সংরক্ষিত গোপন চাবি দিয়ে টেক্সট বা ফাইল ডিক্রিপ্ট করুন</string>
     <string name="gpg_tools_operation_sign_text">সংরক্ষিত গোপন চাবি দিয়ে টেক্সট বা ফাইলে স্বাক্ষর করুন</string>
     <string name="gpg_tools_operation_verify_text">ইনলাইন বা পৃথক স্বাক্ষর যাচাই করুন</string>
-    <string name="gpg_tools_drop_file_to_encrypt">Drop a file to encrypt it</string>
-    <string name="gpg_tools_drop_file_to_decrypt">Drop a file to decrypt it</string>
-    <string name="gpg_tools_drop_file_to_sign">Drop a file to sign it</string>
-    <string name="gpg_tools_drop_file_to_verify">Drop a file to verify it</string>
+    <string name="gpg_tools_drop_file_to_encrypt">এনক্রিপ্ট করতে ফাইল এখানে ছাড়ুন</string>
+    <string name="gpg_tools_drop_file_to_decrypt">ডিক্রিপ্ট করতে ফাইল এখানে ছাড়ুন</string>
+    <string name="gpg_tools_drop_file_to_sign">স্বাক্ষর করতে ফাইল এখানে ছাড়ুন</string>
+    <string name="gpg_tools_drop_file_to_verify">স্বাক্ষর যাচাই করতে ফাইল এখানে ছাড়ুন</string>
     <string name="gpg_tools_mode_cleartext">ক্লিয়ারটেক্সট</string>
     <string name="gpg_tools_mode_inline">ইনলাইন</string>
     <string name="gpg_tools_mode_detached">পৃথক</string>
@@ -2745,7 +3383,7 @@
     <string name="gpg_tools_signed_text_label">স্বাক্ষরিত টেক্সট</string>
     <string name="gpg_tools_encrypted_text_label">এনক্রিপ্ট করা বার্তা</string>
     <string name="gpg_tools_signature_label">স্বাক্ষর</string>
-    <string name="gpg_tools_pasted_public_key_label">উন্মুক্ত চাবি</string>
+    <string name="gpg_tools_pasted_public_key_label">পাবলিক কী</string>
     <string name="gpg_tools_pasted_public_key_placeholder">আর্মর করা উন্মুক্ত চাবির ব্লক পেস্ট করুন</string>
     <string name="gpg_tools_select_signing_key">স্বাক্ষর করার চাবি</string>
     <string name="gpg_tools_select_recipients">প্রাপক</string>
@@ -2850,6 +3488,15 @@
     <string name="pref_item_automatic_backups_not_configured">কনফিগার করা হয়নি</string>
     <string name="pref_item_automatic_backups_choose_folder_action">ফোল্ডার নির্বাচন করুন…</string>
     <string name="pref_item_automatic_backups_save_verify_action">সংরক্ষণ করে যাচাই করুন</string>
+    <string name="pref_item_automatic_backups_wizard_destination_portable_detail">বিদ্যমান একটি WebDAV ফোল্ডার বা একটি S3 ফোল্ডার প্রিফিক্স বেছে নিন।</string>
+    <string name="pref_item_automatic_backups_check_destination">গন্তব্য পরীক্ষা করুন</string>
+    <string name="pref_item_automatic_backups_create_repository">এই গন্তব্যটি খালি। ব্যাকআপ চালু করলে এখানে একটি রিপোজিটরি তৈরি হবে।</string>
+    <string name="pref_item_automatic_backups_adopt_empty">এই রিপোজিটরিতে কোনো স্ন্যাপশট নেই। এটি ব্যবহার করতে ব্যাকআপ চালু করুন।</string>
+    <plurals name="pref_item_automatic_backups_adopt_repository">
+        <item quantity="one">This repository has %1$d snapshot. The latest is from %2$s. Your retention setting may delete older snapshots.</item>
+        <item quantity="other">This repository has %1$d snapshots. The latest is from %2$s. Your retention setting may delete older snapshots.</item>
+    </plurals>
+    <string name="pref_item_automatic_backups_setup_again">লেখার আগে গন্তব্য যাচাই করতে আবার ব্যাকআপ সেট আপ করুন।</string>
     <string name="pref_item_automatic_backups_wizard_title">ব্যাকআপ সেট আপ করুন</string>
     <string name="pref_item_automatic_backups_wizard_destination_title">গন্তব্য নির্বাচন করুন</string>
     <string name="pref_item_automatic_backups_wizard_destination_detail">কোনো ফোল্ডার, WebDAV সার্ভার বা S3-সামঞ্জস্যপূর্ণ স্টোরেজে ব্যাকআপ সংরক্ষণ করুন।</string>
@@ -2857,8 +3504,10 @@
     <string name="pref_item_automatic_backups_wizard_protection_detail">ব্যাকআপ ফাইল এনক্রিপ্ট করতে একটি পাসওয়ার্ড দিন। এটি নিরাপদ কোথাও রাখুন; ব্যাকআপ পুনরুদ্ধার করতে এটি লাগবে।</string>
     <string name="pref_item_automatic_backups_wizard_contents_title">কী কী রাখবেন তা নির্বাচন করুন</string>
     <string name="pref_item_automatic_backups_wizard_contents_detail">সংযুক্তি অন্তর্ভুক্ত করুন এবং কতটি স্ন্যাপশট রাখবেন তা নির্বাচন করুন।</string>
+    <string name="pref_item_automatic_backups_wizard_shared_retention">একাধিক ডিভাইস একই ব্যাকআপ অবস্থান ব্যবহার করলে প্রতিটি ডিভাইস নিজের সীমা অনুযায়ী অন্য ডিভাইসগুলোর পুরোনো স্ন্যাপশট মুছে ফেলতে পারে।</string>
     <string name="pref_item_automatic_backups_wizard_review_title">আপনার সেটআপ পর্যালোচনা করুন</string>
     <string name="pref_item_automatic_backups_wizard_review_detail">এই কনফিগারেশন সংরক্ষণ করার আগে Keyguard যাচাই করবে যে গন্তব্যে ফাইল পড়া ও লেখা যায় কি না।</string>
+    <string name="pref_item_automatic_backups_wizard_exclusions">ব্যাকআপে সেন্ড এবং আপলোডের অপেক্ষায় থাকা সংযুক্তি অন্তর্ভুক্ত থাকে না।</string>
     <string name="pref_item_automatic_backups_wizard_step_label">%2$dটির মধ্যে %1$d নম্বর ধাপ</string>
     <string name="pref_item_automatic_backups_wizard_folder_detail">এই ডিভাইসে বা সংযুক্ত কোনো স্টোরেজ সেবায় একটি ফোল্ডার বেছে নিন।</string>
     <string name="pref_item_automatic_backups_wizard_webdav_detail">আপনার নিজস্ব WebDAV সার্ভারে ব্যাকআপ সংরক্ষণ করুন।</string>
@@ -2909,7 +3558,7 @@
     <string name="fido2_pin_label">নিরাপত্তা চাবির PIN</string>
     <string name="fido2_authenticate_action">নিরাপত্তা চাবি ব্যবহার করুন</string>
     <string name="fido2_browser_action">ব্রাউজার ব্যবহার করুন</string>
-    <string name="fido2_prompt_title">নিরাপত্তা চাবি</string>
+    <string name="fido2_prompt_title">নিরাপত্তা কী</string>
     <string name="fido2_error_title">নিরাপত্তা চাবি ব্যবহার করা যায়নি</string>
     <string name="fido2_error_unsupported">এই চাবি বা প্ল্যাটফর্ম ব্যবহারকারী যাচাইকরণসহ FIDO2 PRF সমর্থন করে না।</string>
     <string name="fido2_error_pin_not_set">চাবির নির্মাতার অ্যাপ ব্যবহার করে একটি FIDO2 PIN সেট করুন, তারপর আবার চেষ্টা করুন।</string>
@@ -2921,6 +3570,7 @@
     <string name="storage_missing_configuration">এই বিল্ডে শেয়ার করা স্টোরেজের কনফিগারেশন নেই। চালিয়ে যেতে সঠিকভাবে কনফিগার করা একটি বিল্ড ইনস্টল করুন।</string>
     <string name="storage_unavailable">Keyguard তার স্টোরেজ কন্টেইনারে প্রবেশ করতে পারছে না। আবার চেষ্টা করুন। সমস্যা থেকে গেলে অ্যাপের সাইনিং ও App Group কনফিগারেশন পরীক্ষা করুন।</string>
     <string name="storage_unwritable">Keyguard তার স্টোরেজ কনটেইনারে লিখতে পারছে না। খালি জায়গা ও স্টোরেজে অ্যাক্সেস আছে কি না পরীক্ষা করে আবার চেষ্টা করুন।</string>
+    <string name="portable_data_error_text">Keyguard তার পোর্টেবল ডেটা ফোল্ডার খুলতে পারছে না। ফাইলের অনুমতি সমর্থন করে এমন একটি লোকাল ড্রাইভে, লেখা যায় এমন ফোল্ডার থেকে অ্যাপটি চালান। ডেটা ফোল্ডারটি আগে থেকেই থাকলে যে ব্যবহারকারী অ্যাকাউন্ট দিয়ে সেটি তৈরি হয়েছিল, সেটি ব্যবহার করুন।</string>
     <string name="sso_login">SSO দিয়ে লগ ইন করুন</string>
     <string name="sso_unlock">এগিয়ে যান</string>
     <string name="sso_unlock_note">আপনার অ্যাকাউন্ট ডিক্রিপ্ট করতে Bitwarden-এর মাস্টার পাসওয়ার্ড লিখুন।</string>
@@ -2948,7 +3598,7 @@
     <string name="attachment_archive_unavailable">এই এন্ট্রিটি খোলা বা সংরক্ষণ করা যাচ্ছে না।</string>
     <string name="attachment_archive_save">ফাইল সংরক্ষণ করুন</string>
     <string name="attachment_archive_back">ফিরে যান</string>
-    <string name="attachment_archive_password">আর্কাইভের পাসওয়ার্ড</string>
+    <string name="attachment_archive_password">আর্কাইভ পাসওয়ার্ড</string>
     <string name="attachment_archive_error_password">পাসওয়ার্ড ভুল অথবা ফাইলটি ক্ষতিগ্রস্ত। আবার চেষ্টা করুন।</string>
     <string name="attachment_archive_error_invalid">এই ZIP আর্কাইভটি ক্ষতিগ্রস্ত অথবা এতে দ্ব্যর্থক এন্ট্রি রয়েছে।</string>
     <string name="attachment_archive_error_unsupported">এই ZIP ফরম্যাট সমর্থিত নয়।</string>
@@ -2979,6 +3629,7 @@
     <string name="gpg_user_ids_empty">কোনো সক্রিয় ব্যবহারকারী আইডি নেই</string>
     <string name="gpg_user_ids_retry_at">চাবির স্বাক্ষরের সময়গুলোর কারণে এই পরিবর্তন করা যাচ্ছে না। %1$s-এর পরে আবার চেষ্টা করুন। আপনার ডিভাইসগুলোর ঘড়িতে সঠিক সময় আছে কি না দেখুন।</string>
     <string name="gpg_user_ids_time_conflict">চাবির স্বাক্ষরের সময়গুলোর কারণে এই পরিবর্তন করা যাচ্ছে না। আপনার ডিভাইসগুলোর ঘড়িতে সঠিক সময় আছে কি না দেখুন।</string>
+    <!-- Vault item picker title shared by field linking and Send to web. -->
     <string name="cipher_field_picker_items_title">একটি আইটেম নির্বাচন করুন</string>
     <string name="cipher_field_picker_fields_title">একটি ফিল্ড নির্বাচন করুন</string>
     <string name="cipher_field_picker_items_empty">পাসওয়ার্ড বা কাস্টম ফিল্ডসহ কোনো আইটেম নেই</string>
@@ -3155,10 +3806,10 @@
     <string name="text_diff_removed_line">সরানো লাইন</string>
     <string name="text_diff_original_line">মূল লাইন <xliff:g id="number" example="12">%1$d</xliff:g></string>
     <string name="text_diff_new_line">নতুন লাইন <xliff:g id="number" example="12">%1$d</xliff:g></string>
-    <string name="attachment_drag_preparing">Preparing file. Keep holding to drag.</string>
-    <string name="attachment_drag_hint">Drag attachment to another app</string>
-    <string name="attachment_drag_error">Could not prepare the attachment for dragging</string>
-    <string name="drag_out_error">Could not start dragging</string>
+    <string name="attachment_drag_preparing">ফাইল প্রস্তুত হচ্ছে। টেনে আনতে ধরে রাখুন।</string>
+    <string name="attachment_drag_hint">সংযুক্তি অন্য অ্যাপে টেনে আনুন</string>
+    <string name="attachment_drag_error">টেনে আনার জন্য সংযুক্তি প্রস্তুত করা যায়নি</string>
+    <string name="drag_out_error">টেনে আনা শুরু করা যায়নি</string>
     <string name="client_certificate">ক্লায়েন্ট সার্টিফিকেট</string>
     <string name="client_certificate_not_configured">কনফিগার করা নেই</string>
     <string name="client_certificate_add">সার্টিফিকেট যোগ করুন</string>
@@ -3249,6 +3900,8 @@
     <string name="app_link_link_device_text">এখানে একটি কোড দেখান, অথবা অন্য ডিভাইসের কোড স্ক্যান করুন।</string>
     <string name="app_link_link_another_device">আরেকটি ডিভাইস লিঙ্ক করুন</string>
     <string name="app_link_sync_section_title">এই ডিভাইসে সিঙ্ক</string>
+    <!-- A kind of data that linked devices sync: which Watchtower alerts were marked as read. -->
+    <string name="app_link_sync_watchtower_read_title">ওয়াচটাওয়ার সতর্কতার পঠিত অবস্থা</string>
     <string name="app_link_other_devices_section_title">অন্যান্য ডিভাইস</string>
     <string name="app_link_this_device">এই ডিভাইস</string>
     <string name="app_link_device_name_label">ডিভাইসের নাম</string>
@@ -3262,7 +3915,10 @@
     <string name="app_link_device_added_on"><xliff:g id="date" example="Oct 29, 2026">%1$s</xliff:g> তারিখে যোগ করা হয়েছে</string>
     <string name="app_link_device_added_by"><xliff:g id="device" example="Work laptop">%2$s</xliff:g>-এর মাধ্যমে <xliff:g id="date" example="Oct 29, 2026">%1$s</xliff:g> তারিখে যোগ করা হয়েছে</string>
     <string name="app_link_device_last_seen">সর্বশেষ দেখা গেছে <xliff:g id="time" example="5m ago">%1$s</xliff:g>, <xliff:g id="transport" example="relay">%2$s</xliff:g>-এর মাধ্যমে</string>
+    <string name="app_link_device_last_seen_at">সর্বশেষ দেখা গেছে <xliff:g id="time" example="5m ago">%1$s</xliff:g></string>
     <string name="app_link_device_connected_via"><xliff:g id="transport" example="relay">%1$s</xliff:g>-এর মাধ্যমে সংযুক্ত</string>
+    <!-- The placeholder is a lowercase connection type, such as “relay” or “local network”. -->
+    <string name="app_link_device_behind_via">আপ-টু-ডেট নয়। <xliff:g id="transport" example="relay">%1$s</xliff:g>-এর মাধ্যমে সংযুক্ত</string>
     <string name="app_link_device_never_seen">কখনও সংযুক্ত হয়নি</string>
     <string name="app_link_transport_lan">লোকাল নেটওয়ার্ক</string>
     <string name="app_link_transport_stun">সরাসরি সংযোগ</string>
@@ -3275,9 +3931,8 @@
     <string name="app_link_unlink_title">এই ডিভাইস আনলিঙ্ক করুন</string>
     <string name="app_link_unlink_text">ডেটা শুধু এই ডিভাইসে রাখুন।</string>
     <string name="app_link_unlink_confirm_text">এই ডিভাইস আপনার লিঙ্ক করা ডিভাইসগুলোর সাথে সিঙ্ক করা বন্ধ করবে। এর ডেটা এই ডিভাইসেই থাকবে।</string>
-    <string name="app_link_removed_this_device_text">এই ডিভাইস সরিয়ে দেওয়া হয়েছে। অন্য ডিভাইস থেকে আবার যোগ করুন।</string>
+    <string name="app_link_removed_relink_text">এই ডিভাইস সরিয়ে দেওয়া হয়েছে। সংযোগ ফিরিয়ে আনতে প্রথমে এই ডিভাইসের লিঙ্ক সরান, তারপর আবার লিঙ্ক করুন।</string>
     <string name="app_link_authority_password_title">আপনার অ্যাপ পাসওয়ার্ড লিখুন</string>
-    <string name="app_link_authority_password_text">ডিভাইস যোগ, সরানো বা আনলিঙ্ক করতে আপনার অ্যাপ পাসওয়ার্ড লাগবে।</string>
     <string name="app_link_connection_title">রিলে সার্ভার</string>
     <string name="app_link_connection_default_relay">Keyguard রিলে</string>
     <string name="app_link_connection_lan_off">লোকাল নেটওয়ার্ক বন্ধ</string>
@@ -3329,6 +3984,7 @@
     <string name="app_link_pairing_connecting_text">অন্য ডিভাইসের সাথে সংযুক্ত হচ্ছে…</string>
     <string name="app_link_pairing_transferring_text">ডেটা কপি হচ্ছে…</string>
     <string name="app_link_pairing_sas_title">অন্য ডিভাইসে এই অঙ্কগুলো লিখুন</string>
+    <string name="app_link_pairing_sas_compare_title">অন্য ডিভাইসে দেখানো অঙ্কগুলো একই কি না দেখুন</string>
     <string name="app_link_pairing_sas_compare_text">অন্য ডিভাইসে একই অঙ্ক দেখালে "হ্যাঁ, মিলেছে" বেছে নিন।</string>
     <string name="app_link_pairing_sas_match_yes">হ্যাঁ, মিলেছে</string>
     <string name="app_link_pairing_sas_enter_title">অন্য ডিভাইসে দেখানো অঙ্কগুলো লিখুন</string>
@@ -3338,6 +3994,7 @@
     <string name="app_link_pairing_sas_matched_text">এখন অন্য ডিভাইসে "হ্যাঁ, মিলেছে" বেছে নিন।</string>
     <string name="app_link_pairing_sas_waiting_text">অন্য ডিভাইসের অপেক্ষায়…</string>
     <string name="app_link_pairing_done_title">ডিভাইস লিঙ্ক হয়েছে</string>
+    <string name="app_link_pairing_done_unconfirmed_text">এই ডিভাইসে যোগ করা হয়েছে। প্রথম সিঙ্কে সংযোগ নিশ্চিত না হওয়া পর্যন্ত দুটি ডিভাইসই অনলাইনে রাখুন।</string>
     <string name="app_link_pairing_failed_title">ডিভাইস লিঙ্ক করা যায়নি</string>
     <string name="app_link_pairing_error_expired">কোডের মেয়াদ শেষ হয়ে গেছে।</string>
     <string name="app_link_pairing_error_rejected">অন্য ডিভাইস পেয়ারিং প্রত্যাখ্যান করেছে।</string>
@@ -3361,8 +4018,130 @@
     <string name="app_link_alert_removed_this_by_former_text">আর লিঙ্ক করা নেই এমন একটি ডিভাইস এই ডিভাইস সরিয়ে দিয়েছে। আপনি না করে থাকলে আপনার ডিভাইসগুলো আবার লিঙ্ক করুন।</string>
     <string name="app_link_alert_removed_with_text"><xliff:g id="device" example="Phone">%1$s</xliff:g> যে ডিভাইস এটি যোগ করেছিল তার সাথে সরিয়ে দেওয়া হয়েছে।</string>
     <string name="app_link_alert_left_text"><xliff:g id="device" example="Phone">%1$s</xliff:g> নিজেই চলে গেছে।</string>
+    <!-- Temporary browser access and one-time web transfers. The phone displays the digits. -->
+    <string name="vault_share_password_safety_note">আপনার অ্যাপ পাসওয়ার্ড শুধু এই ডিভাইসের Keyguard-এ লিখুন।</string>
+    <string name="vault_share_confirm_button">হ্যাঁ, চালিয়ে যান</string>
+    <string name="vault_share_cancel_button">না, বাতিল করুন</string>
+    <string name="vault_share_time_remaining">বাকি <xliff:g id="time" example="2:59">%1$s</xliff:g></string>
+    <string name="vault_share_encryption_title">এন্ড-টু-এন্ড এনক্রিপ্টেড</string>
+    <string name="vault_share_verify_step_title">সংযোগ যাচাই করুন</string>
+    <string name="vault_share_relay_note">Keyguard রিলে সার্ভারের মাধ্যমে সংযোগ করে</string>
+    <!-- Share with a browser. The phone reviews each login request, even during timed access. -->
+    <string name="phone_share_title">ব্রাউজারের সাথে শেয়ার করুন</string>
+    <string name="phone_share_scan_title">ফোন থেকে লগইন পূরণ করুন</string>
+    <string name="phone_share_intro_text">Keyguard এক্সটেনশন সাময়িকভাবে সংযুক্ত করুন। প্রতিটি পূরণ আপনি ফোনে অনুমোদন করবেন।</string>
+    <string name="phone_share_scan_step_title">Keyguard এক্সটেনশন খুলুন</string>
+    <string name="phone_share_scan_text">আপনার বিশ্বস্ত কোনো কম্পিউটারে “<xliff:g id="action" example="Use phone">%1$s</xliff:g>” বেছে নিন, তারপর বলা হলে “<xliff:g id="show" example="Show QR code">%2$s</xliff:g>” বেছে নিন।</string>
+    <string name="phone_share_check_step_title">QR কোডটি পরীক্ষা করুন</string>
+    <string name="phone_share_verify_step_text">QR কোড স্ক্যান করুন, ছয়টি অঙ্ক এক্সটেনশনে লিখুন, তারপর ফোনে নিশ্চিত করুন।</string>
+    <string name="phone_share_scanned_verify_step_text">ছয়টি অঙ্ক এক্সটেনশনে লিখুন, তারপর ফোনে নিশ্চিত করুন।</string>
+    <string name="phone_share_fill_step_text">লগইন পৃষ্ঠায় পূরণের অনুরোধ করুন। ঠিকানা পরীক্ষা করে ফোনে একটি লগইন বেছে নিন।</string>
+    <string name="phone_share_encryption_text">Keyguard রিলে সার্ভার আপনার লগইন পড়তে পারে না। অ্যাক্সেস শেষ হওয়ার পরেও ব্রাউজার আপনার পাসওয়ার্ড রেখে দিতে পারে।</string>
+    <string name="phone_share_scan_warning">শুধু Keyguard এক্সটেনশনের কোড স্ক্যান করুন। কোনো ওয়েবসাইট বা বার্তার কোড কখনো ব্যবহার করবেন না।</string>
+    <string name="phone_share_code_title">এই অঙ্কগুলো Keyguard এক্সটেনশনে লিখুন।</string>
+    <string name="phone_share_confirm_title">আপনার লেখা কোডটি কি এক্সটেনশন গ্রহণ করেছে?</string>
+    <string name="phone_share_ready_title">অনুরোধের জন্য প্রস্তুত</string>
+    <string name="phone_share_ready_text">এই স্ক্রিন খোলা রাখুন। লগইন পৃষ্ঠায় Keyguard এক্সটেনশনকে আপনার ফোন থেকে পূরণ করতে বলুন।</string>
+    <string name="phone_share_ready_background_text">লগইন পৃষ্ঠায় Keyguard এক্সটেনশনকে আপনার ফোন থেকে পূরণ করতে বলুন। প্রতিটি অনুরোধ পর্যালোচনা করতে নোটিফিকেশনে ট্যাপ করুন। ভল্ট লক করলে অ্যাক্সেস শেষ হয়ে যায়।</string>
+    <string name="phone_share_fill">ফোন থেকে পূরণ করুন</string>
+    <string name="phone_share_origin_warning">ব্রাউজারের অ্যাড্রেস বারে ঠিকানাটি পরীক্ষা করুন। এক্সটেনশন যে ঠিকানা জানায়, আপনার ফোন তা যাচাই করতে পারে না।</string>
+    <string name="phone_share_choose_login_title">একটি লগইন বেছে নিন</string>
+    <string name="phone_share_duration_title">অ্যাক্সেসের সময়কাল</string>
+    <string name="phone_share_duration_once">একবার পূরণ করুন</string>
+    <string name="phone_share_scope_note">প্রতিটি অনুরোধ আপনি ফোনে অনুমোদন করবেন।</string>
+    <string name="phone_share_select_all_logins">এই অ্যাকাউন্টের সব উপযুক্ত লগইন নির্বাচন করুন</string>
+    <string name="phone_share_password_retention_warning">অ্যাক্সেস শেষ হওয়ার পরেও ব্রাউজার আপনার পাসওয়ার্ড রেখে দিতে পারে।</string>
+    <string name="phone_share_approve_button">অনুমোদন করে পূরণ করুন</string>
+    <string name="phone_share_end_access_button">অ্যাক্সেস শেষ করুন</string>
+    <string name="phone_share_ended_title">অ্যাক্সেস শেষ হয়েছে</string>
+    <string name="phone_share_empty_text">এই ঠিকানার সাথে মেলে এমন কোনো উপযুক্ত লগইন নেই।</string>
+    <string name="phone_share_failed_title">অনুরোধটি সম্পন্ন করা যায়নি</string>
+    <string name="phone_share_failed_text">অনুরোধটি ব্যর্থ হয়েছে বা মেয়াদ শেষ হয়ে গেছে। নতুন কোড দিয়ে আবার শুরু করুন।</string>
+    <!-- Send to web. Send is a one-time action here, separate from Bitwarden Send. -->
+    <string name="web_share_title">ওয়েবে পাঠান</string>
+    <string name="web_share_scan_title">আপনার ব্রাউজারে একটি আইটেম পাঠান</string>
+    <string name="web_share_intro_text">নির্বাচিত ফিল্ড ও সংযুক্তির একবার ব্যবহারযোগ্য একটি কপি শেয়ার করুন। কম্পিউটারে Keyguard ইনস্টল থাকার দরকার নেই।</string>
+    <string name="web_share_scan_step_title">গ্রহণের পৃষ্ঠাটি খুলুন</string>
+    <string name="web_share_address_step_title">ঠিকানা পরীক্ষা করুন</string>
+    <string name="web_share_verify_step_text">QR কোড স্ক্যান করুন, ফোনের ছয়টি অঙ্ক পৃষ্ঠায় লিখুন, তারপর ফোনে নিশ্চিত করুন।</string>
+    <string name="web_share_scanned_verify_step_text">ফোনের ছয়টি অঙ্ক পৃষ্ঠায় লিখুন, তারপর ফোনে নিশ্চিত করুন।</string>
+    <string name="web_share_send_step_title">পর্যালোচনা করে পাঠান</string>
+    <string name="web_share_send_step_text">একটি আইটেম বেছে নিন, যে ফিল্ড ও সংযুক্তি শেয়ার করতে চান সেগুলো পর্যালোচনা করুন, তারপর “একবার পাঠান” ট্যাপ করুন।</string>
+    <string name="web_share_selected_step_text">আপনার নির্বাচন পর্যালোচনা করে “একবার পাঠান” ট্যাপ করুন।</string>
+    <string name="web_share_encryption_text">আপনার ফোন নির্বাচনটি এনক্রিপ্ট করে এবং ব্রাউজার ট্যাব সেটি ডিক্রিপ্ট করে। Keyguard রিলে সার্ভার এটি পড়তে পারে না।</string>
+    <string name="web_share_scan_text">আপনার বিশ্বস্ত কোনো কম্পিউটারে <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> খুলুন এবং QR কোডটি দেখান।</string>
+    <string name="web_share_code_title">এই ছয়টি অঙ্ক <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g>-এ লিখুন।</string>
+    <string name="web_share_confirm_title"><xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g>-এর পৃষ্ঠাটি কি আপনার কোড গ্রহণ করেছে?</string>
+    <string name="web_share_pick_text">একটি আইটেম বেছে নিন। কোন ফিল্ড ও সংযুক্তি পাঠাবেন, তা পরের ধাপে ঠিক করবেন।</string>
+    <string name="web_share_search_placeholder">আইটেম খুঁজুন</string>
+    <string name="web_share_unlock_text">এই আইটেম থেকে কী শেয়ার করবেন তা বেছে নিতে আপনার পরিচয় নিশ্চিত করুন।</string>
+    <string name="web_share_select_title">কী পাঠাবেন তা বেছে নিন</string>
+    <string name="web_share_connect_button">ব্রাউজার সংযুক্ত করুন</string>
+    <string name="web_share_end_title">ট্রান্সফার শেষ করবেন?</string>
+    <string name="web_share_end_text">আবার শুরু করতে একটি নতুন QR কোড স্ক্যান করতে হবে।</string>
+    <string name="web_share_end_button">ট্রান্সফার শেষ করুন</string>
+    <!-- The field and attachment arguments are independently pluralized counts, including their nouns. -->
+    <string name="web_share_limits_title">ট্রান্সফারের সীমা</string>
+    <string name="web_share_limits_note">প্রতি ট্রান্সফারে সর্বোচ্চ <xliff:g id="fields" example="512 fields">%1$s</xliff:g> ও <xliff:g id="attachments" example="5 attachments">%2$s</xliff:g> (মোট <xliff:g id="size" example="10 MiB">%3$s</xliff:g>)। শুধু সিঙ্ক করা সংযুক্তি পাঠানো যায়।</string>
+    <string name="web_share_empty_note">অন্তত একটি ফিল্ড বা সংযুক্তি নির্বাচন করুন।</string>
+    <string name="web_share_selection_summary"><xliff:g id="fields" example="2 fields">%1$s</xliff:g> · <xliff:g id="attachments" example="1 attachment">%2$s</xliff:g></string>
+    <string name="web_share_size_estimate">আনুমানিক ফাইলের আকার · <xliff:g id="size" example="2.5 MiB">%1$s</xliff:g></string>
+    <string name="web_share_size_warning">ফাইলগুলো <xliff:g id="size" example="10 MiB">%1$s</xliff:g> ছাড়িয়ে যেতে পারে। পাঠানোর আগে Keyguard প্রকৃত আকার পরীক্ষা করে।</string>
+    <string name="web_share_review_title">নির্বাচন পর্যালোচনা করুন</string>
+    <string name="web_share_review_warning">অ্যাড্রেস বারে <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> দেখাচ্ছে কি না পরীক্ষা করুন।</string>
+    <string name="web_share_copy_note">আপনি যা কিছু পাঠান, ব্রাউজার তার একটি কপি রেখে দিতে পারে।</string>
+    <string name="web_share_send_button">একবার পাঠান</string>
+    <string name="web_share_background_button">ব্যাকগ্রাউন্ডে চালিয়ে যান</string>
+    <string name="web_share_keep_open_note">ট্রান্সফার শেষ না হওয়া পর্যন্ত এই স্ক্রিন খোলা রাখুন।</string>
+    <string name="web_share_preparing_title">আপনার নির্বাচন প্রস্তুত করা হচ্ছে…</string>
+    <string name="web_share_sending_title">পাঠানো হচ্ছে · <xliff:g id="percent" example="42%">%1$s</xliff:g></string>
+    <!-- A transfer can reach 100% before the browser acknowledges receipt. -->
+    <string name="web_share_waiting_for_receipt">প্রাপ্তি নিশ্চিতকরণের অপেক্ষায়…</string>
+    <string name="web_share_received_title">ব্রাউজার গ্রহণ করেছে</string>
+    <string name="web_share_data_sent">পাঠানো ডেটা · <xliff:g id="size" example="2.5 MiB">%1$s</xliff:g></string>
+    <string name="web_share_closing_in"><xliff:g id="time" example="0:10">%1$s</xliff:g> পরে বন্ধ হবে</string>
+    <string name="web_share_canceled_title">ট্রান্সফার বাতিল হয়েছে</string>
+    <string name="web_share_failed_title">এই আইটেমটি পাঠানো যায়নি</string>
+    <string name="web_share_failed_text">আপনার নির্বাচন, ফাইলের আকার ও সংযোগ পরীক্ষা করুন, তারপর নতুন কোড দিয়ে আবার চেষ্টা করুন।</string>
+    <string name="web_share_uncertain_title">ডেলিভারি নিশ্চিত হয়নি</string>
+    <string name="web_share_uncertain_text">আইটেমটি হয়তো পৌঁছে গেছে। আবার চেষ্টা করার আগে ব্রাউজারটি দেখে নিন।</string>
     <!-- Browser extension: the name and description in the browser's extension list -->
+    <!-- Only the desktop app can fill one-time passwords and payment cards. -->
     <string name="browser_extension_description">Keyguard ডেস্কটপ অ্যাপ থেকে লগইন, ওয়ান-টাইম পাসওয়ার্ড ও পেমেন্ট কার্ড পূরণ করুন।</string>
+    <!-- Browser extension. The toolbar popup, form suggestions and setup tab connect to a phone temporarily. -->
+    <string name="browser_extension_phone_setup_title">এই ব্রাউজারে Keyguard ব্যবহার করুন</string>
+    <string name="browser_extension_phone_setup_text">ডেস্কটপ অ্যাপের সাথে পেয়ার করুন বা Keyguard রিলে সার্ভারের মাধ্যমে আপনার ফোন সাময়িকভাবে সংযুক্ত করুন।</string>
+    <string name="browser_extension_phone_use_button">ফোন ব্যবহার করুন</string>
+    <string name="browser_extension_phone_show_qr_button">QR কোড দেখান</string>
+    <string name="browser_extension_phone_inline_setup_text">একটি Keyguard ট্যাব খুলবে। সেটির QR কোড আপনার ফোন দিয়ে স্ক্যান করুন, তারপর এই পৃষ্ঠায় ফিরে আসুন।</string>
+    <string name="browser_extension_phone_connecting_title">আপনার ফোনের সাথে সংযোগ করা হচ্ছে…</string>
+    <string name="browser_extension_phone_scan_title">আপনার ফোন দিয়ে স্ক্যান করুন</string>
+    <string name="browser_extension_phone_scan_text">আপনার ফোনের Keyguard-এ ভল্টের QR স্ক্যানার খুলে এই কোডটি স্ক্যান করুন।</string>
+    <string name="browser_extension_phone_scan_warning">Keyguard এক্সটেনশন শুধু আপনার বিশ্বস্ত কম্পিউটারে ব্যবহার করুন। কোনো ওয়েবসাইট বা বার্তার কোড কখনো স্ক্যান করবেন না। অ্যাক্সেস শেষ হওয়ার পরেও ব্রাউজার আপনার পাসওয়ার্ড রেখে দিতে পারে।</string>
+    <string name="browser_extension_phone_code_title">আপনার ফোনে দেখানো ছয়টি অঙ্ক লিখুন।</string>
+    <string name="browser_extension_phone_confirm_title">আপনার ফোনে সংযোগটি নিশ্চিত করুন।</string>
+    <string name="browser_extension_phone_confirm_text">কোড গৃহীত হয়েছে। আপনার ফোনের Keyguard-এ সংযোগটি নিশ্চিত করুন।</string>
+    <string name="browser_extension_phone_connected_title">ফোন সংযুক্ত হয়েছে</string>
+    <string name="browser_extension_phone_connected_text">লগইন পৃষ্ঠায় ফিরে যান। সাজেশনে বা Keyguard টুলবার পপআপে ফোন থেকে পূরণের বিকল্পটি বেছে নিন।</string>
+    <string name="browser_extension_phone_close_tab_note">আপনার ফোনে Keyguard খোলা রাখুন। এই ট্যাব বন্ধ করলেও সংযোগ সক্রিয় থাকবে।</string>
+    <string name="browser_extension_phone_close_tab_button">ট্যাব বন্ধ করুন</string>
+    <string name="browser_extension_phone_url_note">আপনি পূরণের অনুরোধ করলে আপনার ফোন পৃষ্ঠার সম্পূর্ণ ঠিকানা পায়।</string>
+    <string name="browser_extension_phone_fill_site_text"><xliff:g id="site" example="https://example.com">%1$s</xliff:g>-এ একটি লগইন পূরণ করুন</string>
+    <string name="browser_extension_phone_no_page_text">ফোন থেকে পূরণ করতে একটি সাধারণ ট্যাবে HTTPS লগইন পৃষ্ঠা খুলুন।</string>
+    <string name="browser_extension_phone_pending_title">আপনার ফোন দেখুন</string>
+    <string name="browser_extension_phone_pending_text">আপনার ফোনে একটি লগইন বেছে নিন।</string>
+    <string name="browser_extension_phone_waiting_label">অপেক্ষা করা হচ্ছে…</string>
+    <string name="browser_extension_phone_back_to_logins_button">লগইনে ফিরে যান</string>
+    <string name="browser_extension_phone_filled_title">লগইন পূরণ হয়েছে</string>
+    <string name="browser_extension_phone_fill_error">এই পৃষ্ঠা পূরণ করা যায়নি।</string>
+    <string name="browser_extension_phone_failed_title">সংযোগ ব্যর্থ হয়েছে</string>
+    <string name="browser_extension_phone_disconnected_text">আবার সংযোগ করতে ব্রাউজারের টুলবার থেকে Keyguard এক্সটেনশন খুলুন এবং আবার ফোন ব্যবহার করা বেছে নিন।</string>
+    <string name="browser_extension_phone_new_code_button">নতুন কোড</string>
+    <!-- These countdowns describe different deadlines. The time is formatted as minutes and seconds. -->
+    <string name="browser_extension_phone_code_timer">কোডের মেয়াদ শেষ হবে <xliff:g id="time" example="1:30">%1$s</xliff:g> পরে</string>
+    <string name="browser_extension_phone_setup_timer">সেটআপের মেয়াদ শেষ হবে <xliff:g id="time" example="1:30">%1$s</xliff:g> পরে</string>
+    <string name="browser_extension_phone_review_timer"><xliff:g id="time" example="1:30">%1$s</xliff:g>-এর মধ্যে পর্যালোচনা করুন</string>
+    <string name="browser_extension_phone_access_timer">অ্যাক্সেস শেষ হবে <xliff:g id="time" example="1:30">%1$s</xliff:g> পরে</string>
     <string name="browser_extension_connector_missing_title">কানেক্টর ইনস্টল করা নেই</string>
     <string name="browser_extension_connector_missing_text">Keyguard ডেস্কটপ অ্যাপে সেটিংস → অটোফিল → ব্রাউজার এক্সটেনশন চালু করুন।</string>
     <string name="browser_extension_app_unavailable_title">Keyguard চলছে না</string>
@@ -3444,6 +4223,7 @@
     <string name="browser_extension_suggestions_shown">Keyguard সাজেশন দেখানো হচ্ছে। ব্রাউজ করতে নিচের তীর কী চাপুন।</string>
     <string name="browser_extension_menu_available">Keyguard অটোফিল উপলব্ধ। মেনু খুলতে নিচের তীর কী চাপুন।</string>
     <string name="browser_extension_menu_fill_totp">ওয়ান-টাইম পাসওয়ার্ড পূরণ করুন</string>
+    <string name="browser_extension_menu_no_totp">মিলে যাওয়া কোনো ওয়ান-টাইম পাসওয়ার্ড নেই</string>
     <!-- Browser extension: the popup button and the inline menu row that open the app's window with a new login for the page -->
     <string name="browser_extension_new_login">নতুন লগইন</string>
     <!-- Browser extension: marks the login filled last on the tab, listed first on the next step of a sign-in -->
@@ -3458,9 +4238,13 @@
     <!-- Browser extension options: the menu that the extension shows next to login and payment fields -->
     <string name="browser_extension_options_inline_menu_title">ফর্ম ফিল্ডে Keyguard আইকন দেখান</string>
     <string name="browser_extension_options_auto_menu_title">ফর্ম ফিল্ড ফোকাসে থাকলে অটোফিল সাজেশন দেখান</string>
+    <string name="browser_extension_options_filter_menu_title">টাইপ করার সময় সাজেশন ফিল্টার করুন</string>
     <!-- Browser extension options: a sign-in that asks for the username on one page and for the password on the next -->
     <string name="browser_extension_options_password_step_title">পাসওয়ার্ড ধাপ পূরণ করুন</string>
     <string name="browser_extension_options_password_step_text">আলাদা পৃষ্ঠায় ইউজারনেম পূরণ করার পর পরের পৃষ্ঠায় পাসওয়ার্ড পূরণ করে।</string>
+    <!-- Browser extension options: a sign-in that asks for an authenticator app code after the password -->
+    <string name="browser_extension_options_totp_step_title">ওয়ান-টাইম পাসওয়ার্ড ধাপ পূরণ করুন</string>
+    <string name="browser_extension_options_totp_step_text">পাসওয়ার্ডের পরে অথেন্টিকেটর কোড পূরণ করে। কোড পূরণ হওয়ামাত্র কিছু সাইট আপনাকে সাইন ইন করিয়ে দেয়।</string>
     <string name="browser_extension_options_submit_title">পূরণের পর সাইন ইন করুন</string>
     <!-- Browser extension options: the save bar after a form submit; "data" because it will save more than logins -->
     <string name="browser_extension_options_save_title">ডেটা সংরক্ষণের প্রস্তাব দিন</string>
@@ -3511,6 +4295,7 @@
     <string name="browser_extension_error_field_off_screen">ফিল্ডটি স্ক্রিনের বাইরে। সেখানে স্ক্রল করুন, তারপর আবার চেষ্টা করুন।</string>
     <string name="browser_extension_error_field_covered">পৃষ্ঠার কোনো কিছু ফিল্ডটি ঢেকে রেখেছে, তাই Keyguard এটি পূরণ করেনি।</string>
     <string name="browser_extension_error_popup_covered">পৃষ্ঠাটি Keyguard-কে ঢেকে রেখেছে। পৃষ্ঠায় যা খোলা আছে তা বন্ধ করুন, তারপর আবার চেষ্টা করুন।</string>
+    <string name="browser_extension_error_popup_unavailable">আপনার ব্রাউজারের টুলবার বা এক্সটেনশন মেনু থেকে Keyguard খুলুন।</string>
     <string name="browser_extension_error_frame_hidden">পৃষ্ঠাটি এই ফিল্ডসহ ফ্রেমটি লুকিয়ে রেখেছে বা ঢেকে দিয়েছে।</string>
     <string name="browser_extension_error_frame_unchecked">Keyguard এই ফ্রেমের চারপাশের পৃষ্ঠা পরীক্ষা করতে পারেনি, তাই এটি পূরণ করেনি।</string>
     <string name="browser_extension_error_page_changed">পৃষ্ঠাটি বদলে গেছে। আবার চেষ্টা করুন।</string>
@@ -3519,6 +4304,7 @@
     <string name="cli_agent_history_request_browser_pair">ব্রাউজার পেয়ার করা</string>
     <string name="cli_agent_history_request_browser_authorize">ব্রাউজার নিশ্চিত করা</string>
     <string name="cli_agent_history_request_browser_unlock">ভল্ট আনলক করা</string>
+    <string name="cli_agent_history_request_browser_fill_identity">পরিচয় পূরণ করা</string>
     <string name="cli_agent_history_request_browser_fill_card">পেমেন্ট কার্ডের তথ্য পূরণ করা</string>
     <string name="cli_agent_history_request_browser_fill_key">পাবলিক কী বসানো</string>
     <string name="cli_agent_history_request_browser_fill">লগইন পূরণ করা</string>
@@ -3553,12 +4339,22 @@
     <string name="browser_extension_approval_unidentified_extension">Keyguard এক্সটেনশনটি শনাক্ত করতে পারে না।</string>
     <string name="browser_extension_approval_origin">এক্সটেনশন: <xliff:g id="origin" example="chrome-extension://abcdefghijklmnop/">%1$s</xliff:g></string>
     <string name="browser_extension_approval_fill_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> <xliff:g id="site" example="https://example.com">%2$s</xliff:g>-এ একটি লগইন পূরণ করতে চায়:</string>
+    <string name="browser_extension_approval_identity_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> <xliff:g id="site" example="https://example.com">%2$s</xliff:g>-এ একটি পরিচয় পূরণ করতে চায়।</string>
+    <string name="browser_extension_approval_identity_shipping">শিপিংয়ের তথ্য</string>
+    <string name="browser_extension_approval_identity_billing">বিলিংয়ের তথ্য</string>
+    <string name="browser_extension_approval_identity_fields">ব্যক্তিগত তথ্য</string>
     <string name="browser_extension_approval_card_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> <xliff:g id="site" example="https://example.com">%2$s</xliff:g>-এ একটি পেমেন্ট কার্ড পূরণ করতে চায়:</string>
     <string name="browser_extension_approval_ssh_key_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> <xliff:g id="site" example="https://example.com">%2$s</xliff:g>-এ একটি SSH পাবলিক কী পূরণ করতে চায়:</string>
     <string name="browser_extension_approval_gpg_key_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> <xliff:g id="site" example="https://example.com">%2$s</xliff:g>-এ একটি GPG পাবলিক কী পূরণ করতে চায়:</string>
     <string name="browser_extension_logins">লগইন</string>
     <string name="browser_extension_more_cards">আরও কার্ড দেখুন</string>
-    <string name="browser_extension_vault_search_empty">কোনো মিলে যাওয়া কার্ড বা লগইন নেই</string>
+    <string name="browser_extension_vault_search_empty">কোনো মিলে যাওয়া আইটেম নেই</string>
+    <string name="browser_extension_identities">পরিচয়</string>
+    <string name="browser_extension_identities_text">HTTPS পৃষ্ঠায় নাম, যোগাযোগের তথ্য ও ঠিকানা পূরণ করুন। প্রতিটি পূরণ Keyguard-এ অনুমোদন করুন।</string>
+    <string name="browser_extension_identities_empty">এই ফর্মের জন্য কোনো পরিচয় উপলব্ধ নেই।</string>
+    <string name="browser_extension_more_identities">আরও পরিচয় দেখান</string>
+    <string name="browser_extension_identity_focus">যে ঠিকানা বা যোগাযোগের অংশ পূরণ করতে চান, সেখানকার একটি ফিল্ডে ফোকাস করুন।</string>
+    <string name="browser_extension_identity_incomplete">কিছু ব্যক্তিগত তথ্য পূরণ করা যায়নি। চালিয়ে যাওয়ার আগে ফর্মটি দেখে নিন।</string>
     <string name="browser_extension_cards">পেমেন্ট কার্ড</string>
     <string name="browser_extension_cards_empty">এই ফর্মের জন্য কোনো কার্ড নেই।</string>
     <string name="browser_extension_ssh_keys_empty">কোনো SSH কী নেই।</string>
@@ -3567,7 +4363,7 @@
     <string name="browser_extension_approval_totp_message"><xliff:g id="who" example="Work laptop">%1$s</xliff:g> <xliff:g id="site" example="https://example.com">%2$s</xliff:g>-এর জন্য একটি ওয়ান-টাইম পাসওয়ার্ড চায়:</string>
     <string name="browser_extension_approval_remember_note">Keyguard এই আইটেম ও সাইটের জন্য এই অনুমোদন মনে রাখে: <xliff:g id="duration" example="1 hour">%1$s</xliff:g>।</string>
     <string name="browser_extension_approval_always_ask_note">Keyguard প্রতিবার জিজ্ঞাসা করে।</string>
-    <string name="browser_extension_approval_reprompt_note">This item asks for your master password every time.</string>
+    <string name="browser_extension_approval_reprompt_note">এই আইটেমের জন্য প্রতিবার নিজের পরিচয় যাচাই করতে হবে।</string>
     <string name="browser_extension_approval_top_site_note">সাইটটি <xliff:g id="site" example="https://example.net">%1$s</xliff:g>-এর একটি পৃষ্ঠায় এমবেড করা আছে।</string>
     <!-- Browser extension: the page that asks, when its host isn't the site that the prompt names -->
     <string name="browser_extension_approval_origin_note">অনুরোধটি <xliff:g id="origin" example="https://login.example.com">%1$s</xliff:g> থেকে এসেছে।</string>
@@ -3637,6 +4433,9 @@
     <string name="secret_scan_dotenv_intro">এই কম্পিউটারে .env ফাইল খুঁজুন এবং সেগুলো আপনার ভল্টে ইমপোর্ট করুন।</string>
     <!-- The list of folders is comma-separated, for example "~, /work" -->
     <string name="secret_scan_intro_where">অনুসন্ধানের স্থান: <xliff:g id="folders" example="~, /work">%1$s</xliff:g>।</string>
+    <!-- One folder in the list inserted into “Searches {folders}.” It starts lowercase because it sits mid-sentence. -->
+    <string name="secret_scan_portable_home_folder">এই কম্পিউটারে আপনার হোম ফোল্ডার (~)</string>
+    <string name="secret_scan_portable_intro_import">স্ক্যান এই ডিভাইসেই চলে এবং আপনার ফাইলগুলো যেখানে আছে সেখানেই থাকে। আপনি যে আইটেমগুলো ইমপোর্ট করবেন, সেগুলো আপনার অ্যাকাউন্টের সঙ্গে সিঙ্ক হতে পারে।</string>
     <string name="secret_scan_ssh_intro_import">কিছুই এই ডিভাইস থেকে বাইরে যায় না, এবং ফাইলগুলো যেখানে ছিল সেখানেই থাকে। SSH এজেন্ট সেট আপ হয়ে গেলে আপনি সেগুলো মুছে ফেলতে পারেন।</string>
     <string name="secret_scan_dotenv_intro_import">কিছুই এই ডিভাইস থেকে বাইরে যায় না, এবং ফাইলগুলো যেখানে ছিল সেখানেই থাকে।</string>
     <string name="secret_scan_rescan">আবার স্ক্যান করুন</string>
@@ -3652,8 +4451,10 @@
     <string name="secret_scan_passphrase_message"><xliff:g id="path" example="~/.ssh/id_ed25519">%1$s</xliff:g> এনক্রিপ্টেড। এই কী এড়িয়ে যেতে “বাতিল” বেছে নিন।</string>
     <string name="secret_scan_passphrase_wrong_message"><xliff:g id="path" example="~/.ssh/id_ed25519">%1$s</xliff:g>-এর জন্য পাসফ্রেজ ভুল। এই কী এড়িয়ে যেতে “বাতিল” বেছে নিন।</string>
     <string name="auth_request_title">অ্যাক্সেসের অনুরোধ</string>
-    <string name="auth_requests_title">Pending access requests</string>
-    <string name="auth_requests_empty_label">No pending requests</string>
+    <string name="auth_requests_title">অপেক্ষমাণ অ্যাক্সেস অনুরোধ</string>
+    <!-- Button: reload the list of login requests. -->
+    <string name="auth_requests_refresh">অনুরোধগুলো রিফ্রেশ করুন</string>
+    <string name="auth_requests_empty_label">কোনো অপেক্ষমাণ অনুরোধ নেই</string>
     <string name="auth_request_device">ডিভাইস</string>
     <string name="auth_request_ip_address">IP ঠিকানা</string>
     <string name="auth_request_requested">অনুরোধের সময়</string>
@@ -3667,4 +4468,51 @@
     <string name="auth_request_changed_note">এই অ্যাক্সেসের অনুরোধ সার্ভারে পরিবর্তিত হয়েছে এবং আর অনুমোদন করা যাবে না।</string>
     <string name="auth_request_superseded_note">ডিভাইসটি একটি নতুন অ্যাক্সেসের অনুরোধ পাঠিয়েছে, যা এটিকে প্রতিস্থাপন করে।</string>
     <string name="auth_request_closed_note">এই অ্যাক্সেসের অনুরোধ আর মুলতুবি নেই।</string>
+    <string name="editor_discard_title">পরিবর্তনগুলো বাতিল করবেন?</string>
+    <string name="editor_discard_message">আপনার যেসব পরিবর্তন সংরক্ষণ করা হয়নি, সেগুলো হারিয়ে যাবে।</string>
+    <string name="editor_discard_action">পরিবর্তন বাতিল করুন</string>
+    <string name="editor_draft_title">খসড়া পুনরুদ্ধার করা হয়েছে</string>
+    <string name="editor_draft_updated">শেষ সম্পাদনা: %1$s</string>
+    <string name="editor_draft_discard">খসড়া মুছে ফেলুন</string>
+    <string name="editor_draft_discard_title">খসড়াটি বাতিল করবেন?</string>
+    <string name="editor_draft_discard_message">এই খসড়া এবং নতুন সব সম্পাদনা হারিয়ে যাবে।</string>
+    <string name="editor_draft_discard_error">খসড়াটি বাতিল করা যায়নি। আপনার পরিবর্তনগুলো এখনও এই ফর্মে আছে।</string>
+    <string name="editor_draft_discarding">খসড়া বাতিল করা হচ্ছে…</string>
+    <string name="editor_draft_reselect_files">যেসব ফাইল নতুন করে সংযুক্ত করেছিলেন, সেগুলো আবার নির্বাচন করুন।</string>
+    <string name="editor_unmatched_draft">সংরক্ষিত কিছু পরিবর্তন এই সংস্করণের সঙ্গে মেলানো যায়নি। সর্বশেষ সংস্করণটি ব্যবহার করলে ওই পরিবর্তনগুলো বাদ যাবে।</string>
+    <string name="editor_draft_occupied">এই অ্যাকাউন্টে এই ধরনের একটি খসড়া আগে থেকেই আছে। এখানে করা পরিবর্তনগুলো স্বয়ংক্রিয়ভাবে সংরক্ষিত হবে না।</string>
+    <string name="editor_draft_error">সংরক্ষিত খসড়াটি অ্যাক্সেস করা যায়নি। অ্যাপ বন্ধ হলে পরিবর্তনগুলো হারিয়ে যেতে পারে।</string>
+    <string name="editor_changed">এই আইটেমটি অন্য কোথাও পরিবর্তন করা হয়েছে। সংরক্ষণের আগে আপনার পরিবর্তনগুলো পর্যালোচনা করুন।</string>
+    <string name="editor_review">পরিবর্তনগুলো পর্যালোচনা করুন</string>
+    <string name="editor_review_count">পরিবর্তনগুলো পর্যালোচনা করুন (%1$d)</string>
+    <string name="editor_review_hint">কোন পরিবর্তনগুলো রাখবেন, তা বেছে নিন। সংরক্ষণের আগে ফলাফল সম্পাদনা করতে পারবেন।</string>
+    <string name="editor_apply_choices">নির্বাচিত বিকল্পগুলো প্রয়োগ করুন</string>
+    <string name="editor_review_updated">আবার পরিবর্তিত হয়েছে। অনুগ্রহ করে আবার বেছে নিন।</string>
+    <string name="editor_review_empty">খালি</string>
+    <string name="editor_review_hidden">মান লুকানো আছে</string>
+    <string name="editor_review_details">সংরক্ষিত বিবরণ ব্যবহার করলে এই অংশের বিরোধপূর্ণ পরিবর্তনগুলো বাদ যাবে।</string>
+    <string name="editor_review_access">অ্যাক্সেসের পদ্ধতি, প্রাপক ও পাসওয়ার্ড একসঙ্গে পর্যালোচনা করা হয়। সংরক্ষিত পাসওয়ার্ড দেখানো যায় না।</string>
+    <string name="editor_save_as_new">নতুন হিসেবে সংরক্ষণ করুন</string>
+    <string name="editor_deleted">মূল আইটেমটি মুছে ফেলা হয়েছে। আপনার খসড়াটি নতুন আইটেম হিসেবে সংরক্ষণ করতে পারেন।</string>
+    <string name="editor_copy_item">এই অ্যাকাউন্টে একটি নতুন আইটেম তৈরি করবেন? এতে মূল আইটেমটি পুনরুদ্ধার হবে না। আগে থেকে থাকা সংযুক্তি ও পাসকীগুলো কপি করা যাবে না। নতুন করে যোগ করা ফাইলগুলো অন্তর্ভুক্ত হবে।</string>
+    <string name="editor_copy_send">নতুন লিংকসহ একটি নতুন সেন্ড তৈরি করবেন? পাসওয়ার্ড বা ফাইলের বিকল্প ব্যবহার করলে ওই সেন্ডের জন্য পাসওয়ার্ড বা ফাইল নতুন করে দিতে হবে।</string>
+    <string name="editor_send_file_restored">মূল সেন্ডটি আবার পাওয়া যাচ্ছে। সেটির সম্পাদনা চালিয়ে যেতে বদলি হিসেবে বেছে নেওয়া ফাইলটি সরিয়ে দিন।</string>
+    <string name="editor_not_ready">আপনার পরিবর্তনগুলো সংরক্ষণ করা হয়নি। ফর্মটি আপডেট হচ্ছে। আপনার পরিবর্তনগুলো দেখে নিয়ে আবার চেষ্টা করুন।</string>
+    <string name="editor_target_changed">আইটেমটি পরিবর্তিত হয়েছে। আবার সংরক্ষণের আগে এর বর্তমান অবস্থা দেখে নিন।</string>
+    <string name="editor_save_again">আবার সংরক্ষণ করুন</string>
+    <string name="editor_save_interrupted">সংরক্ষণের আগে আইটেমটি বদলে গেছে। আপনার পরিবর্তনগুলো এখনও এই ফর্মে আছে।</string>
+    <string name="editor_already_current">আপনার পরিবর্তনগুলো সংরক্ষিত আইটেমে ইতিমধ্যেই আছে।</string>
+    <string name="editor_validation_title">এই ফিল্ডগুলো দেখে নিন</string>
+    <string name="editor_go_to_first_error">প্রথম ত্রুটিযুক্ত ফিল্ডে যান</string>
+    <string name="editor_saving">সংরক্ষণ করা হচ্ছে…</string>
+    <string name="editor_invalid_recipients">কমা দিয়ে আলাদা করে বৈধ ইমেল ঠিকানা লিখুন।</string>
+    <string name="editor_send_future_date">ভবিষ্যতের একটি তারিখ ও সময় নির্বাচন করুন।</string>
+    <string name="editor_expiration_after_deletion">মেয়াদ শেষের তারিখ মুছে ফেলার তারিখের পরে হতে পারবে না।</string>
+    <string name="editor_merge_sources_changed">মূল আইটেমগুলোর একটি বদলে গেছে। সর্বশেষ মানগুলো পর্যালোচনা করতে একত্র করার প্রস্তাবটি আপডেট করুন। মূল আইটেমগুলোর জন্য অন্য কোনো পদক্ষেপ বেছে না নিলে সেগুলো রেখে দেওয়া হবে।</string>
+    <string name="editor_use_latest">সর্বশেষ সংরক্ষিত তথ্য ব্যবহার করুন</string>
+    <string name="editor_keep_mine">আমার পরিবর্তন রাখুন</string>
+    <string name="editor_unavailable">এই আইটেমটি আর সম্পাদনা করা যাবে না।</string>
+    <string name="editor_read_error">কোনো পরিবর্তন হয়েছে কি না পরীক্ষা করা যায়নি। সংরক্ষণের আগে আবার চেষ্টা করুন।</string>
+    <string name="editor_reload">আইটেম আবার লোড করুন</string>
+    <string name="editor_item_details">আইটেমের বিবরণ</string>
 </resources>

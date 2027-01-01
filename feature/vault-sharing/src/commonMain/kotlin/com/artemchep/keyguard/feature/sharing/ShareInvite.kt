@@ -24,6 +24,9 @@ class ShareInvite private constructor(
     val secret: ByteArray,
     private val extensions: String,
 ) {
+    fun encode(): String =
+        "KGS1:${profile.prefix}:$expires:${Base64.encode(receiver)}:${Base64.encode(secret)}$extensions"
+
     fun prologue(room: String): ByteArray =
         "keyguard-share/${profile.purpose}/v1/${ShareSuite.ID}/phone-initiator/$expires/$room$extensions"
             .encodeToByteArray()
@@ -39,6 +42,17 @@ class ShareInvite private constructor(
         private const val CRITICAL = 128
         private const val KEY = "([A-Za-z0-9+/]{43}=)"
         private val pattern = Regex("([1-9][0-9]{12}):$KEY:$KEY(:[A-Za-z0-9+/=]{1,$MAX_ENCODED_BYTES})?")
+
+        /** A fresh invitation, issued only after the receiver has joined its empty room. */
+        fun web(
+            now: Long,
+            receiver: ByteArray,
+            secret: ByteArray,
+        ): ShareInvite {
+            require(receiver.size == KEY_BYTES && receiver.any { it != 0.toByte() })
+            require(secret.size == KEY_BYTES && secret.any { it != 0.toByte() })
+            return ShareInvite(ShareProfile.Web, now + SETUP_MS, receiver, secret, "")
+        }
 
         fun parse(
             text: String,

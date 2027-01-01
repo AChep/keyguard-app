@@ -22,12 +22,12 @@ To sync app settings, see [Linked devices](/docs/linked-devices/).
 
 ### Before you begin
 
-- If you already have an account and **Add account** is missing, check the
-  account limit in [Premium](/docs/premium/#features).
+- If **Add account** is missing or you plan to pair devices, check the
+  account limit and relay requirements in [Premium](/docs/premium/#features).
 - Have the app password ready on the device receiving the vault. It protects
   the keys that the device stores.
-- To use your own relay, follow [Self-host a relay server](/docs/self-host-relay/)
-  before you create the vault.
+- To use your own relay, follow [Self-host a relay server](/docs/self-host-relay/).
+  You can switch relays later.
 
 ## Peer-to-peer account types
 
@@ -50,7 +50,10 @@ a private vault into a shared vault.
 1. On the empty vault screen or in **Settings > Add account**, select
    **Private vault** or **Shared vault**.
 2. Enter a **Name**. In a shared vault, guests see this name.
-3. To sync changes when devices are online at different times, turn on **Relay storage**.
+3. To change the defaults, open **Relay server**. Enter your relay URL and
+   optional access token, or select **Copy settings from Linked devices**.
+   This copies the relay and ICE URLs, access token and relay storage setting
+   once. Select **Save**.
 4. Select **Add**.
 5. Enter this device's app password. The new account appears in **Settings**.
 
@@ -80,24 +83,69 @@ Repeat if another secret needs a different password.
 
 ## Add a device
 
-To add a device, pair it separately with each peer-to-peer account you
-want to sync. Use the pairing code only for your own devices.
+Add each vault separately. Use these steps only for your own devices.
 
 If someone invited you,
 follow [Join a shared vault](/docs/peer-to-peer/shared-collections/#join-a-shared-vault).
 If you no longer have the original device, see
 [Recover from a lost device](/docs/peer-to-peer/recover-from-a-lost-device/).
 
+**For a linked device**, turn on relay storage for all
+[linked devices](/docs/linked-devices/#how-syncing-works). The two devices
+can connect at different times.
+
+1. Open the vault in **Settings**. Select the device count, then
+   **Add this account to another device**.
+2. Check the target device and its fingerprint. Select **Send invitation**
+   and approve access. Wait for **Sent** before closing Keyguard.
+3. On that device, open the sync status and select **Review** beside
+   **Vault invitations**, or open **Settings > Linked devices > Vault invitations**.
+   Check the sender and relay. Select **Accept** before the invitation expires.
+   If the vault uses a different relay, enter its access token if required.
+   Enter this device's app password and keep Keyguard open until it shows
+   **Acceptance sent**.
+4. Open Keyguard again on the sending device so it learns about the new
+   device. Vault items arrive through normal vault sync. Select **Waiting for
+   first sync** to check progress or sync again. If vault relay storage is
+   off, keep both devices online while syncing.
+
+Invitations expire within seven days. Choose **Send again** to replace an
+expired invitation or one the relay removed early. If the sender couldn't
+confirm the new device, accept a fresh invitation for the same vault
+and person. Your local items and relay settings stay on the new device.
+
+If you deleted the vault on the receiving device, open **Your devices** on
+the sender. Remove the old device from this vault before inviting it again.
+
+Each prepared device has a spare receiving key for
+one offline retry. If no key remains, unlock the receiving device with its
+app password while online before trying again.
+
+Sending authorizes the device to act as you. Withdrawing the invitation
+can't revoke a copy the device already received. Manage enrolled devices
+in the vault separately.
+
+**To use a pairing code**, keep both devices online. Either device can show
+the code. Let the one with a camera scan it.
+
 1. On the device that has the vault, open the account in **Settings**.
 2. Select the card with your device count.
-3. Select **Add this account to another device**. A pairing code appears.
+3. Select **Add this account to another device**. If you have linked devices,
+   then select **Use a pairing code**.
 4. On the new device, in **Settings > Add account**, select the same vault type.
+   If you use your own relay and will show the code here, set it in
+   **Relay server** first.
 5. Select **Add from another device**.
-6. Scan the code. If you paste it into **Pairing code**, select **Continue**.
-7. Enter the new device's app password. Both devices show six digits.
-8. Compare all six digits. If they differ, select **No** and stop.
-9. On both devices, select **Yes, they match**.
-10. On the original device, approve the new device.
+6. Select **Show a code** on one device and **Scan a code** on the other.
+   The new device asks for its app password before it shows a code or
+   after it scans one.
+7. Scan the code. If you paste it into **Pairing code**, select **Continue**.
+   If asked for a relay access token, verify the relay address before entering it.
+8. The scanning device shows six digits. Enter them into **Digits** on the
+   other device and select **Continue**.
+9. When the other device shows **The digits match**, select **Yes, they match**
+   on the scanning device. If it rejects the correct digits, select **No** and stop.
+10. On the device that has the vault, approve the new device.
 11. When **Devices linked** appears, select **Done** on both devices.
 
 Keep Keyguard open and unlocked on both devices until the first sync finishes.
@@ -116,12 +164,16 @@ is unavailable.
 
 With **Relay storage** on for both devices, Keyguard's relay can hold
 encrypted changes for up to seven days. New devices inherit the setting from the
-device that showed the pairing code.
+device that added them.
 
-In **Sync > Relay server**, turn off **Relay storage** to sync this device
-only while another device is online. Other devices keep their settings.
+To switch relays, open **Sync > Relay server**, enter the new URL and
+access token if required, then select **Save**. Repeat on every device in
+the vault. Clear **Relay URL** to return to Keyguard's relay.
 
-In **Sync > Automatically download attachments**, choose which files to
+To sync only while another device is online, turn off **Relay storage**
+and select **Save**. Other devices keep their settings.
+
+In **Sync > Auto-download attachments**, choose which files to
 download on this device. The default is **Up to 4 MiB**. See
 [Attachments](/docs/attachments/).
 
@@ -154,13 +206,13 @@ Repeat these steps for each account on the old device.
 2. Check that your items and files are available on the new device.
 3. On the new device, open the account in **Settings**.
 4. Select the card with your device count.
-5. Select the old device.
+5. Open the three-dot menu next to the old device.
 6. Select **Remove as replaced**.
 7. Check the device name, select **Continue**, then approve the removal.
 
 The old device stops syncing this account. Its edits stay valid. If you own
-the vault and later lose that device, open **Your devices**, select it
-under **Removed devices** and choose **Cut off**. Review the latest edits
+the vault and later lose that device, find it under **Your devices > Removed devices**.
+Open its three-dot menu and select **Cut off**. Review the latest edits
 before you approve. Edits that haven't reached you may disappear.
 
 **Remove this device** keeps a read-only copy on the device where you

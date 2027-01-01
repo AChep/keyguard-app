@@ -1,17 +1,7 @@
-#if os(iOS)
 import KeyguardShared
 import SwiftUI
 
-// The sharing sheets build on the pairing screens, the wizards and the access requests:
-// short steps are a page like the pairing, list steps are a grouped list with the
-// action pinned below it.
-
-extension View {
-    func shareFooter<Footer: View>(@ViewBuilder _ footer: () -> Footer) -> some View {
-        wizardFooter(material: .thin, tint: Color(uiColor: .quaternarySystemFill), footer)
-    }
-}
-
+#if os(iOS)
 extension ScenePhase {
     // Face ID and Touch ID can temporarily make the scene inactive.
     func endsVaultShare(verifying: Bool) -> Bool {
@@ -19,23 +9,36 @@ extension ScenePhase {
     }
 }
 
-extension EnvironmentValues {
-    var compactShareLayout: Bool { dynamicTypeSize.isAccessibilitySize || verticalSizeClass == .compact }
+#endif
+
+extension Locale.Language {
+    /// Addresses and shared values can wrap, but a hyphen added at a line break
+    /// would look like part of the value. “zxx” marks text with no linguistic content.
+    static let nonLinguistic = Locale.Language(identifier: "zxx")
 }
 
+/// Guidance uses the same gutter for the setup steps, encryption note and transfer limits.
 struct ShareInfoNote: View {
     let title: String
-    var text: String?
-    var warning = false
+    let text: String
+    var systemImage = "info.circle"
+    var subtle = true
+    @ScaledMetric(relativeTo: .body) private var tileSize = 36.0
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Image(systemName: warning ? "exclamationmark.triangle" : "info.circle")
-                .foregroundStyle(warning ? DetailAlertAppearance(severity: .warning).color : .secondary)
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: systemImage)
+                .font(.body.weight(.medium))
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                .foregroundStyle(subtle ? Color.secondary : Color.accentColor)
+                .frame(width: min(tileSize, 44), height: min(tileSize, 44))
+                .background(
+                    (subtle ? Color.secondary : Color.accentColor).opacity(0.12), in: RoundedRectangle(cornerRadius: 12)
+                )
                 .accessibilityHidden(true)
-            Text(title).font(.subheadline.weight(.semibold))
-            if let text {
-                Text(text).font(.subheadline).foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title).font(.headline)
+                Text(text).font(.subheadline).foregroundStyle(.wizardDetail)
             }
         }
         .fixedSize(horizontal: false, vertical: true)
@@ -45,100 +48,71 @@ struct ShareInfoNote: View {
     }
 }
 
-struct ShareBarWarning: View {
+struct ShareWarning: View {
     let text: String
+    @ScaledMetric(relativeTo: .subheadline) private var tileSize = 28.0
 
     var body: some View {
-        Label {
-            Text(text).font(.subheadline.weight(.semibold))
-        } icon: {
+        HStack(alignment: .top, spacing: 12) {
             Image(systemName: "exclamationmark.triangle")
-                .foregroundStyle(DetailAlertAppearance(severity: .warning).color)
+                .font(.subheadline.weight(.medium))
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                .frame(width: min(tileSize, 40), height: min(tileSize, 40))
+                .background(.orange.opacity(0.22), in: RoundedRectangle(cornerRadius: 10))
+                .accessibilityLabel(L10n.warning)
+            Text(text).font(.subheadline.weight(.semibold))
+                .frame(minHeight: min(tileSize, 40))
         }
+        .foregroundStyle(.primary)
         .multilineTextAlignment(.leading)
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 }
 
 /// A short step, laid out as the pairing screen lays out its steps.
 struct SharePage<Content: View>: View {
     var centered = false
+    @Environment(\.compactWizardLayout) private var compact
     @ViewBuilder var content: () -> Content
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 24) { content() }
+            VStack(spacing: compact ? 16 : 24) { content() }
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 480)
                 .padding(.horizontal, 24)
                 .padding(.vertical, 16)
                 .frame(maxWidth: .infinity)
         }
+        #if os(iOS)
         .defaultScrollAnchor(centered ? .center : nil, for: .alignment)
+        #endif
         .scrollBounceBehavior(.basedOnSize)
     }
 }
 
-/// The title of a step, announced when it changes.
-struct ShareHeading: View {
-    let title: String
-
-    var body: some View {
-        Text(title)
-            .font(.title2.bold())
-            .fixedSize(horizontal: false, vertical: true)
-            .accessibilityAddTraits(.isHeader)
-            .onChange(of: title, initial: true) { _, text in
-                AccessibilityNotification.Announcement(text).post()
-            }
-    }
-}
-
-/// A warning on a page, in the colors of the notes of the detail screens. Lists use
-/// `DetailNoteRow` itself.
-struct ShareWarning: View {
-    let text: String
-
-    var body: some View {
-        let appearance = DetailAlertAppearance(severity: .warning)
-        Label {
-            Text(text)
-                .font(.subheadline)
-                .multilineTextAlignment(.leading)
-                .fixedSize(horizontal: false, vertical: true)
-        } icon: {
-            Image(systemName: appearance.symbol)
-                .foregroundStyle(appearance.color)
-        }
-        .accessibilityValue(appearance.accessibilityLabel)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .background(appearance.color.opacity(0.10), in: RoundedRectangle(cornerRadius: 12))
-    }
-}
-
-/// The primary action of a step. Unlike `WizardPrimaryButton` it has no default keyboard
-/// shortcut: consent always requires activating the button.
+/// Consent actions have no default keyboard shortcut.
 struct ShareButton: View {
     let title: String
     var systemImage: String?
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) {
+        WizardPrimaryButton(defaultAction: false, action: action) {
             Group {
                 if let systemImage {
-                    Label(title, systemImage: systemImage)
+                    // A List can tint a Label’s icon independently of its prominent button.
+                    HStack(spacing: 8) {
+                        Image(systemName: systemImage).accessibilityHidden(true)
+                        Text(title)
+                    }
                 } else {
                     Text(title)
                 }
             }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 4)
         }
-        .buttonStyle(.borderedProminent)
-        .controlSize(.large)
     }
 }
 
@@ -182,22 +156,20 @@ struct ShareStatus<Accessory: View>: View {
     var color: Color = .accentColor
     let title: String
     var detail: String?
-    var centered = true
     @ViewBuilder var accessory: () -> Accessory
 
     var body: some View {
-        SharePage(centered: centered) {
+        SharePage(centered: true) {
             if let systemImage {
                 ShareStatusIcon(systemImage: systemImage, color: color)
-                    .padding(.top, centered ? 0 : 24)
             } else {
                 ProgressView().controlSize(.large)
             }
             VStack(spacing: 8) {
-                ShareHeading(title: title)
+                WizardHeading(title: title)
                 if let detail {
                     Text(detail)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.wizardDetail)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -207,17 +179,102 @@ struct ShareStatus<Accessory: View>: View {
 }
 
 extension ShareStatus where Accessory == EmptyView {
-    init(systemImage: String?, color: Color = .accentColor, title: String, detail: String? = nil, centered: Bool = true)
-    {
-        self.init(systemImage: systemImage, color: color, title: title, detail: detail, centered: centered) {
+    init(systemImage: String?, color: Color = .accentColor, title: String, detail: String? = nil) {
+        self.init(systemImage: systemImage, color: color, title: title, detail: detail) {
             EmptyView()
         }
     }
 }
 
-/// The digits to type on the computer, laid out as the pairing compares its digits: the
-/// question, the digits left to right, then the way out and the way on. Until the other
-/// side accepted the code, the toolbar holds the way out.
+struct ShareVerificationHeader: View {
+    let prompt: String
+    var confirming = false
+    @Environment(\.compactWizardLayout) private var compact
+
+    var body: some View {
+        if !compact {
+            PairingStageView(phase: confirming ? .verify : .showCode, height: 112)
+        }
+        VStack(spacing: 8) {
+            Text(L10n.vaultShareVerifyStepTitle).font(.title2.bold()).accessibilityAddTraits(.isHeader)
+            Text(prompt)
+                .fixedSize(horizontal: false, vertical: true)
+                .onChange(of: prompt, initial: true) { _, text in
+                    AccessibilityNotification.Announcement(text).post()
+                }
+        }
+    }
+}
+
+struct ShareTransfer: View {
+    let progress: Int
+    let sending: Bool
+    var seconds = 0
+    @Environment(\.compactWizardLayout) private var compact
+
+    var body: some View {
+        let waiting = sending && progress >= 100
+        SharePage(centered: true) {
+            if !compact {
+                PairingStageView(phase: .transferring, sending: sending, height: 112)
+            }
+            VStack(spacing: 16) {
+                if waiting {
+                    WizardHeading(title: L10n.webShareWaitingForReceipt)
+                    ProgressView().progressViewStyle(.circular)
+                } else {
+                    let percent = (Double(progress) / 100).formatted(.percent)
+                    Text(sending ? L10n.webShareSendingTitle(percent) : L10n.itemReceiveProgressTitle(percent))
+                        .font(.title2.bold().monospacedDigit())
+                        .accessibilityAddTraits(.isHeader)
+                    ProgressView(value: Double(progress), total: 100)
+                }
+                Text(L10n.webShareKeepOpenNote).font(.callout).foregroundStyle(.wizardDetail)
+                ShareCountdown(seconds: seconds)
+            }
+        }
+    }
+}
+
+#if os(iOS)
+/// Keep the destination check and the action together. If the controls would hide
+/// the rows, let both scroll at the end of the same list.
+struct ShareReviewList<Rows: View, Actions: View>: View {
+    var showsActions = true
+    @ViewBuilder let rows: () -> Rows
+    @ViewBuilder let actions: () -> Actions
+    @ScaledMetric(relativeTo: .body) private var minimumBody = 90.0
+    @State private var actionHeight: CGFloat = 0
+
+    var body: some View {
+        GeometryReader { area in
+            let pinned = actionHeight + 2 * WizardFooterLayout.padding + minimumBody <= area.size.height
+            List {
+                rows()
+                if showsActions && !pinned {
+                    controls
+                        .listRowInsets(EdgeInsets(top: 12, leading: 0, bottom: 12, trailing: 0))
+                        .listRowBackground(Color.clear)
+                }
+            }
+            .wizardFooter(isVisible: showsActions && pinned) { controls }
+        }
+    }
+
+    private var controls: some View {
+        actions()
+            .frame(maxWidth: WizardFooterLayout.maximumWidth)
+            .fixedSize(horizontal: false, vertical: true)
+            .onGeometryChange(for: CGFloat.self) {
+                $0.size.height
+            } action: {
+                actionHeight = $0
+            }
+            .frame(maxWidth: .infinity)
+    }
+}
+
+/// Consent stays explicit. Only offer approval after the other side has accepted the code.
 struct ShareVerification: View {
     let title: String
     let digits: String
@@ -226,78 +283,80 @@ struct ShareVerification: View {
     let cancel: () -> Void
 
     var body: some View {
-        SharePage {
-            PairingStageView(phase: .verify, height: 136)
-            VStack(spacing: 16) {
-                Text(title)
-                    .font(.headline)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityAddTraits(.isHeader)
-                    .onChange(of: title, initial: true) { _, text in
-                        AccessibilityNotification.Announcement(text).post()
-                    }
-                // The code reads the same in every language.
-                KeyguardPairingSasDigits(sas: digits, animate: false)
-                    .environment(\.layoutDirection, .leftToRight)
-                ShareCountdown(seconds: seconds)
-                Text(L10n.vaultSharePasswordSafetyNote)
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                if let confirm {
-                    HStack(spacing: 12) {
-                        Button(role: .destructive, action: cancel) {
-                            Text(L10n.vaultShareCancelButton)
-                                .frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(.bordered)
-                        Button(action: confirm) {
-                            Text(L10n.vaultShareConfirmButton)
-                                .frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .layoutPriority(1)
-                    }
-                    .controlSize(.large)
-                }
+        SharePage(centered: true) {
+            ShareVerificationHeader(prompt: title, confirming: confirm != nil)
+            KeyguardPairingSasDigits(sas: digits, animate: false)
+                .environment(\.layoutDirection, .leftToRight)
+            ShareCountdown(seconds: seconds)
+            Text(L10n.vaultSharePasswordSafetyNote).font(.callout).foregroundStyle(.wizardDetail)
+        }
+        .wizardFooter(isVisible: confirm != nil) {
+            if let confirm {
+                ShareDecision(
+                    decline: L10n.vaultShareCancelButton, onDecline: cancel,
+                    approve: L10n.vaultShareConfirmButton, onApprove: confirm)
             }
         }
     }
 }
 
-/// How a session ended.
-struct ShareResult: View {
-    enum Outcome {
-        case ended, received, failed, uncertain
+#endif
 
-        var symbol: String {
-            switch self {
-            case .ended: "info.circle"
-            case .received: "checkmark.circle"
-            case .failed: "xmark.octagon"
-            case .uncertain: "exclamationmark.triangle"
+/// How a session ended.
+enum ShareOutcome: CaseIterable {
+    case ended, canceled, cleared, empty, received, failed, uncertain
+
+    var symbol: String {
+        switch self {
+        case .ended: "key.slash"
+        case .canceled: "xmark.circle"
+        case .cleared: "trash"
+        case .empty: "person.crop.circle.badge.xmark"
+        case .received: "checkmark.circle"
+        case .failed: "xmark.octagon"
+        case .uncertain: "exclamationmark.triangle"
+        }
+    }
+
+    var color: Color {
+        switch self {
+        case .ended, .canceled, .cleared, .empty: .secondary
+        case .received: .green
+        case .failed: .red
+        case .uncertain: .orange
+        }
+    }
+}
+
+#if os(iOS)
+struct ShareResult: View {
+    let title: String
+    var detail: String?
+    let outcome: ShareOutcome
+    var receipt: WebShareReceipt?
+    @Environment(\.dismiss) private var dismiss
+    @State private var closing = false
+
+    var body: some View {
+        ShareStatus(systemImage: outcome.symbol, color: outcome.color, title: title, detail: detail) {
+            if let receipt {
+                WebReceiptDetails(fields: Int(receipt.fields), files: Int(receipt.files), size: receipt.size)
             }
         }
-
-        var color: Color {
-            switch self {
-            case .ended: .secondary
-            case .received: .green
-            case .failed: .red
-            case .uncertain: .orange
+        .wizardFooter {
+            VStack(spacing: 8) {
+                if let receipt {
+                    WebReceiptCountdown(seconds: Int(receipt.closeAfterSeconds), onClose: close)
+                }
+                ShareButton(title: L10n.done, action: close)
             }
         }
     }
 
-    let title: String
-    var detail: String?
-    var outcome: Outcome = .ended
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        ShareStatus(systemImage: outcome.symbol, color: outcome.color, title: title, detail: detail, centered: false)
-            .wizardFooter {
-                ShareButton(title: L10n.done) { dismiss() }
-            }
+    private func close() {
+        guard !closing else { return }
+        closing = true
+        dismiss()
     }
 }
 
@@ -308,6 +367,7 @@ struct ShareRowLabel: View {
     let detail: String
     var systemImage: String?
     var selected: Bool?
+    var field = false
 
     var body: some View {
         HStack(spacing: 12) {
@@ -318,13 +378,21 @@ struct ShareRowLabel: View {
                     .frame(width: 28)
                     .accessibilityHidden(true)
             }
-            VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: title).foregroundStyle(.primary)
-                if !detail.isEmpty {
-                    Text(verbatim: detail).font(.subheadline).foregroundStyle(.secondary)
+            if field {
+                ShareFieldLabel(label: title) {
+                    Text(verbatim: detail.isEmpty ? L10n.emptyValue : detail)
+                        .typesettingLanguage(.nonLinguistic)
+                        .font(.body.monospaced())
                 }
+            } else {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: title).foregroundStyle(.primary)
+                    if !detail.isEmpty {
+                        Text(verbatim: detail).font(.subheadline).foregroundStyle(.secondary)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
             if let selected {
                 Image(systemName: selected ? "checkmark.circle.fill" : "circle")
                     .font(.title3)
@@ -337,37 +405,62 @@ struct ShareRowLabel: View {
     }
 }
 
-/// The way out of a decision above its way on, as the access requests stack them.
+#endif
+
+struct ShareFieldLabel<Value: View>: View {
+    let label: String
+    @ViewBuilder var value: () -> Value
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(verbatim: label.allSatisfy(\.isWhitespace) ? L10n.customField : label)
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(.secondary)
+                .lineLimit(6)
+            value()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .multilineTextAlignment(.leading)
+    }
+}
+
+/// Prefer a horizontal pair only when both natural button labels fit.
 struct ShareDecision: View {
     let decline: String
     let onDecline: () -> Void
     let approve: String
-    /// Disabled while `nil`.
     let onApprove: (() -> Void)?
 
     var body: some View {
-        VStack(spacing: 12) {
-            Button(action: onDecline) {
-                Text(decline).frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.bordered)
-            Button {
-                onApprove?()
-            } label: {
-                Text(approve).frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.borderedProminent)
-            .disabled(onApprove == nil)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) { actions }
+            VStack(spacing: 8) { actions }
         }
         .controlSize(.large)
+        .frame(maxWidth: .infinity)
+    }
+
+    @ViewBuilder private var actions: some View {
+        Button(action: onDecline) {
+            Text(decline).fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.bordered)
+        Button {
+            onApprove?()
+        } label: {
+            Text(approve).fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity)
+        }
+        .buttonStyle(WizardPrimaryStyle())
+        .disabled(onApprove == nil)
     }
 }
 
+#if os(iOS)
 #Preview("Verify code") {
     ShareVerification(title: L10n.phoneShareConfirmTitle, digits: "025816", seconds: 92, confirm: {}, cancel: {})
 }
 
 #Preview("Delivery unconfirmed") {
-    BrowserShareResult(title: L10n.webShareUncertainTitle, detail: L10n.webShareUncertainText, outcome: .uncertain)
+    ShareResult(title: L10n.webShareUncertainTitle, detail: L10n.itemShareUncertainText, outcome: .uncertain)
 }
 #endif

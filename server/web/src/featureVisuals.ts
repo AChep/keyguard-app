@@ -9,6 +9,7 @@ export interface FeatureVisual {
 export const FEATURE_VISUALS: Record<string, FeatureVisual> = {
   'powerful-search': { icon: 'search', chip: 'bg-sky-500/15', ink: 'text-sky-600 dark:text-sky-400' },
   'multi-account': { icon: 'users', chip: 'bg-blue-500/15', ink: 'text-blue-600 dark:text-blue-400' },
+  'vault-sharing': { icon: 'qr-code', chip: 'bg-indigo-500/15', ink: 'text-indigo-600 dark:text-indigo-400' },
   'offline-access': { icon: 'cloud-off', chip: 'bg-teal-500/15', ink: 'text-teal-600 dark:text-teal-400' },
   attachments: { icon: 'paperclip', chip: 'bg-amber-500/15', ink: 'text-amber-600 dark:text-amber-400' },
   'bulk-actions': { icon: 'list-checks', chip: 'bg-red-500/15', ink: 'text-red-600 dark:text-red-400' },

@@ -26,6 +26,9 @@ suspend fun RememberStateFlowScope.awaitKeyguardAuthorityPassword(
     confirmAccessByPassword: ConfirmAccessByPasswordUseCase,
     title: StringResource = Res.string.app_link_authority_password_title,
     icon: (@Composable () -> Unit)? = null,
+    actionTitle: String? = null,
+    message: String? = null,
+    confirmLabel: String? = null,
 ): String? {
     var attempt = 0
     while (true) {
@@ -40,7 +43,9 @@ suspend fun RememberStateFlowScope.awaitKeyguardAuthorityPassword(
                 initialError = if (attempt > 0) translate(Res.string.error_incorrect_password) else null,
             ),
             icon = icon,
-            title = translate(title),
+            title = actionTitle ?: translate(title),
+            message = message,
+            confirmLabel = confirmLabel,
         ) ?: return null
         if (confirmAccessByPassword(password).bind()) return password
         attempt++

@@ -328,8 +328,10 @@ without use unless the device keeps them for another reason.
 
 A receiver can derive the slot once it knows the sender's `deviceAdd`.
 A sender normally queues changes for up to two active devices per person,
-favoring recent contacts. The second must have been in contact within
-three days.
+favoring recent contacts. The second normally needs contact within
+three days. After a linked device accepts a vault invitation, both
+devices prioritize each other until first contact or seven days.
+The limit of two devices still applies.
 
 The sender encodes the Bundle fields in a CBOR map with four additional
 keys. The body is the byte string containing that encoded map.

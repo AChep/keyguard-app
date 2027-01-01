@@ -4,14 +4,14 @@
   import type { MenuPhoneStatus } from "../../src/lib/page/messages";
   import Snackbar from "../../src/lib/ui/components/Snackbar.svelte";
   import { browser, type Browser } from "wxt/browser";
-  import type { ExtensionStatus } from "../../src/lib/background/api";
+  import type { PopupStatus } from "../../src/lib/background/api";
   import { PopupClient } from "../../src/lib/ui/popupClient";
   import PhoneAccess from "./PhoneAccess.svelte";
   import SiteAccessBanner from "./SiteAccessBanner.svelte";
   import StatusView from "./StatusView.svelte";
   import Vault from "./Vault.svelte";
 
-  let status = $state.raw<ExtensionStatus>({ kind: "starting" });
+  let status = $state.raw<PopupStatus>({ kind: "starting" });
   // A call's error belongs to the status screen that started it.
   let statusRevision = $state(0);
   // The active tab: undefined until the query answers, null for none.

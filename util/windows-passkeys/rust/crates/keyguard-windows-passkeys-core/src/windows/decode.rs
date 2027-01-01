@@ -249,9 +249,9 @@ impl Provider {
             })
             .map(|parameter| parameter.lAlg)
             .collect();
-        if !algorithms
+        if !PASSKEY_ALGORITHMS
             .iter()
-            .any(|alg| PASSKEY_ALGORITHMS.contains(alg))
+            .any(|alg| algorithms.contains(alg))
         {
             return Err(Error::Invalid);
         }

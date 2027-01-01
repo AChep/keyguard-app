@@ -4,13 +4,10 @@ import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.model.CipherId
 import com.artemchep.keyguard.common.model.DAppLinkSyncCategory
 import com.artemchep.keyguard.common.model.DWatchtowerAlertType
-import com.artemchep.keyguard.common.model.P2pGroupId
 import com.artemchep.keyguard.common.service.watchtower.WatchtowerSyncToken
-import com.artemchep.keyguard.feature.p2psync.model.DeviceCaps
 import com.artemchep.keyguard.feature.p2psync.model.EntryKind
 import com.artemchep.keyguard.feature.p2psync.model.SyncEntry
 import com.artemchep.keyguard.provider.bitwarden.usecase.MarkWatchtowerAlertAsReadImpl
-import com.artemchep.keyguard.provider.keyguard.sync.KeyguardSyncStore
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
@@ -516,23 +513,48 @@ class AppLinkWatchtowerReadTest {
     }
 
     @Test
-    fun `queued reads wait until all active devices advertise support`() = runTest {
+    fun `a device that does not know the reads does not hold back the others`() = runTest {
         val (a, b) = linkedPair()
-        val old = DeviceCaps.CURRENT.copy(kinds = DeviceCaps.CURRENT.kinds - EntryKind.WATCHTOWER_READ.wireName)
-        b.time += 1000
-        KeyguardSyncStore(b.db, P2pGroupId.APP_LINK_ID).loadValidated(b.membership(), b.crypto)
-            .updateSelf(now = b.now, caps = old)
-        a.receive(b)
-        a.putAlert("a", "same")
-        b.putAlert("b", "same")
-        a.readAlertsOf("a")
-        assertTrue(a.watchtowerReadEntries().isEmpty())
-        assertFalse(a.components.sync.pendingReads().first())
-        b.time += 1000
-        b.materialize()
-        a.exchangeWith(b)
+        val c = AppLinkTestDevice("C")
+        c.time = a.time + 1
+        c.join(a)
+        c.time += 1000
+        c.forgetKinds(EntryKind.WATCHTOWER_READ)
+        a.receive(c)
         b.receive(a)
-        assertTrue(b.isAlertRead("b"))
+        putAlerts(a, b, items = 2)
+        MarkWatchtowerAlertAsReadImpl(a.dbManager)(CipherId("a-1")).bind()
+        assertTrue(a.components.sync.pendingReads().first())
+        a.materialize()
+        assertFalse(a.components.sync.pendingReads().first())
+        b.readAlertsOf("b-2")
+        a.exchangeWith(b)
+        assertTrue(a.isAlertRead("a-2"))
+        assertTrue(b.isAlertRead("b-1"))
+    }
+
+    @Test
+    fun `a device that does not know the reads never takes over those of a removed device`() = runTest {
+        val (old, taker) = linkedPair().toList().sortedBy { it.deviceId }
+        val gone = AppLinkTestDevice("C")
+        gone.time = maxOf(old.time, taker.time) + 1
+        gone.join(old)
+        taker.receive(old)
+        gone.putAlert("alert", remoteId = "item")
+        gone.readAlertsOf("alert")
+        old.time = gone.time + 1000
+        old.forgetKinds(EntryKind.WATCHTOWER_READ)
+        taker.time = old.time
+        taker.receive(old)
+        taker.receive(gone)
+
+        // The other device has the lowest id, but can not do it.
+        taker.time += 1000
+        taker.revoke(gone)
+        taker.materialize()
+        val entry = taker.watchtowerReadEntries().single()
+        assertEquals(taker.deviceId, entry.device)
+        assertEquals(setOf(taker.tokenOf("item")), entry.tokens)
     }
 
     @Test
@@ -595,6 +617,23 @@ class AppLinkWatchtowerReadTest {
         assertFalse(b.materialize())
         assertEquals(tokens.toSet(), b.receivedAlertReads().keys)
         assertTrue(b.db.watchtowerThreatReadQueries.getDeferred().executeAsList().isEmpty())
+    }
+
+    @Test
+    fun `an updated device resumes the reads that do not fit its first pass`() = runTest {
+        val (a, b) = linkedPair()
+        b.forgetKinds(EntryKind.WATCHTOWER_READ)
+        val tokens = (1..2050).map { a.tokenOf("item-$it") }
+        a.adoptAlertReads(tokens)
+        a.materialize()
+        b.receiveWithout(a, EntryKind.WATCHTOWER_READ)
+        assertTrue(b.receivedAlertReads().isEmpty())
+
+        assertTrue(b.materialize())
+        assertEquals(1024, b.receivedAlertReads().size)
+        assertTrue(b.materialize())
+        assertFalse(b.materialize())
+        assertEquals(tokens.toSet(), b.receivedAlertReads().keys)
     }
 
     private fun budget() = AppSyncWriteBudget(rows = WordlistBlob.MAX_WORDS)

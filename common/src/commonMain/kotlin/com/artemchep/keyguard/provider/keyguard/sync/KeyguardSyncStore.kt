@@ -178,7 +178,7 @@ internal class LocalRoster(
 ) {
     val activity = RosterActivity(validated, crypto::sha256)
 
-    /** What every active device supports: this device writes only what they all read. */
+    /** What every active device supports. */
     val caps: GroupCaps get() = activity.caps
 
     /** The record of this device, or `null` if it is not active in the group. */

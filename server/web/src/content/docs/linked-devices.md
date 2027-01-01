@@ -70,8 +70,11 @@ as read on all of them. A changed alert appears as new. If the same alert
 returns, it stays read for at least 14 days after it cleared and while
 another linked device still shares its read status.
 
-Update every linked device to sync Watchtower read status. Keyguard shares
-identifiers for read alerts. The item must first sync through its own account.
+To sync Watchtower read status, Keyguard shares identifiers for read alerts.
+The item must first sync through its own account.
+
+A device with an older Keyguard may not support every category. It catches up
+once you update it.
 
 ## Link a device
 

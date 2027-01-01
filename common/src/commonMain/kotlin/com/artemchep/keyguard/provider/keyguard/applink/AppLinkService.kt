@@ -15,6 +15,7 @@ import com.artemchep.keyguard.feature.p2psync.clock.Hlc
 import com.artemchep.keyguard.feature.p2psync.crypto.P2pCrypto
 import com.artemchep.keyguard.feature.p2psync.crypto.P2pEncoding
 import com.artemchep.keyguard.feature.p2psync.enroll.EnrollmentBundle
+import com.artemchep.keyguard.feature.p2psync.model.EntryKind
 import com.artemchep.keyguard.feature.p2psync.model.Envelope
 import com.artemchep.keyguard.feature.p2psync.model.SyncScope
 import com.artemchep.keyguard.feature.p2psync.roster.RosterValidator
@@ -238,11 +239,9 @@ class AppLinkService internal constructor(
                 database.clearAppLink()
                 database.saveAppLinkMembership(membership)
                 KeyguardSyncStore(database, P2pGroupId.APP_LINK_ID).saveRoster(roster)
-                val pass = newPass(database, membership, enabled)
-                pass.applyEnvelope(member, Envelope(entries = bundle.entries), materialize = false)
-                // First: a record this app has may be one the link has too.
+                val pass = newPass(database, membership, enabled, newKinds = EntryKind.entries.toSet())
+                pass.applyEnvelope(member, Envelope(entries = bundle.entries))
                 pass.publishUnrecorded()
-                pass.materializeAll()
             }
             discardDownload()
         }.bind()
@@ -268,6 +267,7 @@ class AppLinkService internal constructor(
         database: Database,
         membership: P2pMembership,
         enabled: Set<DAppLinkSyncCategory>,
+        newKinds: Set<EntryKind> = emptySet(),
     ) = AppLinkSyncPass(
         database = database,
         membership = membership,
@@ -275,6 +275,7 @@ class AppLinkService internal constructor(
         categories = categories,
         enabled = enabled,
         now = now,
+        newKinds = newKinds,
     )
 
     private fun stateOf(database: Database): DAppLinkState {

@@ -50,11 +50,11 @@ import kotlin.time.Instant
  * another scope, and a kind internal to the group, such as its object key, see
  * [ensureObjectKey].
  *
- * A record is published only if every active device supports its kind, see
- * [com.artemchep.keyguard.feature.p2psync.roster.GroupCaps], and its version passes the
- * checks of the peers; else it stays on this device, and the [logRepository] hears why. It
- * also hears what the pass dropped of an envelope, counted by reason, and which entries
- * no category could write to a row, counted by kind.
+ * A record is published whatever the kinds the other devices know: one that does not know
+ * its kind keeps and relays it, and writes it to a row once it runs a build that does, see
+ * [newKinds]. A record whose version the peers would drop stays on this device, and the
+ * [logRepository] hears why. It also hears what the pass dropped of an envelope, counted by
+ * reason, and which entries no category could write to a row, counted by kind.
  *
  * The pass validates the stored roster once, and again only after it merged a roster that
  * changed it.
@@ -73,6 +73,12 @@ internal class AppLinkSyncPass(
     private val logRepository: LogRepository? = null,
     /** The stored roster, if the caller validated it in this transaction already. */
     roster: LocalRoster? = null,
+    /**
+     * The kinds whose entries no local row holds yet: every kind when joining, or the ones an
+     * update of the app added. Their rows wait for [publishUnrecorded]: a record this device
+     * has may be one of them.
+     */
+    private val newKinds: Set<EntryKind> = emptySet(),
 ) {
     companion object {
         private const val TAG = "AppLinkSyncPass"
@@ -169,15 +175,12 @@ internal class AppLinkSyncPass(
 
     /**
      * Merges the entries of the categories this device syncs of the [envelope] the device
-     * [from] sent, checked against the stored roster.
-     *
-     * @param materialize `false` to leave the local rows to a later [materializeAll], such
-     *   as when joining: the records this device had may still turn out to be the same.
+     * [from] sent, checked against the stored roster. The rows of the [newKinds] are left to
+     * [publishUnrecorded].
      */
     fun applyEnvelope(
         from: String,
         envelope: Envelope,
-        materialize: Boolean = true,
     ) {
         val sanitizer = Sanitizer(
             roster = localRoster.validated,
@@ -199,7 +202,7 @@ internal class AppLinkSyncPass(
             val entry = result.entries.getValue(key)
             entries[key] = entry
             store.saveEntry(entry)
-            if (materialize && materialize(entry) == AppSyncWrite.REFUSED) refused += entry
+            if (entry.knownKind !in newKinds && materialize(entry) == AppSyncWrite.REFUSED) refused += entry
         }
         logRefused(refused)
     }
@@ -209,23 +212,20 @@ internal class AppLinkSyncPass(
      * linked. A record with the same body as a live entry no local record holds becomes
      * that entry, so linking two apps that have the same records does not double them.
      * Read markers are derived records, published by their owning device.
+     *
+     * Then writes the entries of the [newKinds] to the local rows.
      */
     fun publishUnrecorded() {
         // Counting the entries encodes every one of them: only a pass that publishes needs it.
         val entryBudget by lazy { EntryBudget.of(entries.values) }
         categories.all.forEach { category ->
-            val supported = localRoster.caps.supports(category.kind)
             if (category is WatchtowerReadSyncCategory) {
-                if (supported && category.category in enabled) maintain(category) { entryBudget }
+                if (category.category in enabled) maintain(category) { entryBudget }
                 return@forEach
             }
             val local = category.readIds(database)
             val unrecorded = local.filter { EntryKey(category.kind, it) !in entries }
             if (unrecorded.isEmpty()) return@forEach
-            if (!supported) {
-                log("Not publishing ${category.kind.wireName}: an active device does not support it")
-                return@forEach
-            }
 
             val adoptable = entries.values
                 .filter { it.kind == category.kind.wireName && !it.deleted && it.id !in local }
@@ -242,6 +242,7 @@ internal class AppLinkSyncPass(
                 }
             }
         }
+        materializeNewKinds()
     }
 
     /**
@@ -266,7 +267,7 @@ internal class AppLinkSyncPass(
             database = database,
             entries = entries.values.filter { it.kind == kind.wireName },
             self = membership.device.deviceId,
-            activeIds = roster.activity.activeIds,
+            activity = roster.activity,
             budget = budget,
         )
         if (!budget.readsDeferred) publishReads(kind, changes, entryBudget)
@@ -315,10 +316,14 @@ internal class AppLinkSyncPass(
         publish(EntryKind.OBJECT_KEY, ObjectKey.ENTRY_ID, current, body, EntryBudget.of(entries.values))
     }
 
-    /** Writes every live entry of the categories this device syncs to the local rows. */
-    fun materializeAll() {
+    /**
+     * Writes the entries of the [newKinds] this device syncs to the local rows. The ones of
+     * a category that is off stay entries only. Once it is on, the ones with a blob reach the
+     * rows, see [materializeUnwritten], and the others only if they change.
+     */
+    private fun materializeNewKinds() {
         val refused = entries.values
-            .filter { it.isEnabled() }
+            .filter { it.knownKind in newKinds && it.isEnabled() }
             .filter { materialize(it) == AppSyncWrite.REFUSED }
         logRefused(refused)
     }

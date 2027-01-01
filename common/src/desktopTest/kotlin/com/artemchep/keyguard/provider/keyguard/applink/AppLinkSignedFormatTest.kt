@@ -7,7 +7,6 @@ import com.artemchep.keyguard.feature.p2psync.clock.VersionVector
 import com.artemchep.keyguard.feature.p2psync.crypto.P2pEncoding
 import com.artemchep.keyguard.feature.p2psync.merge.EntrySigner
 import com.artemchep.keyguard.feature.p2psync.model.CanonicalJson
-import com.artemchep.keyguard.feature.p2psync.model.DeviceCaps
 import com.artemchep.keyguard.feature.p2psync.model.EntryKey
 import com.artemchep.keyguard.feature.p2psync.model.EntryKind
 import com.artemchep.keyguard.feature.p2psync.model.EntryVersion
@@ -15,8 +14,6 @@ import com.artemchep.keyguard.feature.p2psync.model.Revocation
 import com.artemchep.keyguard.feature.p2psync.model.Roster
 import com.artemchep.keyguard.feature.p2psync.model.RosterDevice
 import com.artemchep.keyguard.feature.p2psync.model.SyncEntry
-import com.artemchep.keyguard.feature.p2psync.roster.RosterCrdt
-import com.artemchep.keyguard.feature.p2psync.roster.RosterSigner
 import com.artemchep.keyguard.provider.keyguard.signPrivateKey
 import com.artemchep.keyguard.provider.keyguard.sync.KeyguardSyncStore
 import kotlinx.coroutines.test.runTest
@@ -38,23 +35,6 @@ import kotlin.uuid.Uuid
  * on its device.
  */
 class AppLinkSignedFormatTest {
-    /** Three linked apps: A founds the link, B and C join it. */
-    private suspend fun linkedTrio(): Triple<AppLinkTestDevice, AppLinkTestDevice, AppLinkTestDevice> {
-        val a = AppLinkTestDevice("A")
-        val b = AppLinkTestDevice("B")
-        val c = AppLinkTestDevice("C")
-        a.link()
-        b.time = a.time + 1
-        b.join(a)
-        a.time = b.time + 1
-        c.time = a.time + 1
-        c.join(a)
-        a.time = c.time + 1
-        b.time = a.time
-        b.receive(a)
-        return Triple(a, b, c)
-    }
-
     /** A version of the entry [id] by this device, signed as a build that adds [extra] would sign it. */
     private fun AppLinkTestDevice.version(
         id: String,
@@ -228,32 +208,6 @@ class AppLinkSignedFormatTest {
         // A pass does not publish it either.
         a.materialize()
         assertTrue(a.forwarderSyncId("Huge") !in a.entries().keys.map { it.id })
-    }
-
-    @Test
-    fun `a kind that an active device does not support is not published`() = runTest {
-        val (a, b) = linkedTrio()
-        // B runs a build without wordlists.
-        val store = KeyguardSyncStore(b.db, P2pGroupId.APP_LINK_ID)
-        val local = store.loadValidated(b.membership(), b.crypto)
-        val self = requireNotNull(local.self)
-        val older = RosterSigner(b.crypto, b.membership().groupId).selfSign(
-            self.copy(
-                caps = DeviceCaps(rules = DeviceCaps.RULES, kinds = listOf(EntryKind.EMAIL_FORWARDER.wireName)),
-                updatedAt = Hlc(wall = self.updatedAt.wall + 1, counter = 0, node = self.id),
-            ),
-            local.signKey,
-        )
-        val renewed = Roster(founder = local.stored.founder, devices = listOf(older))
-        store.saveRoster(RosterCrdt.merge(local.stored, renewed))
-        a.receive(b)
-
-        a.addWordlist("Colors", listOf("red", "green"))
-        a.addForwarder("Work")
-        // B wrote the object key while it ran the current build.
-        val kinds = a.entries().keys.map { it.kind }.toSet() - EntryKind.OBJECT_KEY.wireName
-        assertEquals(setOf(EntryKind.EMAIL_FORWARDER.wireName), kinds)
-        assertEquals(listOf("Colors"), a.wordlistList().map { it.name })
     }
 
     @Test

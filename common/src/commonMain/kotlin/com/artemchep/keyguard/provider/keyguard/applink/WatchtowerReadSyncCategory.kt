@@ -8,6 +8,7 @@ import com.artemchep.keyguard.data.Database
 import com.artemchep.keyguard.feature.p2psync.model.EntryKind
 import com.artemchep.keyguard.feature.p2psync.model.EntryVersion
 import com.artemchep.keyguard.feature.p2psync.model.SyncEntry
+import com.artemchep.keyguard.feature.p2psync.roster.RosterActivity
 import com.artemchep.keyguard.feature.p2psync.string
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -27,10 +28,10 @@ import kotlin.time.Instant
  * A device shares the alerts its user read, see `watchtowerThreatOwnRead`, less the ones a
  * device with a lower id shares already. A token goes once its alert changed or went away
  * while its item stayed, after [ABSENT_GRACE]; one whose item is gone, such as with its
- * account, stays for [UNSEEN_TTL]. The device with the lowest id takes over the tokens of
- * a device that left, or wrote nothing for [ABANDONED_AFTER], and deletes its entries. A
- * device writes its entries again at least every [REFRESH_AFTER], so it is never taken
- * for gone.
+ * account, stays for [UNSEEN_TTL]. Of the devices that know the kind, the one with the lowest
+ * id takes over the tokens of a device that left, or wrote nothing for [ABANDONED_AFTER], and
+ * deletes its entries. A device writes its entries again at least every [REFRESH_AFTER], so
+ * it is never taken for gone.
  *
  * The tokens of a device split into shards of at most about [WatchtowerReadShards.SHARD_TOKENS]
  * each, one entry per shard, so that no body outgrows what a version may hold.
@@ -244,11 +245,11 @@ internal class WatchtowerReadSyncCategory(
         database: Database,
         entries: Collection<SyncEntry>,
         self: String,
-        activeIds: Set<String>,
+        activity: RosterActivity,
         budget: AppSyncWriteBudget,
     ): Map<String, JsonObject?> {
         val dao = database.watchtowerThreatOwnReadQueries
-        val deleted = takeOver(database, entries, self, activeIds, budget)
+        val deleted = takeOver(database, entries, self, activity, budget)
         if (budget.readsDeferred) return emptyMap()
         val count = dao.count().executeAsOne()
         val previous = lastUpkeep
@@ -294,14 +295,14 @@ internal class WatchtowerReadSyncCategory(
     /**
      * Takes over the tokens of the devices that left the group, or wrote nothing for
      * [ABANDONED_AFTER], and returns the ids of their entries to delete. Of the other
-     * active devices, the one with the lowest id does it. A device taken for gone by
-     * mistake writes its entries again over the delete.
+     * active devices that know the kind, the one with the lowest id does it. A device taken
+     * for gone by mistake writes its entries again over the delete.
      */
     private fun takeOver(
         database: Database,
         entries: Collection<SyncEntry>,
         self: String,
-        activeIds: Set<String>,
+        activity: RosterActivity,
         budget: AppSyncWriteBudget,
     ): Set<String> {
         val now = now()
@@ -309,10 +310,11 @@ internal class WatchtowerReadSyncCategory(
             .mapNotNull { entry -> ownerVersionOf(entry)?.let { owner -> entry.id to owner } }
             .filter { (_, owner) ->
                 owner.writer != self && (
-                    owner.writer !in activeIds || now - writtenAt(owner) > ABANDONED_AFTER
+                    !activity.isActive(owner.writer) || now - writtenAt(owner) > ABANDONED_AFTER
                     )
             }
-        val taker = (activeIds - gone.mapTo(mutableSetOf()) { (_, owner) -> owner.writer }).minOrNull()
+        val goneIds = gone.mapTo(mutableSetOf()) { (_, owner) -> owner.writer }
+        val taker = (activity.activeIdsSupporting(kind) - goneIds).minOrNull()
         // On joining, and after an interrupted receive, an entry may not have
         // reached the local alerts yet. Finish applying it before transferring
         // ownership. Already applied tokens preserve a local mark-as-unread.

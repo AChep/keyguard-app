@@ -519,12 +519,6 @@ class AppLinkSyncTest {
     private suspend fun AppLinkTestDevice.rowCounts(): List<Int> =
         listOf(forwarderList().size, wordlistList().size, urlOverrideList().size)
 
-    /** Signs the record of this device again with the [caps], as a build that has them does. */
-    private fun AppLinkTestDevice.signOwnRecord(caps: DeviceCaps): Boolean =
-        KeyguardSyncStore(db, P2pGroupId.APP_LINK_ID)
-            .loadValidated(membership(), crypto)
-            .updateSelf(now = { Instant.fromEpochMilliseconds(time) }, caps = caps)
-
     /** The record of the [device] as this device stores it, validated. */
     private fun AppLinkTestDevice.recordOf(device: AppLinkTestDevice): RosterDevice =
         KeyguardSyncStore(db, P2pGroupId.APP_LINK_ID)

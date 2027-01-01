@@ -129,12 +129,14 @@ that can't take a peer's roster takes none of the entries that came with it.
 
 Each record lists the `caps` of its device: the version of the rules it follows, the
 entry kinds it supports, and the `features` its user allows, such as `relay-storage`. The
-group follows the lowest rules version of its active devices, and a device publishes no
-entry of a kind that an active device does not support. There is one rules version, 1. A
-change to how the versions of a kind compose ships as a new kind: a build keeps and relays
-the entries of a kind it does not know without reading them, and no device writes the new
-kind until every active device supports it. A device whose record lists other caps than
-its build and settings have signs the record again, as a rename does.
+group follows the lowest rules version of its active devices. There is one rules version, 1.
+A device publishes an entry even if an active device does not support its kind: a build
+keeps and relays the entries of a kind it does not know without reading them, so an old
+device never holds back the others. A change to how the versions of a kind compose ships as
+a new kind. A kind whose entries every device must read, such as `OBJECT_KEY`, waits until
+every active device supports it. A device whose record lists other caps than its build and
+settings have signs the record again, as a rename does. If its build added kinds, it then
+also writes the entries it kept of them to its tables, for the categories that are on.
 
 Roster records are signed, but their stamps are not proof of anything: a revoked device
 keeps its keys and can stamp a record with any time. So the activity of a device never

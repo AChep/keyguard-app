@@ -161,13 +161,17 @@ class SignedRosterFormatTest {
         val newer = DeviceCaps(rules = 2, kinds = listOf("card-reader", "emailForwarder", "wordlist"))
         var roster = recaps(second, newer, group.roster)
         roster = recaps(third, DeviceCaps(rules = 1, kinds = listOf("emailForwarder")), roster)
-        val caps = group.activity(validator.validate(roster)).caps
+        val activity = group.activity(validator.validate(roster))
+        val caps = activity.caps
         assertEquals(GroupCaps(rules = 1, kinds = setOf("emailForwarder")), caps)
         assertFalse(caps.supports(EntryKind.WORDLIST))
         assertTrue(caps.supports(EntryKind.EMAIL_FORWARDER))
+        assertEquals(setOf(founder.id, second.id), activity.activeIdsSupporting(EntryKind.WORDLIST))
         // Once the older device is removed, every device supports wordlists again.
         val removed = validator.validate(group.revoke(roster, third, founder, at(9_000)))
-        assertTrue(group.activity(removed).caps.supports(EntryKind.WORDLIST))
+        val left = group.activity(removed)
+        assertTrue(left.caps.supports(EntryKind.WORDLIST))
+        assertEquals(setOf(founder.id, second.id), left.activeIdsSupporting(EntryKind.EMAIL_FORWARDER))
     }
 
     @Test

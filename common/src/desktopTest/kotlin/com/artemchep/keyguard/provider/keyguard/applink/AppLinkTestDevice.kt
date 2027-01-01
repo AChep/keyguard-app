@@ -37,6 +37,7 @@ import com.artemchep.keyguard.feature.p2psync.model.EntryKey
 import com.artemchep.keyguard.feature.p2psync.model.EntryKind
 import com.artemchep.keyguard.feature.p2psync.model.SyncEntry
 import com.artemchep.keyguard.feature.p2psync.roster.RosterSigner
+import com.artemchep.keyguard.feature.p2psync.session.BlobExchange
 import com.artemchep.keyguard.feature.p2psync.session.SyncSessionConfig
 import com.artemchep.keyguard.feature.p2psync.session.SyncSessionTimings
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.createUploadTestDatabase
@@ -53,6 +54,7 @@ import com.artemchep.keyguard.provider.keyguard.session.SerializedTestDatabaseMa
 import com.artemchep.keyguard.provider.keyguard.session.testRoomConnector
 import com.artemchep.keyguard.provider.keyguard.signPrivateKey
 import com.artemchep.keyguard.provider.keyguard.sync.KeyguardSyncStore
+import com.artemchep.keyguard.provider.keyguard.sync.requireLocalRoster
 import com.artemchep.keyguard.provider.keyguard.toRosterDevice
 import com.artemchep.keyguard.provider.keyguard.transport.GzipCompressor
 import com.artemchep.keyguard.provider.keyguard.transport.KeyguardRelayMailboxes
@@ -454,6 +456,35 @@ internal suspend fun linkedPair(
 internal class PairScope(
     val a: AppLinkTestDevice,
     val b: AppLinkTestDevice,
+)
+
+/** TEST ONLY: three linked apps: A founds the link, B and C join it. */
+internal suspend fun linkedTrio(): Triple<AppLinkTestDevice, AppLinkTestDevice, AppLinkTestDevice> {
+    val a = AppLinkTestDevice("A")
+    val b = AppLinkTestDevice("B")
+    val c = AppLinkTestDevice("C")
+    a.link()
+    b.time = a.time + 1
+    b.join(a)
+    a.time = b.time + 1
+    c.time = a.time + 1
+    c.join(a)
+    a.time = c.time + 1
+    b.time = a.time
+    b.receive(a)
+    return Triple(a, b, c)
+}
+
+/** TEST ONLY: signs the record of this device again with the [caps], as a build that has them does. */
+internal fun AppLinkTestDevice.signOwnRecord(caps: DeviceCaps): Boolean =
+    db.requireLocalRoster(P2pGroupId.AppLink, crypto).updateSelf(now = now, caps = caps)
+
+/** TEST ONLY: the categories the app syncs, as new instances: one keeps when it last ran. */
+internal fun AppLinkTestDevice.newCategories(): AppSyncCategories = AppSyncCategories.default(
+    hashOf = { BlobExchange.hashOf(crypto, it) },
+    received = components.receivedBlobs,
+    sha256 = crypto::sha256,
+    now = now,
 )
 
 /** TEST ONLY: a [P2pCrypto] that counts the signatures it checks. */

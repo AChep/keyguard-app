@@ -2,6 +2,7 @@ package com.artemchep.keyguard.provider.keyguard.applink
 
 import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.model.DPrivilegedApp
+import com.artemchep.keyguard.common.service.appsync.AppSyncRecorder
 import com.artemchep.keyguard.common.service.gpmprivapps.UserPrivilegedAppRepositoryImpl
 import com.artemchep.keyguard.feature.p2psync.model.EntryKind
 import kotlinx.coroutines.Dispatchers
@@ -12,16 +13,19 @@ import kotlinx.coroutines.flow.first
 /** TEST ONLY: a SHA-256 fingerprint of a certificate, in the form the privileged apps keep. */
 internal val TEST_CERT_FINGERPRINT = List(32) { "AB" }.joinToString(separator = ":")
 
-private val AppLinkTestDevice.privilegedApps
-    get() = UserPrivilegedAppRepositoryImpl(
-        databaseManager = dbManager,
-        dispatcher = Dispatchers.Unconfined,
-        recorder = components.recorder,
-    )
+private val AppLinkTestDevice.privilegedApps get() = privilegedAppsWith(components.recorder)
 
+private fun AppLinkTestDevice.privilegedAppsWith(recorder: AppSyncRecorder) = UserPrivilegedAppRepositoryImpl(
+    databaseManager = dbManager,
+    dispatcher = Dispatchers.Unconfined,
+    recorder = recorder,
+)
+
+/** Adds an app; with [AppSyncRecorder.None], as a build that does not sync the apps does. */
 internal suspend fun AppLinkTestDevice.addPrivilegedApp(
     packageName: String,
     certFingerprintSha256: String = TEST_CERT_FINGERPRINT,
+    recorder: AppSyncRecorder = components.recorder,
 ) = putPrivilegedApp(
     DPrivilegedApp(
         name = null,
@@ -30,10 +34,14 @@ internal suspend fun AppLinkTestDevice.addPrivilegedApp(
         createdDate = now(),
         source = DPrivilegedApp.Source.USER,
     ),
+    recorder = recorder,
 )
 
-private suspend fun AppLinkTestDevice.putPrivilegedApp(model: DPrivilegedApp) {
-    dbManager.mutate("test") { privilegedApps.put(model).bind() }.bind()
+private suspend fun AppLinkTestDevice.putPrivilegedApp(
+    model: DPrivilegedApp,
+    recorder: AppSyncRecorder = components.recorder,
+) {
+    dbManager.mutate("test") { privilegedAppsWith(recorder).put(model).bind() }.bind()
 }
 
 internal suspend fun AppLinkTestDevice.removePrivilegedApp(current: DPrivilegedApp) {

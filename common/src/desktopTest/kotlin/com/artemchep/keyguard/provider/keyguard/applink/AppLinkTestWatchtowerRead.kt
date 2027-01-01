@@ -8,7 +8,6 @@ import com.artemchep.keyguard.common.service.logging.LogRepositoryBridge
 import com.artemchep.keyguard.common.service.watchtower.WatchtowerSyncToken
 import com.artemchep.keyguard.common.usecase.CipherSnapshotKey
 import com.artemchep.keyguard.common.usecase.impl.saveReport
-import com.artemchep.keyguard.feature.p2psync.session.BlobExchange
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.insertUploadTestAccount
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.testCipher
 import com.artemchep.keyguard.provider.bitwarden.usecase.MarkAllWatchtowerAlertAsReadImpl
@@ -135,12 +134,7 @@ internal fun AppLinkTestDevice.readSync(exchange: KeyguardSyncExchange) = AppLin
     exchange = { exchange },
     sessions = { components.registry },
     service = service,
-    categories = AppSyncCategories.default(
-        hashOf = { BlobExchange.hashOf(crypto, it) },
-        received = components.receivedBlobs,
-        sha256 = crypto::sha256,
-        now = now,
-    ),
+    categories = newCategories(),
     switches = switches,
     blobs = components.blobs,
     logRepository = LogRepositoryBridge(emptyList()),

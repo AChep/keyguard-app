@@ -39,8 +39,8 @@ class DeviceKeys(
 internal object DeviceKeysSerializer : RawObjectSerializer<DeviceKeys>(::DeviceKeys, DeviceKeys::raw)
 
 /**
- * What a device supports, as its record says, see [RosterDevice.caps]. The group does what
- * every active device supports, see [com.artemchep.keyguard.feature.p2psync.roster.GroupCaps].
+ * What a device supports, as its record says, see [RosterDevice.caps]. What needs every
+ * active device looks at [com.artemchep.keyguard.feature.p2psync.roster.GroupCaps].
  *
  * @property rules the version of the rules the device follows, such as how concurrent
  *   versions of an entry compose, see [SyncEntry.body].
@@ -56,6 +56,13 @@ data class DeviceCaps(
     val kinds: List<String>,
     val features: List<String> = emptyList(),
 ) {
+    /** The kinds this build knows and the device does not. */
+    val missingKinds: Set<EntryKind>
+        get() = EntryKind.entries.filterNotTo(mutableSetOf(), ::supports)
+
+    /** `true` if the device reads and writes the [kind]. */
+    fun supports(kind: EntryKind): Boolean = kind.wireName in kinds
+
     companion object {
         /** The rules version of this build: 1, the only one. */
         const val RULES: Int = 1

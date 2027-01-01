@@ -13,11 +13,9 @@ import com.artemchep.keyguard.common.service.logging.LogLevel
 import com.artemchep.keyguard.common.service.logging.LogRepository
 import com.artemchep.keyguard.core.store.bitwarden.P2pMembership
 import com.artemchep.keyguard.feature.p2psync.crypto.P2pCrypto
-import com.artemchep.keyguard.feature.p2psync.model.EntryKind
 import com.artemchep.keyguard.feature.p2psync.model.ObjectKey
 import com.artemchep.keyguard.feature.p2psync.model.Roster
 import com.artemchep.keyguard.provider.keyguard.KeyguardRosterAlerts
-import com.artemchep.keyguard.provider.keyguard.observeP2pGroup
 import com.artemchep.keyguard.provider.keyguard.session.KeyguardSessionLauncher
 import com.artemchep.keyguard.provider.keyguard.sync.KeyguardInbox
 import com.artemchep.keyguard.provider.keyguard.sync.KeyguardSyncExchange
@@ -123,13 +121,9 @@ class AppLinkSync internal constructor(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun pendingReads(): Flow<Boolean> = flow {
-        val supported = db.observeP2pGroup(P2pGroupId.AppLink) { database ->
-            val membership = database.appLinkMembershipOrNull() ?: return@observeP2pGroup false
-            val roster = KeyguardSyncStore(database, GROUP_ID).loadValidated(membership, crypto)
-            roster.self != null && roster.caps.supports(EntryKind.WATCHTOWER_READ)
-        }
+        val active = live().map { it != null }
         val query = db.get().bind().watchtowerThreatOwnReadQueries.firstPending()
-        val pending = combine(supported, switches.enabled()) { ready, enabled ->
+        val pending = combine(active, switches.enabled()) { ready, enabled ->
             ready && enabled[DAppLinkSyncCategory.WATCHTOWER_READ] == true
         }.distinctUntilChanged().flatMapLatest { ready ->
             if (!ready) return@flatMapLatest flowOf(false)
@@ -256,6 +250,8 @@ class AppLinkSync internal constructor(
                         logRepository = logRepository,
                         // A new record of this device is validated again.
                         roster = roster.takeUnless { refreshed },
+                        // Only the first pass after an update finds any: the refresh lists them.
+                        newKinds = roster.self?.caps?.missingKinds.orEmpty(),
                     )
                     // The roster first: it names the writers of the entries.
                     val adopted = batch.roster?.let(pass::applyRoster) ?: true

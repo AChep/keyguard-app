@@ -28,10 +28,9 @@ import kotlin.time.Instant
  * holds, also where the row is behind it, such as a wordlist whose new words are not here
  * yet: an edit never brings back what the row still shows of an older version.
  *
- * A change is not recorded if an active device does not support its kind, see
- * [com.artemchep.keyguard.feature.p2psync.roster.GroupCaps], or if its version breaks a
- * check the peers run, see [EditRefusedException]: the entry stays as it was, the local
- * row keeps the change, and the [logRepository] hears why.
+ * A change is not recorded if its version breaks a check the peers run, see
+ * [EditRefusedException]: the entry stays as it was, the local row keeps the change, and the
+ * [logRepository] hears why.
  *
  * Without linked apps nothing is recorded: linking publishes the records then, see
  * [AppLinkSyncPass.publishUnrecorded].
@@ -74,10 +73,6 @@ internal class AppSyncRecorderImpl(
         val before = ids.toSet().associateWith { id -> category.read(database, id) }
         mutation()
         val store = KeyguardSyncStore(database, P2pGroupId.APP_LINK_ID)
-        if (!store.loadValidated(membership, crypto).caps.supports(kind)) {
-            log("Not recording ${kind.wireName}: an active device does not support it")
-            return
-        }
         val clock = store.clock(membership.device.deviceId, now)
         val signer = EntrySigner(crypto, membership.groupId, membership.device.signPrivateKey())
         val entries = store.loadEntries()

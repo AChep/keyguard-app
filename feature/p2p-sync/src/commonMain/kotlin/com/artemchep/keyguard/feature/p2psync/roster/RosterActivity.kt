@@ -8,8 +8,8 @@ import com.artemchep.keyguard.feature.p2psync.model.Roster
 import com.artemchep.keyguard.feature.p2psync.model.RosterDevice
 
 /**
- * What every active device of a group supports, see [DeviceCaps]: the group writes nothing
- * one of them can not read.
+ * What every active device of a group supports, see [DeviceCaps]. Only the object key and
+ * relay storage need every device; the records sync without it.
  *
  * @property rules the effective rules version: the lowest one of the active devices.
  * @property kinds the wire names of the entry kinds every active device supports.
@@ -20,7 +20,7 @@ data class GroupCaps(
     val kinds: Set<String>,
     val features: Set<String> = emptySet(),
 ) {
-    /** `true` if every active device supports the [kind]: a device may write entries of it. */
+    /** `true` if every active device supports the [kind]. */
     fun supports(kind: EntryKind): Boolean = kind.wireName in kinds
 
     companion object {
@@ -103,6 +103,10 @@ class RosterActivity(
 
     /** `true` if the device is admitted and not revoked. */
     fun isActive(deviceId: String): Boolean = deviceId in activeIds
+
+    /** Returns the ids of the active devices that support the [kind], see [DeviceCaps.supports]. */
+    fun activeIdsSupporting(kind: EntryKind): Set<String> = activeIds
+        .filterTo(mutableSetOf()) { id -> members.getValue(id).caps.supports(kind) }
 
     /**
      * `true` if the device is a member and was admitted by the moment [at], or at most

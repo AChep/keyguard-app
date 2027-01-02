@@ -49,6 +49,8 @@ import okio.ByteString
 import kotlin.uuid.Uuid
 import kotlin.time.Instant
 
+private const val KEYGUARD_PREFIX = "Keyguard: "
+
 /**
  * Parser contract for a full KeePass entry <-> Bitwarden cipher round-trip.
  *
@@ -131,7 +133,6 @@ class KeePassCipherCodec(
     private val cipherLinkCodec = KeePassCipherLinkCodec()
 
     companion object {
-        private const val KEYGUARD_PREFIX = "Keyguard: "
         private const val ATTACHMENT_BUFFER_SIZE = 8 * 1024
     }
 
@@ -399,8 +400,15 @@ class KeePassCipherCodec(
     ): BitwardenCipher {
         val scope = DecodeToCipherScope(remote)
         val binaryIndex = BinaryIndex(binaries)
-        val type = local?.type
-            ?: decodeCipherType(remote)
+        val detected = decodeCipherType(remote)
+        val type = if (
+            local?.type == BitwardenCipher.Type.SecureNote &&
+            detected == BitwardenCipher.Type.Login
+        ) {
+            BitwardenCipher.Type.Login
+        } else {
+            local?.type ?: detected
+        }
         scope.consumeField("${KEYGUARD_PREFIX}Entry Type")
 
         val sourceBindings = mutableListOf<SourceBinding>()
@@ -663,12 +671,7 @@ class KeePassCipherCodec(
     }
 
     internal fun decodeCipherType(remote: Entry): BitwardenCipher.Type {
-        val typeField = remote.fields["${KEYGUARD_PREFIX}Entry Type"]
-        if (typeField != null) {
-            val type = BitwardenCipher.Type.entries
-                .firstOrNull { it.verboseKey == typeField.content }
-            if (type != null) return type
-        }
+        remote.markedCipherType()?.let { return it }
 
         if (urlCodec.hasLoginUriFields(remote)) return BitwardenCipher.Type.Login
 
@@ -1048,6 +1051,14 @@ private fun BitwardenCipher.Attachment.keepassFileName(): String = when (this) {
 private fun BitwardenCipher.Attachment.keepassFileSize(): Long? = when (this) {
     is BitwardenCipher.Attachment.Remote -> size
     is BitwardenCipher.Attachment.Local -> size
+}
+
+/** The type that Keyguard wrote into the entry. A note that got a username or a password is not a note anymore. */
+private fun Entry.markedCipherType(): BitwardenCipher.Type? {
+    val marker = fields["${KEYGUARD_PREFIX}Entry Type"]?.content
+    return BitwardenCipher.Type.entries
+        .firstOrNull { it.verboseKey == marker }
+        ?.takeUnless { it == BitwardenCipher.Type.SecureNote && hasCredentials() }
 }
 
 private fun Entry.hasCredentials(): Boolean = fields.any { entry ->

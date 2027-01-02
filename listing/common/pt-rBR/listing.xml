@@ -29,6 +29,8 @@
     <string name="listing_description_highlight_gpg_agent">Agente e ferramentas GPG: Assine e descriptografe em outros apps ou no Keyguard com chaves GPG que nunca saem do cofre.</string>
     <!-- Desktop only. A list item that starts with the name of the feature. Coding agents are AI tools that write code -->
     <string name="listing_description_highlight_environments_desktop">Ambientes (beta): Guarde variáveis de ambiente, como chaves de API, no cofre e forneça-as a ferramentas locais e agentes de programação.</string>
+    <!-- A shared vault is a peer-to-peer account. The owner grants guests access to collections of items. -->
+    <string name="listing_description_highlight_shared_vaults">Shared vaults let you choose who can view or edit each collection.</string>
     <string name="listing_description_highlight_multiple_accounts">Múltiplas contas: Entre em várias contas Bitwarden e KeePass e veja seus itens em um só cofre.</string>
     <!-- A list item that starts with the name of the feature. The server is a Bitwarden server that the user hosts -->
     <string name="listing_description_highlight_self_hosted">Servidores próprios: Conecte-se ao seu servidor com login único, certificados de cliente e cabeçalhos HTTP personalizados.</string>

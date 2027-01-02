@@ -29,6 +29,8 @@
     <string name="listing_description_highlight_gpg_agent">GPG-agent og verktøy: Signer og dekrypter med GPG-nøkler som aldri forlater hvelvet ditt, fra andre apper eller i Keyguard.</string>
     <!-- Desktop only. A list item that starts with the name of the feature. Coding agents are AI tools that write code -->
     <string name="listing_description_highlight_environments_desktop">Miljøer (beta): Lagre miljøvariabler, som API-nøkler, i hvelvet og gi dem til lokale verktøy og kodeagenter.</string>
+    <!-- A shared vault is a peer-to-peer account. The owner grants guests access to collections of items. -->
+    <string name="listing_description_highlight_shared_vaults">Shared vaults let you choose who can view or edit each collection.</string>
     <string name="listing_description_highlight_multiple_accounts">Flere kontoer: Logg inn på flere Bitwarden- og KeePass-kontoer og se elementene deres i ett hvelv.</string>
     <!-- A list item that starts with the name of the feature. The server is a Bitwarden server that the user hosts -->
     <string name="listing_description_highlight_self_hosted">Egenhostede servere: Koble til din egen server med engangspålogging, klientsertifikater og egendefinerte HTTP-hoder.</string>

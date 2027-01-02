@@ -2,7 +2,7 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="listing_store_google_app_name">Keyguard</string>
     <!-- A one-line description of the app, at most 80 characters -->
-    <string name="listing_store_google_summary">Password manager with autofill, passkeys, offline access and security checks.</string>
+    <string name="listing_store_google_summary">Password manager with peer-to-peer sync, shared vaults, autofill and passkeys.</string>
     <!-- A name of the Yearly subscription plan -->
     <string name="listing_store_google_subscription_yearly">Yearly plan</string>
     <!-- A name of the Quarterly subscription plan -->

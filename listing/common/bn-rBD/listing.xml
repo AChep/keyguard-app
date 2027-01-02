@@ -29,6 +29,8 @@
     <string name="listing_description_highlight_gpg_agent">GPG এজেন্ট ও টুল: ভল্টের বাইরে না যাওয়া GPG কী দিয়ে অন্য অ্যাপ বা Keyguard থেকে স্বাক্ষর করুন ও ডিক্রিপ্ট করুন।</string>
     <!-- Desktop only. A list item that starts with the name of the feature. Coding agents are AI tools that write code -->
     <string name="listing_description_highlight_environments_desktop">এনভায়রনমেন্ট (বিটা): API কী-এর মতো এনভায়রনমেন্ট ভেরিয়েবল ভল্টে রেখে স্থানীয় টুল ও কোডিং এজেন্টে পাঠান।</string>
+    <!-- A shared vault is a peer-to-peer account. The owner grants guests access to collections of items. -->
+    <string name="listing_description_highlight_shared_vaults">Shared vaults let you choose who can view or edit each collection.</string>
     <string name="listing_description_highlight_multiple_accounts">একাধিক অ্যাকাউন্ট: একাধিক Bitwarden ও KeePass অ্যাকাউন্টে সাইন ইন করে তাদের আইটেম একই ভল্টে দেখুন।</string>
     <!-- A list item that starts with the name of the feature. The server is a Bitwarden server that the user hosts -->
     <string name="listing_description_highlight_self_hosted">নিজে হোস্ট করা সার্ভার: সিঙ্গেল সাইন-অন, ক্লায়েন্ট সার্টিফিকেট ও কাস্টম HTTP হেডার দিয়ে নিজের সার্ভারে সংযোগ করুন।</string>

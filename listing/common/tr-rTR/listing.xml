@@ -29,6 +29,8 @@
     <string name="listing_description_highlight_gpg_agent">GPG aracısı ve araçları: Kasanızdan hiç çıkmayan GPG anahtarlarıyla diğer uygulamalardan veya Keyguard içinde imza atın ve şifre çözün.</string>
     <!-- Desktop only. A list item that starts with the name of the feature. Coding agents are AI tools that write code -->
     <string name="listing_description_highlight_environments_desktop">Ortamlar (beta): API anahtarları gibi ortam değişkenlerini kasanızda saklayıp yerel araçlara ve kodlama ajanlarına aktarın.</string>
+    <!-- A shared vault is a peer-to-peer account. The owner grants guests access to collections of items. -->
+    <string name="listing_description_highlight_shared_vaults">Shared vaults let you choose who can view or edit each collection.</string>
     <string name="listing_description_highlight_multiple_accounts">Birden fazla hesap: Birkaç Bitwarden ve KeePass hesabında oturum açıp ögelerini tek kasada görün.</string>
     <!-- A list item that starts with the name of the feature. The server is a Bitwarden server that the user hosts -->
     <string name="listing_description_highlight_self_hosted">Kendi sunucunuz: Tek oturum açma, istemci sertifikaları ve özel HTTP üstbilgileriyle kendi sunucunuza bağlanın.</string>

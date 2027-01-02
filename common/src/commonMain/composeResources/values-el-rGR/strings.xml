@@ -21,6 +21,7 @@
     <string name="actions">Ενέργειες</string>
     <string name="open_in_keyguard_action">Άνοιγμα στο Keyguard</string>
     <string name="more">Περισσότερα</string>
+    <string name="show_more">Show more</string>
     <string name="server">Διακομιστής</string>
     <string name="confirm">Επιβεβαίωση</string>
     <!-- Returns to the previous step -->
@@ -586,6 +587,8 @@
     <string name="ciphers_action_refresh_gpg_public_key_confirmation_text">Το Keyguard θα επικοινωνήσει με τον διακομιστή κλειδιών GPG που έχετε ορίσει, στέλνοντας το αποτύπωμα αυτού του κλειδιού. Αν βρεθεί αντίστοιχο δημόσιο κλειδί, το Keyguard θα ενημερώσει το αποθηκευμένο δημόσιο κλειδί, τα μεταδεδομένα του κλειδιού και την κατάσταση στον διακομιστή κλειδιών για αυτό το στοιχείο.</string>
     <string name="ciphers_action_verify_gpg_public_key_title">Επαλήθευση δημόσιου κλειδιού GPG</string>
     <string name="ciphers_action_change_gpg_key_expiry_title">Αλλαγή λήξης κλειδιού GPG</string>
+    <string name="ciphers_action_create_ssh_key_from_gpg_key_message">Copies this GPG key's authentication key to a new item that the SSH agent can use. The copy is independent: it keeps working if you later replace or revoke the GPG key.</string>
+    <string name="ciphers_action_create_ssh_key_from_gpg_key_failed_title">Failed to copy the authentication key</string>
     <string name="ciphers_action_archive_title">Αρχειοθέτηση</string>
     <string name="ciphers_action_archive_confirmation_title">Μετακίνηση στην αρχειοθήκη;</string>
     <string name="ciphers_action_unarchive_title">Επαναφορά από την αρχειοθήκη</string>
@@ -802,6 +805,7 @@
     <string name="gpg_key_expiry_subkey_weak_self_signature_algorithms">Υπογράφηκε με αδύναμους αλγόριθμους (<xliff:g id="algorithms" example="SHA-1, RIPEMD-160">%1$s</xliff:g>). Με την ανανέωση, η υπογραφή θα δημιουργηθεί ξανά με σύγχρονο αλγόριθμο.</string>
     <string name="gpg_key_expiry_capability_sign">υπογραφή</string>
     <string name="gpg_key_expiry_capability_encrypt">κρυπτογράφηση</string>
+    <string name="gpg_key_expiry_capability_authenticate">authenticate</string>
     <string name="gpg_key_expiry_preset_one_year">Ένα έτος</string>
     <string name="gpg_key_expiry_preset_two_years">Δύο έτη</string>
     <string name="gpg_key_expiry_preset_five_years">Πέντε έτη</string>
@@ -1119,7 +1123,6 @@
     <string name="scanqr_supported_title">Τι μπορείτε να σαρώσετε</string>
     <string name="scanqr_passkey_text">Συνδεθείτε ή δημιουργήστε κλειδί πρόσβασης σε μια κοντινή συσκευή.</string>
     <string name="scanqr_browser_text">Συμπληρώστε στοιχεία σύνδεσης στην επέκταση προγράμματος περιήγησης Keyguard.</string>
-    <string name="scanqr_web_text">Στείλτε επιλεγμένα πεδία και συνημμένα σε ένα πρόγραμμα περιήγησης.</string>
     <string name="scanqr_link_text">Συγχρονίστε τις ρυθμίσεις της εφαρμογής με άλλη συσκευή που εκτελεί το Keyguard.</string>
     <string name="scanqr_authenticator_text">Προσθέστε κωδικό μίας χρήσης σε νέα ή υπάρχοντα στοιχεία σύνδεσης.</string>
     <string name="scanqr_migration_text">Εισαγάγετε λογαριασμούς από κωδικό QR εξαγωγής.</string>
@@ -1127,7 +1130,7 @@
     <string name="scanqr_unsupported_error">Αυτός ο κωδικός QR δεν είναι έγκυρος, έχει λήξει ή δεν υποστηρίζεται εδώ.</string>
     <string name="scanqr_ios_passkey_camera_note">Σαρώστε αυτόν τον κωδικό με την εφαρμογή Κάμερα του iPhone για να χρησιμοποιήσετε ένα κλειδί πρόσβασης από κοντινή συσκευή.</string>
     <string name="scanqr_confirm_browser_text">Συνεχίστε μόνο αν ξεκινήσατε σύνδεση με τηλέφωνο στην επέκταση Keyguard σε έναν υπολογιστή που εμπιστεύεστε.</string>
-    <string name="scanqr_confirm_web_text">Συνεχίστε μόνο αν ανοίξατε το <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> σε έναν υπολογιστή που εμπιστεύεστε.</string>
+    <string name="scanqr_confirm_item_share_text">Only continue if you see the QR code in Keyguard or at <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> on a device you trust.</string>
     <!-- An authenticator key is the setup secret used to generate one-time passwords. -->
     <string name="scanqr_authenticator_title">Προσθήκη κλειδιού εφαρμογής ελέγχου ταυτότητας</string>
     <string name="scanqr_authenticator_suggested_logins">Προτεινόμενα στοιχεία σύνδεσης</string>
@@ -1577,17 +1580,106 @@
     <string name="addnative_private_text">Μόνο εσείς μπορείτε να ανοίξετε αυτό το θησαυροφυλάκιο. Δεν μπορεί να γίνει κοινόχρηστο αργότερα.</string>
     <string name="addnative_shared_text">Είστε ο κάτοχος αυτού του θησαυροφυλακίου και επιλέγετε ποιος μπορεί να βλέπει ή να επεξεργάζεται κάθε συλλογή.</string>
     <string name="addnative_guide_action">Πώς λειτουργεί</string>
-    <string name="addnative_copy_relay">Copy settings from Linked devices</string>
-    <string name="addnative_relay_token_requires_server">Enter a custom relay URL to use an access token.</string>
+    <string name="addnative_copy_relay">Αντιγραφή ρυθμίσεων από τις «Συνδεδεμένες συσκευές»</string>
+    <string name="addnative_relay_token_requires_server">Εισαγάγετε ένα προσαρμοσμένο URL αναμετάδοσης για να χρησιμοποιήσετε διακριτικό πρόσβασης.</string>
     <!-- Shown in the portable app, which people can copy with its data -->
     <string name="addnative_portable_copy_title">Μη χρησιμοποιείτε δύο αντίγραφα της φορητής εφαρμογής</string>
     <string name="addnative_portable_copy_text">Η φορητή εφαρμογή κρατά τα δεδομένα της στον δικό της φάκελο. Τα αντίγραφα αυτού του φακέλου μετρούν ως μία συσκευή και δεν συγχρονίζονται μεταξύ τους. Για να χρησιμοποιήσετε αυτό το θησαυροφυλάκιο σε άλλον υπολογιστή, προσθέστε το εκεί ως νέα συσκευή.</string>
     <string name="addnative_relay_storage_text">Με την αποθήκευση αναμετάδοσης ενεργή και στις δύο συσκευές, η αναμετάδοση μπορεί να κρατά κρυπτογραφημένες αλλαγές για έως <xliff:g id="retention" example="7 days">%1$s</xliff:g>. Διαφορετικά, για τον συγχρονισμό πρέπει να είναι και οι δύο συσκευές σε σύνδεση. Οι νέες συσκευές κληρονομούν αυτή τη ρύθμιση.</string>
     <!-- Pairing, invitations and recovery -->
-    <string name="native_pair_premium_required">This vault uses Keyguard’s relay server. Pairing requires a Premium purchase on both devices. To use your own relay, open Sync → Relay server on the device showing the code.</string>
-    <string name="native_relay_guide_action">How to host a relay server</string>
+    <string name="native_pair_premium_required">Η σύζευξη μέσω του διακομιστή αναμετάδοσης του Keyguard απαιτεί αγορά Premium και στις δύο συσκευές. Για να χρησιμοποιήσετε δικό σας διακομιστή αναμετάδοσης, αλλάξτε τη ρύθμιση «Διακομιστής αναμετάδοσης» στη συσκευή που έχει το θησαυροφυλάκιο. Αν ο κωδικός εμφανίζεται στη νέα συσκευή, αλλάξτε τη ρύθμιση και εκεί.</string>
+    <string name="native_relay_guide_action">Πώς να φιλοξενήσετε έναν διακομιστή αναμετάδοσης</string>
+    <!-- Vault invitations are for the same person on two linked devices. Inviting another person uses a separate flow. -->
+    <string name="linked_vault_title">Προσκλήσεις θησαυροφυλακίου</string>
+    <string name="linked_vault_review_action">Ελέγξτε τις προσκλήσεις θησαυροφυλακίου</string>
+    <string name="linked_vault_refresh_requested">Ζητήθηκε ανανέωση</string>
+    <string name="linked_vault_relay_settings">Ρυθμίσεις διακομιστή αναμετάδοσης</string>
+    <string name="linked_vault_relay_label">Vault relay · <xliff:g id="relay" example="https://relay.example.org">%1$s</xliff:g></string>
+    <!-- Receiving setup. Local means this device and remote means the other linked device. -->
+    <string name="linked_vault_setup_enable">Ενεργοποίηση προσκλήσεων θησαυροφυλακίου</string>
+    <string name="linked_vault_setup_enable_action">Ενεργοποίηση</string>
+    <string name="linked_vault_setup_required_local">Ενεργοποιήστε τις προσκλήσεις σε αυτή τη συσκευή για να λαμβάνετε θησαυροφυλάκια.</string>
+    <string name="linked_vault_setup_password_hint">Για να λάβετε ένα θησαυροφυλάκιο σε αυτή τη συσκευή, ενεργοποιήστε τις προσκλήσεις με τον κωδικό πρόσβασης της εφαρμογής.</string>
+    <string name="linked_vault_setup_preparing">Προετοιμασία για λήψη προσκλήσεων. Αφήστε το Keyguard ανοιχτό μέχρι να το επιβεβαιώσει ο διακομιστής αναμετάδοσης.</string>
+    <string name="linked_vault_setup_remote">Ρυθμίστε τις προσκλήσεις θησαυροφυλακίου στην άλλη συσκευή.</string>
+    <string name="linked_vault_setup_required_remote">Ενημερώστε το Keyguard στην άλλη συσκευή και ξεκλειδώστε το με τον κωδικό πρόσβασης της εφαρμογής για να ενεργοποιήσετε τις προσκλήσεις.</string>
+    <string name="linked_vault_setup_mac">Για τις προσκλήσεις θησαυροφυλακίου χρειάζεστε την έκδοση του Keyguard για υπολογιστές στο συνδεδεμένο Mac.</string>
+    <string name="linked_vault_setup_mac_hint">Στο συνδεδεμένο Mac, ανοίξτε την έκδοση του Keyguard για υπολογιστές και ξεκλειδώστε τη με τον κωδικό πρόσβασης της εφαρμογής όσο ο υπολογιστής είναι συνδεδεμένος στο διαδίκτυο. Η εγγενής εφαρμογή για macOS δεν υποστηρίζει προσκλήσεις.</string>
+    <string name="linked_vault_setup_unsupported">Αυτή η συσκευή δεν υποστηρίζει προσκλήσεις σε θησαυροφυλάκια.</string>
+    <string name="linked_vault_setup_relay_storage">Ενεργοποιήστε την αποθήκευση αναμετάδοσης σε όλες τις συνδεδεμένες συσκευές.</string>
+    <!-- Send a vault invitation to another device belonging to the same person. -->
+    <string name="linked_vault_send_intro">Στείλτε μια πρόσκληση σε μια συνδεδεμένη συσκευή. Μπορείτε να την αποδεχτείτε αργότερα, ακόμη κι αν αυτή η συσκευή είναι εκτός σύνδεσης.</string>
+    <string name="linked_vault_send_empty">Δεν υπάρχουν συνδεδεμένες συσκευές. Μπορείτε όμως να προσθέσετε μια συσκευή με κωδικό.</string>
+    <string name="linked_vault_send_pairing_code_action">Χρήση κωδικού σύζευξης</string>
+    <string name="linked_vault_send_refresh_action">Ανανέωση λίστας συσκευών</string>
+    <string name="linked_vault_send_action">Αποστολή πρόσκλησης</string>
+    <string name="linked_vault_send_again_action">Αποστολή ξανά</string>
+    <string name="linked_vault_send_confirm_title">Έλεγχος πρόσβασης στο θησαυροφυλάκιο</string>
+    <string name="linked_vault_send_confirm_text">Give <xliff:g id="device" example="Laptop">%1$s</xliff:g> access to “<xliff:g id="vault" example="Work">%2$s</xliff:g>”?</string>
+    <string name="linked_vault_send_access_warning"><xliff:g id="device" example="Laptop">%1$s</xliff:g> can act as you in this vault. Expiry or withdrawal can’t revoke a copy it already received.</string>
+    <!-- Withdrawing an invitation cannot remove a device that already received access. -->
+    <string name="linked_vault_send_withdraw_action">Ανάκληση πρόσκλησης</string>
+    <string name="linked_vault_send_withdraw_warning">Withdrawing stops this invitation. It can’t revoke a copy that <xliff:g id="device" example="Laptop">%1$s</xliff:g> already received.</string>
+    <!-- Receive a vault invitation. The sender is the user’s other device. -->
+    <string name="linked_vault_receive_refresh_action">Έλεγχος για προσκλήσεις</string>
+    <string name="linked_vault_receive_empty">Δεν υπάρχουν εκκρεμείς προσκλήσεις</string>
+    <string name="linked_vault_receive_from"><xliff:g id="type" example="Private vault">%1$s</xliff:g> from <xliff:g id="device" example="Phone">%2$s</xliff:g></string>
+    <string name="linked_vault_receive_accept_action">Αποδοχή</string>
+    <string name="linked_vault_receive_confirm_title">Αποδοχή πρόσκλησης;</string>
+    <string name="linked_vault_receive_confirm_text">Add “<xliff:g id="vault" example="Work">%1$s</xliff:g>” from <xliff:g id="device" example="Phone">%2$s</xliff:g>?</string>
+    <string name="linked_vault_receive_access_warning">Αποδεχτείτε μόνο προσκλήσεις που στείλατε εσείς. Αυτή η συσκευή θα έχει την ίδια πρόσβαση στο θησαυροφυλάκιο με τον αποστολέα.</string>
+    <string name="linked_vault_receive_relay_token_hint">Αν αυτή η αναμετάδοση απαιτεί διακριτικό πρόσβασης και αναγνωρίζετε τη διεύθυνσή της, εισαγάγετε το διακριτικό. Διαφορετικά, αφήστε το πεδίο κενό.</string>
+    <string name="linked_vault_receive_decline_action">Απόρριψη</string>
+    <string name="linked_vault_receive_decline_warning">Decline the invitation to “<xliff:g id="vault" example="Work">%1$s</xliff:g>”? To join later, you’ll need a new invitation from <xliff:g id="device" example="Phone">%2$s</xliff:g>.</string>
+    <!-- Invitation status. The relay can confirm delivery before the other device accepts. -->
+    <string name="linked_vault_status_ready">Όλα έτοιμα για λήψη προσκλήσεων θησαυροφυλακίου</string>
+    <string name="linked_vault_status_offline">Waiting for relay storage. Check the connection in <xliff:g id="settings" example="Linked devices">%1$s</xliff:g>.</string>
+    <string name="linked_vault_status_busy">Εκκρεμεί μια πρόσκληση για άλλο θησαυροφυλάκιο.</string>
+    <string name="linked_vault_status_clock_skew">Η πρόσκληση αυτή δεν ισχύει ακόμη. Ελέγξτε την ώρα και στις δύο συσκευές.</string>
+    <string name="linked_vault_status_sending">Αναμονή για επιβεβαίωση από την αναμετάδοση</string>
+    <string name="linked_vault_status_sending_hint">Κρατήστε το Keyguard ανοιχτό μέχρι να σταλεί η πρόσκληση.</string>
+    <string name="linked_vault_status_sent">Στάλθηκε</string>
+    <string name="linked_vault_status_sent_hint">Αποδεχτείτε την πρόσκληση στη συνδεδεμένη συσκευή πριν λήξει. Έπειτα ανοίξτε ξανά το Keyguard εδώ για να ξεκινήσει ο συγχρονισμός.</string>
+    <!-- The vault and Linked devices have separate relay storage settings. Only vault storage is off here. -->
+    <string name="linked_vault_status_sent_no_storage_hint">Μπορείτε να αποδεχτείτε την πρόσκληση αργότερα. Φροντίστε να είναι και οι δύο συσκευές σε σύνδεση ταυτόχρονα για να συγχρονιστούν τα στοιχεία, καθώς η αποθήκευση αναμετάδοσης του θησαυροφυλακίου είναι απενεργοποιημένη.</string>
+    <string name="linked_vault_status_already_here">Έχετε ήδη αυτό το θησαυροφυλάκιο.</string>
+    <string name="linked_vault_status_already_added">Αυτή η συσκευή έχει ήδη καταχωριστεί στο θησαυροφυλάκιο.</string>
+    <string name="linked_vault_status_already_added_hint">Αν διαγράψατε το θησαυροφυλάκιο από εκείνη τη συσκευή, αφαιρέστε την παλιά συσκευή από αυτό το θησαυροφυλάκιο πριν της στείλετε ξανά πρόσκληση.</string>
+    <string name="linked_vault_status_declined">Η πρόσκληση απορρίφθηκε</string>
+    <string name="linked_vault_status_withdrawn">Η πρόσκληση ανακλήθηκε. Αν έχει ήδη ληφθεί αντίγραφο, ενδέχεται να εξακολουθεί να λειτουργεί.</string>
+    <string name="linked_vault_status_expired">Η πρόσκληση έληξε</string>
+    <string name="linked_vault_status_missed">Μια πρόσκληση έληξε. Ζητήστε νέα πρόσκληση από τον αποστολέα.</string>
+    <!-- First sync on the receiving device. Sending acceptance and waiting for the sender to confirm are separate steps. -->
+    <string name="linked_vault_first_sync_sending_title">Sending acceptance for “<xliff:g id="vault" example="Work">%1$s</xliff:g>”</string>
+    <string name="linked_vault_first_sync_sending_hint">Keep Keyguard open until the relay confirms. Then open Keyguard on <xliff:g id="device" example="Phone">%1$s</xliff:g>.</string>
+    <string name="linked_vault_first_sync_sent_title">Acceptance sent for “<xliff:g id="vault" example="Work">%1$s</xliff:g>”</string>
+    <string name="linked_vault_first_sync_awaiting_confirmation">Waiting for <xliff:g id="device" example="Phone">%1$s</xliff:g> to confirm</string>
+    <string name="linked_vault_first_sync_accepted_title">Accepted “<xliff:g id="vault" example="Work">%1$s</xliff:g>”</string>
+    <string name="linked_vault_first_sync_waiting">Αναμονή για τον πρώτο συγχρονισμό</string>
+    <string name="linked_vault_first_sync_storage_hint">Items appear after you open Keyguard on <xliff:g id="device" example="Phone">%1$s</xliff:g> and sync here. You can use the devices at different times.</string>
+    <string name="linked_vault_first_sync_no_storage_hint">Vault relay storage is off. Open Keyguard on <xliff:g id="device" example="Phone">%1$s</xliff:g> and keep both devices online while syncing.</string>
+    <string name="linked_vault_first_sync_rejected_title">Couldn’t connect “<xliff:g id="vault" example="Work">%1$s</xliff:g>”</string>
+    <string name="linked_vault_first_sync_rejected_hint">Your local items are safe. Send a new invitation from <xliff:g id="device" example="Phone">%1$s</xliff:g> to reconnect.</string>
+    <string name="linked_vault_first_sync_view_action">Προβολή συγχρονισμού</string>
+    <!-- The remaining time is a localized duration. The deadline is the local date and time. -->
+    <string name="linked_vault_expiry">Expires in <xliff:g id="remaining" example="3 days">%1$s</xliff:g> (<xliff:g id="deadline" example="Jan 8, 12 PM">%2$s</xliff:g>)</string>
+    <string name="linked_vault_expiry_soon">Expires in less than a minute (<xliff:g id="deadline" example="Jan 8, 12 PM">%1$s</xliff:g>)</string>
+    <!-- Errors and limits for vault invitations. -->
+    <string name="error_linked_vault_premium_relay">Για προσκλήσεις σε θησαυροφυλάκιο μέσω του διακομιστή αναμετάδοσης του Keyguard απαιτείται αγορά Premium και στις δύο συσκευές. Μπορείτε επίσης να χρησιμοποιήσετε δικό σας διακομιστή αναμετάδοσης.</string>
+    <string name="error_linked_vault_premium_account">Χρειάζεστε Premium για να προσθέσετε άλλον λογαριασμό σε αυτή τη συσκευή.</string>
+    <string name="error_linked_vault_relay">Δεν ήταν δυνατή η σύνδεση με τον διακομιστή αναμετάδοσης προσκλήσεων. Ελέγξτε τη σύνδεση και δοκιμάστε ξανά.</string>
+    <string name="error_linked_vault_too_large">Η πρόσκληση υπερβαίνει το όριο μεγέθους του διακομιστή αναμετάδοσης. Δοκιμάστε τη σύζευξη με κωδικό.</string>
+    <string name="error_linked_vault_delivery_failed">Η υπηρεσία αναμετάδοσης δεν έχει πλέον αυτή την πρόσκληση. Στείλτε την ξανά.</string>
+    <string name="error_linked_vault_rejected">Η άλλη συσκευή δεν μπόρεσε να συνδεθεί στο θησαυροφυλάκιο. Ελέγξτε το θησαυροφυλάκιο και στείλτε νέα πρόσκληση.</string>
+    <string name="error_linked_vault_gone">Αυτή η πρόσκληση δεν είναι πλέον διαθέσιμη. Ελέγξτε αν υπάρχουν προσκλήσεις ή ζητήστε από τον αποστολέα να τη στείλει ξανά.</string>
     <string name="native_pair_add_title">Προσθήκη αυτού του λογαριασμού σε άλλη συσκευή</string>
     <string name="native_pair_join_title">Προσθήκη από άλλη συσκευή</string>
+    <!-- Shown on the device that has the vault. The placeholders are the labels the user selects on the other device. -->
+    <string name="native_pair_code_instructions">On the other device, open <xliff:g id="settings" example="Settings">%1$s</xliff:g> → <xliff:g id="add_account" example="Add account">%2$s</xliff:g>, choose the same vault type, then select “<xliff:g id="option" example="Add from another device">%3$s</xliff:g>” → “<xliff:g id="method" example="Scan a code">%4$s</xliff:g>”.</string>
+    <!-- Shown on the device that is being added. The placeholders are the labels the user selects on the other device. -->
+    <string name="native_pair_join_code_instructions">On a device that has the vault, open the vault in <xliff:g id="settings" example="Settings">%1$s</xliff:g> and add a device. Select “<xliff:g id="option" example="Use a pairing code">%2$s</xliff:g>” if it’s offered, then “<xliff:g id="method" example="Scan a code">%3$s</xliff:g>”.</string>
+    <!-- Shown before a new device is added to a vault. "It" is that device. -->
+    <string name="native_pair_access_warning">Add only your own device. It gets your full access to “<xliff:g id="vault" example="Work">%1$s</xliff:g>”.</string>
     <!-- Names the other side of a pairing, on its own line under the pairing titles. Here: the user’s other device. -->
     <string name="native_pair_peer_label">Η άλλη συσκευή σας</string>
     <string name="native_pair_invite_title">Πρόσκληση ατόμου</string>
@@ -1720,7 +1812,6 @@
     <string name="native_devices_removed_section_title">Συσκευές που αφαιρέθηκαν</string>
     <string name="native_devices_alone_title">Μόνο σε αυτή τη συσκευή</string>
     <string name="native_devices_alone_text">Προσθέστε αυτό το θησαυροφυλάκιο σε άλλη συσκευή, ώστε οι δύο συσκευές να μένουν συγχρονισμένες.</string>
-    <string name="native_devices_add_text">Εμφανίστε εδώ έναν κωδικό. Στην άλλη συσκευή, προσθέστε λογαριασμό και επιλέξτε «<xliff:g id="type" example="Private vault">%1$s</xliff:g>» και μετά «<xliff:g id="option" example="Add from another device">%2$s</xliff:g>».</string>
     <string name="native_devices_how_remove_title">Αντικατάσταση ή απώλεια</string>
     <string name="native_devices_how_remove_text">Η αντικατάσταση μιας συσκευής σταματά τον συγχρονισμό της. Αν είστε ο κάτοχος του θησαυροφυλακίου, η δήλωση απώλειας αποκλείει επίσης περαιτέρω αλλαγές. Αν είστε επισκέπτης, ζητήστε από τον κάτοχο να αποκλείσει τη συσκευή.</string>
     <string name="native_devices_how_sync_text">Οι συσκευές σας συγχρονίζονται απευθείας όταν είναι δυνατό. Διαφορετικά, μια αναμετάδοση προωθεί τις κρυπτογραφημένες αλλαγές. Με την αποθήκευση αναμετάδοσης ενεργή και στις δύο συσκευές, η αναμετάδοση μπορεί να κρατά αλλαγές όσο η μία είναι εκτός σύνδεσης.</string>
@@ -1739,19 +1830,19 @@
     <string name="native_device_remove_self_title">Αφαίρεση αυτής της συσκευής</string>
     <string name="native_device_remove_self_text">Αυτό το θησαυροφυλάκιο θα γίνει μόνο για ανάγνωση σε αυτή τη συσκευή. Οι άλλες συσκευές σας δεν θα ειδοποιηθούν.</string>
     <string name="native_device_remove_self_summary">Διατήρηση αντιγράφου μόνο για ανάγνωση σε αυτή τη συσκευή.</string>
-    <string name="native_device_details">Device details</string>
-    <string name="native_device_details_failed">Couldn’t load device details</string>
-    <string name="native_device_unavailable">This device is no longer available in this vault.</string>
-    <string name="native_device_id">Device ID</string>
-    <string name="native_device_first_seen">First seen on this device</string>
-    <string name="native_device_last_contact">Last contact</string>
-    <string name="native_device_removal_received">Removal received</string>
-    <string name="native_device_compatibility">Compatibility</string>
-    <string name="native_device_formats">Vault format versions</string>
-    <string name="native_device_profiles">Session profile IDs</string>
-    <string name="native_device_profile_floor">Minimum session profile</string>
-    <string name="native_device_reported_at">Last reported</string>
-    <string name="native_device_not_reported">No compatibility information received yet</string>
+    <string name="native_device_details">Στοιχεία συσκευής</string>
+    <string name="native_device_details_failed">Δεν ήταν δυνατή η φόρτωση των στοιχείων της συσκευής</string>
+    <string name="native_device_unavailable">Αυτή η συσκευή δεν είναι πλέον διαθέσιμη σε αυτό το θησαυροφυλάκιο.</string>
+    <string name="native_device_id">Αναγνωριστικό συσκευής</string>
+    <string name="native_device_first_seen">Πρώτη εμφάνιση σε αυτή τη συσκευή</string>
+    <string name="native_device_last_contact">Τελευταία επικοινωνία</string>
+    <string name="native_device_removal_received">Λήψη στοιχείων αφαίρεσης</string>
+    <string name="native_device_compatibility">Συμβατότητα</string>
+    <string name="native_device_formats">Εκδόσεις μορφής θησαυροφυλακίου</string>
+    <string name="native_device_profiles">Αναγνωριστικά προφίλ συνεδρίας</string>
+    <string name="native_device_profile_floor">Ελάχιστο προφίλ συνεδρίας</string>
+    <string name="native_device_reported_at">Τελευταία αναφορά</string>
+    <string name="native_device_not_reported">Δεν έχουν ληφθεί ακόμη πληροφορίες συμβατότητας</string>
     <string name="native_device_connected">Σε σύνδεση τώρα</string>
     <!-- Status of a device that has been removed from a vault. -->
     <string name="native_device_removed">Αφαιρέθηκε από τον συγχρονισμό</string>
@@ -1765,6 +1856,29 @@
     <string name="native_device_cut_text">Έτσι αποκλείονται περαιτέρω αλλαγές από τη συσκευή. Αλλαγές που δεν έχουν φτάσει σε εσάς μπορεί να χαθούν.</string>
     <string name="native_device_cut_title">Αποκλεισμός συσκευής</string>
     <string name="native_device_lost_title">Δήλωση απώλειας συσκευής</string>
+    <!-- Device diagnostics -->
+    <string name="native_device_versions">Sync versions didn’t match</string>
+    <!-- Short form of native_device_versions beside a device name in the sync status popup. -->
+    <string name="native_device_versions_short">Versions didn’t match</string>
+    <string name="native_device_versions_own">Update Keyguard on both devices, then unlock the vault on each.</string>
+    <string name="native_device_versions_shared">Update Keyguard here and ask the other person to update it too. Then each of you can unlock the vault.</string>
+    <string name="native_device_versions_shared_named">Update Keyguard here and ask <xliff:g id="person" example="Ann">%1$s</xliff:g> to do the same. Then each of you can unlock the vault.</string>
+    <string name="native_device_relay_size">Relay size limit</string>
+    <string name="native_device_relay_size_own">A message is too large for relay storage. Keep Keyguard open and unlocked on both devices to sync live.</string>
+    <string name="native_device_relay_size_shared">A message is too large for relay storage. Ask <xliff:g id="person" example="Ann">%1$s</xliff:g> to open and unlock Keyguard while you do the same.</string>
+    <string name="native_device_live_only">Live sync only</string>
+    <string name="native_device_live_only_text">Relay storage is off here. Keep Keyguard open and unlocked on both devices to sync.</string>
+    <string name="native_device_live_reset">Live sync can resume on <xliff:g id="date" example="Jan 2, 2027">%2$s</xliff:g> at <xliff:g id="time" example="2:00 AM">%1$s</xliff:g>.</string>
+    <string name="native_device_live_reset_relay">Live sync can resume on <xliff:g id="date" example="Jan 2, 2027">%2$s</xliff:g> at <xliff:g id="time" example="2:00 AM">%1$s</xliff:g>. The relay may still deliver changes.</string>
+    <!-- Device connection -->
+    <string name="native_device_connection">Connection</string>
+    <string name="native_device_direct">Direct connection</string>
+    <string name="native_device_local_network">Local network</string>
+    <string name="native_device_turn">Via TURN</string>
+    <string name="native_device_turn_text">A server forwards this live connection.</string>
+    <string name="native_device_relay">Via relay</string>
+    <string name="native_device_path_unknown">Path unknown</string>
+    <string name="native_device_received">Received changes</string>
     <!-- Removal previews -->
     <string name="native_removal_newest">Η τελευταία αλλαγή από τη συσκευή <xliff:g id="device" example="Ann, Pixel 9">%1$s</xliff:g> έφτασε στις <xliff:g id="date" example="24 Nov 2026">%2$s</xliff:g>.</string>
     <string name="native_removal_none_held">Αυτή η συσκευή δεν έχει λάβει αλλαγές από τη συσκευή <xliff:g id="device" example="Ann, Pixel 9">%1$s</xliff:g>.</string>
@@ -1784,6 +1898,32 @@
     <!-- Shown when reviewing a removal or an access change. New keys that don’t fit in the removal are sent in later changes. -->
     <string name="native_removal_left_out_keys">Ορισμένα νέα κλειδιά δεν χωρούν σε αυτή την αλλαγή και θα ακολουθήσουν σε επόμενες αλλαγές.</string>
     <string name="native_removal_enrols_another">Αυτό το άτομο διατηρεί την πρόσβαση στις άλλες συσκευές του και μπορεί να προσθέσει νέα. Για να το αποτρέψετε, αφαιρέστε το από το θησαυροφυλάκιο.</string>
+    <!-- Shared item notices -->
+    <string name="native_items_restricted_text">These items are no longer available on this device.</string>
+    <string name="native_item_reopen_text">These details are no longer available. If you still have access, reopen the item.</string>
+    <!-- Status in place of a field value. Only a value that has not arrived can be requested by syncing. -->
+    <string name="native_value_not_received">Not received yet</string>
+    <string name="native_value_unavailable">Unavailable on this device</string>
+    <!-- Items waiting -->
+    <string name="native_waiting_title">Items waiting</string>
+    <string name="native_waiting_headline">Waiting for changes</string>
+    <string name="native_waiting_checking">Checking changes…</string>
+    <string name="native_waiting_failed">Couldn’t check changes</string>
+    <string name="native_waiting_failed_text">Keyguard couldn’t check this device for missing changes. Try again.</string>
+    <string name="native_waiting_other">Other changes pending</string>
+    <string name="native_waiting_other_text">Keyguard needs more information before it can show what changed.</string>
+    <string name="native_waiting_help">How to finish syncing</string>
+    <string name="native_waiting_values">Missing values</string>
+    <string name="native_waiting_values_text">Some values are unavailable on this device.</string>
+    <string name="native_waiting_earlier">Earlier changes</string>
+    <string name="native_waiting_earlier_text">Some edit history is missing. You can still use the values on this device.</string>
+    <string name="native_waiting_after_sync">Some changes are still missing after syncing.</string>
+    <string name="native_waiting_empty">No items waiting</string>
+    <string name="native_waiting_password">Password unavailable</string>
+    <string name="native_waiting_item_earlier">Earlier changes pending</string>
+    <!-- Sync guidance -->
+    <string name="native_sync_guidance">Open Keyguard on another device with these changes and unlock the vault.</string>
+    <string name="native_sync_guidance_own">Open Keyguard on another of your devices with these changes and unlock the vault.</string>
     <!-- Sync status and relay -->
     <string name="native_sync_add_device">Προσθήκη συσκευής</string>
     <!-- Shown instead of the list of other devices when the vault is only on this device. -->
@@ -1800,24 +1940,45 @@
     <string name="native_sync_too_old">Ενημερώστε το Keyguard για να συγχρονίσετε αυτό το θησαυροφυλάκιο</string>
     <string name="native_sync_relay_error_network">Ελέγξτε τη σύνδεσή σας. Το Keyguard θα προσπαθήσει να συνδεθεί ξανά με την αναμετάδοση.</string>
     <string name="native_sync_relay_error_refused">Η αναμετάδοση απέρριψε τη σύνδεση.</string>
-    <string name="error_native_pair_relay_token">The relay requires a valid access token. Check this vault’s Relay server settings.</string>
-    <string name="native_relay_token_prompt">Enter the access token for this relay only if you recognize its address.</string>
-    <string name="native_relay_token_rejected">The relay rejected the access token. Check the address and try again.</string>
+    <string name="error_native_pair_relay_token">Ο διακομιστής αναμετάδοσης απαιτεί έγκυρο διακριτικό πρόσβασης. Ελέγξτε τις ρυθμίσεις του διακομιστή αναμετάδοσης.</string>
+    <string name="native_relay_token_prompt">Εισαγάγετε το διακριτικό πρόσβασης για αυτή την αναμετάδοση μόνο αν αναγνωρίζετε τη διεύθυνσή της.</string>
+    <string name="native_relay_token_rejected">Η αναμετάδοση απέρριψε το διακριτικό πρόσβασης. Ελέγξτε τη διεύθυνση και δοκιμάστε ξανά.</string>
     <string name="native_sync_relay_error_busy">Η αναμετάδοση είναι απασχολημένη. Το Keyguard θα προσπαθήσει να συνδεθεί ξανά.</string>
     <string name="native_sync_relay_error_other">Η αναμετάδοση έκλεισε τη σύνδεση. Το Keyguard θα προσπαθήσει να συνδεθεί ξανά.</string>
     <!-- The peer may be a device name or the name of another person. -->
     <string name="native_sync_peer_connected">Σε σύνδεση με: <xliff:g id="peer" example="Pixel 9">%1$s</xliff:g></string>
     <string name="native_sync_last_exchange">Τελευταία ανταλλαγή: <xliff:g id="time" example="5m ago">%1$s</xliff:g></string>
     <string name="native_sync_last_exchange_just_now">Τελευταία ανταλλαγή: μόλις τώρα</string>
-    <string name="native_sync_relay_hint">Use the same relay URL on every device in this vault. Changes apply only to this device. Leave the URL empty to use Keyguard’s relay.</string>
+    <string name="native_sync_relay_hint">Χρησιμοποιήστε το ίδιο URL αναμετάδοσης σε κάθε συσκευή αυτού του θησαυροφυλακίου. Οι αλλαγές ισχύουν μόνο σε αυτή τη συσκευή. Αφήστε το URL κενό για να χρησιμοποιηθεί η αναμετάδοση του Keyguard.</string>
     <string name="native_sync_relay_storage_text">Με την αποθήκευση αναμετάδοσης ενεργή και στις δύο συσκευές, η αναμετάδοση μπορεί να κρατά κρυπτογραφημένες αλλαγές για έως <xliff:g id="retention" example="7 days">%1$s</xliff:g>. Απενεργοποιήστε τη για συγχρονισμό μόνο όταν και οι δύο συσκευές είναι σε σύνδεση. Αυτή η ρύθμιση ισχύει για αυτή τη συσκευή.</string>
-    <!-- Activity and waiting changes -->
+    <!-- Sync activity -->
     <string name="native_sync_activity_title">Δραστηριότητα</string>
-    <string name="native_sync_sending_section_title">Σε αναμονή αποστολής</string>
-    <string name="native_sync_waiting_section_title">Σε αναμονή σε αυτή τη συσκευή</string>
     <string name="native_sync_nothing_waiting">Καμία εκκρεμής αλλαγή</string>
+    <!-- A category of changes, both sent and received. -->
+    <string name="native_sync_vault_changes">Vault changes</string>
+    <!-- Waiting to send -->
+    <string name="native_sync_sending_section_title">Σε αναμονή αποστολής</string>
+    <string name="native_sync_how_sending_text">Αλλαγές που περιμένουν να φτάσουν σε άλλη συσκευή. Αν και οι δύο συσκευές χρησιμοποιούν αποθήκευση αναμετάδοσης, η αναμετάδοση μπορεί να κρατά κρυπτογραφημένες αλλαγές μέχρι η άλλη συσκευή να είναι σε σύνδεση.</string>
     <string name="native_sync_oldest">Παλαιότερη αλλαγή: <xliff:g id="time" example="3h ago">%1$s</xliff:g></string>
     <string name="native_sync_oldest_just_now">Παλαιότερη αλλαγή: μόλις τώρα</string>
+    <string name="native_sending_empty">Nothing queued to send</string>
+    <string name="native_sending_removal">Includes a removal</string>
+    <string name="native_sending_items">Item changes</string>
+    <string name="native_sending_protected">Protected item</string>
+    <string name="native_sending_other">Other changes</string>
+    <string name="native_sending_device_removal">Device removal</string>
+    <string name="native_sending_person_removal">Person removal</string>
+    <string name="native_sending_revocation">Access revoked</string>
+    <string name="native_sending_other_vault">Other vault changes</string>
+    <string name="native_sending_note">A change can leave this list before the other device applies it.</string>
+    <!-- Waiting on this device -->
+    <string name="native_sync_waiting_section_title">Σε αναμονή σε αυτή τη συσκευή</string>
+    <string name="native_sync_how_waiting_text">Αυτές οι αλλαγές θα εμφανιστούν μόλις αυτή η συσκευή λάβει τα δεδομένα που λείπουν.</string>
+    <!-- Time since local receipt of one waiting change, or the oldest of several from this device. -->
+    <string name="native_sync_received_ago">Received <xliff:g id="age" example="6m ago">%1$s</xliff:g></string>
+    <string name="native_sync_received_now">Received just now</string>
+    <string name="native_sync_oldest_received_ago">Oldest received <xliff:g id="age" example="18m ago">%1$s</xliff:g></string>
+    <string name="native_sync_oldest_received_now">Oldest received just now</string>
     <string name="native_sync_waiting_key_title">Αναμονή για κλειδί</string>
     <string name="native_sync_waiting_key_text">Το Keyguard μπορεί να εφαρμόσει τις αλλαγές μόλις φτάσει το κλειδί.</string>
     <string name="native_sync_waiting_removal_title">Αναμονή για αφαίρεση</string>
@@ -1828,15 +1989,44 @@
     <string name="native_sync_waiting_next_sync_text">Το Keyguard θα ελέγξει ξανά στον επόμενο συγχρονισμό.</string>
     <!-- Title of a row in the list of changes waiting on this device. The placeholder is a person or device name. -->
     <string name="native_sync_over_limit">Συμπληρώθηκε το ημερήσιο όριο αλλαγών από: <xliff:g id="sender" example="Ann">%1$s</xliff:g></string>
-    <string name="native_sync_over_limit_text">Το Keyguard θα επεξεργαστεί τις υπόλοιπες αλλαγές αύριο.</string>
-    <string name="native_sync_how_sending_text">Αλλαγές που περιμένουν να φτάσουν σε άλλη συσκευή. Αν και οι δύο συσκευές χρησιμοποιούν αποθήκευση αναμετάδοσης, η αναμετάδοση μπορεί να κρατά κρυπτογραφημένες αλλαγές μέχρι η άλλη συσκευή να είναι σε σύνδεση.</string>
-    <string name="native_sync_how_waiting_text">Αυτές οι αλλαγές θα εμφανιστούν μόλις αυτή η συσκευή λάβει τα δεδομένα που λείπουν.</string>
+    <string name="native_sync_over_limit_own">Daily limit reached for your changes</string>
+    <string name="native_sync_over_limit_reset_text">This device can receive more of these changes after the limit resets at midnight UTC.</string>
+    <!-- Transfer details -->
+    <string name="native_transfer_failed">Couldn’t load transfer details</string>
+    <string name="native_transfer_unavailable">Transfer details are unavailable for this device.</string>
+    <!-- Transfer limits -->
+    <string name="native_transfer_limits">Transfer limits</string>
+    <string name="native_transfer_usage">Daily usage for <xliff:g id="person" example="Marta">%1$s</xliff:g></string>
+    <string name="native_transfer_usage_own">Your daily usage</string>
+    <string name="native_transfer_reset">Resets <xliff:g id="date" example="Dec 29, 2026">%2$s</xliff:g> at <xliff:g id="time" example="2:00 AM">%1$s</xliff:g></string>
+    <string name="native_transfer_show_remaining">Remaining</string>
+    <string name="native_transfer_show_used">Used</string>
+    <!-- The vertical line on each transfer bar marks the fraction of the 24-hour period before or after reset. -->
+    <string name="native_transfer_time_left">Time until reset · <xliff:g id="percent" example="57%">%1$s</xliff:g></string>
+    <string name="native_transfer_time_used">Time since reset · <xliff:g id="percent" example="43%">%1$s</xliff:g></string>
+    <string name="native_transfer_received">Received</string>
+    <string name="native_transfer_entries">Item changes and files</string>
+    <string name="native_transfer_sent">Sent in reply</string>
+    <string name="native_transfer_replies">Replies</string>
+    <string name="native_transfer_files">File data</string>
+    <string name="native_transfer_amount_used"><xliff:g id="used" example="128 KiB">%1$s</xliff:g> of <xliff:g id="limit" example="1 MiB">%2$s</xliff:g> used</string>
+    <string name="native_transfer_amount_remaining"><xliff:g id="remaining" example="128 B">%1$s</xliff:g> of <xliff:g id="limit" example="64 MiB">%2$s</xliff:g> left</string>
+    <!-- Used only if rounding the amount to a readable size would make it look equal to the limit. -->
+    <string name="native_transfer_almost_used">Almost <xliff:g id="limit" example="64 MiB">%1$s</xliff:g> used</string>
+    <string name="native_transfer_almost_remaining">Almost <xliff:g id="limit" example="64 MiB">%1$s</xliff:g> left</string>
+    <string name="native_transfer_over"><xliff:g id="excess" example="1 B">%1$s</xliff:g> over the <xliff:g id="limit" example="64 MiB">%2$s</xliff:g> limit</string>
+    <string name="native_transfer_percent_less">&lt;<xliff:g id="percent" example="1%">%1$s</xliff:g></string>
+    <string name="native_transfer_percent_more">&gt;<xliff:g id="percent" example="99%">%1$s</xliff:g></string>
+    <string name="native_transfer_reached">Daily limit reached</string>
+    <string name="native_transfer_no_allowance">No daily allowance</string>
+    <string name="native_transfer_note">This device counts usage per person, even when a change arrives through someone else’s device.</string>
     <!-- Mailbox -->
     <!-- The mailbox is the relay storage that holds encrypted changes for this device while it is offline. -->
     <string name="native_sync_mailbox_section_title">Τελευταίος έλεγχος γραμματοκιβωτίου</string>
     <string name="native_sync_mailbox_nothing">Τίποτα νέο</string>
     <!-- Result of the last mailbox check. -->
     <string name="native_sync_mailbox_retry">Η αναμετάδοση ζήτησε από το Keyguard να περιμένει</string>
+    <string name="native_sync_mailbox_retry_until">The relay asked Keyguard to wait until <xliff:g id="date_time" example="Dec 28, 2026, 2:30:15 PM">%1$s</xliff:g></string>
     <!-- Result of the last mailbox check. -->
     <string name="native_sync_mailbox_ticket">Το Keyguard θα ελέγξει ξανά μετά την επανασύνδεση</string>
     <string name="native_sync_mailbox_unsupported">Αυτή η αναμετάδοση δεν αποθηκεύει αλλαγές για συσκευές εκτός σύνδεσης</string>
@@ -1845,26 +2035,26 @@
     <string name="native_sync_mailbox_failed">Ο έλεγχος απέτυχε</string>
     <string name="native_sync_mailbox_not_yet">Δεν έχει ελεγχθεί ακόμη</string>
     <!-- Storage -->
-    <string name="native_storage_manage">Manage storage</string>
-    <string name="native_storage_unavailable">Storage details are unavailable for this vault.</string>
-    <string name="native_storage_failed">Couldn’t load storage details</string>
+    <string name="native_storage_manage">Διαχείριση αποθηκευτικού χώρου</string>
+    <string name="native_storage_unavailable">Οι πληροφορίες αποθήκευσης δεν είναι διαθέσιμες για αυτό το θησαυροφυλάκιο.</string>
+    <string name="native_storage_failed">Δεν ήταν δυνατή η φόρτωση πληροφοριών για τον αποθηκευτικό χώρο</string>
     <string name="native_storage_file_options">Options for <xliff:g id="file" example="Trip.zip">%1$s</xliff:g></string>
-    <string name="native_storage_files_more">Show more files</string>
-    <string name="native_storage_files_title">Files on this device</string>
-    <string name="native_storage_files_empty">No attachment files stored on this device</string>
+    <string name="native_storage_files_more">Εμφάνιση περισσότερων αρχείων</string>
+    <string name="native_storage_files_title">Αρχεία σε αυτή τη συσκευή</string>
+    <string name="native_storage_files_empty">Δεν υπάρχουν αποθηκευμένα συνημμένα αρχεία σε αυτή τη συσκευή</string>
     <string name="native_storage_file">Attachment <xliff:g id="id" example="1a2b3c4d">%1$s</xliff:g></string>
-    <string name="native_storage_original">Added on this device</string>
-    <string name="native_storage_automatic">Kept by sync</string>
-    <string name="native_storage_offline">Kept for offline use</string>
-    <string name="native_storage_history">Item history</string>
-    <string name="native_storage_cache">Temporary copy</string>
+    <string name="native_storage_original">Προστέθηκε σε αυτή τη συσκευή</string>
+    <string name="native_storage_automatic">Διατηρήθηκε μέσω συγχρονισμού</string>
+    <string name="native_storage_offline">Διατηρείται για χρήση εκτός σύνδεσης</string>
+    <string name="native_storage_history">Ιστορικό στοιχείου</string>
+    <string name="native_storage_cache">Προσωρινό αντίγραφο</string>
     <string name="native_storage_cache_used">Last used <xliff:g id="date" example="Nov 15, 2026">%1$s</xliff:g></string>
-    <string name="native_storage_clear">Clear cache</string>
-    <string name="native_storage_clear_file">Clear temporary copy</string>
-    <string name="native_storage_cache_empty">No temporary files to clear</string>
-    <string name="native_storage_cache_help">Only temporary downloads are removed.</string>
+    <string name="native_storage_clear">Εκκαθάριση κρυφής μνήμης</string>
+    <string name="native_storage_clear_file">Διαγραφή προσωρινού αντιγράφου</string>
+    <string name="native_storage_cache_empty">Δεν υπάρχουν προσωρινά αρχεία για διαγραφή</string>
+    <string name="native_storage_cache_help">Διαγράφονται μόνο τα προσωρινά αντίγραφα των αρχείων που έχουν ληφθεί.</string>
     <string name="native_storage_clear_text">Remove <xliff:g id="files_and_size" example="3 files · 15 MB">%1$s</xliff:g> from this device? The attachments stay listed in the vault. To open them again, you’ll need another device that still has the files.</string>
-    <string name="native_storage_skipped">Some files are in use or no longer eligible. Keyguard kept them.</string>
+    <string name="native_storage_skipped">Ορισμένα αρχεία είναι σε χρήση ή δεν πληρούν πλέον τις προϋποθέσεις διαγραφής. Το Keyguard τα διατήρησε.</string>
     <string name="native_storage_section_title">Σε αυτή τη συσκευή</string>
     <string name="native_attachment_download_title">Αυτόματη λήψη συνημμένων</string>
     <string name="native_attachment_download_on_demand">Μόνο όταν ζητηθεί</string>
@@ -1876,7 +2066,7 @@
     <string name="native_storage_items">Στοιχεία &amp; ιστορικό</string>
     <string name="native_storage_files">Αρχεία</string>
     <string name="native_storage_waiting">Εκκρεμείς αλλαγές</string>
-    <!-- Review fields and conflicts -->
+    <!-- Review fields -->
     <string name="native_change_review_required_text">Οι λεπτομέρειες άλλαξαν. Ελέγξτε τις ξανά.</string>
     <string name="native_review_password_modified">Τελευταία τροποποίηση κωδικού πρόσβασης</string>
     <string name="native_review_icon">Προσαρμοσμένο εικονίδιο</string>
@@ -1887,19 +2077,48 @@
     <string name="native_review_copies">Αντίγραφα του στοιχείου</string>
     <string name="native_review_no_preview">Δεν υπάρχει προεπισκόπηση για αυτό το πεδίο.</string>
     <string name="native_review_failed">Δεν ήταν δυνατός ο έλεγχος αυτών των αλλαγών. Δοκιμάστε ξανά.</string>
+    <!-- Conflict discovery and review -->
     <string name="native_conflicts_title">Έλεγχος διενέξεων</string>
+    <string name="native_conflicts_intro">Open an item to compare changes.</string>
+    <string name="native_conflicts_none_left">No conflicts left</string>
+    <string name="native_conflicts_failed">Couldn’t load conflicts</string>
+    <string name="native_conflicts_badge">Conflicting changes</string>
+    <string name="native_conflicts_view_only">View only</string>
+    <string name="native_conflicts_saved">Version saved</string>
     <string name="native_conflicts_empty">Δεν υπάρχουν αντικρουόμενες τιμές σε αυτή τη συσκευή.</string>
     <string name="native_conflicts_help">Αυτά τα πεδία άλλαξαν σε διαφορετικές συσκευές. Αναπτύξτε ένα πεδίο για να συγκρίνετε τις εκδόσεις.</string>
     <string name="native_conflicts_read_only">Αυτό το στοιχείο είναι μόνο για ανάγνωση. Μπορείτε να συγκρίνετε εκδόσεις, αλλά για να επιλέξετε μία χρειάζεστε πρόσβαση επεξεργασίας.</string>
     <string name="native_conflicts_current">Τρέχουσα τιμή</string>
     <string name="native_conflicts_other">Άλλη τιμή</string>
-    <string name="native_conflicts_unavailable">Η τιμή δεν έχει ληφθεί. Συγχρονίστε πριν επιλέξετε έκδοση.</string>
+    <string name="native_conflicts_incomplete">All versions must be available before you can choose one.</string>
+    <string name="native_conflicts_after_sync">Some versions are still missing.</string>
     <string name="native_conflicts_deleted">Το πεδίο διαγράφηκε</string>
     <!-- Button: keep this version of a conflicting field. -->
     <string name="native_conflicts_use">Διατήρηση αυτής της έκδοσης</string>
     <string name="native_conflicts_confirm">Αποθήκευση αυτής της έκδοσης ως νέας αλλαγής; Οι άλλες συσκευές θα τη λάβουν όταν συγχρονιστούν.</string>
+    <string name="native_conflicts_confirm_deletion">Keep this field deleted? Other devices will receive this change when they sync.</string>
     <string name="native_conflicts_show">Εμφάνιση εκδόσεων</string>
     <string name="native_conflicts_author"><xliff:g id="author" example="Ann">%1$s</xliff:g> · <xliff:g id="device" example="Pixel 9">%2$s</xliff:g> · <xliff:g id="time" example="12:30">%3$s</xliff:g></string>
+    <!-- Item change history -->
+    <string name="native_history_title">Change history</string>
+    <!-- Local clock time under the date of receipt. -->
+    <string name="native_history_received">Received <xliff:g id="time" example="10:42">%1$s</xliff:g></string>
+    <string name="native_history_edit_time">Time on editing device</string>
+    <string name="native_history_partial">Some earlier changes haven’t arrived yet.</string>
+    <string name="native_history_help">Shows changes received on this device. Older values may no longer be available.</string>
+    <string name="native_history_empty">No changes on this device.</string>
+    <string name="native_history_failed">Couldn’t load change history</string>
+    <string name="native_history_more_failed">Couldn’t load older changes</string>
+    <string name="native_history_other">Other fields</string>
+    <!-- Action labels followed by a list of field names, e.g. “Changed · Password, Notes”. -->
+    <string name="native_history_changed">Changed</string>
+    <string name="native_history_removed">Removed</string>
+    <!-- Standalone field names in change history. -->
+    <string name="native_history_favorite">Favorite status</string>
+    <string name="native_history_link">Link</string>
+    <string name="native_history_created">Creation date</string>
+    <string name="native_history_location">Previous location</string>
+    <string name="native_history_type">Item type</string>
     <!-- Kept copies and excluded changes -->
     <!-- Label of a read-only copy of a collection that this device kept after losing access. -->
     <string name="native_kept_copy_title">Διατηρημένο αντίγραφο</string>
@@ -1926,12 +2145,12 @@
     <string name="native_recovery_code_not_saved">Δεν έχει αποθηκευτεί ακόμη</string>
     <string name="native_recovery_code_saved_on">Αποθηκεύτηκε στις <xliff:g id="date" example="24 Nov 2026">%1$s</xliff:g></string>
     <!-- Native account activity -->
-    <string name="native_activity_title">Activity log</string>
-    <string name="native_activity_more">Show earlier activity</string>
-    <string name="native_activity_help">Times show when this device received each change. Names are current.</string>
-    <string name="native_activity_empty">No activity on this device</string>
-    <string name="native_activity_failed">Couldn’t load the activity log</string>
-    <string name="native_activity_created">Created the vault</string>
+    <string name="native_activity_title">Αρχείο καταγραφής δραστηριότητας</string>
+    <string name="native_activity_more">Εμφάνιση παλαιότερης δραστηριότητας</string>
+    <string name="native_activity_help">Οι ώρες δείχνουν πότε η συσκευή αυτή έλαβε κάθε αλλαγή. Εμφανίζονται τα τρέχοντα ονόματα.</string>
+    <string name="native_activity_empty">Καμία δραστηριότητα σε αυτή τη συσκευή</string>
+    <string name="native_activity_failed">Δεν ήταν δυνατή η φόρτωση του αρχείου καταγραφής δραστηριότητας</string>
+    <string name="native_activity_created">Δημιούργησε το θησαυροφυλάκιο</string>
     <string name="native_activity_invited">Invited <xliff:g id="person" example="Ann">%1$s</xliff:g></string>
     <string name="native_activity_removed">Removed <xliff:g id="person" example="Ann">%1$s</xliff:g> from the vault</string>
     <string name="native_activity_renamed">Changed the name of <xliff:g id="person" example="Ann">%1$s</xliff:g></string>
@@ -1945,10 +2164,10 @@
     <string name="native_activity_revoke_view">Revoked view access for <xliff:g id="person" example="Ann">%1$s</xliff:g> in <xliff:g id="collection" example="Family">%2$s</xliff:g></string>
     <string name="native_activity_collection_created">Created collection “<xliff:g id="collection" example="Family">%1$s</xliff:g>”</string>
     <string name="native_activity_collection_deleted">Deleted collection “<xliff:g id="collection" example="Family">%1$s</xliff:g>”</string>
-    <string name="native_activity_icon_changed">Changed the shared vault icon</string>
-    <string name="native_activity_icon_removed">Removed the shared vault icon</string>
+    <string name="native_activity_icon_changed">Τροποποίησε το εικονίδιο του κοινόχρηστου θησαυροφυλακίου</string>
+    <string name="native_activity_icon_removed">Αφαιρέθηκε το κοινόχρηστο εικονίδιο του θησαυροφυλακίου</string>
     <string name="native_activity_minimum">Set the minimum vault version to <xliff:g id="version" example="2">%1$s</xliff:g></string>
-    <string name="native_activity_keys">Updated collection keys</string>
+    <string name="native_activity_keys">Ενημερώθηκαν τα κλειδιά συλλογών</string>
     <!-- Vault fingerprint, separate from the temporary pairing digits. -->
     <!-- The first digit groups of a security code, shortened. -->
     <string name="native_fingerprint_short"><xliff:g id="digits" example="48210 93755 62118">%1$s</xliff:g> …</string>
@@ -2294,6 +2513,12 @@
     <string name="quick_search_no_matches_title">Δεν βρέθηκαν αντιστοιχίες</string>
     <string name="quick_search_empty_hint">Πληκτρολογήστε για να βρείτε στοιχεία σύνδεσης.</string>
     <string name="quick_search_select_result_hint">Επιλέξτε ένα αποτέλεσμα για να δείτε τις λεπτομέρειές του.</string>
+    <!-- The item's collections determine which fields a member can see and which actions they can take. -->
+    <string name="vault_view_collection_permissions_unavailable_title">Some fields and actions are hidden until Keyguard can check collection permissions.</string>
+    <!-- Links are app and website addresses in a vault item or its copy in a Send. -->
+    <string name="vault_view_uri_load_failed_title">Could not load links</string>
+    <!-- Links that use protected fields, such as the item's password. -->
+    <string name="vault_view_protected_uris_title">Protected links</string>
     <!-- A label for the CVV code of the card -->
     <string name="vault_view_card_cvv_label">Κωδικός ασφαλείας</string>
     <string name="vault_view_saved_to_label">Αποθηκεύτηκε στον λογαριασμό <xliff:g id="email" example="username@example.com">%1$s</xliff:g> στον διακομιστή <xliff:g id="host" example="vault.bitwarden.com">%2$s</xliff:g></string>
@@ -2316,6 +2541,9 @@
     <!-- Open navigation to address. The text should be as short as possible! -->
     <string name="vault_view_navigate_action">Οδηγίες διαδρομής</string>
     <string name="vault_view_open_in_browser_action">Άνοιγμα στο πρόγραμμα περιήγησης</string>
+    <!-- Short action beside “Protected links”. It requests verification before showing the links. -->
+    <string name="vault_view_reveal_protected_uris_action">Reveal</string>
+    <string name="vault_view_reveal_wifi_qr_action">Reveal Wi-Fi QR code</string>
     <string name="vault_status_no_vault_title">Δεν υπάρχει ακόμη θησαυροφυλάκιο</string>
     <string name="vault_setup_open_keyguard_hint">Ανοίξτε το Keyguard για να δημιουργήσετε το θησαυροφυλάκιό σας.</string>
     <string name="vault_recents_title">Πρόσφατα</string>
@@ -2487,9 +2715,9 @@
     <string name="watchtower_alerts_empty_text">Οι προειδοποιήσεις ασφαλείας για τα στοιχεία του θησαυροφυλακίου σας εμφανίζονται εδώ.</string>
     <string name="watchtower_alerts_unread_label">Μη αναγνωσμένη</string>
     <string name="watchtower_mark_all_as_read_title">Σήμανση όλων ως αναγνωσμένων</string>
-    <!-- Android foreground notification for both sharing flows. Do not include vault or website details. -->
-    <string name="notification_vault_share_channel_name">Κοινοποίηση σε πρόγραμμα περιήγησης</string>
-    <string name="notification_vault_share_title">Γίνεται κοινοποίηση σε πρόγραμμα περιήγησης</string>
+    <!-- Android foreground notification for browser access and item transfers. Omit vault and website details. -->
+    <string name="notification_vault_share_channel_label">Κοινοποίηση θησαυροφυλακίου</string>
+    <string name="notification_vault_share_active_title">Γίνεται κοινοποίηση σε άλλη συσκευή</string>
     <string name="notification_vault_share_connected">Συνδέθηκε · Χρόνος που απομένει: <xliff:g id="time" example="4:59">%1$s</xliff:g></string>
     <string name="notification_vault_share_requested">Ελέγξτε ένα αίτημα συμπλήρωσης · Χρόνος που απομένει: <xliff:g id="time" example="0:59">%1$s</xliff:g></string>
     <string name="notification_vault_share_review">Έλεγχος</string>
@@ -2525,6 +2753,7 @@
     <string name="exportaccount_wizard_items_detail">Χρησιμοποιήστε τα φίλτρα για να επιλέξετε ποια στοιχεία θα εξαχθούν.</string>
     <string name="exportaccount_wizard_password_title">Προστασία αρχείου</string>
     <string name="exportaccount_wizard_password_detail">Το Keyguard κρυπτογραφεί το αρχείο με αυτόν τον κωδικό πρόσβασης. Τον χρειάζεστε για να ανοίξετε το αρχείο.</string>
+    <string name="exportaccount_wizard_storage_permission">Επιτρέψτε την πρόσβαση στον αποθηκευτικό χώρο για να αποθηκεύσετε το αρχείο εξαγωγής</string>
     <string name="exportaccount_wizard_review_title">Έλεγχος εξαγωγής</string>
     <string name="exportaccount_wizard_review_detail">Ελέγξτε τις επιλογές σας και έπειτα εξαγάγετε το αρχείο.</string>
     <string name="exportaccount_review_attachments_enabled">Ενεργοποιημένο, <xliff:g id="size" example="12 MB">%1$s</xliff:g></string>
@@ -3328,6 +3557,7 @@
     <string name="gpg_agent_setup_android_how_does_it_work_1">Ο πράκτορας GPG λαμβάνει αιτήματα από το GnuPG και τα προωθεί στην εφαρμογή Keyguard αντί να εκτελεί ο ίδιος την ευαίσθητη λειτουργία.</string>
     <string name="gpg_agent_setup_android_how_does_it_work_2">Η επικοινωνία γίνεται σε δύο βήματα: πρώτα ο πράκτορας ειδοποιεί την εφαρμογή να ξεκινήσει μια συνεδρία και, στη συνέχεια, οι δύο πλευρές συνδέονται μέσω ενός τοπικού καναλιού TCP και ανταλλάσσουν κρυπτογραφημένα μηνύματα. Ο πράκτορας GPG λειτουργεί ως ενδιάμεσος, ενώ η εφαρμογή Keyguard εκτελεί τις ίδιες τις λειτουργίες.</string>
     <string name="gpg_keys_capability_sign">Υπογραφή</string>
+    <string name="gpg_keys_capability_authenticate">Authenticate</string>
     <string name="gpg_key_status">Κατάσταση κλειδιού GPG</string>
     <string name="gpg_key_status_revoked_text">Αυτό το κλειδί GPG έχει ανακληθεί και δεν πρέπει να χρησιμοποιείται.</string>
     <string name="gpg_key_status_expired_text">Αυτό το κλειδί GPG έχει λήξει και δεν πρέπει να χρησιμοποιείται.</string>
@@ -3492,14 +3722,14 @@
     <string name="pref_item_automatic_backups_check_destination">Έλεγχος προορισμού</string>
     <string name="pref_item_automatic_backups_create_repository">Αυτός ο προορισμός είναι κενός. Η ενεργοποίηση των αντιγράφων ασφαλείας θα δημιουργήσει εδώ ένα αποθετήριο αντιγράφων ασφαλείας.</string>
     <string name="pref_item_automatic_backups_adopt_empty">Αυτό το αποθετήριο δεν έχει στιγμιότυπα. Ενεργοποιήστε τα αντίγραφα ασφαλείας για να το χρησιμοποιήσετε.</string>
-    <plurals name="pref_item_automatic_backups_adopt_repository">
-        <item quantity="one">This repository has %1$d snapshot. The latest is from %2$s. Your retention setting may delete older snapshots.</item>
-        <item quantity="other">This repository has %1$d snapshots. The latest is from %2$s. Your retention setting may delete older snapshots.</item>
-    </plurals>
+    <string name="pref_item_automatic_backups_adopt_retention_warning">Ανάλογα με τη ρύθμιση διατήρησης, ενδέχεται να διαγραφούν παλαιότερα στιγμιότυπα.</string>
+    <!-- The first argument is a full sentence from pref_item_automatic_backups_repository_snapshots_plural. -->
+    <string name="pref_item_automatic_backups_repository_summary"><xliff:g id="snapshots" example="This repository has 3 snapshots.">%1$s</xliff:g> The latest is from <xliff:g id="date" example="1 January 2026, 12:30">%2$s</xliff:g>.</string>
     <string name="pref_item_automatic_backups_setup_again">Ρυθμίστε ξανά τα αντίγραφα ασφαλείας, ώστε να επαληθευτεί ο προορισμός πριν από την εγγραφή.</string>
     <string name="pref_item_automatic_backups_wizard_title">Ρύθμιση αντιγράφων ασφαλείας</string>
     <string name="pref_item_automatic_backups_wizard_destination_title">Επιλέξτε προορισμό</string>
     <string name="pref_item_automatic_backups_wizard_destination_detail">Αποθηκεύστε αντίγραφα ασφαλείας σε φάκελο, σε διακομιστή WebDAV ή σε χώρο αποθήκευσης συμβατό με S3.</string>
+    <string name="pref_item_automatic_backups_wizard_destination_access">Το Keyguard χρειάζεται δικαιώματα ανάγνωσης και εγγραφής στην τοποθεσία των αντιγράφων ασφαλείας.</string>
     <string name="pref_item_automatic_backups_wizard_protection_title">Προστατέψτε τα αντίγραφα ασφαλείας σας</string>
     <string name="pref_item_automatic_backups_wizard_protection_detail">Προσθέστε έναν κωδικό πρόσβασης για να κρυπτογραφήσετε τα αρχεία αντιγράφων ασφαλείας σας. Φυλάξτε τον σε ασφαλές μέρος· θα τον χρειαστείτε για την επαναφορά τους.</string>
     <string name="pref_item_automatic_backups_wizard_contents_title">Επιλέξτε τι θα διατηρείται</string>
@@ -3629,7 +3859,7 @@
     <string name="gpg_user_ids_empty">Δεν υπάρχουν ενεργά αναγνωριστικά χρήστη</string>
     <string name="gpg_user_ids_retry_at">Οι χρόνοι υπογραφής του κλειδιού εμποδίζουν αυτή την αλλαγή. Δοκιμάστε ξανά μετά την εξής ημερομηνία και ώρα: %1$s. Ελέγξτε ότι τα ρολόγια των συσκευών σας είναι σωστά.</string>
     <string name="gpg_user_ids_time_conflict">Οι χρόνοι υπογραφής του κλειδιού εμποδίζουν αυτή την αλλαγή. Ελέγξτε ότι τα ρολόγια των συσκευών σας είναι σωστά.</string>
-    <!-- Vault item picker title shared by field linking and Send to web. -->
+    <!-- Vault item picker title shared by field linking and Send to another device. -->
     <string name="cipher_field_picker_items_title">Επιλογή στοιχείου</string>
     <string name="cipher_field_picker_fields_title">Επιλογή πεδίου</string>
     <string name="cipher_field_picker_items_empty">Δεν υπάρχουν στοιχεία με κωδικό πρόσβασης ή προσαρμοσμένα πεδία</string>
@@ -3734,25 +3964,29 @@
     <string name="agent_auto_setup_discard_action">Απόρριψη</string>
     <string name="agent_auto_setup_step_settings_title">Επιλογή ρυθμίσεων</string>
     <string name="agent_auto_setup_step_settings_detail">Επιλέξτε τις συνδέσεις και τα τερματικά που θα χρησιμοποιούν το Keyguard.</string>
+    <string name="agent_auto_setup_step_terminals_detail">Επιλέξτε ποια τερματικά θα χρησιμοποιούν το Keyguard.</string>
     <string name="agent_auto_setup_step_review_title">Έλεγχος αλλαγών</string>
     <string name="agent_auto_setup_step_review_detail">Ελέγξτε τα παρακάτω αρχεία πριν εφαρμόσετε τις αλλαγές.</string>
     <string name="agent_auto_setup_step_review_no_changes_detail">Δεν χρειάζονται αλλαγές στα αρχεία. Ελέγξτε τη σύνδεση με τον πράκτορα για να συνεχίσετε.</string>
     <string name="agent_auto_setup_step_undo_title">Έλεγχος αφαίρεσης</string>
+    <string name="agent_auto_setup_step_undo_record_detail">Το Keyguard θα αφαιρέσει την καταχώριση που διατηρεί για αυτή τη ρύθμιση. Τα αρχεία ρυθμίσεών σας δεν θα αλλάξουν.</string>
     <string name="agent_auto_setup_step_undo_detail">Αφαιρέστε τις ρυθμίσεις που έχει καταγράψει το Keyguard. Ελέγξτε τα αρχεία πριν συνεχίσετε.</string>
     <string name="agent_auto_setup_step_run_title">Εκτέλεση ρύθμισης</string>
     <string name="agent_auto_setup_step_run_detail">Εκτελέστε την εντολή στο τερματικό σας. Το βοηθητικό πρόγραμμα εμφανίζει τις αλλαγές και ζητά επιβεβαίωση πριν τις εφαρμόσει.</string>
     <string name="agent_auto_setup_step_check_title">Έλεγχος σύνδεσης</string>
     <string name="agent_auto_setup_step_check_detail">Ανοίξτε ένα νέο τερματικό για να χρησιμοποιήσετε τη ρύθμιση. Η υπογραφή και ο απομακρυσμένος έλεγχος ταυτότητας χρειάζονται ακόμη δοκιμή με το κλειδί που επιλέξατε.</string>
     <string name="agent_auto_setup_step_finish_title">Ολοκλήρωση</string>
+    <string name="agent_auto_setup_hosts_label">Κεντρικοί υπολογιστές SSH</string>
+    <string name="agent_auto_setup_terminals_label">Τερματικά</string>
     <string name="agent_auto_setup_hosts_all">Όλα τα συστήματα υποδοχής SSH</string>
     <string name="agent_auto_setup_hosts_one">Ένα σύστημα υποδοχής SSH ή ψευδώνυμο</string>
     <string name="agent_auto_setup_host_label">Σύστημα υποδοχής ή ψευδώνυμο</string>
     <string name="agent_auto_setup_host_error">Εισαγάγετε ένα σύστημα υποδοχής ή ψευδώνυμο χρησιμοποιώντας γράμματα, αριθμούς, τελείες, παύλες ή κάτω παύλες.</string>
-    <string name="agent_auto_setup_ssh_config_only">Μόνο ρύθμιση SSH</string>
     <string name="agent_auto_setup_reviewing_status">Έλεγχος αλλαγών</string>
     <string name="agent_auto_setup_applying_status">Εφαρμογή αλλαγών</string>
     <string name="agent_auto_setup_review_required_note">Ελέγξτε την τρέχουσα ρύθμιση πριν συνεχίσετε.</string>
     <string name="agent_auto_setup_apply_action">Εφαρμογή αλλαγών</string>
+    <string name="agent_auto_setup_remove_record_action">Αφαίρεση καταχώρισης ρύθμισης</string>
     <string name="agent_auto_setup_remove_action">Αφαίρεση ρύθμισης</string>
     <string name="agent_auto_setup_check_action">Έλεγχος σύνδεσης με τον πράκτορα</string>
     <string name="agent_auto_setup_refresh_action">Ανανέωση ελέγχου</string>
@@ -3920,6 +4154,20 @@
     <!-- The placeholder is a lowercase connection type, such as “relay” or “local network”. -->
     <string name="app_link_device_behind_via">Δεν είναι ενημερωμένη. Συνδέθηκε μέσω <xliff:g id="transport" example="relay">%1$s</xliff:g></string>
     <string name="app_link_device_never_seen">Δεν έχει συνδεθεί ποτέ</string>
+    <!-- Linked device details. A missing inviter name uses the standalone “Linked” label. -->
+    <string name="app_link_device_created">Δημιουργήθηκε η σύνδεση</string>
+    <string name="app_link_device_linked_by">Linked by <xliff:g id="device" example="Pixel 9">%1$s</xliff:g></string>
+    <string name="app_link_device_linked">Συνδέθηκε</string>
+    <string name="app_link_device_disconnected">Δεν υπάρχει ενεργή σύνδεση</string>
+    <string name="app_link_device_unavailable">Αυτή η συσκευή δεν είναι πλέον συνδεδεμένη.</string>
+    <!-- Identifies the device’s public key. This fingerprint is unrelated to biometric unlock. -->
+    <string name="app_link_device_fingerprint">Αποτύπωμα συσκευής</string>
+    <!-- Short status under the Vault invitations heading on a linked device. -->
+    <string name="app_link_invitations_ready">Έτοιμη για λήψη</string>
+    <!-- Standalone summaries in the linked device list. -->
+    <string name="app_link_invitations_pending">Εκκρεμεί πρόσκληση για θησαυροφυλάκιο</string>
+    <string name="app_link_invitations_setup">Απαιτείται ρύθμιση για τις προσκλήσεις θησαυροφυλακίου</string>
+    <string name="app_link_invitations_unavailable">Οι προσκλήσεις θησαυροφυλακίου δεν είναι διαθέσιμες</string>
     <string name="app_link_transport_lan">τοπικού δικτύου</string>
     <string name="app_link_transport_stun">άμεσης σύνδεσης</string>
     <string name="app_link_transport_turn">διακομιστή TURN</string>
@@ -3984,7 +4232,6 @@
     <string name="app_link_pairing_connecting_text">Γίνεται σύνδεση με την άλλη συσκευή…</string>
     <string name="app_link_pairing_transferring_text">Αντιγραφή των δεδομένων…</string>
     <string name="app_link_pairing_sas_title">Εισαγάγετε αυτά τα ψηφία στην άλλη συσκευή</string>
-    <string name="app_link_pairing_sas_compare_title">Ελέγξτε ότι η άλλη συσκευή εμφανίζει τα ίδια ψηφία</string>
     <string name="app_link_pairing_sas_compare_text">Όταν η άλλη συσκευή εμφανίσει τα ίδια ψηφία, επιλέξτε Ναι, ταιριάζουν.</string>
     <string name="app_link_pairing_sas_match_yes">Ναι, ταιριάζουν</string>
     <string name="app_link_pairing_sas_enter_title">Εισαγάγετε τα ψηφία που εμφανίζονται στην άλλη συσκευή</string>
@@ -4018,15 +4265,18 @@
     <string name="app_link_alert_removed_this_by_former_text">Μια συσκευή που δεν είναι πλέον συνδεδεμένη αφαίρεσε αυτή τη συσκευή. Αν δεν το κάνατε εσείς, συνδέστε ξανά τις συσκευές σας.</string>
     <string name="app_link_alert_removed_with_text">Η συσκευή <xliff:g id="device" example="Phone">%1$s</xliff:g> αφαιρέθηκε μαζί με τη συσκευή που την πρόσθεσε.</string>
     <string name="app_link_alert_left_text">Η συσκευή <xliff:g id="device" example="Phone">%1$s</xliff:g> αποχώρησε.</string>
-    <!-- Temporary browser access and one-time web transfers. The phone displays the digits. -->
+    <!-- Shared by browser access and one-time item transfers. The phone displays the digits. -->
+    <string name="vault_share_verify_step_title">Επαλήθευση της σύνδεσης</string>
     <string name="vault_share_password_safety_note">Εισαγάγετε τον κωδικό πρόσβασης της εφαρμογής μόνο στο Keyguard σε αυτή τη συσκευή.</string>
     <string name="vault_share_confirm_button">Ναι, συνέχεια</string>
     <string name="vault_share_cancel_button">Όχι, ακύρωση</string>
-    <string name="vault_share_time_remaining">Χρόνος που απομένει: <xliff:g id="time" example="2:59">%1$s</xliff:g></string>
     <string name="vault_share_encryption_title">Διατερματική κρυπτογράφηση</string>
-    <string name="vault_share_verify_step_title">Επαλήθευση της σύνδεσης</string>
     <string name="vault_share_relay_note">Σύνδεση μέσω του διακομιστή αναμετάδοσης του Keyguard</string>
-    <!-- Share with a browser. The phone reviews each login request, even during timed access. -->
+    <string name="vault_share_time_remaining">Χρόνος που απομένει: <xliff:g id="time" example="2:59">%1$s</xliff:g></string>
+    <string name="vault_share_full_field_name">Full name of field <xliff:g id="number" example="2">%1$d</xliff:g></string>
+    <!-- Shown on both the sending and receiving devices. -->
+    <string name="web_share_keep_open_note">Κρατήστε αυτή την οθόνη ανοιχτή μέχρι να ολοκληρωθεί η μεταφορά.</string>
+    <!-- Temporary browser access. The phone approves each fill, even during timed access. -->
     <string name="phone_share_title">Κοινοποίηση σε πρόγραμμα περιήγησης</string>
     <string name="phone_share_scan_title">Συμπλήρωση στοιχείων σύνδεσης από το τηλέφωνο</string>
     <string name="phone_share_intro_text">Συνδέστε προσωρινά την επέκταση Keyguard. Εγκρίνετε κάθε συμπλήρωση στο τηλέφωνό σας.</string>
@@ -4040,71 +4290,112 @@
     <string name="phone_share_scan_warning">Σαρώνετε μόνο κωδικό από την επέκταση Keyguard. Μη χρησιμοποιείτε ποτέ κωδικό από ιστότοπο ή μήνυμα.</string>
     <string name="phone_share_code_title">Πληκτρολογήστε αυτά τα ψηφία στην επέκταση Keyguard.</string>
     <string name="phone_share_confirm_title">Δέχτηκε η επέκταση τον κωδικό που εισαγάγατε;</string>
+    <!-- Waiting for a browser request and reviewing the requested login. -->
     <string name="phone_share_ready_title">Έτοιμο για αιτήματα</string>
     <string name="phone_share_ready_text">Κρατήστε αυτή την οθόνη ανοιχτή. Στη σελίδα σύνδεσης, ζητήστε από την επέκταση Keyguard να συμπληρώσει από το τηλέφωνό σας.</string>
     <string name="phone_share_ready_background_text">Στη σελίδα σύνδεσης, ζητήστε από την επέκταση Keyguard να συμπληρώσει από το τηλέφωνό σας. Πατήστε την ειδοποίηση για να ελέγξετε κάθε αίτημα. Το κλείδωμα του θησαυροφυλακίου τερματίζει την πρόσβαση.</string>
+    <string name="phone_share_checking_title">Έλεγχος αιτήματος…</string>
     <string name="phone_share_fill">Συμπλήρωση από το τηλέφωνο</string>
+    <string name="phone_share_full_address_label">Πλήρης διεύθυνση</string>
     <string name="phone_share_origin_warning">Ελέγξτε τη διεύθυνση στη γραμμή διευθύνσεων του προγράμματος περιήγησης. Το τηλέφωνό σας δεν μπορεί να επαληθεύσει τη διεύθυνση που αναφέρει η επέκταση.</string>
+    <!-- On compact screens the address warning and the note about verification appear separately. -->
+    <string name="phone_share_address_warning">Ελέγξτε τη γραμμή διευθύνσεων του προγράμματος περιήγησης.</string>
+    <string name="phone_share_origin_note">Το τηλέφωνό σας δεν μπορεί να επαληθεύσει τη διεύθυνση που αναφέρει η επέκταση.</string>
     <string name="phone_share_choose_login_title">Επιλογή στοιχείου σύνδεσης</string>
+    <string name="phone_share_empty_text">Κανένα κατάλληλο στοιχείο σύνδεσης δεν αντιστοιχεί σε αυτή τη διεύθυνση.</string>
+    <!-- Access duration and the logins available during timed access. -->
     <string name="phone_share_duration_title">Διάρκεια πρόσβασης</string>
     <string name="phone_share_duration_once">Συμπλήρωση μία φορά</string>
+    <string name="phone_share_scope_title">Eligible logins in <xliff:g id="account" example="Work">%1$s</xliff:g></string>
     <string name="phone_share_scope_note">Εγκρίνετε κάθε αίτημα στο τηλέφωνό σας.</string>
     <string name="phone_share_select_all_logins">Επιλογή όλων των κατάλληλων στοιχείων σύνδεσης σε αυτόν τον λογαριασμό</string>
+    <string name="phone_share_required_login_note">Απαιτείται για αυτή τη συμπλήρωση</string>
     <string name="phone_share_password_retention_warning">Το πρόγραμμα περιήγησης μπορεί να διατηρήσει τον κωδικό πρόσβασής σας μετά τη λήξη της πρόσβασης.</string>
     <string name="phone_share_approve_button">Έγκριση και συμπλήρωση</string>
     <string name="phone_share_end_access_button">Τερματισμός πρόσβασης</string>
     <string name="phone_share_ended_title">Η πρόσβαση τερματίστηκε</string>
-    <string name="phone_share_empty_text">Κανένα κατάλληλο στοιχείο σύνδεσης δεν αντιστοιχεί σε αυτή τη διεύθυνση.</string>
     <string name="phone_share_failed_title">Δεν ήταν δυνατή η ολοκλήρωση του αιτήματος</string>
     <string name="phone_share_failed_text">Το αίτημα απέτυχε ή έληξε. Ξεκινήστε ξανά με νέο κωδικό.</string>
-    <!-- Send to web. Send is a one-time action here, separate from Bitwarden Send. -->
-    <string name="web_share_title">Αποστολή στον ιστό</string>
-    <string name="web_share_scan_title">Αποστολή στοιχείου στο πρόγραμμα περιήγησης</string>
-    <string name="web_share_intro_text">Κοινοποιήστε ένα αντίγραφο μίας χρήσης των επιλεγμένων πεδίων και συνημμένων. Δεν χρειάζεται να είναι εγκατεστημένο το Keyguard στον υπολογιστή.</string>
-    <string name="web_share_scan_step_title">Άνοιγμα της σελίδας λήψης</string>
-    <string name="web_share_address_step_title">Έλεγχος της διεύθυνσης</string>
-    <string name="web_share_verify_step_text">Σαρώστε τον κωδικό QR, εισαγάγετε στη σελίδα τα έξι ψηφία από το τηλέφωνό σας και μετά επιβεβαιώστε στο τηλέφωνό σας.</string>
-    <string name="web_share_scanned_verify_step_text">Εισαγάγετε στη σελίδα τα έξι ψηφία από το τηλέφωνό σας και μετά επιβεβαιώστε στο τηλέφωνό σας.</string>
+    <!-- Send to another device. Send is a one-time action here, separate from Bitwarden Send. -->
+    <string name="item_share_title">Αποστολή σε άλλη συσκευή</string>
+    <string name="item_share_scan_title">Αποστολή αντιγράφου μίας χρήσης</string>
+    <string name="item_share_description">Κοινοποιήστε επιλεγμένα πεδία και συνημμένα στο Keyguard ή σε πρόγραμμα περιήγησης.</string>
+    <string name="item_share_scan_step_title">Εμφανίστε έναν κωδικό QR στην άλλη συσκευή</string>
+    <!-- The first three arguments are menu labels in Keyguard. The last is the browser address. -->
+    <string name="item_share_scan_text">In Keyguard, choose <xliff:g id="vault" example="Vault">%1$s</xliff:g> → <xliff:g id="more" example="More">%2$s</xliff:g> → <xliff:g id="receive" example="Receive from another device">%3$s</xliff:g>. In a browser, open <xliff:g id="address" example="keyguard.dev/receive/">%4$s</xliff:g>.</string>
+    <string name="item_share_check_device_step_title">Ελέγξτε τη συσκευή που θα λάβει το στοιχείο</string>
+    <string name="item_share_verify_step_text">Σαρώστε τον κωδικό QR. Εισαγάγετε τα έξι ψηφία στη συσκευή που θα λάβει το στοιχείο και μετά επιβεβαιώστε στο τηλέφωνό σας.</string>
+    <string name="item_share_scanned_verify_step_text">Εισαγάγετε τα έξι ψηφία στη συσκευή λήψης και μετά επιβεβαιώστε στο τηλέφωνό σας.</string>
     <string name="web_share_send_step_title">Έλεγχος και αποστολή</string>
     <string name="web_share_send_step_text">Επιλέξτε ένα στοιχείο, ελέγξτε τα πεδία και τα συνημμένα που θέλετε να κοινοποιήσετε και μετά πατήστε «Αποστολή μία φορά».</string>
+    <!-- Shown when the user has already selected an item. -->
     <string name="web_share_selected_step_text">Ελέγξτε την επιλογή σας και πατήστε «Αποστολή μία φορά».</string>
-    <string name="web_share_encryption_text">Το τηλέφωνό σας κρυπτογραφεί την επιλογή σας και η καρτέλα του προγράμματος περιήγησης την αποκρυπτογραφεί. Ο διακομιστής αναμετάδοσης του Keyguard δεν μπορεί να τη διαβάσει.</string>
-    <string name="web_share_scan_text">Σε έναν υπολογιστή που εμπιστεύεστε, ανοίξτε το <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> και εμφανίστε τον κωδικό QR.</string>
-    <string name="web_share_code_title">Εισαγάγετε αυτά τα έξι ψηφία στο <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g>.</string>
-    <string name="web_share_confirm_title">Δέχτηκε η σελίδα στο <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> τον κωδικό σας;</string>
+    <string name="item_share_encryption_text">Μόνο η συσκευή που λαμβάνει τα δεδομένα μπορεί να αποκρυπτογραφήσει ό,τι επιλέξατε να στείλετε. Ο διακομιστής αναμετάδοσης του Keyguard δεν μπορεί να το διαβάσει.</string>
+    <string name="item_share_scan_warning">Μη σαρώσετε ποτέ κωδικό που έχει προωθηθεί. Σαρώνετε μόνο κωδικούς που εμφανίζονται σε συσκευή που εμπιστεύεστε.</string>
+    <string name="item_share_code_title">Enter these six digits in Keyguard or at <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> on the other device.</string>
+    <string name="item_share_confirm_title">Did Keyguard or <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> accept the code on the other device?</string>
+    <!-- Choose an item, select fields and attachments, then review the transfer. -->
     <string name="web_share_pick_text">Επιλέξτε ένα στοιχείο. Στη συνέχεια θα αποφασίσετε ποια πεδία και συνημμένα θα στείλετε.</string>
     <string name="web_share_search_placeholder">Αναζήτηση στοιχείων</string>
+    <string name="item_share_unlock_title">Επιβεβαιώστε την ταυτότητά σας</string>
     <string name="web_share_unlock_text">Επιβεβαιώστε την ταυτότητά σας για να επιλέξετε τι θα κοινοποιήσετε από αυτό το στοιχείο.</string>
     <string name="web_share_select_title">Επιλογή περιεχομένου για αποστολή</string>
-    <string name="web_share_connect_button">Σύνδεση προγράμματος περιήγησης</string>
-    <string name="web_share_end_title">Τερματισμός μεταφοράς;</string>
-    <string name="web_share_end_text">Θα χρειαστεί να σαρώσετε νέο κωδικό QR για να ξεκινήσετε ξανά.</string>
-    <string name="web_share_end_button">Τερματισμός μεταφοράς</string>
-    <!-- The field and attachment arguments are independently pluralized counts, including their nouns. -->
+    <string name="item_share_connect_button">Σύνδεση συσκευής</string>
     <string name="web_share_limits_title">Όρια μεταφοράς</string>
+    <!-- The field and attachment arguments are independently pluralized counts, including their nouns. -->
     <string name="web_share_limits_note">Έως <xliff:g id="fields" example="512 fields">%1$s</xliff:g> και <xliff:g id="attachments" example="5 attachments">%2$s</xliff:g> ανά μεταφορά (<xliff:g id="size" example="10 MiB">%3$s</xliff:g> συνολικά). Μόνο συγχρονισμένα συνημμένα μπορούν να σταλούν.</string>
+    <!-- The limit includes the noun, for example 512 fields or 5 attachments. -->
+    <string name="item_share_limit_exceeded">Select up to <xliff:g id="limit" example="5 attachments">%1$s</xliff:g>.</string>
     <string name="web_share_empty_note">Επιλέξτε τουλάχιστον ένα πεδίο ή συνημμένο.</string>
-    <string name="web_share_selection_summary"><xliff:g id="fields" example="2 fields">%1$s</xliff:g> · <xliff:g id="attachments" example="1 attachment">%2$s</xliff:g></string>
     <string name="web_share_size_estimate">Εκτιμώμενο μέγεθος αρχείου · <xliff:g id="size" example="2.5 MiB">%1$s</xliff:g></string>
     <string name="web_share_size_warning">Τα αρχεία ενδέχεται να υπερβαίνουν τα <xliff:g id="size" example="10 MiB">%1$s</xliff:g>. Το Keyguard ελέγχει το πραγματικό μέγεθος πριν από την αποστολή.</string>
     <string name="web_share_review_title">Έλεγχος επιλογής</string>
-    <string name="web_share_review_warning">Ελέγξτε ότι η γραμμή διευθύνσεων εμφανίζει <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g>.</string>
-    <string name="web_share_copy_note">Το πρόγραμμα περιήγησης μπορεί να διατηρήσει αντίγραφο όλων όσων στέλνετε.</string>
+    <string name="item_share_review_warning">Βεβαιωθείτε ότι στέλνετε αυτά τα δεδομένα στη σωστή συσκευή.</string>
     <string name="web_share_send_button">Αποστολή μία φορά</string>
+    <!-- Sending progress, cancellation and delivery status. -->
     <string name="web_share_background_button">Συνέχεια στο παρασκήνιο</string>
-    <string name="web_share_keep_open_note">Κρατήστε αυτή την οθόνη ανοιχτή μέχρι να ολοκληρωθεί η μεταφορά.</string>
+    <string name="web_share_end_title">Τερματισμός μεταφοράς;</string>
+    <string name="web_share_end_text">Θα χρειαστεί να σαρώσετε νέο κωδικό QR για να ξεκινήσετε ξανά.</string>
+    <string name="web_share_end_button">Τερματισμός μεταφοράς</string>
     <string name="web_share_preparing_title">Προετοιμασία της επιλογής σας…</string>
     <string name="web_share_sending_title">Αποστολή · <xliff:g id="percent" example="42%">%1$s</xliff:g></string>
-    <!-- A transfer can reach 100% before the browser acknowledges receipt. -->
+    <!-- A transfer can reach 100% before the other device acknowledges receipt. -->
     <string name="web_share_waiting_for_receipt">Αναμονή επιβεβαίωσης λήψης…</string>
-    <string name="web_share_received_title">Ελήφθη από το πρόγραμμα περιήγησης</string>
+    <string name="item_share_delivered_title">Το στοιχείο παραδόθηκε</string>
     <string name="web_share_data_sent">Δεδομένα που στάλθηκαν · <xliff:g id="size" example="2.5 MiB">%1$s</xliff:g></string>
     <string name="web_share_closing_in">Κλείσιμο σε <xliff:g id="time" example="0:10">%1$s</xliff:g></string>
     <string name="web_share_canceled_title">Η μεταφορά ακυρώθηκε</string>
     <string name="web_share_failed_title">Δεν ήταν δυνατή η αποστολή αυτού του στοιχείου</string>
     <string name="web_share_failed_text">Ελέγξτε την επιλογή σας, τα μεγέθη των αρχείων και τη σύνδεση και μετά δοκιμάστε ξανά με νέο κωδικό.</string>
     <string name="web_share_uncertain_title">Η παράδοση δεν επιβεβαιώθηκε</string>
-    <string name="web_share_uncertain_text">Το στοιχείο ίσως έχει φτάσει. Ελέγξτε το πρόγραμμα περιήγησης πριν δοκιμάσετε ξανά.</string>
+    <string name="item_share_uncertain_text">Το στοιχείο ίσως έχει φτάσει. Ελέγξτε τη συσκευή λήψης πριν δοκιμάσετε ξανά.</string>
+    <!-- Receive an item in an unlocked vault. The sending phone scans the code. -->
+    <string name="item_receive_action">Λήψη από άλλη συσκευή</string>
+    <string name="item_receive_title">Λήψη στοιχείου</string>
+    <string name="item_receive_scan_title">Σαρώστε αυτόν τον κωδικό</string>
+    <string name="item_receive_scan_text">On the sending phone, open the Keyguard vault and tap <xliff:g id="scan" example="Scan QR code">%1$s</xliff:g>.</string>
+    <string name="item_receive_code_text">Εισαγάγετε τα έξι ψηφία που εμφανίζει το Keyguard στο τηλέφωνο από το οποίο γίνεται η αποστολή.</string>
+    <string name="item_receive_confirm_title">Επιβεβαιώστε στο τηλέφωνο αποστολής</string>
+    <string name="item_receive_waiting_title">Αναμονή για τον αποστολέα</string>
+    <string name="item_receive_waiting_text">Κρατήστε αυτή την οθόνη ανοιχτή όσο ο αποστολέας επιλέγει τι θα κοινοποιήσει.</string>
+    <string name="item_receive_preparing_title">Προετοιμασία στο τηλέφωνο του αποστολέα…</string>
+    <string name="item_receive_receiving_title">Λήψη στοιχείου…</string>
+    <string name="item_receive_progress_title">Receiving · <xliff:g id="percent" example="42%">%1$s</xliff:g></string>
+    <!-- Review the temporary copy. Only Save in the editor writes to the vault. -->
+    <string name="item_receive_result_title">Το στοιχείο παραλήφθηκε</string>
+    <string name="item_receive_save_button">Αποθήκευση στο θησαυροφυλάκιο</string>
+    <!-- Clear the temporary copy of the received item. -->
+    <string name="item_receive_clear_button">Εκκαθάριση</string>
+    <string name="item_receive_default_name">Ληφθέν στοιχείο</string>
+    <!-- Accessibility labels include the name of the field or file. -->
+    <string name="item_receive_reveal_field">Reveal <xliff:g id="field" example="Username">%1$s</xliff:g></string>
+    <string name="item_receive_hide_field">Hide <xliff:g id="field" example="Username">%1$s</xliff:g></string>
+    <string name="item_receive_copy_field">Copy <xliff:g id="field" example="Username">%1$s</xliff:g></string>
+    <string name="item_receive_save_file">Save <xliff:g id="file" example="Recovery.pdf">%1$s</xliff:g></string>
+    <string name="item_receive_copy_error">Δεν ήταν δυνατή η αντιγραφή στο πρόχειρο.</string>
+    <string name="item_receive_cleared_title">Το προσωρινό αντίγραφο διαγράφηκε</string>
+    <string name="item_receive_failed_title">Δεν ήταν δυνατή η λήψη του στοιχείου</string>
+    <string name="item_receive_failed_text">Ελέγξτε τη σύνδεση και ξεκινήστε ξανά με νέο κωδικό QR.</string>
     <!-- Browser extension: the name and description in the browser's extension list -->
     <!-- Only the desktop app can fill one-time passwords and payment cards. -->
     <string name="browser_extension_description">Συμπληρώστε στοιχεία σύνδεσης, κωδικούς μίας χρήσης και κάρτες πληρωμής από την εφαρμογή υπολογιστή Keyguard.</string>
@@ -4144,8 +4435,8 @@
     <string name="browser_extension_phone_access_timer">Η πρόσβαση λήγει σε <xliff:g id="time" example="1:30">%1$s</xliff:g></string>
     <string name="browser_extension_connector_missing_title">Ο συνδετήρας δεν είναι εγκατεστημένος</string>
     <string name="browser_extension_connector_missing_text">Ενεργοποιήστε την επιλογή Ρυθμίσεις → Αυτόματη συμπλήρωση → Επέκταση προγράμματος περιήγησης στην εφαρμογή υπολογιστή Keyguard.</string>
-    <string name="browser_extension_app_unavailable_title">Το Keyguard δεν εκτελείται</string>
-    <string name="browser_extension_app_unavailable_text">Ανοίξτε την εφαρμογή υπολογιστή Keyguard.</string>
+    <string name="browser_extension_connection_failed_title">Can’t connect to Keyguard</string>
+    <string name="browser_extension_connection_failed_text">Open the Keyguard desktop app and make sure the browser extension is enabled in Settings → Autofill.</string>
     <string name="browser_extension_integration_disabled_title">Η επέκταση προγράμματος περιήγησης είναι απενεργοποιημένη</string>
     <string name="browser_extension_integration_disabled_text">Ενεργοποιήστε την στην εφαρμογή Keyguard: Ρυθμίσεις → Αυτόματη συμπλήρωση → Επέκταση προγράμματος περιήγησης.</string>
     <string name="browser_extension_update_required_title">Ο συνδετήρας χρειάζεται ενημέρωση</string>
@@ -4160,6 +4451,19 @@
     <string name="browser_extension_too_many_sessions_text">Κλείστε το Keyguard σε άλλο πρόγραμμα περιήγησης και δοκιμάστε ξανά.</string>
     <string name="browser_extension_wasm_unavailable_title">Το WebAssembly είναι αποκλεισμένο</string>
     <string name="browser_extension_wasm_unavailable_text">Το Keyguard χρειάζεται το WebAssembly για την κρυπτογράφηση. Επιτρέψτε το για αυτήν την επέκταση στις ρυθμίσεις του προγράμματος περιήγησης και μετά επανεκκινήστε το πρόγραμμα περιήγησης.</string>
+    <string name="browser_extension_pairing_storage_title">Can’t access pairing data</string>
+    <string name="browser_extension_private_browsing_title">Private browsing is always on</string>
+    <!-- The quoted names are history settings of Firefox. Use the names Firefox shows in the target language. -->
+    <string name="browser_extension_private_browsing_text">The browser blocks the storage that Keyguard needs for pairing. Turn off “Never remember history” or “Always use private browsing mode” in the browser’s privacy settings, then restart the browser.</string>
+    <string name="browser_extension_crypto_failed_title">Encryption couldn’t start</string>
+    <string name="browser_extension_handshake_failed_title">Secure connection failed</string>
+    <string name="browser_extension_handshake_timeout_title">Secure connection timed out</string>
+    <string name="browser_extension_suite_error_title">Encryption negotiation failed</string>
+    <string name="browser_extension_identity_interrupted_title">Browser verification interrupted</string>
+    <string name="browser_extension_error_details">Error details</string>
+    <string name="browser_extension_copy_details">Copy details</string>
+    <string name="browser_extension_details_copied">Details copied</string>
+    <string name="browser_extension_details_copy_failed">Couldn’t copy details</string>
     <string name="browser_extension_websocket_unavailable_title">Δεν είναι δυνατή η σύνδεση με το Keyguard</string>
     <string name="browser_extension_websocket_unavailable_text">Ανοίξτε την εφαρμογή υπολογιστή Keyguard και ενεργοποιήστε τη Σύνδεση μέσω WebSocket στις Ρυθμίσεις → Αυτόματη συμπλήρωση → Επέκταση προγράμματος περιήγησης.</string>
     <string name="browser_extension_not_paired_title">Σύζευξη με το Keyguard</string>
@@ -4195,7 +4499,6 @@
     <string name="browser_extension_error_not_allowed">Το Keyguard απέρριψε το αίτημα.</string>
     <string name="browser_extension_error_busy">Το Keyguard είναι απασχολημένο. Δοκιμάστε ξανά.</string>
     <string name="browser_extension_key_exchange">Ασφάλεια σύνδεσης · %1$s</string>
-    <string name="browser_extension_suite_error_text">Δεν ήταν δυνατή η συμφωνία για μέθοδο κρυπτογράφησης. Ελέγξτε ότι τόσο το Keyguard όσο και η επέκταση είναι ενημερωμένα και δοκιμάστε ξανά.</string>
     <string name="browser_extension_error_disconnected">Χάθηκε η σύνδεση με το Keyguard.</string>
     <string name="browser_extension_pair_locked_text">Ξεκλειδώστε το Keyguard στην εφαρμογή και μετά κάντε τη σύζευξη.</string>
     <string name="browser_extension_unconfirmed_title">Επιβεβαίωση αυτού του προγράμματος περιήγησης</string>
@@ -4257,7 +4560,6 @@
     <string name="browser_extension_identity_missing_text">Η επαναφορά του κλειδιού αφαιρεί τις μετακβαντικές συζεύξεις αυτής της επέκτασης και για τις δύο μεθόδους σύνδεσης. Αφαιρέστε και στο Keyguard τις επηρεαζόμενες συζεύξεις και μετά συγκρίνετε ξανά τους κωδικούς.</string>
     <string name="browser_extension_identity_conflict_title">Σύγκρουση σύζευξης προγράμματος περιήγησης</string>
     <string name="browser_extension_identity_conflict_text">Ελέγξτε ότι εκτελείται το σωστό αντίγραφο του Keyguard. Αφαιρέστε στο Keyguard τη σύζευξη αυτού του προγράμματος περιήγησης για αυτήν τη μέθοδο σύνδεσης, μετά δοκιμάστε ξανά και συγκρίνετε ξανά τους κωδικούς.</string>
-    <string name="browser_extension_identity_interrupted">Η σύνδεση έκλεισε κατά την επαλήθευση του προγράμματος περιήγησης. Ελέγξτε ότι το Keyguard εκτελείται και είναι ενημερωμένο. Αν το πρόβλημα επαναλαμβάνεται, ελέγξτε τις συζεύξεις προγραμμάτων περιήγησης στο Keyguard.</string>
     <string name="browser_extension_identity_other_native">Η σύζευξη του συνδετήρα προγράμματος περιήγησης δεν είναι αναγνώσιμη. Κάντε νέα σύζευξη για να εκκαθαριστεί μόνο αυτή η σύζευξη. Το WebSocket δεν επηρεάζεται.</string>
     <string name="browser_extension_identity_other_websocket">Η σύζευξη μέσω WebSocket δεν είναι αναγνώσιμη. Κάντε νέα σύζευξη για να εκκαθαριστεί μόνο αυτή η σύζευξη. Ο συνδετήρας προγράμματος περιήγησης δεν επηρεάζεται.</string>
     <string name="browser_extension_identity_reset">Επαναφορά κλειδιού και αφαίρεση συζεύξεων</string>
@@ -4376,11 +4678,15 @@
     <string name="browser_extension_status_connector_failed">Ένας συνδετήρας προγράμματος περιήγησης απέτυχε. Δείτε τους Συνδετήρες προγραμμάτων περιήγησης.</string>
     <string name="browser_extension_websocket_title">Σύνδεση μέσω WebSocket</string>
     <string name="browser_extension_websocket_text">Επιτρέπει στην επέκταση να συνδεθεί χωρίς τον συνδετήρα προγράμματος περιήγησης. Έτσι, οποιαδήποτε εφαρμογή σε αυτόν τον υπολογιστή μπορεί να ζητήσει σύζευξη.</string>
+    <!-- Connection is the name of the dropdown in the browser extension. -->
+    <string name="browser_extension_websocket_setup">Στην επέκταση προγράμματος περιήγησης, επιλέξτε «WebSocket» στο πεδίο «Σύνδεση», αν υπάρχει αυτή η επιλογή.</string>
     <string name="browser_extension_websocket_listening">Ακρόαση στη θύρα <xliff:g id="port" example="27584">%1$s</xliff:g></string>
     <string name="browser_extension_websocket_port_in_use">Μια άλλη εφαρμογή χρησιμοποιεί τη θύρα <xliff:g id="port" example="27584">%1$s</xliff:g></string>
     <string name="browser_extension_websocket_failed">Δεν είναι δυνατή η ακρόαση στη θύρα <xliff:g id="port" example="27584">%1$s</xliff:g></string>
     <string name="browser_extension_websocket_pair_title">Σύζευξη μέσω WebSocket</string>
     <string name="browser_extension_websocket_pair_stop_title">Διακοπή σύζευξης μέσω WebSocket</string>
+    <!-- The same pairing window allows an existing browser to verify its pairing. -->
+    <string name="browser_extension_websocket_pair_next">Ανοίξτε την επέκταση προγράμματος περιήγησης και επιλέξτε «Σύζευξη» ή «Επαλήθευση».</string>
     <!-- Browser extension: the time left to pair over WebSocket, such as 4:59 or 42 (seconds) -->
     <string name="browser_extension_websocket_pair_open_text">Η σύζευξη είναι ανοιχτή. Χρόνος που απομένει: <xliff:g id="time" example="4:59">%1$s</xliff:g></string>
     <string name="browser_extension_connectors_title">Συνδετήρες προγραμμάτων περιήγησης</string>

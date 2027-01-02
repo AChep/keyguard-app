@@ -29,6 +29,8 @@
     <string name="listing_description_highlight_gpg_agent">GPG agent a nástroje: Podepisujte a dešifrujte z jiných aplikací i v Keyguard pomocí klíčů GPG, které nikdy neopustí trezor.</string>
     <!-- Desktop only. A list item that starts with the name of the feature. Coding agents are AI tools that write code -->
     <string name="listing_description_highlight_environments_desktop">Prostředí (beta): Ukládejte proměnné prostředí, například klíče API, do trezoru a předávejte je místním nástrojům a programovacím agentům.</string>
+    <!-- A shared vault is a peer-to-peer account. The owner grants guests access to collections of items. -->
+    <string name="listing_description_highlight_shared_vaults">Shared vaults let you choose who can view or edit each collection.</string>
     <string name="listing_description_highlight_multiple_accounts">Více účtů: Přihlaste se k více účtům Bitwarden a KeePass a prohlížejte jejich položky v jednom trezoru.</string>
     <!-- A list item that starts with the name of the feature. The server is a Bitwarden server that the user hosts -->
     <string name="listing_description_highlight_self_hosted">Vlastní servery: Připojte se k vlastnímu serveru s jednotným přihlášením, klientskými certifikáty a vlastními hlavičkami HTTP.</string>

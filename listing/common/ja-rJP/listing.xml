@@ -29,6 +29,8 @@
     <string name="listing_description_highlight_gpg_agent">GPG エージェントとツール: GPG キーを保管庫から出さずに、他のアプリや Keyguard で署名と復号ができます。</string>
     <!-- Desktop only. A list item that starts with the name of the feature. Coding agents are AI tools that write code -->
     <string name="listing_description_highlight_environments_desktop">環境（ベータ版）: API キーなどの環境変数を保管庫に保存し、ローカルツールやコーディングエージェントに渡せます。</string>
+    <!-- A shared vault is a peer-to-peer account. The owner grants guests access to collections of items. -->
+    <string name="listing_description_highlight_shared_vaults">Shared vaults let you choose who can view or edit each collection.</string>
     <string name="listing_description_highlight_multiple_accounts">複数アカウント: 複数の Bitwarden や KeePass アカウントにサインインし、アイテムを一つの保管庫で表示できます。</string>
     <!-- A list item that starts with the name of the feature. The server is a Bitwarden server that the user hosts -->
     <string name="listing_description_highlight_self_hosted">セルフホストサーバー: シングルサインオン、クライアント証明書、カスタム HTTP ヘッダーを使って、自分のサーバーに接続できます。</string>

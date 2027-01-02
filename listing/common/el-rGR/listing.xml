@@ -29,6 +29,8 @@
     <string name="listing_description_highlight_gpg_agent">Πράκτορας και εργαλεία GPG: Υπογράψτε και αποκρυπτογραφήστε από άλλες εφαρμογές ή το Keyguard με κλειδιά GPG που δε φεύγουν ποτέ από το θησαυροφυλάκιο.</string>
     <!-- Desktop only. A list item that starts with the name of the feature. Coding agents are AI tools that write code -->
     <string name="listing_description_highlight_environments_desktop">Περιβάλλοντα (beta): Κρατήστε μεταβλητές περιβάλλοντος, όπως κλειδιά API, στο θησαυροφυλάκιο και δώστε τις σε τοπικά εργαλεία και πράκτορες προγραμματισμού.</string>
+    <!-- A shared vault is a peer-to-peer account. The owner grants guests access to collections of items. -->
+    <string name="listing_description_highlight_shared_vaults">Shared vaults let you choose who can view or edit each collection.</string>
     <string name="listing_description_highlight_multiple_accounts">Πολλοί λογαριασμοί: Συνδεθείτε σε πολλούς λογαριασμούς Bitwarden και KeePass και δείτε τα στοιχεία τους σε ένα θησαυροφυλάκιο.</string>
     <!-- A list item that starts with the name of the feature. The server is a Bitwarden server that the user hosts -->
     <string name="listing_description_highlight_self_hosted">Διακομιστές που φιλοξενείτε: Συνδεθείτε στον διακομιστή σας με ενιαία σύνδεση, πιστοποιητικά πελάτη και προσαρμοσμένες κεφαλίδες HTTP.</string>

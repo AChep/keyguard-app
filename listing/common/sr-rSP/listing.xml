@@ -29,6 +29,8 @@
     <string name="listing_description_highlight_gpg_agent">GPG агент и алати: Потписујте и дешифрујте из других апликација или у апликацији Keyguard помоћу GPG кључева који никада не напуштају сеф.</string>
     <!-- Desktop only. A list item that starts with the name of the feature. Coding agents are AI tools that write code -->
     <string name="listing_description_highlight_environments_desktop">Окружења (бета): Чувајте променљиве окружења, попут API кључева, у сефу и прослеђујте их локалним алатима и агентима за писање кода.</string>
+    <!-- A shared vault is a peer-to-peer account. The owner grants guests access to collections of items. -->
+    <string name="listing_description_highlight_shared_vaults">Shared vaults let you choose who can view or edit each collection.</string>
     <string name="listing_description_highlight_multiple_accounts">Више налога: Пријавите се на више Bitwarden и KeePass налога и прегледајте њихове ставке у једном сефу.</string>
     <!-- A list item that starts with the name of the feature. The server is a Bitwarden server that the user hosts -->
     <string name="listing_description_highlight_self_hosted">Сопствени сервери: Повежите се са својим сервером уз јединствено пријављивање, клијентске сертификате и прилагођена HTTP заглавља.</string>

@@ -21,6 +21,7 @@
     <string name="actions">操作</string>
     <string name="open_in_keyguard_action">在 Keyguard 中開啟</string>
     <string name="more">更多</string>
+    <string name="show_more">Show more</string>
     <string name="server">伺服器</string>
     <string name="confirm">確認</string>
     <!-- Returns to the previous step -->
@@ -586,6 +587,8 @@
     <string name="ciphers_action_refresh_gpg_public_key_confirmation_text">Keyguard 會將此金鑰的指紋傳送至您設定的 GPG 金鑰伺服器。如果找到相符的公鑰，Keyguard 會更新此條目儲存的公鑰、金鑰中繼資料和金鑰伺服器狀態。</string>
     <string name="ciphers_action_verify_gpg_public_key_title">驗證 GPG 公鑰</string>
     <string name="ciphers_action_change_gpg_key_expiry_title">變更 GPG 金鑰到期日期</string>
+    <string name="ciphers_action_create_ssh_key_from_gpg_key_message">Copies this GPG key's authentication key to a new item that the SSH agent can use. The copy is independent: it keeps working if you later replace or revoke the GPG key.</string>
+    <string name="ciphers_action_create_ssh_key_from_gpg_key_failed_title">Failed to copy the authentication key</string>
     <string name="ciphers_action_archive_title">封存</string>
     <string name="ciphers_action_archive_confirmation_title">移至封存？</string>
     <string name="ciphers_action_unarchive_title">從封存還原</string>
@@ -802,6 +805,7 @@
     <string name="gpg_key_expiry_subkey_weak_self_signature_algorithms">使用強度較弱的演算法（<xliff:g id="algorithms" example="SHA-1, RIPEMD-160">%1$s</xliff:g>）簽署。續期時會以現代演算法重新簽署。</string>
     <string name="gpg_key_expiry_capability_sign">簽署</string>
     <string name="gpg_key_expiry_capability_encrypt">加密</string>
+    <string name="gpg_key_expiry_capability_authenticate">authenticate</string>
     <string name="gpg_key_expiry_preset_one_year">一年</string>
     <string name="gpg_key_expiry_preset_two_years">兩年</string>
     <string name="gpg_key_expiry_preset_five_years">五年</string>
@@ -1119,7 +1123,6 @@
     <string name="scanqr_supported_title">可掃描的內容</string>
     <string name="scanqr_passkey_text">在附近的裝置上登入或建立密碼金鑰。</string>
     <string name="scanqr_browser_text">在 Keyguard 瀏覽器擴充功能中填入登入資料。</string>
-    <string name="scanqr_web_text">將所選欄位和附件傳送到瀏覽器。</string>
     <string name="scanqr_link_text">與另一部執行 Keyguard 的裝置同步應用程式設定。</string>
     <string name="scanqr_authenticator_text">將一次性密碼新增至新的或現有的登入資料。</string>
     <string name="scanqr_migration_text">從匯出用的 QR 碼匯入帳戶。</string>
@@ -1127,7 +1130,7 @@
     <string name="scanqr_unsupported_error">此 QR 碼無效、已過期，或無法在此處使用。</string>
     <string name="scanqr_ios_passkey_camera_note">使用 iPhone「相機」App 掃描此代碼，即可使用附近的密碼金鑰。</string>
     <string name="scanqr_confirm_browser_text">請僅在您已於信任的電腦上，從 Keyguard 擴充功能啟動手機連線時才繼續。</string>
-    <string name="scanqr_confirm_web_text">請僅在您已於信任的電腦上開啟 <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> 時才繼續。</string>
+    <string name="scanqr_confirm_item_share_text">Only continue if you see the QR code in Keyguard or at <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> on a device you trust.</string>
     <!-- An authenticator key is the setup secret used to generate one-time passwords. -->
     <string name="scanqr_authenticator_title">新增驗證器金鑰</string>
     <string name="scanqr_authenticator_suggested_logins">建議的登入資料</string>
@@ -1577,17 +1580,106 @@
     <string name="addnative_private_text">只有您可以開啟此密碼庫，且之後無法共用。</string>
     <string name="addnative_shared_text">您是此密碼庫的擁有者，可以決定誰能檢視或編輯每個集合。</string>
     <string name="addnative_guide_action">運作方式</string>
-    <string name="addnative_copy_relay">Copy settings from Linked devices</string>
-    <string name="addnative_relay_token_requires_server">Enter a custom relay URL to use an access token.</string>
+    <string name="addnative_copy_relay">從「已連結的裝置」複製設定</string>
+    <string name="addnative_relay_token_requires_server">請輸入自訂的中繼 URL，才能使用存取權杖。</string>
     <!-- Shown in the portable app, which people can copy with its data -->
     <string name="addnative_portable_copy_title">請勿使用兩份可攜版應用程式</string>
     <string name="addnative_portable_copy_text">可攜版應用程式會將資料存放在自己的資料夾中。該資料夾的副本會被視為同一部裝置，彼此之間不會同步。若要在另一部電腦上使用此密碼庫，請在該電腦上將它新增為新裝置。</string>
     <string name="addnative_relay_storage_text">兩部裝置都開啟中繼儲存空間時，中繼可保留加密的變更，最長 <xliff:g id="retention" example="7 days">%1$s</xliff:g>。否則，兩部裝置必須同時上線才能同步。新裝置會沿用此設定。</string>
     <!-- Pairing, invitations and recovery -->
-    <string name="native_pair_premium_required">This vault uses Keyguard’s relay server. Pairing requires a Premium purchase on both devices. To use your own relay, open Sync → Relay server on the device showing the code.</string>
-    <string name="native_relay_guide_action">How to host a relay server</string>
+    <string name="native_pair_premium_required">此密碼庫使用 Keyguard 的中繼伺服器。兩部裝置都必須購買高階版才能配對。若要使用自己的中繼伺服器，請在顯示配對碼的裝置上開啟「同步 → 中繼伺服器」。</string>
+    <string name="native_relay_guide_action">如何自行架設中繼伺服器</string>
+    <!-- Vault invitations are for the same person on two linked devices. Inviting another person uses a separate flow. -->
+    <string name="linked_vault_title">Vault invitations</string>
+    <string name="linked_vault_review_action">Review vault invitations</string>
+    <string name="linked_vault_refresh_requested">Refresh requested</string>
+    <string name="linked_vault_relay_settings">Relay settings</string>
+    <string name="linked_vault_relay_label">Vault relay · <xliff:g id="relay" example="https://relay.example.org">%1$s</xliff:g></string>
+    <!-- Receiving setup. Local means this device and remote means the other linked device. -->
+    <string name="linked_vault_setup_enable">Enable vault invitations</string>
+    <string name="linked_vault_setup_enable_action">Enable</string>
+    <string name="linked_vault_setup_required_local">Enable invitations on this device to receive vaults.</string>
+    <string name="linked_vault_setup_password_hint">To receive a vault here, enable invitations with your app password.</string>
+    <string name="linked_vault_setup_preparing">Preparing to receive invitations. Keep Keyguard open until the relay confirms.</string>
+    <string name="linked_vault_setup_remote">Set up vault invitations on the other device.</string>
+    <string name="linked_vault_setup_required_remote">Update Keyguard on the other device and unlock it with your app password to enable invitations.</string>
+    <string name="linked_vault_setup_mac">Vault invitations require the desktop edition of Keyguard on the linked Mac.</string>
+    <string name="linked_vault_setup_mac_hint">On the linked Mac, open the desktop edition of Keyguard and unlock with your app password while online. The native macOS app doesn’t support invitations.</string>
+    <string name="linked_vault_setup_unsupported">This device doesn’t support vault invitations.</string>
+    <string name="linked_vault_setup_relay_storage">Turn on relay storage for all linked devices.</string>
+    <!-- Send a vault invitation to another device belonging to the same person. -->
+    <string name="linked_vault_send_intro">Send an invitation to a linked device. You can accept it later, even when this device is offline.</string>
+    <string name="linked_vault_send_empty">No linked devices. You can still add a device with a code.</string>
+    <string name="linked_vault_send_pairing_code_action">Use a pairing code</string>
+    <string name="linked_vault_send_refresh_action">Refresh devices</string>
+    <string name="linked_vault_send_action">Send invitation</string>
+    <string name="linked_vault_send_again_action">Send again</string>
+    <string name="linked_vault_send_confirm_title">Review vault access</string>
+    <string name="linked_vault_send_confirm_text">Give <xliff:g id="device" example="Laptop">%1$s</xliff:g> access to “<xliff:g id="vault" example="Work">%2$s</xliff:g>”?</string>
+    <string name="linked_vault_send_access_warning"><xliff:g id="device" example="Laptop">%1$s</xliff:g> can act as you in this vault. Expiry or withdrawal can’t revoke a copy it already received.</string>
+    <!-- Withdrawing an invitation cannot remove a device that already received access. -->
+    <string name="linked_vault_send_withdraw_action">Withdraw invitation</string>
+    <string name="linked_vault_send_withdraw_warning">Withdrawing stops this invitation. It can’t revoke a copy that <xliff:g id="device" example="Laptop">%1$s</xliff:g> already received.</string>
+    <!-- Receive a vault invitation. The sender is the user’s other device. -->
+    <string name="linked_vault_receive_refresh_action">Check for invitations</string>
+    <string name="linked_vault_receive_empty">No pending invitations</string>
+    <string name="linked_vault_receive_from"><xliff:g id="type" example="Private vault">%1$s</xliff:g> from <xliff:g id="device" example="Phone">%2$s</xliff:g></string>
+    <string name="linked_vault_receive_accept_action">Accept</string>
+    <string name="linked_vault_receive_confirm_title">Accept invitation?</string>
+    <string name="linked_vault_receive_confirm_text">Add “<xliff:g id="vault" example="Work">%1$s</xliff:g>” from <xliff:g id="device" example="Phone">%2$s</xliff:g>?</string>
+    <string name="linked_vault_receive_access_warning">Only accept invitations you sent yourself. This device will have the same vault access as the sender.</string>
+    <string name="linked_vault_receive_relay_token_hint">If this relay requires an access token and you recognize its address, enter the token. Otherwise leave it blank.</string>
+    <string name="linked_vault_receive_decline_action">Decline</string>
+    <string name="linked_vault_receive_decline_warning">Decline the invitation to “<xliff:g id="vault" example="Work">%1$s</xliff:g>”? To join later, you’ll need a new invitation from <xliff:g id="device" example="Phone">%2$s</xliff:g>.</string>
+    <!-- Invitation status. The relay can confirm delivery before the other device accepts. -->
+    <string name="linked_vault_status_ready">Ready to receive vault invitations</string>
+    <string name="linked_vault_status_offline">Waiting for relay storage. Check the connection in <xliff:g id="settings" example="Linked devices">%1$s</xliff:g>.</string>
+    <string name="linked_vault_status_busy">An invitation for another vault is pending.</string>
+    <string name="linked_vault_status_clock_skew">This invitation starts in the future. Check the time on both devices.</string>
+    <string name="linked_vault_status_sending">Waiting for relay confirmation</string>
+    <string name="linked_vault_status_sending_hint">Keep Keyguard open until the invitation is sent.</string>
+    <string name="linked_vault_status_sent">Sent</string>
+    <string name="linked_vault_status_sent_hint">Accept on the linked device before expiry. Then reopen Keyguard here to start syncing.</string>
+    <!-- The vault and Linked devices have separate relay storage settings. Only vault storage is off here. -->
+    <string name="linked_vault_status_sent_no_storage_hint">You can accept later. Keep both devices online together to sync items because vault relay storage is off.</string>
+    <string name="linked_vault_status_already_here">You already have this vault.</string>
+    <string name="linked_vault_status_already_added">This device is already registered in the vault.</string>
+    <string name="linked_vault_status_already_added_hint">If you deleted the vault there, remove the old device from this vault before inviting it again.</string>
+    <string name="linked_vault_status_declined">Invitation declined</string>
+    <string name="linked_vault_status_withdrawn">Invitation withdrawn. A copy already received may still work.</string>
+    <string name="linked_vault_status_expired">Invitation expired</string>
+    <string name="linked_vault_status_missed">An invitation expired. Ask the sender for a new invitation.</string>
+    <!-- First sync on the receiving device. Sending acceptance and waiting for the sender to confirm are separate steps. -->
+    <string name="linked_vault_first_sync_sending_title">Sending acceptance for “<xliff:g id="vault" example="Work">%1$s</xliff:g>”</string>
+    <string name="linked_vault_first_sync_sending_hint">Keep Keyguard open until the relay confirms. Then open Keyguard on <xliff:g id="device" example="Phone">%1$s</xliff:g>.</string>
+    <string name="linked_vault_first_sync_sent_title">Acceptance sent for “<xliff:g id="vault" example="Work">%1$s</xliff:g>”</string>
+    <string name="linked_vault_first_sync_awaiting_confirmation">Waiting for <xliff:g id="device" example="Phone">%1$s</xliff:g> to confirm</string>
+    <string name="linked_vault_first_sync_accepted_title">Accepted “<xliff:g id="vault" example="Work">%1$s</xliff:g>”</string>
+    <string name="linked_vault_first_sync_waiting">Waiting for first sync</string>
+    <string name="linked_vault_first_sync_storage_hint">Items appear after you open Keyguard on <xliff:g id="device" example="Phone">%1$s</xliff:g> and sync here. You can use the devices at different times.</string>
+    <string name="linked_vault_first_sync_no_storage_hint">Vault relay storage is off. Open Keyguard on <xliff:g id="device" example="Phone">%1$s</xliff:g> and keep both devices online while syncing.</string>
+    <string name="linked_vault_first_sync_rejected_title">Couldn’t connect “<xliff:g id="vault" example="Work">%1$s</xliff:g>”</string>
+    <string name="linked_vault_first_sync_rejected_hint">Your local items are safe. Send a new invitation from <xliff:g id="device" example="Phone">%1$s</xliff:g> to reconnect.</string>
+    <string name="linked_vault_first_sync_view_action">View sync</string>
+    <!-- The remaining time is a localized duration. The deadline is the local date and time. -->
+    <string name="linked_vault_expiry">Expires in <xliff:g id="remaining" example="3 days">%1$s</xliff:g> (<xliff:g id="deadline" example="Jan 8, 12 PM">%2$s</xliff:g>)</string>
+    <string name="linked_vault_expiry_soon">Expires in less than a minute (<xliff:g id="deadline" example="Jan 8, 12 PM">%1$s</xliff:g>)</string>
+    <!-- Errors and limits for vault invitations. -->
+    <string name="error_linked_vault_premium_relay">Vault invitations through Keyguard’s relay require a Premium purchase on both devices. You can also use your own relay.</string>
+    <string name="error_linked_vault_premium_account">You need Premium to add another account on this device.</string>
+    <string name="error_linked_vault_relay">Couldn’t reach the invitation relay. Check the connection and try again.</string>
+    <string name="error_linked_vault_too_large">This invitation exceeds the relay’s size limit. Try pairing by code.</string>
+    <string name="error_linked_vault_delivery_failed">The relay no longer has this invitation. Send it again.</string>
+    <string name="error_linked_vault_rejected">The other device couldn’t join the vault. Check the vault and send a new invitation.</string>
+    <string name="error_linked_vault_gone">This invitation is no longer available. Check for invitations or ask the sender to send it again.</string>
     <string name="native_pair_add_title">將此帳號新增到另一部裝置</string>
     <string name="native_pair_join_title">從另一部裝置新增</string>
+    <!-- Shown on the device that has the vault. The placeholders are the labels the user selects on the other device. -->
+    <string name="native_pair_code_instructions">On the other device, open <xliff:g id="settings" example="Settings">%1$s</xliff:g> → <xliff:g id="add_account" example="Add account">%2$s</xliff:g>, choose the same vault type, then select “<xliff:g id="option" example="Add from another device">%3$s</xliff:g>” → “<xliff:g id="method" example="Scan a code">%4$s</xliff:g>”.</string>
+    <!-- Shown on the device that is being added. The placeholders are the labels the user selects on the other device. -->
+    <string name="native_pair_join_code_instructions">On a device that has the vault, open the vault in <xliff:g id="settings" example="Settings">%1$s</xliff:g> and add a device. Select “<xliff:g id="option" example="Use a pairing code">%2$s</xliff:g>” if it’s offered, then “<xliff:g id="method" example="Scan a code">%3$s</xliff:g>”.</string>
+    <!-- Shown before a new device is added to a vault. "It" is that device. -->
+    <string name="native_pair_access_warning">Add only your own device. It gets your full access to “<xliff:g id="vault" example="Work">%1$s</xliff:g>”.</string>
     <!-- Names the other side of a pairing, on its own line under the pairing titles. Here: the user’s other device. -->
     <string name="native_pair_peer_label">您的另一部裝置</string>
     <string name="native_pair_invite_title">邀請成員</string>
@@ -1720,7 +1812,6 @@
     <string name="native_devices_removed_section_title">已移除的裝置</string>
     <string name="native_devices_alone_title">僅在此裝置上</string>
     <string name="native_devices_alone_text">將此密碼庫新增到另一部裝置，讓兩部裝置保持同步。</string>
-    <string name="native_devices_add_text">在此顯示配對碼。在另一部裝置上新增帳號，選擇「<xliff:g id="type" example="Private vault">%1$s</xliff:g>」，然後選擇「<xliff:g id="option" example="Add from another device">%2$s</xliff:g>」。</string>
     <string name="native_devices_how_remove_title">已更換或遺失</string>
     <string name="native_devices_how_remove_text">將裝置作為已更換的裝置移除後，該裝置會停止同步。如果您是密碼庫的擁有者，回報裝置遺失還會阻止其後續編輯。如果您是訪客，請要求擁有者阻斷該裝置。</string>
     <string name="native_devices_how_sync_text">您的裝置會盡可能直接同步；否則由中繼轉送加密的變更。兩部裝置都開啟中繼儲存空間時，中繼可在其中一部裝置離線期間保留變更。</string>
@@ -1739,19 +1830,19 @@
     <string name="native_device_remove_self_title">從密碼庫中移除此裝置</string>
     <string name="native_device_remove_self_text">此密碼庫在此裝置上將變為唯讀。您的其他裝置不會收到通知。</string>
     <string name="native_device_remove_self_summary">在此裝置上保留唯讀副本。</string>
-    <string name="native_device_details">Device details</string>
-    <string name="native_device_details_failed">Couldn’t load device details</string>
-    <string name="native_device_unavailable">This device is no longer available in this vault.</string>
-    <string name="native_device_id">Device ID</string>
-    <string name="native_device_first_seen">First seen on this device</string>
-    <string name="native_device_last_contact">Last contact</string>
-    <string name="native_device_removal_received">Removal received</string>
-    <string name="native_device_compatibility">Compatibility</string>
-    <string name="native_device_formats">Vault format versions</string>
-    <string name="native_device_profiles">Session profile IDs</string>
-    <string name="native_device_profile_floor">Minimum session profile</string>
-    <string name="native_device_reported_at">Last reported</string>
-    <string name="native_device_not_reported">No compatibility information received yet</string>
+    <string name="native_device_details">裝置詳細資料</string>
+    <string name="native_device_details_failed">無法載入裝置詳細資料</string>
+    <string name="native_device_unavailable">此裝置已無法在此密碼庫中使用。</string>
+    <string name="native_device_id">裝置 ID</string>
+    <string name="native_device_first_seen">在此裝置上首次記錄的時間</string>
+    <string name="native_device_last_contact">上次連線時間</string>
+    <string name="native_device_removal_received">已收到移除記錄</string>
+    <string name="native_device_compatibility">相容性</string>
+    <string name="native_device_formats">密碼庫格式版本</string>
+    <string name="native_device_profiles">工作階段設定檔 ID</string>
+    <string name="native_device_profile_floor">工作階段設定檔下限</string>
+    <string name="native_device_reported_at">上次回報時間</string>
+    <string name="native_device_not_reported">尚未收到相容性資訊</string>
     <string name="native_device_connected">目前已連線</string>
     <!-- Status of a device that has been removed from a vault. -->
     <string name="native_device_removed">已從同步中移除</string>
@@ -1765,6 +1856,29 @@
     <string name="native_device_cut_text">這會阻止該裝置的後續編輯。尚未送達您裝置的編輯可能會消失。</string>
     <string name="native_device_cut_title">阻斷裝置</string>
     <string name="native_device_lost_title">回報裝置遺失</string>
+    <!-- Device diagnostics -->
+    <string name="native_device_versions">Sync versions didn’t match</string>
+    <!-- Short form of native_device_versions beside a device name in the sync status popup. -->
+    <string name="native_device_versions_short">Versions didn’t match</string>
+    <string name="native_device_versions_own">Update Keyguard on both devices, then unlock the vault on each.</string>
+    <string name="native_device_versions_shared">Update Keyguard here and ask the other person to update it too. Then each of you can unlock the vault.</string>
+    <string name="native_device_versions_shared_named">Update Keyguard here and ask <xliff:g id="person" example="Ann">%1$s</xliff:g> to do the same. Then each of you can unlock the vault.</string>
+    <string name="native_device_relay_size">Relay size limit</string>
+    <string name="native_device_relay_size_own">A message is too large for relay storage. Keep Keyguard open and unlocked on both devices to sync live.</string>
+    <string name="native_device_relay_size_shared">A message is too large for relay storage. Ask <xliff:g id="person" example="Ann">%1$s</xliff:g> to open and unlock Keyguard while you do the same.</string>
+    <string name="native_device_live_only">Live sync only</string>
+    <string name="native_device_live_only_text">Relay storage is off here. Keep Keyguard open and unlocked on both devices to sync.</string>
+    <string name="native_device_live_reset">Live sync can resume on <xliff:g id="date" example="Jan 2, 2027">%2$s</xliff:g> at <xliff:g id="time" example="2:00 AM">%1$s</xliff:g>.</string>
+    <string name="native_device_live_reset_relay">Live sync can resume on <xliff:g id="date" example="Jan 2, 2027">%2$s</xliff:g> at <xliff:g id="time" example="2:00 AM">%1$s</xliff:g>. The relay may still deliver changes.</string>
+    <!-- Device connection -->
+    <string name="native_device_connection">Connection</string>
+    <string name="native_device_direct">Direct connection</string>
+    <string name="native_device_local_network">Local network</string>
+    <string name="native_device_turn">Via TURN</string>
+    <string name="native_device_turn_text">A server forwards this live connection.</string>
+    <string name="native_device_relay">Via relay</string>
+    <string name="native_device_path_unknown">Path unknown</string>
+    <string name="native_device_received">Received changes</string>
     <!-- Removal previews -->
     <string name="native_removal_newest">來自 <xliff:g id="device" example="Ann, Pixel 9">%1$s</xliff:g> 的最新變更於 <xliff:g id="date" example="24 Nov 2026">%2$s</xliff:g> 送達。</string>
     <string name="native_removal_none_held">此裝置尚未收到來自 <xliff:g id="device" example="Ann, Pixel 9">%1$s</xliff:g> 的任何變更。</string>
@@ -1784,6 +1898,32 @@
     <!-- Shown when reviewing a removal or an access change. New keys that don’t fit in the removal are sent in later changes. -->
     <string name="native_removal_left_out_keys">部分新金鑰無法納入此變更，將在後續變更中送出。</string>
     <string name="native_removal_enrols_another">該成員在自己的其他裝置上仍有存取權，也可以新增裝置。若要防止這種情況，請將對方從密碼庫中移除。</string>
+    <!-- Shared item notices -->
+    <string name="native_items_restricted_text">These items are no longer available on this device.</string>
+    <string name="native_item_reopen_text">These details are no longer available. If you still have access, reopen the item.</string>
+    <!-- Status in place of a field value. Only a value that has not arrived can be requested by syncing. -->
+    <string name="native_value_not_received">Not received yet</string>
+    <string name="native_value_unavailable">Unavailable on this device</string>
+    <!-- Items waiting -->
+    <string name="native_waiting_title">Items waiting</string>
+    <string name="native_waiting_headline">Waiting for changes</string>
+    <string name="native_waiting_checking">Checking changes…</string>
+    <string name="native_waiting_failed">Couldn’t check changes</string>
+    <string name="native_waiting_failed_text">Keyguard couldn’t check this device for missing changes. Try again.</string>
+    <string name="native_waiting_other">Other changes pending</string>
+    <string name="native_waiting_other_text">Keyguard needs more information before it can show what changed.</string>
+    <string name="native_waiting_help">How to finish syncing</string>
+    <string name="native_waiting_values">Missing values</string>
+    <string name="native_waiting_values_text">Some values are unavailable on this device.</string>
+    <string name="native_waiting_earlier">Earlier changes</string>
+    <string name="native_waiting_earlier_text">Some edit history is missing. You can still use the values on this device.</string>
+    <string name="native_waiting_after_sync">Some changes are still missing after syncing.</string>
+    <string name="native_waiting_empty">No items waiting</string>
+    <string name="native_waiting_password">Password unavailable</string>
+    <string name="native_waiting_item_earlier">Earlier changes pending</string>
+    <!-- Sync guidance -->
+    <string name="native_sync_guidance">Open Keyguard on another device with these changes and unlock the vault.</string>
+    <string name="native_sync_guidance_own">Open Keyguard on another of your devices with these changes and unlock the vault.</string>
     <!-- Sync status and relay -->
     <string name="native_sync_add_device">新增裝置</string>
     <!-- Shown instead of the list of other devices when the vault is only on this device. -->
@@ -1800,24 +1940,45 @@
     <string name="native_sync_too_old">更新 Keyguard 以同步此密碼庫</string>
     <string name="native_sync_relay_error_network">請檢查網路連線。Keyguard 會嘗試重新連線到中繼。</string>
     <string name="native_sync_relay_error_refused">中繼拒絕了連線。</string>
-    <string name="error_native_pair_relay_token">The relay requires a valid access token. Check this vault’s Relay server settings.</string>
-    <string name="native_relay_token_prompt">Enter the access token for this relay only if you recognize its address.</string>
-    <string name="native_relay_token_rejected">The relay rejected the access token. Check the address and try again.</string>
+    <string name="error_native_pair_relay_token">中繼伺服器需要有效的存取權杖。請檢查此密碼庫的「中繼伺服器」設定。</string>
+    <string name="native_relay_token_prompt">只有在您認得此中繼伺服器的位址時，才輸入其存取權杖。</string>
+    <string name="native_relay_token_rejected">中繼伺服器拒絕了存取權杖。請確認中繼伺服器的位址後再試一次。</string>
     <string name="native_sync_relay_error_busy">中繼忙碌中。Keyguard 會嘗試重新連線。</string>
     <string name="native_sync_relay_error_other">中繼已關閉連線。Keyguard 會嘗試重新連線。</string>
     <!-- The peer may be a device name or the name of another person. -->
     <string name="native_sync_peer_connected">已連線到 <xliff:g id="peer" example="Pixel 9">%1$s</xliff:g></string>
     <string name="native_sync_last_exchange">上次資料交換：<xliff:g id="time" example="5m ago">%1$s</xliff:g></string>
     <string name="native_sync_last_exchange_just_now">上次資料交換：剛剛</string>
-    <string name="native_sync_relay_hint">Use the same relay URL on every device in this vault. Changes apply only to this device. Leave the URL empty to use Keyguard’s relay.</string>
+    <string name="native_sync_relay_hint">請在此密碼庫的每部裝置上使用相同的中繼 URL。變更僅套用於此裝置。將 URL 留空即可使用 Keyguard 中繼。</string>
     <string name="native_sync_relay_storage_text">兩部裝置都開啟中繼儲存空間時，中繼可保留加密的變更，最長 <xliff:g id="retention" example="7 days">%1$s</xliff:g>。關閉後，只會在兩部裝置同時上線時同步。此設定僅套用於此裝置。</string>
-    <!-- Activity and waiting changes -->
+    <!-- Sync activity -->
     <string name="native_sync_activity_title">活動</string>
-    <string name="native_sync_sending_section_title">等待傳送</string>
-    <string name="native_sync_waiting_section_title">在此裝置上等待</string>
     <string name="native_sync_nothing_waiting">沒有待處理的變更</string>
+    <!-- A category of changes, both sent and received. -->
+    <string name="native_sync_vault_changes">Vault changes</string>
+    <!-- Waiting to send -->
+    <string name="native_sync_sending_section_title">等待傳送</string>
+    <string name="native_sync_how_sending_text">等待送達另一部裝置的變更。如果兩部裝置都使用中繼儲存空間，中繼可以保留加密的變更，直到另一部裝置上線。</string>
     <string name="native_sync_oldest">最早的變更：<xliff:g id="time" example="3h ago">%1$s</xliff:g></string>
     <string name="native_sync_oldest_just_now">最早的變更：剛剛</string>
+    <string name="native_sending_empty">Nothing queued to send</string>
+    <string name="native_sending_removal">Includes a removal</string>
+    <string name="native_sending_items">Item changes</string>
+    <string name="native_sending_protected">Protected item</string>
+    <string name="native_sending_other">Other changes</string>
+    <string name="native_sending_device_removal">Device removal</string>
+    <string name="native_sending_person_removal">Person removal</string>
+    <string name="native_sending_revocation">Access revoked</string>
+    <string name="native_sending_other_vault">Other vault changes</string>
+    <string name="native_sending_note">A change can leave this list before the other device applies it.</string>
+    <!-- Waiting on this device -->
+    <string name="native_sync_waiting_section_title">在此裝置上等待</string>
+    <string name="native_sync_how_waiting_text">此裝置收到缺少的資料後，這些變更就會出現。</string>
+    <!-- Time since local receipt of one waiting change, or the oldest of several from this device. -->
+    <string name="native_sync_received_ago">Received <xliff:g id="age" example="6m ago">%1$s</xliff:g></string>
+    <string name="native_sync_received_now">Received just now</string>
+    <string name="native_sync_oldest_received_ago">Oldest received <xliff:g id="age" example="18m ago">%1$s</xliff:g></string>
+    <string name="native_sync_oldest_received_now">Oldest received just now</string>
     <string name="native_sync_waiting_key_title">等待金鑰</string>
     <string name="native_sync_waiting_key_text">金鑰送達後，Keyguard 即可套用變更。</string>
     <string name="native_sync_waiting_removal_title">等待接收移除記錄</string>
@@ -1828,15 +1989,44 @@
     <string name="native_sync_waiting_next_sync_text">Keyguard 會在下次同步時再次檢查。</string>
     <!-- Title of a row in the list of changes waiting on this device. The placeholder is a person or device name. -->
     <string name="native_sync_over_limit">來自 <xliff:g id="sender" example="Ann">%1$s</xliff:g> 的變更已達每日上限</string>
-    <string name="native_sync_over_limit_text">Keyguard 會在明天處理其餘的變更。</string>
-    <string name="native_sync_how_sending_text">等待送達另一部裝置的變更。如果兩部裝置都使用中繼儲存空間，中繼可以保留加密的變更，直到另一部裝置上線。</string>
-    <string name="native_sync_how_waiting_text">此裝置收到缺少的資料後，這些變更就會出現。</string>
+    <string name="native_sync_over_limit_own">Daily limit reached for your changes</string>
+    <string name="native_sync_over_limit_reset_text">This device can receive more of these changes after the limit resets at midnight UTC.</string>
+    <!-- Transfer details -->
+    <string name="native_transfer_failed">Couldn’t load transfer details</string>
+    <string name="native_transfer_unavailable">Transfer details are unavailable for this device.</string>
+    <!-- Transfer limits -->
+    <string name="native_transfer_limits">Transfer limits</string>
+    <string name="native_transfer_usage">Daily usage for <xliff:g id="person" example="Marta">%1$s</xliff:g></string>
+    <string name="native_transfer_usage_own">Your daily usage</string>
+    <string name="native_transfer_reset">Resets <xliff:g id="date" example="Dec 29, 2026">%2$s</xliff:g> at <xliff:g id="time" example="2:00 AM">%1$s</xliff:g></string>
+    <string name="native_transfer_show_remaining">Remaining</string>
+    <string name="native_transfer_show_used">Used</string>
+    <!-- The vertical line on each transfer bar marks the fraction of the 24-hour period before or after reset. -->
+    <string name="native_transfer_time_left">Time until reset · <xliff:g id="percent" example="57%">%1$s</xliff:g></string>
+    <string name="native_transfer_time_used">Time since reset · <xliff:g id="percent" example="43%">%1$s</xliff:g></string>
+    <string name="native_transfer_received">Received</string>
+    <string name="native_transfer_entries">Item changes and files</string>
+    <string name="native_transfer_sent">Sent in reply</string>
+    <string name="native_transfer_replies">Replies</string>
+    <string name="native_transfer_files">File data</string>
+    <string name="native_transfer_amount_used"><xliff:g id="used" example="128 KiB">%1$s</xliff:g> of <xliff:g id="limit" example="1 MiB">%2$s</xliff:g> used</string>
+    <string name="native_transfer_amount_remaining"><xliff:g id="remaining" example="128 B">%1$s</xliff:g> of <xliff:g id="limit" example="64 MiB">%2$s</xliff:g> left</string>
+    <!-- Used only if rounding the amount to a readable size would make it look equal to the limit. -->
+    <string name="native_transfer_almost_used">Almost <xliff:g id="limit" example="64 MiB">%1$s</xliff:g> used</string>
+    <string name="native_transfer_almost_remaining">Almost <xliff:g id="limit" example="64 MiB">%1$s</xliff:g> left</string>
+    <string name="native_transfer_over"><xliff:g id="excess" example="1 B">%1$s</xliff:g> over the <xliff:g id="limit" example="64 MiB">%2$s</xliff:g> limit</string>
+    <string name="native_transfer_percent_less">&lt;<xliff:g id="percent" example="1%">%1$s</xliff:g></string>
+    <string name="native_transfer_percent_more">&gt;<xliff:g id="percent" example="99%">%1$s</xliff:g></string>
+    <string name="native_transfer_reached">Daily limit reached</string>
+    <string name="native_transfer_no_allowance">No daily allowance</string>
+    <string name="native_transfer_note">This device counts usage per person, even when a change arrives through someone else’s device.</string>
     <!-- Mailbox -->
     <!-- The mailbox is the relay storage that holds encrypted changes for this device while it is offline. -->
     <string name="native_sync_mailbox_section_title">上次收件匣檢查</string>
     <string name="native_sync_mailbox_nothing">沒有新內容</string>
     <!-- Result of the last mailbox check. -->
     <string name="native_sync_mailbox_retry">中繼要求 Keyguard 稍候</string>
+    <string name="native_sync_mailbox_retry_until">The relay asked Keyguard to wait until <xliff:g id="date_time" example="Dec 28, 2026, 2:30:15 PM">%1$s</xliff:g></string>
     <!-- Result of the last mailbox check. -->
     <string name="native_sync_mailbox_ticket">Keyguard 會在重新連線後再次檢查</string>
     <string name="native_sync_mailbox_unsupported">此中繼不會為離線裝置保留變更</string>
@@ -1845,26 +2035,26 @@
     <string name="native_sync_mailbox_failed">檢查失敗</string>
     <string name="native_sync_mailbox_not_yet">尚未檢查</string>
     <!-- Storage -->
-    <string name="native_storage_manage">Manage storage</string>
-    <string name="native_storage_unavailable">Storage details are unavailable for this vault.</string>
-    <string name="native_storage_failed">Couldn’t load storage details</string>
+    <string name="native_storage_manage">管理儲存空間</string>
+    <string name="native_storage_unavailable">無法查看此密碼庫的儲存空間詳細資料。</string>
+    <string name="native_storage_failed">無法載入儲存空間詳細資料</string>
     <string name="native_storage_file_options">Options for <xliff:g id="file" example="Trip.zip">%1$s</xliff:g></string>
-    <string name="native_storage_files_more">Show more files</string>
-    <string name="native_storage_files_title">Files on this device</string>
-    <string name="native_storage_files_empty">No attachment files stored on this device</string>
+    <string name="native_storage_files_more">顯示更多檔案</string>
+    <string name="native_storage_files_title">此裝置上的檔案</string>
+    <string name="native_storage_files_empty">此裝置未儲存任何附件檔案</string>
     <string name="native_storage_file">Attachment <xliff:g id="id" example="1a2b3c4d">%1$s</xliff:g></string>
-    <string name="native_storage_original">Added on this device</string>
-    <string name="native_storage_automatic">Kept by sync</string>
-    <string name="native_storage_offline">Kept for offline use</string>
-    <string name="native_storage_history">Item history</string>
-    <string name="native_storage_cache">Temporary copy</string>
+    <string name="native_storage_original">已在此裝置上新增</string>
+    <string name="native_storage_automatic">由同步功能保留</string>
+    <string name="native_storage_offline">已保留以供離線使用</string>
+    <string name="native_storage_history">項目歷史記錄</string>
+    <string name="native_storage_cache">暫存副本</string>
     <string name="native_storage_cache_used">Last used <xliff:g id="date" example="Nov 15, 2026">%1$s</xliff:g></string>
-    <string name="native_storage_clear">Clear cache</string>
-    <string name="native_storage_clear_file">Clear temporary copy</string>
-    <string name="native_storage_cache_empty">No temporary files to clear</string>
+    <string name="native_storage_clear">清除快取</string>
+    <string name="native_storage_clear_file">清除暫存副本</string>
+    <string name="native_storage_cache_empty">沒有可清除的暫存檔案</string>
     <string name="native_storage_cache_help">Only temporary downloads are removed.</string>
     <string name="native_storage_clear_text">Remove <xliff:g id="files_and_size" example="3 files · 15 MB">%1$s</xliff:g> from this device? The attachments stay listed in the vault. To open them again, you’ll need another device that still has the files.</string>
-    <string name="native_storage_skipped">Some files are in use or no longer eligible. Keyguard kept them.</string>
+    <string name="native_storage_skipped">部分檔案仍在使用中，或已不符合清除條件。Keyguard 已保留這些檔案。</string>
     <string name="native_storage_section_title">在此裝置上</string>
     <string name="native_attachment_download_title">自動下載附件</string>
     <string name="native_attachment_download_on_demand">僅在需要時下載</string>
@@ -1876,7 +2066,7 @@
     <string name="native_storage_items">條目 &amp; 歷史記錄</string>
     <string name="native_storage_files">檔案</string>
     <string name="native_storage_waiting">待處理的變更</string>
-    <!-- Review fields and conflicts -->
+    <!-- Review fields -->
     <string name="native_change_review_required_text">詳細資料已變更。請重新檢閱。</string>
     <string name="native_review_password_modified">密碼上次修改時間</string>
     <string name="native_review_icon">自訂圖示</string>
@@ -1887,19 +2077,48 @@
     <string name="native_review_copies">條目副本</string>
     <string name="native_review_no_preview">此欄位無法預覽。</string>
     <string name="native_review_failed">無法檢閱這些變更。請再試一次。</string>
+    <!-- Conflict discovery and review -->
     <string name="native_conflicts_title">檢閱衝突</string>
+    <string name="native_conflicts_intro">Open an item to compare changes.</string>
+    <string name="native_conflicts_none_left">No conflicts left</string>
+    <string name="native_conflicts_failed">Couldn’t load conflicts</string>
+    <string name="native_conflicts_badge">Conflicting changes</string>
+    <string name="native_conflicts_view_only">View only</string>
+    <string name="native_conflicts_saved">Version saved</string>
     <string name="native_conflicts_empty">此裝置上沒有衝突的值。</string>
     <string name="native_conflicts_help">這些欄位在不同裝置上被變更。展開欄位即可比較各個版本。</string>
     <string name="native_conflicts_read_only">此條目為唯讀。您可以比較各個版本，但需要編輯權限才能選擇其中一個。</string>
     <string name="native_conflicts_current">目前的值</string>
     <string name="native_conflicts_other">其他值</string>
-    <string name="native_conflicts_unavailable">尚未收到此值。請先同步，再選擇版本。</string>
+    <string name="native_conflicts_incomplete">All versions must be available before you can choose one.</string>
+    <string name="native_conflicts_after_sync">Some versions are still missing.</string>
     <string name="native_conflicts_deleted">欄位已刪除</string>
     <!-- Button: keep this version of a conflicting field. -->
     <string name="native_conflicts_use">保留此版本</string>
     <string name="native_conflicts_confirm">要將此版本儲存為新的變更嗎？其他裝置同步時會收到它。</string>
+    <string name="native_conflicts_confirm_deletion">Keep this field deleted? Other devices will receive this change when they sync.</string>
     <string name="native_conflicts_show">顯示版本</string>
     <string name="native_conflicts_author"><xliff:g id="author" example="Ann">%1$s</xliff:g> · <xliff:g id="device" example="Pixel 9">%2$s</xliff:g> · <xliff:g id="time" example="12:30">%3$s</xliff:g></string>
+    <!-- Item change history -->
+    <string name="native_history_title">Change history</string>
+    <!-- Local clock time under the date of receipt. -->
+    <string name="native_history_received">Received <xliff:g id="time" example="10:42">%1$s</xliff:g></string>
+    <string name="native_history_edit_time">Time on editing device</string>
+    <string name="native_history_partial">Some earlier changes haven’t arrived yet.</string>
+    <string name="native_history_help">Shows changes received on this device. Older values may no longer be available.</string>
+    <string name="native_history_empty">No changes on this device.</string>
+    <string name="native_history_failed">Couldn’t load change history</string>
+    <string name="native_history_more_failed">Couldn’t load older changes</string>
+    <string name="native_history_other">Other fields</string>
+    <!-- Action labels followed by a list of field names, e.g. “Changed · Password, Notes”. -->
+    <string name="native_history_changed">Changed</string>
+    <string name="native_history_removed">Removed</string>
+    <!-- Standalone field names in change history. -->
+    <string name="native_history_favorite">Favorite status</string>
+    <string name="native_history_link">Link</string>
+    <string name="native_history_created">Creation date</string>
+    <string name="native_history_location">Previous location</string>
+    <string name="native_history_type">Item type</string>
     <!-- Kept copies and excluded changes -->
     <!-- Label of a read-only copy of a collection that this device kept after losing access. -->
     <string name="native_kept_copy_title">保留的副本</string>
@@ -1927,11 +2146,11 @@
     <string name="native_recovery_code_saved_on">儲存於 <xliff:g id="date" example="24 Nov 2026">%1$s</xliff:g></string>
     <!-- Native account activity -->
     <string name="native_activity_title">Activity log</string>
-    <string name="native_activity_more">Show earlier activity</string>
-    <string name="native_activity_help">Times show when this device received each change. Names are current.</string>
-    <string name="native_activity_empty">No activity on this device</string>
-    <string name="native_activity_failed">Couldn’t load the activity log</string>
-    <string name="native_activity_created">Created the vault</string>
+    <string name="native_activity_more">顯示較早的活動記錄</string>
+    <string name="native_activity_help">顯示的時間是此裝置收到各筆變更的時間，名稱則以目前為準。</string>
+    <string name="native_activity_empty">此裝置上沒有活動記錄</string>
+    <string name="native_activity_failed">無法載入活動記錄</string>
+    <string name="native_activity_created">已建立密碼庫</string>
     <string name="native_activity_invited">Invited <xliff:g id="person" example="Ann">%1$s</xliff:g></string>
     <string name="native_activity_removed">Removed <xliff:g id="person" example="Ann">%1$s</xliff:g> from the vault</string>
     <string name="native_activity_renamed">Changed the name of <xliff:g id="person" example="Ann">%1$s</xliff:g></string>
@@ -1945,10 +2164,10 @@
     <string name="native_activity_revoke_view">Revoked view access for <xliff:g id="person" example="Ann">%1$s</xliff:g> in <xliff:g id="collection" example="Family">%2$s</xliff:g></string>
     <string name="native_activity_collection_created">Created collection “<xliff:g id="collection" example="Family">%1$s</xliff:g>”</string>
     <string name="native_activity_collection_deleted">Deleted collection “<xliff:g id="collection" example="Family">%1$s</xliff:g>”</string>
-    <string name="native_activity_icon_changed">Changed the shared vault icon</string>
-    <string name="native_activity_icon_removed">Removed the shared vault icon</string>
+    <string name="native_activity_icon_changed">已更改共用密碼庫圖示</string>
+    <string name="native_activity_icon_removed">已移除共用密碼庫圖示</string>
     <string name="native_activity_minimum">Set the minimum vault version to <xliff:g id="version" example="2">%1$s</xliff:g></string>
-    <string name="native_activity_keys">Updated collection keys</string>
+    <string name="native_activity_keys">已更新集合金鑰</string>
     <!-- Vault fingerprint, separate from the temporary pairing digits. -->
     <!-- The first digit groups of a security code, shortened. -->
     <string name="native_fingerprint_short"><xliff:g id="digits" example="48210 93755 62118">%1$s</xliff:g> …</string>
@@ -2294,6 +2513,12 @@
     <string name="quick_search_no_matches_title">找不到符合項目</string>
     <string name="quick_search_empty_hint">輸入文字以尋找登入資料。</string>
     <string name="quick_search_select_result_hint">選取搜尋結果以查看詳細資料。</string>
+    <!-- The item's collections determine which fields a member can see and which actions they can take. -->
+    <string name="vault_view_collection_permissions_unavailable_title">Some fields and actions are hidden until Keyguard can check collection permissions.</string>
+    <!-- Links are app and website addresses in a vault item or its copy in a Send. -->
+    <string name="vault_view_uri_load_failed_title">Could not load links</string>
+    <!-- Links that use protected fields, such as the item's password. -->
+    <string name="vault_view_protected_uris_title">Protected links</string>
     <!-- A label for the CVV code of the card -->
     <string name="vault_view_card_cvv_label">安全碼</string>
     <string name="vault_view_saved_to_label">儲存到 <xliff:g id="email" example="username@example.com">%1$s</xliff:g> <xliff:g id="host" example="vault.bitwarden.com">%2$s</xliff:g></string>
@@ -2316,6 +2541,9 @@
     <!-- Open navigation to address. The text should be as short as possible! -->
     <string name="vault_view_navigate_action">導航</string>
     <string name="vault_view_open_in_browser_action">在瀏覽器中開啟</string>
+    <!-- Short action beside “Protected links”. It requests verification before showing the links. -->
+    <string name="vault_view_reveal_protected_uris_action">Reveal</string>
+    <string name="vault_view_reveal_wifi_qr_action">Reveal Wi-Fi QR code</string>
     <string name="vault_status_no_vault_title">尚無密碼庫</string>
     <string name="vault_setup_open_keyguard_hint">開啟 Keyguard 以建立您的密碼庫。</string>
     <string name="vault_recents_title">最近使用</string>
@@ -2487,9 +2715,9 @@
     <string name="watchtower_alerts_empty_text">密碼庫條目的安全性提醒會顯示在此處。</string>
     <string name="watchtower_alerts_unread_label">未讀</string>
     <string name="watchtower_mark_all_as_read_title">全部標記為已讀</string>
-    <!-- Android foreground notification for both sharing flows. Do not include vault or website details. -->
-    <string name="notification_vault_share_channel_name">瀏覽器分享</string>
-    <string name="notification_vault_share_title">正在與瀏覽器分享</string>
+    <!-- Android foreground notification for browser access and item transfers. Omit vault and website details. -->
+    <string name="notification_vault_share_channel_label">Vault sharing</string>
+    <string name="notification_vault_share_active_title">Sharing with another device</string>
     <string name="notification_vault_share_connected">已連線 · 剩餘 <xliff:g id="time" example="4:59">%1$s</xliff:g></string>
     <string name="notification_vault_share_requested">審核填入要求 · 剩餘 <xliff:g id="time" example="0:59">%1$s</xliff:g></string>
     <string name="notification_vault_share_review">審核</string>
@@ -2527,6 +2755,7 @@
     <string name="exportaccount_wizard_items_detail">使用篩選器選擇要匯出的條目。</string>
     <string name="exportaccount_wizard_password_title">保護檔案</string>
     <string name="exportaccount_wizard_password_detail">Keyguard 會使用此密碼加密檔案。開啟檔案時需要此密碼。</string>
+    <string name="exportaccount_wizard_storage_permission">Allow storage access to save the export</string>
     <string name="exportaccount_wizard_review_title">確認匯出內容</string>
     <string name="exportaccount_wizard_review_detail">確認您的選擇後，再匯出檔案。</string>
     <string name="exportaccount_review_attachments_enabled">已啟用，<xliff:g id="size" example="12 MB">%1$s</xliff:g></string>
@@ -3330,6 +3559,7 @@
     <string name="gpg_agent_setup_android_how_does_it_work_1">GPG 代理程式收到 GnuPG 的請求後，會將請求轉送至 Keyguard 應用程式，敏感操作由 Keyguard 處理。</string>
     <string name="gpg_agent_setup_android_how_does_it_work_2">通訊分為兩個步驟：首先，代理程式通知應用程式啟動工作階段，接著雙方透過本機 TCP 通道連線並交換加密訊息。GPG 代理程式負責轉送，實際操作則由 Keyguard 應用程式執行。</string>
     <string name="gpg_keys_capability_sign">簽署</string>
+    <string name="gpg_keys_capability_authenticate">Authenticate</string>
     <string name="gpg_key_status">GPG 金鑰狀態</string>
     <string name="gpg_key_status_revoked_text">此 GPG 金鑰已撤銷，不應再使用。</string>
     <string name="gpg_key_status_expired_text">此 GPG 金鑰已過期，不應再使用。</string>
@@ -3494,13 +3724,14 @@
     <string name="pref_item_automatic_backups_check_destination">檢查備份位置</string>
     <string name="pref_item_automatic_backups_create_repository">此備份位置是空的。啟用備份後會在此建立儲存庫。</string>
     <string name="pref_item_automatic_backups_adopt_empty">此儲存庫中沒有快照。啟用備份即可使用它。</string>
-    <plurals name="pref_item_automatic_backups_adopt_repository">
-        <item quantity="other">This repository has %1$d snapshots. The latest is from %2$s. Your retention setting may delete older snapshots.</item>
-    </plurals>
+    <string name="pref_item_automatic_backups_adopt_retention_warning">Your retention setting may delete older snapshots.</string>
+    <!-- The first argument is a full sentence from pref_item_automatic_backups_repository_snapshots_plural. -->
+    <string name="pref_item_automatic_backups_repository_summary"><xliff:g id="snapshots" example="This repository has 3 snapshots.">%1$s</xliff:g> The latest is from <xliff:g id="date" example="1 January 2026, 12:30">%2$s</xliff:g>.</string>
     <string name="pref_item_automatic_backups_setup_again">請重新設定備份，以便在寫入前驗證備份位置。</string>
     <string name="pref_item_automatic_backups_wizard_title">設定備份</string>
     <string name="pref_item_automatic_backups_wizard_destination_title">選擇備份位置</string>
     <string name="pref_item_automatic_backups_wizard_destination_detail">將備份儲存至資料夾、WebDAV 伺服器或 S3 相容儲存空間。</string>
+    <string name="pref_item_automatic_backups_wizard_destination_access">Keyguard needs read and write access to the backup location.</string>
     <string name="pref_item_automatic_backups_wizard_protection_title">保護您的備份</string>
     <string name="pref_item_automatic_backups_wizard_protection_detail">設定密碼以加密備份檔案。請妥善保管此密碼，還原備份時會需要用到。</string>
     <string name="pref_item_automatic_backups_wizard_contents_title">選擇保留內容</string>
@@ -3630,7 +3861,7 @@
     <string name="gpg_user_ids_empty">沒有使用中的使用者 ID</string>
     <string name="gpg_user_ids_retry_at">金鑰的簽章時間導致無法進行此變更。請在 %1$s 之後再試一次，並確認各裝置的時鐘是否正確。</string>
     <string name="gpg_user_ids_time_conflict">金鑰的簽章時間導致無法進行此變更。請確認各裝置的時鐘是否正確。</string>
-    <!-- Vault item picker title shared by field linking and Send to web. -->
+    <!-- Vault item picker title shared by field linking and Send to another device. -->
     <string name="cipher_field_picker_items_title">選擇條目</string>
     <string name="cipher_field_picker_fields_title">選擇欄位</string>
     <string name="cipher_field_picker_items_empty">沒有包含密碼或自訂欄位的條目</string>
@@ -3735,25 +3966,29 @@
     <string name="agent_auto_setup_discard_action">放棄</string>
     <string name="agent_auto_setup_step_settings_title">選擇設定</string>
     <string name="agent_auto_setup_step_settings_detail">選擇要使用 Keyguard 的連線與終端機。</string>
+    <string name="agent_auto_setup_step_terminals_detail">Choose which terminals should use Keyguard.</string>
     <string name="agent_auto_setup_step_review_title">檢視變更</string>
     <string name="agent_auto_setup_step_review_detail">套用前，請先檢查下列檔案。</string>
     <string name="agent_auto_setup_step_review_no_changes_detail">不需要變更檔案。請檢查代理程式連線以繼續。</string>
     <string name="agent_auto_setup_step_undo_title">檢視移除內容</string>
+    <string name="agent_auto_setup_step_undo_record_detail">Keyguard will remove its record of this setup. Your configuration files won't change.</string>
     <string name="agent_auto_setup_step_undo_detail">移除 Keyguard 記錄的設定。繼續前請先檢視檔案。</string>
     <string name="agent_auto_setup_step_run_title">執行設定</string>
     <string name="agent_auto_setup_step_run_detail">請在終端機中執行指令。輔助程式會顯示變更，並在套用前徵求確認。</string>
     <string name="agent_auto_setup_step_check_title">檢查連線</string>
     <string name="agent_auto_setup_step_check_detail">開啟新的終端機以使用設定。簽署和遠端驗證仍需使用您選擇的金鑰進行測試。</string>
     <string name="agent_auto_setup_step_finish_title">完成</string>
+    <string name="agent_auto_setup_hosts_label">SSH hosts</string>
+    <string name="agent_auto_setup_terminals_label">Terminals</string>
     <string name="agent_auto_setup_hosts_all">所有 SSH 主機</string>
     <string name="agent_auto_setup_hosts_one">單一 SSH 主機或別名</string>
     <string name="agent_auto_setup_host_label">主機或別名</string>
     <string name="agent_auto_setup_host_error">請輸入由英文字母、數字、點、連字號或底線組成的主機名稱或別名。</string>
-    <string name="agent_auto_setup_ssh_config_only">僅 SSH 設定</string>
     <string name="agent_auto_setup_reviewing_status">正在檢視變更</string>
     <string name="agent_auto_setup_applying_status">正在套用變更</string>
     <string name="agent_auto_setup_review_required_note">繼續前請先檢視目前的設定。</string>
     <string name="agent_auto_setup_apply_action">套用變更</string>
+    <string name="agent_auto_setup_remove_record_action">Remove setup record</string>
     <string name="agent_auto_setup_remove_action">移除設定</string>
     <string name="agent_auto_setup_check_action">檢查代理程式連線</string>
     <string name="agent_auto_setup_refresh_action">重新檢視</string>
@@ -3921,6 +4156,20 @@
     <!-- The placeholder is a lowercase connection type, such as “relay” or “local network”. -->
     <string name="app_link_device_behind_via">不是最新狀態。透過<xliff:g id="transport" example="relay">%1$s</xliff:g>連線</string>
     <string name="app_link_device_never_seen">從未連線</string>
+    <!-- Linked device details. A missing inviter name uses the standalone “Linked” label. -->
+    <string name="app_link_device_created">Link created</string>
+    <string name="app_link_device_linked_by">Linked by <xliff:g id="device" example="Pixel 9">%1$s</xliff:g></string>
+    <string name="app_link_device_linked">Linked</string>
+    <string name="app_link_device_disconnected">No live connection</string>
+    <string name="app_link_device_unavailable">This device is no longer linked.</string>
+    <!-- Identifies the device’s public key. This fingerprint is unrelated to biometric unlock. -->
+    <string name="app_link_device_fingerprint">Device fingerprint</string>
+    <!-- Short status under the Vault invitations heading on a linked device. -->
+    <string name="app_link_invitations_ready">Ready to receive</string>
+    <!-- Standalone summaries in the linked device list. -->
+    <string name="app_link_invitations_pending">Vault invitation pending</string>
+    <string name="app_link_invitations_setup">Vault invitations need setup</string>
+    <string name="app_link_invitations_unavailable">Vault invitations unavailable</string>
     <string name="app_link_transport_lan">區域網路</string>
     <string name="app_link_transport_stun">直接連線</string>
     <string name="app_link_transport_turn">TURN 伺服器</string>
@@ -3985,7 +4234,6 @@
     <string name="app_link_pairing_connecting_text">正在連線到另一部裝置…</string>
     <string name="app_link_pairing_transferring_text">正在複製資料…</string>
     <string name="app_link_pairing_sas_title">請在另一部裝置上輸入這些數字</string>
-    <string name="app_link_pairing_sas_compare_title">請確認另一部裝置顯示相同的數字</string>
     <string name="app_link_pairing_sas_compare_text">另一部裝置顯示相同數字後，請選取「是，數字相符」。</string>
     <string name="app_link_pairing_sas_match_yes">是，數字相符</string>
     <string name="app_link_pairing_sas_enter_title">請輸入另一部裝置上顯示的數字</string>
@@ -4019,15 +4267,18 @@
     <string name="app_link_alert_removed_this_by_former_text">已不再連結的裝置移除了此裝置。若這不是您的操作，請重新連結您的裝置。</string>
     <string name="app_link_alert_removed_with_text"><xliff:g id="device" example="Phone">%1$s</xliff:g> 已隨新增它的裝置一併移除。</string>
     <string name="app_link_alert_left_text"><xliff:g id="device" example="Phone">%1$s</xliff:g> 已離開。</string>
-    <!-- Temporary browser access and one-time web transfers. The phone displays the digits. -->
+    <!-- Shared by browser access and one-time item transfers. The phone displays the digits. -->
+    <string name="vault_share_verify_step_title">驗證連線</string>
     <string name="vault_share_password_safety_note">請只在此裝置上的 Keyguard 中輸入您的應用程式密碼。</string>
     <string name="vault_share_confirm_button">是，繼續</string>
     <string name="vault_share_cancel_button">否，取消</string>
-    <string name="vault_share_time_remaining">剩餘 <xliff:g id="time" example="2:59">%1$s</xliff:g></string>
     <string name="vault_share_encryption_title">端對端加密</string>
-    <string name="vault_share_verify_step_title">驗證連線</string>
     <string name="vault_share_relay_note">透過 Keyguard 中繼連線</string>
-    <!-- Share with a browser. The phone reviews each login request, even during timed access. -->
+    <string name="vault_share_time_remaining">剩餘 <xliff:g id="time" example="2:59">%1$s</xliff:g></string>
+    <string name="vault_share_full_field_name">Full name of field <xliff:g id="number" example="2">%1$d</xliff:g></string>
+    <!-- Shown on both the sending and receiving devices. -->
+    <string name="web_share_keep_open_note">請保持此畫面開啟，直到傳輸完成。</string>
+    <!-- Temporary browser access. The phone approves each fill, even during timed access. -->
     <string name="phone_share_title">與瀏覽器分享</string>
     <string name="phone_share_scan_title">從手機填入登入資料</string>
     <string name="phone_share_intro_text">暫時連線 Keyguard 擴充功能。每次填入都由您在手機上核准。</string>
@@ -4041,71 +4292,112 @@
     <string name="phone_share_scan_warning">只掃描來自 Keyguard 擴充功能的代碼。切勿使用來自網站或訊息的代碼。</string>
     <string name="phone_share_code_title">請在 Keyguard 擴充功能中輸入這些數字。</string>
     <string name="phone_share_confirm_title">擴充功能是否接受了您輸入的代碼？</string>
+    <!-- Waiting for a browser request and reviewing the requested login. -->
     <string name="phone_share_ready_title">已準備好接收要求</string>
     <string name="phone_share_ready_text">請保持此畫面開啟。在登入頁面上，讓 Keyguard 擴充功能從手機填入。</string>
     <string name="phone_share_ready_background_text">在登入頁面上，讓 Keyguard 擴充功能從手機填入。點選通知即可審核每個要求。鎖定密碼庫會結束存取。</string>
+    <string name="phone_share_checking_title">Checking the request…</string>
     <string name="phone_share_fill">從手機填入</string>
+    <string name="phone_share_full_address_label">Full address</string>
     <string name="phone_share_origin_warning">請檢查瀏覽器網址列中的網址。您的手機無法驗證擴充功能回報的網址。</string>
+    <!-- On compact screens the address warning and the note about verification appear separately. -->
+    <string name="phone_share_address_warning">Check the browser’s address bar.</string>
+    <string name="phone_share_origin_note">Your phone can’t verify the address reported by the extension.</string>
     <string name="phone_share_choose_login_title">選擇登入資料</string>
+    <string name="phone_share_empty_text">沒有符合此網址的可用登入資料。</string>
+    <!-- Access duration and the logins available during timed access. -->
     <string name="phone_share_duration_title">存取期間</string>
     <string name="phone_share_duration_once">填入一次</string>
+    <string name="phone_share_scope_title">Eligible logins in <xliff:g id="account" example="Work">%1$s</xliff:g></string>
     <string name="phone_share_scope_note">每個要求都由您在手機上核准。</string>
     <string name="phone_share_select_all_logins">選取此帳戶中所有符合條件的登入資料</string>
+    <string name="phone_share_required_login_note">Required for this fill</string>
     <string name="phone_share_password_retention_warning">存取結束後，瀏覽器仍可能保留您的密碼。</string>
     <string name="phone_share_approve_button">核准並填入</string>
     <string name="phone_share_end_access_button">結束存取</string>
     <string name="phone_share_ended_title">存取已結束</string>
-    <string name="phone_share_empty_text">沒有符合此網址的可用登入資料。</string>
     <string name="phone_share_failed_title">無法完成要求</string>
     <string name="phone_share_failed_text">要求失敗或已過期。請使用新的代碼重新開始。</string>
-    <!-- Send to web. Send is a one-time action here, separate from Bitwarden Send. -->
-    <string name="web_share_title">傳送到網頁</string>
-    <string name="web_share_scan_title">將項目傳送到您的瀏覽器</string>
-    <string name="web_share_intro_text">分享所選欄位和附件的一次性副本。電腦上不需要安裝 Keyguard。</string>
-    <string name="web_share_scan_step_title">開啟接收頁面</string>
-    <string name="web_share_address_step_title">檢查網址</string>
-    <string name="web_share_verify_step_text">掃描 QR 碼，在頁面上輸入手機顯示的六位數字，然後在手機上確認。</string>
-    <string name="web_share_scanned_verify_step_text">在頁面上輸入手機顯示的六位數字，然後在手機上確認。</string>
+    <!-- Send to another device. Send is a one-time action here, separate from Bitwarden Send. -->
+    <string name="item_share_title">Send to another device</string>
+    <string name="item_share_scan_title">Send a one-time copy</string>
+    <string name="item_share_description">Share selected fields and attachments with Keyguard or a browser.</string>
+    <string name="item_share_scan_step_title">Show a QR code on the other device</string>
+    <!-- The first three arguments are menu labels in Keyguard. The last is the browser address. -->
+    <string name="item_share_scan_text">In Keyguard, choose <xliff:g id="vault" example="Vault">%1$s</xliff:g> → <xliff:g id="more" example="More">%2$s</xliff:g> → <xliff:g id="receive" example="Receive from another device">%3$s</xliff:g>. In a browser, open <xliff:g id="address" example="keyguard.dev/receive/">%4$s</xliff:g>.</string>
+    <string name="item_share_check_device_step_title">Check the receiving device</string>
+    <string name="item_share_verify_step_text">Scan the QR code. Enter the six digits on the receiving device, then confirm on your phone.</string>
+    <string name="item_share_scanned_verify_step_text">Enter the six digits on the receiving device, then confirm on your phone.</string>
     <string name="web_share_send_step_title">檢查並傳送</string>
     <string name="web_share_send_step_text">選擇一個項目，檢查要分享的欄位和附件，然後點選「傳送一次」。</string>
+    <!-- Shown when the user has already selected an item. -->
     <string name="web_share_selected_step_text">檢查您選擇的內容，然後點選「傳送一次」。</string>
-    <string name="web_share_encryption_text">您的手機會加密所選內容，並由瀏覽器分頁解密。Keyguard 中繼無法讀取。</string>
-    <string name="web_share_scan_text">在您信任的電腦上開啟 <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> 並顯示 QR 碼。</string>
-    <string name="web_share_code_title">請在 <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> 輸入這六位數字。</string>
-    <string name="web_share_confirm_title"><xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> 上的頁面是否接受了您的代碼？</string>
+    <string name="item_share_encryption_text">Only the receiving device can decrypt your selection. The Keyguard relay can’t read it.</string>
+    <string name="item_share_scan_warning">Never scan a forwarded code. Scan only from a device you trust.</string>
+    <string name="item_share_code_title">Enter these six digits in Keyguard or at <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> on the other device.</string>
+    <string name="item_share_confirm_title">Did Keyguard or <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> accept the code on the other device?</string>
+    <!-- Choose an item, select fields and attachments, then review the transfer. -->
     <string name="web_share_pick_text">選擇一個項目。接下來您將決定要傳送哪些欄位和附件。</string>
     <string name="web_share_search_placeholder">搜尋項目</string>
+    <string name="item_share_unlock_title">Confirm your identity</string>
     <string name="web_share_unlock_text">請確認您的身分，以選擇要從此項目分享的內容。</string>
     <string name="web_share_select_title">選擇要傳送的內容</string>
-    <string name="web_share_connect_button">連線瀏覽器</string>
-    <string name="web_share_end_title">要結束傳輸嗎？</string>
-    <string name="web_share_end_text">您需要掃描新的 QR 碼才能重新開始。</string>
-    <string name="web_share_end_button">結束傳輸</string>
-    <!-- The field and attachment arguments are independently pluralized counts, including their nouns. -->
+    <string name="item_share_connect_button">Connect device</string>
     <string name="web_share_limits_title">傳輸限制</string>
+    <!-- The field and attachment arguments are independently pluralized counts, including their nouns. -->
     <string name="web_share_limits_note">每次傳輸最多 <xliff:g id="fields" example="512 fields">%1$s</xliff:g> 和 <xliff:g id="attachments" example="5 attachments">%2$s</xliff:g>（總計 <xliff:g id="size" example="10 MiB">%3$s</xliff:g>）。只能傳送已同步的附件。</string>
+    <!-- The limit includes the noun, for example 512 fields or 5 attachments. -->
+    <string name="item_share_limit_exceeded">Select up to <xliff:g id="limit" example="5 attachments">%1$s</xliff:g>.</string>
     <string name="web_share_empty_note">請至少選取一個欄位或附件。</string>
-    <string name="web_share_selection_summary"><xliff:g id="fields" example="2 fields">%1$s</xliff:g> · <xliff:g id="attachments" example="1 attachment">%2$s</xliff:g></string>
     <string name="web_share_size_estimate">預估檔案大小 · <xliff:g id="size" example="2.5 MiB">%1$s</xliff:g></string>
     <string name="web_share_size_warning">檔案可能超過 <xliff:g id="size" example="10 MiB">%1$s</xliff:g>。Keyguard 會在傳送前檢查實際大小。</string>
     <string name="web_share_review_title">檢查所選內容</string>
-    <string name="web_share_review_warning">請確認網址列顯示的是 <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g>。</string>
-    <string name="web_share_copy_note">瀏覽器可能保留您傳送的所有內容的副本。</string>
+    <string name="item_share_review_warning">Check that you’re sending this data to the right device.</string>
     <string name="web_share_send_button">傳送一次</string>
+    <!-- Sending progress, cancellation and delivery status. -->
     <string name="web_share_background_button">在背景繼續</string>
-    <string name="web_share_keep_open_note">請保持此畫面開啟，直到傳輸完成。</string>
+    <string name="web_share_end_title">要結束傳輸嗎？</string>
+    <string name="web_share_end_text">您需要掃描新的 QR 碼才能重新開始。</string>
+    <string name="web_share_end_button">結束傳輸</string>
     <string name="web_share_preparing_title">正在準備所選內容…</string>
     <string name="web_share_sending_title">正在傳送 · <xliff:g id="percent" example="42%">%1$s</xliff:g></string>
-    <!-- A transfer can reach 100% before the browser acknowledges receipt. -->
+    <!-- A transfer can reach 100% before the other device acknowledges receipt. -->
     <string name="web_share_waiting_for_receipt">正在等待接收確認…</string>
-    <string name="web_share_received_title">瀏覽器已接收</string>
+    <string name="item_share_delivered_title">Item delivered</string>
     <string name="web_share_data_sent">已傳送資料 · <xliff:g id="size" example="2.5 MiB">%1$s</xliff:g></string>
     <string name="web_share_closing_in"><xliff:g id="time" example="0:10">%1$s</xliff:g> 後關閉</string>
     <string name="web_share_canceled_title">傳輸已取消</string>
     <string name="web_share_failed_title">無法傳送此項目</string>
     <string name="web_share_failed_text">請檢查您選擇的內容、檔案大小和連線，然後使用新的代碼再試一次。</string>
     <string name="web_share_uncertain_title">無法確認是否送達</string>
-    <string name="web_share_uncertain_text">項目可能已送達。重試前請先檢查瀏覽器。</string>
+    <string name="item_share_uncertain_text">The item may have arrived. Check the receiving device before trying again.</string>
+    <!-- Receive an item in an unlocked vault. The sending phone scans the code. -->
+    <string name="item_receive_action">Receive from another device</string>
+    <string name="item_receive_title">Receive an item</string>
+    <string name="item_receive_scan_title">Scan this code</string>
+    <string name="item_receive_scan_text">On the sending phone, open the Keyguard vault and tap <xliff:g id="scan" example="Scan QR code">%1$s</xliff:g>.</string>
+    <string name="item_receive_code_text">Enter the six digits shown in Keyguard on the sending phone.</string>
+    <string name="item_receive_confirm_title">Confirm on the sending phone</string>
+    <string name="item_receive_waiting_title">Waiting for the sender</string>
+    <string name="item_receive_waiting_text">Keep this screen open while the sender chooses what to share.</string>
+    <string name="item_receive_preparing_title">Preparing on the sending phone…</string>
+    <string name="item_receive_receiving_title">Receiving item…</string>
+    <string name="item_receive_progress_title">Receiving · <xliff:g id="percent" example="42%">%1$s</xliff:g></string>
+    <!-- Review the temporary copy. Only Save in the editor writes to the vault. -->
+    <string name="item_receive_result_title">Item received</string>
+    <string name="item_receive_save_button">Save to vault</string>
+    <!-- Clear the temporary copy of the received item. -->
+    <string name="item_receive_clear_button">Clear</string>
+    <string name="item_receive_default_name">Received item</string>
+    <!-- Accessibility labels include the name of the field or file. -->
+    <string name="item_receive_reveal_field">Reveal <xliff:g id="field" example="Username">%1$s</xliff:g></string>
+    <string name="item_receive_hide_field">Hide <xliff:g id="field" example="Username">%1$s</xliff:g></string>
+    <string name="item_receive_copy_field">Copy <xliff:g id="field" example="Username">%1$s</xliff:g></string>
+    <string name="item_receive_save_file">Save <xliff:g id="file" example="Recovery.pdf">%1$s</xliff:g></string>
+    <string name="item_receive_copy_error">Could not copy to the clipboard.</string>
+    <string name="item_receive_cleared_title">Temporary copy cleared</string>
+    <string name="item_receive_failed_title">Could not receive the item</string>
+    <string name="item_receive_failed_text">Check the connection and start again with a new QR code.</string>
     <!-- Browser extension: the name and description in the browser's extension list -->
     <!-- Only the desktop app can fill one-time passwords and payment cards. -->
     <string name="browser_extension_description">從 Keyguard 桌面應用程式填入登入資料、一次性密碼和付款卡。</string>
@@ -4145,8 +4437,8 @@
     <string name="browser_extension_phone_access_timer">存取將於 <xliff:g id="time" example="1:30">%1$s</xliff:g> 後結束</string>
     <string name="browser_extension_connector_missing_title">未安裝連接器</string>
     <string name="browser_extension_connector_missing_text">在 Keyguard 桌面應用程式中開啟「設定 → 自動填充 → 瀏覽器擴充功能」。</string>
-    <string name="browser_extension_app_unavailable_title">Keyguard 未在執行</string>
-    <string name="browser_extension_app_unavailable_text">請開啟 Keyguard 桌面應用程式。</string>
+    <string name="browser_extension_connection_failed_title">Can’t connect to Keyguard</string>
+    <string name="browser_extension_connection_failed_text">Open the Keyguard desktop app and make sure the browser extension is enabled in Settings → Autofill.</string>
     <string name="browser_extension_integration_disabled_title">瀏覽器擴充功能已關閉</string>
     <string name="browser_extension_integration_disabled_text">請在 Keyguard 應用程式中開啟：設定 → 自動填充 → 瀏覽器擴充功能。</string>
     <string name="browser_extension_update_required_title">連接器需要更新</string>
@@ -4161,6 +4453,19 @@
     <string name="browser_extension_too_many_sessions_text">請在其他瀏覽器中關閉 Keyguard，然後再試一次。</string>
     <string name="browser_extension_wasm_unavailable_title">WebAssembly 已被封鎖</string>
     <string name="browser_extension_wasm_unavailable_text">Keyguard 需要 WebAssembly 才能進行加密。請在瀏覽器設定中允許此擴充功能使用它，然後重新啟動瀏覽器。</string>
+    <string name="browser_extension_pairing_storage_title">Can’t access pairing data</string>
+    <string name="browser_extension_private_browsing_title">Private browsing is always on</string>
+    <!-- The quoted names are history settings of Firefox. Use the names Firefox shows in the target language. -->
+    <string name="browser_extension_private_browsing_text">The browser blocks the storage that Keyguard needs for pairing. Turn off “Never remember history” or “Always use private browsing mode” in the browser’s privacy settings, then restart the browser.</string>
+    <string name="browser_extension_crypto_failed_title">Encryption couldn’t start</string>
+    <string name="browser_extension_handshake_failed_title">Secure connection failed</string>
+    <string name="browser_extension_handshake_timeout_title">Secure connection timed out</string>
+    <string name="browser_extension_suite_error_title">Encryption negotiation failed</string>
+    <string name="browser_extension_identity_interrupted_title">Browser verification interrupted</string>
+    <string name="browser_extension_error_details">Error details</string>
+    <string name="browser_extension_copy_details">Copy details</string>
+    <string name="browser_extension_details_copied">Details copied</string>
+    <string name="browser_extension_details_copy_failed">Couldn’t copy details</string>
     <string name="browser_extension_websocket_unavailable_title">無法連線至 Keyguard</string>
     <string name="browser_extension_websocket_unavailable_text">請開啟 Keyguard 桌面應用程式，並在「設定 → 自動填充 → 瀏覽器擴充功能」中開啟「透過 WebSocket 連線」。</string>
     <string name="browser_extension_not_paired_title">與 Keyguard 配對</string>
@@ -4196,7 +4501,6 @@
     <string name="browser_extension_error_not_allowed">Keyguard 拒絕了此要求。</string>
     <string name="browser_extension_error_busy">Keyguard 忙碌中。請再試一次。</string>
     <string name="browser_extension_key_exchange">連線安全性 · %1$s</string>
-    <string name="browser_extension_suite_error_text">無法協商出加密方式。請確認 Keyguard 和擴充功能都是最新版本，然後重試。</string>
     <string name="browser_extension_error_disconnected">與 Keyguard 的連線已中斷。</string>
     <string name="browser_extension_pair_locked_text">請在應用程式中解鎖 Keyguard，然後再配對。</string>
     <string name="browser_extension_unconfirmed_title">確認此瀏覽器</string>
@@ -4258,7 +4562,6 @@
     <string name="browser_extension_identity_missing_text">重設金鑰會移除此擴充功能在兩種連線方式下的後量子配對。請同時在 Keyguard 中移除受影響的配對，然後再次比對驗證碼。</string>
     <string name="browser_extension_identity_conflict_title">瀏覽器配對衝突</string>
     <string name="browser_extension_identity_conflict_text">請確認執行的是正確的 Keyguard 副本。在 Keyguard 中移除此瀏覽器在此連線方式下的配對，然後重試並再次比對驗證碼。</string>
-    <string name="browser_extension_identity_interrupted">瀏覽器驗證期間連線已中斷。請確認 Keyguard 正在執行且為最新版本。如果持續發生，請檢查 Keyguard 中的瀏覽器配對。</string>
     <string name="browser_extension_identity_other_native">瀏覽器連接器配對無法讀取。重新配對只會清除該配對。WebSocket 不受影響。</string>
     <string name="browser_extension_identity_other_websocket">WebSocket 配對無法讀取。重新配對只會清除該配對。瀏覽器連接器不受影響。</string>
     <string name="browser_extension_identity_reset">重設金鑰並移除配對</string>
@@ -4377,11 +4680,15 @@
     <string name="browser_extension_status_connector_failed">瀏覽器連接器發生失敗。請參閱瀏覽器連接器。</string>
     <string name="browser_extension_websocket_title">透過 WebSocket 連線</string>
     <string name="browser_extension_websocket_text">讓擴充功能無需瀏覽器連接器即可連線。此電腦上的任何應用程式隨後都可以要求配對。</string>
+    <!-- Connection is the name of the dropdown in the browser extension. -->
+    <string name="browser_extension_websocket_setup">In the browser extension, set Connection to WebSocket if available.</string>
     <string name="browser_extension_websocket_listening">正在監聽連接埠 <xliff:g id="port" example="27584">%1$s</xliff:g></string>
     <string name="browser_extension_websocket_port_in_use">另一個應用程式正在使用連接埠 <xliff:g id="port" example="27584">%1$s</xliff:g></string>
     <string name="browser_extension_websocket_failed">無法監聽連接埠 <xliff:g id="port" example="27584">%1$s</xliff:g></string>
     <string name="browser_extension_websocket_pair_title">透過 WebSocket 配對</string>
     <string name="browser_extension_websocket_pair_stop_title">停止透過 WebSocket 配對</string>
+    <!-- The same pairing window allows an existing browser to verify its pairing. -->
+    <string name="browser_extension_websocket_pair_next">Open the browser extension and select Pair or Verify.</string>
     <!-- Browser extension: the time left to pair over WebSocket, such as 4:59 or 42 (seconds) -->
     <string name="browser_extension_websocket_pair_open_text">已開放配對。剩餘時間：<xliff:g id="time" example="4:59">%1$s</xliff:g></string>
     <string name="browser_extension_connectors_title">瀏覽器連接器</string>

@@ -29,6 +29,8 @@
     <string name="listing_description_highlight_gpg_agent">GPG 代理程式與工具：在其他應用程式或 Keyguard 中使用 GPG 金鑰簽署與解密，金鑰始終留在保險庫內。</string>
     <!-- Desktop only. A list item that starts with the name of the feature. Coding agents are AI tools that write code -->
     <string name="listing_description_highlight_environments_desktop">環境（測試版）：將 API 金鑰等環境變數保存在保險庫中，並傳遞給本機工具和 AI 程式開發代理。</string>
+    <!-- A shared vault is a peer-to-peer account. The owner grants guests access to collections of items. -->
+    <string name="listing_description_highlight_shared_vaults">Shared vaults let you choose who can view or edit each collection.</string>
     <string name="listing_description_highlight_multiple_accounts">多帳號：登入多個 Bitwarden 和 KeePass 帳號，在同一個保險庫中查看所有帳號的項目。</string>
     <!-- A list item that starts with the name of the feature. The server is a Bitwarden server that the user hosts -->
     <string name="listing_description_highlight_self_hosted">自架伺服器：透過單一登入、用戶端憑證和自訂 HTTP 標頭，連線至您自己的伺服器。</string>

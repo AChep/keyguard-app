@@ -29,6 +29,8 @@
     <string name="listing_description_highlight_gpg_agent">GPG agent và công cụ: Ký và giải mã từ ứng dụng khác hoặc trong Keyguard bằng khóa GPG luôn nằm trong kho.</string>
     <!-- Desktop only. A list item that starts with the name of the feature. Coding agents are AI tools that write code -->
     <string name="listing_description_highlight_environments_desktop">Môi trường (beta): Lưu biến môi trường như khóa API trong kho, rồi truyền cho công cụ cục bộ và tác nhân lập trình AI.</string>
+    <!-- A shared vault is a peer-to-peer account. The owner grants guests access to collections of items. -->
+    <string name="listing_description_highlight_shared_vaults">Shared vaults let you choose who can view or edit each collection.</string>
     <string name="listing_description_highlight_multiple_accounts">Nhiều tài khoản: Đăng nhập nhiều tài khoản Bitwarden và KeePass, xem mục của chúng trong cùng một kho.</string>
     <!-- A list item that starts with the name of the feature. The server is a Bitwarden server that the user hosts -->
     <string name="listing_description_highlight_self_hosted">Máy chủ tự lưu trữ: Kết nối máy chủ riêng bằng đăng nhập một lần, chứng chỉ máy khách và tiêu đề HTTP tùy chỉnh.</string>

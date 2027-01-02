@@ -29,6 +29,8 @@
     <string name="listing_description_highlight_gpg_agent">סוכן וכלי GPG: חתימה ופענוח מיישומים אחרים או מתוך Keyguard, עם מפתחות GPG שלעולם אינם יוצאים מהכספת.</string>
     <!-- Desktop only. A list item that starts with the name of the feature. Coding agents are AI tools that write code -->
     <string name="listing_description_highlight_environments_desktop">סביבות (בטא): שמירת משתני סביבה, כגון מפתחות API, בכספת והעברתם לכלים מקומיים ולסוכני תכנות.</string>
+    <!-- A shared vault is a peer-to-peer account. The owner grants guests access to collections of items. -->
+    <string name="listing_description_highlight_shared_vaults">Shared vaults let you choose who can view or edit each collection.</string>
     <string name="listing_description_highlight_multiple_accounts">חשבונות מרובים: התחברות למספר חשבונות Bitwarden ו־KeePass וצפייה בפריטים שלהם בכספת אחת.</string>
     <!-- A list item that starts with the name of the feature. The server is a Bitwarden server that the user hosts -->
     <string name="listing_description_highlight_self_hosted">שרתים באירוח עצמי: חיבור לשרת שלכם עם כניסה יחידה, תעודות לקוח וכותרות HTTP מותאמות אישית.</string>

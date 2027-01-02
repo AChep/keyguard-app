@@ -29,6 +29,8 @@
     <string name="listing_description_highlight_gpg_agent">Agent și instrumente GPG: Semnează și decriptează din alte aplicații sau din Keyguard, cu chei GPG care nu părăsesc niciodată seiful.</string>
     <!-- Desktop only. A list item that starts with the name of the feature. Coding agents are AI tools that write code -->
     <string name="listing_description_highlight_environments_desktop">Medii (beta): Păstrează variabile de mediu, precum chei API, în seif și transmite-le instrumentelor locale și agenților care scriu cod.</string>
+    <!-- A shared vault is a peer-to-peer account. The owner grants guests access to collections of items. -->
+    <string name="listing_description_highlight_shared_vaults">Shared vaults let you choose who can view or edit each collection.</string>
     <string name="listing_description_highlight_multiple_accounts">Conturi multiple: Conectează-te la mai multe conturi Bitwarden și KeePass și vezi elementele lor într-un singur seif.</string>
     <!-- A list item that starts with the name of the feature. The server is a Bitwarden server that the user hosts -->
     <string name="listing_description_highlight_self_hosted">Servere proprii: Conectează-te la propriul server cu autentificare unică, certificate de client și antete HTTP personalizate.</string>

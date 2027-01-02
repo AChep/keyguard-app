@@ -29,6 +29,8 @@
     <string name="listing_description_highlight_gpg_agent">وكيل GPG وأدواته: وقّع البيانات وفك تشفيرها بمفاتيح GPG لا تغادر قبوك، من تطبيقات أخرى أو داخل Keyguard.</string>
     <!-- Desktop only. A list item that starts with the name of the feature. Coding agents are AI tools that write code -->
     <string name="listing_description_highlight_environments_desktop">البيئات (تجريبية): احفظ متغيرات البيئة، مثل مفاتيح API، في قبوك ومرّرها إلى الأدوات المحلية ووكلاء البرمجة.</string>
+    <!-- A shared vault is a peer-to-peer account. The owner grants guests access to collections of items. -->
+    <string name="listing_description_highlight_shared_vaults">Shared vaults let you choose who can view or edit each collection.</string>
     <string name="listing_description_highlight_multiple_accounts">حسابات متعددة: سجّل الدخول إلى عدة حسابات Bitwarden وKeePass واعرض عناصرها في قبو واحد.</string>
     <!-- A list item that starts with the name of the feature. The server is a Bitwarden server that the user hosts -->
     <string name="listing_description_highlight_self_hosted">خوادم مستضافة ذاتيًا: اتصل بخادمك باستخدام تسجيل الدخول الموحّد وشهادات العميل وترويسات HTTP مخصصة.</string>

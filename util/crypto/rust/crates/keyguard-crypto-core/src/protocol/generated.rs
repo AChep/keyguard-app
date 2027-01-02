@@ -8,7 +8,7 @@ pub struct NativeRequest {
     pub protocol_version: u32,
     #[prost(
         oneof = "native_request::Operation",
-        tags = "10, 11, 12, 13, 15, 16, 17, 18, 20, 21, 23, 24, 25, 26, 27, 28, 29, 30, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 48, 49, 50, 51, 52, 54, 55, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104"
+        tags = "10, 11, 12, 13, 15, 16, 17, 18, 20, 21, 23, 24, 25, 26, 27, 28, 29, 30, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 48, 49, 50, 51, 52, 54, 55, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105"
     )]
     pub operation: ::core::option::Option<native_request::Operation>,
 }
@@ -200,6 +200,8 @@ pub mod native_request {
         MlDsa65Sign(super::MlDsaSignRequest),
         #[prost(message, tag = "104")]
         MlDsa65Verify(super::MlDsaVerifyRequest),
+        #[prost(message, tag = "105")]
+        OpenPgpSshKeyExport(super::OpenPgpSshKeyExportRequest),
     }
 }
 /// FIDO CTAP 2.2 section 11.5: QR Noise responder handshake.
@@ -1468,6 +1470,14 @@ pub struct OpenPgpPublicSubKeyInfo {
     pub weak_self_signature_algorithms: ::prost::alloc::vec::Vec<
         ::prost::alloc::string::String,
     >,
+    /// Like `can_sign`, for authentication. Unlike it, missing Key Flags do not
+    /// count.
+    #[prost(bool, tag = "13")]
+    pub can_authenticate: bool,
+    /// The SSH key type of a component with `can_authenticate`. Unspecified
+    /// without it, and when Keyguard's SSH keys do not support its algorithm.
+    #[prost(enumeration = "SshKeyType", tag = "14")]
+    pub ssh_key_type: i32,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct OpenPgpPublicKeyInfo {
@@ -1540,6 +1550,11 @@ pub struct OpenPgpPublicKeyInfo {
     pub primary_can_sign: bool,
     #[prost(bool, tag = "24")]
     pub primary_can_encrypt: bool,
+    /// See the same fields of OpenPgpPublicSubKeyInfo.
+    #[prost(bool, tag = "25")]
+    pub primary_can_authenticate: bool,
+    #[prost(enumeration = "SshKeyType", tag = "26")]
+    pub primary_ssh_key_type: i32,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct OpenPgpUserIdInfo {
@@ -2346,6 +2361,19 @@ pub mod open_pgp_agent_decrypt_result {
         #[prost(message, tag = "2")]
         Error(super::OpenPgpAgentError),
     }
+}
+/// Converts the private key of one authentication-capable component to an SSH
+/// key. Returns SshKeyMaterial. The component must be usable now: a revoked or
+/// expired one has no usable key, and neither has one without a stored secret.
+/// Like OpenPgpPublicKeyParseRequest, takes only one secret certificate.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct OpenPgpSshKeyExportRequest {
+    /// Unprotected secret certificate.
+    #[prost(bytes = "vec", tag = "1")]
+    pub private_key: ::prost::alloc::vec::Vec<u8>,
+    /// Fingerprint of the primary key or of a subkey.
+    #[prost(string, tag = "2")]
+    pub component_fingerprint: ::prost::alloc::string::String,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct NativeResponse {

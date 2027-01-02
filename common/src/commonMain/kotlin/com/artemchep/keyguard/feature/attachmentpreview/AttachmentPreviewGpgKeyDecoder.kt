@@ -168,6 +168,7 @@ internal class AttachmentPreviewGpgKeyDecoder(
         createGpgKeyCapabilitiesRow(
             canSign = key.canSign,
             canEncrypt = key.canEncrypt,
+            canAuthenticate = key.canAuthenticate,
         )?.let { this += it }
         this += VaultViewItem.Table.Row(
             title = translate(Res.string.gpg_key_sec_pub),

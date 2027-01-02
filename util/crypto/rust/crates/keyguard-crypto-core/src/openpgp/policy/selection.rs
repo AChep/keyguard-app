@@ -421,6 +421,12 @@ pub(in crate::openpgp) fn can_sign(
     signature_algorithm_acceptable(algorithm) && flags.is_none_or(KeyFlags::sign)
 }
 
+/// Unlike [`can_sign`], this needs explicit Key Flags: a key that names no use
+/// was not made for authentication.
+fn can_authenticate(algorithm: PublicKeyAlgorithm, flags: Option<&KeyFlags>) -> bool {
+    signature_algorithm_acceptable(algorithm) && flags.is_some_and(KeyFlags::authentication)
+}
+
 /// RFC 9580 section 10.1 makes V4 primary keys certification-capable
 /// independently of an advertised Key Flags subpacket.
 pub(in crate::openpgp) fn can_certify(version: KeyVersion, flags: Option<&KeyFlags>) -> bool {
@@ -448,6 +454,16 @@ pub(super) fn encryption_algorithm_acceptable(algorithm: PublicKeyAlgorithm) -> 
         )
 }
 
+/// What every use of a component for new data needs, whatever its capability.
+fn component_permits_new_data<K>(component: &ComponentPolicy<'_, K>, reference_time: u64) -> bool
+where
+    K: KeyDetails,
+{
+    component.authenticated
+        && component.revocation_status.permits_new_data()
+        && !component_is_expired(component, reference_time)
+}
+
 pub(super) fn signing_component_usable<K>(
     component: &ComponentPolicy<'_, K>,
     reference_time: u64,
@@ -456,11 +472,24 @@ pub(super) fn signing_component_usable<K>(
 where
     K: KeyDetails,
 {
-    component.authenticated
-        && component.revocation_status.permits_new_data()
-        && !component_is_expired(component, reference_time)
+    component_permits_new_data(component, reference_time)
         && (!require_cross_certification || component.signing_cross_certified)
         && can_sign(component.key.algorithm(), component.key_flags.as_ref())
+        && pq_key_version_acceptable(component.key.algorithm(), component.key.version())
+}
+
+/// A subkey needs no cross-certification here. GnuPG adds none to an
+/// authentication subkey, and claiming someone else's public key gains nothing
+/// without its private half.
+pub(super) fn authentication_component_usable<K>(
+    component: &ComponentPolicy<'_, K>,
+    reference_time: u64,
+) -> bool
+where
+    K: KeyDetails,
+{
+    component_permits_new_data(component, reference_time)
+        && can_authenticate(component.key.algorithm(), component.key_flags.as_ref())
         && pq_key_version_acceptable(component.key.algorithm(), component.key.version())
 }
 
@@ -471,9 +500,7 @@ pub(super) fn encryption_component_usable<K>(
 where
     K: KeyDetails,
 {
-    component.authenticated
-        && component.revocation_status.permits_new_data()
-        && !component_is_expired(component, reference_time)
+    component_permits_new_data(component, reference_time)
         && can_encrypt(component.key.algorithm(), component.key_flags.as_ref())
         && encryption_key_strength_acceptable(component.key)
 }

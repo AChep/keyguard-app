@@ -14,6 +14,7 @@ import com.artemchep.keyguard.feature.home.vault.model.VaultViewItem
 import com.artemchep.keyguard.feature.navigation.state.TranslatorScope
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.res.Res
+import com.artemchep.keyguard.ui.ContextItem
 import kotlin.time.Instant
 
 /**
@@ -80,12 +81,15 @@ internal suspend fun TranslatorScope.createGpgKeyStatusInfoItem(
 /**
  * Returns a section with a table per subkey, or
  * nothing if no subkey has details to show.
+ *
+ * @param dropdown the menu that opens from the table of a subkey.
  */
 internal suspend fun TranslatorScope.createGpgSubKeyItems(
     subKeys: List<GpgPublicSubKeyInfo>,
     now: Instant,
     dateFormatter: DateFormatter,
     idPrefix: String,
+    dropdown: (GpgPublicSubKeyInfo) -> List<ContextItem> = { emptyList() },
 ): List<VaultViewItem> {
     val tables = subKeys
         .mapIndexedNotNull { index, subKey ->
@@ -102,6 +106,7 @@ internal suspend fun TranslatorScope.createGpgSubKeyItems(
                 elevation = 1.dp,
                 title = translate(Res.string.gpg_key_subkey_n, index + 1),
                 rows = rows,
+                dropdown = dropdown(subKey),
             )
         }
     if (tables.isEmpty()) {
@@ -145,6 +150,7 @@ private suspend fun TranslatorScope.createGpgSubKeyRows(
     createGpgKeyCapabilitiesRow(
         canSign = subKey.canSign,
         canEncrypt = subKey.canEncrypt,
+        canAuthenticate = subKey.canAuthenticate,
     )?.let { this += it }
     val status = when {
         subKey.revoked -> Res.string.revoked
@@ -229,10 +235,12 @@ internal suspend fun TranslatorScope.createGpgKeyDateRows(
 internal suspend fun TranslatorScope.createGpgKeyCapabilitiesRow(
     canSign: Boolean,
     canEncrypt: Boolean,
+    canAuthenticate: Boolean,
 ): VaultViewItem.Table.Row? {
     val capabilities = translateGpgKeyCapabilities(
         canSign = canSign,
         canEncrypt = canEncrypt,
+        canAuthenticate = canAuthenticate,
     )
     if (capabilities.isEmpty()) {
         return null

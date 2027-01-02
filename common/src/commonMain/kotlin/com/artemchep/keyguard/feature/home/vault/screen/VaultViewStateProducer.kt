@@ -154,6 +154,7 @@ internal suspend fun RememberStateFlowScope.vaultViewScreenStateProducer(
                 toolbox = toolbox,
                 keys = keys,
                 gpgPublicKeyParser = contentServices.gpgPublicKeyParser,
+                keyPairGenerator = contentServices.keyPairGenerator,
                 environmentAccess = environmentAccess,
                 environmentMounts = environmentMounts,
                 confirmationRouteFactory = confirmationRouteFactory,

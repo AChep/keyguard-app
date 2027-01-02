@@ -5,17 +5,22 @@ import com.artemchep.keyguard.common.service.crypto.GpgPublicSubKeyInfo
 import com.artemchep.keyguard.feature.navigation.state.TranslatorScope
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.gpg_key_capability_encrypt_decrypt
+import com.artemchep.keyguard.res.gpg_keys_capability_authenticate
 import com.artemchep.keyguard.res.gpg_keys_capability_sign
 
 internal suspend fun TranslatorScope.translateGpgKeyCapabilities(
     canSign: Boolean,
     canEncrypt: Boolean,
+    canAuthenticate: Boolean,
 ): List<String> = buildList {
     if (canSign) {
         this += translate(Res.string.gpg_keys_capability_sign)
     }
     if (canEncrypt) {
         this += translate(Res.string.gpg_key_capability_encrypt_decrypt)
+    }
+    if (canAuthenticate) {
+        this += translate(Res.string.gpg_keys_capability_authenticate)
     }
 }
 

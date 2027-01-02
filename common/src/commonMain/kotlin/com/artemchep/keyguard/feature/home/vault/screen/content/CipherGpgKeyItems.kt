@@ -2,12 +2,13 @@ package com.artemchep.keyguard.feature.home.vault.screen.content
 
 import androidx.compose.material.icons.outlined.Key
 import androidx.compose.ui.unit.dp
-import com.artemchep.keyguard.common.io.attempt
-import com.artemchep.keyguard.common.io.bind
-import com.artemchep.keyguard.common.io.ioEffect
+import com.artemchep.keyguard.common.io.runCatchingNonFatal
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.GlobalShortcutKey
 import com.artemchep.keyguard.common.model.GpgKeyserverVerificationStatus
+import com.artemchep.keyguard.common.service.crypto.GpgPublicKeyInfo
+import com.artemchep.keyguard.common.service.crypto.GpgPublicKeyParser
+import com.artemchep.keyguard.common.service.crypto.GpgPublicSubKeyInfo
 import com.artemchep.keyguard.common.service.crypto.parsePrimaryKeyInfo
 import com.artemchep.keyguard.common.service.gpgagent.chunkedGpgFingerprint
 import com.artemchep.keyguard.common.service.gpgagent.getGpgAgentFingerprint
@@ -35,8 +36,27 @@ import com.artemchep.keyguard.feature.navigation.keyboard.KeyShortcut
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.res.Res
+import com.artemchep.keyguard.ui.ContextItem
+import com.artemchep.keyguard.ui.FlatItemAction
+import com.artemchep.keyguard.ui.buildContextItems
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.withContext
+
+/** Parses the public key of the GPG key of the item, or returns `null` if it has no valid one. */
+internal suspend fun DSecret.parseGpgKeyInfo(parser: GpgPublicKeyParser): GpgPublicKeyInfo? {
+    val armored = getGpgAgentPublicKeyArmored()
+        ?.takeIf { it.isNotBlank() }
+        ?: return null
+    return withContext(Dispatchers.Default) {
+        runCatchingNonFatal {
+            parser.parsePrimaryKeyInfo(
+                armored = armored,
+                fingerprint = getGpgAgentFingerprint(),
+            )
+        }.getOrNull()
+    }
+}
 
 /**
  * The rows of the GPG key of [cipher]. Only an item of the vault shows its
@@ -71,18 +91,7 @@ private suspend fun RememberStateFlowScope.createGpgKeyItems(
         ?.certificates
         .orEmpty()
         .flatMap { it.components }
-    val parsedGpgKey = gpgPublicKeyArmored
-        ?.let { armored ->
-            ioEffect(Dispatchers.Default) {
-                services.gpgPublicKeyParser.parsePrimaryKeyInfo(
-                    armored = armored,
-                    fingerprint = gpgFingerprint,
-                )
-            }
-                .attempt()
-                .bind()
-                .getOrNull()
-        }
+    val parsedGpgKey = context.gpgKeyInfo
     val hasGpgKey = gpgPublicKeyArmored != null ||
             gpgPrivateKeyArmored != null ||
             gpgFingerprint != null ||
@@ -275,6 +284,7 @@ private suspend fun RememberStateFlowScope.createGpgKeyItems(
     createGpgKeyCapabilitiesRow(
         canSign = parsedGpgKey?.canSign == true,
         canEncrypt = parsedGpgKey?.canEncrypt == true,
+        canAuthenticate = parsedGpgKey?.canAuthenticate == true,
     )?.let { gpgDetailRows += it }
     val gpgKeyMaterialText = when {
         gpgPrivateKeyArmored != null && gpgPublicKeyArmored != null -> "sec/pub"
@@ -303,6 +313,7 @@ private suspend fun RememberStateFlowScope.createGpgKeyItems(
         now = context.now,
         dateFormatter = services.dateFormatter,
         idPrefix = display.id("gpg"),
+        dropdown = { subKey -> createGpgSubKeyDropdown(context, subKey) },
     )
 
     if (gpgUserIds.isNotEmpty()) {
@@ -407,4 +418,25 @@ private suspend fun RememberStateFlowScope.createGpgKeyItems(
     }
 
     return items
+}
+
+private fun createGpgSubKeyDropdown(
+    context: CipherContentContext,
+    subKey: GpgPublicSubKeyInfo,
+): List<ContextItem> = buildContextItems {
+    section {
+        // Not chunked: GnuPG and Git expect the
+        // fingerprint without spaces.
+        this += context.copy.FlatItemAction(
+            id = "gpg.subKey.copyFingerprint",
+            title = Res.string.copy_fingerprint.wrap(),
+            value = subKey.fingerprint
+                .normalizeGpgFingerprint()
+                .takeIf { it.isNotEmpty() },
+            type = CopyText.Type.FINGERPRINT,
+        )
+    }
+    section {
+        this += context.vault?.gpgSshKeyActions?.get(subKey.fingerprint)
+    }
 }

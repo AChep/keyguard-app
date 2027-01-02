@@ -89,6 +89,29 @@ sq --home=none verify --signer-file mldsa65.cert --signature-file rfc9980-mldsa6
 
 These publicly known secrets must never be used outside tests.
 
+The `ssh-auth-*` files are unprotected authentication keys made with GnuPG
+2.5.24 / libgcrypt 1.12.5 on 2027-01-01, with
+`--faked-system-time 20260101T000000`:
+
+- `ssh-auth-subkeys-secret.asc`: an Ed25519 certification-only primary key with
+  one authentication subkey for each key type that Keyguard exports as an SSH
+  key (RSA-2048, NIST P-256, P-384 and P-521, Ed25519), two that it does not
+  (brainpoolP256r1, secp256k1), one that expired on 2026-02-01, one revoked
+  and one Ed25519 subkey that can only sign;
+- `ssh-auth-primary-secret.asc`: an Ed25519 primary key that certifies, signs
+  and authenticates, without subkeys;
+- `ssh-auth-public-keys.txt`: the output of `gpg --export-ssh-key` for each
+  supported key, as `<fingerprint> <type> <base64>` lines.
+
+Check a line with:
+
+```sh
+gpg --batch --import ssh-auth-subkeys-secret.asc ssh-auth-primary-secret.asc
+gpg --batch --export-ssh-key 'FD1C46BEB2EC42381661A8B66519E046DCDF3CA4!'
+```
+
+These publicly known secrets must never be used outside tests.
+
 SHA-256 digests of the fixtures:
 
 ```text
@@ -110,6 +133,9 @@ c813f57accfd2154f9187b99a8a15a6c5c76ba25a9e5e82b994539d4f4a10574  rfc9980-mldsa6
 20ee5036459b6bbd9c467283785dcbf450487703fffe556569c9a6a6614a862d  rfc9980-mlkem768-v4-message.asc
 cffaeafad410070f35ad703b5fed2d8f10ff59c06f441b470ef4d5da9af8ec1e  rfc9980-mlkem768-v4-secret.asc
 144cae2bf3d8e5d752f1794914e5d05d99a7add1da4eb414d5fb21e33c97f21b  secp256k1-high-s-secret.asc
+9bb2589b71fc0d1c97eaf13fca2b44b552fd2cce1c90f71f44bbb145da01b955  ssh-auth-primary-secret.asc
+78d976d6d9c7fd0dbe066c7bd44cc5a437ebbaebdeb993f2a70f2c0e5e3c371c  ssh-auth-public-keys.txt
+01507f492d95d7a04b3e2fc334bd669628578d5da1903c7e9a61a3ad24f5ed12  ssh-auth-subkeys-secret.asc
 998a9e2054e4f05c86a6e47c44f344a634cd5bdda19257675f31b89a63e7889c  v3-public.asc
 d47336c382b4b7772ab98c38f2a39d8d3a083b6a55a8956c5f709ea7af127ae7  v3-secret.asc
 ```

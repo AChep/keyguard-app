@@ -20,6 +20,8 @@ import com.artemchep.keyguard.common.model.PasswordStrength
 import com.artemchep.keyguard.common.model.TotpCode
 import com.artemchep.keyguard.common.model.TotpToken
 import com.artemchep.keyguard.common.service.attachment.offline.OfflineAttachmentStatus
+import com.artemchep.keyguard.common.service.crypto.GpgPublicKeyParser
+import com.artemchep.keyguard.common.service.crypto.GpgPublicKeyParserUnsupported
 import com.artemchep.keyguard.common.service.download.DownloadProgress
 import com.artemchep.keyguard.common.service.environment.EnvironmentMountsState
 import com.artemchep.keyguard.common.service.extract.LinkInfoExtractorRegistry
@@ -84,6 +86,7 @@ internal class DetailTestScope(
     scope: TestScope,
     target: DSecret = login(),
     parentWindow: CoroutineScope? = null,
+    gpgPublicKeyParser: GpgPublicKeyParser = GpgPublicKeyParserUnsupported,
 ) {
     companion object {
         fun login(withCode: Boolean = false): DSecret {
@@ -169,6 +172,7 @@ internal class DetailTestScope(
     private val extractors = LinkInfoExtractorRegistry(listOf(LinkInfoPlatformExtractor())).values
     private val services = testCipherContentServices(
         placeholderFactories = listOf(CipherPlaceholder.Factory(unusedService()), CustomPlaceholder.Factory()),
+        gpgPublicKeyParser = gpgPublicKeyParser,
         getTotpCode = answer(otp.onStart { codeSubscriptions++ }),
         gravatarEnabled = gravatarEnabled,
         getGravatarUrl = answer(
@@ -239,7 +243,7 @@ internal class DetailTestScope(
         gpgKeyExport = unusedService(),
         gpgPublicKeyExport = unusedService(),
         gpgPrivateKeyExport = unusedService(),
-        changeGpgKeyExpirationById = unusedService(),
+        changeGpgKeyExpirationById = answer(false),
         uploadGpgPublicKey = unusedService(),
         getGpgKeyserverConfig = unusedService(),
         getGpgKeyserverState = answer(keyserver),

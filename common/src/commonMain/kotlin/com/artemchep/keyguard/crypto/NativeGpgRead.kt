@@ -235,6 +235,8 @@ internal fun NativeOpenPgpPublicKeyInfo.toDomain(): GpgPublicKeyInfo = GpgPublic
     canModifyUserIds = canModifyUserIds,
     primaryCanSign = primaryCanSign,
     primaryCanEncrypt = primaryCanEncrypt,
+    primaryCanAuthenticate = primaryCanAuthenticate,
+    primarySshKeyType = primarySshKeyType?.toDomain(),
 )
 
 private fun NativeOpenPgpPublicSubKeyInfo.toDomain(): GpgPublicSubKeyInfo = GpgPublicSubKeyInfo(
@@ -250,6 +252,8 @@ private fun NativeOpenPgpPublicSubKeyInfo.toDomain(): GpgPublicSubKeyInfo = GpgP
     expiresAt = expiresAtEpochSeconds?.let(Instant::fromEpochSeconds),
     authenticated = authenticated,
     weakSelfSignatureAlgorithms = weakSelfSignatureAlgorithms,
+    canAuthenticate = canAuthenticate,
+    sshKeyType = sshKeyType?.toDomain(),
 )
 
 internal fun NativeOpenPgpVerification.toDomain(): GpgOpenPgpVerification =

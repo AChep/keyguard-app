@@ -330,7 +330,8 @@ internal suspend fun buildVaultItemSnapshots(
             is VaultViewItem.Table -> {
                 // SwiftUI has no table row, so flatten it: the optional header becomes a
                 // SECTION, then each row is a monospace VALUE (fingerprints / algorithms /
-                // key ids read best fixed-width).
+                // key ids read best fixed-width). The menu of the table goes to the first
+                // row only: a row with a copy action also shows a button for it.
                 item.title?.let { title ->
                     out += VaultItemSnapshot(
                         id = "${item.id}:header",
@@ -345,8 +346,9 @@ internal suspend fun buildVaultItemSnapshots(
                     )
                 }
                 item.rows.forEachIndexed { rowIndex, row ->
+                    val rowId = "${item.id}:row:$rowIndex"
                     out += VaultItemSnapshot(
-                        id = "${item.id}:row:$rowIndex",
+                        id = rowId,
                         kind = VaultItemKind.VALUE,
                         title = row.title,
                         text = row.value,
@@ -354,7 +356,11 @@ internal suspend fun buildVaultItemSnapshots(
                         monospace = true,
                         launchUrl = null,
                         switchValue = false,
-                        actions = emptyList(),
+                        actions = if (rowIndex == 0) {
+                            item.dropdown.toActionSnapshots(rowId)
+                        } else {
+                            emptyList()
+                        },
                     )
                 }
             }

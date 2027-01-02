@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.common.service.crypto
 
+import com.artemchep.keyguard.common.model.KeyPair
 import com.artemchep.keyguard.common.service.gpgagent.GpgRenewalAuthorization
 import com.artemchep.keyguard.common.service.gpgagent.normalizeGpgFingerprint
 import kotlin.time.Instant
@@ -147,7 +148,15 @@ data class GpgPublicKeyInfo(
     val primaryCanSign: Boolean = false,
     /** The primary key's own encryption capability, unlike the certificate-wide [canEncrypt]. */
     val primaryCanEncrypt: Boolean = false,
-)
+    /** The primary key's own authentication capability, unlike the certificate-wide [canAuthenticate]. */
+    val primaryCanAuthenticate: Boolean = false,
+    /** See [GpgPublicSubKeyInfo.sshKeyType]. */
+    val primarySshKeyType: KeyPair.Type? = null,
+) {
+    /** Certificate-wide: the primary key or any usable subkey can authenticate. */
+    val canAuthenticate: Boolean
+        get() = primaryCanAuthenticate || subKeys.any { it.canAuthenticate }
+}
 
 data class GpgPublicSubKeyInfo(
     val fingerprint: String,
@@ -164,6 +173,12 @@ data class GpgPublicSubKeyInfo(
     val authenticated: Boolean = true,
     /** Distinct digest names from verified renewal-only bindings; display metadata only. */
     val weakSelfSignatureAlgorithms: List<String> = emptyList(),
+    val canAuthenticate: Boolean = false,
+    /**
+     * The SSH key type of a key that [canAuthenticate]. `null` without that
+     * capability, and when Keyguard's SSH keys do not support its algorithm.
+     */
+    val sshKeyType: KeyPair.Type? = null,
 )
 
 /**

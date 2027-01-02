@@ -102,6 +102,9 @@ internal suspend fun RememberStateFlowScope.gpgKeyExpirationStateProducer(
                 if (subKey.canEncrypt) {
                     add(translate(Res.string.gpg_key_expiry_capability_encrypt))
                 }
+                if (subKey.canAuthenticate) {
+                    add(translate(Res.string.gpg_key_expiry_capability_authenticate))
+                }
             }.joinToString().ifEmpty { subKey.algorithm }
             val description = translate(
                 Res.string.gpg_key_expiry_subkey_capabilities,

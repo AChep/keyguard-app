@@ -583,6 +583,21 @@ internal data class OpenPgpAgentDecryptOperationProto(
 ) : NativeRequestOperationProto
 
 @Serializable
+@SerialName("open_pgp_ssh_key_export")
+internal data class OpenPgpSshKeyExportOperationProto(
+    @ProtoNumber(105)
+    val value: OpenPgpSshKeyExportRequestProto,
+) : NativeRequestOperationProto
+
+@Serializable
+internal data class OpenPgpSshKeyExportRequestProto(
+    @ProtoNumber(1)
+    val privateKey: ByteArray,
+    @ProtoNumber(2)
+    val componentFingerprint: String,
+)
+
+@Serializable
 internal data class NativeStreamOpenRequestProto(
     @ProtoNumber(1)
     val protocolVersion: Int,
@@ -2075,6 +2090,10 @@ internal data class OpenPgpPublicSubKeyInfoProto(
     val authenticated: Boolean = false,
     @ProtoNumber(12)
     val weakSelfSignatureAlgorithms: List<String> = emptyList(),
+    @ProtoNumber(13)
+    val canAuthenticate: Boolean = false,
+    @ProtoNumber(14)
+    val sshKeyType: SshKeyTypeProto = SshKeyTypeProto.UNSPECIFIED,
 )
 
 @Serializable
@@ -2147,6 +2166,10 @@ internal data class OpenPgpPublicKeyInfoProto(
     val primaryCanSign: Boolean = false,
     @ProtoNumber(24)
     val primaryCanEncrypt: Boolean = false,
+    @ProtoNumber(25)
+    val primaryCanAuthenticate: Boolean = false,
+    @ProtoNumber(26)
+    val primarySshKeyType: SshKeyTypeProto = SshKeyTypeProto.UNSPECIFIED,
 )
 
 @Serializable

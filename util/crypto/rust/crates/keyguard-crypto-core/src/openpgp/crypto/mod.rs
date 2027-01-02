@@ -10,6 +10,7 @@ pub(crate) mod pq;
 mod public;
 pub(super) mod secret;
 pub(crate) mod signer;
+pub(crate) mod ssh;
 pub(crate) mod verification;
 pub(crate) mod verifier;
 

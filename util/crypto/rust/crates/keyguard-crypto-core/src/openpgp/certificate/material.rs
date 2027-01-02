@@ -196,7 +196,7 @@ impl PrimarySecretPacketOverlay {
 
 /// Secret packet bodies indexed by the public components they protect.
 ///
-/// Fields remain private so callers can only restore secret material through
+/// Fields remain private so that a certificate is only rebuilt through
 /// [`rebuild_secret_certificate`], which verifies every overlay is consumed.
 pub(crate) struct SecretCertificateOverlay {
     primary: Option<PrimarySecretPacketOverlay>,
@@ -218,6 +218,27 @@ impl SecretCertificateOverlay {
                 .is_some_and(SubkeySecretPacketOverlay::is_material)
                 .then_some(fingerprint.as_str())
         })
+    }
+
+    /// The primary key, when its secret is stored.
+    pub(crate) fn secret_primary(&self) -> Result<Option<SecretKey>, MutationMaterialError> {
+        self.primary
+            .as_ref()
+            .and_then(PrimarySecretPacketOverlay::material)
+            .map(parse_primary_overlay)
+            .transpose()
+    }
+
+    /// The subkey that `fingerprint` names, when its secret is stored.
+    pub(crate) fn secret_subkey(
+        &self,
+        fingerprint: &str,
+    ) -> Result<Option<SecretSubkey>, MutationMaterialError> {
+        self.subkeys
+            .get(fingerprint)
+            .and_then(SubkeySecretPacketOverlay::material)
+            .map(parse_subkey_overlay)
+            .transpose()
     }
 
     fn has_secret_capability(&self) -> bool {
@@ -835,12 +856,7 @@ pub(crate) fn parse_secret_certificate(
 ) -> Result<ParsedSecretCertificate, MutationMaterialError> {
     let (projection, overlay) = project_secret_certificate(input)?;
     let public = parse_single_public_certificate(&projection)?;
-    let primary = overlay
-        .primary
-        .as_ref()
-        .and_then(PrimarySecretPacketOverlay::material)
-        .map(parse_primary_overlay)
-        .transpose()?;
+    let primary = overlay.secret_primary()?;
     let mut subkeys = Vec::new();
     subkeys
         .try_reserve_exact(overlay.subkey_order.len())

@@ -8,6 +8,7 @@ import com.artemchep.keyguard.common.service.app.parser.AndroidAppFDroidParser
 import com.artemchep.keyguard.common.service.app.parser.AndroidAppGooglePlayParser
 import com.artemchep.keyguard.common.service.app.parser.IosAppAppStoreParser
 import com.artemchep.keyguard.common.service.crypto.CryptoGenerator
+import com.artemchep.keyguard.common.service.crypto.GpgPublicKeyInfo
 import com.artemchep.keyguard.common.service.crypto.GpgPublicKeyParser
 import com.artemchep.keyguard.common.service.crypto.GpgPublicKeyParserUnsupported
 import com.artemchep.keyguard.common.service.crypto.KeyPairGenerator
@@ -42,6 +43,7 @@ import com.artemchep.keyguard.feature.home.vault.screen.VaultViewRouteFactory
 import com.artemchep.keyguard.feature.navigation.keyboard.KeyShortcut
 import com.artemchep.keyguard.feature.navigation.state.TranslatorScope
 import com.artemchep.keyguard.feature.passkeys.PasskeysCredentialViewRouteFactory
+import com.artemchep.keyguard.ui.FlatItemAction
 import com.artemchep.keyguard.ui.markdown.MarkdownParser
 import kotlinx.coroutines.CoroutineScope
 import org.jetbrains.compose.resources.StringResource
@@ -64,6 +66,8 @@ internal class CipherContentContext(
     val now: Instant,
     val account: DAccount,
     val related: CipherRelatedItems,
+    /** The parsed public key of the GPG key of the item, or `null` if it has none. */
+    val gpgKeyInfo: GpgPublicKeyInfo?,
     val display: CipherContentDisplay,
     val secrecy: CipherContentSecrecy,
     /** What only an item of the vault has, or `null` for a copy of an item. */
@@ -229,5 +233,10 @@ internal class CipherContentVaultContext(
     val gpgPublicKeyExport: GpgKeyPublicExport,
     val gpgPrivateKeyExport: GpgKeyPrivateExport,
     val gpgKeyserverState: DGpgKeyserverState?,
+    /**
+     * The actions that copy an authentication key to a new SSH Key item, by the
+     * fingerprint of the key. Only the keys that the user may copy have one.
+     */
+    val gpgSshKeyActions: Map<String, FlatItemAction>,
     val mountsSection: EnvironmentMountsSection,
 )

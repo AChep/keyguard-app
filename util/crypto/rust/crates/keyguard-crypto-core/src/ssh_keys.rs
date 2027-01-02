@@ -416,11 +416,15 @@ fn generate_rsa(bits: u32) -> Result<SshKeyMaterial, PrimitiveError> {
     if !matches!(bits, 2048 | 3072 | 4096) {
         return Err(PrimitiveError::InvalidArgument);
     }
-    let private_key = generate_rsa_pkcs1_der(bits).map_err(sensitive_rsa_error)?;
+    encode_rsa_material(&generate_rsa_pkcs1_der(bits).map_err(sensitive_rsa_error)?)
+}
+
+/// The material of a PKCS#1 key that AWS-LC has already validated.
+pub(super) fn encode_rsa_material(private_key: &[u8]) -> Result<SshKeyMaterial, PrimitiveError> {
     if private_key.len() > MAX_KEY_BYTES {
         return Err(PrimitiveError::ResourceLimit);
     }
-    let parts = rsa_parts_from_pkcs1(&private_key).ok_or(PrimitiveError::CryptoFailure)?;
+    let parts = rsa_parts_from_pkcs1(private_key).ok_or(PrimitiveError::CryptoFailure)?;
     let public_key = encode_rsa_public(&parts.modulus, &parts.public_exponent)?;
     Ok(SshKeyMaterial {
         r#type: SshKeyType::Rsa as i32,

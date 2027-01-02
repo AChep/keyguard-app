@@ -566,6 +566,34 @@ public object NativeCryptoSsh {
         }
     }
 
+    /**
+     * Copies an authentication key out of an OpenPGP certificate into an SSH key.
+     *
+     * @param privateKey the unprotected OpenPGP private key.
+     * @param componentFingerprint the fingerprint of the primary key or subkey to copy.
+     * @throws NativeCryptoException with [NativeCryptoErrorCode.NO_USABLE_KEY] when that
+     * key is not a usable authentication key, has no private part, or has an algorithm
+     * that Keyguard's SSH keys do not support.
+     */
+    public fun fromOpenPgpKey(
+        privateKey: ByteArray,
+        componentFingerprint: String,
+    ): NativeSshKeyMaterial {
+        require(privateKey.isNotEmpty()) { "OpenPGP private key must not be empty" }
+        return decodeMaterial(
+            operation = "open_pgp_ssh_key_export",
+            payload = NativeCrypto.call(
+                operationName = "open_pgp_ssh_key_export",
+                operation = OpenPgpSshKeyExportOperationProto(
+                    OpenPgpSshKeyExportRequestProto(
+                        privateKey = privateKey,
+                        componentFingerprint = componentFingerprint,
+                    ),
+                ),
+            ).requireBytes("open_pgp_ssh_key_export"),
+        )
+    }
+
     private fun importResourceLimit(): Nothing = throw NativeCryptoException(
         operation = "ssh_private_key_import",
         code = NativeCryptoErrorCode.RESOURCE_LIMIT,
@@ -628,14 +656,17 @@ private fun NativeSshKeyType.toProto(): SshKeyTypeProto = when (this) {
     NativeSshKeyType.ECDSA_P521 -> SshKeyTypeProto.ECDSA_P521
 }
 
-private fun SshKeyTypeProto.toPublic(operation: String): NativeSshKeyType = when (this) {
+private fun SshKeyTypeProto.toPublic(operation: String): NativeSshKeyType =
+    toPublicOrNull() ?: malformed(operation)
+
+internal fun SshKeyTypeProto.toPublicOrNull(): NativeSshKeyType? = when (this) {
     SshKeyTypeProto.RSA -> NativeSshKeyType.RSA
     SshKeyTypeProto.ED25519 -> NativeSshKeyType.ED25519
     SshKeyTypeProto.MLDSA44_ED25519 -> NativeSshKeyType.MLDSA44_ED25519
     SshKeyTypeProto.ECDSA_P256 -> NativeSshKeyType.ECDSA_P256
     SshKeyTypeProto.ECDSA_P384 -> NativeSshKeyType.ECDSA_P384
     SshKeyTypeProto.ECDSA_P521 -> NativeSshKeyType.ECDSA_P521
-    SshKeyTypeProto.UNSPECIFIED -> malformed(operation)
+    SshKeyTypeProto.UNSPECIFIED -> null
 }
 
 private fun SshCertificateOptionProto.toPublic() = NativeSshCertificateOption(

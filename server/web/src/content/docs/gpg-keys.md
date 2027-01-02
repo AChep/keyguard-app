@@ -47,6 +47,7 @@ item shows what the certificate as a whole can do.
 | --- | --- |
 | **Sign** | The key can create signatures |
 | **Encrypt/decrypt** | The key can be an encryption recipient |
+| **Authenticate** | The key can sign in to a server, for example over SSH |
 
 ## Key details
 
@@ -128,6 +129,9 @@ instead, use the [Generator](/docs/generator/).
 | **Copy fingerprint** | The fingerprint |
 | Show the fingerprint QR code | An `OPENPGP4FPR:` QR code that other OpenPGP apps can scan |
 | **Copy unencrypted private key** | The armored private key, without a passphrase |
+| **Create new SSH Key item** | A new SSH Key item with a copy of the key's authentication key, for the [SSH agent](/docs/ssh-agent/). Works with RSA, Ed25519 and ECDSA (P-256, P-384, P-521) keys. Later changes to the GPG key don't affect the copy. |
+
+Select a subkey to copy its fingerprint or, for an authentication subkey, to create an SSH Key item from it.
 
 ## Tools
 

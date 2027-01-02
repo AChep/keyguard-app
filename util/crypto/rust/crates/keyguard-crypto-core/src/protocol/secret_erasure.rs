@@ -136,6 +136,7 @@ erase_on_drop! {
     OpenPgpCertificateMaterialReconcileV2Request { existing_secret_certificate, incoming_secret_certificate },
     OpenPgpAgentSignRequest { private_key, hash },
     OpenPgpAgentDecryptRequest { private_key, ciphertext },
+    OpenPgpSshKeyExportRequest { private_key },
 }
 
 // Outputs that carry private key material or decrypted data.

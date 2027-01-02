@@ -2117,6 +2117,12 @@ fn public_key_info(
                 bit_strength: bit_strength(subkey.key.public_params()),
                 can_sign: primary_available && evaluated.signing_usable(),
                 can_encrypt: primary_available && evaluated.encryption_usable(),
+                can_authenticate: primary_available && evaluated.authentication_usable(),
+                ssh_key_kind: if primary_available {
+                    evaluated.ssh_key_kind()
+                } else {
+                    None
+                },
                 revoked: subkey.revoked,
                 created_at_epoch_seconds: Some(u64::from(subkey.key.created_at().as_secs())),
                 expires_at_epoch_seconds: component_expiration(subkey),
@@ -2132,6 +2138,13 @@ fn public_key_info(
         .collect::<Vec<_>>();
     let primary_can_sign = primary_available && policy.primary_component().signing_usable();
     let primary_can_encrypt = primary_available && policy.primary_component().encryption_usable();
+    let primary_can_authenticate =
+        primary_available && policy.primary_component().authentication_usable();
+    let primary_ssh_key_kind = if primary_available {
+        policy.primary_component().ssh_key_kind()
+    } else {
+        None
+    };
     let certificate_can_encrypt = primary_available
         && (can_encrypt(primary.key.algorithm(), primary.key_flags.as_ref())
             || policy
@@ -2200,6 +2213,8 @@ fn public_key_info(
         can_encrypt: certificate_can_encrypt,
         primary_can_sign,
         primary_can_encrypt,
+        primary_can_authenticate,
+        primary_ssh_key_kind,
         public_key_armored,
         subkeys,
         user_id_details,

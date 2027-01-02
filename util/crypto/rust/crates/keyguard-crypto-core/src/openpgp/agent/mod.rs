@@ -46,6 +46,12 @@ use crate::{
     },
 };
 
+mod ssh;
+#[cfg(test)]
+mod ssh_tests;
+
+pub(crate) use ssh::export_ssh_key;
+
 const MAX_AGENT_KEYS: usize = 64;
 const MAX_AGENT_COMPONENTS: usize = 64;
 // Shared with import, merge and mutation: a certificate small enough to

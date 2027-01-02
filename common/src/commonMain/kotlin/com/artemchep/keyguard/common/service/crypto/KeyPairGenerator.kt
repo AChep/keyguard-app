@@ -76,6 +76,15 @@ interface KeyPairGenerator {
         publicKey: String,
     ): KeyParameterRawZero
 
+    /**
+     * Copies an authentication key out of a GPG key. Fails when the key with the
+     * [fingerprint] cannot be used for SSH, see [findAuthenticationKeysForSsh].
+     */
+    fun fromGpgKey(
+        privateKeyArmored: String,
+        fingerprint: String,
+    ): KeyParameterRawZero
+
     fun populate(
         keyPair: KeyParameterRawZero,
     ): KeyPair

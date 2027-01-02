@@ -2,6 +2,7 @@ package com.artemchep.keyguard.feature.home.vault.screen.content
 
 import androidx.compose.ui.graphics.Color
 import arrow.core.Either
+import com.artemchep.keyguard.AppMode
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.io.io
 import com.artemchep.keyguard.common.io.ioRaise
@@ -13,6 +14,8 @@ import com.artemchep.keyguard.common.service.app.parser.AndroidAppFDroidParser
 import com.artemchep.keyguard.common.service.app.parser.AndroidAppGooglePlayParser
 import com.artemchep.keyguard.common.service.app.parser.IosAppAppStoreParser
 import com.artemchep.keyguard.common.service.backup.FixedDateFormatter
+import com.artemchep.keyguard.common.service.crypto.GpgPublicKeyInfo
+import com.artemchep.keyguard.common.service.crypto.GpgPublicKeyParser
 import com.artemchep.keyguard.common.service.crypto.GpgPublicKeyParserUnsupported
 import com.artemchep.keyguard.common.service.justdeleteme.JustDeleteMeServiceInfo
 import com.artemchep.keyguard.common.service.justgetmydata.JustGetMyDataServiceInfo
@@ -39,6 +42,7 @@ import com.artemchep.keyguard.feature.home.vault.screen.VaultViewRouteFactoryDef
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
 import com.artemchep.keyguard.test.createAccount
 import com.artemchep.keyguard.test.testCopyText
+import com.artemchep.keyguard.ui.FlatItemAction
 import com.artemchep.keyguard.ui.markdown.MarkdownParser
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -59,6 +63,7 @@ internal fun testCipherContentServices(
     getGravatarUrl: GetGravatarUrl = unusedService(),
     gravatarEnabled: Flow<Boolean> = flowOf(true),
     dateFormatter: DateFormatter = FixedDateFormatter,
+    gpgPublicKeyParser: GpgPublicKeyParser = GpgPublicKeyParserUnsupported,
     getTotpCode: GetTotpCode = object : GetTotpCode {
         override fun invoke(token: TotpToken): Flow<Either<Throwable, TotpCode>> =
             flowOf(Either.Left(UnsupportedOperationException()))
@@ -75,7 +80,7 @@ internal fun testCipherContentServices(
     avatars = DetailAvatars(gravatarEnabled, getGravatarUrl),
     keyPairGenerator = unusedService(),
     sshCertificateParser = unusedService(),
-    gpgPublicKeyParser = GpgPublicKeyParserUnsupported,
+    gpgPublicKeyParser = gpgPublicKeyParser,
     cipherUnsecureUrlCheck = object : CipherUnsecureUrlCheck {
         override fun invoke(url: String): Boolean = false
     },
@@ -106,6 +111,8 @@ internal suspend fun TestScope.testCipherContentItems(
     secrecy: CipherContentSecrecy,
     clipboard: RecordingClipboardService = RecordingClipboardService(),
     dateFormatter: DateFormatter = FixedDateFormatter,
+    gpgKeyInfo: GpgPublicKeyInfo? = null,
+    vault: CipherContentVaultContext? = null,
     items: RememberStateFlowScope.(CipherContentContext, DSecret) -> Flow<VaultViewItem>,
 ): List<VaultViewItem> {
     val scope = newVaultListTestScope(
@@ -125,6 +132,7 @@ internal suspend fun TestScope.testCipherContentItems(
         now = Instant.parse("2024-01-01T00:00:00Z"),
         account = createAccount("account-id", AccountType.BITWARDEN),
         related = CipherRelatedItems(),
+        gpgKeyInfo = gpgKeyInfo,
         display = CipherContentDisplay(
             markdownParser = MarkdownParser(),
             markdown = false,
@@ -136,10 +144,36 @@ internal suspend fun TestScope.testCipherContentItems(
             idPrefix = "",
         ),
         secrecy = secrecy,
-        vault = null,
+        vault = vault,
     )
     return scope.items(context, cipher).toList()
 }
+
+/** What an item of the vault has, for tests that show its GPG key. */
+internal fun testCipherContentVaultContext(
+    gpgSshKeyActions: Map<String, FlatItemAction>,
+) = CipherContentVaultContext(
+    mode = AppMode.Main,
+    checkPasswordLeak = unusedService(),
+    checkPinPasswords = false,
+    loginAlerts = emptyList(),
+    passkeyTargetCheck = unusedService(),
+    passkeysCredentialViewRouteFactory = unusedService(),
+    authorize = { block -> block() },
+    canEdit = true,
+    keyPublicExport = unusedService(),
+    keyPrivateExport = unusedService(),
+    keyCertificateExport = unusedService(),
+    gpgPublicKeyExport = unusedService(),
+    gpgPrivateKeyExport = unusedService(),
+    gpgKeyserverState = null,
+    gpgSshKeyActions = gpgSshKeyActions,
+    mountsSection = EnvironmentMountsSection(
+        mounts = emptyList(),
+        statuses = emptyMap(),
+        onDisable = {},
+    ),
+)
 
 /** The app stores are asked only about the apps of an item, which the tests have none of. */
 private val unusedHttpClient = HttpClient(MockEngine { error("The test makes no requests") })

@@ -4,7 +4,7 @@
 //! without assigning protobuf field or enum numbers.  The protocol adapter is
 //! solely responsible for translating them to the native wire contract.
 
-use crate::openpgp::certificate::CertificateIndex;
+use crate::openpgp::{certificate::CertificateIndex, crypto::ssh::SshKeyKind};
 use zeroize::Zeroizing;
 
 pub(crate) struct PublicKeyParseInput {
@@ -98,6 +98,8 @@ pub(crate) struct PublicKeyInfo {
     pub(crate) can_encrypt: bool,
     pub(crate) primary_can_sign: bool,
     pub(crate) primary_can_encrypt: bool,
+    pub(crate) primary_can_authenticate: bool,
+    pub(crate) primary_ssh_key_kind: Option<SshKeyKind>,
     pub(crate) public_key_armored: String,
     pub(crate) subkeys: Vec<PublicSubkeyInfo>,
     pub(crate) user_id_details: Vec<UserIdInfo>,
@@ -119,6 +121,8 @@ pub(crate) struct PublicSubkeyInfo {
     pub(crate) bit_strength: Option<u32>,
     pub(crate) can_sign: bool,
     pub(crate) can_encrypt: bool,
+    pub(crate) can_authenticate: bool,
+    pub(crate) ssh_key_kind: Option<SshKeyKind>,
     pub(crate) revoked: bool,
     pub(crate) created_at_epoch_seconds: Option<u64>,
     pub(crate) expires_at_epoch_seconds: Option<u64>,

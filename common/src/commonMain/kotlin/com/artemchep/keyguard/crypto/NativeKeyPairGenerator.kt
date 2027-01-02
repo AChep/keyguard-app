@@ -58,6 +58,23 @@ class NativeKeyPairGenerator(
         throw SshKeyDecodeException(header)
     }
 
+    override fun fromGpgKey(
+        privateKeyArmored: String,
+        fingerprint: String,
+    ): KeyParameterRawZero {
+        val privateKey = privateKeyArmored.encodeToByteArray()
+        return try {
+            NativeCrypto.ssh
+                .fromOpenPgpKey(
+                    privateKey = privateKey,
+                    componentFingerprint = fingerprint,
+                )
+                .toDomain()
+        } finally {
+            privateKey.fill(0)
+        }
+    }
+
     override fun populate(
         keyPair: KeyParameterRawZero,
     ): KeyPair {

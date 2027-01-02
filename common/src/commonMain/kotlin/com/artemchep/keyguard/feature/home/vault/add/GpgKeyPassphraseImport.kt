@@ -138,6 +138,7 @@ internal suspend fun RememberStateFlowScope.awaitGpgKeyComponentPassphrases(
         val capabilities = translateGpgKeyCapabilities(
             canSign = component.canSign,
             canEncrypt = component.canEncrypt,
+            canAuthenticate = component.canAuthenticate,
         )
         val algorithm = formatGpgAlgorithm(
             algorithm = component.algorithm,

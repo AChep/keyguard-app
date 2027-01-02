@@ -86,7 +86,7 @@ pub(crate) fn keygrip(params: &PublicParams) -> Option<String> {
     Some(hex_upper(digest.as_ref()))
 }
 
-fn serialized_ecc_point(bytes: &[u8]) -> Option<&[u8]> {
+pub(super) fn serialized_ecc_point(bytes: &[u8]) -> Option<&[u8]> {
     let oid_length = usize::from(*bytes.first()?);
     let mpi = bytes.get(1 + oid_length..)?;
     take_mpi(mpi).map(|(value, _)| value)

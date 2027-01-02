@@ -10,6 +10,7 @@ import com.artemchep.keyguard.common.model.DOrganization
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.DWatchtowerAlertType
 import com.artemchep.keyguard.common.model.ignores
+import com.artemchep.keyguard.common.service.crypto.GpgPublicKeyInfo
 import com.artemchep.keyguard.common.service.environment.EnvironmentMounts
 import com.artemchep.keyguard.common.service.gpgagent.getGpgAgentFingerprint
 import com.artemchep.keyguard.common.service.gpgagent.normalizeGpgFingerprint
@@ -42,6 +43,7 @@ import com.artemchep.keyguard.feature.home.vault.screen.content.cipherContentIte
 import com.artemchep.keyguard.feature.home.vault.screen.content.cipherTagItems
 import com.artemchep.keyguard.feature.home.vault.screen.content.createSection
 import com.artemchep.keyguard.feature.home.vault.screen.content.forContent
+import com.artemchep.keyguard.feature.home.vault.screen.content.parseGpgKeyInfo
 import com.artemchep.keyguard.feature.home.vault.screen.content.relatedItems
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
@@ -68,6 +70,7 @@ import com.artemchep.keyguard.res.vault_item_sync_failed_text
 import com.artemchep.keyguard.res.vault_view_archived_at_label
 import com.artemchep.keyguard.res.vault_view_collection_permissions_unavailable_title
 import com.artemchep.keyguard.res.vault_view_deleted_at_label
+import com.artemchep.keyguard.ui.FlatItemAction
 import com.artemchep.keyguard.ui.markdown.MarkdownParser
 import com.artemchep.keyguard.ui.selection.selectionHandle
 import kotlinx.coroutines.flow.Flow
@@ -116,6 +119,10 @@ internal class VaultDetailRows(
     ): Flow<VaultViewState> {
         val access = detail.access
         val cipher = access.cipher
+        val gpgKeyInfo = cipher.parseGpgKeyInfo(contentServices.gpgPublicKeyParser)
+        val gpgSshKeys = access.gpgSshKeys(gpgKeyInfo)
+        val gpgSshKeyActions = gpgSshKeys
+            .associate { it.fingerprint to detail.actions.createSshKey(listOf(it)) }
         val related = allCiphers.map {
             cipher.relatedItems(it, vault = true, references = access.references)
         }.distinctUntilChanged()
@@ -130,13 +137,13 @@ internal class VaultDetailRows(
             wifi,
             watchtower.getCheckPinPasswords().distinctUntilChanged(),
         ) { settings, extra, items, wifiRow, checkPins ->
-            val context = context(access, settings, checkPins, extra, items)
+            val context = context(access, settings, checkPins, extra, items, gpgKeyInfo, gpgSshKeyActions)
             val rows = access.binding.items(access, context, extra, wifiRow)
             val icon = cipher.toVaultItemIcon(
                 appIcons = settings.appIcons,
                 websiteIcons = settings.websiteIcons,
             )
-            detail.actions.header(icon) to rows
+            detail.actions.header(icon, gpgSshKeys) to rows
         }
         return combine(prepared, detail.websites) { (header, rows), websites ->
             VaultViewState(header.copy(items = rows.items(websites).transformShapes()))
@@ -180,6 +187,8 @@ internal class VaultDetailRows(
         checkPinPasswords: Boolean,
         extra: VaultMetadata,
         items: CipherRelatedItems,
+        gpgKeyInfo: GpgPublicKeyInfo?,
+        gpgSshKeyActions: Map<String, FlatItemAction>,
     ) = CipherContentContext(
         services = contentServices,
         copy = access.binding.copier(),
@@ -188,6 +197,7 @@ internal class VaultDetailRows(
         now = Clock.System.now(),
         account = access.account,
         related = items,
+        gpgKeyInfo = gpgKeyInfo,
         display = settings.forContent(markdownParser, keyShortcuts = true, idPrefix = ""),
         secrecy = access.secrecy,
         vault = CipherContentVaultContext(
@@ -205,6 +215,7 @@ internal class VaultDetailRows(
             gpgPublicKeyExport = keys.gpgPublicKeyExport,
             gpgPrivateKeyExport = keys.gpgPrivateKeyExport,
             gpgKeyserverState = extra.keyserver,
+            gpgSshKeyActions = gpgSshKeyActions,
             mountsSection = extra.mounts,
         ),
     )

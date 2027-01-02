@@ -11,7 +11,6 @@ import com.artemchep.keyguard.common.model.DSecretDuplicateGroup
 import com.artemchep.keyguard.common.model.DWatchtowerAlertType
 import com.artemchep.keyguard.common.model.FileResource
 import com.artemchep.keyguard.common.model.GpgKeyserverVerificationStatus
-import com.artemchep.keyguard.common.model.KeyPair
 import com.artemchep.keyguard.common.model.KeyParameterRawZero
 import com.artemchep.keyguard.common.model.PasswordPwnage
 import com.artemchep.keyguard.common.model.PasswordStrength
@@ -22,7 +21,6 @@ import com.artemchep.keyguard.common.service.crypto.GpgPublicKeyInfo
 import com.artemchep.keyguard.common.service.crypto.GpgPublicKeyParseResult
 import com.artemchep.keyguard.common.service.crypto.GpgPublicKeyParser
 import com.artemchep.keyguard.common.service.crypto.GpgPublicSubKeyInfo
-import com.artemchep.keyguard.common.service.crypto.KeyPairGenerator
 import com.artemchep.keyguard.common.service.crypto.SshCertificate
 import com.artemchep.keyguard.common.service.crypto.SshCertificateParser
 import com.artemchep.keyguard.common.service.gpgagent.GpgAgentAuthorizationSnapshot
@@ -92,6 +90,7 @@ import com.artemchep.keyguard.provider.bitwarden.usecase.CipherUnsecureUrlCheckI
 import com.artemchep.keyguard.provider.bitwarden.usecase.CipherUrlBroadCheckImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.CipherUrlCheckImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.CipherUrlDuplicateCheckImpl
+import com.artemchep.keyguard.test.TestKeyPairGenerator
 import com.artemchep.keyguard.test.gpgMetadata
 import com.artemchep.keyguard.util.io.toSource
 import kotlin.time.Instant
@@ -617,25 +616,11 @@ private class BenchmarkTwoFaService(
     override fun get(): IO<List<TwoFaServiceInfo>> = io(twoFa)
 }
 
-private object BenchmarkKeyPairGenerator : KeyPairGenerator {
-    override fun rsa(length: KeyPairGenerator.RsaLength): KeyParameterRawZero = unsupported()
-
-    override fun ed25519(): KeyParameterRawZero = unsupported()
-
-    override fun mldsa44Ed25519(): KeyParameterRawZero = unsupported()
-
-    override fun ecdsa(curve: KeyPairGenerator.EcdsaCurve): KeyParameterRawZero = unsupported()
-
-    override fun parse(privateKey: String, publicKey: String): KeyParameterRawZero = unsupported()
-
-    override fun populate(keyPair: KeyParameterRawZero): KeyPair = unsupported()
-
+private object BenchmarkKeyPairGenerator : TestKeyPairGenerator() {
     override fun getPrivateKeyLengthOrNull(keyPair: KeyParameterRawZero): Int? = null
 
     override fun getPrivateKeyLengthOrNull(privateKey: String): Int? =
         if (privateKey.startsWith("weak")) 1024 else 4096
-
-    private fun <T> unsupported(): T = error("Not used by the Watchtower benchmark")
 }
 
 private object BenchmarkSshCertificateParser : SshCertificateParser {

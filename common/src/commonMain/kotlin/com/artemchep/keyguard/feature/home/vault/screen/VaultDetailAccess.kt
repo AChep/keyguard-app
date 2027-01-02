@@ -8,6 +8,9 @@ import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.canDelete
 import com.artemchep.keyguard.common.model.canEdit
 import com.artemchep.keyguard.common.model.isPasswordHidden
+import com.artemchep.keyguard.common.service.crypto.GpgPublicKeyInfo
+import com.artemchep.keyguard.common.service.crypto.GpgSshKey
+import com.artemchep.keyguard.common.service.crypto.findAuthenticationKeysForSsh
 import com.artemchep.keyguard.common.util.StringComparatorIgnoreCase
 import com.artemchep.keyguard.feature.confirmation.elevatedaccess.createElevatedAccessDialogIntent
 import com.artemchep.keyguard.feature.detail.DetailBinding
@@ -115,6 +118,17 @@ internal class VaultDetailAccess(
             }
         },
     )
+
+    /**
+     * The authentication keys of the GPG key that SSH can use. The user may copy
+     * them only if they can see the key and have where to save the copy.
+     */
+    fun gpgSshKeys(gpgKeyInfo: GpgPublicKeyInfo?): List<GpgSshKey> {
+        val gpgKey = cipher.gpgKey
+            ?.takeIf { cipher.type == DSecret.Type.GpgKey && canAdd && !hidePasswords }
+            ?: return emptyList()
+        return gpgKeyInfo?.findAuthenticationKeysForSsh(gpgKey).orEmpty()
+    }
 
     fun authorize(block: () -> Unit) {
         if (!binding.isCurrent()) return

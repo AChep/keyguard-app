@@ -24,7 +24,7 @@ mod read;
 pub(crate) mod wire;
 pub(in crate::openpgp) mod write;
 
-pub(crate) use agent::{decrypt as agent_decrypt, sign as agent_sign};
+pub(crate) use agent::{decrypt as agent_decrypt, export_ssh_key, sign as agent_sign};
 pub(crate) use mutation::{
     reconcile_certificate_material_v2, replace_user_id, revoke_user_id, update_expiration,
     update_user_id,

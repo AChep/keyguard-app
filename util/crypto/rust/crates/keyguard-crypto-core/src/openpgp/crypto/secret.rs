@@ -401,19 +401,10 @@ pub(in crate::openpgp) fn rsa_private_components(
     public: &PublicParams,
     private: &PlainSecretParams,
 ) -> pgp::errors::Result<RsaPrivateComponents> {
-    let PublicParams::RSA(public) = public else {
-        return Err("inconsistent RSA public parameters".to_owned().into());
-    };
+    let (modulus, public_exponent) = rsa_public_components(public)?;
     let PlainSecretParams::RSA(private) = private else {
         return Err("inconsistent RSA private parameters".to_owned().into());
     };
-
-    let mut serialized = Vec::new();
-    public.to_writer(&mut serialized)?;
-    let mut public_mpis = parse_mpis(&serialized, 2)
-        .ok_or_else(|| pgp::errors::Error::from("invalid RSA public parameters".to_owned()))?;
-    let modulus = public_mpis.remove(0);
-    let public_exponent = public_mpis.remove(0);
     let (private_exponent, prime_p, prime_q, coefficient) = private.to_bytes();
     let _coefficient = Zeroizing::new(coefficient);
 
@@ -429,6 +420,22 @@ pub(in crate::openpgp) fn rsa_private_components(
         prime_p,
         prime_q,
     ))
+}
+
+/// The modulus and the public exponent of an RSA key.
+pub(super) fn rsa_public_components(
+    public: &PublicParams,
+) -> pgp::errors::Result<(Vec<u8>, Vec<u8>)> {
+    let PublicParams::RSA(public) = public else {
+        return Err("inconsistent RSA public parameters".to_owned().into());
+    };
+    let mut serialized = Vec::new();
+    public.to_writer(&mut serialized)?;
+    let mut public_mpis = parse_mpis(&serialized, 2)
+        .ok_or_else(|| pgp::errors::Error::from("invalid RSA public parameters".to_owned()))?;
+    let modulus = public_mpis.remove(0);
+    let public_exponent = public_mpis.remove(0);
+    Ok((modulus, public_exponent))
 }
 
 fn parse_mpis(input: &[u8], count: usize) -> Option<Vec<Vec<u8>>> {

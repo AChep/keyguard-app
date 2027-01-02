@@ -602,6 +602,8 @@
     <string name="ciphers_action_refresh_gpg_public_key_confirmation_text">Keyguard will contact your configured GPG keyserver with this key's fingerprint. If a matching public key is found, Keyguard will update the stored public key, key metadata, and keyserver status for this item.</string>
     <string name="ciphers_action_verify_gpg_public_key_title">Verify GPG public key</string>
     <string name="ciphers_action_change_gpg_key_expiry_title">Change GPG key expiry</string>
+    <string name="ciphers_action_create_ssh_key_from_gpg_key_message">Copies this GPG key's authentication key to a new item that the SSH agent can use. The copy is independent: it keeps working if you later replace or revoke the GPG key.</string>
+    <string name="ciphers_action_create_ssh_key_from_gpg_key_failed_title">Failed to copy the authentication key</string>
     <string name="ciphers_action_archive_title">Archive</string>
     <string name="ciphers_action_archive_confirmation_title">Move to archive?</string>
     <string name="ciphers_action_unarchive_title">Restore from archive</string>
@@ -828,6 +830,7 @@
     <string name="gpg_key_expiry_subkey_weak_self_signature_algorithms">Signed with weak algorithms (<xliff:g id="algorithms" example="SHA-1, RIPEMD-160">%1$s</xliff:g>). Renewing re-signs it with a modern one.</string>
     <string name="gpg_key_expiry_capability_sign">sign</string>
     <string name="gpg_key_expiry_capability_encrypt">encrypt</string>
+    <string name="gpg_key_expiry_capability_authenticate">authenticate</string>
     <string name="gpg_key_expiry_preset_one_year">One year</string>
     <string name="gpg_key_expiry_preset_two_years">Two years</string>
     <string name="gpg_key_expiry_preset_five_years">Five years</string>
@@ -3607,6 +3610,7 @@
     <string name="gpg_agent_setup_android_how_does_it_work_1">The GPG agent receives requests from GnuPG, then forwards them to the Keyguard app instead of handling the sensitive operation itself.</string>
     <string name="gpg_agent_setup_android_how_does_it_work_2">The communication is done in two steps: first the agent signals the app to start a session, then both sides connect over a local TCP channel and exchange encrypted messages. The GPG agent acts as a relay, while the Keyguard app performs the actual operations.</string>
     <string name="gpg_keys_capability_sign">Sign</string>
+    <string name="gpg_keys_capability_authenticate">Authenticate</string>
     <string name="gpg_key_status">GPG key status</string>
     <string name="gpg_key_status_revoked_text">This GPG key has been revoked and should not be used.</string>
     <string name="gpg_key_status_expired_text">This GPG key has expired and should not be used.</string>

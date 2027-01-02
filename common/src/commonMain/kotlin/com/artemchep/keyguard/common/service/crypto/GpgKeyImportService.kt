@@ -43,6 +43,7 @@ data class GpgKeyImportComponent(
     val bitStrength: Int? = null,
     val canSign: Boolean = false,
     val canEncrypt: Boolean = false,
+    val canAuthenticate: Boolean = false,
 )
 
 enum class GpgKeyImportError {

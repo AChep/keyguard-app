@@ -3,14 +3,17 @@
 use zeroize::Zeroizing;
 
 use crate::{
-    openpgp::message::{
-        self as workflow, CertificateResolution, CertificationAuthorityInput,
-        ClearVerificationResult, ClearVerifyInput, ComponentPolicySummary,
-        ComponentRevocationStatus, DetachedVerifyInput, MetadataResolution, MetadataResolveInput,
-        PolicyUse, PublicKeyInfo, PublicKeyParseFailure, PublicKeyParseInput,
-        PublicKeyParseOutcome, PublicKeyParseSuccess, PublicSubkeyInfo, RenewalCapability,
-        UserIdCertificationEvaluateInput, UserIdInfo, Verification, VerificationStatus,
-        VerificationWarning, VerifyInput, VerifyKind,
+    openpgp::{
+        crypto::ssh::SshKeyKind,
+        message::{
+            self as workflow, CertificateResolution, CertificationAuthorityInput,
+            ClearVerificationResult, ClearVerifyInput, ComponentPolicySummary,
+            ComponentRevocationStatus, DetachedVerifyInput, MetadataResolution,
+            MetadataResolveInput, PolicyUse, PublicKeyInfo, PublicKeyParseFailure,
+            PublicKeyParseInput, PublicKeyParseOutcome, PublicKeyParseSuccess, PublicSubkeyInfo,
+            RenewalCapability, UserIdCertificationEvaluateInput, UserIdInfo, Verification,
+            VerificationStatus, VerificationWarning, VerifyInput, VerifyKind,
+        },
     },
     primitives::PrimitiveError,
 };
@@ -27,7 +30,7 @@ use super::{
         OpenPgpPublicSubKeyInfo, OpenPgpRenewalAuthorization, OpenPgpRevocationStatus,
         OpenPgpUserIdCertificationEvaluateRequest, OpenPgpUserIdCertificationEvaluateResult,
         OpenPgpUserIdInfo, OpenPgpVerification, OpenPgpVerificationStatus,
-        OpenPgpVerificationWarning, OpenPgpVerifyKind, OpenPgpVerifyRequest,
+        OpenPgpVerificationWarning, OpenPgpVerifyKind, OpenPgpVerifyRequest, SshKeyType,
         open_pgp_public_key_parse_result,
     },
 };
@@ -188,6 +191,8 @@ fn public_key_info(info: PublicKeyInfo) -> OpenPgpPublicKeyInfo {
         can_encrypt: info.can_encrypt,
         primary_can_sign: info.primary_can_sign,
         primary_can_encrypt: info.primary_can_encrypt,
+        primary_can_authenticate: info.primary_can_authenticate,
+        primary_ssh_key_type: ssh_key_type(info.primary_ssh_key_kind) as i32,
         public_key_armored: info.public_key_armored,
         subkeys: info.subkeys.into_iter().map(public_subkey_info).collect(),
         user_id_details: info.user_id_details.into_iter().map(user_id_info).collect(),
@@ -215,6 +220,17 @@ fn public_subkey_info(info: PublicSubkeyInfo) -> OpenPgpPublicSubKeyInfo {
         expires_at_epoch_seconds: info.expires_at_epoch_seconds,
         authenticated: info.authenticated,
         weak_self_signature_algorithms: info.weak_self_signature_algorithms,
+        can_authenticate: info.can_authenticate,
+        ssh_key_type: ssh_key_type(info.ssh_key_kind) as i32,
+    }
+}
+
+fn ssh_key_type(kind: Option<SshKeyKind>) -> SshKeyType {
+    match kind {
+        Some(SshKeyKind::Rsa) => SshKeyType::Rsa,
+        Some(SshKeyKind::Ed25519) => SshKeyType::Ed25519,
+        Some(SshKeyKind::Ecdsa(curve)) => curve.key_type(),
+        None => SshKeyType::Unspecified,
     }
 }
 

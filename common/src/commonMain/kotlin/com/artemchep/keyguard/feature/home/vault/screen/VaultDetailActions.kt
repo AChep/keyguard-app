@@ -8,6 +8,8 @@ import com.artemchep.keyguard.common.io.launchIn
 import com.artemchep.keyguard.common.model.AccountId
 import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.service.crypto.GpgPublicKeyParser
+import com.artemchep.keyguard.common.service.crypto.GpgSshKey
+import com.artemchep.keyguard.common.service.crypto.KeyPairGenerator
 import com.artemchep.keyguard.common.service.environment.EnvironmentAccess
 import com.artemchep.keyguard.common.service.environment.EnvironmentMounts
 import com.artemchep.keyguard.common.service.environment.EnvironmentServiceException
@@ -26,6 +28,7 @@ import com.artemchep.keyguard.feature.home.vault.util.cipherChangeNameAction
 import com.artemchep.keyguard.feature.home.vault.util.cipherChangePasswordAction
 import com.artemchep.keyguard.feature.home.vault.util.cipherCopyToAction
 import com.artemchep.keyguard.feature.home.vault.util.cipherCreateEnvironmentMountAction
+import com.artemchep.keyguard.feature.home.vault.util.cipherCreateSshKeyFromGpgKeyAction
 import com.artemchep.keyguard.feature.home.vault.util.cipherDeleteAction
 import com.artemchep.keyguard.feature.home.vault.util.cipherDisableConfirmAccessAction
 import com.artemchep.keyguard.feature.home.vault.util.cipherEnableConfirmAccessAction
@@ -62,6 +65,7 @@ internal class VaultDetailActions(
     private val toolbox: CipherToolbox,
     private val keys: VaultDetailKeys,
     private val gpgPublicKeyParser: GpgPublicKeyParser,
+    private val keyPairGenerator: KeyPairGenerator,
     private val environmentAccess: EnvironmentAccess,
     private val environmentMounts: EnvironmentMounts,
     confirmationRouteFactory: ConfirmationRouteFactory,
@@ -93,7 +97,21 @@ internal class VaultDetailActions(
         null
     }
 
-    fun header(icon: VaultItemIcon) = VaultViewState.Content.Cipher(
+    /** Copies one of the authentication [keys] of the GPG key to a new SSH Key item. */
+    fun createSshKey(keys: List<GpgSshKey>): FlatItemAction = binding
+        .cipherCreateSshKeyFromGpgKeyAction(
+            confirmationRouteFactory = confirmations,
+            keyPairGenerator = keyPairGenerator,
+            cipher = cipher,
+            keys = keys,
+        )
+        .verify(access.verify)
+
+    /** [gpgSshKeys] are the authentication keys that the user may copy, see [VaultDetailAccess.gpgSshKeys]. */
+    fun header(
+        icon: VaultItemIcon,
+        gpgSshKeys: List<GpgSshKey>,
+    ) = VaultViewState.Content.Cipher(
         version = binding.version,
         onShareWeb = if (cipher.deleted || cipher.archived || access.hidePasswords) {
             null
@@ -111,7 +129,7 @@ internal class VaultDetailActions(
         synced = cipher.synced,
         onFavourite = if (access.canEdit) ::favourite else null,
         onEdit = edit,
-        actions = menu(),
+        actions = menu(gpgSshKeys),
         primaryAction = primaryAction(),
         items = emptyList(),
     )
@@ -194,11 +212,14 @@ internal class VaultDetailActions(
         )
     }
 
-    private fun menu(): List<FlatItemAction> = buildList {
+    private fun menu(gpgSshKeys: List<GpgSshKey>): List<FlatItemAction> = buildList {
         addAccessActions()
         addHistoryActions()
         addEditActions()
-        addAll(keys.menu(access, gpgPublicKeyParser, confirmations))
+        val createSshKey = gpgSshKeys
+            .takeIf { it.isNotEmpty() }
+            ?.let(::createSshKey)
+        addAll(keys.menu(access, gpgPublicKeyParser, confirmations, createSshKey))
         // The remote ID is the same on every device.
         add(
             binding.copier().FlatItemAction(

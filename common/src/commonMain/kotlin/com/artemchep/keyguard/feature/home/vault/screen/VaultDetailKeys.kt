@@ -63,6 +63,7 @@ internal class VaultDetailKeys(
         access: VaultDetailAccess,
         parser: GpgPublicKeyParser,
         confirmations: ConfirmationRouteFactory,
+        createSshKey: FlatItemAction?,
     ): List<FlatItemAction> = with(access.binding) {
         val cipher = access.cipher
         val publicKey = cipher.getGpgAgentPublicKeyArmored()?.takeIf(String::isNotBlank)
@@ -77,6 +78,7 @@ internal class VaultDetailKeys(
                     ).verify(access.verify),
                 )
             }
+            createSshKey?.let(::add)
             if (publicKey != null && !cipher.getGpgAgentFingerprint().isNullOrBlank()) {
                 add(
                     cipherVerifyGpgPublicKeyAction(verifyGpgPublicKey = verifyGpgPublicKey, cipher = cipher).verify(

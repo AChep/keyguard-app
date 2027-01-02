@@ -92,6 +92,10 @@ public data class NativeOpenPgpPublicKeyInfo(
     val primaryCanSign: Boolean = false,
     /** The primary key's own encryption capability, unlike the certificate-wide [canEncrypt]. */
     val primaryCanEncrypt: Boolean = false,
+    /** The primary key's own authentication capability. */
+    val primaryCanAuthenticate: Boolean = false,
+    /** See [NativeOpenPgpPublicSubKeyInfo.sshKeyType]. */
+    val primarySshKeyType: NativeSshKeyType? = null,
 )
 
 public data class NativeOpenPgpPublicSubKeyInfo(
@@ -109,6 +113,12 @@ public data class NativeOpenPgpPublicSubKeyInfo(
     val authenticated: Boolean = true,
     /** Distinct digest names from verified renewal-only bindings; display metadata only. */
     val weakSelfSignatureAlgorithms: List<String> = emptyList(),
+    val canAuthenticate: Boolean = false,
+    /**
+     * The SSH key type of a key that [canAuthenticate]. `null` without that
+     * capability, and when Keyguard's SSH keys do not support its algorithm.
+     */
+    val sshKeyType: NativeSshKeyType? = null,
 )
 
 /** Payload signature result; signing-key policy is reported separately in `warnings`. */
@@ -2880,6 +2890,8 @@ private fun OpenPgpPublicKeyInfoProto.toPublic(
         canModifyUserIds = canModifyUserIds,
         primaryCanSign = primaryCanSign,
         primaryCanEncrypt = primaryCanEncrypt,
+        primaryCanAuthenticate = primaryCanAuthenticate,
+        primarySshKeyType = primarySshKeyType.toPublicOrNull(),
         weakSelfSignatureAlgorithms = weakSelfSignatureAlgorithms,
     )
 }
@@ -2936,6 +2948,8 @@ private fun OpenPgpPublicSubKeyInfoProto.toPublic(
         expiresAtEpochSeconds = expiresAtEpochSeconds,
         authenticated = authenticated,
         weakSelfSignatureAlgorithms = weakSelfSignatureAlgorithms,
+        canAuthenticate = canAuthenticate,
+        sshKeyType = sshKeyType.toPublicOrNull(),
     )
 }
 

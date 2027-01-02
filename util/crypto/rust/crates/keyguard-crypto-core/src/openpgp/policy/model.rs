@@ -12,7 +12,10 @@ use pgp::{
 };
 
 use crate::openpgp::{
-    crypto::verification::{signature_config_is_non_exportable, signature_creation_time},
+    crypto::{
+        ssh::{SshKeyKind, ssh_key_kind},
+        verification::{signature_config_is_non_exportable, signature_creation_time},
+    },
     format::hex_upper,
 };
 
@@ -20,7 +23,10 @@ use super::{
     acceptance::{key_created_at_or_before, signature_expired},
     budget::DesignatedRevokerId,
     revocation::signature_is_revocable,
-    selection::{component_is_expired, encryption_component_usable, signing_component_usable},
+    selection::{
+        authentication_component_usable, component_is_expired, encryption_component_usable,
+        signing_component_usable,
+    },
 };
 
 /// The result of evaluating revocation evidence for an authenticated key.
@@ -379,6 +385,19 @@ impl<K: KeyDetails> EvaluatedComponent<'_, '_, K> {
             self.certificate.reference_time,
             matches!(self.role, ComponentRole::Subkey),
         )
+    }
+
+    pub(in crate::openpgp) fn authentication_usable(&self) -> bool {
+        authentication_component_usable(self.component, self.certificate.reference_time)
+    }
+
+    /// The SSH key type of a component that may authenticate now. `None` when
+    /// it may not, and when Keyguard's SSH keys do not support its algorithm.
+    pub(in crate::openpgp) fn ssh_key_kind(&self) -> Option<SshKeyKind> {
+        if !self.authentication_usable() {
+            return None;
+        }
+        ssh_key_kind(self.component.key.public_params())
     }
 
     pub(in crate::openpgp) fn encryption_usable(&self) -> bool {

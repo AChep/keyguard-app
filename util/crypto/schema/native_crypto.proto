@@ -101,6 +101,7 @@ message NativeRequest {
     MlDsaPublicKeyFromSeedRequest ml_dsa_65_public_key_from_seed = 102;
     MlDsaSignRequest ml_dsa_65_sign = 103;
     MlDsaVerifyRequest ml_dsa_65_verify = 104;
+    OpenPgpSshKeyExportRequest open_pgp_ssh_key_export = 105;
   }
 }
 
@@ -1213,6 +1214,12 @@ message OpenPgpPublicSubKeyInfo {
   // Distinct digest names from verified renewal-only binding signatures.
   // Display metadata only; these signatures never authenticate the component.
   repeated string weak_self_signature_algorithms = 12;
+  // Like `can_sign`, for authentication. Unlike it, missing Key Flags do not
+  // count.
+  bool can_authenticate = 13;
+  // The SSH key type of a component with `can_authenticate`. Unspecified
+  // without it, and when Keyguard's SSH keys do not support its algorithm.
+  SshKeyType ssh_key_type = 14;
 }
 
 message OpenPgpPublicKeyInfo {
@@ -1257,6 +1264,9 @@ message OpenPgpPublicKeyInfo {
   // `can_sign` and `can_encrypt`.
   bool primary_can_sign = 23;
   bool primary_can_encrypt = 24;
+  // See the same fields of OpenPgpPublicSubKeyInfo.
+  bool primary_can_authenticate = 25;
+  SshKeyType primary_ssh_key_type = 26;
 }
 
 message OpenPgpUserIdInfo {
@@ -1958,6 +1968,17 @@ message OpenPgpAgentDecryptResult {
     OpenPgpAgentDecryptSuccess success = 1;
     OpenPgpAgentError error = 2;
   }
+}
+
+// Converts the private key of one authentication-capable component to an SSH
+// key. Returns SshKeyMaterial. The component must be usable now: a revoked or
+// expired one has no usable key, and neither has one without a stored secret.
+// Like OpenPgpPublicKeyParseRequest, takes only one secret certificate.
+message OpenPgpSshKeyExportRequest {
+  // Unprotected secret certificate.
+  bytes private_key = 1;
+  // Fingerprint of the primary key or of a subkey.
+  string component_fingerprint = 2;
 }
 
 message NativeResponse {

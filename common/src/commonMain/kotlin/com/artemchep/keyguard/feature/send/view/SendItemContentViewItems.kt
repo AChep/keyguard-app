@@ -18,6 +18,7 @@ import com.artemchep.keyguard.feature.home.vault.screen.content.CipherRelatedIte
 import com.artemchep.keyguard.feature.home.vault.screen.content.cipherContentItems
 import com.artemchep.keyguard.feature.home.vault.screen.content.cipherTagItems
 import com.artemchep.keyguard.feature.home.vault.screen.content.forContent
+import com.artemchep.keyguard.feature.home.vault.screen.content.parseGpgKeyInfo
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.collections
@@ -60,6 +61,7 @@ internal suspend fun RememberStateFlowScope.sendItemContentItems(
         now = Clock.System.now(),
         account = account,
         related = related,
+        gpgKeyInfo = content.parseGpgKeyInfo(services.gpgPublicKeyParser),
         display = display.forContent(
             markdownParser = markdownParser,
             keyShortcuts = false,

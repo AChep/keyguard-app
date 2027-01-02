@@ -6,12 +6,10 @@ import com.artemchep.keyguard.common.model.GeneratorContext
 import com.artemchep.keyguard.common.model.GeneratedGpgKey
 import com.artemchep.keyguard.common.model.GetPasswordResult
 import com.artemchep.keyguard.common.model.GpgKeyConfig
-import com.artemchep.keyguard.common.model.KeyPair
-import com.artemchep.keyguard.common.model.KeyParameterRawZero
 import com.artemchep.keyguard.common.model.PasswordGeneratorConfig
 import com.artemchep.keyguard.common.service.crypto.GpgKeyGenerator
-import com.artemchep.keyguard.common.service.crypto.KeyPairGenerator
 import com.artemchep.keyguard.test.TestCryptoGenerator
+import com.artemchep.keyguard.test.TestKeyPairGenerator
 import com.artemchep.keyguard.common.usecase.GetPassphrase
 import com.artemchep.keyguard.common.usecase.GetPinCode
 import kotlin.test.Test
@@ -24,7 +22,7 @@ class GetPasswordImplTest {
         val cryptoGenerator = IntMinPasswordCryptoGenerator()
         val useCase = GetPasswordImpl(
             cryptoGenerator = cryptoGenerator,
-            keyPairGenerator = UnusedKeyPairGenerator,
+            keyPairGenerator = TestKeyPairGenerator(),
             gpgKeyGenerator = UnusedGpgKeyGenerator,
             getPassphrase = UnusedGetPassphrase,
             getPinCode = UnusedGetPinCode,
@@ -68,37 +66,6 @@ private class IntMinPasswordCryptoGenerator : TestCryptoGenerator() {
         randomRangeCalls += range
         return range.first
     }
-}
-
-private object UnusedKeyPairGenerator : KeyPairGenerator {
-    override fun rsa(
-        length: KeyPairGenerator.RsaLength,
-    ): KeyParameterRawZero = error("unused")
-
-    override fun ed25519(): KeyParameterRawZero = error("unused")
-
-    override fun mldsa44Ed25519(): KeyParameterRawZero = error("unused")
-
-    override fun ecdsa(
-        curve: KeyPairGenerator.EcdsaCurve,
-    ): KeyParameterRawZero = error("unused")
-
-    override fun parse(
-        privateKey: String,
-        publicKey: String,
-    ): KeyParameterRawZero = error("unused")
-
-    override fun populate(
-        keyPair: KeyParameterRawZero,
-    ): KeyPair = error("unused")
-
-    override fun getPrivateKeyLengthOrNull(
-        keyPair: KeyParameterRawZero,
-    ): Int? = error("unused")
-
-    override fun getPrivateKeyLengthOrNull(
-        privateKey: String,
-    ): Int? = error("unused")
 }
 
 private object UnusedGpgKeyGenerator : GpgKeyGenerator {

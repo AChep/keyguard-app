@@ -1085,6 +1085,10 @@ fn execute_one_shot(
         native_request::Operation::OpenPgpAgentDecrypt(request) => {
             openpgp::adapter::agent_decrypt(request)?
         }
+        #[cfg(feature = "full")]
+        native_request::Operation::OpenPgpSshKeyExport(request) => {
+            openpgp::adapter::export_ssh_key(request)?
+        }
         #[cfg(not(feature = "full"))]
         _ => return Err(NativeErrorCode::UnsupportedOperation),
     };
@@ -1193,6 +1197,7 @@ fn one_shot_operation_name(operation: &native_request::Operation) -> &'static st
         native_request::Operation::OpenPgpUserIdUpdate(_) => "open_pgp_user_id_update",
         native_request::Operation::OpenPgpAgentSign(_) => "open_pgp_agent_sign",
         native_request::Operation::OpenPgpAgentDecrypt(_) => "open_pgp_agent_decrypt",
+        native_request::Operation::OpenPgpSshKeyExport(_) => "open_pgp_ssh_key_export",
     }
 }
 

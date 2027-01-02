@@ -225,6 +225,7 @@ object NativeGpgKeyImportService : GpgKeyImportService {
                         // Not canSign/canEncrypt: those are certificate-wide.
                         canSign = key.primaryCanSign,
                         canEncrypt = key.primaryCanEncrypt,
+                        canAuthenticate = key.primaryCanAuthenticate,
                     )
 
                 subKey != null -> GpgKeyImportComponent(
@@ -235,6 +236,7 @@ object NativeGpgKeyImportService : GpgKeyImportService {
                     bitStrength = subKey.bitStrength,
                     canSign = subKey.canSign,
                     canEncrypt = subKey.canEncrypt,
+                    canAuthenticate = subKey.canAuthenticate,
                 )
 
                 else -> GpgKeyImportComponent(

@@ -9,6 +9,11 @@ java {
     toolchain.languageVersion.set(JavaLanguageVersion.of(libs.versions.jdk.get().toInt()))
 }
 
+// Plugins that the main build provides at run time, for the fixtures that apply them.
+val fixturePlugins = configurations.create("fixturePlugins") {
+    isCanBeConsumed = false
+}
+
 dependencies {
     implementation("com.android.tools.build:gradle:${libs.versions.androidPlugin.get()}")
     implementation("org.jetbrains.kotlin:kotlin-gradle-plugin:${libs.versions.kotlin.get()}")
@@ -16,14 +21,20 @@ dependencies {
     compileOnly("dev.detekt:detekt-gradle-plugin:${libs.versions.detekt.get()}")
     compileOnly("org.jlleitschuh.gradle:ktlint-gradle:${libs.versions.ktlintPlugin.get()}")
     compileOnly("app.cash.licensee:licensee-gradle-plugin:${libs.versions.licenseCheckPlugin.get()}")
+    fixturePlugins("org.jlleitschuh.gradle:ktlint-gradle:${libs.versions.ktlintPlugin.get()}")
     testImplementation(gradleTestKit())
     testImplementation("junit:junit:${libs.versions.junit.get()}")
+}
+
+tasks.pluginUnderTestMetadata {
+    pluginClasspath.from(fixturePlugins)
 }
 
 tasks.withType<Test>().configureEach {
     systemProperty("keyguard.test.gradleUserHome", gradle.gradleUserHomeDir.absolutePath)
     systemProperty("keyguard.test.offline", gradle.startParameter.isOffline.toString())
     systemProperty("keyguard.test.koinVersion", libs.versions.koin.get())
+    systemProperty("keyguard.test.ktlintVersion", libs.versions.ktlint.get())
 }
 
 gradlePlugin {

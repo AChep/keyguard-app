@@ -810,15 +810,6 @@ sqldelight {
     linkSqlite.set(false)
 }
 
-// The common source set contains KSP output. Keep ktlint's read of that source ordered after
-// generation so Gradle can validate the task graph deterministically.
-tasks.named {
-    it == "runKtlintCheckOverCommonMainSourceSet" ||
-        it == "runKtlintFormatOverCommonMainSourceSet"
-}.configureEach {
-    mustRunAfter("kspCommonMainKotlinMetadata")
-}
-
 // Preserve the existing SSH dependency-check entry point used by CI.
 tasks.register("checkSshjDependencies") {
     group = "verification"

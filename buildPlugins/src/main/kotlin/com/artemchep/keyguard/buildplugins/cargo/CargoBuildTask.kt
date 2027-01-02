@@ -18,6 +18,7 @@ import org.gradle.api.tasks.OutputFile
 import org.gradle.api.tasks.TaskAction
 import org.gradle.api.tasks.UntrackedTask
 import org.gradle.process.ExecOperations
+import java.io.IOException
 import javax.inject.Inject
 
 /**
@@ -65,6 +66,13 @@ abstract class CargoBuildTask : DefaultTask() {
     @get:Input
     abstract val offline: Property<Boolean>
 
+    @get:Internal
+    abstract val checkoutDir: DirectoryProperty
+
+    /** Whether a new git worktree starts with the Cargo output of another checkout. */
+    @get:Internal
+    abstract val cloneOutput: Property<Boolean>
+
     init {
         cargoArguments.convention(emptyList())
         environmentVariables.convention(emptyMap())
@@ -72,6 +80,12 @@ abstract class CargoBuildTask : DefaultTask() {
             providers.gradleProperty("keyguard.nativeCargo.cargoOffline")
                 .map(String::toBooleanStrict)
                 .orElse(false),
+        )
+        checkoutDir.convention(project.layout.settingsDirectory)
+        cloneOutput.convention(
+            providers.gradleProperty("keyguard.nativeCargo.cloneOutput")
+                .map(String::toBooleanStrict)
+                .orElse(true),
         )
     }
 
@@ -83,6 +97,9 @@ abstract class CargoBuildTask : DefaultTask() {
     fun action() {
         val srcDir = sourceDir.get().asFile
         val target = rustTarget.get()
+        if (cloneOutput.get()) {
+            seedOutput()
+        }
         logger.lifecycle("Building Cargo project for target: $target")
 
         execOperations.exec {
@@ -99,6 +116,28 @@ abstract class CargoBuildTask : DefaultTask() {
         val output = outputBinary.get().asFile
         require(output.exists()) {
             "Cargo output was not produced at ${output.absolutePath}"
+        }
+    }
+
+    private fun seedOutput() {
+        if (!detectHostPlatform().isMacOs) return
+        val seeder = CargoOutputSeeder(
+            checkout = checkoutDir.get().asFile,
+            output = cargoTargetDir.get().asFile,
+            binary = outputBinary.get().asFile,
+            copy = { from, to ->
+                val result = execOperations.exec {
+                    commandLine(cloneCargoOutputCommand(from, to))
+                    isIgnoreExitValue = true
+                }
+                result.exitValue == 0
+            },
+        )
+        try {
+            seeder.seed()?.let { donor -> logger.lifecycle("Cloned the Cargo output of $donor") }
+        } catch (e: IOException) {
+            // For example, someone removed the other worktree midway. Cargo can do without.
+            logger.warn("Could not clone the Cargo output of another worktree: $e")
         }
     }
 

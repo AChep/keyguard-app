@@ -35,6 +35,8 @@ tasks.withType<Test>().configureEach {
     systemProperty("keyguard.test.offline", gradle.startParameter.isOffline.toString())
     systemProperty("keyguard.test.koinVersion", libs.versions.koin.get())
     systemProperty("keyguard.test.ktlintVersion", libs.versions.ktlint.get())
+    // BuildSlotsScriptTest runs it.
+    inputs.file("../gradle/init.d/keyguard-build-slots.init.gradle.kts").withPathSensitivity(PathSensitivity.NONE)
 }
 
 gradlePlugin {

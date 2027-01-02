@@ -3,6 +3,7 @@ import com.artemchep.keyguard.buildplugins.apple.updateSwiftPackageVersions
 import com.artemchep.keyguard.buildplugins.apple.updateXcodeSqlCipherVersion
 import com.artemchep.keyguard.buildplugins.cargo.cargoWorkspaceVersionUpdates
 import com.artemchep.keyguard.buildplugins.cargo.writeCargoWorkspaceVersionUpdates
+import com.artemchep.keyguard.buildplugins.setup.InstallInitScriptTask
 import com.artemchep.keyguard.buildplugins.version.requireAppVersionName
 import org.gradle.buildconfiguration.tasks.UpdateDaemonJvm
 import org.gradle.jvm.toolchain.JavaLanguageVersion
@@ -207,4 +208,14 @@ tasks.register("checkAppVersions") {
     group = "verification"
     description = "Checks committed Apple configuration and Rust versions against the version catalog."
     dependsOn("checkAppleConfiguration", "checkRustVersion")
+}
+
+// Changes the Gradle home of the person who runs it, so no other task may depend on it.
+tasks.register<InstallInitScriptTask>("installBuildSlots") {
+    group = "build setup"
+    description = "Limits how many Keyguard builds on this machine compile :common at once."
+    script = layout.projectDirectory.file("gradle/init.d/keyguard-build-slots.init.gradle.kts")
+    initDirectory = gradle.gradleUserHomeDir.resolve("init.d")
+    note = "Three builds may now compile :common at once. Set keyguard.buildSlots=<n> in the\n" +
+        "gradle.properties next to init.d to change that. Every worktree compiles :common once more."
 }

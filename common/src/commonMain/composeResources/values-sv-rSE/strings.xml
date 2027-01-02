@@ -21,6 +21,7 @@
     <string name="actions">Åtgärder</string>
     <string name="open_in_keyguard_action">Öppna i Keyguard</string>
     <string name="more">Mer</string>
+    <string name="show_more">Show more</string>
     <string name="server">Server</string>
     <string name="confirm">Bekräfta</string>
     <!-- Returns to the previous step -->
@@ -586,6 +587,8 @@
     <string name="ciphers_action_refresh_gpg_public_key_confirmation_text">Keyguard kontaktar din konfigurerade GPG-nyckelserver med den här nyckelns fingeravtryck. Om en matchande offentlig nyckel hittas uppdaterar Keyguard den lagrade offentliga nyckeln, nyckelns metadata och nyckelserverstatusen för det här objektet.</string>
     <string name="ciphers_action_verify_gpg_public_key_title">Verifiera offentlig GPG-nyckel</string>
     <string name="ciphers_action_change_gpg_key_expiry_title">Ändra GPG-nyckelns utgångsdatum</string>
+    <string name="ciphers_action_create_ssh_key_from_gpg_key_message">Copies this GPG key's authentication key to a new item that the SSH agent can use. The copy is independent: it keeps working if you later replace or revoke the GPG key.</string>
+    <string name="ciphers_action_create_ssh_key_from_gpg_key_failed_title">Failed to copy the authentication key</string>
     <string name="ciphers_action_archive_title">Arkivera</string>
     <string name="ciphers_action_archive_confirmation_title">Flytta till arkivet?</string>
     <string name="ciphers_action_unarchive_title">Återställ från arkivet</string>
@@ -802,6 +805,7 @@
     <string name="gpg_key_expiry_subkey_weak_self_signature_algorithms">Signerad med svaga algoritmer (<xliff:g id="algorithms" example="SHA-1, RIPEMD-160">%1$s</xliff:g>). När du förnyar nyckeln signeras den på nytt med en modern algoritm.</string>
     <string name="gpg_key_expiry_capability_sign">signera</string>
     <string name="gpg_key_expiry_capability_encrypt">kryptera</string>
+    <string name="gpg_key_expiry_capability_authenticate">authenticate</string>
     <string name="gpg_key_expiry_preset_one_year">Ett år</string>
     <string name="gpg_key_expiry_preset_two_years">Två år</string>
     <string name="gpg_key_expiry_preset_five_years">Fem år</string>
@@ -1119,7 +1123,6 @@
     <string name="scanqr_supported_title">Det här kan du skanna</string>
     <string name="scanqr_passkey_text">Logga in eller skapa en inloggningsnyckel på en enhet i närheten.</string>
     <string name="scanqr_browser_text">Fyll i en inloggning i Keyguards webbläsartillägg.</string>
-    <string name="scanqr_web_text">Skicka valda fält och bilagor till en webbläsare.</string>
     <string name="scanqr_link_text">Synkronisera appinställningar med en annan enhet som kör Keyguard.</string>
     <string name="scanqr_authenticator_text">Lägg till ett engångslösenord i en ny eller befintlig inloggning.</string>
     <string name="scanqr_migration_text">Importera konton från en export-QR-kod.</string>
@@ -1127,7 +1130,7 @@
     <string name="scanqr_unsupported_error">Den här QR-koden är ogiltig, har gått ut eller stöds inte här.</string>
     <string name="scanqr_ios_passkey_camera_note">Skanna den här koden med appen Kamera på iPhone för att använda en inloggningsnyckel i närheten.</string>
     <string name="scanqr_confirm_browser_text">Fortsätt bara om du har startat en telefonanslutning i Keyguard-tillägget på en dator du litar på.</string>
-    <string name="scanqr_confirm_web_text">Fortsätt bara om du har öppnat <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> på en dator du litar på.</string>
+    <string name="scanqr_confirm_item_share_text">Only continue if you see the QR code in Keyguard or at <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> on a device you trust.</string>
     <!-- An authenticator key is the setup secret used to generate one-time passwords. -->
     <string name="scanqr_authenticator_title">Lägg till autentiseringsnyckel</string>
     <string name="scanqr_authenticator_suggested_logins">Föreslagna inloggningar</string>
@@ -1577,17 +1580,106 @@
     <string name="addnative_private_text">Bara du kan öppna det här valvet. Du kan inte dela det senare.</string>
     <string name="addnative_shared_text">Du äger det här valvet och väljer vem som kan visa eller redigera varje samling.</string>
     <string name="addnative_guide_action">Så fungerar det</string>
-    <string name="addnative_copy_relay">Copy settings from Linked devices</string>
-    <string name="addnative_relay_token_requires_server">Enter a custom relay URL to use an access token.</string>
+    <string name="addnative_copy_relay">Kopiera inställningar från Länkade enheter</string>
+    <string name="addnative_relay_token_requires_server">Ange en egen relä-URL för att använda en åtkomsttoken.</string>
     <!-- Shown in the portable app, which people can copy with its data -->
     <string name="addnative_portable_copy_title">Använd inte två kopior av den portabla appen</string>
     <string name="addnative_portable_copy_text">Den portabla appen sparar sina data i en egen mapp. Kopior av den mappen räknas som en enda enhet och synkroniseras inte med varandra. Om du vill använda valvet på en annan dator lägger du till det där som en ny enhet.</string>
     <string name="addnative_relay_storage_text">Med relälagring på för båda enheterna kan reläet lagra krypterade ändringar i upp till <xliff:g id="retention" example="7 days">%1$s</xliff:g>. Annars måste båda enheterna vara online för att synkronisera. Nya enheter ärver den här inställningen.</string>
     <!-- Pairing, invitations and recovery -->
-    <string name="native_pair_premium_required">This vault uses Keyguard’s relay server. Pairing requires a Premium purchase on both devices. To use your own relay, open Sync → Relay server on the device showing the code.</string>
-    <string name="native_relay_guide_action">How to host a relay server</string>
+    <string name="native_pair_premium_required">Parkoppling via den reläserver som Keyguard tillhandahåller kräver att du köper Premium på båda enheterna. Om du vill använda en egen reläserver ändrar du inställningen ”Reläserver” på enheten där valvet finns. Om den nya enheten visar koden ändrar du inställningen där också.</string>
+    <string name="native_relay_guide_action">Så kör du en egen reläserver</string>
+    <!-- Vault invitations are for the same person on two linked devices. Inviting another person uses a separate flow. -->
+    <string name="linked_vault_title">Inbjudningar till valv</string>
+    <string name="linked_vault_review_action">Granska inbjudningar till valv</string>
+    <string name="linked_vault_refresh_requested">Uppdatering begärd</string>
+    <string name="linked_vault_relay_settings">Inställningar för reläservern</string>
+    <string name="linked_vault_relay_label">Vault relay · <xliff:g id="relay" example="https://relay.example.org">%1$s</xliff:g></string>
+    <!-- Receiving setup. Local means this device and remote means the other linked device. -->
+    <string name="linked_vault_setup_enable">Aktivera inbjudningar till valv</string>
+    <string name="linked_vault_setup_enable_action">Aktivera</string>
+    <string name="linked_vault_setup_required_local">Aktivera inbjudningar på den här enheten för att ta emot valv.</string>
+    <string name="linked_vault_setup_password_hint">Aktivera inbjudningar med ditt applösenord för att ta emot ett valv här.</string>
+    <string name="linked_vault_setup_preparing">Förbereder mottagning av inbjudningar. Låt Keyguard vara öppet tills reläet bekräftar.</string>
+    <string name="linked_vault_setup_remote">Konfigurera inbjudningar till valv på den andra enheten.</string>
+    <string name="linked_vault_setup_required_remote">Uppdatera Keyguard på den andra enheten och lås upp appen med ditt applösenord för att aktivera inbjudningar.</string>
+    <string name="linked_vault_setup_mac">Valvinbjudningar kräver skrivbordsversionen av Keyguard på den länkade Mac-datorn.</string>
+    <string name="linked_vault_setup_mac_hint">Öppna skrivbordsversionen av Keyguard på den länkade Mac-datorn och lås upp med ditt applösenord medan datorn är online. Den macOS-specifika appen stöder inte inbjudningar.</string>
+    <string name="linked_vault_setup_unsupported">Den här enheten stöder inte inbjudningar till valv.</string>
+    <string name="linked_vault_setup_relay_storage">Aktivera relälagring på alla länkade enheter.</string>
+    <!-- Send a vault invitation to another device belonging to the same person. -->
+    <string name="linked_vault_send_intro">Skicka en inbjudan till en länkad enhet. Du kan acceptera den senare, även när den här enheten är offline.</string>
+    <string name="linked_vault_send_empty">Inga länkade enheter. Du kan ändå lägga till en enhet med en kod.</string>
+    <string name="linked_vault_send_pairing_code_action">Använd en parkopplingskod</string>
+    <string name="linked_vault_send_refresh_action">Uppdatera enhetslistan</string>
+    <string name="linked_vault_send_action">Skicka inbjudan</string>
+    <string name="linked_vault_send_again_action">Skicka igen</string>
+    <string name="linked_vault_send_confirm_title">Granska åtkomsten till valvet</string>
+    <string name="linked_vault_send_confirm_text">Give <xliff:g id="device" example="Laptop">%1$s</xliff:g> access to “<xliff:g id="vault" example="Work">%2$s</xliff:g>”?</string>
+    <string name="linked_vault_send_access_warning"><xliff:g id="device" example="Laptop">%1$s</xliff:g> can act as you in this vault. Expiry or withdrawal can’t revoke a copy it already received.</string>
+    <!-- Withdrawing an invitation cannot remove a device that already received access. -->
+    <string name="linked_vault_send_withdraw_action">Dra tillbaka inbjudan</string>
+    <string name="linked_vault_send_withdraw_warning">Withdrawing stops this invitation. It can’t revoke a copy that <xliff:g id="device" example="Laptop">%1$s</xliff:g> already received.</string>
+    <!-- Receive a vault invitation. The sender is the user’s other device. -->
+    <string name="linked_vault_receive_refresh_action">Sök efter inbjudningar</string>
+    <string name="linked_vault_receive_empty">Inga väntande inbjudningar</string>
+    <string name="linked_vault_receive_from"><xliff:g id="type" example="Private vault">%1$s</xliff:g> from <xliff:g id="device" example="Phone">%2$s</xliff:g></string>
+    <string name="linked_vault_receive_accept_action">Acceptera</string>
+    <string name="linked_vault_receive_confirm_title">Acceptera inbjudan?</string>
+    <string name="linked_vault_receive_confirm_text">Add “<xliff:g id="vault" example="Work">%1$s</xliff:g>” from <xliff:g id="device" example="Phone">%2$s</xliff:g>?</string>
+    <string name="linked_vault_receive_access_warning">Acceptera bara inbjudningar som du själv har skickat. Den här enheten får samma åtkomst till valvet som avsändaren.</string>
+    <string name="linked_vault_receive_relay_token_hint">Om reläet kräver en åtkomsttoken och du känner igen adressen anger du token. Lämna annars fältet tomt.</string>
+    <string name="linked_vault_receive_decline_action">Tacka nej</string>
+    <string name="linked_vault_receive_decline_warning">Decline the invitation to “<xliff:g id="vault" example="Work">%1$s</xliff:g>”? To join later, you’ll need a new invitation from <xliff:g id="device" example="Phone">%2$s</xliff:g>.</string>
+    <!-- Invitation status. The relay can confirm delivery before the other device accepts. -->
+    <string name="linked_vault_status_ready">Redo att ta emot inbjudningar till valv</string>
+    <string name="linked_vault_status_offline">Waiting for relay storage. Check the connection in <xliff:g id="settings" example="Linked devices">%1$s</xliff:g>.</string>
+    <string name="linked_vault_status_busy">Det finns en väntande inbjudan till ett annat valv.</string>
+    <string name="linked_vault_status_clock_skew">Den här inbjudan börjar gälla först senare. Kontrollera att klockan går rätt på båda enheterna.</string>
+    <string name="linked_vault_status_sending">Väntar på bekräftelse från reläet</string>
+    <string name="linked_vault_status_sending_hint">Håll Keyguard öppet tills inbjudan har skickats.</string>
+    <string name="linked_vault_status_sent">Skickad</string>
+    <string name="linked_vault_status_sent_hint">Acceptera inbjudan på den länkade enheten innan den går ut. Öppna sedan Keyguard igen på den här enheten för att börja synkronisera.</string>
+    <!-- The vault and Linked devices have separate relay storage settings. Only vault storage is off here. -->
+    <string name="linked_vault_status_sent_no_storage_hint">Du kan acceptera inbjudan senare. Håll båda enheterna online samtidigt för att synkronisera objekt, eftersom valvets relälagring är avstängd.</string>
+    <string name="linked_vault_status_already_here">Du har redan det här valvet.</string>
+    <string name="linked_vault_status_already_added">Den här enheten är redan registrerad i valvet.</string>
+    <string name="linked_vault_status_already_added_hint">Om du tog bort valvet där måste du ta bort den gamla enheten från det här valvet innan du bjuder in den igen.</string>
+    <string name="linked_vault_status_declined">Inbjudan avböjdes</string>
+    <string name="linked_vault_status_withdrawn">Inbjudan har dragits tillbaka. En kopia som redan har tagits emot kan fortfarande fungera.</string>
+    <string name="linked_vault_status_expired">Inbjudan har gått ut</string>
+    <string name="linked_vault_status_missed">En inbjudan har gått ut. Be avsändaren om en ny inbjudan.</string>
+    <!-- First sync on the receiving device. Sending acceptance and waiting for the sender to confirm are separate steps. -->
+    <string name="linked_vault_first_sync_sending_title">Sending acceptance for “<xliff:g id="vault" example="Work">%1$s</xliff:g>”</string>
+    <string name="linked_vault_first_sync_sending_hint">Keep Keyguard open until the relay confirms. Then open Keyguard on <xliff:g id="device" example="Phone">%1$s</xliff:g>.</string>
+    <string name="linked_vault_first_sync_sent_title">Acceptance sent for “<xliff:g id="vault" example="Work">%1$s</xliff:g>”</string>
+    <string name="linked_vault_first_sync_awaiting_confirmation">Waiting for <xliff:g id="device" example="Phone">%1$s</xliff:g> to confirm</string>
+    <string name="linked_vault_first_sync_accepted_title">Accepted “<xliff:g id="vault" example="Work">%1$s</xliff:g>”</string>
+    <string name="linked_vault_first_sync_waiting">Väntar på första synkroniseringen</string>
+    <string name="linked_vault_first_sync_storage_hint">Items appear after you open Keyguard on <xliff:g id="device" example="Phone">%1$s</xliff:g> and sync here. You can use the devices at different times.</string>
+    <string name="linked_vault_first_sync_no_storage_hint">Vault relay storage is off. Open Keyguard on <xliff:g id="device" example="Phone">%1$s</xliff:g> and keep both devices online while syncing.</string>
+    <string name="linked_vault_first_sync_rejected_title">Couldn’t connect “<xliff:g id="vault" example="Work">%1$s</xliff:g>”</string>
+    <string name="linked_vault_first_sync_rejected_hint">Your local items are safe. Send a new invitation from <xliff:g id="device" example="Phone">%1$s</xliff:g> to reconnect.</string>
+    <string name="linked_vault_first_sync_view_action">Visa synkronisering</string>
+    <!-- The remaining time is a localized duration. The deadline is the local date and time. -->
+    <string name="linked_vault_expiry">Expires in <xliff:g id="remaining" example="3 days">%1$s</xliff:g> (<xliff:g id="deadline" example="Jan 8, 12 PM">%2$s</xliff:g>)</string>
+    <string name="linked_vault_expiry_soon">Expires in less than a minute (<xliff:g id="deadline" example="Jan 8, 12 PM">%1$s</xliff:g>)</string>
+    <!-- Errors and limits for vault invitations. -->
+    <string name="error_linked_vault_premium_relay">Inbjudningar till valv via reläet från Keyguard kräver att Premium har köpts på båda enheterna. Du kan också använda ett eget relä.</string>
+    <string name="error_linked_vault_premium_account">Du behöver Premium för att lägga till ytterligare ett konto på den här enheten.</string>
+    <string name="error_linked_vault_relay">Det gick inte att nå reläet för inbjudningar. Kontrollera anslutningen och försök igen.</string>
+    <string name="error_linked_vault_too_large">Inbjudan är större än vad reläet tillåter. Försök att parkoppla med en kod.</string>
+    <string name="error_linked_vault_delivery_failed">Reläet har inte kvar den här inbjudan. Skicka den igen.</string>
+    <string name="error_linked_vault_rejected">Den andra enheten kunde inte ansluta till valvet. Kontrollera valvet och skicka en ny inbjudan.</string>
+    <string name="error_linked_vault_gone">Den här inbjudan är inte längre tillgänglig. Kontrollera om det finns inbjudningar eller be avsändaren att skicka den igen.</string>
     <string name="native_pair_add_title">Lägg till kontot på en annan enhet</string>
     <string name="native_pair_join_title">Lägg till från en annan enhet</string>
+    <!-- Shown on the device that has the vault. The placeholders are the labels the user selects on the other device. -->
+    <string name="native_pair_code_instructions">On the other device, open <xliff:g id="settings" example="Settings">%1$s</xliff:g> → <xliff:g id="add_account" example="Add account">%2$s</xliff:g>, choose the same vault type, then select “<xliff:g id="option" example="Add from another device">%3$s</xliff:g>” → “<xliff:g id="method" example="Scan a code">%4$s</xliff:g>”.</string>
+    <!-- Shown on the device that is being added. The placeholders are the labels the user selects on the other device. -->
+    <string name="native_pair_join_code_instructions">On a device that has the vault, open the vault in <xliff:g id="settings" example="Settings">%1$s</xliff:g> and add a device. Select “<xliff:g id="option" example="Use a pairing code">%2$s</xliff:g>” if it’s offered, then “<xliff:g id="method" example="Scan a code">%3$s</xliff:g>”.</string>
+    <!-- Shown before a new device is added to a vault. "It" is that device. -->
+    <string name="native_pair_access_warning">Add only your own device. It gets your full access to “<xliff:g id="vault" example="Work">%1$s</xliff:g>”.</string>
     <!-- Names the other side of a pairing, on its own line under the pairing titles. Here: the user’s other device. -->
     <string name="native_pair_peer_label">Din andra enhet</string>
     <string name="native_pair_invite_title">Bjud in en person</string>
@@ -1720,7 +1812,6 @@
     <string name="native_devices_removed_section_title">Borttagna enheter</string>
     <string name="native_devices_alone_title">Bara på den här enheten</string>
     <string name="native_devices_alone_text">Lägg till valvet på en annan enhet för att hålla båda enheterna synkroniserade.</string>
-    <string name="native_devices_add_text">Visa en kod här. Lägg till ett konto på den andra enheten och välj ”<xliff:g id="type" example="Private vault">%1$s</xliff:g>” och sedan ”<xliff:g id="option" example="Add from another device">%2$s</xliff:g>”.</string>
     <string name="native_devices_how_remove_title">Ersatt eller förlorad</string>
     <string name="native_devices_how_remove_text">En ersatt enhet slutar synkronisera. Om du äger valvet blockerar en förlustanmälan också ytterligare ändringar från enheten. Om du är gäst ber du ägaren att spärra enheten.</string>
     <string name="native_devices_how_sync_text">Dina enheter synkroniserar direkt när det går. Annars vidarebefordrar ett relä krypterade ändringar. Med relälagring på för båda enheterna kan reläet lagra ändringar medan en av dem är offline.</string>
@@ -1739,19 +1830,19 @@
     <string name="native_device_remove_self_title">Ta bort den här enheten</string>
     <string name="native_device_remove_self_text">Valvet blir skrivskyddat på den här enheten. Dina andra enheter meddelas inte.</string>
     <string name="native_device_remove_self_summary">Behåll en skrivskyddad kopia på den här enheten.</string>
-    <string name="native_device_details">Device details</string>
-    <string name="native_device_details_failed">Couldn’t load device details</string>
-    <string name="native_device_unavailable">This device is no longer available in this vault.</string>
-    <string name="native_device_id">Device ID</string>
-    <string name="native_device_first_seen">First seen on this device</string>
+    <string name="native_device_details">Enhetsinformation</string>
+    <string name="native_device_details_failed">Det gick inte att läsa in enhetsuppgifterna</string>
+    <string name="native_device_unavailable">Den här enheten är inte längre tillgänglig i det här valvet.</string>
+    <string name="native_device_id">Enhets-ID</string>
+    <string name="native_device_first_seen">Först noterad på den här enheten</string>
     <string name="native_device_last_contact">Last contact</string>
     <string name="native_device_removal_received">Removal received</string>
-    <string name="native_device_compatibility">Compatibility</string>
-    <string name="native_device_formats">Vault format versions</string>
-    <string name="native_device_profiles">Session profile IDs</string>
+    <string name="native_device_compatibility">Kompatibilitet</string>
+    <string name="native_device_formats">Versioner av valvformatet</string>
+    <string name="native_device_profiles">Sessionsprofilernas ID:n</string>
     <string name="native_device_profile_floor">Minimum session profile</string>
-    <string name="native_device_reported_at">Last reported</string>
-    <string name="native_device_not_reported">No compatibility information received yet</string>
+    <string name="native_device_reported_at">Senast rapporterat</string>
+    <string name="native_device_not_reported">Ingen kompatibilitetsinformation har tagits emot än</string>
     <string name="native_device_connected">Ansluten nu</string>
     <!-- Status of a device that has been removed from a vault. -->
     <string name="native_device_removed">Borttagen från synkronisering</string>
@@ -1765,6 +1856,29 @@
     <string name="native_device_cut_text">Detta blockerar ytterligare ändringar från enheten. Ändringar som inte har nått dig kan försvinna.</string>
     <string name="native_device_cut_title">Spärra en enhet</string>
     <string name="native_device_lost_title">Anmäl enheten som förlorad</string>
+    <!-- Device diagnostics -->
+    <string name="native_device_versions">Sync versions didn’t match</string>
+    <!-- Short form of native_device_versions beside a device name in the sync status popup. -->
+    <string name="native_device_versions_short">Versions didn’t match</string>
+    <string name="native_device_versions_own">Update Keyguard on both devices, then unlock the vault on each.</string>
+    <string name="native_device_versions_shared">Update Keyguard here and ask the other person to update it too. Then each of you can unlock the vault.</string>
+    <string name="native_device_versions_shared_named">Update Keyguard here and ask <xliff:g id="person" example="Ann">%1$s</xliff:g> to do the same. Then each of you can unlock the vault.</string>
+    <string name="native_device_relay_size">Relay size limit</string>
+    <string name="native_device_relay_size_own">A message is too large for relay storage. Keep Keyguard open and unlocked on both devices to sync live.</string>
+    <string name="native_device_relay_size_shared">A message is too large for relay storage. Ask <xliff:g id="person" example="Ann">%1$s</xliff:g> to open and unlock Keyguard while you do the same.</string>
+    <string name="native_device_live_only">Live sync only</string>
+    <string name="native_device_live_only_text">Relay storage is off here. Keep Keyguard open and unlocked on both devices to sync.</string>
+    <string name="native_device_live_reset">Live sync can resume on <xliff:g id="date" example="Jan 2, 2027">%2$s</xliff:g> at <xliff:g id="time" example="2:00 AM">%1$s</xliff:g>.</string>
+    <string name="native_device_live_reset_relay">Live sync can resume on <xliff:g id="date" example="Jan 2, 2027">%2$s</xliff:g> at <xliff:g id="time" example="2:00 AM">%1$s</xliff:g>. The relay may still deliver changes.</string>
+    <!-- Device connection -->
+    <string name="native_device_connection">Connection</string>
+    <string name="native_device_direct">Direct connection</string>
+    <string name="native_device_local_network">Local network</string>
+    <string name="native_device_turn">Via TURN</string>
+    <string name="native_device_turn_text">A server forwards this live connection.</string>
+    <string name="native_device_relay">Via relay</string>
+    <string name="native_device_path_unknown">Path unknown</string>
+    <string name="native_device_received">Received changes</string>
     <!-- Removal previews -->
     <string name="native_removal_newest">Den senaste ändringen från <xliff:g id="device" example="Ann, Pixel 9">%1$s</xliff:g> kom fram <xliff:g id="date" example="24 Nov 2026">%2$s</xliff:g>.</string>
     <string name="native_removal_none_held">Den här enheten har inte tagit emot några ändringar från <xliff:g id="device" example="Ann, Pixel 9">%1$s</xliff:g>.</string>
@@ -1784,6 +1898,32 @@
     <!-- Shown when reviewing a removal or an access change. New keys that don’t fit in the removal are sent in later changes. -->
     <string name="native_removal_left_out_keys">Vissa nya nycklar får inte plats i den här ändringen och skickas i senare ändringar.</string>
     <string name="native_removal_enrols_another">Personen behåller åtkomst på sina andra enheter och kan lägga till en ny. Ta bort personen från valvet för att förhindra det.</string>
+    <!-- Shared item notices -->
+    <string name="native_items_restricted_text">These items are no longer available on this device.</string>
+    <string name="native_item_reopen_text">These details are no longer available. If you still have access, reopen the item.</string>
+    <!-- Status in place of a field value. Only a value that has not arrived can be requested by syncing. -->
+    <string name="native_value_not_received">Not received yet</string>
+    <string name="native_value_unavailable">Unavailable on this device</string>
+    <!-- Items waiting -->
+    <string name="native_waiting_title">Items waiting</string>
+    <string name="native_waiting_headline">Waiting for changes</string>
+    <string name="native_waiting_checking">Checking changes…</string>
+    <string name="native_waiting_failed">Couldn’t check changes</string>
+    <string name="native_waiting_failed_text">Keyguard couldn’t check this device for missing changes. Try again.</string>
+    <string name="native_waiting_other">Other changes pending</string>
+    <string name="native_waiting_other_text">Keyguard needs more information before it can show what changed.</string>
+    <string name="native_waiting_help">How to finish syncing</string>
+    <string name="native_waiting_values">Missing values</string>
+    <string name="native_waiting_values_text">Some values are unavailable on this device.</string>
+    <string name="native_waiting_earlier">Earlier changes</string>
+    <string name="native_waiting_earlier_text">Some edit history is missing. You can still use the values on this device.</string>
+    <string name="native_waiting_after_sync">Some changes are still missing after syncing.</string>
+    <string name="native_waiting_empty">No items waiting</string>
+    <string name="native_waiting_password">Password unavailable</string>
+    <string name="native_waiting_item_earlier">Earlier changes pending</string>
+    <!-- Sync guidance -->
+    <string name="native_sync_guidance">Open Keyguard on another device with these changes and unlock the vault.</string>
+    <string name="native_sync_guidance_own">Open Keyguard on another of your devices with these changes and unlock the vault.</string>
     <!-- Sync status and relay -->
     <string name="native_sync_add_device">Lägg till en enhet</string>
     <!-- Shown instead of the list of other devices when the vault is only on this device. -->
@@ -1800,24 +1940,45 @@
     <string name="native_sync_too_old">Uppdatera Keyguard för att synkronisera det här valvet</string>
     <string name="native_sync_relay_error_network">Kontrollera din anslutning. Keyguard försöker ansluta till reläet igen.</string>
     <string name="native_sync_relay_error_refused">Reläet nekade anslutningen.</string>
-    <string name="error_native_pair_relay_token">The relay requires a valid access token. Check this vault’s Relay server settings.</string>
-    <string name="native_relay_token_prompt">Enter the access token for this relay only if you recognize its address.</string>
-    <string name="native_relay_token_rejected">The relay rejected the access token. Check the address and try again.</string>
+    <string name="error_native_pair_relay_token">Reläet kräver en giltig åtkomsttoken. Kontrollera inställningarna för reläservern.</string>
+    <string name="native_relay_token_prompt">Ange åtkomsttoken för det här reläet bara om du känner igen adressen.</string>
+    <string name="native_relay_token_rejected">Reläet avvisade åtkomsttoken. Kontrollera adressen och försök igen.</string>
     <string name="native_sync_relay_error_busy">Reläet är upptaget. Keyguard försöker ansluta igen.</string>
     <string name="native_sync_relay_error_other">Reläet stängde anslutningen. Keyguard försöker ansluta igen.</string>
     <!-- The peer may be a device name or the name of another person. -->
     <string name="native_sync_peer_connected">Ansluten till <xliff:g id="peer" example="Pixel 9">%1$s</xliff:g></string>
     <string name="native_sync_last_exchange">Senaste utbytet <xliff:g id="time" example="5m ago">%1$s</xliff:g></string>
     <string name="native_sync_last_exchange_just_now">Senaste utbytet nyss</string>
-    <string name="native_sync_relay_hint">Use the same relay URL on every device in this vault. Changes apply only to this device. Leave the URL empty to use Keyguard’s relay.</string>
+    <string name="native_sync_relay_hint">Använd samma relä-URL på alla enheter i det här valvet. Ändringarna gäller bara den här enheten. Lämna relä-URL:en tom för att använda reläet från Keyguard.</string>
     <string name="native_sync_relay_storage_text">Med relälagring på för båda enheterna kan reläet lagra krypterade ändringar i upp till <xliff:g id="retention" example="7 days">%1$s</xliff:g>. Stäng av den för att bara synkronisera när båda enheterna är online. Inställningen gäller den här enheten.</string>
-    <!-- Activity and waiting changes -->
+    <!-- Sync activity -->
     <string name="native_sync_activity_title">Aktivitet</string>
-    <string name="native_sync_sending_section_title">Väntar på att skickas</string>
-    <string name="native_sync_waiting_section_title">Väntar på den här enheten</string>
     <string name="native_sync_nothing_waiting">Inga väntande ändringar</string>
+    <!-- A category of changes, both sent and received. -->
+    <string name="native_sync_vault_changes">Vault changes</string>
+    <!-- Waiting to send -->
+    <string name="native_sync_sending_section_title">Väntar på att skickas</string>
+    <string name="native_sync_how_sending_text">Ändringar som väntar på att nå en annan enhet. Om båda enheterna använder relälagring kan reläet lagra krypterade ändringar tills den andra enheten är online.</string>
     <string name="native_sync_oldest">Äldsta ändringen <xliff:g id="time" example="3h ago">%1$s</xliff:g></string>
     <string name="native_sync_oldest_just_now">Äldsta ändringen nyss</string>
+    <string name="native_sending_empty">Nothing queued to send</string>
+    <string name="native_sending_removal">Includes a removal</string>
+    <string name="native_sending_items">Item changes</string>
+    <string name="native_sending_protected">Protected item</string>
+    <string name="native_sending_other">Other changes</string>
+    <string name="native_sending_device_removal">Device removal</string>
+    <string name="native_sending_person_removal">Person removal</string>
+    <string name="native_sending_revocation">Access revoked</string>
+    <string name="native_sending_other_vault">Other vault changes</string>
+    <string name="native_sending_note">A change can leave this list before the other device applies it.</string>
+    <!-- Waiting on this device -->
+    <string name="native_sync_waiting_section_title">Väntar på den här enheten</string>
+    <string name="native_sync_how_waiting_text">De här ändringarna visas när den här enheten tar emot de data som saknas.</string>
+    <!-- Time since local receipt of one waiting change, or the oldest of several from this device. -->
+    <string name="native_sync_received_ago">Received <xliff:g id="age" example="6m ago">%1$s</xliff:g></string>
+    <string name="native_sync_received_now">Received just now</string>
+    <string name="native_sync_oldest_received_ago">Oldest received <xliff:g id="age" example="18m ago">%1$s</xliff:g></string>
+    <string name="native_sync_oldest_received_now">Oldest received just now</string>
     <string name="native_sync_waiting_key_title">Väntar på en nyckel</string>
     <string name="native_sync_waiting_key_text">Keyguard kan tillämpa ändringarna när nyckeln har kommit fram.</string>
     <string name="native_sync_waiting_removal_title">Väntar på en uteslutning</string>
@@ -1828,15 +1989,44 @@
     <string name="native_sync_waiting_next_sync_text">Keyguard kontrollerar igen vid nästa synkronisering.</string>
     <!-- Title of a row in the list of changes waiting on this device. The placeholder is a person or device name. -->
     <string name="native_sync_over_limit">Daglig gräns nådd för ändringar från <xliff:g id="sender" example="Ann">%1$s</xliff:g></string>
-    <string name="native_sync_over_limit_text">Keyguard behandlar de återstående ändringarna i morgon.</string>
-    <string name="native_sync_how_sending_text">Ändringar som väntar på att nå en annan enhet. Om båda enheterna använder relälagring kan reläet lagra krypterade ändringar tills den andra enheten är online.</string>
-    <string name="native_sync_how_waiting_text">De här ändringarna visas när den här enheten tar emot de data som saknas.</string>
+    <string name="native_sync_over_limit_own">Daily limit reached for your changes</string>
+    <string name="native_sync_over_limit_reset_text">This device can receive more of these changes after the limit resets at midnight UTC.</string>
+    <!-- Transfer details -->
+    <string name="native_transfer_failed">Couldn’t load transfer details</string>
+    <string name="native_transfer_unavailable">Transfer details are unavailable for this device.</string>
+    <!-- Transfer limits -->
+    <string name="native_transfer_limits">Transfer limits</string>
+    <string name="native_transfer_usage">Daily usage for <xliff:g id="person" example="Marta">%1$s</xliff:g></string>
+    <string name="native_transfer_usage_own">Your daily usage</string>
+    <string name="native_transfer_reset">Resets <xliff:g id="date" example="Dec 29, 2026">%2$s</xliff:g> at <xliff:g id="time" example="2:00 AM">%1$s</xliff:g></string>
+    <string name="native_transfer_show_remaining">Remaining</string>
+    <string name="native_transfer_show_used">Used</string>
+    <!-- The vertical line on each transfer bar marks the fraction of the 24-hour period before or after reset. -->
+    <string name="native_transfer_time_left">Time until reset · <xliff:g id="percent" example="57%">%1$s</xliff:g></string>
+    <string name="native_transfer_time_used">Time since reset · <xliff:g id="percent" example="43%">%1$s</xliff:g></string>
+    <string name="native_transfer_received">Received</string>
+    <string name="native_transfer_entries">Item changes and files</string>
+    <string name="native_transfer_sent">Sent in reply</string>
+    <string name="native_transfer_replies">Replies</string>
+    <string name="native_transfer_files">File data</string>
+    <string name="native_transfer_amount_used"><xliff:g id="used" example="128 KiB">%1$s</xliff:g> of <xliff:g id="limit" example="1 MiB">%2$s</xliff:g> used</string>
+    <string name="native_transfer_amount_remaining"><xliff:g id="remaining" example="128 B">%1$s</xliff:g> of <xliff:g id="limit" example="64 MiB">%2$s</xliff:g> left</string>
+    <!-- Used only if rounding the amount to a readable size would make it look equal to the limit. -->
+    <string name="native_transfer_almost_used">Almost <xliff:g id="limit" example="64 MiB">%1$s</xliff:g> used</string>
+    <string name="native_transfer_almost_remaining">Almost <xliff:g id="limit" example="64 MiB">%1$s</xliff:g> left</string>
+    <string name="native_transfer_over"><xliff:g id="excess" example="1 B">%1$s</xliff:g> over the <xliff:g id="limit" example="64 MiB">%2$s</xliff:g> limit</string>
+    <string name="native_transfer_percent_less">&lt;<xliff:g id="percent" example="1%">%1$s</xliff:g></string>
+    <string name="native_transfer_percent_more">&gt;<xliff:g id="percent" example="99%">%1$s</xliff:g></string>
+    <string name="native_transfer_reached">Daily limit reached</string>
+    <string name="native_transfer_no_allowance">No daily allowance</string>
+    <string name="native_transfer_note">This device counts usage per person, even when a change arrives through someone else’s device.</string>
     <!-- Mailbox -->
     <!-- The mailbox is the relay storage that holds encrypted changes for this device while it is offline. -->
     <string name="native_sync_mailbox_section_title">Senaste kontroll av postfacket</string>
     <string name="native_sync_mailbox_nothing">Inget nytt</string>
     <!-- Result of the last mailbox check. -->
     <string name="native_sync_mailbox_retry">Reläet bad Keyguard att vänta</string>
+    <string name="native_sync_mailbox_retry_until">The relay asked Keyguard to wait until <xliff:g id="date_time" example="Dec 28, 2026, 2:30:15 PM">%1$s</xliff:g></string>
     <!-- Result of the last mailbox check. -->
     <string name="native_sync_mailbox_ticket">Keyguard kontrollerar igen efter återanslutning</string>
     <string name="native_sync_mailbox_unsupported">Det här reläet lagrar inte ändringar åt enheter som är offline</string>
@@ -1845,26 +2035,26 @@
     <string name="native_sync_mailbox_failed">Kontrollen misslyckades</string>
     <string name="native_sync_mailbox_not_yet">Inte kontrollerat än</string>
     <!-- Storage -->
-    <string name="native_storage_manage">Manage storage</string>
-    <string name="native_storage_unavailable">Storage details are unavailable for this vault.</string>
-    <string name="native_storage_failed">Couldn’t load storage details</string>
+    <string name="native_storage_manage">Hantera lagring</string>
+    <string name="native_storage_unavailable">Lagringsuppgifter är inte tillgängliga för det här valvet.</string>
+    <string name="native_storage_failed">Det gick inte att läsa in lagringsinformationen</string>
     <string name="native_storage_file_options">Options for <xliff:g id="file" example="Trip.zip">%1$s</xliff:g></string>
-    <string name="native_storage_files_more">Show more files</string>
-    <string name="native_storage_files_title">Files on this device</string>
-    <string name="native_storage_files_empty">No attachment files stored on this device</string>
+    <string name="native_storage_files_more">Visa fler filer</string>
+    <string name="native_storage_files_title">Filer på den här enheten</string>
+    <string name="native_storage_files_empty">Inga bilagor lagras på den här enheten</string>
     <string name="native_storage_file">Attachment <xliff:g id="id" example="1a2b3c4d">%1$s</xliff:g></string>
-    <string name="native_storage_original">Added on this device</string>
-    <string name="native_storage_automatic">Kept by sync</string>
-    <string name="native_storage_offline">Kept for offline use</string>
-    <string name="native_storage_history">Item history</string>
-    <string name="native_storage_cache">Temporary copy</string>
+    <string name="native_storage_original">Tillagd på den här enheten</string>
+    <string name="native_storage_automatic">Behålls genom synkronisering</string>
+    <string name="native_storage_offline">Behålls för offlineanvändning</string>
+    <string name="native_storage_history">Objekthistorik</string>
+    <string name="native_storage_cache">Tillfällig kopia</string>
     <string name="native_storage_cache_used">Last used <xliff:g id="date" example="Nov 15, 2026">%1$s</xliff:g></string>
-    <string name="native_storage_clear">Clear cache</string>
-    <string name="native_storage_clear_file">Clear temporary copy</string>
-    <string name="native_storage_cache_empty">No temporary files to clear</string>
-    <string name="native_storage_cache_help">Only temporary downloads are removed.</string>
+    <string name="native_storage_clear">Rensa cacheminne</string>
+    <string name="native_storage_clear_file">Ta bort den tillfälliga kopian</string>
+    <string name="native_storage_cache_empty">Inga tillfälliga filer att rensa</string>
+    <string name="native_storage_cache_help">Bara tillfälliga nedladdningar tas bort.</string>
     <string name="native_storage_clear_text">Remove <xliff:g id="files_and_size" example="3 files · 15 MB">%1$s</xliff:g> from this device? The attachments stay listed in the vault. To open them again, you’ll need another device that still has the files.</string>
-    <string name="native_storage_skipped">Some files are in use or no longer eligible. Keyguard kept them.</string>
+    <string name="native_storage_skipped">Vissa filer används eller uppfyller inte längre kraven för att tas bort. Keyguard behöll dem.</string>
     <string name="native_storage_section_title">På den här enheten</string>
     <string name="native_attachment_download_title">Ladda ned bilagor automatiskt</string>
     <string name="native_attachment_download_on_demand">Bara vid behov</string>
@@ -1876,7 +2066,7 @@
     <string name="native_storage_items">Objekt &amp; historik</string>
     <string name="native_storage_files">Filer</string>
     <string name="native_storage_waiting">Väntande ändringar</string>
-    <!-- Review fields and conflicts -->
+    <!-- Review fields -->
     <string name="native_change_review_required_text">Uppgifterna har ändrats. Granska dem igen.</string>
     <string name="native_review_password_modified">Lösenordet senast ändrat</string>
     <string name="native_review_icon">Anpassad ikon</string>
@@ -1887,19 +2077,48 @@
     <string name="native_review_copies">Objektkopior</string>
     <string name="native_review_no_preview">Ingen förhandsvisning för det här fältet.</string>
     <string name="native_review_failed">Det gick inte att granska ändringarna. Försök igen.</string>
+    <!-- Conflict discovery and review -->
     <string name="native_conflicts_title">Granska konflikter</string>
+    <string name="native_conflicts_intro">Open an item to compare changes.</string>
+    <string name="native_conflicts_none_left">No conflicts left</string>
+    <string name="native_conflicts_failed">Couldn’t load conflicts</string>
+    <string name="native_conflicts_badge">Conflicting changes</string>
+    <string name="native_conflicts_view_only">View only</string>
+    <string name="native_conflicts_saved">Version saved</string>
     <string name="native_conflicts_empty">Inga motstridiga värden på den här enheten.</string>
     <string name="native_conflicts_help">De här fälten har ändrats på olika enheter. Expandera ett fält för att jämföra versioner.</string>
     <string name="native_conflicts_read_only">Det här objektet är skrivskyddat. Du kan jämföra versioner, men du behöver redigeringsåtkomst för att välja en.</string>
     <string name="native_conflicts_current">Nuvarande värde</string>
     <string name="native_conflicts_other">Annat värde</string>
-    <string name="native_conflicts_unavailable">Värdet har inte tagits emot. Synkronisera innan du väljer en version.</string>
+    <string name="native_conflicts_incomplete">All versions must be available before you can choose one.</string>
+    <string name="native_conflicts_after_sync">Some versions are still missing.</string>
     <string name="native_conflicts_deleted">Fältet har raderats</string>
     <!-- Button: keep this version of a conflicting field. -->
     <string name="native_conflicts_use">Behåll den här versionen</string>
     <string name="native_conflicts_confirm">Spara den här versionen som en ny ändring? Andra enheter får den när de synkroniserar.</string>
+    <string name="native_conflicts_confirm_deletion">Keep this field deleted? Other devices will receive this change when they sync.</string>
     <string name="native_conflicts_show">Visa versioner</string>
     <string name="native_conflicts_author"><xliff:g id="author" example="Ann">%1$s</xliff:g> · <xliff:g id="device" example="Pixel 9">%2$s</xliff:g> · <xliff:g id="time" example="12:30">%3$s</xliff:g></string>
+    <!-- Item change history -->
+    <string name="native_history_title">Change history</string>
+    <!-- Local clock time under the date of receipt. -->
+    <string name="native_history_received">Received <xliff:g id="time" example="10:42">%1$s</xliff:g></string>
+    <string name="native_history_edit_time">Time on editing device</string>
+    <string name="native_history_partial">Some earlier changes haven’t arrived yet.</string>
+    <string name="native_history_help">Shows changes received on this device. Older values may no longer be available.</string>
+    <string name="native_history_empty">No changes on this device.</string>
+    <string name="native_history_failed">Couldn’t load change history</string>
+    <string name="native_history_more_failed">Couldn’t load older changes</string>
+    <string name="native_history_other">Other fields</string>
+    <!-- Action labels followed by a list of field names, e.g. “Changed · Password, Notes”. -->
+    <string name="native_history_changed">Changed</string>
+    <string name="native_history_removed">Removed</string>
+    <!-- Standalone field names in change history. -->
+    <string name="native_history_favorite">Favorite status</string>
+    <string name="native_history_link">Link</string>
+    <string name="native_history_created">Creation date</string>
+    <string name="native_history_location">Previous location</string>
+    <string name="native_history_type">Item type</string>
     <!-- Kept copies and excluded changes -->
     <!-- Label of a read-only copy of a collection that this device kept after losing access. -->
     <string name="native_kept_copy_title">Behållen kopia</string>
@@ -1926,12 +2145,12 @@
     <string name="native_recovery_code_not_saved">Inte sparad än</string>
     <string name="native_recovery_code_saved_on">Sparad den <xliff:g id="date" example="24 Nov 2026">%1$s</xliff:g></string>
     <!-- Native account activity -->
-    <string name="native_activity_title">Activity log</string>
-    <string name="native_activity_more">Show earlier activity</string>
-    <string name="native_activity_help">Times show when this device received each change. Names are current.</string>
-    <string name="native_activity_empty">No activity on this device</string>
-    <string name="native_activity_failed">Couldn’t load the activity log</string>
-    <string name="native_activity_created">Created the vault</string>
+    <string name="native_activity_title">Aktivitetslogg</string>
+    <string name="native_activity_more">Visa tidigare aktivitet</string>
+    <string name="native_activity_help">Tiderna visar när den här enheten tog emot varje ändring. De aktuella namnen visas.</string>
+    <string name="native_activity_empty">Ingen aktivitet på den här enheten</string>
+    <string name="native_activity_failed">Det gick inte att läsa in aktivitetsloggen</string>
+    <string name="native_activity_created">Skapade valvet</string>
     <string name="native_activity_invited">Invited <xliff:g id="person" example="Ann">%1$s</xliff:g></string>
     <string name="native_activity_removed">Removed <xliff:g id="person" example="Ann">%1$s</xliff:g> from the vault</string>
     <string name="native_activity_renamed">Changed the name of <xliff:g id="person" example="Ann">%1$s</xliff:g></string>
@@ -1945,10 +2164,10 @@
     <string name="native_activity_revoke_view">Revoked view access for <xliff:g id="person" example="Ann">%1$s</xliff:g> in <xliff:g id="collection" example="Family">%2$s</xliff:g></string>
     <string name="native_activity_collection_created">Created collection “<xliff:g id="collection" example="Family">%1$s</xliff:g>”</string>
     <string name="native_activity_collection_deleted">Deleted collection “<xliff:g id="collection" example="Family">%1$s</xliff:g>”</string>
-    <string name="native_activity_icon_changed">Changed the shared vault icon</string>
-    <string name="native_activity_icon_removed">Removed the shared vault icon</string>
+    <string name="native_activity_icon_changed">Ändrade valvets delade ikon</string>
+    <string name="native_activity_icon_removed">Tog bort valvets delade ikon</string>
     <string name="native_activity_minimum">Set the minimum vault version to <xliff:g id="version" example="2">%1$s</xliff:g></string>
-    <string name="native_activity_keys">Updated collection keys</string>
+    <string name="native_activity_keys">Samlingsnycklar uppdaterades</string>
     <!-- Vault fingerprint, separate from the temporary pairing digits. -->
     <!-- The first digit groups of a security code, shortened. -->
     <string name="native_fingerprint_short"><xliff:g id="digits" example="48210 93755 62118">%1$s</xliff:g> …</string>
@@ -2294,6 +2513,12 @@
     <string name="quick_search_no_matches_title">Inga träffar</string>
     <string name="quick_search_empty_hint">Skriv för att hitta en inloggning.</string>
     <string name="quick_search_select_result_hint">Välj ett resultat för att se detaljer.</string>
+    <!-- The item's collections determine which fields a member can see and which actions they can take. -->
+    <string name="vault_view_collection_permissions_unavailable_title">Some fields and actions are hidden until Keyguard can check collection permissions.</string>
+    <!-- Links are app and website addresses in a vault item or its copy in a Send. -->
+    <string name="vault_view_uri_load_failed_title">Could not load links</string>
+    <!-- Links that use protected fields, such as the item's password. -->
+    <string name="vault_view_protected_uris_title">Protected links</string>
     <!-- A label for the CVV code of the card -->
     <string name="vault_view_card_cvv_label">Säkerhetskod</string>
     <string name="vault_view_saved_to_label">Sparat för <xliff:g id="email" example="username@example.com">%1$s</xliff:g> på <xliff:g id="host" example="vault.bitwarden.com">%2$s</xliff:g></string>
@@ -2316,6 +2541,9 @@
     <!-- Open navigation to address. The text should be as short as possible! -->
     <string name="vault_view_navigate_action">Vägbeskrivning</string>
     <string name="vault_view_open_in_browser_action">Öppna i webbläsaren</string>
+    <!-- Short action beside “Protected links”. It requests verification before showing the links. -->
+    <string name="vault_view_reveal_protected_uris_action">Reveal</string>
+    <string name="vault_view_reveal_wifi_qr_action">Reveal Wi-Fi QR code</string>
     <string name="vault_status_no_vault_title">Inget valv ännu</string>
     <string name="vault_setup_open_keyguard_hint">Öppna Keyguard för att skapa ditt valv.</string>
     <string name="vault_recents_title">Senast öppnade</string>
@@ -2487,9 +2715,9 @@
     <string name="watchtower_alerts_empty_text">Säkerhetsvarningar om dina valvobjekt visas här.</string>
     <string name="watchtower_alerts_unread_label">Olästa</string>
     <string name="watchtower_mark_all_as_read_title">Markera alla som lästa</string>
-    <!-- Android foreground notification for both sharing flows. Do not include vault or website details. -->
-    <string name="notification_vault_share_channel_name">Delning med webbläsare</string>
-    <string name="notification_vault_share_title">Delar med en webbläsare</string>
+    <!-- Android foreground notification for browser access and item transfers. Omit vault and website details. -->
+    <string name="notification_vault_share_channel_label">Delning från valvet</string>
+    <string name="notification_vault_share_active_title">Delar med en annan enhet</string>
     <string name="notification_vault_share_connected">Ansluten · <xliff:g id="time" example="4:59">%1$s</xliff:g> kvar</string>
     <string name="notification_vault_share_requested">Granska en ifyllningsförfrågan · <xliff:g id="time" example="0:59">%1$s</xliff:g> kvar</string>
     <string name="notification_vault_share_review">Granska</string>
@@ -2525,6 +2753,7 @@
     <string name="exportaccount_wizard_items_detail">Använd filtren för att välja vilka objekt som ska exporteras.</string>
     <string name="exportaccount_wizard_password_title">Skydda filen</string>
     <string name="exportaccount_wizard_password_detail">Keyguard krypterar filen med det här lösenordet. Du behöver det för att öppna filen.</string>
+    <string name="exportaccount_wizard_storage_permission">Tillåt åtkomst till lagringsutrymmet för att spara exporten</string>
     <string name="exportaccount_wizard_review_title">Granska exporten</string>
     <string name="exportaccount_wizard_review_detail">Kontrollera dina val och exportera sedan filen.</string>
     <string name="exportaccount_review_attachments_enabled">Aktiverat, <xliff:g id="size" example="12 MB">%1$s</xliff:g></string>
@@ -3328,6 +3557,7 @@
     <string name="gpg_agent_setup_android_how_does_it_work_1">GPG-agenten tar emot förfrågningar från GnuPG och vidarebefordrar dem till Keyguard-appen i stället för att själv utföra den känsliga åtgärden.</string>
     <string name="gpg_agent_setup_android_how_does_it_work_2">Kommunikationen sker i två steg: först signalerar agenten till appen att starta en session, sedan ansluter båda sidorna via en lokal TCP-kanal och utbyter krypterade meddelanden. GPG-agenten förmedlar meddelandena, medan Keyguard-appen utför själva åtgärderna.</string>
     <string name="gpg_keys_capability_sign">Signera</string>
+    <string name="gpg_keys_capability_authenticate">Authenticate</string>
     <string name="gpg_key_status">GPG-nyckelstatus</string>
     <string name="gpg_key_status_revoked_text">Den här GPG-nyckeln har återkallats och bör inte användas.</string>
     <string name="gpg_key_status_expired_text">Den här GPG-nyckeln har gått ut och bör inte användas.</string>
@@ -3492,14 +3722,14 @@
     <string name="pref_item_automatic_backups_check_destination">Kontrollera målplatsen</string>
     <string name="pref_item_automatic_backups_create_repository">Målplatsen är tom. Om du aktiverar säkerhetskopiering skapas ett säkerhetskopieförråd här.</string>
     <string name="pref_item_automatic_backups_adopt_empty">Det här säkerhetskopieförrådet har inga ögonblicksbilder. Aktivera säkerhetskopiering för att använda det.</string>
-    <plurals name="pref_item_automatic_backups_adopt_repository">
-        <item quantity="one">This repository has %1$d snapshot. The latest is from %2$s. Your retention setting may delete older snapshots.</item>
-        <item quantity="other">This repository has %1$d snapshots. The latest is from %2$s. Your retention setting may delete older snapshots.</item>
-    </plurals>
+    <string name="pref_item_automatic_backups_adopt_retention_warning">Dina lagringsregler kan göra att äldre ögonblicksbilder raderas.</string>
+    <!-- The first argument is a full sentence from pref_item_automatic_backups_repository_snapshots_plural. -->
+    <string name="pref_item_automatic_backups_repository_summary"><xliff:g id="snapshots" example="This repository has 3 snapshots.">%1$s</xliff:g> The latest is from <xliff:g id="date" example="1 January 2026, 12:30">%2$s</xliff:g>.</string>
     <string name="pref_item_automatic_backups_setup_again">Konfigurera säkerhetskopiering igen för att verifiera målplatsen innan något skrivs.</string>
     <string name="pref_item_automatic_backups_wizard_title">Konfigurera säkerhetskopiering</string>
     <string name="pref_item_automatic_backups_wizard_destination_title">Välj en målplats</string>
     <string name="pref_item_automatic_backups_wizard_destination_detail">Spara säkerhetskopior i en mapp, på en WebDAV-server eller i S3-kompatibel lagring.</string>
+    <string name="pref_item_automatic_backups_wizard_destination_access">Keyguard behöver läs- och skrivbehörighet för platsen där säkerhetskopiorna ska sparas.</string>
     <string name="pref_item_automatic_backups_wizard_protection_title">Skydda dina säkerhetskopior</string>
     <string name="pref_item_automatic_backups_wizard_protection_detail">Ange ett lösenord för att kryptera dina säkerhetskopior. Förvara det på en säker plats; du behöver det för att återställa dem.</string>
     <string name="pref_item_automatic_backups_wizard_contents_title">Välj vad som ska behållas</string>
@@ -3629,7 +3859,7 @@
     <string name="gpg_user_ids_empty">Inga aktiva användar-ID:n</string>
     <string name="gpg_user_ids_retry_at">Tidsstämplarna för nyckelns signaturer förhindrar den här ändringen. Försök igen efter %1$s. Kontrollera att klockorna på dina enheter går rätt.</string>
     <string name="gpg_user_ids_time_conflict">Tidsstämplarna för nyckelns signaturer förhindrar den här ändringen. Kontrollera att klockorna på dina enheter går rätt.</string>
-    <!-- Vault item picker title shared by field linking and Send to web. -->
+    <!-- Vault item picker title shared by field linking and Send to another device. -->
     <string name="cipher_field_picker_items_title">Välj ett objekt</string>
     <string name="cipher_field_picker_fields_title">Välj ett fält</string>
     <string name="cipher_field_picker_items_empty">Inga objekt med lösenord eller anpassade fält</string>
@@ -3734,25 +3964,29 @@
     <string name="agent_auto_setup_discard_action">Förkasta</string>
     <string name="agent_auto_setup_step_settings_title">Välj inställningar</string>
     <string name="agent_auto_setup_step_settings_detail">Välj vilka anslutningar och terminaler som ska använda Keyguard.</string>
+    <string name="agent_auto_setup_step_terminals_detail">Välj vilka terminaler som ska använda Keyguard.</string>
     <string name="agent_auto_setup_step_review_title">Granska ändringarna</string>
     <string name="agent_auto_setup_step_review_detail">Kontrollera filerna nedan innan du tillämpar ändringarna.</string>
     <string name="agent_auto_setup_step_review_no_changes_detail">Inga filer behöver ändras. Kontrollera anslutningen till agenten för att fortsätta.</string>
     <string name="agent_auto_setup_step_undo_title">Granska borttagningen</string>
+    <string name="agent_auto_setup_step_undo_record_detail">Keyguard tar bort sin registrering av den här konfigurationen. Dina konfigurationsfiler ändras inte.</string>
     <string name="agent_auto_setup_step_undo_detail">Ta bort inställningarna som Keyguard har registrerat. Granska filerna innan du fortsätter.</string>
     <string name="agent_auto_setup_step_run_title">Kör konfigurationen</string>
     <string name="agent_auto_setup_step_run_detail">Kör kommandot i din terminal. Hjälpprogrammet visar ändringarna och frågar innan de tillämpas.</string>
     <string name="agent_auto_setup_step_check_title">Kontrollera anslutningen</string>
     <string name="agent_auto_setup_step_check_detail">Öppna en ny terminal för att använda konfigurationen. Signering och fjärrautentisering behöver fortfarande testas med den nyckel du har valt.</string>
     <string name="agent_auto_setup_step_finish_title">Slutför</string>
+    <string name="agent_auto_setup_hosts_label">SSH-värdar</string>
+    <string name="agent_auto_setup_terminals_label">Terminaler</string>
     <string name="agent_auto_setup_hosts_all">Alla SSH-värdar</string>
     <string name="agent_auto_setup_hosts_one">En SSH-värd eller ett alias</string>
     <string name="agent_auto_setup_host_label">Värd eller alias</string>
     <string name="agent_auto_setup_host_error">Ange en värd eller ett alias med bokstäver, siffror, punkter, bindestreck eller understreck.</string>
-    <string name="agent_auto_setup_ssh_config_only">Endast SSH-konfiguration</string>
     <string name="agent_auto_setup_reviewing_status">Granskar ändringarna</string>
     <string name="agent_auto_setup_applying_status">Tillämpar ändringar</string>
     <string name="agent_auto_setup_review_required_note">Granska den aktuella konfigurationen innan du fortsätter.</string>
     <string name="agent_auto_setup_apply_action">Tillämpa ändringar</string>
+    <string name="agent_auto_setup_remove_record_action">Ta bort uppgifterna om konfigurationen</string>
     <string name="agent_auto_setup_remove_action">Ta bort konfigurationen</string>
     <string name="agent_auto_setup_check_action">Kontrollera anslutningen till agenten</string>
     <string name="agent_auto_setup_refresh_action">Uppdatera granskningen</string>
@@ -3920,6 +4154,20 @@
     <!-- The placeholder is a lowercase connection type, such as “relay” or “local network”. -->
     <string name="app_link_device_behind_via">Inte uppdaterad. Ansluten via <xliff:g id="transport" example="relay">%1$s</xliff:g></string>
     <string name="app_link_device_never_seen">Aldrig ansluten</string>
+    <!-- Linked device details. A missing inviter name uses the standalone “Linked” label. -->
+    <string name="app_link_device_created">Länken skapades</string>
+    <string name="app_link_device_linked_by">Linked by <xliff:g id="device" example="Pixel 9">%1$s</xliff:g></string>
+    <string name="app_link_device_linked">Länkad</string>
+    <string name="app_link_device_disconnected">Ingen aktiv anslutning</string>
+    <string name="app_link_device_unavailable">Den här enheten är inte längre länkad.</string>
+    <!-- Identifies the device’s public key. This fingerprint is unrelated to biometric unlock. -->
+    <string name="app_link_device_fingerprint">Enhetens fingeravtryck</string>
+    <!-- Short status under the Vault invitations heading on a linked device. -->
+    <string name="app_link_invitations_ready">Redo att ta emot</string>
+    <!-- Standalone summaries in the linked device list. -->
+    <string name="app_link_invitations_pending">Väntande inbjudan till valv</string>
+    <string name="app_link_invitations_setup">Inbjudningar till valv kräver konfiguration</string>
+    <string name="app_link_invitations_unavailable">Inbjudningar till valv är inte tillgängliga</string>
     <string name="app_link_transport_lan">lokalt nätverk</string>
     <string name="app_link_transport_stun">direktanslutning</string>
     <string name="app_link_transport_turn">TURN-server</string>
@@ -3984,7 +4232,6 @@
     <string name="app_link_pairing_connecting_text">Ansluter till den andra enheten…</string>
     <string name="app_link_pairing_transferring_text">Kopierar data…</string>
     <string name="app_link_pairing_sas_title">Ange de här siffrorna på den andra enheten</string>
-    <string name="app_link_pairing_sas_compare_title">Kontrollera att den andra enheten visar samma siffror</string>
     <string name="app_link_pairing_sas_compare_text">När den andra enheten visar samma siffror väljer du Ja, de stämmer.</string>
     <string name="app_link_pairing_sas_match_yes">Ja, de stämmer</string>
     <string name="app_link_pairing_sas_enter_title">Ange siffrorna som visas på den andra enheten</string>
@@ -4018,15 +4265,18 @@
     <string name="app_link_alert_removed_this_by_former_text">En enhet som inte längre är länkad tog bort den här enheten. Länka dina enheter igen om det inte var du.</string>
     <string name="app_link_alert_removed_with_text"><xliff:g id="device" example="Phone">%1$s</xliff:g> togs bort tillsammans med enheten som lade till den.</string>
     <string name="app_link_alert_left_text"><xliff:g id="device" example="Phone">%1$s</xliff:g> lämnade länkningen.</string>
-    <!-- Temporary browser access and one-time web transfers. The phone displays the digits. -->
+    <!-- Shared by browser access and one-time item transfers. The phone displays the digits. -->
+    <string name="vault_share_verify_step_title">Verifiera anslutningen</string>
     <string name="vault_share_password_safety_note">Ange bara ditt applösenord i Keyguard på den här enheten.</string>
     <string name="vault_share_confirm_button">Ja, fortsätt</string>
     <string name="vault_share_cancel_button">Nej, avbryt</string>
-    <string name="vault_share_time_remaining"><xliff:g id="time" example="2:59">%1$s</xliff:g> kvar</string>
     <string name="vault_share_encryption_title">End-to-end-krypterad</string>
-    <string name="vault_share_verify_step_title">Verifiera anslutningen</string>
     <string name="vault_share_relay_note">Ansluter via Keyguards relä</string>
-    <!-- Share with a browser. The phone reviews each login request, even during timed access. -->
+    <string name="vault_share_time_remaining"><xliff:g id="time" example="2:59">%1$s</xliff:g> kvar</string>
+    <string name="vault_share_full_field_name">Full name of field <xliff:g id="number" example="2">%1$d</xliff:g></string>
+    <!-- Shown on both the sending and receiving devices. -->
+    <string name="web_share_keep_open_note">Håll den här skärmen öppen tills överföringen är klar.</string>
+    <!-- Temporary browser access. The phone approves each fill, even during timed access. -->
     <string name="phone_share_title">Dela med en webbläsare</string>
     <string name="phone_share_scan_title">Fyll i en inloggning från telefonen</string>
     <string name="phone_share_intro_text">Anslut Keyguard-tillägget tillfälligt. Du godkänner varje ifyllning på telefonen.</string>
@@ -4040,71 +4290,112 @@
     <string name="phone_share_scan_warning">Skanna bara en kod från Keyguard-tillägget. Använd aldrig en kod från en webbplats eller ett meddelande.</string>
     <string name="phone_share_code_title">Skriv de här siffrorna i Keyguard-tillägget.</string>
     <string name="phone_share_confirm_title">Godkände tillägget koden du angav?</string>
+    <!-- Waiting for a browser request and reviewing the requested login. -->
     <string name="phone_share_ready_title">Redo för förfrågningar</string>
     <string name="phone_share_ready_text">Håll den här skärmen öppen. Be Keyguard-tillägget att fylla i från telefonen på inloggningssidan.</string>
     <string name="phone_share_ready_background_text">Be Keyguard-tillägget att fylla i från telefonen på inloggningssidan. Tryck på aviseringen för att granska varje förfrågan. Åtkomsten upphör när du låser valvet.</string>
+    <string name="phone_share_checking_title">Kontrollerar förfrågan…</string>
     <string name="phone_share_fill">Fyll i från telefonen</string>
+    <string name="phone_share_full_address_label">Fullständig webbadress</string>
     <string name="phone_share_origin_warning">Kontrollera adressen i webbläsarens adressfält. Telefonen kan inte verifiera adressen som tillägget rapporterar.</string>
+    <!-- On compact screens the address warning and the note about verification appear separately. -->
+    <string name="phone_share_address_warning">Kontrollera webbläsarens adressfält.</string>
+    <string name="phone_share_origin_note">Telefonen kan inte verifiera adressen som tillägget rapporterar.</string>
     <string name="phone_share_choose_login_title">Välj en inloggning</string>
+    <string name="phone_share_empty_text">Ingen tillämplig inloggning matchar den här adressen.</string>
+    <!-- Access duration and the logins available during timed access. -->
     <string name="phone_share_duration_title">Åtkomstens längd</string>
     <string name="phone_share_duration_once">Fyll i en gång</string>
+    <string name="phone_share_scope_title">Eligible logins in <xliff:g id="account" example="Work">%1$s</xliff:g></string>
     <string name="phone_share_scope_note">Du godkänner varje förfrågan på telefonen.</string>
     <string name="phone_share_select_all_logins">Välj alla tillämpliga inloggningar i det här kontot</string>
+    <string name="phone_share_required_login_note">Krävs för den här ifyllningen</string>
     <string name="phone_share_password_retention_warning">Webbläsaren kan behålla ditt lösenord efter att åtkomsten har upphört.</string>
     <string name="phone_share_approve_button">Godkänn och fyll i</string>
     <string name="phone_share_end_access_button">Avsluta åtkomst</string>
     <string name="phone_share_ended_title">Åtkomsten har avslutats</string>
-    <string name="phone_share_empty_text">Ingen tillämplig inloggning matchar den här adressen.</string>
     <string name="phone_share_failed_title">Det gick inte att slutföra förfrågan</string>
     <string name="phone_share_failed_text">Förfrågan misslyckades eller har gått ut. Börja om med en ny kod.</string>
-    <!-- Send to web. Send is a one-time action here, separate from Bitwarden Send. -->
-    <string name="web_share_title">Skicka till webben</string>
-    <string name="web_share_scan_title">Skicka ett objekt till webbläsaren</string>
-    <string name="web_share_intro_text">Dela en engångskopia av valda fält och bilagor. Keyguard behöver inte vara installerat på datorn.</string>
-    <string name="web_share_scan_step_title">Öppna mottagarsidan</string>
-    <string name="web_share_address_step_title">Kontrollera adressen</string>
-    <string name="web_share_verify_step_text">Skanna QR-koden, ange de sex siffrorna från telefonen på sidan och bekräfta sedan på telefonen.</string>
-    <string name="web_share_scanned_verify_step_text">Ange de sex siffrorna från telefonen på sidan och bekräfta sedan på telefonen.</string>
+    <!-- Send to another device. Send is a one-time action here, separate from Bitwarden Send. -->
+    <string name="item_share_title">Skicka till en annan enhet</string>
+    <string name="item_share_scan_title">Skicka en engångskopia</string>
+    <string name="item_share_description">Dela valda fält och bilagor med Keyguard eller en webbläsare.</string>
+    <string name="item_share_scan_step_title">Visa en QR-kod på den andra enheten</string>
+    <!-- The first three arguments are menu labels in Keyguard. The last is the browser address. -->
+    <string name="item_share_scan_text">In Keyguard, choose <xliff:g id="vault" example="Vault">%1$s</xliff:g> → <xliff:g id="more" example="More">%2$s</xliff:g> → <xliff:g id="receive" example="Receive from another device">%3$s</xliff:g>. In a browser, open <xliff:g id="address" example="keyguard.dev/receive/">%4$s</xliff:g>.</string>
+    <string name="item_share_check_device_step_title">Kontrollera den mottagande enheten</string>
+    <string name="item_share_verify_step_text">Skanna QR-koden. Ange de sex siffrorna på den mottagande enheten och bekräfta sedan på din telefon.</string>
+    <string name="item_share_scanned_verify_step_text">Ange de sex siffrorna på den mottagande enheten och bekräfta sedan på din telefon.</string>
     <string name="web_share_send_step_title">Granska och skicka</string>
     <string name="web_share_send_step_text">Välj ett objekt, granska fälten och bilagorna du vill dela och tryck sedan på ”Skicka en gång”.</string>
+    <!-- Shown when the user has already selected an item. -->
     <string name="web_share_selected_step_text">Granska ditt urval och tryck på ”Skicka en gång”.</string>
-    <string name="web_share_encryption_text">Telefonen krypterar ditt urval och webbläsarfliken dekrypterar det. Keyguards relä kan inte läsa det.</string>
-    <string name="web_share_scan_text">På en dator du litar på öppnar du <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> och visar QR-koden.</string>
-    <string name="web_share_code_title">Ange de här sex siffrorna på <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g>.</string>
-    <string name="web_share_confirm_title">Godkände sidan på <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> din kod?</string>
+    <string name="item_share_encryption_text">Bara den mottagande enheten kan dekryptera ditt urval. Keyguard-reläet kan inte läsa det.</string>
+    <string name="item_share_scan_warning">Skanna aldrig en vidarebefordrad kod. Skanna bara koder som visas på en enhet du litar på.</string>
+    <string name="item_share_code_title">Enter these six digits in Keyguard or at <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> on the other device.</string>
+    <string name="item_share_confirm_title">Did Keyguard or <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> accept the code on the other device?</string>
+    <!-- Choose an item, select fields and attachments, then review the transfer. -->
     <string name="web_share_pick_text">Välj ett objekt. Sedan bestämmer du vilka fält och bilagor som ska skickas.</string>
     <string name="web_share_search_placeholder">Sök objekt</string>
+    <string name="item_share_unlock_title">Bekräfta din identitet</string>
     <string name="web_share_unlock_text">Bekräfta din identitet för att välja vad som ska delas från det här objektet.</string>
     <string name="web_share_select_title">Välj vad som ska skickas</string>
-    <string name="web_share_connect_button">Anslut webbläsare</string>
-    <string name="web_share_end_title">Avsluta överföringen?</string>
-    <string name="web_share_end_text">Du måste skanna en ny QR-kod för att börja om.</string>
-    <string name="web_share_end_button">Avsluta överföring</string>
-    <!-- The field and attachment arguments are independently pluralized counts, including their nouns. -->
+    <string name="item_share_connect_button">Anslut enheten</string>
     <string name="web_share_limits_title">Överföringsgränser</string>
+    <!-- The field and attachment arguments are independently pluralized counts, including their nouns. -->
     <string name="web_share_limits_note">Upp till <xliff:g id="fields" example="512 fields">%1$s</xliff:g> och <xliff:g id="attachments" example="5 attachments">%2$s</xliff:g> per överföring (<xliff:g id="size" example="10 MiB">%3$s</xliff:g> totalt). Endast synkroniserade bilagor kan skickas.</string>
+    <!-- The limit includes the noun, for example 512 fields or 5 attachments. -->
+    <string name="item_share_limit_exceeded">Select up to <xliff:g id="limit" example="5 attachments">%1$s</xliff:g>.</string>
     <string name="web_share_empty_note">Välj minst ett fält eller en bilaga.</string>
-    <string name="web_share_selection_summary"><xliff:g id="fields" example="2 fields">%1$s</xliff:g> · <xliff:g id="attachments" example="1 attachment">%2$s</xliff:g></string>
     <string name="web_share_size_estimate">Uppskattad filstorlek · <xliff:g id="size" example="2.5 MiB">%1$s</xliff:g></string>
     <string name="web_share_size_warning">Filerna kan överstiga <xliff:g id="size" example="10 MiB">%1$s</xliff:g>. Keyguard kontrollerar den faktiska storleken innan de skickas.</string>
     <string name="web_share_review_title">Granska urval</string>
-    <string name="web_share_review_warning">Kontrollera att adressfältet visar <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g>.</string>
-    <string name="web_share_copy_note">Webbläsaren kan behålla en kopia av allt du skickar.</string>
+    <string name="item_share_review_warning">Kontrollera att du skickar de här uppgifterna till rätt enhet.</string>
     <string name="web_share_send_button">Skicka en gång</string>
+    <!-- Sending progress, cancellation and delivery status. -->
     <string name="web_share_background_button">Fortsätt i bakgrunden</string>
-    <string name="web_share_keep_open_note">Håll den här skärmen öppen tills överföringen är klar.</string>
+    <string name="web_share_end_title">Avsluta överföringen?</string>
+    <string name="web_share_end_text">Du måste skanna en ny QR-kod för att börja om.</string>
+    <string name="web_share_end_button">Avsluta överföring</string>
     <string name="web_share_preparing_title">Förbereder ditt urval…</string>
     <string name="web_share_sending_title">Skickar · <xliff:g id="percent" example="42%">%1$s</xliff:g></string>
-    <!-- A transfer can reach 100% before the browser acknowledges receipt. -->
+    <!-- A transfer can reach 100% before the other device acknowledges receipt. -->
     <string name="web_share_waiting_for_receipt">Väntar på mottagningsbekräftelse…</string>
-    <string name="web_share_received_title">Mottaget av webbläsaren</string>
+    <string name="item_share_delivered_title">Objektet har levererats</string>
     <string name="web_share_data_sent">Data skickade · <xliff:g id="size" example="2.5 MiB">%1$s</xliff:g></string>
     <string name="web_share_closing_in">Stängs om <xliff:g id="time" example="0:10">%1$s</xliff:g></string>
     <string name="web_share_canceled_title">Överföringen avbröts</string>
     <string name="web_share_failed_title">Det gick inte att skicka objektet</string>
     <string name="web_share_failed_text">Kontrollera ditt urval, filstorlekarna och anslutningen och försök sedan igen med en ny kod.</string>
     <string name="web_share_uncertain_title">Leveransen är obekräftad</string>
-    <string name="web_share_uncertain_text">Objektet kan ha kommit fram. Kontrollera webbläsaren innan du försöker igen.</string>
+    <string name="item_share_uncertain_text">Objektet kan ha kommit fram. Kontrollera den mottagande enheten innan du försöker igen.</string>
+    <!-- Receive an item in an unlocked vault. The sending phone scans the code. -->
+    <string name="item_receive_action">Ta emot från en annan enhet</string>
+    <string name="item_receive_title">Ta emot ett objekt</string>
+    <string name="item_receive_scan_title">Skanna den här koden</string>
+    <string name="item_receive_scan_text">On the sending phone, open the Keyguard vault and tap <xliff:g id="scan" example="Scan QR code">%1$s</xliff:g>.</string>
+    <string name="item_receive_code_text">Ange de sex siffrorna som visas i Keyguard på telefonen som skickar objektet.</string>
+    <string name="item_receive_confirm_title">Bekräfta på avsändarens telefon</string>
+    <string name="item_receive_waiting_title">Väntar på avsändaren</string>
+    <string name="item_receive_waiting_text">Håll den här skärmen öppen medan avsändaren väljer vad som ska delas.</string>
+    <string name="item_receive_preparing_title">Förbereds på avsändarens telefon…</string>
+    <string name="item_receive_receiving_title">Tar emot objektet…</string>
+    <string name="item_receive_progress_title">Receiving · <xliff:g id="percent" example="42%">%1$s</xliff:g></string>
+    <!-- Review the temporary copy. Only Save in the editor writes to the vault. -->
+    <string name="item_receive_result_title">Objekt mottaget</string>
+    <string name="item_receive_save_button">Spara i valvet</string>
+    <!-- Clear the temporary copy of the received item. -->
+    <string name="item_receive_clear_button">Rensa</string>
+    <string name="item_receive_default_name">Mottaget objekt</string>
+    <!-- Accessibility labels include the name of the field or file. -->
+    <string name="item_receive_reveal_field">Reveal <xliff:g id="field" example="Username">%1$s</xliff:g></string>
+    <string name="item_receive_hide_field">Hide <xliff:g id="field" example="Username">%1$s</xliff:g></string>
+    <string name="item_receive_copy_field">Copy <xliff:g id="field" example="Username">%1$s</xliff:g></string>
+    <string name="item_receive_save_file">Save <xliff:g id="file" example="Recovery.pdf">%1$s</xliff:g></string>
+    <string name="item_receive_copy_error">Det gick inte att kopiera till urklipp.</string>
+    <string name="item_receive_cleared_title">Den tillfälliga kopian har tagits bort</string>
+    <string name="item_receive_failed_title">Det gick inte att ta emot objektet</string>
+    <string name="item_receive_failed_text">Kontrollera anslutningen och börja om med en ny QR-kod.</string>
     <!-- Browser extension: the name and description in the browser's extension list -->
     <!-- Only the desktop app can fill one-time passwords and payment cards. -->
     <string name="browser_extension_description">Fyll i inloggningar, engångslösenord och betalkort från Keyguards skrivbordsapp.</string>
@@ -4144,8 +4435,8 @@
     <string name="browser_extension_phone_access_timer">Åtkomsten upphör om <xliff:g id="time" example="1:30">%1$s</xliff:g></string>
     <string name="browser_extension_connector_missing_title">Webbläsarkopplingen är inte installerad</string>
     <string name="browser_extension_connector_missing_text">Aktivera Inställningar → Autofyll → Webbläsartillägg i Keyguards skrivbordsapp.</string>
-    <string name="browser_extension_app_unavailable_title">Keyguard körs inte</string>
-    <string name="browser_extension_app_unavailable_text">Öppna Keyguards skrivbordsapp.</string>
+    <string name="browser_extension_connection_failed_title">Can’t connect to Keyguard</string>
+    <string name="browser_extension_connection_failed_text">Open the Keyguard desktop app and make sure the browser extension is enabled in Settings → Autofill.</string>
     <string name="browser_extension_integration_disabled_title">Webbläsartillägget är avstängt</string>
     <string name="browser_extension_integration_disabled_text">Aktivera det i Keyguard-appen: Inställningar → Autofyll → Webbläsartillägg.</string>
     <string name="browser_extension_update_required_title">Webbläsarkopplingen behöver uppdateras</string>
@@ -4160,6 +4451,19 @@
     <string name="browser_extension_too_many_sessions_text">Stäng Keyguard i en annan webbläsare och försök igen.</string>
     <string name="browser_extension_wasm_unavailable_title">WebAssembly är blockerat</string>
     <string name="browser_extension_wasm_unavailable_text">Keyguard behöver WebAssembly för kryptering. Tillåt det för det här tillägget i webbläsarens inställningar och starta sedan om webbläsaren.</string>
+    <string name="browser_extension_pairing_storage_title">Can’t access pairing data</string>
+    <string name="browser_extension_private_browsing_title">Private browsing is always on</string>
+    <!-- The quoted names are history settings of Firefox. Use the names Firefox shows in the target language. -->
+    <string name="browser_extension_private_browsing_text">The browser blocks the storage that Keyguard needs for pairing. Turn off “Never remember history” or “Always use private browsing mode” in the browser’s privacy settings, then restart the browser.</string>
+    <string name="browser_extension_crypto_failed_title">Encryption couldn’t start</string>
+    <string name="browser_extension_handshake_failed_title">Secure connection failed</string>
+    <string name="browser_extension_handshake_timeout_title">Secure connection timed out</string>
+    <string name="browser_extension_suite_error_title">Encryption negotiation failed</string>
+    <string name="browser_extension_identity_interrupted_title">Browser verification interrupted</string>
+    <string name="browser_extension_error_details">Error details</string>
+    <string name="browser_extension_copy_details">Copy details</string>
+    <string name="browser_extension_details_copied">Details copied</string>
+    <string name="browser_extension_details_copy_failed">Couldn’t copy details</string>
     <string name="browser_extension_websocket_unavailable_title">Det går inte att nå Keyguard</string>
     <string name="browser_extension_websocket_unavailable_text">Öppna Keyguards skrivbordsapp och aktivera Anslut via WebSocket under Inställningar → Autofyll → Webbläsartillägg.</string>
     <string name="browser_extension_not_paired_title">Parkoppla med Keyguard</string>
@@ -4195,7 +4499,6 @@
     <string name="browser_extension_error_not_allowed">Keyguard avvisade begäran.</string>
     <string name="browser_extension_error_busy">Keyguard är upptaget. Försök igen.</string>
     <string name="browser_extension_key_exchange">Anslutningssäkerhet · %1$s</string>
-    <string name="browser_extension_suite_error_text">Det gick inte att komma överens om en krypteringsmetod. Kontrollera att både Keyguard och tillägget är uppdaterade och försök igen.</string>
     <string name="browser_extension_error_disconnected">Anslutningen till Keyguard bröts.</string>
     <string name="browser_extension_pair_locked_text">Lås upp Keyguard i appen och parkoppla sedan.</string>
     <string name="browser_extension_unconfirmed_title">Bekräfta den här webbläsaren</string>
@@ -4257,7 +4560,6 @@
     <string name="browser_extension_identity_missing_text">Om du återställer nyckeln tas tilläggets postkvantparkopplingar bort för båda anslutningsmetoderna. Ta även bort de berörda parkopplingarna i Keyguard och jämför sedan koderna igen.</string>
     <string name="browser_extension_identity_conflict_title">Konflikt i webbläsarparkoppling</string>
     <string name="browser_extension_identity_conflict_text">Kontrollera att rätt kopia av Keyguard körs. Ta bort den här webbläsarens parkoppling för den här anslutningsmetoden i Keyguard, försök sedan igen och jämför koderna på nytt.</string>
-    <string name="browser_extension_identity_interrupted">Anslutningen stängdes under verifieringen av webbläsaren. Kontrollera att Keyguard körs och är uppdaterat. Om det fortsätter, kontrollera webbläsarparkopplingarna i Keyguard.</string>
     <string name="browser_extension_identity_other_native">Parkopplingen för webbläsarkopplingen är oläsbar. Parkoppla igen för att rensa bara den parkopplingen. WebSocket påverkas inte.</string>
     <string name="browser_extension_identity_other_websocket">Parkopplingen via WebSocket är oläsbar. Parkoppla igen för att rensa bara den parkopplingen. Webbläsarkopplingen påverkas inte.</string>
     <string name="browser_extension_identity_reset">Återställ nyckeln och ta bort parkopplingar</string>
@@ -4376,11 +4678,15 @@
     <string name="browser_extension_status_connector_failed">En webbläsarkoppling misslyckades. Se Webbläsarkopplingar.</string>
     <string name="browser_extension_websocket_title">Anslut via WebSocket</string>
     <string name="browser_extension_websocket_text">Låter tillägget ansluta utan webbläsarkopplingen. Vilken app som helst på den här datorn kan då be om parkoppling.</string>
+    <!-- Connection is the name of the dropdown in the browser extension. -->
+    <string name="browser_extension_websocket_setup">Välj WebSocket under Anslutning i webbläsartillägget om alternativet finns.</string>
     <string name="browser_extension_websocket_listening">Lyssnar på port <xliff:g id="port" example="27584">%1$s</xliff:g></string>
     <string name="browser_extension_websocket_port_in_use">En annan app använder port <xliff:g id="port" example="27584">%1$s</xliff:g></string>
     <string name="browser_extension_websocket_failed">Det går inte att lyssna på port <xliff:g id="port" example="27584">%1$s</xliff:g></string>
     <string name="browser_extension_websocket_pair_title">Parkoppla via WebSocket</string>
     <string name="browser_extension_websocket_pair_stop_title">Stoppa parkoppling via WebSocket</string>
+    <!-- The same pairing window allows an existing browser to verify its pairing. -->
+    <string name="browser_extension_websocket_pair_next">Öppna webbläsartillägget och välj Parkoppla eller Verifiera.</string>
     <!-- Browser extension: the time left to pair over WebSocket, such as 4:59 or 42 (seconds) -->
     <string name="browser_extension_websocket_pair_open_text">Parkoppling är öppen. Tid kvar: <xliff:g id="time" example="4:59">%1$s</xliff:g></string>
     <string name="browser_extension_connectors_title">Webbläsarkopplingar</string>

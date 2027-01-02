@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-    <string name="listing_summary">Менеджер паролей</string>
-    <string name="listing_summary_long">Управляйте паролями с лёгкостью</string>
-    <string name="listing_description_title">Keyguard — удобный и безопасный менеджер паролей. Работает офлайн и синхронизируется с Bitwarden® и KeePass (KDBX).</string>
-    <string name="listing_description_disclaimer_bitwarden_legal">Может использоваться с любой установкой Bitwarden®. Этот продукт не связан с проектом Bitwarden или Bitwarden, Inc. Bitwarden® является зарегистрированным товарным знаком Bitwarden Inc.</string>
+    <string name="listing_summary">Менеджер паролей с прямой синхронизацией и общими хранилищами</string>
+    <string name="listing_summary_long">Управляйте паролями без лишних усилий</string>
+    <string name="listing_description_title">Keyguard — менеджер паролей с прямой синхронизацией между устройствами. Свяжите свои устройства, чтобы синхронизировать личные и общие хранилища. Вы также можете использовать Bitwarden® или KeePass (KDBX).</string>
+    <string name="listing_description_disclaimer_bitwarden_legal">Keyguard совместим с любой установкой Bitwarden®. Продукт не связан с проектом Bitwarden или компанией Bitwarden, Inc. Bitwarden® — зарегистрированный товарный знак Bitwarden Inc.</string>
     <!-- A heading above the list of the most used features -->
     <string name="listing_description_section_essentials">Основное</string>
     <!-- A heading above the list of the security features -->
@@ -13,40 +13,42 @@
     <!-- A heading above the list of the features for advanced users -->
     <string name="listing_description_section_tools">Для опытных пользователей</string>
     <!-- Android only. A list item that starts with the name of the feature -->
-    <string name="listing_description_highlight_autofill_android">Автозаполнение: вводите логины и пароли в приложениях и браузерах, сохраняйте новые учётные данные при входе.</string>
+    <string name="listing_description_highlight_autofill_android">Автозаполнение: автоматически вводите имена пользователей и пароли в приложениях и браузерах, сохраняйте новые логины при входе.</string>
     <!-- Android only. A list item that starts with the name of the feature -->
-    <string name="listing_description_highlight_passkeys_android">Ключи доступа: создавайте их и входите с ними в приложения, в браузерах и на компьютере поблизости.</string>
+    <string name="listing_description_highlight_passkeys_android">Ключи доступа: создавайте ключи и используйте их для входа в приложениях, браузерах и на компьютере поблизости.</string>
     <!-- A list item that starts with the name of the feature. TOTP, HOTP, Steam and mOTP are the names of the code formats -->
-    <string name="listing_description_highlight_totp">Одноразовые пароли: храните ключи аутентификатора в записях и получайте коды TOTP, HOTP, Steam и mOTP.</string>
-    <string name="listing_description_highlight_generator">Генератор: создавайте пароли, парольные фразы, имена пользователей, почтовые псевдонимы, ключи SSH и GPG со своими словарями.</string>
-    <string name="listing_description_highlight_search">Поиск: находите записи по фразам, исключениям и уточнениям полей. Сохраняйте частые фильтры.</string>
+    <string name="listing_description_highlight_totp">Одноразовые пароли: храните ключи аутентификатора вместе с данными для входа и получайте коды TOTP, HOTP, Steam и mOTP.</string>
+    <string name="listing_description_highlight_generator">Генератор: создавайте пароли, парольные фразы, имена пользователей, почтовые псевдонимы, SSH- и GPG-ключи. Для парольных фраз можно использовать свои списки слов.</string>
+    <string name="listing_description_highlight_search">Поиск: ищите элементы по фразам и отдельным полям, исключайте ненужные результаты и сохраняйте часто используемые фильтры.</string>
     <!-- Desktop only. A list item that starts with the name of the feature -->
-    <string name="listing_description_highlight_quick_search_desktop">Быстрый поиск: находите запись из любого приложения глобальным сочетанием клавиш и копируйте её значения.</string>
-    <string name="listing_description_highlight_watchtower">Дозорная башня: находите утёкшие, повторно используемые и слабые пароли, аккаунты, затронутые утечками данных, отсутствие двухфакторной аутентификации, небезопасные сайты, дубликаты и записи с истекающим сроком действия.</string>
+    <string name="listing_description_highlight_quick_search_desktop">Быстрый поиск: нажмите глобальное сочетание клавиш в любом приложении, чтобы найти элемент и скопировать значения его полей.</string>
+    <string name="listing_description_highlight_watchtower">Дозорная башня: находите слабые и повторно используемые пароли, пароли и учётные записи из утечек, небезопасные сайты и логины без двухфакторной аутентификации. Проверяйте хранилище на дубликаты и элементы с истекающим сроком действия.</string>
     <!-- A list item that starts with the name of the feature. The app password is the password that unlocks Keyguard -->
-    <string name="listing_description_highlight_unlock">Разблокировка: вводите пароль приложения или используйте биометрию, YubiKey либо ключ безопасности для быстрого доступа.</string>
-    <string name="listing_description_highlight_ssh_agent">SSH-агент: входите на серверы и Git-хостинги с ключами SSH, которые не покидают хранилище.</string>
-    <string name="listing_description_highlight_gpg_agent">GPG-агент и инструменты: подписывайте и расшифровывайте данные в других приложениях или Keyguard ключами GPG, которые не покидают хранилище.</string>
+    <string name="listing_description_highlight_unlock">Разблокировка: введите пароль приложения или выберите более быстрый способ — биометрию, YubiKey или ключ безопасности.</string>
+    <string name="listing_description_highlight_ssh_agent">SSH-агент: подключайтесь к серверам и сервисам хостинга Git с помощью SSH-ключей. Закрытые ключи остаются в хранилище.</string>
+    <string name="listing_description_highlight_gpg_agent">GPG-агент и инструменты: подписывайте и расшифровывайте данные в Keyguard и других приложениях. Закрытые GPG-ключи остаются в хранилище.</string>
     <!-- Desktop only. A list item that starts with the name of the feature. Coding agents are AI tools that write code -->
     <string name="listing_description_highlight_environments_desktop">Окружения (бета): храните переменные окружения, например ключи API, в хранилище и передавайте их локальным инструментам и ИИ-агентам для написания кода.</string>
-    <string name="listing_description_highlight_multiple_accounts">Несколько аккаунтов: входите в разные аккаунты Bitwarden и KeePass и просматривайте их записи в одном хранилище.</string>
+    <!-- A shared vault is a peer-to-peer account. The owner grants guests access to collections of items. -->
+    <string name="listing_description_highlight_shared_vaults">В общих хранилищах вы решаете, кто может просматривать и редактировать каждую коллекцию.</string>
+    <string name="listing_description_highlight_multiple_accounts">Просматривайте элементы нескольких учётных записей в одном хранилище.</string>
     <!-- A list item that starts with the name of the feature. The server is a Bitwarden server that the user hosts -->
-    <string name="listing_description_highlight_self_hosted">Свой сервер: подключайтесь к своему серверу с единым входом, клиентскими сертификатами и своими заголовками HTTP.</string>
-    <string name="listing_description_highlight_offline">Офлайн: просматривайте, добавляйте и меняйте записи без интернета. При следующей синхронизации изменения объединятся по полям.</string>
+    <string name="listing_description_highlight_self_hosted">Собственный сервер: подключайтесь к своему серверу с помощью единого входа, клиентских сертификатов и пользовательских HTTP-заголовков.</string>
+    <string name="listing_description_highlight_offline">Просматривайте, добавляйте и изменяйте элементы без подключения к интернету. При синхронизации изменения объединяются отдельно для каждого поля.</string>
     <!-- A list item that starts with the name of the feature -->
     <string name="listing_description_highlight_import">Импорт: переносите пароли из браузеров и других менеджеров паролей.</string>
     <!-- Android only. A list item that starts with the name of the feature -->
     <string name="listing_description_highlight_credential_exchange_android">Обмен учётными данными: переносите пароли и ключи доступа напрямую между Keyguard и другими приложениями на устройстве.</string>
-    <string name="listing_description_highlight_export">Экспорт: сохраняйте записи с вложениями в зашифрованный ZIP-архив или базу KeePass.</string>
-    <string name="listing_description_highlight_backup">Резервные копии: храните версии снимков хранилища в папке, на сервере WebDAV или в S3-совместимом хранилище.</string>
+    <string name="listing_description_highlight_export">Экспорт: сохраняйте элементы и вложения в зашифрованном ZIP-архиве или базе данных KeePass.</string>
+    <string name="listing_description_highlight_backup">Резервные копии: храните снимки хранилища за разные даты в папке, на сервере WebDAV или в S3-совместимом хранилище.</string>
     <string name="listing_description_highlight_attachment_preview">Вложения: загружайте файлы в хранилище и просматривайте изображения, текст и ZIP-архивы без сохранения на диск.</string>
     <!-- A list item that starts with the name of the feature. A send is a Bitwarden feature for sharing text or a file -->
-    <string name="listing_description_highlight_sends">Отправки: делитесь текстом или файлом по временной ссылке, при желании задавая пароль или лимит доступа.</string>
+    <string name="listing_description_highlight_sends">Send: делитесь текстом или файлом по временной ссылке. При желании задайте пароль или ограничьте число просмотров.</string>
     <!-- Android only. A list item that starts with the name of the platform -->
-    <string name="listing_description_highlight_wear_os_android">Wear OS: смотрите записи и одноразовые пароли на часах и входите в приложения на часах.</string>
+    <string name="listing_description_highlight_wear_os_android">Wear OS: просматривайте элементы и одноразовые пароли на часах и входите в приложения для часов.</string>
     <!-- A list item that starts with the name of the feature -->
-    <string name="listing_description_highlight_linked_devices">Связанные устройства (бета): синхронизируйте настройки приложения, включая почтовые переадресаторы и словари, напрямую между устройствами.</string>
-    <string name="listing_description_highlight_other">Расширенные функции: массовые действия, подстановки в полях и переопределения URL.</string>
+    <string name="listing_description_highlight_linked_devices">Связанные устройства (бета): синхронизируйте настройки приложения, в том числе сервисы пересылки почты и списки слов, напрямую между устройствами.</string>
+    <string name="listing_description_highlight_other">Дополнительные возможности: массовые действия, подстановки в полях и правила замены URL.</string>
     <string name="listing_description_highlight_design">Интерфейс: дизайн Material You со светлой, тёмной и чёрной темами.</string>
     <!-- Android only. A sentence shown below the lists of features -->
     <string name="listing_description_platforms_android">Keyguard также доступен для Linux, macOS и Windows.</string>
@@ -55,7 +57,7 @@
     <!-- Android only. A heading above the list of Android permissions and what the app uses each of them for -->
     <string name="listing_description_permissions_android">Как приложение использует заявленные разрешения</string>
     <!-- Android only. A list item that starts with the name of an Android permission, do not translate the name -->
-    <string name="listing_description_permission_query_all_packages_android">QUERY_ALL_PACKAGES: выводит список установленных приложений при привязке приложения к записи и показывает его имя и значок.</string>
+    <string name="listing_description_permission_query_all_packages_android">QUERY_ALL_PACKAGES: позволяет показать список установленных приложений при привязке приложения к элементу, а также имя и значок связанного приложения.</string>
     <!-- A content description shown below the Home screenshot, made with the default settings -->
     <string name="listing_screenshot_home_default">Главный экран</string>
     <!-- A content description shown below the Home screenshot, made with the dark theme settings -->

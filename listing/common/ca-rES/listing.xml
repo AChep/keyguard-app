@@ -29,6 +29,8 @@
     <string name="listing_description_highlight_gpg_agent">Agent i eines GPG: Signa i desxifra des d\'altres apps o a Keyguard amb claus GPG que no surten mai de la caixa forta.</string>
     <!-- Desktop only. A list item that starts with the name of the feature. Coding agents are AI tools that write code -->
     <string name="listing_description_highlight_environments_desktop">Entorns (beta): Desa variables d\'entorn, com claus API, a la caixa forta i passa-les a eines locals i agents de programació.</string>
+    <!-- A shared vault is a peer-to-peer account. The owner grants guests access to collections of items. -->
+    <string name="listing_description_highlight_shared_vaults">Shared vaults let you choose who can view or edit each collection.</string>
     <string name="listing_description_highlight_multiple_accounts">Diversos comptes: Inicia sessió en diversos comptes de Bitwarden i KeePass i consulta\'n els elements en una sola caixa forta.</string>
     <!-- A list item that starts with the name of the feature. The server is a Bitwarden server that the user hosts -->
     <string name="listing_description_highlight_self_hosted">Servidors propis: Connecta\'t al teu servidor amb inici de sessió únic, certificats de client i capçaleres HTTP personalitzades.</string>

@@ -21,6 +21,7 @@
     <string name="actions">Acțiuni</string>
     <string name="open_in_keyguard_action">Deschide în Keyguard</string>
     <string name="more">Mai multe</string>
+    <string name="show_more">Show more</string>
     <string name="server">Server</string>
     <string name="confirm">Confirmă</string>
     <!-- Returns to the previous step -->
@@ -586,6 +587,8 @@
     <string name="ciphers_action_refresh_gpg_public_key_confirmation_text">Keyguard va contacta serverul de chei GPG configurat folosind amprenta acestei chei. Dacă este găsită o cheie publică potrivită, Keyguard va actualiza cheia publică stocată, metadatele cheii și starea serverului de chei pentru acest element.</string>
     <string name="ciphers_action_verify_gpg_public_key_title">Verifică cheia publică GPG</string>
     <string name="ciphers_action_change_gpg_key_expiry_title">Schimbă data expirării cheii GPG</string>
+    <string name="ciphers_action_create_ssh_key_from_gpg_key_message">Copies this GPG key's authentication key to a new item that the SSH agent can use. The copy is independent: it keeps working if you later replace or revoke the GPG key.</string>
+    <string name="ciphers_action_create_ssh_key_from_gpg_key_failed_title">Failed to copy the authentication key</string>
     <string name="ciphers_action_archive_title">Arhivează</string>
     <string name="ciphers_action_archive_confirmation_title">Muți în arhivă?</string>
     <string name="ciphers_action_unarchive_title">Restaurează din arhivă</string>
@@ -802,6 +805,7 @@
     <string name="gpg_key_expiry_subkey_weak_self_signature_algorithms">Semnată cu algoritmi slabi (<xliff:g id="algorithms" example="SHA-1, RIPEMD-160">%1$s</xliff:g>). La reînnoire, semnătura este refăcută cu un algoritm modern.</string>
     <string name="gpg_key_expiry_capability_sign">semnare</string>
     <string name="gpg_key_expiry_capability_encrypt">criptare</string>
+    <string name="gpg_key_expiry_capability_authenticate">authenticate</string>
     <string name="gpg_key_expiry_preset_one_year">Un an</string>
     <string name="gpg_key_expiry_preset_two_years">Doi ani</string>
     <string name="gpg_key_expiry_preset_five_years">Cinci ani</string>
@@ -1119,7 +1123,6 @@
     <string name="scanqr_supported_title">Ce poți scana</string>
     <string name="scanqr_passkey_text">Conectează-te sau creează o cheie de acces pe un dispozitiv din apropiere.</string>
     <string name="scanqr_browser_text">Completează date de conectare în extensia de browser Keyguard.</string>
-    <string name="scanqr_web_text">Trimite câmpurile și atașamentele selectate către un browser.</string>
     <string name="scanqr_link_text">Sincronizează setările aplicației cu alt dispozitiv pe care rulează Keyguard.</string>
     <string name="scanqr_authenticator_text">Adaugă o parolă de unică folosință la date de conectare noi sau existente.</string>
     <string name="scanqr_migration_text">Importă conturi dintr-un cod QR de export.</string>
@@ -1127,7 +1130,7 @@
     <string name="scanqr_unsupported_error">Acest cod QR nu este valid, a expirat sau nu este acceptat aici.</string>
     <string name="scanqr_ios_passkey_camera_note">Scanează acest cod cu aplicația Cameră de pe iPhone pentru a folosi o cheie de acces de pe un dispozitiv din apropiere.</string>
     <string name="scanqr_confirm_browser_text">Continuă doar dacă ai pornit o conexiune cu telefonul în extensia Keyguard pe un computer în care ai încredere.</string>
-    <string name="scanqr_confirm_web_text">Continuă doar dacă ai deschis <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> pe un computer în care ai încredere.</string>
+    <string name="scanqr_confirm_item_share_text">Only continue if you see the QR code in Keyguard or at <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> on a device you trust.</string>
     <!-- An authenticator key is the setup secret used to generate one-time passwords. -->
     <string name="scanqr_authenticator_title">Adaugă cheie autentificator</string>
     <string name="scanqr_authenticator_suggested_logins">Date de conectare sugerate</string>
@@ -1577,17 +1580,106 @@
     <string name="addnative_private_text">Doar tu poți deschide acest seif. Nu îl vei putea partaja mai târziu.</string>
     <string name="addnative_shared_text">Acest seif îți aparține și alegi cine poate vedea sau edita fiecare colecție.</string>
     <string name="addnative_guide_action">Cum funcționează</string>
-    <string name="addnative_copy_relay">Copy settings from Linked devices</string>
-    <string name="addnative_relay_token_requires_server">Enter a custom relay URL to use an access token.</string>
+    <string name="addnative_copy_relay">Copiază setările din secțiunea Dispozitive asociate</string>
+    <string name="addnative_relay_token_requires_server">Introdu un URL personalizat pentru releu ca să folosești un token de acces.</string>
     <!-- Shown in the portable app, which people can copy with its data -->
     <string name="addnative_portable_copy_title">Nu folosi două copii ale aplicației portabile</string>
     <string name="addnative_portable_copy_text">Aplicația portabilă își păstrează datele în propriul dosar. Copiile acelui dosar contează ca un singur dispozitiv și nu se sincronizează între ele. Pentru a folosi acest seif pe alt computer, adaugă-l acolo ca dispozitiv nou.</string>
     <string name="addnative_relay_storage_text">Cu stocarea pe releu activată pe ambele dispozitive, releul poate păstra modificările criptate timp de până la <xliff:g id="retention" example="7 days">%1$s</xliff:g>. Altfel, ambele dispozitive trebuie să fie online pentru a se sincroniza. Dispozitivele noi preiau această setare.</string>
     <!-- Pairing, invitations and recovery -->
-    <string name="native_pair_premium_required">This vault uses Keyguard’s relay server. Pairing requires a Premium purchase on both devices. To use your own relay, open Sync → Relay server on the device showing the code.</string>
-    <string name="native_relay_guide_action">How to host a relay server</string>
+    <string name="native_pair_premium_required">Pentru a asocia dispozitivele prin serverul releu Keyguard, trebuie să cumperi Premium pe ambele dispozitive. Pentru a folosi propriul server releu, schimbă setarea „Server releu” pe dispozitivul pe care se află seiful. Dacă dispozitivul nou afișează codul, schimbă setarea și acolo.</string>
+    <string name="native_relay_guide_action">Cum să găzduiești un server releu</string>
+    <!-- Vault invitations are for the same person on two linked devices. Inviting another person uses a separate flow. -->
+    <string name="linked_vault_title">Invitații de acces la seif</string>
+    <string name="linked_vault_review_action">Verifică invitațiile de acces la seif</string>
+    <string name="linked_vault_refresh_requested">Reîmprospătare solicitată</string>
+    <string name="linked_vault_relay_settings">Setările serverului releu</string>
+    <string name="linked_vault_relay_label">Vault relay · <xliff:g id="relay" example="https://relay.example.org">%1$s</xliff:g></string>
+    <!-- Receiving setup. Local means this device and remote means the other linked device. -->
+    <string name="linked_vault_setup_enable">Activează invitațiile de acces la seif</string>
+    <string name="linked_vault_setup_enable_action">Activează</string>
+    <string name="linked_vault_setup_required_local">Activează invitațiile pe acest dispozitiv pentru a primi seifuri.</string>
+    <string name="linked_vault_setup_password_hint">Pentru a primi un seif aici, activează invitațiile cu parola aplicației.</string>
+    <string name="linked_vault_setup_preparing">Se pregătește primirea invitațiilor. Lasă Keyguard deschis până când releul confirmă.</string>
+    <string name="linked_vault_setup_remote">Configurează invitațiile de acces la seif pe celălalt dispozitiv.</string>
+    <string name="linked_vault_setup_required_remote">Actualizează aplicația Keyguard pe celălalt dispozitiv, apoi deblocheaz-o cu parola aplicației pentru a activa invitațiile.</string>
+    <string name="linked_vault_setup_mac">Pentru invitațiile la seif este necesară aplicația desktop Keyguard pe Mac-ul asociat.</string>
+    <string name="linked_vault_setup_mac_hint">Pe Mac-ul asociat, deschide aplicația desktop Keyguard și deblocheaz-o cu parola aplicației cât timp ești online. Aplicația nativă pentru macOS nu acceptă invitații.</string>
+    <string name="linked_vault_setup_unsupported">Acest dispozitiv nu este compatibil cu invitațiile de acces la seif.</string>
+    <string name="linked_vault_setup_relay_storage">Activează opțiunea Stocare releu pe toate dispozitivele asociate.</string>
+    <!-- Send a vault invitation to another device belonging to the same person. -->
+    <string name="linked_vault_send_intro">Trimite o invitație către un dispozitiv asociat. O poți accepta mai târziu, chiar dacă acest dispozitiv este offline.</string>
+    <string name="linked_vault_send_empty">Nu există dispozitive asociate. Poți totuși adăuga un dispozitiv folosind un cod.</string>
+    <string name="linked_vault_send_pairing_code_action">Folosește un cod de asociere</string>
+    <string name="linked_vault_send_refresh_action">Reîmprospătează lista de dispozitive</string>
+    <string name="linked_vault_send_action">Trimite invitația</string>
+    <string name="linked_vault_send_again_action">Trimite din nou</string>
+    <string name="linked_vault_send_confirm_title">Verifică accesul la seif</string>
+    <string name="linked_vault_send_confirm_text">Give <xliff:g id="device" example="Laptop">%1$s</xliff:g> access to “<xliff:g id="vault" example="Work">%2$s</xliff:g>”?</string>
+    <string name="linked_vault_send_access_warning"><xliff:g id="device" example="Laptop">%1$s</xliff:g> can act as you in this vault. Expiry or withdrawal can’t revoke a copy it already received.</string>
+    <!-- Withdrawing an invitation cannot remove a device that already received access. -->
+    <string name="linked_vault_send_withdraw_action">Retrage invitația</string>
+    <string name="linked_vault_send_withdraw_warning">Withdrawing stops this invitation. It can’t revoke a copy that <xliff:g id="device" example="Laptop">%1$s</xliff:g> already received.</string>
+    <!-- Receive a vault invitation. The sender is the user’s other device. -->
+    <string name="linked_vault_receive_refresh_action">Verifică dacă există invitații</string>
+    <string name="linked_vault_receive_empty">Nicio invitație în așteptare</string>
+    <string name="linked_vault_receive_from"><xliff:g id="type" example="Private vault">%1$s</xliff:g> from <xliff:g id="device" example="Phone">%2$s</xliff:g></string>
+    <string name="linked_vault_receive_accept_action">Acceptă</string>
+    <string name="linked_vault_receive_confirm_title">Accepți invitația?</string>
+    <string name="linked_vault_receive_confirm_text">Add “<xliff:g id="vault" example="Work">%1$s</xliff:g>” from <xliff:g id="device" example="Phone">%2$s</xliff:g>?</string>
+    <string name="linked_vault_receive_access_warning">Acceptă doar invitațiile pe care le-ai trimis chiar tu. Acest dispozitiv va avea aceleași drepturi de acces la seif ca dispozitivul expeditor.</string>
+    <string name="linked_vault_receive_relay_token_hint">Dacă acest releu necesită un token de acces și îi recunoști adresa, introdu tokenul. În caz contrar, lasă câmpul necompletat.</string>
+    <string name="linked_vault_receive_decline_action">Refuză</string>
+    <string name="linked_vault_receive_decline_warning">Decline the invitation to “<xliff:g id="vault" example="Work">%1$s</xliff:g>”? To join later, you’ll need a new invitation from <xliff:g id="device" example="Phone">%2$s</xliff:g>.</string>
+    <!-- Invitation status. The relay can confirm delivery before the other device accepts. -->
+    <string name="linked_vault_status_ready">Gata să primească invitații de acces la seif</string>
+    <string name="linked_vault_status_offline">Waiting for relay storage. Check the connection in <xliff:g id="settings" example="Linked devices">%1$s</xliff:g>.</string>
+    <string name="linked_vault_status_busy">O invitație pentru alt seif este în așteptare.</string>
+    <string name="linked_vault_status_clock_skew">Această invitație devine valabilă mai târziu. Verifică ora pe ambele dispozitive.</string>
+    <string name="linked_vault_status_sending">Se așteaptă confirmarea releului</string>
+    <string name="linked_vault_status_sending_hint">Lasă Keyguard deschis până când invitația este trimisă.</string>
+    <string name="linked_vault_status_sent">Invitație trimisă</string>
+    <string name="linked_vault_status_sent_hint">Acceptă invitația pe dispozitivul asociat înainte să expire. Apoi redeschide Keyguard pe acest dispozitiv pentru a începe sincronizarea.</string>
+    <!-- The vault and Linked devices have separate relay storage settings. Only vault storage is off here. -->
+    <string name="linked_vault_status_sent_no_storage_hint">Poți accepta invitația mai târziu. Menține ambele dispozitive online în același timp pentru a sincroniza elementele, deoarece stocarea pe releu este dezactivată pentru acest seif.</string>
+    <string name="linked_vault_status_already_here">Ai deja acest seif.</string>
+    <string name="linked_vault_status_already_added">Acest dispozitiv este deja înregistrat în seif.</string>
+    <string name="linked_vault_status_already_added_hint">Dacă ai șters seiful de pe acel dispozitiv, elimină vechiul dispozitiv din acest seif înainte de a-l invita din nou.</string>
+    <string name="linked_vault_status_declined">Invitație refuzată</string>
+    <string name="linked_vault_status_withdrawn">Invitația a fost retrasă. O copie deja primită ar putea funcționa în continuare.</string>
+    <string name="linked_vault_status_expired">Invitație expirată</string>
+    <string name="linked_vault_status_missed">O invitație a expirat. Cere-i expeditorului o invitație nouă.</string>
+    <!-- First sync on the receiving device. Sending acceptance and waiting for the sender to confirm are separate steps. -->
+    <string name="linked_vault_first_sync_sending_title">Sending acceptance for “<xliff:g id="vault" example="Work">%1$s</xliff:g>”</string>
+    <string name="linked_vault_first_sync_sending_hint">Keep Keyguard open until the relay confirms. Then open Keyguard on <xliff:g id="device" example="Phone">%1$s</xliff:g>.</string>
+    <string name="linked_vault_first_sync_sent_title">Acceptance sent for “<xliff:g id="vault" example="Work">%1$s</xliff:g>”</string>
+    <string name="linked_vault_first_sync_awaiting_confirmation">Waiting for <xliff:g id="device" example="Phone">%1$s</xliff:g> to confirm</string>
+    <string name="linked_vault_first_sync_accepted_title">Accepted “<xliff:g id="vault" example="Work">%1$s</xliff:g>”</string>
+    <string name="linked_vault_first_sync_waiting">Se așteaptă prima sincronizare</string>
+    <string name="linked_vault_first_sync_storage_hint">Items appear after you open Keyguard on <xliff:g id="device" example="Phone">%1$s</xliff:g> and sync here. You can use the devices at different times.</string>
+    <string name="linked_vault_first_sync_no_storage_hint">Vault relay storage is off. Open Keyguard on <xliff:g id="device" example="Phone">%1$s</xliff:g> and keep both devices online while syncing.</string>
+    <string name="linked_vault_first_sync_rejected_title">Couldn’t connect “<xliff:g id="vault" example="Work">%1$s</xliff:g>”</string>
+    <string name="linked_vault_first_sync_rejected_hint">Your local items are safe. Send a new invitation from <xliff:g id="device" example="Phone">%1$s</xliff:g> to reconnect.</string>
+    <string name="linked_vault_first_sync_view_action">Vezi detaliile sincronizării</string>
+    <!-- The remaining time is a localized duration. The deadline is the local date and time. -->
+    <string name="linked_vault_expiry">Expires in <xliff:g id="remaining" example="3 days">%1$s</xliff:g> (<xliff:g id="deadline" example="Jan 8, 12 PM">%2$s</xliff:g>)</string>
+    <string name="linked_vault_expiry_soon">Expires in less than a minute (<xliff:g id="deadline" example="Jan 8, 12 PM">%1$s</xliff:g>)</string>
+    <!-- Errors and limits for vault invitations. -->
+    <string name="error_linked_vault_premium_relay">Invitațiile de acces la seif prin releul Keyguard necesită o achiziție Premium pe ambele dispozitive. Poți folosi și propriul releu.</string>
+    <string name="error_linked_vault_premium_account">Ai nevoie de Premium pentru a adăuga încă un cont pe acest dispozitiv.</string>
+    <string name="error_linked_vault_relay">Nu s-a putut contacta serverul releu pentru invitații. Verifică conexiunea și încearcă din nou.</string>
+    <string name="error_linked_vault_too_large">Această invitație depășește limita de dimensiune a releului. Încearcă asocierea prin cod.</string>
+    <string name="error_linked_vault_delivery_failed">Releul nu mai păstrează această invitație. Trimite-o din nou.</string>
+    <string name="error_linked_vault_rejected">Celălalt dispozitiv nu s-a putut alătura seifului. Verifică seiful și trimite o invitație nouă.</string>
+    <string name="error_linked_vault_gone">Această invitație nu mai este disponibilă. Verifică dacă ai invitații sau roagă expeditorul să o trimită din nou.</string>
     <string name="native_pair_add_title">Adaugă acest cont pe alt dispozitiv</string>
     <string name="native_pair_join_title">Adaugă de pe alt dispozitiv</string>
+    <!-- Shown on the device that has the vault. The placeholders are the labels the user selects on the other device. -->
+    <string name="native_pair_code_instructions">On the other device, open <xliff:g id="settings" example="Settings">%1$s</xliff:g> → <xliff:g id="add_account" example="Add account">%2$s</xliff:g>, choose the same vault type, then select “<xliff:g id="option" example="Add from another device">%3$s</xliff:g>” → “<xliff:g id="method" example="Scan a code">%4$s</xliff:g>”.</string>
+    <!-- Shown on the device that is being added. The placeholders are the labels the user selects on the other device. -->
+    <string name="native_pair_join_code_instructions">On a device that has the vault, open the vault in <xliff:g id="settings" example="Settings">%1$s</xliff:g> and add a device. Select “<xliff:g id="option" example="Use a pairing code">%2$s</xliff:g>” if it’s offered, then “<xliff:g id="method" example="Scan a code">%3$s</xliff:g>”.</string>
+    <!-- Shown before a new device is added to a vault. "It" is that device. -->
+    <string name="native_pair_access_warning">Add only your own device. It gets your full access to “<xliff:g id="vault" example="Work">%1$s</xliff:g>”.</string>
     <!-- Names the other side of a pairing, on its own line under the pairing titles. Here: the user’s other device. -->
     <string name="native_pair_peer_label">Celălalt dispozitiv al tău</string>
     <string name="native_pair_invite_title">Invită o persoană</string>
@@ -1720,7 +1812,6 @@
     <string name="native_devices_removed_section_title">Dispozitive eliminate</string>
     <string name="native_devices_alone_title">Doar pe acest dispozitiv</string>
     <string name="native_devices_alone_text">Adaugă acest seif pe alt dispozitiv pentru a menține ambele dispozitive sincronizate.</string>
-    <string name="native_devices_add_text">Afișează un cod aici. Pe celălalt dispozitiv, adaugă un cont, alege „<xliff:g id="type" example="Private vault">%1$s</xliff:g>”, apoi „<xliff:g id="option" example="Add from another device">%2$s</xliff:g>”.</string>
     <string name="native_devices_how_remove_title">Înlocuit sau pierdut</string>
     <string name="native_devices_how_remove_text">Înlocuirea unui dispozitiv oprește sincronizarea. Dacă ești proprietarul seifului, raportarea ca pierdut oprește și editările ulterioare. Dacă ești invitat, cere proprietarului să oprească editările de pe dispozitiv.</string>
     <string name="native_devices_how_sync_text">Dispozitivele tale se sincronizează direct când este posibil. Altfel, un releu transmite modificările criptate. Cu stocarea pe releu activată pe ambele dispozitive, releul poate păstra modificările cât timp unul dintre ele este offline.</string>
@@ -1739,19 +1830,19 @@
     <string name="native_device_remove_self_title">Elimină acest dispozitiv</string>
     <string name="native_device_remove_self_text">Acest seif va deveni doar pentru citire pe acest dispozitiv. Celelalte dispozitive ale tale nu vor fi notificate.</string>
     <string name="native_device_remove_self_summary">Păstrează o copie doar pentru citire pe acest dispozitiv.</string>
-    <string name="native_device_details">Device details</string>
-    <string name="native_device_details_failed">Couldn’t load device details</string>
-    <string name="native_device_unavailable">This device is no longer available in this vault.</string>
-    <string name="native_device_id">Device ID</string>
-    <string name="native_device_first_seen">First seen on this device</string>
-    <string name="native_device_last_contact">Last contact</string>
-    <string name="native_device_removal_received">Removal received</string>
-    <string name="native_device_compatibility">Compatibility</string>
-    <string name="native_device_formats">Vault format versions</string>
+    <string name="native_device_details">Detalii despre dispozitiv</string>
+    <string name="native_device_details_failed">Detaliile dispozitivului nu au putut fi încărcate</string>
+    <string name="native_device_unavailable">Acest dispozitiv nu mai este disponibil în acest seif.</string>
+    <string name="native_device_id">ID-ul dispozitivului</string>
+    <string name="native_device_first_seen">Văzut pentru prima dată pe acest dispozitiv</string>
+    <string name="native_device_last_contact">Ultimul contact</string>
+    <string name="native_device_removal_received">Detaliile eliminării au fost primite</string>
+    <string name="native_device_compatibility">Compatibilitate</string>
+    <string name="native_device_formats">Versiunile formatului seifului</string>
     <string name="native_device_profiles">Session profile IDs</string>
     <string name="native_device_profile_floor">Minimum session profile</string>
-    <string name="native_device_reported_at">Last reported</string>
-    <string name="native_device_not_reported">No compatibility information received yet</string>
+    <string name="native_device_reported_at">Ultima raportare</string>
+    <string name="native_device_not_reported">Nu s-au primit încă informații despre compatibilitate</string>
     <string name="native_device_connected">Conectat acum</string>
     <!-- Status of a device that has been removed from a vault. -->
     <string name="native_device_removed">Eliminat din sincronizare</string>
@@ -1765,6 +1856,29 @@
     <string name="native_device_cut_text">Această acțiune oprește editările ulterioare de pe acest dispozitiv. Editările care nu au ajuns încă la tine pot dispărea.</string>
     <string name="native_device_cut_title">Oprește editările unui dispozitiv</string>
     <string name="native_device_lost_title">Raportează dispozitivul ca pierdut</string>
+    <!-- Device diagnostics -->
+    <string name="native_device_versions">Sync versions didn’t match</string>
+    <!-- Short form of native_device_versions beside a device name in the sync status popup. -->
+    <string name="native_device_versions_short">Versions didn’t match</string>
+    <string name="native_device_versions_own">Update Keyguard on both devices, then unlock the vault on each.</string>
+    <string name="native_device_versions_shared">Update Keyguard here and ask the other person to update it too. Then each of you can unlock the vault.</string>
+    <string name="native_device_versions_shared_named">Update Keyguard here and ask <xliff:g id="person" example="Ann">%1$s</xliff:g> to do the same. Then each of you can unlock the vault.</string>
+    <string name="native_device_relay_size">Relay size limit</string>
+    <string name="native_device_relay_size_own">A message is too large for relay storage. Keep Keyguard open and unlocked on both devices to sync live.</string>
+    <string name="native_device_relay_size_shared">A message is too large for relay storage. Ask <xliff:g id="person" example="Ann">%1$s</xliff:g> to open and unlock Keyguard while you do the same.</string>
+    <string name="native_device_live_only">Live sync only</string>
+    <string name="native_device_live_only_text">Relay storage is off here. Keep Keyguard open and unlocked on both devices to sync.</string>
+    <string name="native_device_live_reset">Live sync can resume on <xliff:g id="date" example="Jan 2, 2027">%2$s</xliff:g> at <xliff:g id="time" example="2:00 AM">%1$s</xliff:g>.</string>
+    <string name="native_device_live_reset_relay">Live sync can resume on <xliff:g id="date" example="Jan 2, 2027">%2$s</xliff:g> at <xliff:g id="time" example="2:00 AM">%1$s</xliff:g>. The relay may still deliver changes.</string>
+    <!-- Device connection -->
+    <string name="native_device_connection">Connection</string>
+    <string name="native_device_direct">Direct connection</string>
+    <string name="native_device_local_network">Local network</string>
+    <string name="native_device_turn">Via TURN</string>
+    <string name="native_device_turn_text">A server forwards this live connection.</string>
+    <string name="native_device_relay">Via relay</string>
+    <string name="native_device_path_unknown">Path unknown</string>
+    <string name="native_device_received">Received changes</string>
     <!-- Removal previews -->
     <string name="native_removal_newest">Ultima modificare de la <xliff:g id="device" example="Ann, Pixel 9">%1$s</xliff:g> a sosit la <xliff:g id="date" example="24 Nov 2026">%2$s</xliff:g>.</string>
     <string name="native_removal_none_held">Acest dispozitiv nu a primit nicio modificare de la <xliff:g id="device" example="Ann, Pixel 9">%1$s</xliff:g>.</string>
@@ -1784,6 +1898,32 @@
     <!-- Shown when reviewing a removal or an access change. New keys that don’t fit in the removal are sent in later changes. -->
     <string name="native_removal_left_out_keys">Unele chei noi nu încap în această modificare și vor fi trimise în modificări ulterioare.</string>
     <string name="native_removal_enrols_another">Această persoană păstrează accesul pe celelalte dispozitive ale sale și poate adăuga unul nou. Pentru a împiedica asta, elimin-o din seif.</string>
+    <!-- Shared item notices -->
+    <string name="native_items_restricted_text">These items are no longer available on this device.</string>
+    <string name="native_item_reopen_text">These details are no longer available. If you still have access, reopen the item.</string>
+    <!-- Status in place of a field value. Only a value that has not arrived can be requested by syncing. -->
+    <string name="native_value_not_received">Not received yet</string>
+    <string name="native_value_unavailable">Unavailable on this device</string>
+    <!-- Items waiting -->
+    <string name="native_waiting_title">Items waiting</string>
+    <string name="native_waiting_headline">Waiting for changes</string>
+    <string name="native_waiting_checking">Checking changes…</string>
+    <string name="native_waiting_failed">Couldn’t check changes</string>
+    <string name="native_waiting_failed_text">Keyguard couldn’t check this device for missing changes. Try again.</string>
+    <string name="native_waiting_other">Other changes pending</string>
+    <string name="native_waiting_other_text">Keyguard needs more information before it can show what changed.</string>
+    <string name="native_waiting_help">How to finish syncing</string>
+    <string name="native_waiting_values">Missing values</string>
+    <string name="native_waiting_values_text">Some values are unavailable on this device.</string>
+    <string name="native_waiting_earlier">Earlier changes</string>
+    <string name="native_waiting_earlier_text">Some edit history is missing. You can still use the values on this device.</string>
+    <string name="native_waiting_after_sync">Some changes are still missing after syncing.</string>
+    <string name="native_waiting_empty">No items waiting</string>
+    <string name="native_waiting_password">Password unavailable</string>
+    <string name="native_waiting_item_earlier">Earlier changes pending</string>
+    <!-- Sync guidance -->
+    <string name="native_sync_guidance">Open Keyguard on another device with these changes and unlock the vault.</string>
+    <string name="native_sync_guidance_own">Open Keyguard on another of your devices with these changes and unlock the vault.</string>
     <!-- Sync status and relay -->
     <string name="native_sync_add_device">Adaugă un dispozitiv</string>
     <!-- Shown instead of the list of other devices when the vault is only on this device. -->
@@ -1800,24 +1940,45 @@
     <string name="native_sync_too_old">Actualizează Keyguard pentru a sincroniza acest seif</string>
     <string name="native_sync_relay_error_network">Verifică conexiunea. Keyguard va încerca să se reconecteze la releu.</string>
     <string name="native_sync_relay_error_refused">Releul a refuzat conexiunea.</string>
-    <string name="error_native_pair_relay_token">The relay requires a valid access token. Check this vault’s Relay server settings.</string>
-    <string name="native_relay_token_prompt">Enter the access token for this relay only if you recognize its address.</string>
-    <string name="native_relay_token_rejected">The relay rejected the access token. Check the address and try again.</string>
+    <string name="error_native_pair_relay_token">Serverul releu necesită un token de acces valid. Verifică setările din „Server releu”.</string>
+    <string name="native_relay_token_prompt">Introdu tokenul de acces pentru acest releu doar dacă îi recunoști adresa.</string>
+    <string name="native_relay_token_rejected">Releul a respins tokenul de acces. Verifică adresa și încearcă din nou.</string>
     <string name="native_sync_relay_error_busy">Releul este ocupat. Keyguard va încerca să se reconecteze.</string>
     <string name="native_sync_relay_error_other">Releul a închis conexiunea. Keyguard va încerca să se reconecteze.</string>
     <!-- The peer may be a device name or the name of another person. -->
     <string name="native_sync_peer_connected">Conectat la <xliff:g id="peer" example="Pixel 9">%1$s</xliff:g></string>
     <string name="native_sync_last_exchange">Ultimul schimb de date: <xliff:g id="time" example="5m ago">%1$s</xliff:g></string>
     <string name="native_sync_last_exchange_just_now">Ultimul schimb de date: chiar acum</string>
-    <string name="native_sync_relay_hint">Use the same relay URL on every device in this vault. Changes apply only to this device. Leave the URL empty to use Keyguard’s relay.</string>
+    <string name="native_sync_relay_hint">Folosește același URL al releului pe toate dispozitivele din acest seif. Modificările se aplică doar acestui dispozitiv. Lasă URL-ul necompletat pentru a folosi releul Keyguard.</string>
     <string name="native_sync_relay_storage_text">Cu stocarea pe releu activată pe ambele dispozitive, releul poate păstra modificările criptate timp de până la <xliff:g id="retention" example="7 days">%1$s</xliff:g>. Dezactiveaz-o pentru a sincroniza doar când ambele dispozitive sunt online. Această setare se aplică acestui dispozitiv.</string>
-    <!-- Activity and waiting changes -->
+    <!-- Sync activity -->
     <string name="native_sync_activity_title">Activitate</string>
-    <string name="native_sync_sending_section_title">Așteaptă trimiterea</string>
-    <string name="native_sync_waiting_section_title">În așteptare pe acest dispozitiv</string>
     <string name="native_sync_nothing_waiting">Nicio modificare în așteptare</string>
+    <!-- A category of changes, both sent and received. -->
+    <string name="native_sync_vault_changes">Vault changes</string>
+    <!-- Waiting to send -->
+    <string name="native_sync_sending_section_title">Așteaptă trimiterea</string>
+    <string name="native_sync_how_sending_text">Modificări care așteaptă să ajungă pe alt dispozitiv. Dacă ambele dispozitive folosesc stocarea pe releu, releul poate păstra modificările criptate până când celălalt dispozitiv este online.</string>
     <string name="native_sync_oldest">Cea mai veche modificare: <xliff:g id="time" example="3h ago">%1$s</xliff:g></string>
     <string name="native_sync_oldest_just_now">Cea mai veche modificare: chiar acum</string>
+    <string name="native_sending_empty">Nothing queued to send</string>
+    <string name="native_sending_removal">Includes a removal</string>
+    <string name="native_sending_items">Item changes</string>
+    <string name="native_sending_protected">Protected item</string>
+    <string name="native_sending_other">Other changes</string>
+    <string name="native_sending_device_removal">Device removal</string>
+    <string name="native_sending_person_removal">Person removal</string>
+    <string name="native_sending_revocation">Access revoked</string>
+    <string name="native_sending_other_vault">Other vault changes</string>
+    <string name="native_sending_note">A change can leave this list before the other device applies it.</string>
+    <!-- Waiting on this device -->
+    <string name="native_sync_waiting_section_title">În așteptare pe acest dispozitiv</string>
+    <string name="native_sync_how_waiting_text">Aceste modificări vor apărea după ce acest dispozitiv primește datele lipsă.</string>
+    <!-- Time since local receipt of one waiting change, or the oldest of several from this device. -->
+    <string name="native_sync_received_ago">Received <xliff:g id="age" example="6m ago">%1$s</xliff:g></string>
+    <string name="native_sync_received_now">Received just now</string>
+    <string name="native_sync_oldest_received_ago">Oldest received <xliff:g id="age" example="18m ago">%1$s</xliff:g></string>
+    <string name="native_sync_oldest_received_now">Oldest received just now</string>
     <string name="native_sync_waiting_key_title">Se așteaptă o cheie</string>
     <string name="native_sync_waiting_key_text">Keyguard poate aplica modificările după ce sosește cheia.</string>
     <string name="native_sync_waiting_removal_title">Se așteaptă o eliminare</string>
@@ -1828,15 +1989,44 @@
     <string name="native_sync_waiting_next_sync_text">Keyguard va verifica din nou la următoarea sincronizare.</string>
     <!-- Title of a row in the list of changes waiting on this device. The placeholder is a person or device name. -->
     <string name="native_sync_over_limit">Limita zilnică atinsă pentru modificările de la <xliff:g id="sender" example="Ann">%1$s</xliff:g></string>
-    <string name="native_sync_over_limit_text">Keyguard va procesa modificările rămase mâine.</string>
-    <string name="native_sync_how_sending_text">Modificări care așteaptă să ajungă pe alt dispozitiv. Dacă ambele dispozitive folosesc stocarea pe releu, releul poate păstra modificările criptate până când celălalt dispozitiv este online.</string>
-    <string name="native_sync_how_waiting_text">Aceste modificări vor apărea după ce acest dispozitiv primește datele lipsă.</string>
+    <string name="native_sync_over_limit_own">Daily limit reached for your changes</string>
+    <string name="native_sync_over_limit_reset_text">This device can receive more of these changes after the limit resets at midnight UTC.</string>
+    <!-- Transfer details -->
+    <string name="native_transfer_failed">Couldn’t load transfer details</string>
+    <string name="native_transfer_unavailable">Transfer details are unavailable for this device.</string>
+    <!-- Transfer limits -->
+    <string name="native_transfer_limits">Transfer limits</string>
+    <string name="native_transfer_usage">Daily usage for <xliff:g id="person" example="Marta">%1$s</xliff:g></string>
+    <string name="native_transfer_usage_own">Your daily usage</string>
+    <string name="native_transfer_reset">Resets <xliff:g id="date" example="Dec 29, 2026">%2$s</xliff:g> at <xliff:g id="time" example="2:00 AM">%1$s</xliff:g></string>
+    <string name="native_transfer_show_remaining">Remaining</string>
+    <string name="native_transfer_show_used">Used</string>
+    <!-- The vertical line on each transfer bar marks the fraction of the 24-hour period before or after reset. -->
+    <string name="native_transfer_time_left">Time until reset · <xliff:g id="percent" example="57%">%1$s</xliff:g></string>
+    <string name="native_transfer_time_used">Time since reset · <xliff:g id="percent" example="43%">%1$s</xliff:g></string>
+    <string name="native_transfer_received">Received</string>
+    <string name="native_transfer_entries">Item changes and files</string>
+    <string name="native_transfer_sent">Sent in reply</string>
+    <string name="native_transfer_replies">Replies</string>
+    <string name="native_transfer_files">File data</string>
+    <string name="native_transfer_amount_used"><xliff:g id="used" example="128 KiB">%1$s</xliff:g> of <xliff:g id="limit" example="1 MiB">%2$s</xliff:g> used</string>
+    <string name="native_transfer_amount_remaining"><xliff:g id="remaining" example="128 B">%1$s</xliff:g> of <xliff:g id="limit" example="64 MiB">%2$s</xliff:g> left</string>
+    <!-- Used only if rounding the amount to a readable size would make it look equal to the limit. -->
+    <string name="native_transfer_almost_used">Almost <xliff:g id="limit" example="64 MiB">%1$s</xliff:g> used</string>
+    <string name="native_transfer_almost_remaining">Almost <xliff:g id="limit" example="64 MiB">%1$s</xliff:g> left</string>
+    <string name="native_transfer_over"><xliff:g id="excess" example="1 B">%1$s</xliff:g> over the <xliff:g id="limit" example="64 MiB">%2$s</xliff:g> limit</string>
+    <string name="native_transfer_percent_less">&lt;<xliff:g id="percent" example="1%">%1$s</xliff:g></string>
+    <string name="native_transfer_percent_more">&gt;<xliff:g id="percent" example="99%">%1$s</xliff:g></string>
+    <string name="native_transfer_reached">Daily limit reached</string>
+    <string name="native_transfer_no_allowance">No daily allowance</string>
+    <string name="native_transfer_note">This device counts usage per person, even when a change arrives through someone else’s device.</string>
     <!-- Mailbox -->
     <!-- The mailbox is the relay storage that holds encrypted changes for this device while it is offline. -->
     <string name="native_sync_mailbox_section_title">Ultima verificare a cutiei poștale</string>
     <string name="native_sync_mailbox_nothing">Nimic nou</string>
     <!-- Result of the last mailbox check. -->
     <string name="native_sync_mailbox_retry">Releul i-a cerut lui Keyguard să aștepte</string>
+    <string name="native_sync_mailbox_retry_until">The relay asked Keyguard to wait until <xliff:g id="date_time" example="Dec 28, 2026, 2:30:15 PM">%1$s</xliff:g></string>
     <!-- Result of the last mailbox check. -->
     <string name="native_sync_mailbox_ticket">Keyguard va verifica din nou după reconectare</string>
     <string name="native_sync_mailbox_unsupported">Acest releu nu stochează modificări pentru dispozitivele offline</string>
@@ -1845,26 +2035,26 @@
     <string name="native_sync_mailbox_failed">Verificarea a eșuat</string>
     <string name="native_sync_mailbox_not_yet">Încă neverificată</string>
     <!-- Storage -->
-    <string name="native_storage_manage">Manage storage</string>
-    <string name="native_storage_unavailable">Storage details are unavailable for this vault.</string>
-    <string name="native_storage_failed">Couldn’t load storage details</string>
+    <string name="native_storage_manage">Gestionează spațiul de stocare</string>
+    <string name="native_storage_unavailable">Detaliile despre stocare nu sunt disponibile pentru acest seif.</string>
+    <string name="native_storage_failed">Nu s-au putut încărca detaliile despre stocare</string>
     <string name="native_storage_file_options">Options for <xliff:g id="file" example="Trip.zip">%1$s</xliff:g></string>
-    <string name="native_storage_files_more">Show more files</string>
-    <string name="native_storage_files_title">Files on this device</string>
-    <string name="native_storage_files_empty">No attachment files stored on this device</string>
+    <string name="native_storage_files_more">Afișează mai multe fișiere</string>
+    <string name="native_storage_files_title">Fișiere stocate pe acest dispozitiv</string>
+    <string name="native_storage_files_empty">Nu există fișiere atașate stocate pe acest dispozitiv</string>
     <string name="native_storage_file">Attachment <xliff:g id="id" example="1a2b3c4d">%1$s</xliff:g></string>
-    <string name="native_storage_original">Added on this device</string>
-    <string name="native_storage_automatic">Kept by sync</string>
-    <string name="native_storage_offline">Kept for offline use</string>
-    <string name="native_storage_history">Item history</string>
-    <string name="native_storage_cache">Temporary copy</string>
+    <string name="native_storage_original">Adăugat pe acest dispozitiv</string>
+    <string name="native_storage_automatic">Păstrat prin sincronizare</string>
+    <string name="native_storage_offline">Păstrat pentru utilizare offline</string>
+    <string name="native_storage_history">Istoricul elementului</string>
+    <string name="native_storage_cache">Copie temporară</string>
     <string name="native_storage_cache_used">Last used <xliff:g id="date" example="Nov 15, 2026">%1$s</xliff:g></string>
-    <string name="native_storage_clear">Clear cache</string>
-    <string name="native_storage_clear_file">Clear temporary copy</string>
-    <string name="native_storage_cache_empty">No temporary files to clear</string>
-    <string name="native_storage_cache_help">Only temporary downloads are removed.</string>
+    <string name="native_storage_clear">Șterge memoria cache</string>
+    <string name="native_storage_clear_file">Șterge copia temporară</string>
+    <string name="native_storage_cache_empty">Nu sunt fișiere temporare de șters</string>
+    <string name="native_storage_cache_help">Se șterg doar descărcările temporare.</string>
     <string name="native_storage_clear_text">Remove <xliff:g id="files_and_size" example="3 files · 15 MB">%1$s</xliff:g> from this device? The attachments stay listed in the vault. To open them again, you’ll need another device that still has the files.</string>
-    <string name="native_storage_skipped">Some files are in use or no longer eligible. Keyguard kept them.</string>
+    <string name="native_storage_skipped">Unele fișiere sunt în uz sau nu mai îndeplinesc condițiile pentru ștergere. Keyguard le-a păstrat.</string>
     <string name="native_storage_section_title">Pe acest dispozitiv</string>
     <string name="native_attachment_download_title">Descarcă automat atașamentele</string>
     <string name="native_attachment_download_on_demand">Doar la cerere</string>
@@ -1876,7 +2066,7 @@
     <string name="native_storage_items">Elemente &amp; istoric</string>
     <string name="native_storage_files">Fișiere</string>
     <string name="native_storage_waiting">Modificări în așteptare</string>
-    <!-- Review fields and conflicts -->
+    <!-- Review fields -->
     <string name="native_change_review_required_text">Detaliile s-au schimbat. Verifică-le din nou.</string>
     <string name="native_review_password_modified">Ultima modificare a parolei</string>
     <string name="native_review_icon">Pictogramă personalizată</string>
@@ -1887,19 +2077,48 @@
     <string name="native_review_copies">Copii ale elementului</string>
     <string name="native_review_no_preview">Nicio previzualizare pentru acest câmp.</string>
     <string name="native_review_failed">Nu s-au putut examina aceste modificări. Încearcă din nou.</string>
+    <!-- Conflict discovery and review -->
     <string name="native_conflicts_title">Examinează conflictele</string>
+    <string name="native_conflicts_intro">Open an item to compare changes.</string>
+    <string name="native_conflicts_none_left">No conflicts left</string>
+    <string name="native_conflicts_failed">Couldn’t load conflicts</string>
+    <string name="native_conflicts_badge">Conflicting changes</string>
+    <string name="native_conflicts_view_only">View only</string>
+    <string name="native_conflicts_saved">Version saved</string>
     <string name="native_conflicts_empty">Nicio valoare în conflict pe acest dispozitiv.</string>
     <string name="native_conflicts_help">Aceste câmpuri s-au modificat pe dispozitive diferite. Extinde un câmp pentru a compara versiunile.</string>
     <string name="native_conflicts_read_only">Acest element este doar pentru citire. Poți compara versiunile, dar ai nevoie de acces de editare pentru a alege una.</string>
     <string name="native_conflicts_current">Valoarea curentă</string>
     <string name="native_conflicts_other">Cealaltă valoare</string>
-    <string name="native_conflicts_unavailable">Valoarea nu a fost primită. Sincronizează înainte de a alege o versiune.</string>
+    <string name="native_conflicts_incomplete">All versions must be available before you can choose one.</string>
+    <string name="native_conflicts_after_sync">Some versions are still missing.</string>
     <string name="native_conflicts_deleted">Câmp șters</string>
     <!-- Button: keep this version of a conflicting field. -->
     <string name="native_conflicts_use">Păstrează această versiune</string>
     <string name="native_conflicts_confirm">Salvezi această versiune ca modificare nouă? Celelalte dispozitive o vor primi când se sincronizează.</string>
+    <string name="native_conflicts_confirm_deletion">Keep this field deleted? Other devices will receive this change when they sync.</string>
     <string name="native_conflicts_show">Afișează versiunile</string>
     <string name="native_conflicts_author"><xliff:g id="author" example="Ann">%1$s</xliff:g> · <xliff:g id="device" example="Pixel 9">%2$s</xliff:g> · <xliff:g id="time" example="12:30">%3$s</xliff:g></string>
+    <!-- Item change history -->
+    <string name="native_history_title">Change history</string>
+    <!-- Local clock time under the date of receipt. -->
+    <string name="native_history_received">Received <xliff:g id="time" example="10:42">%1$s</xliff:g></string>
+    <string name="native_history_edit_time">Time on editing device</string>
+    <string name="native_history_partial">Some earlier changes haven’t arrived yet.</string>
+    <string name="native_history_help">Shows changes received on this device. Older values may no longer be available.</string>
+    <string name="native_history_empty">No changes on this device.</string>
+    <string name="native_history_failed">Couldn’t load change history</string>
+    <string name="native_history_more_failed">Couldn’t load older changes</string>
+    <string name="native_history_other">Other fields</string>
+    <!-- Action labels followed by a list of field names, e.g. “Changed · Password, Notes”. -->
+    <string name="native_history_changed">Changed</string>
+    <string name="native_history_removed">Removed</string>
+    <!-- Standalone field names in change history. -->
+    <string name="native_history_favorite">Favorite status</string>
+    <string name="native_history_link">Link</string>
+    <string name="native_history_created">Creation date</string>
+    <string name="native_history_location">Previous location</string>
+    <string name="native_history_type">Item type</string>
     <!-- Kept copies and excluded changes -->
     <!-- Label of a read-only copy of a collection that this device kept after losing access. -->
     <string name="native_kept_copy_title">Copie păstrată</string>
@@ -1926,12 +2145,12 @@
     <string name="native_recovery_code_not_saved">Încă nesalvat</string>
     <string name="native_recovery_code_saved_on">Salvat pe <xliff:g id="date" example="24 Nov 2026">%1$s</xliff:g></string>
     <!-- Native account activity -->
-    <string name="native_activity_title">Activity log</string>
-    <string name="native_activity_more">Show earlier activity</string>
-    <string name="native_activity_help">Times show when this device received each change. Names are current.</string>
-    <string name="native_activity_empty">No activity on this device</string>
-    <string name="native_activity_failed">Couldn’t load the activity log</string>
-    <string name="native_activity_created">Created the vault</string>
+    <string name="native_activity_title">Jurnal de activitate</string>
+    <string name="native_activity_more">Afișează activitatea mai veche</string>
+    <string name="native_activity_help">Orele afișate indică momentul în care acest dispozitiv a primit fiecare modificare. Sunt afișate numele actuale.</string>
+    <string name="native_activity_empty">Nicio activitate pe acest dispozitiv</string>
+    <string name="native_activity_failed">Nu s-a putut încărca jurnalul de activitate</string>
+    <string name="native_activity_created">Crearea seifului</string>
     <string name="native_activity_invited">Invited <xliff:g id="person" example="Ann">%1$s</xliff:g></string>
     <string name="native_activity_removed">Removed <xliff:g id="person" example="Ann">%1$s</xliff:g> from the vault</string>
     <string name="native_activity_renamed">Changed the name of <xliff:g id="person" example="Ann">%1$s</xliff:g></string>
@@ -1945,10 +2164,10 @@
     <string name="native_activity_revoke_view">Revoked view access for <xliff:g id="person" example="Ann">%1$s</xliff:g> in <xliff:g id="collection" example="Family">%2$s</xliff:g></string>
     <string name="native_activity_collection_created">Created collection “<xliff:g id="collection" example="Family">%1$s</xliff:g>”</string>
     <string name="native_activity_collection_deleted">Deleted collection “<xliff:g id="collection" example="Family">%1$s</xliff:g>”</string>
-    <string name="native_activity_icon_changed">Changed the shared vault icon</string>
-    <string name="native_activity_icon_removed">Removed the shared vault icon</string>
+    <string name="native_activity_icon_changed">Pictograma seifului partajat a fost schimbată</string>
+    <string name="native_activity_icon_removed">A eliminat pictograma seifului partajat</string>
     <string name="native_activity_minimum">Set the minimum vault version to <xliff:g id="version" example="2">%1$s</xliff:g></string>
-    <string name="native_activity_keys">Updated collection keys</string>
+    <string name="native_activity_keys">Cheile colecțiilor au fost actualizate</string>
     <!-- Vault fingerprint, separate from the temporary pairing digits. -->
     <!-- The first digit groups of a security code, shortened. -->
     <string name="native_fingerprint_short"><xliff:g id="digits" example="48210 93755 62118">%1$s</xliff:g> …</string>
@@ -2294,6 +2513,12 @@
     <string name="quick_search_no_matches_title">Niciun rezultat</string>
     <string name="quick_search_empty_hint">Tastează pentru a găsi date de conectare.</string>
     <string name="quick_search_select_result_hint">Selectează un rezultat pentru a-i vedea detaliile.</string>
+    <!-- The item's collections determine which fields a member can see and which actions they can take. -->
+    <string name="vault_view_collection_permissions_unavailable_title">Some fields and actions are hidden until Keyguard can check collection permissions.</string>
+    <!-- Links are app and website addresses in a vault item or its copy in a Send. -->
+    <string name="vault_view_uri_load_failed_title">Could not load links</string>
+    <!-- Links that use protected fields, such as the item's password. -->
+    <string name="vault_view_protected_uris_title">Protected links</string>
     <!-- A label for the CVV code of the card -->
     <string name="vault_view_card_cvv_label">Cod de securitate (CVV/CVC)</string>
     <string name="vault_view_saved_to_label">Salvat pe <xliff:g id="email" example="username@example.com">%1$s</xliff:g> la <xliff:g id="host" example="vault.bitwarden.com">%2$s</xliff:g></string>
@@ -2316,6 +2541,9 @@
     <!-- Open navigation to address. The text should be as short as possible! -->
     <string name="vault_view_navigate_action">Indicații</string>
     <string name="vault_view_open_in_browser_action">Deschide în browser</string>
+    <!-- Short action beside “Protected links”. It requests verification before showing the links. -->
+    <string name="vault_view_reveal_protected_uris_action">Reveal</string>
+    <string name="vault_view_reveal_wifi_qr_action">Reveal Wi-Fi QR code</string>
     <string name="vault_status_no_vault_title">Nu ai încă un seif</string>
     <string name="vault_setup_open_keyguard_hint">Deschide Keyguard pentru a-ți crea seiful.</string>
     <string name="vault_recents_title">Recente</string>
@@ -2487,9 +2715,9 @@
     <string name="watchtower_alerts_empty_text">Alertele de securitate despre elementele din seiful tău apar aici.</string>
     <string name="watchtower_alerts_unread_label">Necitită</string>
     <string name="watchtower_mark_all_as_read_title">Marchează-le citite</string>
-    <!-- Android foreground notification for both sharing flows. Do not include vault or website details. -->
-    <string name="notification_vault_share_channel_name">Partajare cu browserul</string>
-    <string name="notification_vault_share_title">Partajare cu un browser</string>
+    <!-- Android foreground notification for browser access and item transfers. Omit vault and website details. -->
+    <string name="notification_vault_share_channel_label">Partajare din seif</string>
+    <string name="notification_vault_share_active_title">Partajare cu un alt dispozitiv</string>
     <string name="notification_vault_share_connected">Conectat · Timp rămas: <xliff:g id="time" example="4:59">%1$s</xliff:g></string>
     <string name="notification_vault_share_requested">Verifică o solicitare de completare · Timp rămas: <xliff:g id="time" example="0:59">%1$s</xliff:g></string>
     <string name="notification_vault_share_review">Verifică</string>
@@ -2525,6 +2753,7 @@
     <string name="exportaccount_wizard_items_detail">Folosește filtrele pentru a alege elementele de exportat.</string>
     <string name="exportaccount_wizard_password_title">Protejează fișierul</string>
     <string name="exportaccount_wizard_password_detail">Keyguard criptează fișierul cu această parolă. Ai nevoie de ea pentru a deschide fișierul.</string>
+    <string name="exportaccount_wizard_storage_permission">Permite accesul la spațiul de stocare pentru a salva exportul</string>
     <string name="exportaccount_wizard_review_title">Verifică exportul</string>
     <string name="exportaccount_wizard_review_detail">Verifică opțiunile alese, apoi exportă fișierul.</string>
     <string name="exportaccount_review_attachments_enabled">Activ, <xliff:g id="size" example="12 MB">%1$s</xliff:g></string>
@@ -3328,6 +3557,7 @@
     <string name="gpg_agent_setup_android_how_does_it_work_1">Agentul GPG primește solicitări de la GnuPG, apoi le transmite aplicației Keyguard, care efectuează operația sensibilă în locul său.</string>
     <string name="gpg_agent_setup_android_how_does_it_work_2">Comunicarea are loc în doi pași: mai întâi, agentul semnalează aplicației să înceapă o sesiune, apoi ambele părți se conectează printr-un canal TCP local și schimbă mesaje criptate. Agentul GPG retransmite mesajele, iar aplicația Keyguard efectuează operațiile propriu-zise.</string>
     <string name="gpg_keys_capability_sign">Semnare</string>
+    <string name="gpg_keys_capability_authenticate">Authenticate</string>
     <string name="gpg_key_status">Starea cheii GPG</string>
     <string name="gpg_key_status_revoked_text">Această cheie GPG a fost revocată și nu ar trebui folosită.</string>
     <string name="gpg_key_status_expired_text">Această cheie GPG a expirat și nu ar trebui folosită.</string>
@@ -3492,15 +3722,14 @@
     <string name="pref_item_automatic_backups_check_destination">Verifică destinația</string>
     <string name="pref_item_automatic_backups_create_repository">Această destinație este goală. Activarea copiilor de rezervă va crea un depozit aici.</string>
     <string name="pref_item_automatic_backups_adopt_empty">Acest depozit nu are instantanee. Activează copiile de rezervă pentru a-l folosi.</string>
-    <plurals name="pref_item_automatic_backups_adopt_repository">
-        <item quantity="one">This repository has %1$d snapshot. The latest is from %2$s. Your retention setting may delete older snapshots.</item>
-        <item quantity="few">This repository has %1$d snapshots. The latest is from %2$s. Your retention setting may delete older snapshots.</item>
-        <item quantity="other">This repository has %1$d snapshots. The latest is from %2$s. Your retention setting may delete older snapshots.</item>
-    </plurals>
+    <string name="pref_item_automatic_backups_adopt_retention_warning">Setarea de păstrare poate duce la ștergerea instantaneelor mai vechi.</string>
+    <!-- The first argument is a full sentence from pref_item_automatic_backups_repository_snapshots_plural. -->
+    <string name="pref_item_automatic_backups_repository_summary"><xliff:g id="snapshots" example="This repository has 3 snapshots.">%1$s</xliff:g> The latest is from <xliff:g id="date" example="1 January 2026, 12:30">%2$s</xliff:g>.</string>
     <string name="pref_item_automatic_backups_setup_again">Configurează din nou copiile de rezervă pentru a verifica destinația înainte de scriere.</string>
     <string name="pref_item_automatic_backups_wizard_title">Configurează copiile de rezervă</string>
     <string name="pref_item_automatic_backups_wizard_destination_title">Alege o destinație</string>
     <string name="pref_item_automatic_backups_wizard_destination_detail">Salvează copiile de rezervă într-un dosar, pe un server WebDAV sau într-un spațiu de stocare compatibil cu S3.</string>
+    <string name="pref_item_automatic_backups_wizard_destination_access">Keyguard are nevoie de acces de citire și scriere la locația copiilor de rezervă.</string>
     <string name="pref_item_automatic_backups_wizard_protection_title">Protejează-ți copiile de rezervă</string>
     <string name="pref_item_automatic_backups_wizard_protection_detail">Adaugă o parolă pentru a cripta fișierele copiilor de rezervă. Păstreaz-o într-un loc sigur; vei avea nevoie de ea pentru a le restaura.</string>
     <string name="pref_item_automatic_backups_wizard_contents_title">Alege ce să păstrezi</string>
@@ -3630,7 +3859,7 @@
     <string name="gpg_user_ids_empty">Niciun ID de utilizator activ</string>
     <string name="gpg_user_ids_retry_at">Marcajele temporale ale semnăturilor cheii împiedică această modificare. Încearcă din nou după %1$s. Verifică dacă ceasurile dispozitivelor tale arată ora corectă.</string>
     <string name="gpg_user_ids_time_conflict">Marcajele temporale ale semnăturilor cheii împiedică această modificare. Verifică dacă ceasurile dispozitivelor tale arată ora corectă.</string>
-    <!-- Vault item picker title shared by field linking and Send to web. -->
+    <!-- Vault item picker title shared by field linking and Send to another device. -->
     <string name="cipher_field_picker_items_title">Alege un element</string>
     <string name="cipher_field_picker_fields_title">Alege un câmp</string>
     <string name="cipher_field_picker_items_empty">Nu există elemente cu parolă sau câmpuri personalizate</string>
@@ -3735,25 +3964,29 @@
     <string name="agent_auto_setup_discard_action">Renunță</string>
     <string name="agent_auto_setup_step_settings_title">Alege setările</string>
     <string name="agent_auto_setup_step_settings_detail">Alege conexiunile și terminalele care vor folosi Keyguard.</string>
+    <string name="agent_auto_setup_step_terminals_detail">Alege terminalele care vor folosi Keyguard.</string>
     <string name="agent_auto_setup_step_review_title">Verifică modificările</string>
     <string name="agent_auto_setup_step_review_detail">Verifică fișierele de mai jos înainte de a aplica modificările.</string>
     <string name="agent_auto_setup_step_review_no_changes_detail">Nu sunt necesare modificări ale fișierelor. Verifică conexiunea cu agentul pentru a continua.</string>
     <string name="agent_auto_setup_step_undo_title">Verifică eliminarea</string>
+    <string name="agent_auto_setup_step_undo_record_detail">Keyguard va elimina înregistrarea acestei configurări. Fișierele tale de configurare nu se vor modifica.</string>
     <string name="agent_auto_setup_step_undo_detail">Elimină setările înregistrate de Keyguard. Verifică fișierele înainte de a continua.</string>
     <string name="agent_auto_setup_step_run_title">Rulează configurarea</string>
     <string name="agent_auto_setup_step_run_detail">Rulează comanda în terminal. Aceasta afișează modificările și îți cere confirmarea înainte de a le aplica.</string>
     <string name="agent_auto_setup_step_check_title">Verifică conexiunea</string>
     <string name="agent_auto_setup_step_check_detail">Deschide un terminal nou pentru a folosi configurarea. Semnarea și autentificarea la distanță mai trebuie testate cu cheia aleasă.</string>
     <string name="agent_auto_setup_step_finish_title">Finalizează</string>
+    <string name="agent_auto_setup_hosts_label">Gazde SSH</string>
+    <string name="agent_auto_setup_terminals_label">Terminale</string>
     <string name="agent_auto_setup_hosts_all">Toate gazdele SSH</string>
     <string name="agent_auto_setup_hosts_one">O singură gazdă SSH sau un alias</string>
     <string name="agent_auto_setup_host_label">Gazdă sau alias</string>
     <string name="agent_auto_setup_host_error">Introdu numele unei gazde sau un alias folosind litere, cifre, puncte, cratime sau liniuțe de subliniere.</string>
-    <string name="agent_auto_setup_ssh_config_only">Doar configurația SSH</string>
     <string name="agent_auto_setup_reviewing_status">Se verifică modificările</string>
     <string name="agent_auto_setup_applying_status">Se aplică modificările</string>
     <string name="agent_auto_setup_review_required_note">Verifică configurația actuală înainte de a continua.</string>
     <string name="agent_auto_setup_apply_action">Aplică modificările</string>
+    <string name="agent_auto_setup_remove_record_action">Elimină înregistrarea configurării</string>
     <string name="agent_auto_setup_remove_action">Elimină configurația</string>
     <string name="agent_auto_setup_check_action">Verifică conexiunea la agent</string>
     <string name="agent_auto_setup_refresh_action">Reîmprospătează verificarea</string>
@@ -3921,6 +4154,20 @@
     <!-- The placeholder is a lowercase connection type, such as “relay” or “local network”. -->
     <string name="app_link_device_behind_via">Nu este actualizat. Conectat prin <xliff:g id="transport" example="relay">%1$s</xliff:g></string>
     <string name="app_link_device_never_seen">Niciodată conectat</string>
+    <!-- Linked device details. A missing inviter name uses the standalone “Linked” label. -->
+    <string name="app_link_device_created">Asociere creată</string>
+    <string name="app_link_device_linked_by">Linked by <xliff:g id="device" example="Pixel 9">%1$s</xliff:g></string>
+    <string name="app_link_device_linked">Asociat</string>
+    <string name="app_link_device_disconnected">Fără conexiune activă</string>
+    <string name="app_link_device_unavailable">Acest dispozitiv nu mai este asociat.</string>
+    <!-- Identifies the device’s public key. This fingerprint is unrelated to biometric unlock. -->
+    <string name="app_link_device_fingerprint">Amprenta dispozitivului</string>
+    <!-- Short status under the Vault invitations heading on a linked device. -->
+    <string name="app_link_invitations_ready">Gata să primească</string>
+    <!-- Standalone summaries in the linked device list. -->
+    <string name="app_link_invitations_pending">Invitație de acces la seif în așteptare</string>
+    <string name="app_link_invitations_setup">Invitațiile de acces la seif necesită configurare</string>
+    <string name="app_link_invitations_unavailable">Invitațiile de acces la seif nu sunt disponibile</string>
     <string name="app_link_transport_lan">rețea locală</string>
     <string name="app_link_transport_stun">conexiune directă</string>
     <string name="app_link_transport_turn">server TURN</string>
@@ -3985,7 +4232,6 @@
     <string name="app_link_pairing_connecting_text">Se conectează la celălalt dispozitiv…</string>
     <string name="app_link_pairing_transferring_text">Se copiază datele…</string>
     <string name="app_link_pairing_sas_title">Introdu aceste cifre pe celălalt dispozitiv</string>
-    <string name="app_link_pairing_sas_compare_title">Verifică dacă celălalt dispozitiv afișează aceleași cifre</string>
     <string name="app_link_pairing_sas_compare_text">Când celălalt dispozitiv afișează aceleași cifre, selectează Da, se potrivesc.</string>
     <string name="app_link_pairing_sas_match_yes">Da, se potrivesc</string>
     <string name="app_link_pairing_sas_enter_title">Introdu cifrele afișate pe celălalt dispozitiv</string>
@@ -4019,15 +4265,18 @@
     <string name="app_link_alert_removed_this_by_former_text">Un dispozitiv care nu mai este asociat a eliminat acest dispozitiv. Dacă nu ai făcut tu asta, asociază-ți din nou dispozitivele.</string>
     <string name="app_link_alert_removed_with_text"><xliff:g id="device" example="Phone">%1$s</xliff:g> a fost eliminat odată cu dispozitivul care l-a adăugat.</string>
     <string name="app_link_alert_left_text"><xliff:g id="device" example="Phone">%1$s</xliff:g> s-a disociat.</string>
-    <!-- Temporary browser access and one-time web transfers. The phone displays the digits. -->
+    <!-- Shared by browser access and one-time item transfers. The phone displays the digits. -->
+    <string name="vault_share_verify_step_title">Verifică conexiunea</string>
     <string name="vault_share_password_safety_note">Introdu parola aplicației doar în Keyguard pe acest dispozitiv.</string>
     <string name="vault_share_confirm_button">Da, continuă</string>
     <string name="vault_share_cancel_button">Nu, anulează</string>
-    <string name="vault_share_time_remaining">Timp rămas: <xliff:g id="time" example="2:59">%1$s</xliff:g></string>
     <string name="vault_share_encryption_title">Criptat end-to-end</string>
-    <string name="vault_share_verify_step_title">Verifică conexiunea</string>
     <string name="vault_share_relay_note">Se conectează prin releul Keyguard</string>
-    <!-- Share with a browser. The phone reviews each login request, even during timed access. -->
+    <string name="vault_share_time_remaining">Timp rămas: <xliff:g id="time" example="2:59">%1$s</xliff:g></string>
+    <string name="vault_share_full_field_name">Full name of field <xliff:g id="number" example="2">%1$d</xliff:g></string>
+    <!-- Shown on both the sending and receiving devices. -->
+    <string name="web_share_keep_open_note">Ține acest ecran deschis până la finalizarea transferului.</string>
+    <!-- Temporary browser access. The phone approves each fill, even during timed access. -->
     <string name="phone_share_title">Partajează cu un browser</string>
     <string name="phone_share_scan_title">Completează date de conectare de pe telefon</string>
     <string name="phone_share_intro_text">Conectează temporar extensia Keyguard. Aprobi fiecare completare pe telefon.</string>
@@ -4041,71 +4290,112 @@
     <string name="phone_share_scan_warning">Scanează doar un cod din extensia Keyguard. Nu folosi niciodată unul de pe un site web sau dintr-un mesaj.</string>
     <string name="phone_share_code_title">Tastează aceste cifre în extensia Keyguard.</string>
     <string name="phone_share_confirm_title">Extensia a acceptat codul introdus?</string>
+    <!-- Waiting for a browser request and reviewing the requested login. -->
     <string name="phone_share_ready_title">Gata pentru solicitări</string>
     <string name="phone_share_ready_text">Ține acest ecran deschis. Pe pagina de conectare, cere extensiei Keyguard să completeze de pe telefon.</string>
     <string name="phone_share_ready_background_text">Pe pagina de conectare, cere extensiei Keyguard să completeze de pe telefon. Atinge notificarea pentru a verifica fiecare solicitare. Blocarea seifului încheie accesul.</string>
+    <string name="phone_share_checking_title">Se verifică solicitarea…</string>
     <string name="phone_share_fill">Completează de pe telefon</string>
+    <string name="phone_share_full_address_label">Adresa web completă</string>
     <string name="phone_share_origin_warning">Verifică adresa din bara de adrese a browserului. Telefonul nu poate verifica adresa raportată de extensie.</string>
+    <!-- On compact screens the address warning and the note about verification appear separately. -->
+    <string name="phone_share_address_warning">Verifică bara de adrese a browserului.</string>
+    <string name="phone_share_origin_note">Telefonul nu poate verifica adresa raportată de extensie.</string>
     <string name="phone_share_choose_login_title">Alege datele de conectare</string>
+    <string name="phone_share_empty_text">Nu există date de conectare eligibile pentru această adresă.</string>
+    <!-- Access duration and the logins available during timed access. -->
     <string name="phone_share_duration_title">Durata accesului</string>
     <string name="phone_share_duration_once">Completează o dată</string>
+    <string name="phone_share_scope_title">Eligible logins in <xliff:g id="account" example="Work">%1$s</xliff:g></string>
     <string name="phone_share_scope_note">Aprobi fiecare solicitare pe telefon.</string>
     <string name="phone_share_select_all_logins">Selectează toate datele de conectare eligibile din acest cont</string>
+    <string name="phone_share_required_login_note">Obligatoriu pentru această completare</string>
     <string name="phone_share_password_retention_warning">Browserul poate păstra parola după încheierea accesului.</string>
     <string name="phone_share_approve_button">Aprobă și completează</string>
     <string name="phone_share_end_access_button">Încheie accesul</string>
     <string name="phone_share_ended_title">Acces încheiat</string>
-    <string name="phone_share_empty_text">Nu există date de conectare eligibile pentru această adresă.</string>
     <string name="phone_share_failed_title">Solicitarea nu a putut fi finalizată</string>
     <string name="phone_share_failed_text">Solicitarea a eșuat sau a expirat. Începe din nou cu un cod nou.</string>
-    <!-- Send to web. Send is a one-time action here, separate from Bitwarden Send. -->
-    <string name="web_share_title">Trimite pe web</string>
-    <string name="web_share_scan_title">Trimite un element în browser</string>
-    <string name="web_share_intro_text">Partajează o singură dată o copie a câmpurilor și atașamentelor selectate. Nu ai nevoie de Keyguard instalat pe computer.</string>
-    <string name="web_share_scan_step_title">Deschide pagina de primire</string>
-    <string name="web_share_address_step_title">Verifică adresa</string>
-    <string name="web_share_verify_step_text">Scanează codul QR, introdu pe pagină cele șase cifre de pe telefon, apoi confirmă pe telefon.</string>
-    <string name="web_share_scanned_verify_step_text">Introdu pe pagină cele șase cifre de pe telefon, apoi confirmă pe telefon.</string>
+    <!-- Send to another device. Send is a one-time action here, separate from Bitwarden Send. -->
+    <string name="item_share_title">Trimite pe alt dispozitiv</string>
+    <string name="item_share_scan_title">Trimite o copie o singură dată</string>
+    <string name="item_share_description">Partajează câmpurile și atașamentele selectate cu Keyguard sau cu un browser.</string>
+    <string name="item_share_scan_step_title">Afișează un cod QR pe celălalt dispozitiv</string>
+    <!-- The first three arguments are menu labels in Keyguard. The last is the browser address. -->
+    <string name="item_share_scan_text">In Keyguard, choose <xliff:g id="vault" example="Vault">%1$s</xliff:g> → <xliff:g id="more" example="More">%2$s</xliff:g> → <xliff:g id="receive" example="Receive from another device">%3$s</xliff:g>. In a browser, open <xliff:g id="address" example="keyguard.dev/receive/">%4$s</xliff:g>.</string>
+    <string name="item_share_check_device_step_title">Verifică dispozitivul de destinație</string>
+    <string name="item_share_verify_step_text">Scanează codul QR. Introdu cele șase cifre pe dispozitivul care va primi datele, apoi confirmă pe telefonul tău.</string>
+    <string name="item_share_scanned_verify_step_text">Introdu cele șase cifre pe dispozitivul care va primi datele, apoi confirmă pe telefonul tău.</string>
     <string name="web_share_send_step_title">Verifică și trimite</string>
     <string name="web_share_send_step_text">Alege un element, verifică câmpurile și atașamentele pe care vrei să le partajezi, apoi atinge „Trimite o dată”.</string>
+    <!-- Shown when the user has already selected an item. -->
     <string name="web_share_selected_step_text">Verifică selecția și atinge „Trimite o dată”.</string>
-    <string name="web_share_encryption_text">Telefonul criptează selecția, iar fila browserului o decriptează. Releul Keyguard nu o poate citi.</string>
-    <string name="web_share_scan_text">Pe un computer în care ai încredere, deschide <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> și afișează codul QR.</string>
-    <string name="web_share_code_title">Introdu aceste șase cifre pe <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g>.</string>
-    <string name="web_share_confirm_title">Pagina de pe <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> a acceptat codul tău?</string>
+    <string name="item_share_encryption_text">Doar dispozitivul care va primi datele poate decripta conținutul selectat. Releul Keyguard nu îl poate citi.</string>
+    <string name="item_share_scan_warning">Nu scana niciodată un cod redirecționat. Scanează doar coduri afișate pe un dispozitiv în care ai încredere.</string>
+    <string name="item_share_code_title">Enter these six digits in Keyguard or at <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> on the other device.</string>
+    <string name="item_share_confirm_title">Did Keyguard or <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> accept the code on the other device?</string>
+    <!-- Choose an item, select fields and attachments, then review the transfer. -->
     <string name="web_share_pick_text">Alege un element. Apoi vei decide ce câmpuri și atașamente trimiți.</string>
     <string name="web_share_search_placeholder">Caută elemente</string>
+    <string name="item_share_unlock_title">Confirmă-ți identitatea</string>
     <string name="web_share_unlock_text">Confirmă-ți identitatea pentru a alege ce partajezi din acest element.</string>
     <string name="web_share_select_title">Alege ce trimiți</string>
-    <string name="web_share_connect_button">Conectează browserul</string>
-    <string name="web_share_end_title">Închei transferul?</string>
-    <string name="web_share_end_text">Va trebui să scanezi un cod QR nou pentru a începe din nou.</string>
-    <string name="web_share_end_button">Încheie transferul</string>
-    <!-- The field and attachment arguments are independently pluralized counts, including their nouns. -->
+    <string name="item_share_connect_button">Conectează dispozitivul</string>
     <string name="web_share_limits_title">Limite de transfer</string>
+    <!-- The field and attachment arguments are independently pluralized counts, including their nouns. -->
     <string name="web_share_limits_note">Până la <xliff:g id="fields" example="512 fields">%1$s</xliff:g> și <xliff:g id="attachments" example="5 attachments">%2$s</xliff:g> per transfer (<xliff:g id="size" example="10 MiB">%3$s</xliff:g> în total). Pot fi trimise doar atașamentele sincronizate.</string>
+    <!-- The limit includes the noun, for example 512 fields or 5 attachments. -->
+    <string name="item_share_limit_exceeded">Select up to <xliff:g id="limit" example="5 attachments">%1$s</xliff:g>.</string>
     <string name="web_share_empty_note">Selectează cel puțin un câmp sau un atașament.</string>
-    <string name="web_share_selection_summary"><xliff:g id="fields" example="2 fields">%1$s</xliff:g> · <xliff:g id="attachments" example="1 attachment">%2$s</xliff:g></string>
     <string name="web_share_size_estimate">Dimensiunea estimată a fișierului · <xliff:g id="size" example="2.5 MiB">%1$s</xliff:g></string>
     <string name="web_share_size_warning">Fișierele pot depăși <xliff:g id="size" example="10 MiB">%1$s</xliff:g>. Keyguard verifică dimensiunea reală înainte de trimitere.</string>
     <string name="web_share_review_title">Verifică selecția</string>
-    <string name="web_share_review_warning">Verifică dacă bara de adrese afișează <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g>.</string>
-    <string name="web_share_copy_note">Browserul poate păstra o copie a tot ce trimiți.</string>
+    <string name="item_share_review_warning">Verifică dacă trimiți aceste date către dispozitivul corect.</string>
     <string name="web_share_send_button">Trimite o dată</string>
+    <!-- Sending progress, cancellation and delivery status. -->
     <string name="web_share_background_button">Continuă în fundal</string>
-    <string name="web_share_keep_open_note">Ține acest ecran deschis până la finalizarea transferului.</string>
+    <string name="web_share_end_title">Închei transferul?</string>
+    <string name="web_share_end_text">Va trebui să scanezi un cod QR nou pentru a începe din nou.</string>
+    <string name="web_share_end_button">Încheie transferul</string>
     <string name="web_share_preparing_title">Se pregătește selecția…</string>
     <string name="web_share_sending_title">Se trimite · <xliff:g id="percent" example="42%">%1$s</xliff:g></string>
-    <!-- A transfer can reach 100% before the browser acknowledges receipt. -->
+    <!-- A transfer can reach 100% before the other device acknowledges receipt. -->
     <string name="web_share_waiting_for_receipt">Se așteaptă confirmarea primirii…</string>
-    <string name="web_share_received_title">Primit de browser</string>
+    <string name="item_share_delivered_title">Element livrat</string>
     <string name="web_share_data_sent">Date trimise · <xliff:g id="size" example="2.5 MiB">%1$s</xliff:g></string>
     <string name="web_share_closing_in">Se închide în <xliff:g id="time" example="0:10">%1$s</xliff:g></string>
     <string name="web_share_canceled_title">Transfer anulat</string>
     <string name="web_share_failed_title">Elementul nu a putut fi trimis</string>
     <string name="web_share_failed_text">Verifică selecția, dimensiunile fișierelor și conexiunea, apoi încearcă din nou cu un cod nou.</string>
     <string name="web_share_uncertain_title">Livrare neconfirmată</string>
-    <string name="web_share_uncertain_text">Elementul poate să fi ajuns. Verifică browserul înainte de a încerca din nou.</string>
+    <string name="item_share_uncertain_text">Este posibil ca elementul să fi ajuns. Verifică dispozitivul destinatar înainte de a încerca din nou.</string>
+    <!-- Receive an item in an unlocked vault. The sending phone scans the code. -->
+    <string name="item_receive_action">Primește de pe alt dispozitiv</string>
+    <string name="item_receive_title">Primește un element</string>
+    <string name="item_receive_scan_title">Scanează acest cod</string>
+    <string name="item_receive_scan_text">On the sending phone, open the Keyguard vault and tap <xliff:g id="scan" example="Scan QR code">%1$s</xliff:g>.</string>
+    <string name="item_receive_code_text">Introdu cele șase cifre afișate în Keyguard pe telefonul expeditorului.</string>
+    <string name="item_receive_confirm_title">Confirmă pe telefonul expeditorului</string>
+    <string name="item_receive_waiting_title">În așteptarea expeditorului</string>
+    <string name="item_receive_waiting_text">Ține acest ecran deschis cât timp expeditorul alege ce să partajeze.</string>
+    <string name="item_receive_preparing_title">Se pregătește transferul pe telefonul expeditorului…</string>
+    <string name="item_receive_receiving_title">Se primește elementul…</string>
+    <string name="item_receive_progress_title">Receiving · <xliff:g id="percent" example="42%">%1$s</xliff:g></string>
+    <!-- Review the temporary copy. Only Save in the editor writes to the vault. -->
+    <string name="item_receive_result_title">Element primit</string>
+    <string name="item_receive_save_button">Salvează în seif</string>
+    <!-- Clear the temporary copy of the received item. -->
+    <string name="item_receive_clear_button">Șterge</string>
+    <string name="item_receive_default_name">Element primit</string>
+    <!-- Accessibility labels include the name of the field or file. -->
+    <string name="item_receive_reveal_field">Reveal <xliff:g id="field" example="Username">%1$s</xliff:g></string>
+    <string name="item_receive_hide_field">Hide <xliff:g id="field" example="Username">%1$s</xliff:g></string>
+    <string name="item_receive_copy_field">Copy <xliff:g id="field" example="Username">%1$s</xliff:g></string>
+    <string name="item_receive_save_file">Save <xliff:g id="file" example="Recovery.pdf">%1$s</xliff:g></string>
+    <string name="item_receive_copy_error">Nu s-a putut copia în clipboard.</string>
+    <string name="item_receive_cleared_title">Copia temporară a fost ștearsă</string>
+    <string name="item_receive_failed_title">Elementul nu a putut fi primit</string>
+    <string name="item_receive_failed_text">Verifică conexiunea și ia-o de la capăt cu un cod QR nou.</string>
     <!-- Browser extension: the name and description in the browser's extension list -->
     <!-- Only the desktop app can fill one-time passwords and payment cards. -->
     <string name="browser_extension_description">Completează date de conectare, parole de unică folosință și carduri de plată din aplicația desktop Keyguard.</string>
@@ -4145,8 +4435,8 @@
     <string name="browser_extension_phone_access_timer">Accesul se încheie în <xliff:g id="time" example="1:30">%1$s</xliff:g></string>
     <string name="browser_extension_connector_missing_title">Conectorul nu este instalat</string>
     <string name="browser_extension_connector_missing_text">Activează Setări → Completare automată → Extensie de browser în aplicația desktop Keyguard.</string>
-    <string name="browser_extension_app_unavailable_title">Keyguard nu rulează</string>
-    <string name="browser_extension_app_unavailable_text">Deschide aplicația desktop Keyguard.</string>
+    <string name="browser_extension_connection_failed_title">Can’t connect to Keyguard</string>
+    <string name="browser_extension_connection_failed_text">Open the Keyguard desktop app and make sure the browser extension is enabled in Settings → Autofill.</string>
     <string name="browser_extension_integration_disabled_title">Extensia de browser este dezactivată</string>
     <string name="browser_extension_integration_disabled_text">Activează-o în aplicația Keyguard: Setări → Completare automată → Extensie de browser.</string>
     <string name="browser_extension_update_required_title">Conectorul necesită o actualizare</string>
@@ -4161,6 +4451,19 @@
     <string name="browser_extension_too_many_sessions_text">Închide Keyguard într-un alt browser, apoi încearcă din nou.</string>
     <string name="browser_extension_wasm_unavailable_title">WebAssembly este blocat</string>
     <string name="browser_extension_wasm_unavailable_text">Keyguard are nevoie de WebAssembly pentru criptare. Permite-l pentru această extensie în setările browserului, apoi repornește browserul.</string>
+    <string name="browser_extension_pairing_storage_title">Can’t access pairing data</string>
+    <string name="browser_extension_private_browsing_title">Private browsing is always on</string>
+    <!-- The quoted names are history settings of Firefox. Use the names Firefox shows in the target language. -->
+    <string name="browser_extension_private_browsing_text">The browser blocks the storage that Keyguard needs for pairing. Turn off “Never remember history” or “Always use private browsing mode” in the browser’s privacy settings, then restart the browser.</string>
+    <string name="browser_extension_crypto_failed_title">Encryption couldn’t start</string>
+    <string name="browser_extension_handshake_failed_title">Secure connection failed</string>
+    <string name="browser_extension_handshake_timeout_title">Secure connection timed out</string>
+    <string name="browser_extension_suite_error_title">Encryption negotiation failed</string>
+    <string name="browser_extension_identity_interrupted_title">Browser verification interrupted</string>
+    <string name="browser_extension_error_details">Error details</string>
+    <string name="browser_extension_copy_details">Copy details</string>
+    <string name="browser_extension_details_copied">Details copied</string>
+    <string name="browser_extension_details_copy_failed">Couldn’t copy details</string>
     <string name="browser_extension_websocket_unavailable_title">Nu se poate ajunge la Keyguard</string>
     <string name="browser_extension_websocket_unavailable_text">Deschide aplicația desktop Keyguard și activează Conectare prin WebSocket în Setări → Completare automată → Extensie de browser.</string>
     <string name="browser_extension_not_paired_title">Asociază cu Keyguard</string>
@@ -4196,7 +4499,6 @@
     <string name="browser_extension_error_not_allowed">Keyguard a refuzat solicitarea.</string>
     <string name="browser_extension_error_busy">Keyguard este ocupat. Încearcă din nou.</string>
     <string name="browser_extension_key_exchange">Securitatea conexiunii · %1$s</string>
-    <string name="browser_extension_suite_error_text">Nu s-a putut stabili o metodă de criptare comună. Verifică dacă Keyguard și extensia sunt actualizate, apoi reîncearcă.</string>
     <string name="browser_extension_error_disconnected">Conexiunea cu Keyguard s-a pierdut.</string>
     <string name="browser_extension_pair_locked_text">Deblochează Keyguard în aplicație, apoi asociază.</string>
     <string name="browser_extension_unconfirmed_title">Confirmă acest browser</string>
@@ -4258,7 +4560,6 @@
     <string name="browser_extension_identity_missing_text">Resetarea cheii elimină asocierile post-cuantice ale acestei extensii pentru ambele metode de conectare. Elimină și asocierile afectate în Keyguard, apoi compară din nou codurile.</string>
     <string name="browser_extension_identity_conflict_title">Conflict de asociere a browserului</string>
     <string name="browser_extension_identity_conflict_text">Verifică dacă rulează copia corectă a Keyguard. Elimină în Keyguard asocierea acestui browser pentru această metodă de conectare, apoi reîncearcă și compară din nou codurile.</string>
-    <string name="browser_extension_identity_interrupted">Conexiunea s-a închis în timpul verificării browserului. Verifică dacă Keyguard rulează și este actualizat. Dacă problema persistă, verifică asocierile browserelor în Keyguard.</string>
     <string name="browser_extension_identity_other_native">Asocierea prin conectorul de browser este ilizibilă. Asociază din nou pentru a șterge doar acea asociere. WebSocket nu este afectat.</string>
     <string name="browser_extension_identity_other_websocket">Asocierea prin WebSocket este ilizibilă. Asociază din nou pentru a șterge doar acea asociere. Conectorul de browser nu este afectat.</string>
     <string name="browser_extension_identity_reset">Resetează cheia și elimină asocierile</string>
@@ -4377,11 +4678,15 @@
     <string name="browser_extension_status_connector_failed">Un conector de browser a eșuat. Vezi Conectoare de browser.</string>
     <string name="browser_extension_websocket_title">Conectare prin WebSocket</string>
     <string name="browser_extension_websocket_text">Permite extensiei să se conecteze fără conectorul de browser. Orice aplicație de pe acest computer poate atunci cere asocierea.</string>
+    <!-- Connection is the name of the dropdown in the browser extension. -->
+    <string name="browser_extension_websocket_setup">În extensia de browser, alege WebSocket la „Conexiune”, dacă opțiunea este disponibilă.</string>
     <string name="browser_extension_websocket_listening">Ascultă pe portul <xliff:g id="port" example="27584">%1$s</xliff:g></string>
     <string name="browser_extension_websocket_port_in_use">Altă aplicație folosește portul <xliff:g id="port" example="27584">%1$s</xliff:g></string>
     <string name="browser_extension_websocket_failed">Nu se poate asculta pe portul <xliff:g id="port" example="27584">%1$s</xliff:g></string>
     <string name="browser_extension_websocket_pair_title">Asociază prin WebSocket</string>
     <string name="browser_extension_websocket_pair_stop_title">Oprește asocierea prin WebSocket</string>
+    <!-- The same pairing window allows an existing browser to verify its pairing. -->
+    <string name="browser_extension_websocket_pair_next">Deschide extensia de browser și selectează „Asociază” sau „Verifică”.</string>
     <!-- Browser extension: the time left to pair over WebSocket, such as 4:59 or 42 (seconds) -->
     <string name="browser_extension_websocket_pair_open_text">Asocierea este deschisă. Timp rămas: <xliff:g id="time" example="4:59">%1$s</xliff:g></string>
     <string name="browser_extension_connectors_title">Conectoare de browser</string>

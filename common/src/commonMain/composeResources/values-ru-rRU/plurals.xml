@@ -64,7 +64,7 @@
         <item quantity="one"><xliff:g id="number" example="1">%1$s</xliff:g> час</item>
         <item quantity="few"><xliff:g id="number">%1$s</xliff:g> часа</item>
         <item quantity="many"><xliff:g id="number">%1$s</xliff:g> часов</item>
-        <item quantity="other"><xliff:g id="number">%1$s</xliff:g> часов</item>
+        <item quantity="other"><xliff:g id="number">%1$s</xliff:g> часа</item>
     </plurals>
     <plurals name="days_plural">
         <item quantity="one"><xliff:g id="number" example="1">%1$s</xliff:g> день</item>
@@ -76,7 +76,7 @@
         <item quantity="one"><xliff:g id="number" example="1">%1$s</xliff:g> неделя</item>
         <item quantity="few"><xliff:g id="number">%1$s</xliff:g> недели</item>
         <item quantity="many"><xliff:g id="number">%1$s</xliff:g> недель</item>
-        <item quantity="other"><xliff:g id="number">%1$s</xliff:g> недель</item>
+        <item quantity="other"><xliff:g id="number">%1$s</xliff:g> недели</item>
     </plurals>
     <plurals name="months_plural">
         <item quantity="one"><xliff:g id="number" example="1">%1$s</xliff:g> месяц</item>
@@ -337,6 +337,12 @@
         <item quantity="other"><xliff:g id="number">%1$d</xliff:g> вложения</item>
     </plurals>
     <!-- Automatic backups -->
+    <plurals name="pref_item_automatic_backups_repository_snapshots_plural">
+        <item quantity="one">В репозитории <xliff:g id="count" example="1">%1$d</xliff:g> снимок.</item>
+        <item quantity="few">В репозитории <xliff:g id="count" example="3">%1$d</xliff:g> снимка.</item>
+        <item quantity="many">В репозитории <xliff:g id="count" example="3">%1$d</xliff:g> снимков.</item>
+        <item quantity="other">В репозитории <xliff:g id="count" example="3">%1$d</xliff:g> снимка.</item>
+    </plurals>
     <plurals name="pref_item_automatic_backups_retention_keep_snapshot_count">
         <item quantity="one">Хранить %1$d снимок</item>
         <item quantity="few">Хранить %1$d снимка</item>
@@ -660,19 +666,6 @@
         <item quantity="many">Будет удалено <xliff:g id="count" example="2">%1$d</xliff:g> элементов из корзины.</item>
         <item quantity="other">Будет удалено <xliff:g id="count" example="2">%1$d</xliff:g> элемента из корзины.</item>
     </plurals>
-    <!-- Native account activity -->
-    <plurals name="native_activity_purged">
-        <item quantity="one">Permanently deleted <xliff:g id="count" example="3">%1$d</xliff:g> item</item>
-        <item quantity="few">Permanently deleted <xliff:g id="count" example="3">%1$d</xliff:g> items</item>
-        <item quantity="many">Permanently deleted <xliff:g id="count" example="3">%1$d</xliff:g> items</item>
-        <item quantity="other">Permanently deleted <xliff:g id="count" example="3">%1$d</xliff:g> items</item>
-    </plurals>
-    <plurals name="native_activity_purged_from">
-        <item quantity="one">Permanently deleted <xliff:g id="count" example="3">%1$d</xliff:g> item from <xliff:g id="collection" example="Family">%2$s</xliff:g></item>
-        <item quantity="few">Permanently deleted <xliff:g id="count" example="3">%1$d</xliff:g> items from <xliff:g id="collection" example="Family">%2$s</xliff:g></item>
-        <item quantity="many">Permanently deleted <xliff:g id="count" example="3">%1$d</xliff:g> items from <xliff:g id="collection" example="Family">%2$s</xliff:g></item>
-        <item quantity="other">Permanently deleted <xliff:g id="count" example="3">%1$d</xliff:g> items from <xliff:g id="collection" example="Family">%2$s</xliff:g></item>
-    </plurals>
     <!-- People and person details -->
     <plurals name="native_people_count_plural">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> участник</item>
@@ -715,13 +708,32 @@
         <item quantity="many"><xliff:g id="names" example="Pixel 9, MacBook">%1$s</xliff:g> и ещё <xliff:g id="count" example="2">%2$d</xliff:g></item>
         <item quantity="other"><xliff:g id="names" example="Pixel 9, MacBook">%1$s</xliff:g> и ещё <xliff:g id="count" example="2">%2$d</xliff:g></item>
     </plurals>
+    <!-- Items waiting -->
+    <plurals name="native_waiting_count_plural">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> item waiting</item>
+        <item quantity="few"><xliff:g id="count" example="2">%1$d</xliff:g> items waiting</item>
+        <item quantity="many"><xliff:g id="count" example="2">%1$d</xliff:g> items waiting</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> items waiting</item>
+    </plurals>
+    <plurals name="native_waiting_accounts_plural">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> account affected</item>
+        <item quantity="few"><xliff:g id="count" example="2">%1$d</xliff:g> accounts affected</item>
+        <item quantity="many"><xliff:g id="count" example="2">%1$d</xliff:g> accounts affected</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> accounts affected</item>
+    </plurals>
     <!-- Sync status and relay -->
+    <plurals name="native_sync_devices_attention_plural">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> device needs attention</item>
+        <item quantity="few"><xliff:g id="count" example="2">%1$d</xliff:g> devices need attention</item>
+        <item quantity="many"><xliff:g id="count" example="2">%1$d</xliff:g> devices need attention</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> devices need attention</item>
+    </plurals>
     <!-- The peer may be a device name or the name of another person. -->
     <plurals name="native_sync_waiting_for_plural">
         <item quantity="one"><xliff:g id="peer" example="Pixel 9">%2$s</xliff:g>: <xliff:g id="count" example="1">%1$d</xliff:g> изменение ожидает отправки</item>
         <item quantity="few"><xliff:g id="peer" example="Pixel 9">%2$s</xliff:g>: <xliff:g id="count" example="12">%1$d</xliff:g> изменения ожидают отправки</item>
         <item quantity="many"><xliff:g id="peer" example="Pixel 9">%2$s</xliff:g>: <xliff:g id="count" example="12">%1$d</xliff:g> изменений ожидают отправки</item>
-        <item quantity="other"><xliff:g id="peer" example="Pixel 9">%2$s</xliff:g>: <xliff:g id="count" example="12">%1$d</xliff:g> изменения ожидают отправки</item>
+        <item quantity="other"><xliff:g id="peer" example="Pixel 9">%2$s</xliff:g>: ожидают отправки — <xliff:g id="count" example="12">%1$d</xliff:g></item>
     </plurals>
     <plurals name="native_sync_waiting_for_devices_plural">
         <item quantity="one">Изменения ожидают отправки на <xliff:g id="count" example="1">%1$d</xliff:g> устройство</item>
@@ -729,7 +741,7 @@
         <item quantity="many">Изменения ожидают отправки на <xliff:g id="count" example="2">%1$d</xliff:g> устройств</item>
         <item quantity="other">Изменения ожидают отправки на <xliff:g id="count" example="2">%1$d</xliff:g> устройства</item>
     </plurals>
-    <!-- Activity and waiting changes -->
+    <!-- Sync activity -->
     <plurals name="native_sync_changes_plural">
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> изменение</item>
         <item quantity="few"><xliff:g id="count" example="12">%1$d</xliff:g> изменения</item>
@@ -750,12 +762,19 @@
         <item quantity="many"><xliff:g id="count" example="2">%1$d</xliff:g> сообщений отклонено</item>
         <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> сообщения отклонено</item>
     </plurals>
-    <!-- Number of mailbox items left on the relay, for example because this version of Keyguard can’t read them. -->
-    <plurals name="native_sync_mailbox_left_plural">
-        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> сообщение оставлено для более новой версии Keyguard</item>
-        <item quantity="few"><xliff:g id="count" example="2">%1$d</xliff:g> сообщения оставлены для более новой версии Keyguard</item>
-        <item quantity="many"><xliff:g id="count" example="2">%1$d</xliff:g> сообщений оставлено для более новой версии Keyguard</item>
-        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> сообщения оставлено для более новой версии Keyguard</item>
+    <!-- Number of individual requests that failed during the last mailbox check. -->
+    <plurals name="native_sync_mailbox_failed_plural">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> request failed</item>
+        <item quantity="few"><xliff:g id="count" example="2">%1$d</xliff:g> requests failed</item>
+        <item quantity="many"><xliff:g id="count" example="2">%1$d</xliff:g> requests failed</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> requests failed</item>
+    </plurals>
+    <!-- A delivery can be left on the relay while part of it waits here, or if its format is newer. -->
+    <plurals name="native_sync_mailbox_remaining_plural">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> delivery still on the relay</item>
+        <item quantity="few"><xliff:g id="count" example="2">%1$d</xliff:g> deliveries still on the relay</item>
+        <item quantity="many"><xliff:g id="count" example="2">%1$d</xliff:g> deliveries still on the relay</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> deliveries still on the relay</item>
     </plurals>
     <!-- Storage -->
     <plurals name="native_storage_elsewhere_plural">
@@ -770,5 +789,33 @@
         <item quantity="few">Только на других устройствах: <xliff:g id="count" example="3">%1$d</xliff:g></item>
         <item quantity="many">Только на других устройствах: <xliff:g id="count" example="3">%1$d</xliff:g></item>
         <item quantity="other">Только на других устройствах: <xliff:g id="count" example="3">%1$d</xliff:g></item>
+    </plurals>
+    <!-- Conflict discovery and review -->
+    <plurals name="native_conflicts_fields_plural">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> conflicting field</item>
+        <item quantity="few"><xliff:g id="count" example="2">%1$d</xliff:g> conflicting fields</item>
+        <item quantity="many"><xliff:g id="count" example="2">%1$d</xliff:g> conflicting fields</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> conflicting fields</item>
+    </plurals>
+    <!-- Item change history -->
+    <!-- Additional changes after the first two in the summary. -->
+    <plurals name="native_history_more_changes_plural">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> more change</item>
+        <item quantity="few"><xliff:g id="count" example="2">%1$d</xliff:g> more changes</item>
+        <item quantity="many"><xliff:g id="count" example="2">%1$d</xliff:g> more changes</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> more changes</item>
+    </plurals>
+    <!-- Native account activity -->
+    <plurals name="native_activity_purged">
+        <item quantity="one">Навсегда удалён <xliff:g id="count" example="3">%1$d</xliff:g> элемент</item>
+        <item quantity="few">Навсегда удалено <xliff:g id="count" example="3">%1$d</xliff:g> элемента</item>
+        <item quantity="many">Навсегда удалено <xliff:g id="count" example="3">%1$d</xliff:g> элементов</item>
+        <item quantity="other">Навсегда удалено <xliff:g id="count" example="3">%1$d</xliff:g> элемента</item>
+    </plurals>
+    <plurals name="native_activity_purged_from">
+        <item quantity="one">Навсегда удалён <xliff:g id="count" example="3">%1$d</xliff:g> элемент из коллекции «<xliff:g id="collection" example="Family">%2$s</xliff:g>»</item>
+        <item quantity="few">Навсегда удалено <xliff:g id="count" example="3">%1$d</xliff:g> элемента из коллекции «<xliff:g id="collection" example="Family">%2$s</xliff:g>»</item>
+        <item quantity="many">Навсегда удалено <xliff:g id="count" example="3">%1$d</xliff:g> элементов из коллекции «<xliff:g id="collection" example="Family">%2$s</xliff:g>»</item>
+        <item quantity="other">Навсегда удалено <xliff:g id="count" example="3">%1$d</xliff:g> элемента из коллекции «<xliff:g id="collection" example="Family">%2$s</xliff:g>»</item>
     </plurals>
 </resources>

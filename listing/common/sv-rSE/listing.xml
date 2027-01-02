@@ -29,6 +29,8 @@
     <string name="listing_description_highlight_gpg_agent">GPG-agent och verktyg: Signera och dekryptera med GPG-nycklar som aldrig lämnar ditt valv, från andra appar eller i Keyguard.</string>
     <!-- Desktop only. A list item that starts with the name of the feature. Coding agents are AI tools that write code -->
     <string name="listing_description_highlight_environments_desktop">Miljöer (beta): Spara miljövariabler, som API-nycklar, i ditt valv och skicka dem till lokala verktyg och kodningsagenter.</string>
+    <!-- A shared vault is a peer-to-peer account. The owner grants guests access to collections of items. -->
+    <string name="listing_description_highlight_shared_vaults">Shared vaults let you choose who can view or edit each collection.</string>
     <string name="listing_description_highlight_multiple_accounts">Flera konton: Logga in på flera Bitwarden- och KeePass-konton och se deras objekt i ett valv.</string>
     <!-- A list item that starts with the name of the feature. The server is a Bitwarden server that the user hosts -->
     <string name="listing_description_highlight_self_hosted">Egna servrar: Anslut till din egen server med enkel inloggning, klientcertifikat och egna HTTP-rubriker.</string>

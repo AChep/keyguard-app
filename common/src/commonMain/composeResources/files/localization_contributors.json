@@ -138,7 +138,7 @@
     "approved": 1236,
     "voted": 0,
     "positiveVotes": 90,
-    "negativeVotes": 1,
+    "negativeVotes": 4,
     "winning": 726
   },
   {
@@ -639,10 +639,10 @@
         "name": "Russian"
       }
     ],
-    "translated": 13747,
-    "target": 13306,
+    "translated": 16405,
+    "target": 15996,
     "approved": 0,
-    "voted": 0,
+    "voted": 20,
     "positiveVotes": 0,
     "negativeVotes": 0,
     "winning": 0
@@ -666,7 +666,7 @@
     "approved": 0,
     "voted": 0,
     "positiveVotes": 113,
-    "negativeVotes": 0,
+    "negativeVotes": 4,
     "winning": 320
   },
   {
@@ -687,8 +687,8 @@
     "target": 133,
     "approved": 0,
     "voted": 261,
-    "positiveVotes": 0,
-    "negativeVotes": 0,
+    "positiveVotes": 1,
+    "negativeVotes": 1,
     "winning": 0
   },
   {
@@ -986,7 +986,7 @@
     "approved": 0,
     "voted": 3,
     "positiveVotes": 47,
-    "negativeVotes": 0,
+    "negativeVotes": 3,
     "winning": 0
   },
   {
@@ -1073,8 +1073,8 @@
     "target": 473,
     "approved": 0,
     "voted": 1,
-    "positiveVotes": 0,
-    "negativeVotes": 0,
+    "positiveVotes": 3,
+    "negativeVotes": 3,
     "winning": 131
   },
   {
@@ -2115,8 +2115,8 @@
         "name": "French"
       }
     ],
-    "translated": 12814,
-    "target": 14856,
+    "translated": 13209,
+    "target": 15269,
     "approved": 0,
     "voted": 0,
     "positiveVotes": 0,

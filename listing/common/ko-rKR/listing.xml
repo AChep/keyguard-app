@@ -29,6 +29,8 @@
     <string name="listing_description_highlight_gpg_agent">GPG 에이전트 및 도구: 보관함 밖으로 내보내지 않는 GPG 키로 다른 앱이나 Keyguard에서 서명하고 복호화합니다.</string>
     <!-- Desktop only. A list item that starts with the name of the feature. Coding agents are AI tools that write code -->
     <string name="listing_description_highlight_environments_desktop">환경(베타): API 키 같은 환경 변수를 보관함에 저장하고 로컬 도구와 코딩 에이전트에 전달합니다.</string>
+    <!-- A shared vault is a peer-to-peer account. The owner grants guests access to collections of items. -->
+    <string name="listing_description_highlight_shared_vaults">Shared vaults let you choose who can view or edit each collection.</string>
     <string name="listing_description_highlight_multiple_accounts">여러 계정: 여러 Bitwarden 및 KeePass 계정에 로그인하고 한 보관함에서 모든 계정의 항목을 확인합니다.</string>
     <!-- A list item that starts with the name of the feature. The server is a Bitwarden server that the user hosts -->
     <string name="listing_description_highlight_self_hosted">자체 호스팅 서버: 싱글 사인온, 클라이언트 인증서, 사용자 지정 HTTP 헤더로 자체 서버에 연결합니다.</string>

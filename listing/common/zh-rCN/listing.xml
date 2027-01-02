@@ -29,6 +29,8 @@
     <string name="listing_description_highlight_gpg_agent">GPG 代理和工具：在其他应用或 Keyguard 中签名和解密，GPG 密钥始终留在密码库内。</string>
     <!-- Desktop only. A list item that starts with the name of the feature. Coding agents are AI tools that write code -->
     <string name="listing_description_highlight_environments_desktop">环境（测试版）：将 API 密钥等环境变量保存在密码库中，并传递给本地工具和编程智能体。</string>
+    <!-- A shared vault is a peer-to-peer account. The owner grants guests access to collections of items. -->
+    <string name="listing_description_highlight_shared_vaults">Shared vaults let you choose who can view or edit each collection.</string>
     <string name="listing_description_highlight_multiple_accounts">多账户：登录多个 Bitwarden 和 KeePass 账户，在同一个密码库中查看各账户的条目。</string>
     <!-- A list item that starts with the name of the feature. The server is a Bitwarden server that the user hosts -->
     <string name="listing_description_highlight_self_hosted">自托管服务器：通过单点登录、客户端证书和自定义 HTTP 请求头连接到自己的服务器。</string>

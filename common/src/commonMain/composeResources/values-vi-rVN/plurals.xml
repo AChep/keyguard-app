@@ -169,6 +169,9 @@
         <item quantity="other"><xliff:g id="number">%1$d</xliff:g> tệp đính kèm</item>
     </plurals>
     <!-- Automatic backups -->
+    <plurals name="pref_item_automatic_backups_repository_snapshots_plural">
+        <item quantity="other">This repository has <xliff:g id="count" example="3">%1$d</xliff:g> snapshots.</item>
+    </plurals>
     <plurals name="pref_item_automatic_backups_retention_keep_snapshot_count">
         <item quantity="other">Giữ lại %1$d ảnh chụp nhanh</item>
     </plurals>
@@ -333,13 +336,6 @@
     <plurals name="native_collection_delete_trashed_plural">
         <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> mục trong thùng rác sẽ bị xóa.</item>
     </plurals>
-    <!-- Native account activity -->
-    <plurals name="native_activity_purged">
-        <item quantity="other">Permanently deleted <xliff:g id="count" example="3">%1$d</xliff:g> items</item>
-    </plurals>
-    <plurals name="native_activity_purged_from">
-        <item quantity="other">Permanently deleted <xliff:g id="count" example="3">%1$d</xliff:g> items from <xliff:g id="collection" example="Family">%2$s</xliff:g></item>
-    </plurals>
     <!-- People and person details -->
     <plurals name="native_people_count_plural">
         <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> người</item>
@@ -364,7 +360,17 @@
     <plurals name="native_names_more_plural">
         <item quantity="other"><xliff:g id="names" example="Pixel 9, MacBook">%1$s</xliff:g> và <xliff:g id="count" example="2">%2$d</xliff:g> khác</item>
     </plurals>
+    <!-- Items waiting -->
+    <plurals name="native_waiting_count_plural">
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> items waiting</item>
+    </plurals>
+    <plurals name="native_waiting_accounts_plural">
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> accounts affected</item>
+    </plurals>
     <!-- Sync status and relay -->
+    <plurals name="native_sync_devices_attention_plural">
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> devices need attention</item>
+    </plurals>
     <!-- The peer may be a device name or the name of another person. -->
     <plurals name="native_sync_waiting_for_plural">
         <item quantity="other"><xliff:g id="count" example="12">%1$d</xliff:g> thay đổi đang chờ gửi đến <xliff:g id="peer" example="Pixel 9">%2$s</xliff:g></item>
@@ -372,7 +378,7 @@
     <plurals name="native_sync_waiting_for_devices_plural">
         <item quantity="other">Thay đổi đang chờ gửi đến <xliff:g id="count" example="2">%1$d</xliff:g> thiết bị</item>
     </plurals>
-    <!-- Activity and waiting changes -->
+    <!-- Sync activity -->
     <plurals name="native_sync_changes_plural">
         <item quantity="other"><xliff:g id="count" example="12">%1$d</xliff:g> thay đổi</item>
     </plurals>
@@ -384,9 +390,13 @@
     <plurals name="native_sync_mailbox_refused_plural">
         <item quantity="other">đã từ chối <xliff:g id="count" example="2">%1$d</xliff:g></item>
     </plurals>
-    <!-- Number of mailbox items left on the relay, for example because this version of Keyguard can’t read them. -->
-    <plurals name="native_sync_mailbox_left_plural">
-        <item quantity="other">để lại <xliff:g id="count" example="2">%1$d</xliff:g> cho phiên bản mới hơn</item>
+    <!-- Number of individual requests that failed during the last mailbox check. -->
+    <plurals name="native_sync_mailbox_failed_plural">
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> requests failed</item>
+    </plurals>
+    <!-- A delivery can be left on the relay while part of it waits here, or if its format is newer. -->
+    <plurals name="native_sync_mailbox_remaining_plural">
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> deliveries still on the relay</item>
     </plurals>
     <!-- Storage -->
     <plurals name="native_storage_elsewhere_plural">
@@ -395,5 +405,21 @@
     <!-- Number of files that are only on other devices. Shown after the file count, for example “3 files · 1 only on other devices”. -->
     <plurals name="native_storage_elsewhere_short_plural">
         <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> tệp chỉ có trên thiết bị khác</item>
+    </plurals>
+    <!-- Conflict discovery and review -->
+    <plurals name="native_conflicts_fields_plural">
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> conflicting fields</item>
+    </plurals>
+    <!-- Item change history -->
+    <!-- Additional changes after the first two in the summary. -->
+    <plurals name="native_history_more_changes_plural">
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> more changes</item>
+    </plurals>
+    <!-- Native account activity -->
+    <plurals name="native_activity_purged">
+        <item quantity="other">Permanently deleted <xliff:g id="count" example="3">%1$d</xliff:g> items</item>
+    </plurals>
+    <plurals name="native_activity_purged_from">
+        <item quantity="other">Permanently deleted <xliff:g id="count" example="3">%1$d</xliff:g> items from <xliff:g id="collection" example="Family">%2$s</xliff:g></item>
     </plurals>
 </resources>

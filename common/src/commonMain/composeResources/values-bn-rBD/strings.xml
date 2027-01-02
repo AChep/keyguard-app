@@ -21,6 +21,7 @@
     <string name="actions">অ্যাকশন</string>
     <string name="open_in_keyguard_action">Keyguard-এ খুলুন</string>
     <string name="more">আরও</string>
+    <string name="show_more">Show more</string>
     <string name="server">সার্ভার</string>
     <string name="confirm">নিশ্চিত করুন</string>
     <!-- Returns to the previous step -->
@@ -586,6 +587,8 @@
     <string name="ciphers_action_refresh_gpg_public_key_confirmation_text">Keyguard এই চাবির ফিঙ্গারপ্রিন্ট দিয়ে আপনার নির্ধারিত GPG কীসার্ভারে যোগাযোগ করবে। মিলে যায় এমন উন্মুক্ত চাবি পাওয়া গেলে, Keyguard এই আইটেমের সংরক্ষিত উন্মুক্ত চাবি, চাবির মেটাডেটা এবং কীসার্ভারের অবস্থা হালনাগাদ করবে।</string>
     <string name="ciphers_action_verify_gpg_public_key_title">GPG উন্মুক্ত চাবি যাচাই করুন</string>
     <string name="ciphers_action_change_gpg_key_expiry_title">GPG চাবির মেয়াদ পরিবর্তন করুন</string>
+    <string name="ciphers_action_create_ssh_key_from_gpg_key_message">Copies this GPG key's authentication key to a new item that the SSH agent can use. The copy is independent: it keeps working if you later replace or revoke the GPG key.</string>
+    <string name="ciphers_action_create_ssh_key_from_gpg_key_failed_title">Failed to copy the authentication key</string>
     <string name="ciphers_action_archive_title">আর্কাইভ</string>
     <string name="ciphers_action_archive_confirmation_title">আর্কাইভে সরাবেন?</string>
     <string name="ciphers_action_unarchive_title">আর্কাইভ থেকে বের করা</string>
@@ -802,6 +805,7 @@
     <string name="gpg_key_expiry_subkey_weak_self_signature_algorithms">দুর্বল অ্যালগরিদম (<xliff:g id="algorithms" example="SHA-1, RIPEMD-160">%1$s</xliff:g>) দিয়ে স্বাক্ষর করা হয়েছে। নবায়ন করলে আধুনিক অ্যালগরিদম দিয়ে আবার স্বাক্ষর হবে।</string>
     <string name="gpg_key_expiry_capability_sign">স্বাক্ষর</string>
     <string name="gpg_key_expiry_capability_encrypt">এনক্রিপশন</string>
+    <string name="gpg_key_expiry_capability_authenticate">authenticate</string>
     <string name="gpg_key_expiry_preset_one_year">এক বছর</string>
     <string name="gpg_key_expiry_preset_two_years">দুই বছর</string>
     <string name="gpg_key_expiry_preset_five_years">পাঁচ বছর</string>
@@ -1119,7 +1123,6 @@
     <string name="scanqr_supported_title">যা স্ক্যান করতে পারবেন</string>
     <string name="scanqr_passkey_text">কাছের কোনো ডিভাইসে সাইন ইন করুন বা পাসকী তৈরি করুন।</string>
     <string name="scanqr_browser_text">Keyguard ব্রাউজার এক্সটেনশনে একটি লগইন পূরণ করুন।</string>
-    <string name="scanqr_web_text">নির্বাচিত ফিল্ড ও সংযুক্তি একটি ব্রাউজারে পাঠান।</string>
     <string name="scanqr_link_text">Keyguard চালু থাকা অন্য একটি ডিভাইসের সাথে অ্যাপের সেটিংস সিঙ্ক করুন।</string>
     <string name="scanqr_authenticator_text">নতুন বা বিদ্যমান লগইনে একটি ওয়ান-টাইম পাসওয়ার্ড যোগ করুন।</string>
     <string name="scanqr_migration_text">এক্সপোর্টের QR কোড থেকে অ্যাকাউন্ট ইমপোর্ট করুন।</string>
@@ -1127,7 +1130,7 @@
     <string name="scanqr_unsupported_error">এই QR কোডটি অবৈধ, মেয়াদোত্তীর্ণ বা এখানে সমর্থিত নয়।</string>
     <string name="scanqr_ios_passkey_camera_note">কাছের পাসকী ব্যবহার করতে iPhone-এর ক্যামেরা অ্যাপ দিয়ে এই কোডটি স্ক্যান করুন।</string>
     <string name="scanqr_confirm_browser_text">শুধু তখনই চালিয়ে যান, যদি আপনার বিশ্বস্ত কোনো কম্পিউটারের Keyguard এক্সটেনশনে আপনি ফোন সংযোগ শুরু করে থাকেন।</string>
-    <string name="scanqr_confirm_web_text">শুধু তখনই চালিয়ে যান, যদি আপনার বিশ্বস্ত কোনো কম্পিউটারে আপনি <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> খুলে থাকেন।</string>
+    <string name="scanqr_confirm_item_share_text">Only continue if you see the QR code in Keyguard or at <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> on a device you trust.</string>
     <!-- An authenticator key is the setup secret used to generate one-time passwords. -->
     <string name="scanqr_authenticator_title">অথেন্টিকেটর সেটআপ কী যোগ করুন</string>
     <string name="scanqr_authenticator_suggested_logins">প্রস্তাবিত লগইন</string>
@@ -1577,17 +1580,106 @@
     <string name="addnative_private_text">শুধু আপনিই এই ভল্ট খুলতে পারবেন। পরে এটি শেয়ার করা যাবে না।</string>
     <string name="addnative_shared_text">এই ভল্টের মালিক আপনি। কে কোন কালেকশন দেখতে বা সম্পাদনা করতে পারবেন, তা আপনি ঠিক করেন।</string>
     <string name="addnative_guide_action">এটি কীভাবে কাজ করে</string>
-    <string name="addnative_copy_relay">Copy settings from Linked devices</string>
-    <string name="addnative_relay_token_requires_server">Enter a custom relay URL to use an access token.</string>
+    <string name="addnative_copy_relay">লিঙ্ক করা ডিভাইস থেকে সেটিংস কপি করুন</string>
+    <string name="addnative_relay_token_requires_server">অ্যাক্সেস টোকেন ব্যবহার করতে একটি কাস্টম রিলে URL লিখুন।</string>
     <!-- Shown in the portable app, which people can copy with its data -->
     <string name="addnative_portable_copy_title">পোর্টেবল অ্যাপের দুটি কপি ব্যবহার করবেন না</string>
     <string name="addnative_portable_copy_text">পোর্টেবল অ্যাপ তার ডেটা নিজের ফোল্ডারে রাখে। ওই ফোল্ডারের কপিগুলো একটি ডিভাইস হিসেবে গণ্য হয় এবং একে অপরের সঙ্গে সিঙ্ক হয় না। অন্য কম্পিউটারে এই ভল্ট ব্যবহার করতে সেখানে এটি নতুন ডিভাইস হিসেবে যোগ করুন।</string>
     <string name="addnative_relay_storage_text">দুই ডিভাইসেই রিলে স্টোরেজ চালু থাকলে রিলে সর্বোচ্চ <xliff:g id="retention" example="7 days">%1$s</xliff:g> পর্যন্ত এনক্রিপ্ট করা পরিবর্তন ধরে রাখতে পারে। তা না হলে সিঙ্ক করার জন্য দুটি ডিভাইসকেই অনলাইনে থাকতে হবে। নতুন ডিভাইসগুলোতেও এই সেটিং থাকবে।</string>
     <!-- Pairing, invitations and recovery -->
-    <string name="native_pair_premium_required">This vault uses Keyguard’s relay server. Pairing requires a Premium purchase on both devices. To use your own relay, open Sync → Relay server on the device showing the code.</string>
-    <string name="native_relay_guide_action">How to host a relay server</string>
+    <string name="native_pair_premium_required">এই ভল্টটি Keyguard-এর রিলে সার্ভার ব্যবহার করে। পেয়ারিং করতে দুই ডিভাইসেই প্রিমিয়াম কিনতে হবে। নিজের রিলে ব্যবহার করতে যে ডিভাইসে কোডটি দেখানো হচ্ছে, সেখানে সিঙ্ক → রিলে সার্ভার খুলুন।</string>
+    <string name="native_relay_guide_action">কীভাবে রিলে সার্ভার হোস্ট করবেন</string>
+    <!-- Vault invitations are for the same person on two linked devices. Inviting another person uses a separate flow. -->
+    <string name="linked_vault_title">Vault invitations</string>
+    <string name="linked_vault_review_action">Review vault invitations</string>
+    <string name="linked_vault_refresh_requested">Refresh requested</string>
+    <string name="linked_vault_relay_settings">Relay settings</string>
+    <string name="linked_vault_relay_label">Vault relay · <xliff:g id="relay" example="https://relay.example.org">%1$s</xliff:g></string>
+    <!-- Receiving setup. Local means this device and remote means the other linked device. -->
+    <string name="linked_vault_setup_enable">Enable vault invitations</string>
+    <string name="linked_vault_setup_enable_action">Enable</string>
+    <string name="linked_vault_setup_required_local">Enable invitations on this device to receive vaults.</string>
+    <string name="linked_vault_setup_password_hint">To receive a vault here, enable invitations with your app password.</string>
+    <string name="linked_vault_setup_preparing">Preparing to receive invitations. Keep Keyguard open until the relay confirms.</string>
+    <string name="linked_vault_setup_remote">Set up vault invitations on the other device.</string>
+    <string name="linked_vault_setup_required_remote">Update Keyguard on the other device and unlock it with your app password to enable invitations.</string>
+    <string name="linked_vault_setup_mac">Vault invitations require the desktop edition of Keyguard on the linked Mac.</string>
+    <string name="linked_vault_setup_mac_hint">On the linked Mac, open the desktop edition of Keyguard and unlock with your app password while online. The native macOS app doesn’t support invitations.</string>
+    <string name="linked_vault_setup_unsupported">This device doesn’t support vault invitations.</string>
+    <string name="linked_vault_setup_relay_storage">Turn on relay storage for all linked devices.</string>
+    <!-- Send a vault invitation to another device belonging to the same person. -->
+    <string name="linked_vault_send_intro">Send an invitation to a linked device. You can accept it later, even when this device is offline.</string>
+    <string name="linked_vault_send_empty">No linked devices. You can still add a device with a code.</string>
+    <string name="linked_vault_send_pairing_code_action">Use a pairing code</string>
+    <string name="linked_vault_send_refresh_action">Refresh devices</string>
+    <string name="linked_vault_send_action">Send invitation</string>
+    <string name="linked_vault_send_again_action">Send again</string>
+    <string name="linked_vault_send_confirm_title">Review vault access</string>
+    <string name="linked_vault_send_confirm_text">Give <xliff:g id="device" example="Laptop">%1$s</xliff:g> access to “<xliff:g id="vault" example="Work">%2$s</xliff:g>”?</string>
+    <string name="linked_vault_send_access_warning"><xliff:g id="device" example="Laptop">%1$s</xliff:g> can act as you in this vault. Expiry or withdrawal can’t revoke a copy it already received.</string>
+    <!-- Withdrawing an invitation cannot remove a device that already received access. -->
+    <string name="linked_vault_send_withdraw_action">Withdraw invitation</string>
+    <string name="linked_vault_send_withdraw_warning">Withdrawing stops this invitation. It can’t revoke a copy that <xliff:g id="device" example="Laptop">%1$s</xliff:g> already received.</string>
+    <!-- Receive a vault invitation. The sender is the user’s other device. -->
+    <string name="linked_vault_receive_refresh_action">Check for invitations</string>
+    <string name="linked_vault_receive_empty">No pending invitations</string>
+    <string name="linked_vault_receive_from"><xliff:g id="type" example="Private vault">%1$s</xliff:g> from <xliff:g id="device" example="Phone">%2$s</xliff:g></string>
+    <string name="linked_vault_receive_accept_action">Accept</string>
+    <string name="linked_vault_receive_confirm_title">Accept invitation?</string>
+    <string name="linked_vault_receive_confirm_text">Add “<xliff:g id="vault" example="Work">%1$s</xliff:g>” from <xliff:g id="device" example="Phone">%2$s</xliff:g>?</string>
+    <string name="linked_vault_receive_access_warning">Only accept invitations you sent yourself. This device will have the same vault access as the sender.</string>
+    <string name="linked_vault_receive_relay_token_hint">If this relay requires an access token and you recognize its address, enter the token. Otherwise leave it blank.</string>
+    <string name="linked_vault_receive_decline_action">Decline</string>
+    <string name="linked_vault_receive_decline_warning">Decline the invitation to “<xliff:g id="vault" example="Work">%1$s</xliff:g>”? To join later, you’ll need a new invitation from <xliff:g id="device" example="Phone">%2$s</xliff:g>.</string>
+    <!-- Invitation status. The relay can confirm delivery before the other device accepts. -->
+    <string name="linked_vault_status_ready">Ready to receive vault invitations</string>
+    <string name="linked_vault_status_offline">Waiting for relay storage. Check the connection in <xliff:g id="settings" example="Linked devices">%1$s</xliff:g>.</string>
+    <string name="linked_vault_status_busy">An invitation for another vault is pending.</string>
+    <string name="linked_vault_status_clock_skew">This invitation starts in the future. Check the time on both devices.</string>
+    <string name="linked_vault_status_sending">Waiting for relay confirmation</string>
+    <string name="linked_vault_status_sending_hint">Keep Keyguard open until the invitation is sent.</string>
+    <string name="linked_vault_status_sent">Sent</string>
+    <string name="linked_vault_status_sent_hint">Accept on the linked device before expiry. Then reopen Keyguard here to start syncing.</string>
+    <!-- The vault and Linked devices have separate relay storage settings. Only vault storage is off here. -->
+    <string name="linked_vault_status_sent_no_storage_hint">You can accept later. Keep both devices online together to sync items because vault relay storage is off.</string>
+    <string name="linked_vault_status_already_here">You already have this vault.</string>
+    <string name="linked_vault_status_already_added">This device is already registered in the vault.</string>
+    <string name="linked_vault_status_already_added_hint">If you deleted the vault there, remove the old device from this vault before inviting it again.</string>
+    <string name="linked_vault_status_declined">Invitation declined</string>
+    <string name="linked_vault_status_withdrawn">Invitation withdrawn. A copy already received may still work.</string>
+    <string name="linked_vault_status_expired">Invitation expired</string>
+    <string name="linked_vault_status_missed">An invitation expired. Ask the sender for a new invitation.</string>
+    <!-- First sync on the receiving device. Sending acceptance and waiting for the sender to confirm are separate steps. -->
+    <string name="linked_vault_first_sync_sending_title">Sending acceptance for “<xliff:g id="vault" example="Work">%1$s</xliff:g>”</string>
+    <string name="linked_vault_first_sync_sending_hint">Keep Keyguard open until the relay confirms. Then open Keyguard on <xliff:g id="device" example="Phone">%1$s</xliff:g>.</string>
+    <string name="linked_vault_first_sync_sent_title">Acceptance sent for “<xliff:g id="vault" example="Work">%1$s</xliff:g>”</string>
+    <string name="linked_vault_first_sync_awaiting_confirmation">Waiting for <xliff:g id="device" example="Phone">%1$s</xliff:g> to confirm</string>
+    <string name="linked_vault_first_sync_accepted_title">Accepted “<xliff:g id="vault" example="Work">%1$s</xliff:g>”</string>
+    <string name="linked_vault_first_sync_waiting">Waiting for first sync</string>
+    <string name="linked_vault_first_sync_storage_hint">Items appear after you open Keyguard on <xliff:g id="device" example="Phone">%1$s</xliff:g> and sync here. You can use the devices at different times.</string>
+    <string name="linked_vault_first_sync_no_storage_hint">Vault relay storage is off. Open Keyguard on <xliff:g id="device" example="Phone">%1$s</xliff:g> and keep both devices online while syncing.</string>
+    <string name="linked_vault_first_sync_rejected_title">Couldn’t connect “<xliff:g id="vault" example="Work">%1$s</xliff:g>”</string>
+    <string name="linked_vault_first_sync_rejected_hint">Your local items are safe. Send a new invitation from <xliff:g id="device" example="Phone">%1$s</xliff:g> to reconnect.</string>
+    <string name="linked_vault_first_sync_view_action">View sync</string>
+    <!-- The remaining time is a localized duration. The deadline is the local date and time. -->
+    <string name="linked_vault_expiry">Expires in <xliff:g id="remaining" example="3 days">%1$s</xliff:g> (<xliff:g id="deadline" example="Jan 8, 12 PM">%2$s</xliff:g>)</string>
+    <string name="linked_vault_expiry_soon">Expires in less than a minute (<xliff:g id="deadline" example="Jan 8, 12 PM">%1$s</xliff:g>)</string>
+    <!-- Errors and limits for vault invitations. -->
+    <string name="error_linked_vault_premium_relay">Vault invitations through Keyguard’s relay require a Premium purchase on both devices. You can also use your own relay.</string>
+    <string name="error_linked_vault_premium_account">You need Premium to add another account on this device.</string>
+    <string name="error_linked_vault_relay">Couldn’t reach the invitation relay. Check the connection and try again.</string>
+    <string name="error_linked_vault_too_large">This invitation exceeds the relay’s size limit. Try pairing by code.</string>
+    <string name="error_linked_vault_delivery_failed">The relay no longer has this invitation. Send it again.</string>
+    <string name="error_linked_vault_rejected">The other device couldn’t join the vault. Check the vault and send a new invitation.</string>
+    <string name="error_linked_vault_gone">This invitation is no longer available. Check for invitations or ask the sender to send it again.</string>
     <string name="native_pair_add_title">এই অ্যাকাউন্টটি অন্য ডিভাইসে যোগ করুন</string>
     <string name="native_pair_join_title">অন্য ডিভাইস থেকে যোগ করুন</string>
+    <!-- Shown on the device that has the vault. The placeholders are the labels the user selects on the other device. -->
+    <string name="native_pair_code_instructions">On the other device, open <xliff:g id="settings" example="Settings">%1$s</xliff:g> → <xliff:g id="add_account" example="Add account">%2$s</xliff:g>, choose the same vault type, then select “<xliff:g id="option" example="Add from another device">%3$s</xliff:g>” → “<xliff:g id="method" example="Scan a code">%4$s</xliff:g>”.</string>
+    <!-- Shown on the device that is being added. The placeholders are the labels the user selects on the other device. -->
+    <string name="native_pair_join_code_instructions">On a device that has the vault, open the vault in <xliff:g id="settings" example="Settings">%1$s</xliff:g> and add a device. Select “<xliff:g id="option" example="Use a pairing code">%2$s</xliff:g>” if it’s offered, then “<xliff:g id="method" example="Scan a code">%3$s</xliff:g>”.</string>
+    <!-- Shown before a new device is added to a vault. "It" is that device. -->
+    <string name="native_pair_access_warning">Add only your own device. It gets your full access to “<xliff:g id="vault" example="Work">%1$s</xliff:g>”.</string>
     <!-- Names the other side of a pairing, on its own line under the pairing titles. Here: the user’s other device. -->
     <string name="native_pair_peer_label">আপনার অন্য ডিভাইস</string>
     <string name="native_pair_invite_title">কাউকে আমন্ত্রণ জানান</string>
@@ -1720,7 +1812,6 @@
     <string name="native_devices_removed_section_title">সরানো ডিভাইসগুলো</string>
     <string name="native_devices_alone_title">শুধু এই ডিভাইসে</string>
     <string name="native_devices_alone_text">দুটি ডিভাইসের মধ্যে সিঙ্ক বজায় রাখতে এই ভল্টটি অন্য একটি ডিভাইসে যোগ করুন।</string>
-    <string name="native_devices_add_text">এখানে একটি কোড দেখান। অন্য ডিভাইসে একটি অ্যাকাউন্ট যোগ করুন, “<xliff:g id="type" example="Private vault">%1$s</xliff:g>” বেছে নিন, তারপর “<xliff:g id="option" example="Add from another device">%2$s</xliff:g>”।</string>
     <string name="native_devices_how_remove_title">ডিভাইস বদলালে বা হারালে</string>
     <string name="native_devices_how_remove_text">ডিভাইস প্রতিস্থাপন করলে সেটির সিঙ্ক বন্ধ হয়। আপনি ভল্টের মালিক হলে, ডিভাইসটি হারিয়ে গেছে বলে জানালে সেটি থেকে আর কোনো সম্পাদনা গ্রহণ করা হবে না। আপনি অতিথি হলে, ওই ডিভাইস থেকে সম্পাদনা গ্রহণ বন্ধ করতে মালিককে বলুন।</string>
     <string name="native_devices_how_sync_text">সম্ভব হলে আপনার ডিভাইসগুলো সরাসরি একে অপরের সঙ্গে সিঙ্ক হয়। তা সম্ভব না হলে একটি রিলে এনক্রিপ্ট করা পরিবর্তনগুলো ফরওয়ার্ড করে। দুই ডিভাইসেই রিলে স্টোরেজ চালু থাকলে, একটি ডিভাইস অফলাইনে থাকার সময় রিলে পরিবর্তনগুলো ধরে রাখতে পারে।</string>
@@ -1739,18 +1830,18 @@
     <string name="native_device_remove_self_title">এই ডিভাইস সরিয়ে দিন</string>
     <string name="native_device_remove_self_text">এই ডিভাইসে ভল্টটি শুধু দেখা যাবে, পরিবর্তন করা যাবে না। এই ডিভাইসটি সরানোর কথা আপনার অন্য ডিভাইসগুলোকে জানানো হবে না।</string>
     <string name="native_device_remove_self_summary">এই ডিভাইসে এমন একটি কপি রাখুন, যা শুধু দেখা যাবে।</string>
-    <string name="native_device_details">Device details</string>
-    <string name="native_device_details_failed">Couldn’t load device details</string>
-    <string name="native_device_unavailable">This device is no longer available in this vault.</string>
-    <string name="native_device_id">Device ID</string>
-    <string name="native_device_first_seen">First seen on this device</string>
-    <string name="native_device_last_contact">Last contact</string>
-    <string name="native_device_removal_received">Removal received</string>
-    <string name="native_device_compatibility">Compatibility</string>
+    <string name="native_device_details">ডিভাইসের বিবরণ</string>
+    <string name="native_device_details_failed">ডিভাইসের বিবরণ লোড করা যায়নি</string>
+    <string name="native_device_unavailable">এই ভল্টে ডিভাইসটি আর পাওয়া যাচ্ছে না।</string>
+    <string name="native_device_id">ডিভাইসের আইডি</string>
+    <string name="native_device_first_seen">এই ডিভাইসে প্রথম দেখা গেছে</string>
+    <string name="native_device_last_contact">সর্বশেষ সংযোগ</string>
+    <string name="native_device_removal_received">সরানোর তথ্য পাওয়া গেছে</string>
+    <string name="native_device_compatibility">সামঞ্জস্য</string>
     <string name="native_device_formats">Vault format versions</string>
-    <string name="native_device_profiles">Session profile IDs</string>
-    <string name="native_device_profile_floor">Minimum session profile</string>
-    <string name="native_device_reported_at">Last reported</string>
+    <string name="native_device_profiles">সেশন প্রোফাইলগুলোর ID</string>
+    <string name="native_device_profile_floor">ন্যূনতম সেশন প্রোফাইল</string>
+    <string name="native_device_reported_at">সর্বশেষ তথ্য জানানোর সময়</string>
     <string name="native_device_not_reported">No compatibility information received yet</string>
     <string name="native_device_connected">এখন সংযুক্ত</string>
     <!-- Status of a device that has been removed from a vault. -->
@@ -1765,6 +1856,29 @@
     <string name="native_device_cut_text">এই ডিভাইস থেকে আর কোনো পরিবর্তন গ্রহণ করা হবে না। যে পরিবর্তনগুলো এখনও আপনার কাছে পৌঁছায়নি, সেগুলো হারিয়ে যেতে পারে।</string>
     <string name="native_device_cut_title">ডিভাইস থেকে পরিবর্তন গ্রহণ বন্ধ করুন</string>
     <string name="native_device_lost_title">ডিভাইসটি হারিয়ে গেছে বলে জানান</string>
+    <!-- Device diagnostics -->
+    <string name="native_device_versions">Sync versions didn’t match</string>
+    <!-- Short form of native_device_versions beside a device name in the sync status popup. -->
+    <string name="native_device_versions_short">Versions didn’t match</string>
+    <string name="native_device_versions_own">Update Keyguard on both devices, then unlock the vault on each.</string>
+    <string name="native_device_versions_shared">Update Keyguard here and ask the other person to update it too. Then each of you can unlock the vault.</string>
+    <string name="native_device_versions_shared_named">Update Keyguard here and ask <xliff:g id="person" example="Ann">%1$s</xliff:g> to do the same. Then each of you can unlock the vault.</string>
+    <string name="native_device_relay_size">Relay size limit</string>
+    <string name="native_device_relay_size_own">A message is too large for relay storage. Keep Keyguard open and unlocked on both devices to sync live.</string>
+    <string name="native_device_relay_size_shared">A message is too large for relay storage. Ask <xliff:g id="person" example="Ann">%1$s</xliff:g> to open and unlock Keyguard while you do the same.</string>
+    <string name="native_device_live_only">Live sync only</string>
+    <string name="native_device_live_only_text">Relay storage is off here. Keep Keyguard open and unlocked on both devices to sync.</string>
+    <string name="native_device_live_reset">Live sync can resume on <xliff:g id="date" example="Jan 2, 2027">%2$s</xliff:g> at <xliff:g id="time" example="2:00 AM">%1$s</xliff:g>.</string>
+    <string name="native_device_live_reset_relay">Live sync can resume on <xliff:g id="date" example="Jan 2, 2027">%2$s</xliff:g> at <xliff:g id="time" example="2:00 AM">%1$s</xliff:g>. The relay may still deliver changes.</string>
+    <!-- Device connection -->
+    <string name="native_device_connection">Connection</string>
+    <string name="native_device_direct">Direct connection</string>
+    <string name="native_device_local_network">Local network</string>
+    <string name="native_device_turn">Via TURN</string>
+    <string name="native_device_turn_text">A server forwards this live connection.</string>
+    <string name="native_device_relay">Via relay</string>
+    <string name="native_device_path_unknown">Path unknown</string>
+    <string name="native_device_received">Received changes</string>
     <!-- Removal previews -->
     <string name="native_removal_newest"><xliff:g id="device" example="Ann, Pixel 9">%1$s</xliff:g> থেকে সর্বশেষ পরিবর্তন এসেছে <xliff:g id="date" example="24 Nov 2026">%2$s</xliff:g> তারিখে।</string>
     <string name="native_removal_none_held">এই ডিভাইস <xliff:g id="device" example="Ann, Pixel 9">%1$s</xliff:g> থেকে কোনো পরিবর্তন পায়নি।</string>
@@ -1784,6 +1898,32 @@
     <!-- Shown when reviewing a removal or an access change. New keys that don’t fit in the removal are sent in later changes. -->
     <string name="native_removal_left_out_keys">কিছু নতুন কী এই পরিবর্তনে আঁটেনি, সেগুলো পরের পরিবর্তনগুলোতে আসবে।</string>
     <string name="native_removal_enrols_another">এই ব্যক্তির অন্য ডিভাইসগুলোতে ভল্টের অ্যাক্সেস থাকবে, আর তিনি নতুন একটি ডিভাইসও যোগ করতে পারবেন। তা ঠেকাতে তাঁকে ভল্ট থেকে সরিয়ে দিন।</string>
+    <!-- Shared item notices -->
+    <string name="native_items_restricted_text">These items are no longer available on this device.</string>
+    <string name="native_item_reopen_text">These details are no longer available. If you still have access, reopen the item.</string>
+    <!-- Status in place of a field value. Only a value that has not arrived can be requested by syncing. -->
+    <string name="native_value_not_received">Not received yet</string>
+    <string name="native_value_unavailable">Unavailable on this device</string>
+    <!-- Items waiting -->
+    <string name="native_waiting_title">Items waiting</string>
+    <string name="native_waiting_headline">Waiting for changes</string>
+    <string name="native_waiting_checking">Checking changes…</string>
+    <string name="native_waiting_failed">Couldn’t check changes</string>
+    <string name="native_waiting_failed_text">Keyguard couldn’t check this device for missing changes. Try again.</string>
+    <string name="native_waiting_other">Other changes pending</string>
+    <string name="native_waiting_other_text">Keyguard needs more information before it can show what changed.</string>
+    <string name="native_waiting_help">How to finish syncing</string>
+    <string name="native_waiting_values">Missing values</string>
+    <string name="native_waiting_values_text">Some values are unavailable on this device.</string>
+    <string name="native_waiting_earlier">Earlier changes</string>
+    <string name="native_waiting_earlier_text">Some edit history is missing. You can still use the values on this device.</string>
+    <string name="native_waiting_after_sync">Some changes are still missing after syncing.</string>
+    <string name="native_waiting_empty">No items waiting</string>
+    <string name="native_waiting_password">Password unavailable</string>
+    <string name="native_waiting_item_earlier">Earlier changes pending</string>
+    <!-- Sync guidance -->
+    <string name="native_sync_guidance">Open Keyguard on another device with these changes and unlock the vault.</string>
+    <string name="native_sync_guidance_own">Open Keyguard on another of your devices with these changes and unlock the vault.</string>
     <!-- Sync status and relay -->
     <string name="native_sync_add_device">ডিভাইস যোগ করুন</string>
     <!-- Shown instead of the list of other devices when the vault is only on this device. -->
@@ -1800,9 +1940,9 @@
     <string name="native_sync_too_old">এই ভল্ট সিঙ্ক করতে Keyguard আপডেট করুন</string>
     <string name="native_sync_relay_error_network">আপনার সংযোগ পরীক্ষা করুন। Keyguard আবার রিলের সঙ্গে সংযোগের চেষ্টা করবে।</string>
     <string name="native_sync_relay_error_refused">রিলে সংযোগটি প্রত্যাখ্যান করেছে।</string>
-    <string name="error_native_pair_relay_token">The relay requires a valid access token. Check this vault’s Relay server settings.</string>
-    <string name="native_relay_token_prompt">Enter the access token for this relay only if you recognize its address.</string>
-    <string name="native_relay_token_rejected">The relay rejected the access token. Check the address and try again.</string>
+    <string name="error_native_pair_relay_token">রিলে ব্যবহার করতে একটি বৈধ অ্যাক্সেস টোকেন প্রয়োজন। এই ভল্টের রিলে সার্ভারের সেটিংস পরীক্ষা করুন।</string>
+    <string name="native_relay_token_prompt">এই রিলের ঠিকানা চিনতে পারলে তবেই এর অ্যাক্সেস টোকেন লিখুন।</string>
+    <string name="native_relay_token_rejected">রিলে অ্যাক্সেস টোকেনটি প্রত্যাখ্যান করেছে। ঠিকানা পরীক্ষা করে আবার চেষ্টা করুন।</string>
     <string name="native_sync_relay_error_busy">রিলে ব্যস্ত। Keyguard আবার সংযোগের চেষ্টা করবে।</string>
     <string name="native_sync_relay_error_other">রিলে সংযোগ বন্ধ করে দিয়েছে। Keyguard আবার সংযোগ করার চেষ্টা করবে।</string>
     <!-- The peer may be a device name or the name of another person. -->
@@ -1811,13 +1951,34 @@
     <string name="native_sync_last_exchange_just_now">সর্বশেষ ডেটা আদান-প্রদান: এইমাত্র</string>
     <string name="native_sync_relay_hint">Use the same relay URL on every device in this vault. Changes apply only to this device. Leave the URL empty to use Keyguard’s relay.</string>
     <string name="native_sync_relay_storage_text">দুই ডিভাইসেই রিলে স্টোরেজ চালু থাকলে রিলে সর্বোচ্চ <xliff:g id="retention" example="7 days">%1$s</xliff:g> পর্যন্ত এনক্রিপ্ট করা পরিবর্তন ধরে রাখতে পারে। দুটি ডিভাইসই অনলাইনে থাকলে তবেই সিঙ্ক করতে চাইলে এটি বন্ধ করুন। এই সেটিং শুধু এই ডিভাইসে প্রযোজ্য।</string>
-    <!-- Activity and waiting changes -->
+    <!-- Sync activity -->
     <string name="native_sync_activity_title">কার্যক্রম</string>
-    <string name="native_sync_sending_section_title">পাঠানোর অপেক্ষায়</string>
-    <string name="native_sync_waiting_section_title">এই ডিভাইসে অপেক্ষমাণ</string>
     <string name="native_sync_nothing_waiting">কোনো অপেক্ষমাণ পরিবর্তন নেই</string>
+    <!-- A category of changes, both sent and received. -->
+    <string name="native_sync_vault_changes">Vault changes</string>
+    <!-- Waiting to send -->
+    <string name="native_sync_sending_section_title">পাঠানোর অপেক্ষায়</string>
+    <string name="native_sync_how_sending_text">এই পরিবর্তনগুলো অন্য ডিভাইসে পাঠানোর অপেক্ষায় আছে। উভয় ডিভাইসে রিলে স্টোরেজ ব্যবহার করা হলে, অন্য ডিভাইসটি অনলাইনে আসা পর্যন্ত রিলে এনক্রিপ্ট করা পরিবর্তনগুলো ধরে রাখতে পারে।</string>
     <string name="native_sync_oldest">সবচেয়ে পুরোনো পরিবর্তন: <xliff:g id="time" example="3h ago">%1$s</xliff:g></string>
     <string name="native_sync_oldest_just_now">সবচেয়ে পুরোনো পরিবর্তন: এইমাত্র</string>
+    <string name="native_sending_empty">Nothing queued to send</string>
+    <string name="native_sending_removal">Includes a removal</string>
+    <string name="native_sending_items">Item changes</string>
+    <string name="native_sending_protected">Protected item</string>
+    <string name="native_sending_other">Other changes</string>
+    <string name="native_sending_device_removal">Device removal</string>
+    <string name="native_sending_person_removal">Person removal</string>
+    <string name="native_sending_revocation">Access revoked</string>
+    <string name="native_sending_other_vault">Other vault changes</string>
+    <string name="native_sending_note">A change can leave this list before the other device applies it.</string>
+    <!-- Waiting on this device -->
+    <string name="native_sync_waiting_section_title">এই ডিভাইসে অপেক্ষমাণ</string>
+    <string name="native_sync_how_waiting_text">যে ডেটা এখনও আসেনি, তা এই ডিভাইসে পৌঁছালেই এই পরিবর্তনগুলো দেখা যাবে।</string>
+    <!-- Time since local receipt of one waiting change, or the oldest of several from this device. -->
+    <string name="native_sync_received_ago">Received <xliff:g id="age" example="6m ago">%1$s</xliff:g></string>
+    <string name="native_sync_received_now">Received just now</string>
+    <string name="native_sync_oldest_received_ago">Oldest received <xliff:g id="age" example="18m ago">%1$s</xliff:g></string>
+    <string name="native_sync_oldest_received_now">Oldest received just now</string>
     <string name="native_sync_waiting_key_title">কী পাওয়ার অপেক্ষায়</string>
     <string name="native_sync_waiting_key_text">কীটি পেলেই Keyguard পরিবর্তনগুলো প্রয়োগ করতে পারবে।</string>
     <string name="native_sync_waiting_removal_title">সরানোর তথ্যের অপেক্ষায়</string>
@@ -1828,15 +1989,44 @@
     <string name="native_sync_waiting_next_sync_text">পরের সিঙ্কে Keyguard আবার পরীক্ষা করবে।</string>
     <!-- Title of a row in the list of changes waiting on this device. The placeholder is a person or device name. -->
     <string name="native_sync_over_limit"><xliff:g id="sender" example="Ann">%1$s</xliff:g> থেকে আসা পরিবর্তনের দৈনিক সীমা পূর্ণ হয়েছে</string>
-    <string name="native_sync_over_limit_text">Keyguard আগামীকাল বাকি পরিবর্তনগুলো প্রক্রিয়া করবে।</string>
-    <string name="native_sync_how_sending_text">এই পরিবর্তনগুলো অন্য ডিভাইসে পাঠানোর অপেক্ষায় আছে। উভয় ডিভাইসে রিলে স্টোরেজ ব্যবহার করা হলে, অন্য ডিভাইসটি অনলাইনে আসা পর্যন্ত রিলে এনক্রিপ্ট করা পরিবর্তনগুলো ধরে রাখতে পারে।</string>
-    <string name="native_sync_how_waiting_text">যে ডেটা এখনও আসেনি, তা এই ডিভাইসে পৌঁছালেই এই পরিবর্তনগুলো দেখা যাবে।</string>
+    <string name="native_sync_over_limit_own">Daily limit reached for your changes</string>
+    <string name="native_sync_over_limit_reset_text">This device can receive more of these changes after the limit resets at midnight UTC.</string>
+    <!-- Transfer details -->
+    <string name="native_transfer_failed">Couldn’t load transfer details</string>
+    <string name="native_transfer_unavailable">Transfer details are unavailable for this device.</string>
+    <!-- Transfer limits -->
+    <string name="native_transfer_limits">Transfer limits</string>
+    <string name="native_transfer_usage">Daily usage for <xliff:g id="person" example="Marta">%1$s</xliff:g></string>
+    <string name="native_transfer_usage_own">Your daily usage</string>
+    <string name="native_transfer_reset">Resets <xliff:g id="date" example="Dec 29, 2026">%2$s</xliff:g> at <xliff:g id="time" example="2:00 AM">%1$s</xliff:g></string>
+    <string name="native_transfer_show_remaining">Remaining</string>
+    <string name="native_transfer_show_used">Used</string>
+    <!-- The vertical line on each transfer bar marks the fraction of the 24-hour period before or after reset. -->
+    <string name="native_transfer_time_left">Time until reset · <xliff:g id="percent" example="57%">%1$s</xliff:g></string>
+    <string name="native_transfer_time_used">Time since reset · <xliff:g id="percent" example="43%">%1$s</xliff:g></string>
+    <string name="native_transfer_received">Received</string>
+    <string name="native_transfer_entries">Item changes and files</string>
+    <string name="native_transfer_sent">Sent in reply</string>
+    <string name="native_transfer_replies">Replies</string>
+    <string name="native_transfer_files">File data</string>
+    <string name="native_transfer_amount_used"><xliff:g id="used" example="128 KiB">%1$s</xliff:g> of <xliff:g id="limit" example="1 MiB">%2$s</xliff:g> used</string>
+    <string name="native_transfer_amount_remaining"><xliff:g id="remaining" example="128 B">%1$s</xliff:g> of <xliff:g id="limit" example="64 MiB">%2$s</xliff:g> left</string>
+    <!-- Used only if rounding the amount to a readable size would make it look equal to the limit. -->
+    <string name="native_transfer_almost_used">Almost <xliff:g id="limit" example="64 MiB">%1$s</xliff:g> used</string>
+    <string name="native_transfer_almost_remaining">Almost <xliff:g id="limit" example="64 MiB">%1$s</xliff:g> left</string>
+    <string name="native_transfer_over"><xliff:g id="excess" example="1 B">%1$s</xliff:g> over the <xliff:g id="limit" example="64 MiB">%2$s</xliff:g> limit</string>
+    <string name="native_transfer_percent_less">&lt;<xliff:g id="percent" example="1%">%1$s</xliff:g></string>
+    <string name="native_transfer_percent_more">&gt;<xliff:g id="percent" example="99%">%1$s</xliff:g></string>
+    <string name="native_transfer_reached">Daily limit reached</string>
+    <string name="native_transfer_no_allowance">No daily allowance</string>
+    <string name="native_transfer_note">This device counts usage per person, even when a change arrives through someone else’s device.</string>
     <!-- Mailbox -->
     <!-- The mailbox is the relay storage that holds encrypted changes for this device while it is offline. -->
     <string name="native_sync_mailbox_section_title">সর্বশেষ মেলবক্স পরীক্ষা</string>
     <string name="native_sync_mailbox_nothing">নতুন কিছু নেই</string>
     <!-- Result of the last mailbox check. -->
     <string name="native_sync_mailbox_retry">রিলে Keyguard-কে অপেক্ষা করতে বলেছে</string>
+    <string name="native_sync_mailbox_retry_until">The relay asked Keyguard to wait until <xliff:g id="date_time" example="Dec 28, 2026, 2:30:15 PM">%1$s</xliff:g></string>
     <!-- Result of the last mailbox check. -->
     <string name="native_sync_mailbox_ticket">পুনরায় সংযুক্ত হওয়ার পর Keyguard আবার পরীক্ষা করবে</string>
     <string name="native_sync_mailbox_unsupported">এই রিলে অফলাইন ডিভাইসগুলোর জন্য পরিবর্তন ধরে রাখে না</string>
@@ -1845,26 +2035,26 @@
     <string name="native_sync_mailbox_failed">পরীক্ষা ব্যর্থ হয়েছে</string>
     <string name="native_sync_mailbox_not_yet">এখনো পরীক্ষা করা হয়নি</string>
     <!-- Storage -->
-    <string name="native_storage_manage">Manage storage</string>
-    <string name="native_storage_unavailable">Storage details are unavailable for this vault.</string>
-    <string name="native_storage_failed">Couldn’t load storage details</string>
+    <string name="native_storage_manage">স্টোরেজ পরিচালনা করুন</string>
+    <string name="native_storage_unavailable">এই ভল্টের জন্য স্টোরেজের বিবরণ উপলব্ধ নেই।</string>
+    <string name="native_storage_failed">স্টোরেজের বিবরণ লোড করা যায়নি</string>
     <string name="native_storage_file_options">Options for <xliff:g id="file" example="Trip.zip">%1$s</xliff:g></string>
-    <string name="native_storage_files_more">Show more files</string>
-    <string name="native_storage_files_title">Files on this device</string>
-    <string name="native_storage_files_empty">No attachment files stored on this device</string>
+    <string name="native_storage_files_more">আরও ফাইল দেখান</string>
+    <string name="native_storage_files_title">এই ডিভাইসে থাকা ফাইল</string>
+    <string name="native_storage_files_empty">এই ডিভাইসে সংযুক্তির কোনো ফাইল সংরক্ষিত নেই</string>
     <string name="native_storage_file">Attachment <xliff:g id="id" example="1a2b3c4d">%1$s</xliff:g></string>
-    <string name="native_storage_original">Added on this device</string>
-    <string name="native_storage_automatic">Kept by sync</string>
+    <string name="native_storage_original">এই ডিভাইসে যোগ করা হয়েছে</string>
+    <string name="native_storage_automatic">সিঙ্কের মাধ্যমে রাখা হয়েছে</string>
     <string name="native_storage_offline">Kept for offline use</string>
-    <string name="native_storage_history">Item history</string>
-    <string name="native_storage_cache">Temporary copy</string>
+    <string name="native_storage_history">আইটেমের ইতিহাস</string>
+    <string name="native_storage_cache">অস্থায়ী কপি</string>
     <string name="native_storage_cache_used">Last used <xliff:g id="date" example="Nov 15, 2026">%1$s</xliff:g></string>
-    <string name="native_storage_clear">Clear cache</string>
-    <string name="native_storage_clear_file">Clear temporary copy</string>
+    <string name="native_storage_clear">ক্যাশে মুছুন</string>
+    <string name="native_storage_clear_file">অস্থায়ী কপি সরিয়ে দিন</string>
     <string name="native_storage_cache_empty">No temporary files to clear</string>
-    <string name="native_storage_cache_help">Only temporary downloads are removed.</string>
+    <string name="native_storage_cache_help">শুধু ডাউনলোড করা অস্থায়ী ফাইলগুলো মুছে ফেলা হয়।</string>
     <string name="native_storage_clear_text">Remove <xliff:g id="files_and_size" example="3 files · 15 MB">%1$s</xliff:g> from this device? The attachments stay listed in the vault. To open them again, you’ll need another device that still has the files.</string>
-    <string name="native_storage_skipped">Some files are in use or no longer eligible. Keyguard kept them.</string>
+    <string name="native_storage_skipped">কিছু ফাইল এখন ব্যবহৃত হচ্ছে বা আর মুছে ফেলার শর্ত পূরণ করছে না। Keyguard সেগুলো রেখে দিয়েছে।</string>
     <string name="native_storage_section_title">এই ডিভাইসে</string>
     <string name="native_attachment_download_title">সংযুক্তি স্বয়ংক্রিয়ভাবে ডাউনলোড করুন</string>
     <string name="native_attachment_download_on_demand">শুধু প্রয়োজন হলে</string>
@@ -1876,7 +2066,7 @@
     <string name="native_storage_items">আইটেম &amp; ইতিহাস</string>
     <string name="native_storage_files">ফাইল</string>
     <string name="native_storage_waiting">অপেক্ষমাণ পরিবর্তন</string>
-    <!-- Review fields and conflicts -->
+    <!-- Review fields -->
     <string name="native_change_review_required_text">বিবরণ বদলে গেছে। আবার পর্যালোচনা করুন।</string>
     <string name="native_review_password_modified">পাসওয়ার্ডের সর্বশেষ পরিবর্তনের সময়</string>
     <string name="native_review_icon">কাস্টম আইকন</string>
@@ -1887,19 +2077,48 @@
     <string name="native_review_copies">আইটেমের কপিগুলো</string>
     <string name="native_review_no_preview">এই ফিল্ডের প্রিভিউ নেই।</string>
     <string name="native_review_failed">এই পরিবর্তনগুলো পর্যালোচনা করা যায়নি। আবার চেষ্টা করুন।</string>
+    <!-- Conflict discovery and review -->
     <string name="native_conflicts_title">দ্বন্দ্বগুলো পর্যালোচনা করুন</string>
+    <string name="native_conflicts_intro">Open an item to compare changes.</string>
+    <string name="native_conflicts_none_left">No conflicts left</string>
+    <string name="native_conflicts_failed">Couldn’t load conflicts</string>
+    <string name="native_conflicts_badge">Conflicting changes</string>
+    <string name="native_conflicts_view_only">View only</string>
+    <string name="native_conflicts_saved">Version saved</string>
     <string name="native_conflicts_empty">এই ডিভাইসে পরস্পরবিরোধী কোনো মান নেই।</string>
     <string name="native_conflicts_help">এই ফিল্ডগুলো আলাদা আলাদা ডিভাইসে বদলেছে। সংস্করণগুলো তুলনা করতে সংশ্লিষ্ট ফিল্ডটি খুলুন।</string>
     <string name="native_conflicts_read_only">এই আইটেমটি শুধু দেখা যাবে। সংস্করণগুলো তুলনা করতে পারবেন, কিন্তু একটি বেছে নিতে সম্পাদনার অনুমতি লাগবে।</string>
     <string name="native_conflicts_current">বর্তমান মান</string>
     <string name="native_conflicts_other">অন্য মান</string>
-    <string name="native_conflicts_unavailable">মানটি এখনও এই ডিভাইসে পৌঁছায়নি। কোনো সংস্করণ বেছে নেওয়ার আগে সিঙ্ক করুন।</string>
+    <string name="native_conflicts_incomplete">All versions must be available before you can choose one.</string>
+    <string name="native_conflicts_after_sync">Some versions are still missing.</string>
     <string name="native_conflicts_deleted">ফিল্ডটি মুছে ফেলা হয়েছে</string>
     <!-- Button: keep this version of a conflicting field. -->
     <string name="native_conflicts_use">এই সংস্করণটি রাখুন</string>
     <string name="native_conflicts_confirm">এই সংস্করণটি নতুন পরিবর্তন হিসেবে সংরক্ষণ করবেন? অন্য ডিভাইসগুলো সিঙ্ক করার সময় এটি পাবে।</string>
+    <string name="native_conflicts_confirm_deletion">Keep this field deleted? Other devices will receive this change when they sync.</string>
     <string name="native_conflicts_show">সংস্করণগুলো দেখান</string>
     <string name="native_conflicts_author"><xliff:g id="author" example="Ann">%1$s</xliff:g> · <xliff:g id="device" example="Pixel 9">%2$s</xliff:g> · <xliff:g id="time" example="12:30">%3$s</xliff:g></string>
+    <!-- Item change history -->
+    <string name="native_history_title">Change history</string>
+    <!-- Local clock time under the date of receipt. -->
+    <string name="native_history_received">Received <xliff:g id="time" example="10:42">%1$s</xliff:g></string>
+    <string name="native_history_edit_time">Time on editing device</string>
+    <string name="native_history_partial">Some earlier changes haven’t arrived yet.</string>
+    <string name="native_history_help">Shows changes received on this device. Older values may no longer be available.</string>
+    <string name="native_history_empty">No changes on this device.</string>
+    <string name="native_history_failed">Couldn’t load change history</string>
+    <string name="native_history_more_failed">Couldn’t load older changes</string>
+    <string name="native_history_other">Other fields</string>
+    <!-- Action labels followed by a list of field names, e.g. “Changed · Password, Notes”. -->
+    <string name="native_history_changed">Changed</string>
+    <string name="native_history_removed">Removed</string>
+    <!-- Standalone field names in change history. -->
+    <string name="native_history_favorite">Favorite status</string>
+    <string name="native_history_link">Link</string>
+    <string name="native_history_created">Creation date</string>
+    <string name="native_history_location">Previous location</string>
+    <string name="native_history_type">Item type</string>
     <!-- Kept copies and excluded changes -->
     <!-- Label of a read-only copy of a collection that this device kept after losing access. -->
     <string name="native_kept_copy_title">রেখে দেওয়া কপি</string>
@@ -1927,11 +2146,11 @@
     <string name="native_recovery_code_saved_on"><xliff:g id="date" example="24 Nov 2026">%1$s</xliff:g> তারিখে সংরক্ষণ করা হয়েছে</string>
     <!-- Native account activity -->
     <string name="native_activity_title">Activity log</string>
-    <string name="native_activity_more">Show earlier activity</string>
+    <string name="native_activity_more">আগের কার্যক্রম দেখান</string>
     <string name="native_activity_help">Times show when this device received each change. Names are current.</string>
-    <string name="native_activity_empty">No activity on this device</string>
-    <string name="native_activity_failed">Couldn’t load the activity log</string>
-    <string name="native_activity_created">Created the vault</string>
+    <string name="native_activity_empty">এই ডিভাইসে কোনো কার্যক্রম নেই</string>
+    <string name="native_activity_failed">কার্যক্রমের লগ লোড করা যায়নি</string>
+    <string name="native_activity_created">ভল্ট তৈরি করেছেন</string>
     <string name="native_activity_invited">Invited <xliff:g id="person" example="Ann">%1$s</xliff:g></string>
     <string name="native_activity_removed">Removed <xliff:g id="person" example="Ann">%1$s</xliff:g> from the vault</string>
     <string name="native_activity_renamed">Changed the name of <xliff:g id="person" example="Ann">%1$s</xliff:g></string>
@@ -1946,9 +2165,9 @@
     <string name="native_activity_collection_created">Created collection “<xliff:g id="collection" example="Family">%1$s</xliff:g>”</string>
     <string name="native_activity_collection_deleted">Deleted collection “<xliff:g id="collection" example="Family">%1$s</xliff:g>”</string>
     <string name="native_activity_icon_changed">Changed the shared vault icon</string>
-    <string name="native_activity_icon_removed">Removed the shared vault icon</string>
+    <string name="native_activity_icon_removed">শেয়ার করা ভল্টের আইকন সরিয়েছেন</string>
     <string name="native_activity_minimum">Set the minimum vault version to <xliff:g id="version" example="2">%1$s</xliff:g></string>
-    <string name="native_activity_keys">Updated collection keys</string>
+    <string name="native_activity_keys">কালেকশনের কীগুলো আপডেট করেছেন</string>
     <!-- Vault fingerprint, separate from the temporary pairing digits. -->
     <!-- The first digit groups of a security code, shortened. -->
     <string name="native_fingerprint_short"><xliff:g id="digits" example="48210 93755 62118">%1$s</xliff:g> …</string>
@@ -2294,6 +2513,12 @@
     <string name="quick_search_no_matches_title">কোনো মিল পাওয়া যায়নি</string>
     <string name="quick_search_empty_hint">লগইন খুঁজতে টাইপ করুন।</string>
     <string name="quick_search_select_result_hint">বিস্তারিত দেখতে একটি ফলাফল নির্বাচন করুন।</string>
+    <!-- The item's collections determine which fields a member can see and which actions they can take. -->
+    <string name="vault_view_collection_permissions_unavailable_title">Some fields and actions are hidden until Keyguard can check collection permissions.</string>
+    <!-- Links are app and website addresses in a vault item or its copy in a Send. -->
+    <string name="vault_view_uri_load_failed_title">Could not load links</string>
+    <!-- Links that use protected fields, such as the item's password. -->
+    <string name="vault_view_protected_uris_title">Protected links</string>
     <!-- A label for the CVV code of the card -->
     <string name="vault_view_card_cvv_label">নিরাপত্তা কোড</string>
     <string name="vault_view_saved_to_label"><xliff:g id="host" example="vault.bitwarden.com">%2$s</xliff:g> সার্ভারের <xliff:g id="email" example="username@example.com">%1$s</xliff:g> অ্যাকাউন্টে সংরক্ষিত</string>
@@ -2316,6 +2541,9 @@
     <!-- Open navigation to address. The text should be as short as possible! -->
     <string name="vault_view_navigate_action">পথনির্দেশ</string>
     <string name="vault_view_open_in_browser_action">ব্রাউজারে খুলুন</string>
+    <!-- Short action beside “Protected links”. It requests verification before showing the links. -->
+    <string name="vault_view_reveal_protected_uris_action">Reveal</string>
+    <string name="vault_view_reveal_wifi_qr_action">Reveal Wi-Fi QR code</string>
     <string name="vault_status_no_vault_title">এখনও কোনো ভল্ট নেই</string>
     <string name="vault_setup_open_keyguard_hint">আপনার ভল্ট তৈরি করতে Keyguard খুলুন।</string>
     <string name="vault_recents_title">সাম্প্রতিক</string>
@@ -2487,9 +2715,9 @@
     <string name="watchtower_alerts_empty_text">আপনার ভল্টের আইটেমগুলোর নিরাপত্তা সংক্রান্ত সতর্কবার্তা এখানে দেখানো হয়।</string>
     <string name="watchtower_alerts_unread_label">অপঠিত</string>
     <string name="watchtower_mark_all_as_read_title">সবগুলো পড়া হয়েছে বলে চিহ্নিত করুন</string>
-    <!-- Android foreground notification for both sharing flows. Do not include vault or website details. -->
-    <string name="notification_vault_share_channel_name">ব্রাউজারের সাথে শেয়ারিং</string>
-    <string name="notification_vault_share_title">একটি ব্রাউজারের সাথে শেয়ার করা হচ্ছে</string>
+    <!-- Android foreground notification for browser access and item transfers. Omit vault and website details. -->
+    <string name="notification_vault_share_channel_label">Vault sharing</string>
+    <string name="notification_vault_share_active_title">Sharing with another device</string>
     <string name="notification_vault_share_connected">সংযুক্ত · বাকি <xliff:g id="time" example="4:59">%1$s</xliff:g></string>
     <string name="notification_vault_share_requested">পূরণের অনুরোধ পর্যালোচনা করুন · বাকি <xliff:g id="time" example="0:59">%1$s</xliff:g></string>
     <string name="notification_vault_share_review">পর্যালোচনা করুন</string>
@@ -2525,6 +2753,7 @@
     <string name="exportaccount_wizard_items_detail">কোন আইটেমগুলো এক্সপোর্ট করবেন তা বেছে নিতে ফিল্টার ব্যবহার করুন।</string>
     <string name="exportaccount_wizard_password_title">ফাইলটি সুরক্ষিত করুন</string>
     <string name="exportaccount_wizard_password_detail">Keyguard এই পাসওয়ার্ড দিয়ে ফাইলটি এনক্রিপ্ট করে। ফাইলটি খুলতে এই পাসওয়ার্ড লাগবে।</string>
+    <string name="exportaccount_wizard_storage_permission">Allow storage access to save the export</string>
     <string name="exportaccount_wizard_review_title">এক্সপোর্ট পর্যালোচনা করুন</string>
     <string name="exportaccount_wizard_review_detail">আপনার নির্বাচনগুলো যাচাই করে ফাইলটি এক্সপোর্ট করুন।</string>
     <string name="exportaccount_review_attachments_enabled">চালু আছে, <xliff:g id="size" example="12 MB">%1$s</xliff:g></string>
@@ -3328,6 +3557,7 @@
     <string name="gpg_agent_setup_android_how_does_it_work_1">GPG এজেন্ট GnuPG থেকে অনুরোধ গ্রহণ করে, তারপর সংবেদনশীল কাজটি নিজে না করে অনুরোধটি Keyguard অ্যাপে পাঠিয়ে দেয়।</string>
     <string name="gpg_agent_setup_android_how_does_it_work_2">যোগাযোগ দুই ধাপে হয়: প্রথমে এজেন্ট অ্যাপকে একটি সেশন শুরু করার সংকেত দেয়, তারপর উভয় পক্ষ একটি স্থানীয় TCP চ্যানেলের মাধ্যমে সংযুক্ত হয়ে এনক্রিপ্ট করা বার্তা আদানপ্রদান করে। GPG এজেন্ট বার্তা পৌঁছে দেওয়ার কাজ করে, আর Keyguard অ্যাপ মূল কাজগুলো করে।</string>
     <string name="gpg_keys_capability_sign">স্বাক্ষর</string>
+    <string name="gpg_keys_capability_authenticate">Authenticate</string>
     <string name="gpg_key_status">GPG চাবির অবস্থা</string>
     <string name="gpg_key_status_revoked_text">এই GPG চাবিটি বাতিল করা হয়েছে এবং এটি ব্যবহার করা উচিত নয়।</string>
     <string name="gpg_key_status_expired_text">এই GPG চাবিটির মেয়াদ শেষ হয়েছে এবং এটি ব্যবহার করা উচিত নয়।</string>
@@ -3492,14 +3722,14 @@
     <string name="pref_item_automatic_backups_check_destination">গন্তব্য পরীক্ষা করুন</string>
     <string name="pref_item_automatic_backups_create_repository">এই গন্তব্যটি খালি। ব্যাকআপ চালু করলে এখানে একটি রিপোজিটরি তৈরি হবে।</string>
     <string name="pref_item_automatic_backups_adopt_empty">এই রিপোজিটরিতে কোনো স্ন্যাপশট নেই। এটি ব্যবহার করতে ব্যাকআপ চালু করুন।</string>
-    <plurals name="pref_item_automatic_backups_adopt_repository">
-        <item quantity="one">This repository has %1$d snapshot. The latest is from %2$s. Your retention setting may delete older snapshots.</item>
-        <item quantity="other">This repository has %1$d snapshots. The latest is from %2$s. Your retention setting may delete older snapshots.</item>
-    </plurals>
+    <string name="pref_item_automatic_backups_adopt_retention_warning">Your retention setting may delete older snapshots.</string>
+    <!-- The first argument is a full sentence from pref_item_automatic_backups_repository_snapshots_plural. -->
+    <string name="pref_item_automatic_backups_repository_summary"><xliff:g id="snapshots" example="This repository has 3 snapshots.">%1$s</xliff:g> The latest is from <xliff:g id="date" example="1 January 2026, 12:30">%2$s</xliff:g>.</string>
     <string name="pref_item_automatic_backups_setup_again">লেখার আগে গন্তব্য যাচাই করতে আবার ব্যাকআপ সেট আপ করুন।</string>
     <string name="pref_item_automatic_backups_wizard_title">ব্যাকআপ সেট আপ করুন</string>
     <string name="pref_item_automatic_backups_wizard_destination_title">গন্তব্য নির্বাচন করুন</string>
     <string name="pref_item_automatic_backups_wizard_destination_detail">কোনো ফোল্ডার, WebDAV সার্ভার বা S3-সামঞ্জস্যপূর্ণ স্টোরেজে ব্যাকআপ সংরক্ষণ করুন।</string>
+    <string name="pref_item_automatic_backups_wizard_destination_access">Keyguard needs read and write access to the backup location.</string>
     <string name="pref_item_automatic_backups_wizard_protection_title">আপনার ব্যাকআপ সুরক্ষিত করুন</string>
     <string name="pref_item_automatic_backups_wizard_protection_detail">ব্যাকআপ ফাইল এনক্রিপ্ট করতে একটি পাসওয়ার্ড দিন। এটি নিরাপদ কোথাও রাখুন; ব্যাকআপ পুনরুদ্ধার করতে এটি লাগবে।</string>
     <string name="pref_item_automatic_backups_wizard_contents_title">কী কী রাখবেন তা নির্বাচন করুন</string>
@@ -3629,7 +3859,7 @@
     <string name="gpg_user_ids_empty">কোনো সক্রিয় ব্যবহারকারী আইডি নেই</string>
     <string name="gpg_user_ids_retry_at">চাবির স্বাক্ষরের সময়গুলোর কারণে এই পরিবর্তন করা যাচ্ছে না। %1$s-এর পরে আবার চেষ্টা করুন। আপনার ডিভাইসগুলোর ঘড়িতে সঠিক সময় আছে কি না দেখুন।</string>
     <string name="gpg_user_ids_time_conflict">চাবির স্বাক্ষরের সময়গুলোর কারণে এই পরিবর্তন করা যাচ্ছে না। আপনার ডিভাইসগুলোর ঘড়িতে সঠিক সময় আছে কি না দেখুন।</string>
-    <!-- Vault item picker title shared by field linking and Send to web. -->
+    <!-- Vault item picker title shared by field linking and Send to another device. -->
     <string name="cipher_field_picker_items_title">একটি আইটেম নির্বাচন করুন</string>
     <string name="cipher_field_picker_fields_title">একটি ফিল্ড নির্বাচন করুন</string>
     <string name="cipher_field_picker_items_empty">পাসওয়ার্ড বা কাস্টম ফিল্ডসহ কোনো আইটেম নেই</string>
@@ -3734,25 +3964,29 @@
     <string name="agent_auto_setup_discard_action">বাতিল করুন</string>
     <string name="agent_auto_setup_step_settings_title">সেটিংস নির্বাচন করুন</string>
     <string name="agent_auto_setup_step_settings_detail">কোন সংযোগ ও টার্মিনালগুলো Keyguard ব্যবহার করবে তা নির্বাচন করুন।</string>
+    <string name="agent_auto_setup_step_terminals_detail">Choose which terminals should use Keyguard.</string>
     <string name="agent_auto_setup_step_review_title">পরিবর্তনগুলো পর্যালোচনা করুন</string>
     <string name="agent_auto_setup_step_review_detail">পরিবর্তন প্রয়োগ করার আগে নিচের ফাইলগুলো দেখে নিন।</string>
     <string name="agent_auto_setup_step_review_no_changes_detail">ফাইলে কোনো পরিবর্তনের প্রয়োজন নেই। এগিয়ে যেতে এজেন্টের সংযোগ পরীক্ষা করুন।</string>
     <string name="agent_auto_setup_step_undo_title">কী সরানো হবে তা পর্যালোচনা করুন</string>
+    <string name="agent_auto_setup_step_undo_record_detail">Keyguard will remove its record of this setup. Your configuration files won't change.</string>
     <string name="agent_auto_setup_step_undo_detail">Keyguard যে সেটিংসগুলো সংরক্ষণ করেছে সেগুলো সরিয়ে দিন। এগোনোর আগে ফাইলগুলো দেখে নিন।</string>
     <string name="agent_auto_setup_step_run_title">সেটআপ চালান</string>
     <string name="agent_auto_setup_step_run_detail">আপনার টার্মিনালে কমান্ডটি চালান। এটি পরিবর্তনগুলো দেখাবে এবং প্রয়োগ করার আগে আপনার অনুমতি চাইবে।</string>
     <string name="agent_auto_setup_step_check_title">সংযোগ পরীক্ষা করুন</string>
     <string name="agent_auto_setup_step_check_detail">কনফিগারেশন ব্যবহার করতে একটি নতুন টার্মিনাল খুলুন। স্বাক্ষর করা ও দূরবর্তী যাচাইকরণের জন্য আপনার নির্বাচিত চাবি দিয়ে এখনো পরীক্ষা করতে হবে।</string>
     <string name="agent_auto_setup_step_finish_title">শেষ করুন</string>
+    <string name="agent_auto_setup_hosts_label">SSH hosts</string>
+    <string name="agent_auto_setup_terminals_label">Terminals</string>
     <string name="agent_auto_setup_hosts_all">সব SSH হোস্ট</string>
     <string name="agent_auto_setup_hosts_one">একটি SSH হোস্ট বা উপনাম</string>
     <string name="agent_auto_setup_host_label">হোস্ট বা উপনাম</string>
     <string name="agent_auto_setup_host_error">অক্ষর, সংখ্যা, ডট, হাইফেন বা আন্ডারস্কোর ব্যবহার করে একটি হোস্ট বা উপনাম লিখুন।</string>
-    <string name="agent_auto_setup_ssh_config_only">শুধু SSH কনফিগারেশন</string>
     <string name="agent_auto_setup_reviewing_status">পরিবর্তনগুলো পর্যালোচনা করা হচ্ছে</string>
     <string name="agent_auto_setup_applying_status">পরিবর্তনগুলো প্রয়োগ করা হচ্ছে</string>
     <string name="agent_auto_setup_review_required_note">এগোনোর আগে বর্তমান কনফিগারেশন পর্যালোচনা করুন।</string>
     <string name="agent_auto_setup_apply_action">পরিবর্তনগুলো প্রয়োগ করুন</string>
+    <string name="agent_auto_setup_remove_record_action">Remove setup record</string>
     <string name="agent_auto_setup_remove_action">কনফিগারেশন সরিয়ে দিন</string>
     <string name="agent_auto_setup_check_action">এজেন্টের সংযোগ পরীক্ষা করুন</string>
     <string name="agent_auto_setup_refresh_action">পর্যালোচনা হালনাগাদ করুন</string>
@@ -3920,6 +4154,20 @@
     <!-- The placeholder is a lowercase connection type, such as “relay” or “local network”. -->
     <string name="app_link_device_behind_via">আপ-টু-ডেট নয়। <xliff:g id="transport" example="relay">%1$s</xliff:g>-এর মাধ্যমে সংযুক্ত</string>
     <string name="app_link_device_never_seen">কখনও সংযুক্ত হয়নি</string>
+    <!-- Linked device details. A missing inviter name uses the standalone “Linked” label. -->
+    <string name="app_link_device_created">Link created</string>
+    <string name="app_link_device_linked_by">Linked by <xliff:g id="device" example="Pixel 9">%1$s</xliff:g></string>
+    <string name="app_link_device_linked">Linked</string>
+    <string name="app_link_device_disconnected">No live connection</string>
+    <string name="app_link_device_unavailable">This device is no longer linked.</string>
+    <!-- Identifies the device’s public key. This fingerprint is unrelated to biometric unlock. -->
+    <string name="app_link_device_fingerprint">Device fingerprint</string>
+    <!-- Short status under the Vault invitations heading on a linked device. -->
+    <string name="app_link_invitations_ready">Ready to receive</string>
+    <!-- Standalone summaries in the linked device list. -->
+    <string name="app_link_invitations_pending">Vault invitation pending</string>
+    <string name="app_link_invitations_setup">Vault invitations need setup</string>
+    <string name="app_link_invitations_unavailable">Vault invitations unavailable</string>
     <string name="app_link_transport_lan">লোকাল নেটওয়ার্ক</string>
     <string name="app_link_transport_stun">সরাসরি সংযোগ</string>
     <string name="app_link_transport_turn">TURN সার্ভার</string>
@@ -3984,7 +4232,6 @@
     <string name="app_link_pairing_connecting_text">অন্য ডিভাইসের সাথে সংযুক্ত হচ্ছে…</string>
     <string name="app_link_pairing_transferring_text">ডেটা কপি হচ্ছে…</string>
     <string name="app_link_pairing_sas_title">অন্য ডিভাইসে এই অঙ্কগুলো লিখুন</string>
-    <string name="app_link_pairing_sas_compare_title">অন্য ডিভাইসে দেখানো অঙ্কগুলো একই কি না দেখুন</string>
     <string name="app_link_pairing_sas_compare_text">অন্য ডিভাইসে একই অঙ্ক দেখালে "হ্যাঁ, মিলেছে" বেছে নিন।</string>
     <string name="app_link_pairing_sas_match_yes">হ্যাঁ, মিলেছে</string>
     <string name="app_link_pairing_sas_enter_title">অন্য ডিভাইসে দেখানো অঙ্কগুলো লিখুন</string>
@@ -4018,15 +4265,18 @@
     <string name="app_link_alert_removed_this_by_former_text">আর লিঙ্ক করা নেই এমন একটি ডিভাইস এই ডিভাইস সরিয়ে দিয়েছে। আপনি না করে থাকলে আপনার ডিভাইসগুলো আবার লিঙ্ক করুন।</string>
     <string name="app_link_alert_removed_with_text"><xliff:g id="device" example="Phone">%1$s</xliff:g> যে ডিভাইস এটি যোগ করেছিল তার সাথে সরিয়ে দেওয়া হয়েছে।</string>
     <string name="app_link_alert_left_text"><xliff:g id="device" example="Phone">%1$s</xliff:g> নিজেই চলে গেছে।</string>
-    <!-- Temporary browser access and one-time web transfers. The phone displays the digits. -->
+    <!-- Shared by browser access and one-time item transfers. The phone displays the digits. -->
+    <string name="vault_share_verify_step_title">সংযোগ যাচাই করুন</string>
     <string name="vault_share_password_safety_note">আপনার অ্যাপ পাসওয়ার্ড শুধু এই ডিভাইসের Keyguard-এ লিখুন।</string>
     <string name="vault_share_confirm_button">হ্যাঁ, চালিয়ে যান</string>
     <string name="vault_share_cancel_button">না, বাতিল করুন</string>
-    <string name="vault_share_time_remaining">বাকি <xliff:g id="time" example="2:59">%1$s</xliff:g></string>
     <string name="vault_share_encryption_title">এন্ড-টু-এন্ড এনক্রিপ্টেড</string>
-    <string name="vault_share_verify_step_title">সংযোগ যাচাই করুন</string>
     <string name="vault_share_relay_note">Keyguard রিলে সার্ভারের মাধ্যমে সংযোগ করে</string>
-    <!-- Share with a browser. The phone reviews each login request, even during timed access. -->
+    <string name="vault_share_time_remaining">বাকি <xliff:g id="time" example="2:59">%1$s</xliff:g></string>
+    <string name="vault_share_full_field_name">Full name of field <xliff:g id="number" example="2">%1$d</xliff:g></string>
+    <!-- Shown on both the sending and receiving devices. -->
+    <string name="web_share_keep_open_note">ট্রান্সফার শেষ না হওয়া পর্যন্ত এই স্ক্রিন খোলা রাখুন।</string>
+    <!-- Temporary browser access. The phone approves each fill, even during timed access. -->
     <string name="phone_share_title">ব্রাউজারের সাথে শেয়ার করুন</string>
     <string name="phone_share_scan_title">ফোন থেকে লগইন পূরণ করুন</string>
     <string name="phone_share_intro_text">Keyguard এক্সটেনশন সাময়িকভাবে সংযুক্ত করুন। প্রতিটি পূরণ আপনি ফোনে অনুমোদন করবেন।</string>
@@ -4040,71 +4290,112 @@
     <string name="phone_share_scan_warning">শুধু Keyguard এক্সটেনশনের কোড স্ক্যান করুন। কোনো ওয়েবসাইট বা বার্তার কোড কখনো ব্যবহার করবেন না।</string>
     <string name="phone_share_code_title">এই অঙ্কগুলো Keyguard এক্সটেনশনে লিখুন।</string>
     <string name="phone_share_confirm_title">আপনার লেখা কোডটি কি এক্সটেনশন গ্রহণ করেছে?</string>
+    <!-- Waiting for a browser request and reviewing the requested login. -->
     <string name="phone_share_ready_title">অনুরোধের জন্য প্রস্তুত</string>
     <string name="phone_share_ready_text">এই স্ক্রিন খোলা রাখুন। লগইন পৃষ্ঠায় Keyguard এক্সটেনশনকে আপনার ফোন থেকে পূরণ করতে বলুন।</string>
     <string name="phone_share_ready_background_text">লগইন পৃষ্ঠায় Keyguard এক্সটেনশনকে আপনার ফোন থেকে পূরণ করতে বলুন। প্রতিটি অনুরোধ পর্যালোচনা করতে নোটিফিকেশনে ট্যাপ করুন। ভল্ট লক করলে অ্যাক্সেস শেষ হয়ে যায়।</string>
+    <string name="phone_share_checking_title">Checking the request…</string>
     <string name="phone_share_fill">ফোন থেকে পূরণ করুন</string>
+    <string name="phone_share_full_address_label">Full address</string>
     <string name="phone_share_origin_warning">ব্রাউজারের অ্যাড্রেস বারে ঠিকানাটি পরীক্ষা করুন। এক্সটেনশন যে ঠিকানা জানায়, আপনার ফোন তা যাচাই করতে পারে না।</string>
+    <!-- On compact screens the address warning and the note about verification appear separately. -->
+    <string name="phone_share_address_warning">Check the browser’s address bar.</string>
+    <string name="phone_share_origin_note">Your phone can’t verify the address reported by the extension.</string>
     <string name="phone_share_choose_login_title">একটি লগইন বেছে নিন</string>
+    <string name="phone_share_empty_text">এই ঠিকানার সাথে মেলে এমন কোনো উপযুক্ত লগইন নেই।</string>
+    <!-- Access duration and the logins available during timed access. -->
     <string name="phone_share_duration_title">অ্যাক্সেসের সময়কাল</string>
     <string name="phone_share_duration_once">একবার পূরণ করুন</string>
+    <string name="phone_share_scope_title">Eligible logins in <xliff:g id="account" example="Work">%1$s</xliff:g></string>
     <string name="phone_share_scope_note">প্রতিটি অনুরোধ আপনি ফোনে অনুমোদন করবেন।</string>
     <string name="phone_share_select_all_logins">এই অ্যাকাউন্টের সব উপযুক্ত লগইন নির্বাচন করুন</string>
+    <string name="phone_share_required_login_note">Required for this fill</string>
     <string name="phone_share_password_retention_warning">অ্যাক্সেস শেষ হওয়ার পরেও ব্রাউজার আপনার পাসওয়ার্ড রেখে দিতে পারে।</string>
     <string name="phone_share_approve_button">অনুমোদন করে পূরণ করুন</string>
     <string name="phone_share_end_access_button">অ্যাক্সেস শেষ করুন</string>
     <string name="phone_share_ended_title">অ্যাক্সেস শেষ হয়েছে</string>
-    <string name="phone_share_empty_text">এই ঠিকানার সাথে মেলে এমন কোনো উপযুক্ত লগইন নেই।</string>
     <string name="phone_share_failed_title">অনুরোধটি সম্পন্ন করা যায়নি</string>
     <string name="phone_share_failed_text">অনুরোধটি ব্যর্থ হয়েছে বা মেয়াদ শেষ হয়ে গেছে। নতুন কোড দিয়ে আবার শুরু করুন।</string>
-    <!-- Send to web. Send is a one-time action here, separate from Bitwarden Send. -->
-    <string name="web_share_title">ওয়েবে পাঠান</string>
-    <string name="web_share_scan_title">আপনার ব্রাউজারে একটি আইটেম পাঠান</string>
-    <string name="web_share_intro_text">নির্বাচিত ফিল্ড ও সংযুক্তির একবার ব্যবহারযোগ্য একটি কপি শেয়ার করুন। কম্পিউটারে Keyguard ইনস্টল থাকার দরকার নেই।</string>
-    <string name="web_share_scan_step_title">গ্রহণের পৃষ্ঠাটি খুলুন</string>
-    <string name="web_share_address_step_title">ঠিকানা পরীক্ষা করুন</string>
-    <string name="web_share_verify_step_text">QR কোড স্ক্যান করুন, ফোনের ছয়টি অঙ্ক পৃষ্ঠায় লিখুন, তারপর ফোনে নিশ্চিত করুন।</string>
-    <string name="web_share_scanned_verify_step_text">ফোনের ছয়টি অঙ্ক পৃষ্ঠায় লিখুন, তারপর ফোনে নিশ্চিত করুন।</string>
+    <!-- Send to another device. Send is a one-time action here, separate from Bitwarden Send. -->
+    <string name="item_share_title">Send to another device</string>
+    <string name="item_share_scan_title">Send a one-time copy</string>
+    <string name="item_share_description">Share selected fields and attachments with Keyguard or a browser.</string>
+    <string name="item_share_scan_step_title">Show a QR code on the other device</string>
+    <!-- The first three arguments are menu labels in Keyguard. The last is the browser address. -->
+    <string name="item_share_scan_text">In Keyguard, choose <xliff:g id="vault" example="Vault">%1$s</xliff:g> → <xliff:g id="more" example="More">%2$s</xliff:g> → <xliff:g id="receive" example="Receive from another device">%3$s</xliff:g>. In a browser, open <xliff:g id="address" example="keyguard.dev/receive/">%4$s</xliff:g>.</string>
+    <string name="item_share_check_device_step_title">Check the receiving device</string>
+    <string name="item_share_verify_step_text">Scan the QR code. Enter the six digits on the receiving device, then confirm on your phone.</string>
+    <string name="item_share_scanned_verify_step_text">Enter the six digits on the receiving device, then confirm on your phone.</string>
     <string name="web_share_send_step_title">পর্যালোচনা করে পাঠান</string>
     <string name="web_share_send_step_text">একটি আইটেম বেছে নিন, যে ফিল্ড ও সংযুক্তি শেয়ার করতে চান সেগুলো পর্যালোচনা করুন, তারপর “একবার পাঠান” ট্যাপ করুন।</string>
+    <!-- Shown when the user has already selected an item. -->
     <string name="web_share_selected_step_text">আপনার নির্বাচন পর্যালোচনা করে “একবার পাঠান” ট্যাপ করুন।</string>
-    <string name="web_share_encryption_text">আপনার ফোন নির্বাচনটি এনক্রিপ্ট করে এবং ব্রাউজার ট্যাব সেটি ডিক্রিপ্ট করে। Keyguard রিলে সার্ভার এটি পড়তে পারে না।</string>
-    <string name="web_share_scan_text">আপনার বিশ্বস্ত কোনো কম্পিউটারে <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> খুলুন এবং QR কোডটি দেখান।</string>
-    <string name="web_share_code_title">এই ছয়টি অঙ্ক <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g>-এ লিখুন।</string>
-    <string name="web_share_confirm_title"><xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g>-এর পৃষ্ঠাটি কি আপনার কোড গ্রহণ করেছে?</string>
+    <string name="item_share_encryption_text">Only the receiving device can decrypt your selection. The Keyguard relay can’t read it.</string>
+    <string name="item_share_scan_warning">Never scan a forwarded code. Scan only from a device you trust.</string>
+    <string name="item_share_code_title">Enter these six digits in Keyguard or at <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> on the other device.</string>
+    <string name="item_share_confirm_title">Did Keyguard or <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> accept the code on the other device?</string>
+    <!-- Choose an item, select fields and attachments, then review the transfer. -->
     <string name="web_share_pick_text">একটি আইটেম বেছে নিন। কোন ফিল্ড ও সংযুক্তি পাঠাবেন, তা পরের ধাপে ঠিক করবেন।</string>
     <string name="web_share_search_placeholder">আইটেম খুঁজুন</string>
+    <string name="item_share_unlock_title">Confirm your identity</string>
     <string name="web_share_unlock_text">এই আইটেম থেকে কী শেয়ার করবেন তা বেছে নিতে আপনার পরিচয় নিশ্চিত করুন।</string>
     <string name="web_share_select_title">কী পাঠাবেন তা বেছে নিন</string>
-    <string name="web_share_connect_button">ব্রাউজার সংযুক্ত করুন</string>
-    <string name="web_share_end_title">ট্রান্সফার শেষ করবেন?</string>
-    <string name="web_share_end_text">আবার শুরু করতে একটি নতুন QR কোড স্ক্যান করতে হবে।</string>
-    <string name="web_share_end_button">ট্রান্সফার শেষ করুন</string>
-    <!-- The field and attachment arguments are independently pluralized counts, including their nouns. -->
+    <string name="item_share_connect_button">Connect device</string>
     <string name="web_share_limits_title">ট্রান্সফারের সীমা</string>
+    <!-- The field and attachment arguments are independently pluralized counts, including their nouns. -->
     <string name="web_share_limits_note">প্রতি ট্রান্সফারে সর্বোচ্চ <xliff:g id="fields" example="512 fields">%1$s</xliff:g> ও <xliff:g id="attachments" example="5 attachments">%2$s</xliff:g> (মোট <xliff:g id="size" example="10 MiB">%3$s</xliff:g>)। শুধু সিঙ্ক করা সংযুক্তি পাঠানো যায়।</string>
+    <!-- The limit includes the noun, for example 512 fields or 5 attachments. -->
+    <string name="item_share_limit_exceeded">Select up to <xliff:g id="limit" example="5 attachments">%1$s</xliff:g>.</string>
     <string name="web_share_empty_note">অন্তত একটি ফিল্ড বা সংযুক্তি নির্বাচন করুন।</string>
-    <string name="web_share_selection_summary"><xliff:g id="fields" example="2 fields">%1$s</xliff:g> · <xliff:g id="attachments" example="1 attachment">%2$s</xliff:g></string>
     <string name="web_share_size_estimate">আনুমানিক ফাইলের আকার · <xliff:g id="size" example="2.5 MiB">%1$s</xliff:g></string>
     <string name="web_share_size_warning">ফাইলগুলো <xliff:g id="size" example="10 MiB">%1$s</xliff:g> ছাড়িয়ে যেতে পারে। পাঠানোর আগে Keyguard প্রকৃত আকার পরীক্ষা করে।</string>
     <string name="web_share_review_title">নির্বাচন পর্যালোচনা করুন</string>
-    <string name="web_share_review_warning">অ্যাড্রেস বারে <xliff:g id="address" example="keyguard.dev/receive/">%1$s</xliff:g> দেখাচ্ছে কি না পরীক্ষা করুন।</string>
-    <string name="web_share_copy_note">আপনি যা কিছু পাঠান, ব্রাউজার তার একটি কপি রেখে দিতে পারে।</string>
+    <string name="item_share_review_warning">Check that you’re sending this data to the right device.</string>
     <string name="web_share_send_button">একবার পাঠান</string>
+    <!-- Sending progress, cancellation and delivery status. -->
     <string name="web_share_background_button">ব্যাকগ্রাউন্ডে চালিয়ে যান</string>
-    <string name="web_share_keep_open_note">ট্রান্সফার শেষ না হওয়া পর্যন্ত এই স্ক্রিন খোলা রাখুন।</string>
+    <string name="web_share_end_title">ট্রান্সফার শেষ করবেন?</string>
+    <string name="web_share_end_text">আবার শুরু করতে একটি নতুন QR কোড স্ক্যান করতে হবে।</string>
+    <string name="web_share_end_button">ট্রান্সফার শেষ করুন</string>
     <string name="web_share_preparing_title">আপনার নির্বাচন প্রস্তুত করা হচ্ছে…</string>
     <string name="web_share_sending_title">পাঠানো হচ্ছে · <xliff:g id="percent" example="42%">%1$s</xliff:g></string>
-    <!-- A transfer can reach 100% before the browser acknowledges receipt. -->
+    <!-- A transfer can reach 100% before the other device acknowledges receipt. -->
     <string name="web_share_waiting_for_receipt">প্রাপ্তি নিশ্চিতকরণের অপেক্ষায়…</string>
-    <string name="web_share_received_title">ব্রাউজার গ্রহণ করেছে</string>
+    <string name="item_share_delivered_title">Item delivered</string>
     <string name="web_share_data_sent">পাঠানো ডেটা · <xliff:g id="size" example="2.5 MiB">%1$s</xliff:g></string>
     <string name="web_share_closing_in"><xliff:g id="time" example="0:10">%1$s</xliff:g> পরে বন্ধ হবে</string>
     <string name="web_share_canceled_title">ট্রান্সফার বাতিল হয়েছে</string>
     <string name="web_share_failed_title">এই আইটেমটি পাঠানো যায়নি</string>
     <string name="web_share_failed_text">আপনার নির্বাচন, ফাইলের আকার ও সংযোগ পরীক্ষা করুন, তারপর নতুন কোড দিয়ে আবার চেষ্টা করুন।</string>
     <string name="web_share_uncertain_title">ডেলিভারি নিশ্চিত হয়নি</string>
-    <string name="web_share_uncertain_text">আইটেমটি হয়তো পৌঁছে গেছে। আবার চেষ্টা করার আগে ব্রাউজারটি দেখে নিন।</string>
+    <string name="item_share_uncertain_text">The item may have arrived. Check the receiving device before trying again.</string>
+    <!-- Receive an item in an unlocked vault. The sending phone scans the code. -->
+    <string name="item_receive_action">Receive from another device</string>
+    <string name="item_receive_title">Receive an item</string>
+    <string name="item_receive_scan_title">Scan this code</string>
+    <string name="item_receive_scan_text">On the sending phone, open the Keyguard vault and tap <xliff:g id="scan" example="Scan QR code">%1$s</xliff:g>.</string>
+    <string name="item_receive_code_text">Enter the six digits shown in Keyguard on the sending phone.</string>
+    <string name="item_receive_confirm_title">Confirm on the sending phone</string>
+    <string name="item_receive_waiting_title">Waiting for the sender</string>
+    <string name="item_receive_waiting_text">Keep this screen open while the sender chooses what to share.</string>
+    <string name="item_receive_preparing_title">Preparing on the sending phone…</string>
+    <string name="item_receive_receiving_title">Receiving item…</string>
+    <string name="item_receive_progress_title">Receiving · <xliff:g id="percent" example="42%">%1$s</xliff:g></string>
+    <!-- Review the temporary copy. Only Save in the editor writes to the vault. -->
+    <string name="item_receive_result_title">Item received</string>
+    <string name="item_receive_save_button">Save to vault</string>
+    <!-- Clear the temporary copy of the received item. -->
+    <string name="item_receive_clear_button">Clear</string>
+    <string name="item_receive_default_name">Received item</string>
+    <!-- Accessibility labels include the name of the field or file. -->
+    <string name="item_receive_reveal_field">Reveal <xliff:g id="field" example="Username">%1$s</xliff:g></string>
+    <string name="item_receive_hide_field">Hide <xliff:g id="field" example="Username">%1$s</xliff:g></string>
+    <string name="item_receive_copy_field">Copy <xliff:g id="field" example="Username">%1$s</xliff:g></string>
+    <string name="item_receive_save_file">Save <xliff:g id="file" example="Recovery.pdf">%1$s</xliff:g></string>
+    <string name="item_receive_copy_error">Could not copy to the clipboard.</string>
+    <string name="item_receive_cleared_title">Temporary copy cleared</string>
+    <string name="item_receive_failed_title">Could not receive the item</string>
+    <string name="item_receive_failed_text">Check the connection and start again with a new QR code.</string>
     <!-- Browser extension: the name and description in the browser's extension list -->
     <!-- Only the desktop app can fill one-time passwords and payment cards. -->
     <string name="browser_extension_description">Keyguard ডেস্কটপ অ্যাপ থেকে লগইন, ওয়ান-টাইম পাসওয়ার্ড ও পেমেন্ট কার্ড পূরণ করুন।</string>
@@ -4144,8 +4435,8 @@
     <string name="browser_extension_phone_access_timer">অ্যাক্সেস শেষ হবে <xliff:g id="time" example="1:30">%1$s</xliff:g> পরে</string>
     <string name="browser_extension_connector_missing_title">কানেক্টর ইনস্টল করা নেই</string>
     <string name="browser_extension_connector_missing_text">Keyguard ডেস্কটপ অ্যাপে সেটিংস → অটোফিল → ব্রাউজার এক্সটেনশন চালু করুন।</string>
-    <string name="browser_extension_app_unavailable_title">Keyguard চলছে না</string>
-    <string name="browser_extension_app_unavailable_text">Keyguard ডেস্কটপ অ্যাপ খুলুন।</string>
+    <string name="browser_extension_connection_failed_title">Can’t connect to Keyguard</string>
+    <string name="browser_extension_connection_failed_text">Open the Keyguard desktop app and make sure the browser extension is enabled in Settings → Autofill.</string>
     <string name="browser_extension_integration_disabled_title">ব্রাউজার এক্সটেনশন বন্ধ আছে</string>
     <string name="browser_extension_integration_disabled_text">Keyguard অ্যাপে চালু করুন: সেটিংস → অটোফিল → ব্রাউজার এক্সটেনশন।</string>
     <string name="browser_extension_update_required_title">কানেক্টর আপডেট করতে হবে</string>
@@ -4160,6 +4451,19 @@
     <string name="browser_extension_too_many_sessions_text">অন্য ব্রাউজারে Keyguard বন্ধ করুন, তারপর আবার চেষ্টা করুন।</string>
     <string name="browser_extension_wasm_unavailable_title">WebAssembly ব্লক করা আছে</string>
     <string name="browser_extension_wasm_unavailable_text">এনক্রিপশনের জন্য Keyguard-এর WebAssembly দরকার। ব্রাউজারের সেটিংসে এই এক্সটেনশনের জন্য এটি অনুমতি দিন, তারপর ব্রাউজার রিস্টার্ট করুন।</string>
+    <string name="browser_extension_pairing_storage_title">Can’t access pairing data</string>
+    <string name="browser_extension_private_browsing_title">Private browsing is always on</string>
+    <!-- The quoted names are history settings of Firefox. Use the names Firefox shows in the target language. -->
+    <string name="browser_extension_private_browsing_text">The browser blocks the storage that Keyguard needs for pairing. Turn off “Never remember history” or “Always use private browsing mode” in the browser’s privacy settings, then restart the browser.</string>
+    <string name="browser_extension_crypto_failed_title">Encryption couldn’t start</string>
+    <string name="browser_extension_handshake_failed_title">Secure connection failed</string>
+    <string name="browser_extension_handshake_timeout_title">Secure connection timed out</string>
+    <string name="browser_extension_suite_error_title">Encryption negotiation failed</string>
+    <string name="browser_extension_identity_interrupted_title">Browser verification interrupted</string>
+    <string name="browser_extension_error_details">Error details</string>
+    <string name="browser_extension_copy_details">Copy details</string>
+    <string name="browser_extension_details_copied">Details copied</string>
+    <string name="browser_extension_details_copy_failed">Couldn’t copy details</string>
     <string name="browser_extension_websocket_unavailable_title">Keyguard-এ পৌঁছানো যাচ্ছে না</string>
     <string name="browser_extension_websocket_unavailable_text">Keyguard ডেস্কটপ অ্যাপ খুলে সেটিংস → অটোফিল → ব্রাউজার এক্সটেনশন-এ WebSocket-এর মাধ্যমে সংযুক্ত করুন চালু করুন।</string>
     <string name="browser_extension_not_paired_title">Keyguard-এর সাথে পেয়ার করুন</string>
@@ -4195,7 +4499,6 @@
     <string name="browser_extension_error_not_allowed">Keyguard অনুরোধটি প্রত্যাখ্যান করেছে।</string>
     <string name="browser_extension_error_busy">Keyguard ব্যস্ত। আবার চেষ্টা করুন।</string>
     <string name="browser_extension_key_exchange">সংযোগের নিরাপত্তা · %1$s</string>
-    <string name="browser_extension_suite_error_text">এনক্রিপশন পদ্ধতিতে একমত হওয়া যায়নি। Keyguard ও এক্সটেনশন দুটোই আপ-টু-ডেট কি না দেখুন, তারপর আবার চেষ্টা করুন।</string>
     <string name="browser_extension_error_disconnected">Keyguard-এর সাথে সংযোগ বিচ্ছিন্ন হয়েছে।</string>
     <string name="browser_extension_pair_locked_text">অ্যাপে Keyguard আনলক করুন, তারপর পেয়ার করুন।</string>
     <string name="browser_extension_unconfirmed_title">এই ব্রাউজার নিশ্চিত করুন</string>
@@ -4257,7 +4560,6 @@
     <string name="browser_extension_identity_missing_text">কী রিসেট করলে দুটি সংযোগ পদ্ধতির জন্যই এই এক্সটেনশনের পোস্ট-কোয়ান্টাম পেয়ারিং মুছে যাবে। Keyguard-এও প্রভাবিত পেয়ারিংগুলো সরান, তারপর আবার কোড মেলান।</string>
     <string name="browser_extension_identity_conflict_title">ব্রাউজার পেয়ারিং দ্বন্দ্ব</string>
     <string name="browser_extension_identity_conflict_text">সঠিক Keyguard কপি চলছে কি না দেখুন। Keyguard-এ এই সংযোগ পদ্ধতির জন্য এই ব্রাউজারের পেয়ারিং সরান, তারপর আবার চেষ্টা করে কোড মেলান।</string>
-    <string name="browser_extension_identity_interrupted">ব্রাউজার যাচাইয়ের সময় সংযোগ বন্ধ হয়ে গেছে। Keyguard চলছে এবং আপ-টু-ডেট কি না দেখুন। বারবার হলে Keyguard-এ ব্রাউজার পেয়ারিং পরীক্ষা করুন।</string>
     <string name="browser_extension_identity_other_native">ব্রাউজার কানেক্টর পেয়ারিং পড়া যাচ্ছে না। শুধু সেই পেয়ারিং মুছতে আবার পেয়ার করুন। WebSocket প্রভাবিত হয় না।</string>
     <string name="browser_extension_identity_other_websocket">WebSocket পেয়ারিং পড়া যাচ্ছে না। শুধু সেই পেয়ারিং মুছতে আবার পেয়ার করুন। ব্রাউজার কানেক্টর প্রভাবিত হয় না।</string>
     <string name="browser_extension_identity_reset">কী রিসেট করুন ও পেয়ারিং সরান</string>
@@ -4376,11 +4678,15 @@
     <string name="browser_extension_status_connector_failed">একটি ব্রাউজার কানেক্টর ব্যর্থ হয়েছে। ব্রাউজার কানেক্টর দেখুন।</string>
     <string name="browser_extension_websocket_title">WebSocket-এর মাধ্যমে সংযুক্ত করুন</string>
     <string name="browser_extension_websocket_text">ব্রাউজার কানেক্টর ছাড়াই এক্সটেনশনকে সংযুক্ত হতে দেয়। তখন এই কম্পিউটারের যেকোনো অ্যাপ পেয়ার করার অনুরোধ করতে পারে।</string>
+    <!-- Connection is the name of the dropdown in the browser extension. -->
+    <string name="browser_extension_websocket_setup">In the browser extension, set Connection to WebSocket if available.</string>
     <string name="browser_extension_websocket_listening">পোর্ট <xliff:g id="port" example="27584">%1$s</xliff:g>-এ শুনছে</string>
     <string name="browser_extension_websocket_port_in_use">অন্য একটি অ্যাপ পোর্ট <xliff:g id="port" example="27584">%1$s</xliff:g> ব্যবহার করছে</string>
     <string name="browser_extension_websocket_failed">পোর্ট <xliff:g id="port" example="27584">%1$s</xliff:g>-এ শোনা যাচ্ছে না</string>
     <string name="browser_extension_websocket_pair_title">WebSocket-এর মাধ্যমে পেয়ার করুন</string>
     <string name="browser_extension_websocket_pair_stop_title">WebSocket-এর মাধ্যমে পেয়ারিং বন্ধ করুন</string>
+    <!-- The same pairing window allows an existing browser to verify its pairing. -->
+    <string name="browser_extension_websocket_pair_next">Open the browser extension and select Pair or Verify.</string>
     <!-- Browser extension: the time left to pair over WebSocket, such as 4:59 or 42 (seconds) -->
     <string name="browser_extension_websocket_pair_open_text">পেয়ারিং খোলা আছে। বাকি সময়: <xliff:g id="time" example="4:59">%1$s</xliff:g></string>
     <string name="browser_extension_connectors_title">ব্রাউজার কানেক্টর</string>

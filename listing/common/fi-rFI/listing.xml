@@ -29,6 +29,8 @@
     <string name="listing_description_highlight_gpg_agent">GPG-agentti ja työkalut: Allekirjoita ja pura salaus muissa sovelluksissa tai Keyguardissa GPG-avaimilla, jotka eivät koskaan poistu holvistasi.</string>
     <!-- Desktop only. A list item that starts with the name of the feature. Coding agents are AI tools that write code -->
     <string name="listing_description_highlight_environments_desktop">Ympäristöt (beta): Säilytä ympäristömuuttujia, kuten API-avaimia, holvissasi ja välitä ne paikallisille työkaluille ja koodausagenteille.</string>
+    <!-- A shared vault is a peer-to-peer account. The owner grants guests access to collections of items. -->
+    <string name="listing_description_highlight_shared_vaults">Shared vaults let you choose who can view or edit each collection.</string>
     <string name="listing_description_highlight_multiple_accounts">Useita tilejä: Kirjaudu useille Bitwarden- ja KeePass-tileille ja näe niiden kohteet yhdessä holvissa.</string>
     <!-- A list item that starts with the name of the feature. The server is a Bitwarden server that the user hosts -->
     <string name="listing_description_highlight_self_hosted">Omat palvelimet: Yhdistä omaan palvelimeesi kertakirjautumisella, asiakasvarmenteilla ja mukautetuilla HTTP-otsakkeilla.</string>

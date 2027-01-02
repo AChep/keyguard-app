@@ -29,6 +29,8 @@
     <string name="listing_description_highlight_gpg_agent">GPG-агент та інструменти: підписуйте й розшифровуйте в Keyguard або з інших застосунків ключами GPG, що ніколи не залишають сховища.</string>
     <!-- Desktop only. A list item that starts with the name of the feature. Coding agents are AI tools that write code -->
     <string name="listing_description_highlight_environments_desktop">Середовища (бета): зберігайте змінні середовища, зокрема ключі API, у сховищі й передавайте їх локальним інструментам та агентам, що пишуть код.</string>
+    <!-- A shared vault is a peer-to-peer account. The owner grants guests access to collections of items. -->
+    <string name="listing_description_highlight_shared_vaults">Shared vaults let you choose who can view or edit each collection.</string>
     <string name="listing_description_highlight_multiple_accounts">Кілька облікових записів: увійдіть у кілька облікових записів Bitwarden і KeePass та переглядайте їхні записи в одному сховищі.</string>
     <!-- A list item that starts with the name of the feature. The server is a Bitwarden server that the user hosts -->
     <string name="listing_description_highlight_self_hosted">Власні сервери: підключайтеся до свого сервера з єдиним входом, клієнтськими сертифікатами та власними заголовками HTTP.</string>

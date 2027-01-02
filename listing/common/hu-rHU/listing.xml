@@ -29,6 +29,8 @@
     <string name="listing_description_highlight_gpg_agent">GPG-ügynök és eszközök: Aláírás és visszafejtés más alkalmazásokból vagy a Keyguardban, a széfet soha el nem hagyó GPG-kulcsokkal.</string>
     <!-- Desktop only. A list item that starts with the name of the feature. Coding agents are AI tools that write code -->
     <string name="listing_description_highlight_environments_desktop">Környezetek (béta): Környezeti változók, például API-kulcsok tárolása a széfben, átadásuk helyi eszközöknek és programozó AI-ügynököknek.</string>
+    <!-- A shared vault is a peer-to-peer account. The owner grants guests access to collections of items. -->
+    <string name="listing_description_highlight_shared_vaults">Shared vaults let you choose who can view or edit each collection.</string>
     <string name="listing_description_highlight_multiple_accounts">Több fiók: Bejelentkezés több Bitwarden- és KeePass-fiókba, elemeik megjelenítése egy közös széfben.</string>
     <!-- A list item that starts with the name of the feature. The server is a Bitwarden server that the user hosts -->
     <string name="listing_description_highlight_self_hosted">Saját szerverek: Kapcsolódás saját szerverhez egyszeri bejelentkezéssel, kliens-tanúsítványokkal és egyéni HTTP-fejlécekkel.</string>

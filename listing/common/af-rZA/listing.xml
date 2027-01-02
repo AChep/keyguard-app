@@ -29,6 +29,8 @@
     <string name="listing_description_highlight_gpg_agent">GPG-agent en -nutsmiddels: Onderteken en dekripteer vanuit ander toeps of in Keyguard met GPG-sleutels wat nooit jou kluis verlaat nie.</string>
     <!-- Desktop only. A list item that starts with the name of the feature. Coding agents are AI tools that write code -->
     <string name="listing_description_highlight_environments_desktop">Omgewings (beta): Bewaar omgewingsveranderlikes, soos API-sleutels, in jou kluis en gee dit aan plaaslike nutsmiddels en kodeeragente deur.</string>
+    <!-- A shared vault is a peer-to-peer account. The owner grants guests access to collections of items. -->
+    <string name="listing_description_highlight_shared_vaults">Shared vaults let you choose who can view or edit each collection.</string>
     <string name="listing_description_highlight_multiple_accounts">Verskeie rekeninge: Meld by verskeie Bitwarden- en KeePass-rekeninge aan en sien al hul items in een kluis.</string>
     <!-- A list item that starts with the name of the feature. The server is a Bitwarden server that the user hosts -->
     <string name="listing_description_highlight_self_hosted">Selfgehuisveste bedieners: Koppel aan jou eie bediener met enkelaanmelding, kliëntsertifikate en pasgemaakte HTTP-kopskrifte.</string>

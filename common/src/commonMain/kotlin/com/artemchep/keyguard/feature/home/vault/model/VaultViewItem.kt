@@ -126,6 +126,8 @@ sealed interface VaultViewItem {
          */
         val onClick: (() -> Unit)? = null,
         val danger: Boolean = false,
+        /** Static status rows keep their contrast even though they have no click action. */
+        val enabled: Boolean = onClick != null,
     ) : VaultViewItem, Groupable<Action> {
         companion object;
 

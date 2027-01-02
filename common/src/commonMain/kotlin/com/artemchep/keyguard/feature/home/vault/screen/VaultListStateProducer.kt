@@ -89,6 +89,8 @@ import com.artemchep.keyguard.platform.util.isRelease
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.ui.selection.removeMissingSelection
 import com.artemchep.keyguard.ui.selection.selectionHandle
+import com.artemchep.keyguard.provider.nativeaccount.save.NativeAccountSave
+import com.artemchep.keyguard.provider.nativeaccount.save.NativeReview
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentSet
 import kotlinx.coroutines.Dispatchers
@@ -179,6 +181,7 @@ internal fun vaultListScreenState(
         equivalentDomainsBuilderFactory = get(),
         getSuggestions = get(),
         getAccounts = get(),
+        nativeReview = get<NativeAccountSave>().review,
         getProfiles = get(),
         getCanWrite = get(),
         getCiphers = get(),
@@ -225,6 +228,7 @@ internal fun vaultListScreenState(
     equivalentDomainsBuilderFactory: EquivalentDomainsBuilderFactory,
     getSuggestions: GetSuggestions<Any?>,
     getAccounts: GetAccounts,
+    nativeReview: NativeReview,
     getProfiles: GetProfiles,
     getCanWrite: GetCanWrite,
     getCiphers: GetCiphers,
@@ -260,6 +264,7 @@ internal fun vaultListScreenState(
     initial = VaultListState(),
     args = arrayOf(
         getAccounts,
+        nativeReview,
         getCiphers,
         getTotpCode,
         dateFormatter,
@@ -279,6 +284,7 @@ internal fun vaultListScreenState(
         equivalentDomainsBuilderFactory = equivalentDomainsBuilderFactory,
         getSuggestions = getSuggestions,
         getAccounts = getAccounts,
+        nativeReview = nativeReview,
         getProfiles = getProfiles,
         getCanWrite = getCanWrite,
         getCiphers = getCiphers,
@@ -325,6 +331,7 @@ internal suspend fun RememberStateFlowScope.vaultListScreenStateProducer(
     equivalentDomainsBuilderFactory: EquivalentDomainsBuilderFactory,
     getSuggestions: GetSuggestions<Any?>,
     getAccounts: GetAccounts,
+    nativeReview: NativeReview? = null,
     getProfiles: GetProfiles,
     getCanWrite: GetCanWrite,
     getCiphers: GetCiphers,
@@ -858,9 +865,15 @@ internal suspend fun RememberStateFlowScope.vaultListScreenStateProducer(
         websiteIconsFlow = sessionInputs.websiteIcons,
     )
 
+    val conflictBadges = if (mode == AppMode.Main && nativeReview != null) {
+        nativeConflictBadges(sessionInputs.accounts) { nativeReview.index(it) }
+    } else {
+        flowOf(emptyMap())
+    }
     val itemsFlow = ciphersFilteredFlow
-        .map {
-            val list = it.list
+        .combine(conflictBadges) { filtered, badges ->
+            val list = filtered.list
+                .withConflictBadges(badges)
                 .toMutableList()
             if (args.canQuickFilter) {
                 list.add(
@@ -871,7 +884,7 @@ internal suspend fun RememberStateFlowScope.vaultListScreenStateProducer(
                     ),
                 )
             }
-            it.copy(list = list)
+            filtered.copy(list = list)
         }
         .combine(selectionFlow) { ciphers, selection ->
             val items = ciphers.list

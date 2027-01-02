@@ -221,7 +221,8 @@ class NativeSyncFailuresTest {
             val sync = sync(watchdog)
             val status = syncStatus(watchdog, window)
             sync(device.token).bind()
-            assertEquals(DSyncStatus.State.UP_TO_DATE, status.first().state)
+            val settled = withTimeout(30.seconds) { status.first { it.state != DSyncStatus.State.CHECKING } }
+            assertEquals(DSyncStatus.State.UP_TO_DATE, settled.state)
 
             val failed = failOnce(sync)
             val seen = withTimeout(30.seconds) { status.first { it.state == DSyncStatus.State.FAILED } }
@@ -363,6 +364,7 @@ class NativeSyncFailuresTest {
         getFolders = keyguardTestProxy<GetFolders> { _, _ -> flowOf(emptyList<DFolder>()) },
         getSends = keyguardTestProxy<GetSends> { _, _ -> flowOf(emptyList<DSend>()) },
         syncSupervisor = watchdog,
+        itemWaits = NativeItemWaits(device.manager, testNativeCrypto)::summary,
         getLocalNetworkAccessHint = keyguardTestProxy<GetLocalNetworkAccessHint> { _, _ -> flowOf(false) },
         getAppUpdate = keyguardTestProxy<GetAppUpdate> { _, _ -> flowOf<DAppUpdate?>(null) },
     )()

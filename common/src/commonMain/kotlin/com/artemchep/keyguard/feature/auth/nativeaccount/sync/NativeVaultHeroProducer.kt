@@ -36,15 +36,16 @@ private suspend fun RememberStateFlowScope.nativeVaultHero(
     onSyncNow: () -> Unit,
 ): NativeVaultHeroState {
     val summary = nativeSyncSummary(model)
+    val waiting = (summary.headline as? NativeSyncHeadline.ItemsWaiting)?.let { nativeWaitCount(it.items) }
     val accountId = model.inputs.token.id
     return NativeVaultHeroState(
         route = nativeSyncRoute(model),
         health = summary.health,
         icon = summary.icon,
         title = summary.title,
-        text = summary.text,
-        peersText = summary.peersText,
-        lastExchangeAt = summary.lastExchangeAt,
+        text = waiting ?: summary.text,
+        peersText = summary.peersText.takeIf { waiting == null },
+        lastExchangeAt = summary.lastExchangeAt.takeIf { waiting == null },
         onSyncNow = onSyncNow.takeIf { nativeSyncCanSyncNow(model) },
         addDevice = nativeSyncAddDevice(model, hasLinkedDevices),
         onDetails = {

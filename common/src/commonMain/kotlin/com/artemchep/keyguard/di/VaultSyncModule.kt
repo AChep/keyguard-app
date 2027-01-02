@@ -23,6 +23,7 @@ import com.artemchep.keyguard.common.usecase.WatchdogImpl
 import com.artemchep.keyguard.common.usecase.impl.GetSshAgentCiphersImpl
 import com.artemchep.keyguard.core.store.DatabaseSyncer
 import com.artemchep.keyguard.feature.nativeaccount.codec.NativeAccountCrypto
+import com.artemchep.keyguard.feature.nativeaccount.give.IntakeLimits
 import com.artemchep.keyguard.feature.p2psync.crypto.P2pCrypto
 import com.artemchep.keyguard.provider.bitwarden.sync.v2.bitwarden.SyncByBitwardenTokenV2Impl
 import com.artemchep.keyguard.provider.bitwarden.usecase.SyncAllImpl
@@ -77,6 +78,8 @@ import com.artemchep.keyguard.provider.nativeaccount.save.NativeAccountSave
 import com.artemchep.keyguard.provider.nativeaccount.store.NativeStatementSnapshots
 import com.artemchep.keyguard.provider.nativeaccount.sync.NativeBlobOnDemand
 import com.artemchep.keyguard.provider.nativeaccount.sync.NativeDeviceEnrolment
+import com.artemchep.keyguard.provider.nativeaccount.sync.NativeDeviceTransfers
+import com.artemchep.keyguard.provider.nativeaccount.sync.NativeItemWaits
 import com.artemchep.keyguard.provider.nativeaccount.sync.NativeSessions
 import com.artemchep.keyguard.provider.nativeaccount.sync.NativeSyncFailures
 import com.artemchep.keyguard.provider.nativeaccount.sync.NativeSyncStatus
@@ -256,8 +259,8 @@ internal class VaultSyncModule {
                     source.onSessionClose(snapshots::close)
                 }
             }
-            // The save, the one way in for what a user changes, and
-            // what a host signs with the app password.
+            // Admission, the account summary and each person's detail use the same allowances.
+            scoped<IntakeLimits> { IntakeLimits() }
             // The sessions of every native account: what a save, a host's
             // statement and an arrival tell, and what a removal closes.
             scoped<NativeSessions> {
@@ -265,6 +268,7 @@ internal class VaultSyncModule {
                     db = get(),
                     crypto = get(),
                     clock = Clock.System,
+                    intakeLimits = get(),
                     blobs = get(),
                     snapshots = get(),
                 )
@@ -350,14 +354,28 @@ internal class VaultSyncModule {
                     sessions = get(),
                 )
             }
+            scoped<NativeItemWaits> {
+                NativeItemWaits(db = get(), crypto = get(), snapshots = get())
+            }
+            scoped<NativeDeviceTransfers> {
+                NativeDeviceTransfers(
+                    db = get(),
+                    crypto = get(),
+                    snapshots = get(),
+                    clock = Clock.System,
+                    limits = get(),
+                )
+            }
             // How the sync of a native account is doing, for a screen.
             scoped<NativeSyncStatus> {
                 NativeSyncStatus(
                     db = get(),
                     links = get(),
                     presence = get(),
+                    itemWaits = get(),
                     supervisor = get(),
                     clock = Clock.System,
+                    intakeLimits = get(),
                     failures = get(),
                 )
             }

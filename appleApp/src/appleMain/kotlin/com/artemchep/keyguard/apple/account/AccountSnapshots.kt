@@ -82,7 +82,15 @@ data class SyncStatusSnapshot(
     val lastSyncTimestampMs: Long?,
     val issues: List<SyncStatusIssueSnapshot>,
     val accounts: List<SyncStatusAccountSnapshot>,
+    val waitingAccountCount: Int = 0,
+    val checkingChanges: Boolean = false,
+    val changesUnavailable: Boolean = false,
+    val affectedDeviceCount: Int = 0,
 ) {
+    val upToDate: Boolean
+        get() = loaded && !syncing && !failed && waitingAccountCount == 0 && affectedDeviceCount == 0 &&
+            !checkingChanges && !changesUnavailable
+
     companion object {
         val empty = SyncStatusSnapshot(
             loaded = false,
@@ -129,7 +137,8 @@ data class SyncStatusIssueSnapshot(
 }
 
 /**
- * @property status one of [STATUS_UP_TO_DATE], [STATUS_SYNCING], [STATUS_SIGNED_OUT] or [STATUS_FAILED].
+ * @property status the shared account status, including local changes still to receive.
+ * @property waitingItemCount the visible item count when [status] is [STATUS_WAITING].
  * @property local `true` for a local vault file, such as KeePass.
  */
 data class SyncStatusAccountSnapshot(
@@ -139,8 +148,14 @@ data class SyncStatusAccountSnapshot(
     val local: Boolean,
     val status: String,
     val lastSyncTimestampMs: Long?,
+    val waitingItemCount: Int = 0,
+    val affectedDeviceCount: Int = 0,
 ) {
     companion object {
+        const val STATUS_WAITING = "waiting"
+        const val STATUS_DEVICE_ATTENTION = "device_attention"
+        const val STATUS_CHECKING = "checking"
+        const val STATUS_UNAVAILABLE = "unavailable"
         const val STATUS_UP_TO_DATE = "up_to_date"
         const val STATUS_SYNCING = "syncing"
         const val STATUS_SIGNED_OUT = "signed_out"

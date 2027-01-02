@@ -400,7 +400,7 @@ internal class NativeTestAccount(
         "nativePayload", "nativeKey", "nativeName", "nativeVaultIcon", "nativeBox", "nativeBlob",
         "nativeView", "nativeBlobItem",
         "nativeCopy", "nativeCopyStatement", "nativeCopyBytes", "nativeCopyEntry", "nativeCopyBlob", "nativeCopyRow",
-        "cipher", "folder", "collection", "profile", "meta",
+        "cipher", "nativeItemConflict", "folder", "collection", "profile", "meta",
     )
 
     /** Copies the tables as a backup would. */
@@ -492,6 +492,10 @@ internal fun nativeSnapshot(
             4,
         ),
         "state" to rows("SELECT stateNumber, rowsModel FROM nativeAccountState WHERE accountId = ?", 2),
+        "conflicts" to rows(
+            "SELECT cipherId, collectionId, fieldCount FROM nativeItemConflict WHERE accountId = ? ORDER BY cipherId",
+            3,
+        ),
         "cipher" to rows(
             "SELECT cipherId, folderId, data, updatedAt FROM cipher WHERE accountId = ? ORDER BY cipherId",
             4,

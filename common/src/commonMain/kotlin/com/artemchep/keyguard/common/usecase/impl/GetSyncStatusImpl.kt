@@ -3,6 +3,7 @@ package com.artemchep.keyguard.common.usecase.impl
 import com.artemchep.keyguard.common.model.icon.AccountIcons
 import com.artemchep.keyguard.common.model.AccountTask
 import com.artemchep.keyguard.common.model.DAccount
+import com.artemchep.keyguard.common.model.DItemWaits
 import com.artemchep.keyguard.common.model.DMeta
 import com.artemchep.keyguard.common.model.SyncRecovery
 import com.artemchep.keyguard.common.model.DProfile
@@ -24,6 +25,7 @@ import com.artemchep.keyguard.common.usecase.SupervisorRead
 import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountType
 import com.artemchep.keyguard.feature.nativeaccount.model.Id
 import com.artemchep.keyguard.provider.nativeaccount.people.NativePeerPresence
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
@@ -36,6 +38,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.runningFold
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class GetSyncStatusImpl(
     private val permissionService: PermissionService,
     private val getAccounts: GetAccounts,
@@ -47,8 +50,10 @@ class GetSyncStatusImpl(
     private val syncSupervisor: SupervisorRead,
     private val getLocalNetworkAccessHint: GetLocalNetworkAccessHint,
     private val getAppUpdate: GetAppUpdate,
+    private val itemWaits: (accountId: String) -> Flow<DItemWaits>,
     /** How this device reaches the other devices of a native account, by its local id, once that is read. */
     private val presence: (accountId: String) -> Flow<Map<Id, NativePeerPresence>> = { emptyFlow() },
+    private val affectedDevices: (accountId: String) -> Flow<Int?> = { flowOf(0) },
 ) : GetSyncStatus {
     /** Per account counts of the entities that are not synced or failed to sync. */
     private data class Counts(
@@ -111,8 +116,8 @@ class GetSyncStatusImpl(
             getProfiles(),
             getMetas(),
             getCountsFlow(),
-            combine(syncingFlow, getExchangesFlow(), ::Pair),
-        ) { accounts, profiles, metas, counts, (syncing, exchanges) ->
+            combine(syncingFlow, getNativeStatusFlow(), ::Pair),
+        ) { accounts, profiles, metas, counts, (syncing, nativeStatus) ->
             val profilesById = profiles.associateBy { it.accountId }
             val metasById = metas.associateBy { it.accountId.id }
             accounts.map { account ->
@@ -122,14 +127,19 @@ class GetSyncStatusImpl(
                     meta = metasById[account.id.id],
                     counts = counts,
                     syncing = account.id.id in syncing,
-                    exchange = exchanges[account.id.id],
+                    status = nativeStatus[account.id.id],
                 )
             }
         }
     }
 
-    /** How each native account last exchanged with another device, by the local id of the account. */
-    private fun getExchangesFlow(): Flow<Map<String, DSyncStatus.Exchange>> = getAccounts()
+    private data class NativeStatus(
+        val exchange: DSyncStatus.Exchange,
+        val waits: DItemWaits,
+        val affectedDevices: Int? = 0,
+    )
+
+    private fun getNativeStatusFlow(): Flow<Map<String, NativeStatus>> = getAccounts()
         .map { accounts ->
             accounts
                 .filter { it.type == AccountType.NATIVE }
@@ -142,15 +152,23 @@ class GetSyncStatusImpl(
                 return@flatMapLatest flowOf(emptyMap())
             }
             val flows = accountIds.map { accountId ->
-                presence(accountId)
+                val exchange = presence(accountId)
                     .map { devices -> devices.values.toExchange() }
                     // The read waits for the lock of the vault, the status does not.
                     .onStart { emit(DSyncStatus.Exchange.Unknown) }
                     // Nor does it end with a read that failed: it is of the other accounts too.
                     .catch { emit(DSyncStatus.Exchange.Unknown) }
-                    .map { exchange -> accountId to exchange }
+                val waits = itemWaits(accountId)
+                    .onStart { emit(DItemWaits.Checking) }
+                    .catch { emit(DItemWaits.Unavailable) }
+                val devices = affectedDevices(accountId).catch { emit(null) }
+                combine(exchange, waits, devices) { last, pending, affected ->
+                    accountId to NativeStatus(last, pending, affected)
+                }.onStart {
+                    emit(accountId to NativeStatus(DSyncStatus.Exchange.Unknown, DItemWaits.Checking))
+                }
             }
-            combine(flows) { exchanges -> exchanges.toMap() }
+            combine(flows) { it.toMap() }
         }
         .distinctUntilChanged()
 
@@ -195,7 +213,7 @@ class GetSyncStatusImpl(
         meta: DMeta?,
         counts: Counts,
         syncing: Boolean,
-        exchange: DSyncStatus.Exchange?,
+        status: NativeStatus?,
     ): DSyncStatus.Account {
         val id = account.id.id
         val native = account.type == AccountType.NATIVE
@@ -218,7 +236,9 @@ class GetSyncStatusImpl(
             failedSendCount = counts.failedSends[id] ?: 0,
             failure = meta?.forProvider(account.type)?.lastSyncResult as? DMeta.LastSyncResult.Failure,
             accountIcons = profile?.accountIcons ?: AccountIcons(),
-            exchange = if (native) exchange ?: DSyncStatus.Exchange.Unknown else null,
+            exchange = if (native) status?.exchange ?: DSyncStatus.Exchange.Unknown else null,
+            itemWaits = if (native) status?.waits ?: DItemWaits.Checking else DItemWaits.None,
+            affectedDeviceCount = if (native && status != null) status.affectedDevices else 0,
         )
     }
 

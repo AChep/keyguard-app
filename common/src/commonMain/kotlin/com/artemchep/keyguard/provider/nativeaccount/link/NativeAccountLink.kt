@@ -46,6 +46,7 @@ import com.artemchep.keyguard.provider.nativeaccount.sync.NativePeers
 import com.artemchep.keyguard.provider.nativeaccount.sync.NativeSessionEnd
 import com.artemchep.keyguard.provider.nativeaccount.sync.NativeSessions
 import com.artemchep.keyguard.provider.nativeaccount.sync.cause
+import com.artemchep.keyguard.provider.nativeaccount.sync.nativePeerConnection
 import com.artemchep.keyguard.provider.nativeaccount.sync.nativeRelayError
 import com.artemchep.keyguard.provider.nativeaccount.transport.NativePeerConnector
 import com.artemchep.keyguard.provider.nativeaccount.transport.NativePeerRoom
@@ -291,13 +292,19 @@ class NativeAccountLink internal constructor(
      * this one cannot speak with. An exchange does not wait for them ([awaitSettled]); only a
      * session whose Hellos agreed on a transport version takes a peer out again.
      */
-    private val noTransport = MutableStateFlow<Set<Id>>(emptySet())
+    private val noTransport = MutableStateFlow<Map<Id, Id>>(emptyMap())
+
+    /** Remote device to the local registration that observed the failed negotiation. */
+    internal val incompatible: StateFlow<Map<Id, Id>> = noTransport.asStateFlow()
+
+    /** Terminal size refusals on the currently held mailbox connection, if any. */
+    internal val mailboxBlocks get() = leave.sizeBlocks(accountId)
 
     /** The rooms that run now, by peer, each time they change. */
     val rooms: StateFlow<Map<Id, PeerRoom>> = roomsSink.asStateFlow()
 
     /** The peers counted as of a build this one cannot speak with ([noTransport]). For a test. */
-    internal val noTransportPeers: Set<Id> get() = noTransport.value
+    internal val noTransportPeers: Set<Id> get() = noTransport.value.keys
 
     /** The most rooms of this link at once. */
     private val roomLimit = MutableStateFlow(minOf(ROOMS_LIMIT, RelayHub.MAX_ROOMS_PER_SOCKET))
@@ -760,7 +767,9 @@ class NativeAccountLink internal constructor(
             }
             val outcome = session(room, peer, accepted)
             // Set by this end alone; taken out only by a session that agreed ([sessionOn]).
-            if (outcome.end == NativeSessionEnd.Closed(CloseWhy.NoTransport)) noTransport.update { it + peer.device }
+            if (outcome.end == NativeSessionEnd.Closed(CloseWhy.NoTransport)) {
+                noTransport.update { it + (peer.device to peer.local) }
+            }
             if (outcome.end.endsDialling) return true
             awaitNotSpent(peer)
             if (outcome.end.wentWell) backoff.reset()
@@ -820,7 +829,8 @@ class NativeAccountLink internal constructor(
             }
         }
         try {
-            val end = sessions.run(accountId, peer.device, accepted.stream) {
+            val connection = nativePeerConnection(accepted.source.kind, accepted.source.path)
+            val end = sessions.run(accountId, peer.device, accepted.stream, connection) {
                 noTransport.update { it - peer.device }
             }
             Outcome(end, reconnect = reconnect)

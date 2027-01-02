@@ -6,7 +6,7 @@ import com.artemchep.keyguard.feature.nativeaccount.account.AccountFormats
 import com.artemchep.keyguard.feature.nativeaccount.codec.formatOf
 
 /** Local mapping revision. A change requires rebuilding the derived rows, never rewriting signed objects. */
-const val NATIVE_ACCOUNT_ROWS_MODEL = 3L
+const val NATIVE_ACCOUNT_ROWS_MODEL = 4L
 
 /** The stored format selects which accounts we can open. The signed minimum version governs writes. */
 internal val NativeAccountToken.hasSupportedFormat: Boolean get() = AccountFormats.Current.canOpen(format)

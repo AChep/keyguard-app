@@ -14,6 +14,7 @@ import androidx.compose.ui.use
 import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.feature.auth.keyguard.pairing.pairingMethodActions
 import com.artemchep.keyguard.feature.auth.nativeaccount.NativeAddDevice
+import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDevicesState
 import com.artemchep.keyguard.feature.localization.TextHolder
 import com.artemchep.keyguard.ui.FlatItemAction
 import com.artemchep.keyguard.ui.advanceTimeBy
@@ -187,6 +188,37 @@ class NativeAccountSyncScreenTest {
     }
 
     @Test
+    fun `only limit notices with a destination open from the row and keyboard`() {
+        var opens = 0
+        val limit = syncWaiting.copy(
+            key = "limit",
+            title = "Daily limit reached for Ann",
+            text = "Resets at midnight UTC.",
+            count = null,
+            onShowLimits = { opens++ },
+        )
+        val other = limit.copy(key = "other", title = "Daily limit reached for Alex", onShowLimits = null)
+        val state = syncState(listOf(phone), listOf(syncWaiting, other, limit))
+        withScreen(state, width = 360, height = 700, fontScale = 2f) {
+            val unavailable = nodeWithText(other.title)
+            assertEquals(listOf(other.title, other.text), unavailable.texts())
+            assertFalse(SemanticsActions.OnClick in unavailable.config)
+            val available = nodeWithText(limit.title)
+            assertEquals(listOf(limit.title, limit.text, "Transfer limits"), available.texts())
+            assertEquals("Transfer limits", available.config[SemanticsActions.OnClick].label)
+            repeat(MAX_TABS) { if ("Transfer limits" !in focusedTexts()) press(Key.Tab) }
+            advanceTimeBy(500)
+            assertTrue("Transfer limits" in focusedTexts())
+            assertTrue(nodeWithText(limit.title).boundsInRoot.height >= 48f)
+            assertWhole(textNode("Transfer limits"))
+            press(Key.Enter)
+            assertEquals(1, opens)
+            clickText(limit.title)
+            assertEquals(2, opens)
+        }
+    }
+
+    @Test
     fun `the rows are not wider than the content of the other screens`() {
         withScreen(syncState(listOf(phone)), width = 1100) {
             listOf("Pixel 9", "Relay server", "OTHER DEVICES").forEach { text ->
@@ -204,22 +236,53 @@ class NativeAccountSyncScreenTest {
         }
     }
 
-    private fun withScreen(
-        state: NativeAccountSyncState,
-        width: Int = 412,
-        height: Int = 2_400,
-        fontScale: Float = 1f,
-        test: ImageComposeScene.() -> Unit,
-    ) = SwingUtilities.invokeAndWait {
-        keyboardScene(width, height, Density(1f, fontScale)) {
-            WizardPreview { NativeAccountSyncContent(Loadable.Ok(state)) }
-        }.use { scene ->
-            scene.draw()
-            scene.test()
-        }
-    }
-
     private companion object {
         const val MAX_TABS = 4
+    }
+}
+
+class NativeDeviceWarningScreenTest {
+    @Test
+    fun aBlockedPeerReadsAsOneActionWithItsWarningAndQueue() {
+        val now = Clock.System.now()
+        val laptop = syncDevice("MacBook Air", changes = "12 changes", oldest = now - 3.hours)
+        val phone = syncDevice("Pixel 9", connected = true, statusText = "Connected now")
+        var opened = false
+        val warning = "Sync versions didn’t match"
+        val device = laptop.device.copy(
+            health = KeyguardDevicesState.Health.WARNING,
+            statusText = warning,
+            lastSeen = null,
+            details = FlatItemAction(title = TextHolder.Value("Details"), onClick = { opened = true }),
+        )
+        val state = syncState(listOf(laptop.copy(device = device), phone))
+        val blocked = state.copy(
+            title = "Waiting to send",
+            route = state.route.copy(peersNeedAttention = true),
+        )
+        withScreen(blocked, width = 360, fontScale = 2f) {
+            val row = nodeWithText(device.label)
+            assertEquals(listOf(device.label, warning, "Oldest change 3h ago", "12 changes"), row.texts())
+            assertEquals("Device details", row.config[SemanticsActions.OnClick].label)
+            assertWhole(textNode(warning))
+            assertWhole(textNode("12 changes"))
+            clickText(warning)
+            assertTrue(opened)
+        }
+    }
+}
+
+private fun withScreen(
+    state: NativeAccountSyncState,
+    width: Int = 412,
+    height: Int = 2_400,
+    fontScale: Float = 1f,
+    test: ImageComposeScene.() -> Unit,
+) = SwingUtilities.invokeAndWait {
+    keyboardScene(width, height, Density(1f, fontScale)) {
+        WizardPreview { NativeAccountSyncContent(Loadable.Ok(state)) }
+    }.use { scene ->
+        scene.draw()
+        scene.test()
     }
 }

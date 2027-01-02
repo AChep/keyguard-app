@@ -43,6 +43,35 @@ WHERE
 GROUP BY o.receiver
 ORDER BY o.receiver;
 
+-- Only this peer. Reading the counts must not pull in entry headers or item names.
+getReceiverTotals:
+SELECT
+    count(*) AS rowCount,
+    min(o.addedAt) AS oldest,
+    count(CASE WHEN o.kind = 'statement' THEN 1 END) AS statements,
+    count(CASE WHEN s.kind IN ('deviceRemove', 'deviceCut') THEN 1 END) AS devicesRemoved,
+    count(CASE WHEN s.kind = 'personRemove' THEN 1 END) AS peopleRemoved,
+    count(CASE WHEN s.kind = 'revoke' THEN 1 END) AS revoked
+FROM nativeOutbox o
+LEFT JOIN nativeStatement s ON
+    o.kind = 'statement' AND s.accountId = o.accountId AND s.statementId = o.objectId
+WHERE o.accountId = :accountId AND o.receiver = :receiver;
+
+-- Resolve only the first requested groups. Multiple edits can name one item.
+-- Keep private keys distinct until the reader validates their reverse mapping.
+-- CROSS JOIN starts with the receiver's queue even without statistics. Otherwise
+-- SQLite can walk the whole account's history index to produce the groups.
+getSendingKeys:
+SELECT e.collection, e.item, v.collection AS viewCollection, v.item AS viewItem, count(*) AS changes
+FROM nativeOutbox o
+CROSS JOIN nativeEntry e ON e.accountId = o.accountId AND e.entryId = o.objectId
+LEFT JOIN nativeView v ON e.collection = :person AND v.accountId = e.accountId AND v.viewId = e.item
+WHERE o.accountId = :accountId AND o.receiver = :receiver AND o.kind = 'entry'
+    AND e.readable = 1 AND e.verdict = 'Counts' AND e.collection IS NOT NULL AND e.item IS NOT NULL
+GROUP BY e.collection, e.item
+ORDER BY min(o.addedAt), e.collection, e.item
+LIMIT :limit;
+
 -- Of :receivers, the ones with rows.
 getWithRows:
 SELECT DISTINCT receiver
@@ -50,6 +79,14 @@ FROM nativeOutbox
 WHERE
     accountId = :accountId AND
     receiver IN :receivers;
+
+-- Verify the keys in refused messages in batches. The caller matches the
+-- exact receiver, kind and object together before showing a device warning.
+getPendingKeys:
+SELECT receiver, kind, objectId
+FROM nativeOutbox
+WHERE accountId = :accountId AND receiver IN :receivers
+    AND kind IN ('statement', 'entry') AND objectId IN :objectIds;
 
 -- The rows of one receiver, oldest first, and those of one time in the order they
 -- were written: a save writes its entries in the order of their chain, and a

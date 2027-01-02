@@ -110,12 +110,12 @@ private struct SyncStatusHeader: View {
             }
         }
         .padding(.vertical, 4)
-        .sensoryFeedback(.success, trigger: status.syncing) { old, new in old && !new && !status.failed }
+        .sensoryFeedback(.success, trigger: status.syncing) { old, new in old && !new && status.upToDate }
         .sensoryFeedback(.error, trigger: status.failed) { _, new in new }
     }
 }
 
-/// The checkmark, the spinner or the exclamation mark of the sync state.
+/// The sync state, including a neutral clock while changes are pending or unknown.
 struct SyncStatusSymbol: View {
     let status: SyncStatusSnapshot
 
@@ -127,6 +127,13 @@ struct SyncStatusSymbol: View {
             Image(systemName: "exclamationmark.circle.fill")
                 .foregroundStyle(.red)
                 .symbolEffect(.bounce, value: status.failed)
+        } else if !status.upToDate {
+            let attention =
+                status.loaded && status.affectedDeviceCount > 0
+                && status.waitingAccountCount == 0 && !status.checkingChanges && !status.changesUnavailable
+            Image(systemName: attention ? "exclamationmark.circle" : "clock")
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
         } else {
             Image(systemName: "checkmark.circle.fill")
                 .foregroundStyle(.green)
@@ -273,10 +280,10 @@ private struct SyncStatusAccountRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(account.title)
                     .lineLimit(1)
-                Text(account.host)
+                Text(SyncStatusText.subtitle(account))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 8)
             trailing
@@ -288,6 +295,10 @@ private struct SyncStatusAccountRow: View {
     @ViewBuilder
     private var trailing: some View {
         switch account.status {
+        case SyncStatusAccountSnapshot.companion.STATUS_DEVICE_ATTENTION:
+            Image(systemName: "exclamationmark.circle")
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
         case SyncStatusAccountSnapshot.companion.STATUS_SYNCING:
             ProgressView()
                 .controlSize(.small)
@@ -315,7 +326,24 @@ enum SyncStatusText {
     static func title(_ status: SyncStatusSnapshot) -> String {
         if status.syncing { return L10n.syncstatusStatusSyncing }
         if status.failed { return L10n.syncstatusStatusFailed }
+        if status.waitingAccountCount > 0 { return L10n.nativeWaitingHeadline }
+        if status.changesUnavailable { return L10n.nativeWaitingFailed }
+        if !status.loaded || status.checkingChanges { return L10n.nativeWaitingChecking }
+        if status.affectedDeviceCount > 0 { return L10n.syncstatusNeedsAttention }
         return L10n.syncstatusStatusUpToDate
+    }
+
+    static func subtitle(_ account: SyncStatusAccountSnapshot) -> String {
+        switch account.status {
+        case SyncStatusAccountSnapshot.companion.STATUS_DEVICE_ATTENTION:
+            return L10n.nativeSyncDevicesAttentionPlural(Int(account.affectedDeviceCount))
+        case SyncStatusAccountSnapshot.companion.STATUS_WAITING:
+            return account.waitingItemCount > 0
+                ? L10n.nativeWaitingCountPlural(Int(account.waitingItemCount)) : L10n.nativeWaitingOther
+        case SyncStatusAccountSnapshot.companion.STATUS_CHECKING: return L10n.nativeWaitingChecking
+        case SyncStatusAccountSnapshot.companion.STATUS_UNAVAILABLE: return L10n.nativeWaitingFailed
+        default: return account.host
+        }
     }
 
     static func subtitle(_ status: SyncStatusSnapshot) -> String {
@@ -327,6 +355,14 @@ enum SyncStatusText {
         }
         if status.failed {
             return L10n.syncstatusProblemsPlural(Int(status.errorCount))
+        }
+        if status.waitingAccountCount > 0 {
+            return L10n.nativeWaitingAccountsPlural(Int(status.waitingAccountCount))
+        }
+        if status.changesUnavailable { return L10n.nativeWaitingFailedText }
+        if !status.loaded || status.checkingChanges { return "" }
+        if status.affectedDeviceCount > 0 {
+            return L10n.nativeDevicesCountPlural(Int(status.affectedDeviceCount))
         }
         if let date = date(status.lastSyncTimestampMs) {
             let relative = date.formatted(.relative(presentation: .named))

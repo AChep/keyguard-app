@@ -11,6 +11,12 @@ import org.jetbrains.compose.resources.StringResource
 internal sealed interface NativeReviewState {
     data object Loading : NativeReviewState
 
+    data object Syncing : NativeReviewState
+
+    data object Saved : NativeReviewState
+
+    data object Unavailable : NativeReviewState
+
     class Failed(
         val message: StringResource,
         val retry: () -> Unit,
@@ -24,6 +30,12 @@ internal sealed interface NativeReviewState {
         val refresh: () -> Unit,
         val dates: DateFormatter,
         val resolve: ((NativeConflict, Id) -> Unit)?,
+        val title: String? = null,
+        /** Null while a sync runs, or if no value is missing. */
+        val onSyncNow: (() -> Unit)? = null,
+        val syncResult: Boolean? = null,
+        /** Position of the resolved field. A fresh list can focus its successor without revealing it. */
+        val savedAt: Int? = null,
     ) : NativeReviewState
 
     data class Excluded(

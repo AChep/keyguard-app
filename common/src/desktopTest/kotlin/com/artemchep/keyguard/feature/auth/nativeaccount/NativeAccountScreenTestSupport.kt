@@ -6,7 +6,9 @@ import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
 import com.artemchep.keyguard.common.io.IO
 import com.artemchep.keyguard.common.model.AccountId
+import com.artemchep.keyguard.common.model.DAccount
 import com.artemchep.keyguard.common.model.DCollection
+import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.service.clipboard.ClipboardService
 import com.artemchep.keyguard.common.usecase.CopyText
 import com.artemchep.keyguard.common.usecase.SyncById
@@ -15,6 +17,12 @@ import com.artemchep.keyguard.feature.auth.keyguard.keyguardTestProxy
 import com.artemchep.keyguard.feature.confirmation.ConfirmationResult
 import com.artemchep.keyguard.feature.confirmation.ConfirmationRoute
 import com.artemchep.keyguard.feature.confirmation.ConfirmationRouteFactoryDefault
+import com.artemchep.keyguard.feature.confirmation.elevatedaccess.ElevatedAccessResult
+import com.artemchep.keyguard.feature.confirmation.elevatedaccess.ElevatedAccessRoute
+import com.artemchep.keyguard.feature.detail.DetailBinding
+import com.artemchep.keyguard.feature.home.vault.screen.VaultDetailAccess
+import com.artemchep.keyguard.feature.home.vault.screen.VaultDetailSelection
+import com.artemchep.keyguard.feature.home.vault.screen.content.CipherReferences
 import com.artemchep.keyguard.feature.nativeaccount.model.AccountType
 import com.artemchep.keyguard.feature.nativeaccount.model.GrantLevel
 import com.artemchep.keyguard.feature.nativeaccount.model.Id
@@ -71,6 +79,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.Continuation
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 
@@ -353,6 +362,34 @@ internal class NativeFakeScreen {
             else -> error("Unexpected screen call: $method")
         }
     }
+}
+
+/** Runs [block] with a new screen, which must report no error, and closes it. */
+internal suspend fun withScreen(block: suspend (NativeFakeScreen) -> Unit) {
+    val screen = NativeFakeScreen()
+    try {
+        block(screen)
+        assertEquals(emptyList(), screen.errors.toList())
+    } finally {
+        screen.scope.cancel()
+    }
+}
+
+internal fun RememberStateFlowScope.nativeVaultDetail(
+    account: DAccount,
+    cipher: DSecret,
+    collection: DCollection,
+) = VaultDetailAccess(
+    DetailBinding(this),
+    VaultDetailSelection(account, cipher, listOf(collection), CipherReferences(), write = true, conceal = false),
+)
+
+/** Answers the verification that the screen has asked for. */
+internal fun NativeFakeScreen.answer(result: ElevatedAccessResult) {
+    val receiver = assertIs<RouteResultReceiver<*>>(routes.poll())
+    assertIs<ElevatedAccessRoute>(receiver.innerRoute)
+    @Suppress("UNCHECKED_CAST")
+    (receiver as RouteResultReceiver<ElevatedAccessResult>).resultTransmitter(result)
 }
 
 /** Picks "Scan a code" or "Show a code" in the popup that asks which device shows it. */

@@ -37,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.common.model.DSyncStatus
+import com.artemchep.keyguard.feature.auth.nativeaccount.withContentDirection
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
 import com.artemchep.keyguard.ui.MediumEmphasisAlpha
@@ -113,7 +114,7 @@ private fun SyncStatusHeaderText(
             .padding(vertical = 8.dp),
     ) {
         AnimatedContent(
-            targetState = syncStatusTitle(state.status),
+            targetState = syncStatusShortTitle(state.status),
             transitionSpec = syncStatusFadeTransition(),
             label = "SyncStatusTitle",
         ) { title ->
@@ -124,7 +125,7 @@ private fun SyncStatusHeaderText(
         }
         Text(
             text = syncStatusSubtitle(state),
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.bodySmall.withContentDirection(),
             color = LocalContentColor.current
                 .combineAlpha(MediumEmphasisAlpha),
         )
@@ -223,15 +224,6 @@ private fun <T> syncStatusFadeTransition(): AnimatedContentTransitionScope<T>.()
 }
 
 @Composable
-private fun syncStatusTitle(
-    status: DSyncStatus.State,
-): String = when (status) {
-    DSyncStatus.State.UP_TO_DATE -> stringResource(Res.string.syncstatus_status_up_to_date)
-    DSyncStatus.State.SYNCING -> stringResource(Res.string.syncstatus_status_syncing)
-    DSyncStatus.State.FAILED -> stringResource(Res.string.syncstatus_status_failed)
-}
-
-@Composable
 private fun syncStatusSubtitle(
     state: SyncStatusState,
 ): String = when (state.status) {
@@ -255,30 +247,48 @@ private fun syncStatusSubtitle(
         state.problemCount,
     )
 
-    DSyncStatus.State.UP_TO_DATE -> when (val exchange = state.exchange) {
-        null -> {
-            val timestamp = state.lastSyncTimestamp
-            if (timestamp != null) {
-                stringResource(
-                    Res.string.syncstatus_last_synced,
-                    rememberLocalizedRelativeTime(timestamp),
-                )
-            } else {
-                stringResource(Res.string.syncstatus_never_synced)
-            }
+    DSyncStatus.State.WAITING -> pluralStringResource(
+        Res.plurals.native_waiting_accounts_plural,
+        state.waitingAccountCount,
+        state.waitingAccountCount,
+    )
+
+    DSyncStatus.State.DEVICE_ATTENTION -> pluralStringResource(
+        Res.plurals.native_devices_count_plural,
+        state.affectedDeviceCount,
+        state.affectedDeviceCount,
+    )
+
+    DSyncStatus.State.CHECKING -> ""
+    DSyncStatus.State.UNAVAILABLE -> stringResource(Res.string.native_waiting_failed_text)
+
+    DSyncStatus.State.UP_TO_DATE -> syncStatusLastExchange(state)
+}
+
+@Composable
+private fun syncStatusLastExchange(state: SyncStatusState): String = when (val exchange = state.exchange) {
+    null -> {
+        val timestamp = state.lastSyncTimestamp
+        if (timestamp != null) {
+            stringResource(
+                Res.string.syncstatus_last_synced,
+                rememberLocalizedRelativeTime(timestamp),
+            )
+        } else {
+            stringResource(Res.string.syncstatus_never_synced)
         }
-
-        // An empty line, so the title does not move once it is known.
-        DSyncStatus.Exchange.Unknown -> ""
-
-        DSyncStatus.Exchange.Never -> stringResource(Res.string.syncstatus_never_synced)
-
-        DSyncStatus.Exchange.Connected -> stringResource(Res.string.native_sync_last_exchange_just_now)
-
-        is DSyncStatus.Exchange.Met -> rememberLocalizedRelativeTime(
-            instant = exchange.at,
-            format = Res.string.native_sync_last_exchange,
-            justNow = Res.string.native_sync_last_exchange_just_now,
-        )
     }
+
+    // An empty line, so the title does not move once it is known.
+    DSyncStatus.Exchange.Unknown -> ""
+
+    DSyncStatus.Exchange.Never -> stringResource(Res.string.syncstatus_never_synced)
+
+    DSyncStatus.Exchange.Connected -> stringResource(Res.string.native_sync_last_exchange_just_now)
+
+    is DSyncStatus.Exchange.Met -> rememberLocalizedRelativeTime(
+        instant = exchange.at,
+        format = Res.string.native_sync_last_exchange,
+        justNow = Res.string.native_sync_last_exchange_just_now,
+    )
 }

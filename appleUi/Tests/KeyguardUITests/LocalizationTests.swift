@@ -33,6 +33,27 @@ final class LocalizationTests: XCTestCase {
     }
 
     @MainActor
+    func testHistoryAndMailboxKeepTheirCountsSeparateFromTheSummary() {
+        let localization = AppLocalization.shared
+        let originalLanguage = localization.languageTag
+        defer { localization.languageTag = originalLanguage }
+
+        for language in ["en", "en-US", "en-GB"] {
+            localization.languageTag = language
+            let summary = L10n.genericDetailPair(L10n.nativeHistoryChanged, L10n.password)
+            for count in [0, 1, 2, 5, 21] {
+                let extra = L10n.nativeHistoryMoreChangesPlural(count)
+                let changes = count == 1 ? "change" : "changes"
+                XCTAssertEqual(L10n.genericDetailPair(summary, extra), "Changed · Password · \(count) more \(changes)")
+                let deliveries = count == 1 ? "delivery" : "deliveries"
+                XCTAssertEqual(
+                    L10n.nativeSyncMailboxRemainingPlural(count), "\(count) \(deliveries) still on the relay")
+            }
+            XCTAssertTrue(L10n.nativeSyncOverLimitResetText.contains("midnight UTC"))
+        }
+    }
+
+    @MainActor
     func testPluralAccessorsFollowLanguageChanges() {
         let localization = AppLocalization.shared
         let originalLanguage = localization.languageTag

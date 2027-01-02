@@ -45,6 +45,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
@@ -333,7 +334,7 @@ private fun KeyguardSyncRouteText(
     Text(
         modifier = modifier,
         text = text,
-        style = MaterialTheme.typography.labelMedium,
+        style = MaterialTheme.typography.labelMedium.copy(textDirection = TextDirection.Content),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center,
         maxLines = maxLines,
@@ -454,14 +455,15 @@ private fun rememberRouteColors(state: KeyguardSyncRouteState): RouteColors {
         snap()
     }
     val relay = state.relayHealth.meshLook()
-    val peers = state.peersHealth.meshLook()
+    val peers = state.peerAccent.meshLook()
+    val peerNode = if (state.peersNeedAttention) peers else state.peersReach.meshLook()
     return RouteColors(
         thisContainer = MaterialTheme.colorScheme.primaryContainer,
         thisContent = MaterialTheme.colorScheme.onPrimaryContainer,
         relayContainer = animateColorAsState(relay.container, spec),
         relayContent = animateColorAsState(relay.content, spec),
         relayLink = animateColorAsState(relay.link, spec),
-        peersContainer = animateColorAsState(state.peersReach.meshLook().container, spec),
+        peersContainer = animateColorAsState(peerNode.container, spec),
         peersLink = animateColorAsState(peers.link, spec),
         directLink = animateColorAsState(state.directHealth.meshLook().link, spec),
         outline = MaterialTheme.colorScheme.outline,

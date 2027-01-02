@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
@@ -36,16 +37,24 @@ import com.artemchep.keyguard.ui.toolbar.util.ToolbarBehavior
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
+@Composable
+internal fun KeyguardDeviceDetailsScaffold(content: LazyListScope.() -> Unit) =
+    KeyguardListScaffold(Res.string.native_device_details, content)
+
+/** A list under a large toolbar with [title]. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun KeyguardDeviceDetailsScaffold(content: LazyListScope.() -> Unit) {
+internal fun KeyguardListScaffold(
+    title: StringResource,
+    content: LazyListScope.() -> Unit,
+) {
     val behavior = ToolbarBehavior.behavior()
     ScaffoldLazyColumn(
         modifier = Modifier.nestedScroll(behavior.nestedScrollConnection),
         topAppBarScrollBehavior = behavior,
         topBar = {
             LargeToolbar(
-                title = { Text(stringResource(Res.string.native_device_details)) },
+                title = { Text(stringResource(title)) },
                 navigationIcon = { NavigationIcon() },
                 scrollBehavior = behavior,
             )
@@ -74,7 +83,11 @@ internal fun KeyguardDeviceIdentity(
     health: KeyguardDevicesState.Health,
 ) {
     FlatItemSimpleExpressive(
-        leading = { IconBox(main = keyguardPlatformIcon(platform)) },
+        leading = if (LocalDensity.current.fontScale > 1.4f) {
+            null
+        } else {
+            { IconBox(main = keyguardPlatformIcon(platform)) }
+        },
         title = {
             Text(
                 modifier = Modifier.semantics { heading() },

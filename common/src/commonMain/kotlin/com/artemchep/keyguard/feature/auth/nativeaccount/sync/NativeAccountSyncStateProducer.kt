@@ -10,24 +10,29 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.artemchep.keyguard.common.io.launchIn
 import com.artemchep.keyguard.common.model.AccountId
+import com.artemchep.keyguard.common.model.DItemWaits
 import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.common.model.SyncFailureCause
 import com.artemchep.keyguard.common.service.database.vault.VaultDatabaseManager
+import com.artemchep.keyguard.common.usecase.DateFormatter
 import com.artemchep.keyguard.common.usecase.QueueSyncById
 import com.artemchep.keyguard.core.store.bitwarden.NativeAccountToken
 import com.artemchep.keyguard.core.store.bitwarden.NativeAttachmentDownloads
 import com.artemchep.keyguard.feature.auth.nativeaccount.NativeAddDevice
+import com.artemchep.keyguard.feature.auth.nativeaccount.devices.NativeTransferRoute
+import com.artemchep.keyguard.feature.auth.nativeaccount.devices.nativeTransferAction
 import com.artemchep.keyguard.feature.auth.nativeaccount.nativeDeviceName
 import com.artemchep.keyguard.feature.auth.nativeaccount.nativeDevicePlatform
+import com.artemchep.keyguard.feature.auth.nativeaccount.nativeHosts
 import com.artemchep.keyguard.feature.auth.nativeaccount.nativePeerHealth
-import com.artemchep.keyguard.feature.auth.nativeaccount.nativePersonName
+import com.artemchep.keyguard.feature.auth.nativeaccount.nativeShownNames
 import com.artemchep.keyguard.feature.auth.nativeaccount.nativeTokenFlow
 import com.artemchep.keyguard.feature.auth.nativeaccount.storage.NativeStorageRoute
 import com.artemchep.keyguard.feature.auth.nativeaccount.storage.nativeDownloadChoices
 import com.artemchep.keyguard.feature.auth.nativeaccount.storage.nativeStorageSize
+import com.artemchep.keyguard.feature.auth.nativeaccount.waiting.NativeItemsRoute
 import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDevicesState
 import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardSyncRouteState
-import com.artemchep.keyguard.feature.nativeaccount.model.Id
 import com.artemchep.keyguard.feature.navigation.NavigationIntent
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
 import com.artemchep.keyguard.feature.navigation.state.produceScreenState
@@ -36,11 +41,13 @@ import com.artemchep.keyguard.provider.keyguard.transport.RelayHoldState
 import com.artemchep.keyguard.provider.nativeaccount.blob.NativeAttachmentDownloadSettings
 import com.artemchep.keyguard.provider.nativeaccount.pairing.LinkedVaultInvitations
 import com.artemchep.keyguard.provider.nativeaccount.people.NativeAccountPeople
-import com.artemchep.keyguard.provider.nativeaccount.people.NativePerson
 import com.artemchep.keyguard.provider.nativeaccount.people.NativeStorage
 import com.artemchep.keyguard.provider.nativeaccount.people.NativeStorageUsage
-import com.artemchep.keyguard.provider.nativeaccount.sync.NativeFetchEnd
+import com.artemchep.keyguard.provider.nativeaccount.save.NativeAccountSave
+import com.artemchep.keyguard.provider.nativeaccount.save.NativeConflictIndex
+import com.artemchep.keyguard.provider.nativeaccount.save.NativeReview
 import com.artemchep.keyguard.provider.nativeaccount.sync.NativeInboxReason
+import com.artemchep.keyguard.provider.nativeaccount.sync.NativeReceivedChanges
 import com.artemchep.keyguard.provider.nativeaccount.sync.NativeSyncSnapshot
 import com.artemchep.keyguard.provider.nativeaccount.sync.NativeSyncStatus
 import com.artemchep.keyguard.res.Res
@@ -52,7 +59,6 @@ import com.artemchep.keyguard.res.app_link_status_relay_incompatible
 import com.artemchep.keyguard.res.app_link_status_relay_offline
 import com.artemchep.keyguard.res.app_link_this_device
 import com.artemchep.keyguard.res.generic_detail_pair
-import com.artemchep.keyguard.res.generic_list_separator
 import com.artemchep.keyguard.res.native_devices_count_plural
 import com.artemchep.keyguard.res.native_devices_how_sync_text
 import com.artemchep.keyguard.res.native_storage_elsewhere_plural
@@ -63,21 +69,11 @@ import com.artemchep.keyguard.res.native_sync_changes_plural
 import com.artemchep.keyguard.res.native_sync_how_sending_text
 import com.artemchep.keyguard.res.native_sync_how_waiting_text
 import com.artemchep.keyguard.res.native_sync_last_done
-import com.artemchep.keyguard.res.native_sync_mailbox_failed
-import com.artemchep.keyguard.res.native_sync_mailbox_incomplete
-import com.artemchep.keyguard.res.native_sync_mailbox_left_plural
-import com.artemchep.keyguard.res.native_sync_mailbox_limited
-import com.artemchep.keyguard.res.native_sync_mailbox_not_yet
-import com.artemchep.keyguard.res.native_sync_mailbox_nothing
-import com.artemchep.keyguard.res.native_sync_mailbox_refused_plural
-import com.artemchep.keyguard.res.native_sync_mailbox_retry
-import com.artemchep.keyguard.res.native_sync_mailbox_taken_plural
-import com.artemchep.keyguard.res.native_sync_mailbox_ticket
-import com.artemchep.keyguard.res.native_sync_mailbox_unsupported
 import com.artemchep.keyguard.res.native_sync_no_exchange
 import com.artemchep.keyguard.res.native_sync_no_other_device
 import com.artemchep.keyguard.res.native_sync_over_limit
-import com.artemchep.keyguard.res.native_sync_over_limit_text
+import com.artemchep.keyguard.res.native_sync_over_limit_own
+import com.artemchep.keyguard.res.native_sync_over_limit_reset_text
 import com.artemchep.keyguard.res.native_sync_read_only
 import com.artemchep.keyguard.res.native_sync_sending_section_title
 import com.artemchep.keyguard.res.native_sync_waiting_earlier_changes_text
@@ -106,8 +102,10 @@ internal fun produceNativeAccountSyncScreenState(accountId: String): Loadable<Na
         produceNativeAccountSyncScreenState(
             accountId = accountId,
             db = get(),
+            dates = get(),
             people = get(),
             sync = get(),
+            review = get<NativeAccountSave>().review,
             hasLinkedDevices = get<LinkedVaultInvitations>().hasLinkedDevices,
             storage = get(),
             downloadSettings = get(),
@@ -119,8 +117,10 @@ internal fun produceNativeAccountSyncScreenState(accountId: String): Loadable<Na
 internal fun produceNativeAccountSyncScreenState(
     accountId: String,
     db: VaultDatabaseManager,
+    dates: DateFormatter,
     people: NativeAccountPeople,
     sync: NativeSyncStatus,
+    review: NativeReview,
     hasLinkedDevices: Flow<Boolean>,
     storage: NativeStorageUsage,
     downloadSettings: NativeAttachmentDownloadSettings,
@@ -131,8 +131,10 @@ internal fun produceNativeAccountSyncScreenState(
     args = arrayOf(
         accountId,
         db,
+        dates,
         people,
         sync,
+        review,
         hasLinkedDevices,
         storage,
         downloadSettings,
@@ -142,8 +144,13 @@ internal fun produceNativeAccountSyncScreenState(
     val tokenFlow = db.nativeTokenFlow(accountId)
     nativeAccountSyncStateProducer(
         accountId = accountId,
+        dates = dates,
         people = people,
         snapshots = sync.status(accountId),
+        conflictCounts = review.index(accountId)
+            .map { (it as? NativeConflictIndex.Ready)?.items?.size ?: 0 }
+            .distinctUntilChanged()
+            .onStart { emit(0) },
         tokenFlow = tokenFlow,
         hasLinkedDevices = hasLinkedDevices,
         storage = storage.usage(accountId),
@@ -162,11 +169,13 @@ internal fun produceNativeAccountSyncScreenState(
  */
 internal fun RememberStateFlowScope.nativeAccountSyncStateProducer(
     accountId: String,
+    dates: DateFormatter,
     people: NativeAccountPeople,
     snapshots: Flow<NativeSyncSnapshot>,
     tokenFlow: Flow<NativeAccountToken?>,
     hasLinkedDevices: Flow<Boolean>,
     storage: Flow<NativeStorage?> = flowOf(null),
+    conflictCounts: Flow<Int> = flowOf(0),
     onAttachmentDownloadsChange: suspend (NativeAttachmentDownloads) -> Unit = {},
     onSyncNow: () -> Unit,
 ): Flow<Loadable<NativeAccountSyncState>> {
@@ -175,41 +184,36 @@ internal fun RememberStateFlowScope.nativeAccountSyncStateProducer(
         nativeSyncInputsFlow(people.peopleNow(accountId), snapshots, tokenFlow),
         storage.onStart { emit(null) }.distinctUntilChanged(),
         hasLinkedDevices,
-    ) { inputs, stored, linked ->
+        conflictCounts,
+    ) { inputs, stored, linked, conflicts ->
         val model = inputs?.let(::nativeSyncModel)
             ?: return@combine Loadable.Loading
-        Loadable.Ok(nativeAccountSyncState(model, stored, linked, choose, onSyncNow))
+        Loadable.Ok(nativeAccountSyncState(model, dates, stored, linked, conflicts, choose, onSyncNow))
     }
 }
 
+private val NativeSyncModel.canShowItems: Boolean
+    get() = inputs.thisDevice?.exchangesItems == true
+
 private suspend fun RememberStateFlowScope.nativeAccountSyncState(
     model: NativeSyncModel,
+    dates: DateFormatter,
     storage: NativeStorage?,
     hasLinkedDevices: Boolean,
+    conflicts: Int,
     onAttachmentDownloadsChange: (NativeAttachmentDownloads) -> Unit,
     onSyncNow: () -> Unit,
 ): NativeAccountSyncState {
     val accountId = model.inputs.token.id
     val summary = nativeSyncSummary(model)
     val relay = nativeSyncRelay(model)
+    val itemWaits = if (model.canShowItems) model.snapshot.itemWaits else DItemWaits.None
+    val conflictCount = if (model.canShowItems) conflicts else 0
     return NativeAccountSyncState(
         route = nativeSyncRoute(model, relay),
         health = summary.health,
         title = summary.title,
-        text = when (model.headline) {
-            NativeSyncHeadline.TooOld -> translate(Res.string.native_sync_read_only)
-
-            NativeSyncHeadline.Connecting,
-            is NativeSyncHeadline.Waiting,
-            NativeSyncHeadline.InSync,
-            -> when (model.snapshot.lastSync?.done) {
-                true -> translate(Res.string.native_sync_last_done)
-                false -> translate(Res.string.native_sync_no_exchange)
-                null -> summary.text
-            }
-
-            else -> summary.text
-        },
+        text = nativeSyncDetail(model, summary),
         peersText = summary.peersText,
         lastExchangeAt = summary.lastExchangeAt,
         relay = relay,
@@ -218,7 +222,21 @@ private suspend fun RememberStateFlowScope.nativeAccountSyncState(
         },
         devices = nativeSyncDevices(model).toPersistentList(),
         waiting = nativeSyncWaiting(model).toPersistentList(),
-        mailbox = if (model.inputs.token.relayStorage) nativeSyncMailbox(model.snapshot) else null,
+        itemWaits = itemWaits,
+        onShowWaiting = when (itemWaits) {
+            is DItemWaits.Waiting, DItemWaits.Unavailable -> {
+                { navigate(NavigationIntent.NavigateToRoute(NativeItemsRoute(accountId))) }
+            }
+
+            else -> null
+        },
+        conflictCount = conflictCount,
+        onShowConflicts = if (conflictCount > 0) {
+            { navigate(NavigationIntent.NavigateToRoute(NativeItemsRoute(accountId, NativeItemsRoute.Kind.Conflicts))) }
+        } else {
+            null
+        },
+        mailbox = if (model.inputs.token.relayStorage) nativeSyncMailbox(model.snapshot, dates) else null,
         storage = storage?.let { nativeStorageState(it) },
         onManageStorage = { navigate(NavigationIntent.NavigateToRoute(NativeStorageRoute(accountId))) },
         attachmentDownloads = model.inputs.token.attachmentDownloads,
@@ -228,6 +246,24 @@ private suspend fun RememberStateFlowScope.nativeAccountSyncState(
         onSyncNow = onSyncNow.takeIf { nativeSyncCanSyncNow(model) },
         addDevice = nativeSyncAddDevice(model, hasLinkedDevices),
     )
+}
+
+private suspend fun RememberStateFlowScope.nativeSyncDetail(
+    model: NativeSyncModel,
+    summary: NativeSyncSummary,
+): String? = when (model.headline) {
+    NativeSyncHeadline.TooOld -> translate(Res.string.native_sync_read_only)
+
+    NativeSyncHeadline.Connecting,
+    is NativeSyncHeadline.Waiting,
+    NativeSyncHeadline.InSync,
+    -> when (model.snapshot.lastSync?.done) {
+        true -> if (model.deviceIssues.isEmpty()) translate(Res.string.native_sync_last_done) else summary.text
+        false -> translate(Res.string.native_sync_no_exchange)
+        null -> summary.text
+    }
+
+    else -> summary.text
 }
 
 internal suspend fun RememberStateFlowScope.nativeSyncRoute(
@@ -250,6 +286,7 @@ internal suspend fun RememberStateFlowScope.nativeSyncRoute(
         peerPlatforms = model.peers.map { nativeDevicePlatform(it.row) }.toPersistentList(),
         peersLabel = peersLabel,
         peersHealth = nativePeerHealth(model.connectedPeers.isNotEmpty()),
+        peersNeedAttention = model.deviceIssues.isNotEmpty(),
         sending = model.outgoing.isNotEmpty(),
         sendingToPeers = model.outgoing.any { model.isConnected(it.device) },
         receiving = snapshot.hasIncomingChanges,
@@ -301,44 +338,54 @@ private suspend fun RememberStateFlowScope.nativeSyncRelay(model: NativeSyncMode
 private suspend fun RememberStateFlowScope.nativeSyncWaiting(
     model: NativeSyncModel,
 ): List<NativeAccountSyncState.Waiting> {
-    val snapshot = model.snapshot
-    val reasons = NativeInboxReason.entries.mapNotNull { reason ->
-        val count = snapshot.inbox[reason]?.takeIf { it > 0 } ?: return@mapNotNull null
-        val look = reason.look
-        NativeAccountSyncState.Waiting(
-            key = "reason.${reason.name}",
-            icon = look.icon,
-            title = translate(look.title),
-            text = translate(look.text),
-            count = translate(Res.plurals.native_sync_changes_plural, count, count),
-        )
-    }
-    val overLimit = snapshot.overLimit.map { id ->
+    val inputs = model.inputs
+    val local = inputs.thisDevice?.id
+    val waiting = nativeInboxRows(model.snapshot.inbox.mapValues { NativeReceivedChanges(it.value) })
+    if (model.snapshot.overLimit.isEmpty()) return waiting
+    val own = inputs.people.firstOrNull { it.isOwn }?.id
+    val names = nativeShownNames(inputs.people, includeRemoved = true)
+    val canShowLimits = model.canShowItems && nativeHosts(inputs.token, inputs.people)
+    val overLimit = model.snapshot.overLimit.map { id ->
+        // Unknown senders have a separate allowance. A device id must never open a person's totals.
+        val peer = model.peers.firstOrNull { it.person.id == id }
+        val name = names[id] ?: run {
+            val device = inputs.people.firstNotNullOfOrNull { person -> person.devices.firstOrNull { it.id == id } }
+            nativeDeviceName(device?.label, id)
+        }
         NativeAccountSyncState.Waiting(
             key = "limit.$id",
             icon = Icons.Outlined.Speed,
-            title = translate(Res.string.native_sync_over_limit, nativeSyncSenderName(model.inputs.people, id)),
-            text = translate(Res.string.native_sync_over_limit_text),
-            // What waits with them is theirs to count.
+            title = if (id == own) {
+                translate(Res.string.native_sync_over_limit_own)
+            } else {
+                translate(Res.string.native_sync_over_limit, name)
+            },
+            text = translate(Res.string.native_sync_over_limit_reset_text),
             count = null,
+            onShowLimits = if (canShowLimits && local != null && peer != null) {
+                nativeTransferAction(inputs.token.id, local, peer.row.device, NativeTransferRoute.Kind.Limits)
+            } else {
+                null
+            },
         )
     }
-    return reasons + overLimit
+    return waiting + overLimit
 }
 
-/**
- * Whom a share of the intake is of: a person by name; a device whose person this device could not
- * tell, by its own name.
- */
-private suspend fun RememberStateFlowScope.nativeSyncSenderName(
-    people: List<NativePerson>,
-    id: Id,
-): String {
-    people.firstOrNull { it.id == id }?.let { person ->
-        return nativePersonName(person)
-    }
-    val device = people.firstNotNullOfOrNull { person -> person.devices.firstOrNull { it.id == id } }
-    return nativeDeviceName(device?.label, id)
+internal suspend fun RememberStateFlowScope.nativeInboxRows(
+    inbox: Map<NativeInboxReason, NativeReceivedChanges>,
+): List<NativeAccountSyncState.Waiting> = NativeInboxReason.entries.mapNotNull { reason ->
+    val changes = inbox[reason]?.takeIf { it.count > 0 } ?: return@mapNotNull null
+    val count = changes.count
+    val look = reason.look
+    NativeAccountSyncState.Waiting(
+        key = "reason.${reason.name}",
+        icon = look.icon,
+        title = translate(look.title),
+        text = translate(look.text),
+        count = translate(Res.plurals.native_sync_changes_plural, count, count),
+        receipt = changes.oldest?.let { NativeAccountSyncState.Receipt(it, multiple = count > 1) },
+    )
 }
 
 private class NativeWaitLook(
@@ -372,67 +419,6 @@ private val NativeInboxReason.look: NativeWaitLook
             title = Res.string.native_sync_waiting_next_sync_title,
             text = Res.string.native_sync_waiting_next_sync_text,
         )
-    }
-
-/**
- * How the last round of fetching of the link went: its end, and what else it came to; "not
- * checked yet" while a link that holds the relay has run none; null where no link checks.
- */
-private suspend fun RememberStateFlowScope.nativeSyncMailbox(
-    snapshot: NativeSyncSnapshot,
-): NativeAccountSyncState.Mailbox? {
-    val check = snapshot.mailbox
-    if (check == null && (!snapshot.running || snapshot.relay == null)) return null
-    val round = check?.round
-    val end = check?.end
-    val taken = round?.taken?.takeIf { end == NativeFetchEnd.Done && it > 0 }
-    val title = when {
-        end == NativeFetchEnd.Failed && check.incomplete ->
-            translate(Res.string.native_sync_mailbox_incomplete)
-
-        taken != null -> translate(Res.plurals.native_sync_mailbox_taken_plural, taken, taken)
-
-        else -> translate(end.mailboxTitle)
-    }
-    val extras = listOfNotNull(
-        if (snapshot.mailboxLimited) translate(Res.string.native_sync_mailbox_limited) else null,
-        round?.refused?.takeIf { it > 0 }
-            ?.let { translate(Res.plurals.native_sync_mailbox_refused_plural, it, it) },
-        round?.left?.takeIf { it > 0 }
-            ?.let { translate(Res.plurals.native_sync_mailbox_left_plural, it, it) },
-    )
-    return NativeAccountSyncState.Mailbox(
-        health = end.mailboxHealth(incomplete = check?.incomplete == true),
-        title = title,
-        text = extras.takeIf { it.isNotEmpty() }?.joinToString(translate(Res.string.generic_list_separator)),
-        at = check?.at,
-    )
-}
-
-/** Unfinished work is reported separately from a failed mailbox check. */
-private fun NativeFetchEnd?.mailboxHealth(incomplete: Boolean): KeyguardDevicesState.Health = when (this) {
-    NativeFetchEnd.Done -> KeyguardDevicesState.Health.OK
-    NativeFetchEnd.NoAccount -> KeyguardDevicesState.Health.ERROR
-    NativeFetchEnd.Failed -> if (incomplete) KeyguardDevicesState.Health.NEUTRAL else KeyguardDevicesState.Health.ERROR
-    else -> KeyguardDevicesState.Health.NEUTRAL
-}
-
-/** What a round that ended so came to, where it took nothing; null before the first. */
-private val NativeFetchEnd?.mailboxTitle: StringResource
-    get() = when (this) {
-        NativeFetchEnd.Done -> Res.string.native_sync_mailbox_nothing
-
-        NativeFetchEnd.RetryLater -> Res.string.native_sync_mailbox_retry
-
-        NativeFetchEnd.TicketRequired -> Res.string.native_sync_mailbox_ticket
-
-        NativeFetchEnd.Unsupported -> Res.string.native_sync_mailbox_unsupported
-
-        NativeFetchEnd.NoAccount,
-        NativeFetchEnd.Failed,
-        -> Res.string.native_sync_mailbox_failed
-
-        null -> Res.string.native_sync_mailbox_not_yet
     }
 
 /**

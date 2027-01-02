@@ -30,6 +30,11 @@ WHERE
     accountId = :accountId AND
     day = :day;
 
+getByPerson:
+SELECT kind, bytes
+FROM nativeIntake
+WHERE accountId = :accountId AND person = :person AND day = :day;
+
 -- Adds :bytes to the row, up to the largest amount a row holds.
 add {
   INSERT OR IGNORE INTO nativeIntake(accountId, person, day, kind, bytes)

@@ -39,6 +39,7 @@ import com.artemchep.keyguard.provider.nativeaccount.store.NativeBlobState
 import com.artemchep.keyguard.provider.nativeaccount.store.NativeOutboxIds
 import com.artemchep.keyguard.provider.nativeaccount.store.NativeStatementSnapshots
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
@@ -48,9 +49,12 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
@@ -597,13 +601,22 @@ class NativeSessions(
      * before the day changes, whichever way the clock moves ([NativeSessionEnd.SenderSpent]). Kept
      * while the app runs; those of other days go as one is added.
      */
-    private val spentSenders = MutableStateFlow<Map<Pair<String, Id>, Long>>(emptyMap())
+    private val spentSenders = MutableStateFlow<Map<Pair<String, Id>, SenderPause>>(emptyMap())
+
+    internal data class SenderPause(
+        val local: Id?,
+        val day: Long,
+    )
+
+    internal fun senderPauses(accountId: String): Flow<Map<Id, SenderPause>> = spentSenders
+        .map { all -> all.filterKeys { it.first == accountId }.mapKeys { it.key.second } }
+        .distinctUntilChanged()
 
     /** `true` while [peer] of [accountId] used up its own share today ([NativeSessionEnd.SenderSpent]). */
     fun isSpent(
         accountId: String,
         peer: Id,
-    ): Boolean = spentSenders.value[accountId to peer] == intakeDay(clock.now())
+    ): Boolean = spentSenders.value[accountId to peer]?.day == intakeDay(clock.now())
 
     val handing = NativeHanding(primitives, snapshots)
 
@@ -720,10 +733,41 @@ class NativeSessions(
         return keptListeners.value.mapNotNull { it.accountRemoved(accountId) }
     }
 
+    /** Only sessions which met the peer record an end time. */
+    internal fun lastEnded(
+        accountId: String,
+        peer: Id,
+    ): Flow<Instant?> {
+        val key = accountId to peer
+        return endedAt.map { it[key] }.distinctUntilChanged()
+    }
+
     /** The peers of [accountId] a session runs with, each time that changes: a session started or ended. */
     fun runningPeers(accountId: String): Flow<Set<Id>> = running
         .map { map -> map.keys.filter { it.first == accountId }.mapTo(HashSet()) { it.second } }
         .distinctUntilChanged()
+
+    /**
+     * Only a device detail observes a path. The Running instance identifies the session, even
+     * when one stream replaces another without a gap. Drop its path as soon as it starts closing.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    internal fun connection(
+        accountId: String,
+        peer: Id,
+    ): Flow<NativePeerConnection?> {
+        val key = accountId to peer
+        return running.map { it[key] }.distinctUntilChanged().flatMapLatest { session ->
+            if (session == null) return@flatMapLatest flowOf(null)
+            combine(session.met, session.closed, session.ended, session.flushing) { met, closed, ended, flushing ->
+                met && closed == null && !ended && !flushing
+            }.distinctUntilChanged().flatMapLatest { active ->
+                if (active) session.connection else flowOf(null)
+            }.map { path ->
+                path.takeIf { running.value[key] === session && !session.isOver && !session.flushing.value }
+            }
+        }.buffer(0).distinctUntilChanged()
+    }
 
     /**
      * The peers of [accountId] a session runs with, and when the last session that met each one
@@ -1041,8 +1085,16 @@ class NativeSessions(
         peer: Id,
         stream: ByteStream,
         agreed: () -> Unit = {},
+    ): NativeSessionEnd = run(accountId, peer, stream, flowOf(NativePeerConnection(null)), agreed)
+
+    internal suspend fun run(
+        accountId: String,
+        peer: Id,
+        stream: ByteStream,
+        connection: Flow<NativePeerConnection>,
+        agreed: () -> Unit = {},
     ): NativeSessionEnd {
-        val me = Running(Channel(Channel.UNLIMITED), accountId, peer, agreed)
+        val me = Running(Channel(Channel.UNLIMITED), accountId, peer, connection, agreed)
         startedSink.update { it + (accountId to (it[accountId] ?: 0L) + 1L) }
         live.update { it + me }
         try {
@@ -1230,6 +1282,7 @@ class NativeSessions(
         val events: Channel<Event>,
         val accountId: String,
         val peer: Id,
+        val connection: Flow<NativePeerConnection>,
         /** Called once the session's Hellos agreed on a transport version. */
         val agreed: () -> Unit = {},
     ) {
@@ -2025,7 +2078,8 @@ class NativeSessions(
          */
         private suspend fun endSenderSpent() {
             val today = intakeDay(clock.now())
-            spentSenders.update { spent -> spent.filterValues { it == today } + ((accountId to peer) to today) }
+            val pause = SenderPause(told?.device, today)
+            spentSenders.update { spent -> spent.filterValues { it.day == today } + ((accountId to peer) to pause) }
             if (end != null || me.closed.value != null) return
             handle(session.end(CloseWhy.Refused))
             end = NativeSessionEnd.SenderSpent

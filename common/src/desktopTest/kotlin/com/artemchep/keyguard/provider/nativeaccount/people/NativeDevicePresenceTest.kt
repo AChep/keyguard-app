@@ -97,6 +97,8 @@ class NativeDevicePresenceTest {
             val lastMet = assertNotNull(presence.lastMet)
             val openedAt = Instant.fromEpochMilliseconds(opened)
             assertTrue(lastMet >= openedAt + 1.hours, "Last met $lastMet, opened $openedAt.")
+            val detail = NativeDevicePresence(a.manager, a.sessions).contact(a.accountId, a.device, b.device).first()
+            assertEquals(lastMet, detail.lastMet)
             // No emission after the session said it was gone before it said when it ended.
             val ended = seen.emissions.value.mapNotNull { it[b.device] }
                 .dropWhile { !it.connected }

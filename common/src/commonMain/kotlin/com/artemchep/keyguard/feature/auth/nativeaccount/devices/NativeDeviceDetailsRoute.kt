@@ -8,6 +8,8 @@ data class NativeDeviceDetailsRoute(
     val accountId: String,
     val device: Id,
 ) : Route {
+    override fun toString() = "NativeDeviceDetailsRoute([redacted])"
+
     @Composable
     override fun Content() {
         NativeDeviceDetailsScreen(accountId, device)

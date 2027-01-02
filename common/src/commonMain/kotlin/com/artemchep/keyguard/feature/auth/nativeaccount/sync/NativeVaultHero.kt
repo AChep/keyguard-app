@@ -81,7 +81,7 @@ private fun SyncPath(
             Icon(state.icon, contentDescription = null, tint = accent)
         }
         if (route.peerPlatforms.isNotEmpty()) {
-            SyncLink(route.peersHealth)
+            SyncLink(route.peersHealth, route.peerAccent)
             KeyguardDevicesStack(
                 platforms = route.peerPlatforms,
                 connected = route.peersHealth == KeyguardDevicesState.Health.OK,
@@ -91,8 +91,11 @@ private fun SyncPath(
 }
 
 @Composable
-private fun SyncLink(health: KeyguardDevicesState.Health) {
-    val color = health.color()
+private fun SyncLink(
+    health: KeyguardDevicesState.Health,
+    accent: KeyguardDevicesState.Health = health,
+) {
+    val color = accent.color()
     Canvas(Modifier.padding(horizontal = 4.dp).size(width = 22.dp, height = 2.dp)) {
         val dash = 3.dp.toPx()
         drawLine(

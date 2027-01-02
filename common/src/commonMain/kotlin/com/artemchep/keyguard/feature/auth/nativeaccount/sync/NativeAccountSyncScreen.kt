@@ -14,12 +14,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -34,12 +36,14 @@ import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.artemchep.keyguard.common.model.DItemWaits
 import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.common.model.fold
 import com.artemchep.keyguard.common.model.getOrNull
 import com.artemchep.keyguard.feature.auth.keyguard.pairing.rememberMotionEnabled
 import com.artemchep.keyguard.feature.auth.nativeaccount.NativeActionMenu
 import com.artemchep.keyguard.feature.auth.nativeaccount.NativeAddDevice
+import com.artemchep.keyguard.feature.auth.nativeaccount.withContentDirection
 import com.artemchep.keyguard.feature.home.vault.component.FlatItemSimpleExpressive
 import com.artemchep.keyguard.feature.home.vault.component.ItemGroup
 import com.artemchep.keyguard.feature.home.vault.component.Section
@@ -50,23 +54,32 @@ import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardRelayItem
 import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardSyncRoute
 import com.artemchep.keyguard.feature.navigation.NavigationIcon
 import com.artemchep.keyguard.res.Res
+import com.artemchep.keyguard.res.native_conflicts_title
 import com.artemchep.keyguard.res.native_storage_manage
 import com.artemchep.keyguard.res.native_storage_section_title
 import com.artemchep.keyguard.res.native_sync_add_device
+import com.artemchep.keyguard.res.native_waiting_checking
+import com.artemchep.keyguard.res.native_waiting_failed
+import com.artemchep.keyguard.res.native_waiting_help
+import com.artemchep.keyguard.res.native_waiting_other
+import com.artemchep.keyguard.res.native_waiting_title
 import com.artemchep.keyguard.res.sync
 import com.artemchep.keyguard.res.syncstatus_status_syncing
 import com.artemchep.keyguard.res.syncstatus_sync_now
+import com.artemchep.keyguard.res.tag_items_count_plural
 import com.artemchep.keyguard.ui.DefaultFab
 import com.artemchep.keyguard.ui.FabScope
 import com.artemchep.keyguard.ui.FabState
 import com.artemchep.keyguard.ui.ScaffoldColumn
 import com.artemchep.keyguard.ui.icons.ChevronIcon
+import com.artemchep.keyguard.ui.icons.KeyguardConflicts
 import com.artemchep.keyguard.ui.icons.SyncIcon
 import com.artemchep.keyguard.ui.screenMaxWidth
 import com.artemchep.keyguard.ui.time.SharedRelativeTimeClock
 import com.artemchep.keyguard.ui.toolbar.LargeToolbar
 import com.artemchep.keyguard.ui.toolbar.util.ToolbarBehavior
 import com.artemchep.keyguard.ui.wizard.WizardPreview
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -109,13 +122,7 @@ internal fun NativeAccountSyncContent(loadableState: Loadable<NativeAccountSyncS
                 ?.let { FabState(onClick = it.onSyncNow, model = null) },
         ),
         floatingActionButton = {
-            // Keep the action at the end of the capped content column on desktop.
-            BoxWithConstraints {
-                val inset = (maxWidth - screenMaxWidth).coerceAtLeast(0.dp)
-                Box(Modifier.padding(end = inset)) {
-                    SyncFab(syncing = state?.syncing == true)
-                }
-            }
+            SyncFab(syncing = state?.syncing == true)
         },
     ) {
         loadableState.fold(
@@ -130,7 +137,18 @@ internal fun NativeAccountSyncContent(loadableState: Loadable<NativeAccountSyncS
 }
 
 @Composable
-private fun FabScope.SyncFab(syncing: Boolean) {
+internal fun FabScope.SyncFab(syncing: Boolean) {
+    // Keep the action at the end of the capped content column on desktop.
+    BoxWithConstraints {
+        val inset = (maxWidth - screenMaxWidth).coerceAtLeast(0.dp)
+        Box(Modifier.padding(end = inset)) {
+            SyncFabContent(syncing)
+        }
+    }
+}
+
+@Composable
+private fun FabScope.SyncFabContent(syncing: Boolean) {
     val label = stringResource(
         if (syncing) Res.string.syncstatus_status_syncing else Res.string.syncstatus_sync_now,
     )
@@ -180,6 +198,7 @@ private fun NativeAccountSyncBody(state: NativeAccountSyncState) {
     ) {
         KeyguardSyncRoute(state = state.route)
     }
+    NativeAccountSyncItems(state)
     NativeAccountSyncAddDevice(add = state.addDevice)
     NativeAccountSyncDevices(
         devices = state.devices,
@@ -221,6 +240,62 @@ private fun NativeAccountSyncBody(state: NativeAccountSyncState) {
     }
     KeyguardDevicesInfoSection(
         notes = state.notes,
+    )
+}
+
+@Composable
+private fun NativeAccountSyncItems(state: NativeAccountSyncState) {
+    if (state.itemWaits != DItemWaits.None || state.conflictCount > 0) {
+        ItemGroup {
+            if (state.itemWaits != DItemWaits.None) {
+                item { NativeAccountWaitingRow(state.itemWaits, state.onShowWaiting) }
+            }
+            if (state.conflictCount > 0) {
+                item {
+                    FlatItemSimpleExpressive(
+                        leading = { Icon(Icons.Outlined.KeyguardConflicts, contentDescription = null) },
+                        title = { Text(stringResource(Res.string.native_conflicts_title)) },
+                        text = {
+                            val count = state.conflictCount
+                            Text(pluralStringResource(Res.plurals.tag_items_count_plural, count, count))
+                        },
+                        trailing = { ChevronIcon() },
+                        onClick = state.onShowConflicts,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NativeAccountWaitingRow(
+    waits: DItemWaits,
+    onClick: (() -> Unit)?,
+) {
+    val title = when (waits) {
+        DItemWaits.None -> return
+
+        DItemWaits.Checking -> Res.string.native_waiting_checking
+
+        DItemWaits.Unavailable -> Res.string.native_waiting_failed
+
+        is DItemWaits.Waiting -> {
+            if (waits.count > 0) Res.string.native_waiting_title else Res.string.native_waiting_other
+        }
+    }
+    val description = when {
+        waits !is DItemWaits.Waiting -> null
+        waits.count == 0 -> stringResource(Res.string.native_waiting_help)
+        else -> pluralStringResource(Res.plurals.tag_items_count_plural, waits.count, waits.count)
+    }
+    FlatItemSimpleExpressive(
+        leading = { Icon(Icons.Outlined.Schedule, contentDescription = null) },
+        title = { Text(stringResource(title)) },
+        text = description?.let { { Text(it, style = LocalTextStyle.current.withContentDirection()) } },
+        enabled = true,
+        trailing = if (onClick != null) ({ ChevronIcon() }) else null,
+        onClick = onClick,
     )
 }
 

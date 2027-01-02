@@ -35,6 +35,7 @@ import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import com.artemchep.keyguard.feature.auth.keyguard.pairing.PairingStage
@@ -72,7 +73,7 @@ internal fun KeyguardDevicesStatus(
         listOfNotNull(text, detail).forEach { line ->
             Text(
                 text = line,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Content),
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -111,7 +112,7 @@ private fun DevicesStatusTitle(
                 )
             },
         ),
-        style = MaterialTheme.typography.titleLarge,
+        style = MaterialTheme.typography.titleLarge.copy(textDirection = TextDirection.Content),
         textAlign = TextAlign.Center,
         color = if (failed) colors.error else colors.onSurface,
     )

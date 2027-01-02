@@ -23,6 +23,7 @@ import com.artemchep.keyguard.common.usecase.GetOrganizations
 import com.artemchep.keyguard.common.usecase.GetUrlOverrides
 import com.artemchep.keyguard.common.usecase.PasskeyTargetCheck
 import com.artemchep.keyguard.common.usecase.RetryCipher
+import com.artemchep.keyguard.di.LocalVaultSessionId
 import com.artemchep.keyguard.feature.confirmation.ConfirmationRouteFactory
 import com.artemchep.keyguard.feature.detail.DetailColors
 import com.artemchep.keyguard.feature.detail.DetailDisplay
@@ -59,7 +60,9 @@ fun vaultViewScreenState(
     disabledContentColor: Color,
     itemId: String,
     accountId: String,
+    expectedCollectionId: String? = null,
 ) = with(currentKoinScope()) {
+    val sessionId = LocalVaultSessionId.current
     produceDetailState(
         screen = "vault_view",
         colors = DetailColors(contentColor, disabledContentColor),
@@ -71,6 +74,8 @@ fun vaultViewScreenState(
             colors = colors,
             itemId = itemId,
             accountId = accountId,
+            expectedCollectionId = expectedCollectionId,
+            sessionId = sessionId,
         )
     }
 }
@@ -83,6 +88,8 @@ suspend fun Scope.vaultViewScreenStateProducer(
     itemId: String,
     accountId: String,
     linkInfoExtractors: List<LinkInfoExtractor<LinkInfo, LinkInfo>> = get<LinkInfoExtractorRegistry>().values,
+    expectedCollectionId: String? = null,
+    sessionId: String? = null,
 ): Flow<VaultViewState> = screen.vaultViewScreenStateProducer(
     source = VaultDetailSource(
         itemId = itemId,
@@ -93,6 +100,13 @@ suspend fun Scope.vaultViewScreenStateProducer(
         getCollections = get(),
         getConcealFields = get(),
         addCipherOpenedHistory = get(),
+        native = VaultDetailNative(
+            sync = get(),
+            save = get(),
+            queueSyncById = get(),
+            expectedCollectionId = expectedCollectionId,
+            sessionId = sessionId.takeIf { mode == AppMode.Main },
+        ),
     ),
     toolbox = get(),
     keys = vaultDetailKeys(),
@@ -117,6 +131,7 @@ suspend fun Scope.vaultViewScreenStateProducer(
 internal class VaultDetail(
     val access: VaultDetailAccess,
     val actions: VaultDetailActions,
+    val native: Flow<VaultNativeItems>,
     val websites: StateFlow<CipherWebsites>,
 )
 
@@ -148,6 +163,7 @@ internal suspend fun RememberStateFlowScope.vaultViewScreenStateProducer(
         current ?: return@map null
         VaultDetail(
             access = current,
+            native = source.native?.observe(current) ?: flowOf(VaultNativeItems()),
             actions = VaultDetailActions(
                 access = current,
                 mode = mode,
@@ -203,6 +219,7 @@ internal class VaultDetailSource(
     private val getCollections: GetCollections,
     private val getConcealFields: GetConcealFields,
     private val addCipherOpenedHistory: AddCipherOpenedHistory,
+    val native: VaultDetailNative? = null,
 ) {
     val ciphers = getCiphers()
 
@@ -213,14 +230,14 @@ internal class VaultDetailSource(
         val account = getAccounts()
             .map { accounts -> accounts.firstOrNull { it.id.id == accountId } }
             .distinctUntilChanged()
-        val target = ciphers
+        val selected = ciphers
             .map { secrets ->
                 secrets.firstOrNull { it.id == itemId && it.accountId == accountId }?.let { cipher ->
                     VaultDetailTarget(cipher, cipher.detailReferences(secrets, vault = true))
                 }
             }
             .distinctUntilChanged()
-            .shareInScreenScope()
+        val target = (native?.guard(selected, accountId, itemId) ?: selected).shareInScreenScope()
         val secretFlow = target.map { it?.cipher }.distinctUntilChanged()
         launchAutoPopSelfHandler(secretFlow)
         vaultDetailAccess(

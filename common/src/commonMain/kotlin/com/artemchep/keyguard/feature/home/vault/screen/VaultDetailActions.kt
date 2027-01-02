@@ -16,9 +16,7 @@ import com.artemchep.keyguard.common.service.environment.EnvironmentServiceExcep
 import com.artemchep.keyguard.common.service.environment.ensureElevatedAccess
 import com.artemchep.keyguard.common.usecase.CipherToolbox
 import com.artemchep.keyguard.common.usecase.CopyText
-import com.artemchep.keyguard.feature.auth.nativeaccount.review.NativeReviewRoute
 import com.artemchep.keyguard.feature.confirmation.ConfirmationRouteFactory
-import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountType
 import com.artemchep.keyguard.feature.home.settings.component.cliPlatformClasses
 import com.artemchep.keyguard.feature.home.vault.add.AddRoute
 import com.artemchep.keyguard.feature.home.vault.add.LeAddRoute
@@ -50,11 +48,9 @@ import com.artemchep.keyguard.platform.Platform
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.autofill
 import com.artemchep.keyguard.res.copy_id
-import com.artemchep.keyguard.res.native_conflicts_title
 import com.artemchep.keyguard.res.passkey_save
 import com.artemchep.keyguard.res.password_save
 import com.artemchep.keyguard.ui.FlatItemAction
-import com.artemchep.keyguard.ui.icons.KeyguardConflicts
 import com.artemchep.keyguard.ui.icons.icon
 import org.jetbrains.compose.resources.StringResource
 
@@ -111,6 +107,7 @@ internal class VaultDetailActions(
     fun header(
         icon: VaultItemIcon,
         gpgSshKeys: List<GpgSshKey>,
+        conflicts: FlatItemAction?,
     ) = VaultViewState.Content.Cipher(
         version = binding.version,
         onShareWeb = if (cipher.deleted || cipher.archived || access.hidePasswords) {
@@ -129,7 +126,7 @@ internal class VaultDetailActions(
         synced = cipher.synced,
         onFavourite = if (access.canEdit) ::favourite else null,
         onEdit = edit,
-        actions = menu(gpgSshKeys),
+        actions = menu(gpgSshKeys, conflicts),
         primaryAction = primaryAction(),
         items = emptyList(),
     )
@@ -212,7 +209,11 @@ internal class VaultDetailActions(
         )
     }
 
-    private fun menu(gpgSshKeys: List<GpgSshKey>): List<FlatItemAction> = buildList {
+    private fun menu(
+        gpgSshKeys: List<GpgSshKey>,
+        conflicts: FlatItemAction?,
+    ): List<FlatItemAction> = buildList {
+        if (conflicts != null) add(conflicts)
         addAccessActions()
         addHistoryActions()
         addEditActions()
@@ -236,19 +237,6 @@ internal class VaultDetailActions(
     }.verify(binding::runIfCurrent)
 
     private fun MutableList<FlatItemAction>.addAccessActions() {
-        if (access.account.type == AccountType.NATIVE && !access.hidePasswords) {
-            add(
-                FlatItemAction(
-                    id = "cipher.native.conflicts",
-                    icon = Icons.Outlined.KeyguardConflicts,
-                    title = Res.string.native_conflicts_title.wrap(),
-                    onClick = {
-                        val route = NativeReviewRoute.Item(cipher.accountId, cipher.id, access.canEdit)
-                        binding.navigate(NavigationIntent.NavigateToRoute(route))
-                    },
-                ).verify(access.verify),
-            )
-        }
         if (!access.canEdit) return
         if (cipher.reprompt) {
             add(

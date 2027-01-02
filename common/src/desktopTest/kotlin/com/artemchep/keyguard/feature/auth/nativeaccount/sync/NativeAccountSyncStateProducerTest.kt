@@ -3,9 +3,11 @@ package com.artemchep.keyguard.feature.auth.nativeaccount.sync
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CloudDone
 import androidx.compose.material.icons.outlined.CloudSync
+import com.artemchep.keyguard.common.model.DItemWaits
 import com.artemchep.keyguard.common.model.Loadable
 import com.artemchep.keyguard.common.model.SyncFailureCause
 import com.artemchep.keyguard.common.model.getOrNull
+import com.artemchep.keyguard.copy.DateFormatterJvm
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenMeta
 import com.artemchep.keyguard.core.store.bitwarden.NativeAccountToken
 import com.artemchep.keyguard.core.store.bitwarden.NativeAttachmentDownloads
@@ -13,15 +15,19 @@ import com.artemchep.keyguard.feature.auth.keyguard.pairing.PairingMode
 import com.artemchep.keyguard.feature.auth.nativeaccount.LinkedVaultRoute
 import com.artemchep.keyguard.feature.auth.nativeaccount.NativeAccountPairRoute
 import com.artemchep.keyguard.feature.auth.nativeaccount.NativeFakeScreen
+import com.artemchep.keyguard.feature.auth.nativeaccount.devices.NativeTransferRoute
 import com.artemchep.keyguard.feature.auth.nativeaccount.peopleQuery
 import com.artemchep.keyguard.feature.auth.nativeaccount.shortId
 import com.artemchep.keyguard.feature.auth.nativeaccount.smallShare
 import com.artemchep.keyguard.feature.auth.nativeaccount.storage.NativeStorageRoute
 import com.artemchep.keyguard.feature.auth.nativeaccount.storage.nativeStorageSize
+import com.artemchep.keyguard.feature.auth.nativeaccount.waiting.NativeItemsRoute
+import com.artemchep.keyguard.feature.auth.nativeaccount.withScreen
 import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDevicesState
 import com.artemchep.keyguard.feature.nativeaccount.codec.Bundle
 import com.artemchep.keyguard.feature.nativeaccount.model.Id
 import com.artemchep.keyguard.platform.CurrentPlatform
+import com.artemchep.keyguard.platform.LeContext
 import com.artemchep.keyguard.provider.bitwarden.mapper.labelRes
 import com.artemchep.keyguard.provider.keyguard.keyguardPlatformName
 import com.artemchep.keyguard.provider.keyguard.transport.RelayError
@@ -31,6 +37,9 @@ import com.artemchep.keyguard.provider.nativeaccount.link.NativeAccountLink.Peer
 import com.artemchep.keyguard.provider.nativeaccount.link.NativeExchangeResult
 import com.artemchep.keyguard.provider.nativeaccount.people.NativePeerPresence
 import com.artemchep.keyguard.provider.nativeaccount.people.NativeStorage
+import com.artemchep.keyguard.provider.nativeaccount.share.inviteGuest
+import com.artemchep.keyguard.provider.nativeaccount.share.person
+import com.artemchep.keyguard.provider.nativeaccount.sync.NativeDeviceIssue
 import com.artemchep.keyguard.provider.nativeaccount.sync.NativeFetchEnd
 import com.artemchep.keyguard.provider.nativeaccount.sync.NativeFetchRound
 import com.artemchep.keyguard.provider.nativeaccount.sync.NativeInboxReason
@@ -54,6 +63,7 @@ import kotlinx.coroutines.withTimeout
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -331,6 +341,7 @@ class NativeAccountSyncStateProducerTest {
         withScreen { screen ->
             val states = screen.create().nativeAccountSyncStateProducer(
                 accountId = device.accountId,
+                dates = DateFormatterJvm(LeContext()),
                 people = device.peopleQuery(),
                 snapshots = flowOf(live),
                 tokenFlow = flowOf(device.token),
@@ -434,7 +445,7 @@ class NativeAccountSyncStateProducerTest {
                 listOf(
                     "native_sync_waiting_key_text",
                     "native_sync_waiting_earlier_changes_text",
-                    "native_sync_over_limit_text",
+                    "native_sync_over_limit_reset_text",
                 ),
                 state.waiting.map { it.text },
             )
@@ -721,6 +732,226 @@ class NativeAccountSyncStateProducerTest {
     }
 }
 
+class NativeTransferSyncTest {
+    private val at = Instant.fromEpochMilliseconds(1_700_000_000_000L)
+    private val live = NativeSyncSnapshot(running = true, relay = RelayHoldState.Open(self = "me"))
+
+    @Test
+    fun relaySizeKeepsTheQueueHeadlineAndNeverOverridesALivePathOrAnEmptyQueue() = runBlocking {
+        val a = firstDevice("A")
+        val b = pairDevice(a, "B", label = "Pixel")
+        val c = pairDevice(a, "C", label = "Mac")
+        val limited = live.copy(
+            mailboxLimited = true,
+            deviceIssues = mapOf(b.device to NativeDeviceIssue.RelaySize(a.device)),
+            outbox = listOf(NativeOutboxWait(b.device, 3, at)),
+            presence = mapOf(c.device to NativePeerPresence(true, at)),
+        )
+        withScreen { screen ->
+            val queued = screen.sync(a, limited)
+            assertEquals("native_sync_waiting_for_plural:3,Pixel", queued.title)
+            assertEquals("native_device_relay_size", queued.devices.first().device.statusText)
+            assertEquals("native_sync_changes_plural:3", queued.devices.first().changes)
+            assertEquals(at, queued.devices.first().oldest)
+            assertEquals("native_device_connected", queued.devices.last().device.statusText)
+            assertEquals(KeyguardDevicesState.Health.OK, queued.route.relayHealth)
+            assertTrue(queued.route.peersNeedAttention)
+            val other = screen.sync(a, limited.copy(outbox = listOf(NativeOutboxWait(c.device, 1, at))))
+            assertFalse(other.route.peersNeedAttention)
+            val connected = screen.sync(a, limited.copy(presence = mapOf(b.device to NativePeerPresence(true, at))))
+            assertEquals("native_device_connected", connected.devices.first().device.statusText)
+            assertFalse(connected.route.peersNeedAttention)
+        }
+    }
+
+    @Test
+    fun deviceWarningsOverrideSuccessAcrossSurfacesAndKeepQueueFacts() = runBlocking {
+        val a = firstDevice("A")
+        val b = pairDevice(a, "B", label = "Pixel")
+        val c = pairDevice(a, "C", label = "Mac")
+        val snapshot = live.copy(
+            lastSync = NativeExchangeResult(done = true),
+            presence = mapOf(b.device to NativePeerPresence(true, at), c.device to NativePeerPresence(true, at)),
+            deviceIssues = mapOf(
+                b.device to NativeDeviceIssue.VersionMismatch(a.device),
+                c.device to NativeDeviceIssue.DailyLimit(b.device, at),
+                a.device to NativeDeviceIssue.VersionMismatch(a.device),
+            ),
+        )
+        withScreen { screen ->
+            val state = screen.sync(a, snapshot)
+            assertEquals("native_sync_devices_attention_plural:1", state.title)
+            assertEquals(state.title, screen.hero(a, snapshot).title)
+            assertEquals(a.summaryText(devices = 3), state.text)
+            assertNull(state.lastExchangeAt)
+            assertNull(state.peersText)
+            assertTrue(state.route.peersNeedAttention)
+            assertEquals(KeyguardDevicesState.Health.WARNING, state.route.peerAccent)
+            assertEquals(KeyguardDevicesState.Health.OK, state.route.peersHealth)
+            assertEquals(KeyguardDevicesState.Health.OK, state.route.relayHealth)
+            val pixel = state.devices.first().device
+            assertEquals("Pixel", pixel.label)
+            assertEquals("native_device_versions", pixel.statusText)
+            assertEquals(KeyguardDevicesState.Health.WARNING, pixel.health)
+            assertNull(pixel.lastSeen)
+            assertEquals("native_device_connected", state.devices.last().device.statusText)
+
+            val waiting = screen.sync(a, snapshot.copy(outbox = listOf(NativeOutboxWait(b.device, 3, at))))
+            assertEquals("native_sync_waiting_for_plural:3,Pixel", waiting.title)
+            assertEquals(a.summaryText(devices = 3), waiting.text)
+            assertEquals("native_sync_changes_plural:3", waiting.devices.first().changes)
+            assertEquals(at, waiting.devices.first().oldest)
+            assertEquals("native_device_versions", waiting.devices.first().device.statusText)
+            assertFalse(waiting.route.sendingToPeers)
+
+            val paused = screen.sync(
+                a,
+                snapshot.copy(deviceIssues = mapOf(b.device to NativeDeviceIssue.DailyLimit(a.device, at))),
+            )
+            assertEquals("native_transfer_reached", paused.devices.first().device.statusText)
+            val recovered = screen.sync(a, snapshot.copy(deviceIssues = emptyMap()))
+            assertEquals("native_sync_in_sync", recovered.title)
+            assertFalse(recovered.route.peersNeedAttention)
+        }
+    }
+
+    @Test
+    fun onlyTheSharedVaultOwnerCanFollowALimitForAnIdentifiedPerson() = runBlocking {
+        val share = smallShare()
+        val owner = share.host
+        val ann = share.ann
+        withScreen { screen ->
+            val limits = live.copy(overLimit = listOf(ann.person, ann.device))
+            val rows = screen.sync(owner, limits).waiting
+            assertEquals("native_sync_over_limit:Ann", rows.first().title)
+            assertNull(rows.last().onShowLimits)
+            assertNotNull(rows.first().onShowLimits).invoke()
+            val expected =
+                NativeTransferRoute(owner.accountId, owner.device, ann.device, NativeTransferRoute.Kind.Limits)
+            assertEquals(expected, screen.routes.single())
+            val other = screen.sync(ann, live.copy(overLimit = listOf(owner.person)))
+            assertNull(other.waiting.single().onShowLimits)
+        }
+    }
+
+    @Test
+    fun ownChangesUseTheOwnersShareAcrossDevices() = runBlocking {
+        val host = smallShare().host
+        val tablet = pairDevice(host, "Tablet")
+        withScreen { screen ->
+            val row = screen.sync(host, live.copy(overLimit = listOf(host.person))).waiting.single()
+            assertEquals("native_sync_over_limit_own", row.title)
+            assertNotNull(row.onShowLimits).invoke()
+            assertEquals(
+                NativeTransferRoute(host.accountId, host.device, tablet.device, NativeTransferRoute.Kind.Limits),
+                screen.routes.single(),
+            )
+        }
+    }
+
+    @Test
+    fun peopleWithTheSameNameHaveDifferentLimitRowsAndTargets() = runBlocking {
+        val share = smallShare()
+        val host = share.host
+        val other = inviteGuest(host, "Ann")
+        withScreen { screen ->
+            val people = listOf(share.ann, other)
+            val rows = screen.sync(host, live.copy(overLimit = people.map { it.person })).waiting
+            assertEquals(people.size, rows.size)
+            people.zip(rows).forEach { (person, row) ->
+                assertTrue(shortId(person.person) in row.title)
+                assertNotNull(row.onShowLimits).invoke()
+                val route =
+                    NativeTransferRoute(host.accountId, host.device, person.device, NativeTransferRoute.Kind.Limits)
+                assertEquals(route, screen.routes.last())
+            }
+        }
+    }
+
+    @Test
+    fun mailboxRetryBelongsToTheLastCheckAndKeepsPartialCounts() = runBlocking {
+        val a = firstDevice()
+        pairDevice(a, "B")
+        val dates = DateFormatterJvm(LeContext())
+        val retry =
+            NativeFetchRound(taken = 2, left = 3, failed = 1, end = NativeFetchEnd.RetryLater, retryAfterSeconds = 120)
+        withScreen { screen ->
+            suspend fun check(round: NativeFetchRound) = assertNotNull(
+                screen.sync(a, live.copy(lastRoundAt = at, lastRound = round)).mailbox,
+            )
+            val delayed = check(retry)
+            assertEquals(
+                "native_sync_mailbox_retry_until:${dates.formatDateTimeWithSeconds(at + 120.seconds)}",
+                delayed.title,
+            )
+            assertEquals(
+                "native_sync_mailbox_taken_plural:2, native_sync_mailbox_failed_plural:1, " +
+                    "native_sync_mailbox_remaining_plural:3",
+                delayed.text,
+            )
+            for (delay in listOf(null, -1L, 0L, Long.MAX_VALUE)) {
+                assertEquals("native_sync_mailbox_retry", check(retry.copy(retryAfterSeconds = delay)).title)
+            }
+            assertEquals(
+                "native_sync_mailbox_taken_plural:2",
+                check(retry.copy(end = NativeFetchEnd.Done, failed = 0)).title,
+            )
+            val newer = live.copy(
+                lastSync = NativeExchangeResult(done = false, mailbox = NativeMailboxStatus(retry, at)),
+                lastRoundAt = at + 1.seconds,
+                lastRound = NativeFetchRound(),
+            )
+            assertEquals("native_sync_mailbox_nothing", screen.sync(a, newer).mailbox?.title)
+        }
+    }
+}
+
+class NativeSyncItemListsTest {
+    private val at = Instant.fromEpochMilliseconds(1_700_000_000_000L)
+    private val live = NativeSyncSnapshot(running = true, relay = RelayHoldState.Open(self = "me"))
+
+    @Test
+    fun aCompletedSyncCanStillHaveConflictsToReview() = runBlocking {
+        val a = firstDevice("A")
+        val b = pairDevice(a, "B")
+        withScreen { screen ->
+            val snapshot = live.copy(presence = mapOf(b.device to NativePeerPresence(connected = true, lastMet = at)))
+            val clear = screen.sync(a, snapshot)
+            assertEquals(0, clear.conflictCount)
+            assertNull(clear.onShowConflicts)
+            val state = screen.sync(a, snapshot, conflictCount = 2)
+            assertEquals("native_sync_in_sync", state.title)
+            assertEquals(clear.health, state.health)
+            assertEquals(2, state.conflictCount)
+            assertNull(state.onShowWaiting)
+            assertNotNull(state.onShowConflicts).invoke()
+            assertEquals(NativeItemsRoute(a.accountId, NativeItemsRoute.Kind.Conflicts), screen.routes.single())
+        }
+    }
+
+    @Test
+    fun `a waiting item replaces the peer on the card and keeps it on Sync`() = runBlocking {
+        val a = firstDevice("A")
+        val b = pairDevice(a, "B", label = "Pixel 9", platform = "android")
+        val snapshot = live.copy(
+            presence = mapOf(b.device to NativePeerPresence(connected = true, lastMet = at)),
+            itemWaits = DItemWaits.Waiting(2, false, true, false),
+        )
+        withScreen { screen ->
+            val hero = screen.hero(a, snapshot)
+            assertEquals("native_waiting_headline", hero.title)
+            assertEquals("native_waiting_count_plural:2", hero.text)
+            assertNull(hero.peersText)
+            assertNull(hero.lastExchangeAt)
+            val state = screen.sync(a, snapshot)
+            assertEquals("native_sync_peer_connected:Pixel 9", state.peersText)
+            assertEquals("native_waiting_values_text", state.text)
+            assertNotNull(state.onShowWaiting).invoke()
+            assertEquals(NativeItemsRoute(a.accountId), screen.routes.last())
+        }
+    }
+}
+
 class NativeAttachmentDownloadSettingTest {
     @Test
     fun `the download setting saves the active choice and the last pending choice on exit`() = runBlocking {
@@ -799,16 +1030,6 @@ class NativeSyncAddDeviceTest {
     }
 }
 
-private suspend fun withScreen(block: suspend (NativeFakeScreen) -> Unit) {
-    val screen = NativeFakeScreen()
-    try {
-        block(screen)
-        assertEquals(emptyList(), screen.errors.toList())
-    } finally {
-        screen.scope.cancel()
-    }
-}
-
 /** The account's type and how many devices it is on, as the hero says them. */
 private fun SyncDevice.summaryText(devices: Int): String =
     "generic_detail_pair:${token.type.labelRes.key},native_devices_count_plural:$devices"
@@ -835,6 +1056,7 @@ private suspend fun NativeFakeScreen.sync(
     device: SyncDevice,
     snapshot: NativeSyncSnapshot = NativeSyncSnapshot(),
     storage: NativeStorage? = null,
+    conflictCount: Int = 0,
     downloads: NativeAttachmentDownloads = device.token.attachmentDownloads,
     invitedBy: String? = null,
     hasLinkedDevices: Boolean = true,
@@ -843,6 +1065,7 @@ private suspend fun NativeFakeScreen.sync(
     create()
         .nativeAccountSyncStateProducer(
             accountId = device.accountId,
+            dates = DateFormatterJvm(LeContext()),
             people = device.peopleQuery(),
             snapshots = flowOf(snapshot),
             tokenFlow = flowOf(
@@ -854,6 +1077,7 @@ private suspend fun NativeFakeScreen.sync(
             ),
             hasLinkedDevices = flowOf(hasLinkedDevices),
             storage = flowOf(storage),
+            conflictCounts = flowOf(conflictCount),
             onAttachmentDownloadsChange = save,
             onSyncNow = {},
         )

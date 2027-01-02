@@ -49,6 +49,7 @@ fun VaultViewActionItem(
             }
         },
         trailing = item.trailing,
+        enabled = item.enabled,
         onClick = item.onClick,
     )
 }

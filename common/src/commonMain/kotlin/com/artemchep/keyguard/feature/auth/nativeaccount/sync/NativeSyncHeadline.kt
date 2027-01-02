@@ -1,11 +1,21 @@
 package com.artemchep.keyguard.feature.auth.nativeaccount.sync
 
+import com.artemchep.keyguard.common.model.DItemWaits
 import com.artemchep.keyguard.common.model.SyncFailureCause
 import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDevicesState
 import com.artemchep.keyguard.feature.nativeaccount.model.Id
+import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
 import com.artemchep.keyguard.provider.keyguard.transport.RelayHoldState
 import com.artemchep.keyguard.provider.nativeaccount.sync.NativeOutboxWait
 import com.artemchep.keyguard.provider.nativeaccount.sync.NativeSyncSnapshot
+import com.artemchep.keyguard.res.Res
+import com.artemchep.keyguard.res.native_sync_devices_attention_plural
+import com.artemchep.keyguard.res.native_waiting_count_plural
+import com.artemchep.keyguard.res.native_waiting_earlier_text
+import com.artemchep.keyguard.res.native_waiting_other
+import com.artemchep.keyguard.res.native_waiting_other_text
+import com.artemchep.keyguard.res.native_waiting_values_text
+import org.jetbrains.compose.resources.StringResource
 
 /**
  * The first applicable sync status on the account screen. Show [InSync] only when the
@@ -54,6 +64,19 @@ internal sealed interface NativeSyncHeadline {
         override val health get() = KeyguardDevicesState.Health.NEUTRAL
     }
 
+    /** The relay is reachable, but some changes are still missing on this device. */
+    data class ItemsWaiting(val items: DItemWaits.Waiting) : NativeSyncHeadline {
+        override val health get() = KeyguardDevicesState.Health.WARNING
+    }
+
+    data object CheckingChanges : NativeSyncHeadline {
+        override val health get() = KeyguardDevicesState.Health.NEUTRAL
+    }
+
+    data object ChangesUnavailable : NativeSyncHeadline {
+        override val health get() = KeyguardDevicesState.Health.NEUTRAL
+    }
+
     /** Changes wait to be sent to the active [devices], most first. */
     data class Waiting(val devices: List<NativeOutboxWait>) : NativeSyncHeadline {
         override val health get() = KeyguardDevicesState.Health.WARNING
@@ -74,7 +97,12 @@ internal sealed interface NativeSyncHeadline {
         override val health get() = KeyguardDevicesState.Health.NEUTRAL
     }
 
-    /** A link runs and reaches the relay, and nothing waits in either direction. */
+    /** The link knows why it cannot exchange changes with these devices. */
+    data class DeviceAttention(val count: Int) : NativeSyncHeadline {
+        override val health get() = KeyguardDevicesState.Health.WARNING
+    }
+
+    /** The link reaches the relay with no outstanding work or known peer issue. */
     data object InSync : NativeSyncHeadline {
         override val health get() = KeyguardDevicesState.Health.OK
     }
@@ -96,6 +124,7 @@ internal fun nativeSyncHeadline(
     hasPeers: Boolean,
     outgoing: List<NativeOutboxWait>,
     firstSync: Boolean = false,
+    affectedDevices: Int = 0,
 ): NativeSyncHeadline {
     if (stopped) return NativeSyncHeadline.Removed
     if (tooOld) return NativeSyncHeadline.TooOld
@@ -108,9 +137,16 @@ internal fun nativeSyncHeadline(
     if (!hasPeers) return NativeSyncHeadline.Alone
     val reached = snapshot.relay is RelayHoldState.Open || snapshot.rooms.values.any { it.joined }
     if (!reached) return NativeSyncHeadline.Connecting
+    when (val items = snapshot.itemWaits) {
+        is DItemWaits.Waiting -> return NativeSyncHeadline.ItemsWaiting(items)
+        DItemWaits.Checking -> return NativeSyncHeadline.CheckingChanges
+        DItemWaits.Unavailable -> return NativeSyncHeadline.ChangesUnavailable
+        DItemWaits.None -> Unit
+    }
     if (outgoing.isNotEmpty()) return NativeSyncHeadline.Waiting(outgoing.sortedByDescending { it.count })
     if (snapshot.lastSync?.done == false) return NativeSyncHeadline.NoExchange
     if (snapshot.hasIncomingChanges) return NativeSyncHeadline.Incoming
+    if (affectedDevices > 0) return NativeSyncHeadline.DeviceAttention(affectedDevices)
     return NativeSyncHeadline.InSync
 }
 
@@ -120,3 +156,19 @@ internal fun NativeSyncSnapshot.outgoingTo(peers: Set<Id>): List<NativeOutboxWai
 
 internal val NativeSyncSnapshot.hasIncomingChanges: Boolean
     get() = inbox.values.any { it > 0 } || overLimit.isNotEmpty()
+
+internal suspend fun RememberStateFlowScope.nativeWaitCount(waits: DItemWaits.Waiting): String = if (waits.count > 0) {
+    translate(Res.plurals.native_waiting_count_plural, waits.count, waits.count)
+} else {
+    translate(Res.string.native_waiting_other)
+}
+
+internal val DItemWaits.Waiting.explanation: StringResource
+    get() = when {
+        count == 0 -> Res.string.native_waiting_other_text
+        missingValues -> Res.string.native_waiting_values_text
+        else -> Res.string.native_waiting_earlier_text
+    }
+
+internal suspend fun RememberStateFlowScope.nativeDeviceAttention(count: Int): String =
+    translate(Res.plurals.native_sync_devices_attention_plural, count, count)

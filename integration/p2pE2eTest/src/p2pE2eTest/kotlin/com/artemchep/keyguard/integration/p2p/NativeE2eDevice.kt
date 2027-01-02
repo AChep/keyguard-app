@@ -18,6 +18,7 @@ import com.artemchep.keyguard.crypto.NativeCipherEncryptor
 import com.artemchep.keyguard.crypto.NativeCryptoGenerator
 import com.artemchep.keyguard.feature.auth.keyguard.pairing.KeyguardPairing
 import com.artemchep.keyguard.feature.nativeaccount.body.ItemIds
+import com.artemchep.keyguard.feature.nativeaccount.give.IntakeLimits
 import com.artemchep.keyguard.feature.nativeaccount.model.AccountType
 import com.artemchep.keyguard.feature.nativeaccount.model.GrantLevel
 import com.artemchep.keyguard.feature.nativeaccount.model.Id
@@ -44,11 +45,15 @@ import com.artemchep.keyguard.provider.nativeaccount.pairing.LinkedVaultInvitati
 import com.artemchep.keyguard.provider.nativeaccount.pairing.NativeAccountPairings
 import com.artemchep.keyguard.provider.nativeaccount.save.NativeAccountSave
 import com.artemchep.keyguard.provider.nativeaccount.save.NativeChange
+import com.artemchep.keyguard.provider.nativeaccount.save.NativeHistoryItem
+import com.artemchep.keyguard.provider.nativeaccount.save.NativeHistorySource
 import com.artemchep.keyguard.provider.nativeaccount.save.NativeSave
 import com.artemchep.keyguard.provider.nativeaccount.save.NativeSaveAnswer
 import com.artemchep.keyguard.provider.nativeaccount.store.NativeOutbox
 import com.artemchep.keyguard.provider.nativeaccount.sync.NativeDeviceEnrolment
+import com.artemchep.keyguard.provider.nativeaccount.sync.NativeDeviceTransfers
 import com.artemchep.keyguard.provider.nativeaccount.sync.NativeSessions
+import com.artemchep.keyguard.provider.nativeaccount.sync.NativeTransferPeer
 import com.artemchep.keyguard.util.io.atomic.AtomicPathComponent
 import com.artemchep.keyguard.util.io.atomic.AtomicRelativePath
 import com.artemchep.keyguard.util.io.toLocalPath
@@ -58,7 +63,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration
@@ -92,6 +100,7 @@ internal class NativeE2eDevice(
         crypto = crypto,
     )
     private val sessions = NativeSessions(db, crypto, Clock.System, blobs = blobs)
+    private val save = NativeAccountSave(db, crypto, Clock.System, sessions)
     val links = NativeLinks(
         db = db,
         crypto = crypto,
@@ -254,7 +263,6 @@ internal class NativeE2eDevice(
             type = BitwardenCipher.Type.SecureNote,
             secureNote = BitwardenCipher.SecureNote(),
         )
-        val save = NativeAccountSave(db, crypto, Clock.System, sessions)
         assertIs<NativeSaveAnswer.Saved>(save(id, NativeSave(listOf(NativeChange.NewItem(row, collection)))).bind())
         return row.cipherId
     }
@@ -263,8 +271,44 @@ internal class NativeE2eDevice(
         database.cipherQueries.getByCipherId(cipherId).executeAsOneOrNull()?.takeIf { it.accountId == id }?.data_
     }.bind()
 
+    /** A retry can deliver the same entry twice. Its author is the writer, independent of the delivery path. */
+    suspend fun assertSingleNoteEditFrom(
+        cipherId: String,
+        writer: NativeE2eDevice,
+    ) {
+        val row = assertNotNull(read(cipherId))
+        val item = NativeHistoryItem(id, cipherId, row.collectionIds.single(), reprompt = false)
+        val history = save.history
+        val source = assertIs<NativeHistorySource.Current>(history.observe(item).first())
+        assertFalse(source.partial)
+        val page = assertNotNull(history.page(item, source))
+        assertNull(page.next)
+        val event = page.events.single { !it.personal }
+        assertEquals(Id.parseHex(writer.token.person), event.author)
+        assertEquals(Id.parseHex(checkNotNull(writer.token.device)), event.device)
+        assertTrue("/notes" in event.fields.changed)
+    }
+
     fun settledWith(other: NativeE2eDevice): Boolean =
         sessions.isSettled(id, Id.parseHex(checkNotNull(other.token.device)))
+
+    val transfers = Transfers()
+
+    inner class Transfers {
+        private val transfers = NativeDeviceTransfers(db, crypto, null, Clock.System, IntakeLimits())
+
+        fun connectionTo(other: NativeE2eDevice) =
+            sessions.connection(id, Id.parseHex(checkNotNull(other.token.device)))
+
+        suspend fun sendingTo(other: NativeE2eDevice): List<String> {
+            val peer = NativeTransferPeer(
+                id,
+                Id.parseHex(checkNotNull(token.device)),
+                Id.parseHex(checkNotNull(other.token.device)),
+            )
+            return assertNotNull(transfers.sending(peer, 30).first()).items.map { it.id }
+        }
+    }
 
     override fun close() {
         links.close()

@@ -40,6 +40,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
@@ -1475,6 +1476,7 @@ class NativeMailboxDeliveryTest {
         NativeLeaveRunner(a, tiny).use { runner ->
             assertFalse(runner.leaveDue())
             assertTrue(a.accountId in runner.leave.limitedAccounts.value)
+            assertTrue(runBlocking { runner.leave.sizeBlocks(a.accountId).first().isEmpty() })
             assertTrue(tiny.slot(a, b).isEmpty())
         }
         val mail = TestMail()
@@ -1487,10 +1489,8 @@ class NativeMailboxDeliveryTest {
         val a = firstDevice("A")
         val b = pairDevice(a, "B")
         settle(listOf(a, b))
-        repeat(12) { a.saved(NativeChange.NewItem(noteRow("Kept $it", notes = "x".repeat(8_000)))) }
         val mail = TestMail()
-        val queue = ScriptedQueue(mail.mailbox)
-        queue.onAdd = { _, _, _ -> RelayQueueResult.TooLarge() }
+        val queue = a.queueWithRefusedChanges(mail, b)
         NativeLeaveRunner(a, mail, queue).use { runner ->
             assertFalse(runner.leaveDue())
             assertTrue(a.accountId in runner.leave.limitedAccounts.value)
@@ -1507,6 +1507,27 @@ class NativeMailboxDeliveryTest {
     }
 
     @Test
+    fun losingQueueSupportRetiresSizeRefusalsForOtherReceivers() {
+        val a = firstDevice("A")
+        val b = pairDevice(a, "B")
+        val c = pairDevice(a, "C")
+        settle(listOf(a, b, c))
+        val mail = TestMail()
+        val queue = a.queueWithRefusedChanges(mail, b)
+        NativeLeaveRunner(a, mail, queue).use { runner ->
+            val blocks = runner.leave.sizeBlocks(a.accountId)
+            assertFalse(runner.leaveDue())
+            assertEquals(setOf(b.device), runBlocking { blocks.first().keys })
+            queue.onAdd = { _, _, _ -> RelayQueueResult.Unsupported }
+            a.saved(NativeChange.NewItem(noteRow("New for C")))
+            assertFalse(runner.leaveDue())
+            assertFalse(a.outboxIds(c.device).isEmpty)
+            assertTrue(runBlocking { blocks.first().isEmpty() })
+            assertFalse(a.accountId in runner.leave.limitedAccounts.value)
+        }
+    }
+
+    @Test
     fun `persistent 413 with Retry-After backs off twice then replans at a smaller size`() {
         val mail = TestMail()
         val a = firstDevice("A")
@@ -1519,6 +1540,7 @@ class NativeMailboxDeliveryTest {
         }
         NativeLeaveRunner(a, mail, queue, retryMs = 1L).use { runner ->
             assertTrue(eventuallyTrue { runner.leaveDue() })
+            assertTrue(runBlocking { runner.leave.sizeBlocks(a.accountId).first().isEmpty() })
         }
         val sizes = queue.requests.filter { it.method == "PUT" }.map { it.size }
         assertEquals(List(3) { sizes.first() }, sizes.take(3))
@@ -1544,6 +1566,7 @@ class NativeMailboxDeliveryTest {
         NativeLeaveRunner(a, mail, queue).use { runner ->
             runner.leave.itemsOf = { items -> items.map(::tooLarge) }
             assertTrue(runner.leaveDue())
+            assertTrue(runBlocking { runner.leave.sizeBlocks(a.accountId).first().isEmpty() })
         }
         assertEquals(0, queue.count("PUT"))
         assertTrue(a.outboxIds(b.device).isEmpty)

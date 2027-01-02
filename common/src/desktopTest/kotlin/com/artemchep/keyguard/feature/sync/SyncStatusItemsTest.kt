@@ -348,6 +348,27 @@ class SyncStatusItemsTest {
     }
 
     @Test
+    fun `a connected account still shows its waiting items instead of a success time`() {
+        checkRow(
+            nativeAccount(
+                native = SyncStatusState.Native(null, "2 items waiting", null),
+                status = DSyncStatus.Account.Status.WAITING,
+            ),
+            listOf("Family", "2 items waiting"),
+        )
+        val waiting = headerState(DSyncStatus.Exchange.Connected).copy(
+            status = DSyncStatus.State.WAITING,
+            waitingAccountCount = 1,
+        )
+        withScene({ SyncStatusHeader(waiting) }) {
+            nodeWithText("Waiting for changes")
+            nodeWithText("1 account affected")
+            assertNull(nodeWithTextOrNull("Up to date"))
+            assertNull(nodeWithTextOrNull("Just now"))
+        }
+    }
+
+    @Test
     fun `a native row keeps its time on a narrow window with large text`() {
         val met = Clock.System.now() - 2.days
         val account = nativeAccount(SyncStatusState.Native(null, null, met), DSyncStatus.Account.Status.FAILED)

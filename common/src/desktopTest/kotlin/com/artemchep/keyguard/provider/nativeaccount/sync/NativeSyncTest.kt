@@ -10,6 +10,7 @@ import com.artemchep.keyguard.provider.nativeaccount.noteRow
 import com.artemchep.keyguard.provider.nativeaccount.save.NativeChange
 import com.artemchep.keyguard.provider.nativeaccount.save.NativeHandBack
 import com.artemchep.keyguard.provider.nativeaccount.save.NativePartChange
+import com.artemchep.keyguard.provider.nativeaccount.save.NativeReviewPayload
 import com.artemchep.keyguard.provider.nativeaccount.save.NativeSaveAnswer
 import com.artemchep.keyguard.provider.nativeaccount.testNativeAccountSave
 import com.artemchep.keyguard.provider.nativeaccount.text
@@ -118,12 +119,23 @@ class NativeSyncTest {
         }
         val incomplete = field()
         assertTrue(!incomplete.complete)
-        assertNull(incomplete.alternatives.single { it.entry == other.entry }.json)
+        val unreadable = incomplete.alternatives.single { it.entry == other.entry }
+        assertNull(unreadable.json)
+        assertEquals(NativeReviewPayload.Unavailable, unreadable.payload)
+        assertTrue(!incomplete.missing)
         runBlocking {
             assertFailsWith<NativeItemChangedException> { review.resolve(a.accountId, first, winner) }
             assertFailsWith<NativeItemChangedException> { review.resolve(a.accountId, incomplete, winner) }
         }
         assertEquals(incomplete, field())
+        a.database.nativePayloadQueries.deleteByEntryId(a.accountId, other.entry.toByteArray())
+        val absent = field()
+        assertTrue(absent.missing)
+        assertTrue(!absent.complete)
+        assertEquals(NativeReviewPayload.Missing, absent.alternatives.single { it.entry == other.entry }.payload)
+        runBlocking {
+            assertFailsWith<NativeItemChangedException> { review.resolve(a.accountId, absent, winner) }
+        }
     }
 
     @Test

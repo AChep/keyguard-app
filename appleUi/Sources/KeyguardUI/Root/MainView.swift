@@ -154,11 +154,15 @@ struct SyncStatusFooter: View {
                         Text(L10n.syncstatusProblemsPlural(Int(status.errorCount)))
                             .font(.caption2)
                             .foregroundStyle(.tertiary)
-                    } else if !status.syncing, update != nil {
+                    } else if !status.syncing, status.waitingAccountCount > 0 || status.affectedDeviceCount > 0 {
+                        Text(SyncStatusText.subtitle(status))
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    } else if status.upToDate, update != nil {
                         Text(L10n.updateAvailableTitle)
                             .font(.caption2)
                             .foregroundStyle(.tint)
-                    } else if !status.syncing, let date = SyncStatusText.date(status.lastSyncTimestampMs) {
+                    } else if status.upToDate, let date = SyncStatusText.date(status.lastSyncTimestampMs) {
                         Text(date, style: .relative)
                             .font(.caption2)
                             .foregroundStyle(.tertiary)

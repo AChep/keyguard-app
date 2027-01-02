@@ -3,10 +3,13 @@ package com.artemchep.keyguard.provider.nativeaccount.network
 import com.artemchep.keyguard.provider.nativeaccount.host.NativeHostAnswer
 import com.artemchep.keyguard.provider.nativeaccount.noteRow
 import com.artemchep.keyguard.provider.nativeaccount.save.NativeChange
+import com.artemchep.keyguard.provider.nativeaccount.save.NativeConflictIndex
 import com.artemchep.keyguard.provider.nativeaccount.sync.SyncDevice
+import com.artemchep.keyguard.provider.nativeaccount.sync.historyEvents
 import com.artemchep.keyguard.provider.nativeaccount.testNativeAccountSave
 import com.artemchep.keyguard.provider.nativeaccount.text
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.first
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -79,9 +82,15 @@ internal fun networkHistory(seed: Int) = networkTest {
             assertNull(device.cipher(gone.cipherId))
             for ((id, expected) in added) assertEquals(expected, device.cipher(id)?.data_?.name)
             val review = testNativeAccountSave(device.manager).review
+            val index = assertIs<NativeConflictIndex.Ready>(review.index(device.accountId).first())
+            assertEquals(setOf(conflicts.cipherId), index.items.keys)
+            assertEquals(1, index.items.getValue(conflicts.cipherId).count)
             val field = review.conflicts(device.accountId, conflicts.cipherId).single()
             assertEquals(setOf(text("A"), text("C")), field.alternatives.map { it.json }.toSet())
             assertTrue(device.cipher(conflicts.cipherId)?.data_?.notes in setOf("A", "C"))
+            val edits = device.historyEvents(conflicts.cipherId).filter { it.fields.changed == setOf("/notes") }
+            assertEquals(field.alternatives.map { it.entry }.toSet(), edits.map { it.cursor.id }.toSet())
+            assertEquals(setOf(a.device, c.device), edits.map { it.device }.toSet())
         }
     } catch (cancelled: CancellationException) {
         throw cancelled

@@ -93,6 +93,12 @@ enum class NativeInboxReason {
     NextPass,
 }
 
+/** Local receipt of the oldest waiting object, independent of when its current wait began. */
+internal data class NativeReceivedChanges(
+    val count: Int,
+    val oldest: Instant? = null,
+)
+
 /** The key of an object that waits: its giver, its kind and its id. */
 internal data class NativeInboxKey(
     val giver: Id,
@@ -335,6 +341,23 @@ internal class NativeInboxStore(
         .executeAsList()
         .groupingBy { it }
         .eachCount()
+
+    /** A change can arrive from more than one peer. Only count deliveries from this one. */
+    fun reasons(giver: Id): Map<NativeInboxReason, NativeReceivedChanges> = buildMap {
+        queries.getPeerWaitKinds(accountId, giver.toByteArray()).executeAsList().forEach { row ->
+            val reason = reasonOf(row.kinds.split(','), row.waitsKinds.split(','))
+            // Several combinations of dependencies can have the same primary reason.
+            val previous = get(reason)
+            val received = row.oldest?.let(Instant::fromEpochMilliseconds)
+            put(
+                reason,
+                NativeReceivedChanges(
+                    count = (previous?.count ?: 0) + row.objects.toInt(),
+                    oldest = listOfNotNull(previous?.oldest, received).minOrNull(),
+                ),
+            )
+        }
+    }
 
     private fun waiting(row: NativeInbox) = NativeWaiting(
         giver = Id.of(row.giver),

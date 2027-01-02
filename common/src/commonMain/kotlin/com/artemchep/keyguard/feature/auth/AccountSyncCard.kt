@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.feature.auth.keyguard.pairing.keyguardPlatformIcon
+import com.artemchep.keyguard.feature.auth.nativeaccount.withContentDirection
 import com.artemchep.keyguard.feature.home.vault.component.FlatSurfaceExpressive
 import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDevicesState
 import com.artemchep.keyguard.feature.keyguardsync.devices.meshLook
@@ -125,7 +126,7 @@ private fun SyncHeadline(
             modifier = Modifier.weight(1f, fill = false).semantics {
                 if (announceTitle) liveRegion = LiveRegionMode.Polite
             },
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.titleMedium.withContentDirection(),
         )
         if (interactive) {
             Icon(
@@ -142,7 +143,7 @@ private fun SyncHeadline(
     if (subtitle != null) {
         Text(
             text = subtitle,
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.bodyMedium.withContentDirection(),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }

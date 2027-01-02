@@ -13,8 +13,15 @@ data class VaultViewRoute(
      * the [descriptor], so a restored item view does not take focus.
      */
     val focusFirstField: Boolean = false,
+    /** A waiting item must still belong to this collection when the route opens. */
+    val expectedCollectionId: String? = null,
 ) : Route {
-    override val descriptor get() = RouteDescriptor.VaultCipherView(itemId, accountId)
+    override val descriptor get() = if (expectedCollectionId == null) {
+        RouteDescriptor.VaultCipherView(itemId, accountId)
+    } else {
+        // A restored identifier without its collection could refer to a different item.
+        super.descriptor
+    }
 
     @Composable
     override fun Content() {
@@ -22,6 +29,7 @@ data class VaultViewRoute(
             itemId = itemId,
             accountId = accountId,
             focusFirstField = focusFirstField,
+            expectedCollectionId = expectedCollectionId,
         )
     }
 }

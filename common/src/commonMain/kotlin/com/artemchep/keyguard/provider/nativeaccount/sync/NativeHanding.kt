@@ -181,7 +181,7 @@ internal class NativeSessionViewAt(
 ) {
     val accountType = store.account.type
     private val accountId = store.accountId
-    private val device = store.device
+    val device = store.device
 
     // Saves and incoming headers need not raise stateNumber. Between changes
     // of that number headers can only accumulate. Discarding a copy and its

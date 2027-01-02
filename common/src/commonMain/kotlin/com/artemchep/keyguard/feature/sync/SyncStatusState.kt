@@ -29,6 +29,8 @@ data class SyncStatusState(
     /** Syncs every account, or `null` while a sync runs. */
     val onSyncAll: (() -> Unit)?,
     val onClose: () -> Unit,
+    val waitingAccountCount: Int = 0,
+    val affectedDeviceCount: Int = 0,
 ) {
     /**
      * A problem or suggestion with a single action.
@@ -98,5 +100,7 @@ data class SyncStatusState(
         val lastExchangeAt: Instant?,
         val devices: ImmutableList<NativeSyncDevice> = persistentListOf(),
         val onShowAll: (() -> Unit)? = null,
+        /** The account's own headline already takes these devices into account. */
+        val hasDeviceIssues: Boolean = false,
     )
 }

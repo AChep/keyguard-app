@@ -78,14 +78,21 @@ on both devices.
 | What you see | What to do |
 | --- | --- |
 | **Sync failed** | Select **Sync now** to try again. |
+| **Sync versions didn’t match** | Update Keyguard on both devices. Open and unlock the vault on each device. |
+| **Live sync only** | Relay storage is off on this device. Keep Keyguard open and unlocked on both devices while they're online. |
+| **Waiting for changes** | On Android and desktop, open **Items waiting** and check **Missing values** first. You can still use the values under **Earlier changes**. |
+| **Password unavailable** | Unlock Keyguard on another device that has the password. Select **Sync now** on this device. |
+| **Other changes pending** | Some vault changes have no item to show. Keep Keyguard open and unlocked on both devices. |
 | **Sync paused** or **The last sync didn’t finish exchanging data** | Keep Keyguard open and unlocked on both devices until they connect. |
 | **Only on this device** | [Add a device](/docs/peer-to-peer/vaults/#add-a-device) to this account. |
-| A number of changes next to a device, such as **12 changes** | Open and unlock Keyguard on that device. |
+| A number of changes next to a device, such as **12 changes** | On Android and desktop, select the device, then **Waiting to send**. Several changes can belong to one item. Unlock Keyguard on the receiving device. |
+| **Relay size limit** next to a device | A message for that device is too large for relay storage. Keep Keyguard open and unlocked on both devices while they're online so they can sync live. |
 | **Last mailbox check** reports a size limit or no storage | Keep both devices online together. Large changes and changes that expired on the relay need a live connection. |
-| **Waiting for a key**, **Waiting for a removal** or **Waiting for earlier changes** | Sync with a device that has the missing key, removal or earlier edit. If no device has it, the change can't sync. |
+| **Last mailbox check** says the relay asked Keyguard to wait | Wait until the time shown, if any. Keyguard can check again later. |
+| **Waiting for a key**, **Waiting for a removal** or **Waiting for earlier changes** | Read the explanation under **Sync > Waiting on this device** or **Device details > Received changes**. Sync with a device that has the missing key, removal or earlier edit. If no device has it, the change can't sync. |
 | **Waiting for the next sync** | Select **Sync now** to check again. |
-| **Daily limit reached for changes from** a name | Sync again tomorrow. |
-| **Review conflicts** on the item | [Resolve a conflict](/docs/peer-to-peer/vaults/#resolve-a-conflict) to choose the working password. |
+| **Daily limit reached** | Limits reset at midnight UTC. When live sync pauses for a device, **Device details** on Android and desktop shows the local reset time. Shared vault owners can select **Transfer limits** for usage by person. |
+| **Review conflicts** on the item or in **Sync** | [Resolve a conflict](/docs/peer-to-peer/vaults/#resolve-a-conflict) to choose the working password. |
 
 ## "Can't reach the relay"
 

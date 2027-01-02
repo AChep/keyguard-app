@@ -21,6 +21,7 @@ import com.artemchep.keyguard.feature.auth.nativeaccount.activity.NativeActivity
 import com.artemchep.keyguard.feature.auth.nativeaccount.devices.NativeDeviceCompatibility
 import com.artemchep.keyguard.feature.auth.nativeaccount.devices.NativeDeviceDetailsContent
 import com.artemchep.keyguard.feature.auth.nativeaccount.devices.NativeDeviceDetailsState
+import com.artemchep.keyguard.feature.auth.nativeaccount.devices.NativeTransferState
 import com.artemchep.keyguard.feature.auth.nativeaccount.people.NativePersonAvatar
 import com.artemchep.keyguard.feature.auth.nativeaccount.storage.NativeStorageContent
 import com.artemchep.keyguard.feature.auth.nativeaccount.storage.NativeStorageState
@@ -29,9 +30,7 @@ import com.artemchep.keyguard.feature.auth.nativeaccount.sync.NativeAccountSyncS
 import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDevicesState
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.native_device_formats
-import com.artemchep.keyguard.res.native_device_last_contact
 import com.artemchep.keyguard.res.native_device_profiles
-import com.artemchep.keyguard.res.native_sync_sending_section_title
 import com.artemchep.keyguard.ui.advanceTimeBy
 import com.artemchep.keyguard.ui.clickMenuOption
 import com.artemchep.keyguard.ui.clickText
@@ -104,13 +103,19 @@ class NativeAccountDetailsSceneTest {
             name = "Pixel",
             platform = "android",
             subtitle = "Ann",
-            status = "Connected now",
+            status = "No live connection",
             health = KeyguardDevicesState.Health.OK,
             id = id,
             copyId = { copied = id },
-            history = listOf(
-                NativeDeviceDetailsState.Row(Res.string.native_device_last_contact, "Today"),
-                NativeDeviceDetailsState.Row(Res.string.native_sync_sending_section_title, "Oldest today", "3 changes"),
+            history = emptyList(),
+            connection = NativeDeviceDetailsState.Connection(
+                lastContact = "Today",
+                transport = null,
+                summary = NativeTransferState.Summary(3, null, true),
+                waiting = emptyList(),
+                onShowSending = {},
+                usage = null,
+                onShowLimits = null,
             ),
             compatibility = emptyList(),
         )
@@ -119,7 +124,7 @@ class NativeAccountDetailsSceneTest {
             val identity = nodeWithText("Device ID")
             assertEquals(listOf("Last contact", "Today"), contact.texts())
             val queue = nodeWithText("Waiting to send")
-            assertEquals(listOf("Waiting to send", "Oldest today", "3 changes"), queue.texts())
+            assertEquals(listOf("Waiting to send", "3 changes", "Includes a removal"), queue.texts())
             assertTrue(contact.boundsInRoot.bottom <= queue.boundsInRoot.top)
             assertTrue(queue.boundsInRoot.bottom < identity.boundsInRoot.top)
             assertEquals(id.chunked(8).joinToString(" ", "\u2066", "\u2069"), identity.texts().last())

@@ -19,6 +19,7 @@ import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -33,6 +34,7 @@ import com.artemchep.keyguard.common.model.DSyncStatus
 import com.artemchep.keyguard.common.model.SyncRecovery
 import com.artemchep.keyguard.common.service.permission.Permission
 import com.artemchep.keyguard.feature.auth.nativeaccount.sync.nativeSyncPeersText
+import com.artemchep.keyguard.feature.auth.nativeaccount.withContentDirection
 import com.artemchep.keyguard.feature.home.vault.component.FlatItemLayoutExpressive
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.*
@@ -292,6 +294,7 @@ internal fun ColumnScope.SyncStatusAccountText(
             val native = account.native
             Text(
                 text = native?.let { nativeSyncPeersText(it.text, it.lastExchangeAt) } ?: account.host,
+                style = LocalTextStyle.current.withContentDirection(),
                 // A sentence, with the time or the device at its end.
                 maxLines = (if (native != null) 3 else 1) + extraLines,
                 overflow = TextOverflow.Ellipsis,
@@ -307,6 +310,13 @@ internal fun SyncStatusAccountStatus(
     val text = when (account.status) {
         DSyncStatus.Account.Status.UP_TO_DATE -> account.native?.title
             ?: account.lastSyncTimestamp?.let { rememberLocalizedRelativeTime(it) }
+
+        // The local waiting state is the account's second line, including the item count.
+        DSyncStatus.Account.Status.WAITING,
+        DSyncStatus.Account.Status.DEVICE_ATTENTION,
+        DSyncStatus.Account.Status.CHECKING,
+        DSyncStatus.Account.Status.UNAVAILABLE,
+        -> null
 
         DSyncStatus.Account.Status.SYNCING -> stringResource(Res.string.syncstatus_status_syncing)
         DSyncStatus.Account.Status.SIGNED_OUT -> stringResource(Res.string.syncstatus_status_signed_out)

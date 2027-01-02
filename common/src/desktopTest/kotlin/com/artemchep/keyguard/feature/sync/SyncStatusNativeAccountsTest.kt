@@ -1,18 +1,23 @@
 package com.artemchep.keyguard.feature.sync
 
+import com.artemchep.keyguard.common.model.AccountId
+import com.artemchep.keyguard.common.model.DItemWaits
+import com.artemchep.keyguard.common.model.DSyncStatus
 import com.artemchep.keyguard.common.model.SyncFailureCause
-import com.artemchep.keyguard.feature.auth.nativeaccount.NativeFakeScreen
 import com.artemchep.keyguard.feature.auth.nativeaccount.sync.NativeAccountSyncRoute
 import com.artemchep.keyguard.feature.auth.nativeaccount.sync.NativeSyncHeadline
 import com.artemchep.keyguard.feature.auth.nativeaccount.sync.NativeSyncInputs
 import com.artemchep.keyguard.feature.auth.nativeaccount.sync.NativeSyncModel
 import com.artemchep.keyguard.feature.auth.nativeaccount.sync.nativeSyncModel
+import com.artemchep.keyguard.feature.auth.nativeaccount.withScreen
+import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountType
 import com.artemchep.keyguard.feature.nativeaccount.model.Id
 import com.artemchep.keyguard.provider.keyguard.transport.RelayHoldState
 import com.artemchep.keyguard.provider.nativeaccount.people.NativePeerPresence
 import com.artemchep.keyguard.provider.nativeaccount.people.NativePerson
 import com.artemchep.keyguard.provider.nativeaccount.people.NativePersonDevice
 import com.artemchep.keyguard.provider.nativeaccount.people.NativeThisDevice
+import com.artemchep.keyguard.provider.nativeaccount.sync.NativeDeviceIssue
 import com.artemchep.keyguard.provider.nativeaccount.sync.NativeOutboxWait
 import com.artemchep.keyguard.provider.nativeaccount.sync.NativeSyncSnapshot
 import com.artemchep.keyguard.test.TEST_INSTANT
@@ -57,10 +62,14 @@ class SyncStatusNativeAccountsTest {
             NativeSyncHeadline.Paused,
             NativeSyncHeadline.Alone,
             NativeSyncHeadline.Connecting,
+            NativeSyncHeadline.ItemsWaiting(DItemWaits.Waiting(2, false, true, false)),
+            NativeSyncHeadline.CheckingChanges,
+            NativeSyncHeadline.ChangesUnavailable,
             waiting,
             NativeSyncHeadline.Incoming,
             NativeSyncHeadline.NoExchange,
             NativeSyncHeadline.FirstSync,
+            NativeSyncHeadline.DeviceAttention(1),
             NativeSyncHeadline.InSync,
         )
         withScreen { screen ->
@@ -75,9 +84,18 @@ class SyncStatusNativeAccountsTest {
     private fun expected(headline: NativeSyncHeadline): SyncStatusState.Native = when (headline) {
         NativeSyncHeadline.FirstSync -> SyncStatusState.Native(null, "linked_vault_first_sync_waiting", null)
 
+        is NativeSyncHeadline.DeviceAttention ->
+            SyncStatusState.Native(null, "native_sync_devices_attention_plural:1", null)
+
         NativeSyncHeadline.InSync -> SyncStatusState.Native("native_sync_in_sync", null, at)
 
         NativeSyncHeadline.Connecting -> SyncStatusState.Native("native_sync_connecting", null, at)
+
+        is NativeSyncHeadline.ItemsWaiting -> SyncStatusState.Native(null, "native_waiting_count_plural:2", null)
+
+        NativeSyncHeadline.CheckingChanges -> SyncStatusState.Native(null, "native_waiting_checking", null)
+
+        NativeSyncHeadline.ChangesUnavailable -> SyncStatusState.Native(null, "native_waiting_failed", null)
 
         NativeSyncHeadline.Paused -> SyncStatusState.Native("native_sync_paused", null, at)
 
@@ -236,6 +254,45 @@ class SyncStatusNativeAccountsTest {
     }
 
     /** The account on this device and the other [devices], by their [presence], with the [headline]. */
+    @Test
+    fun aSingleDeviceWithQueuedChangesAndAWarningKeepsTheQueueHeadline() = runBlocking {
+        val account = DSyncStatus.Account(
+            id = AccountId("a"),
+            type = AccountType.NATIVE,
+            title = "Home",
+            host = "",
+            lastSyncTimestamp = null,
+            syncing = false,
+            pendingCount = 0,
+            failedItemCount = 0,
+            failedFolderCount = 0,
+            failure = null,
+            affectedDeviceCount = 1,
+        )
+        val blocked = model(
+            waiting,
+            met,
+            outbox = waiting.devices,
+            deviceIssues = mapOf(pixel to NativeDeviceIssue.VersionMismatch(here)),
+        )
+        withScreen { screen ->
+            val scope = screen.create()
+            val warning = model(
+                NativeSyncHeadline.DeviceAttention(1),
+                met,
+                deviceIssues = blocked.deviceIssues,
+            )
+            val sole = scope.createAccount(account, scope.syncStatusNative(warning)) { error("Wrong destination") }
+            assertEquals("generic_detail_pair:native_device_versions_short,Pixel 9", sole.native?.text)
+            val summary = scope.syncStatusNative(blocked)
+            val row = scope.createAccount(account, summary) { error("Wrong destination") }
+            assertEquals("native_sync_waiting_for_plural:12,Pixel 9", row.native?.text)
+            assertNull(row.native?.lastExchangeAt)
+            row.onClick()
+            assertEquals(listOf<Any>(NativeAccountSyncRoute("a")), screen.routes.toList())
+        }
+    }
+
     private fun model(
         headline: NativeSyncHeadline,
         presence: Map<Id, NativePeerPresence>,
@@ -244,6 +301,7 @@ class SyncStatusNativeAccountsTest {
         ),
         outbox: List<NativeOutboxWait> = emptyList(),
         stopped: Boolean = false,
+        deviceIssues: Map<Id, NativeDeviceIssue> = emptyMap(),
     ): NativeSyncModel {
         val person = NativePerson(
             id = Id.of(byteArrayOf(3)),
@@ -263,19 +321,44 @@ class SyncStatusNativeAccountsTest {
                 relay = RelayHoldState.Open(self = "me"),
                 presence = presence,
                 outbox = outbox,
+                deviceIssues = deviceIssues,
+                itemWaits = (headline as? NativeSyncHeadline.ItemsWaiting)?.items ?: DItemWaits.None,
             ),
         )
         val model = assertNotNull(nativeSyncModel(inputs))
-        return NativeSyncModel(inputs, model.own, model.peers, headline, model.outgoing)
+        return NativeSyncModel(inputs, model.own, model.peers, headline, model.outgoing, model.deviceIssues)
     }
+}
 
-    private suspend fun withScreen(block: suspend (NativeFakeScreen) -> Unit) {
-        val screen = NativeFakeScreen()
-        try {
-            block(screen)
-            assertEquals(emptyList(), screen.errors.toList())
-        } finally {
-            screen.scope.cancel()
+class SyncStatusWaitingTest {
+    @Test
+    fun `a waiting row opens Sync even before its devices are read`() = runBlocking {
+        val account = DSyncStatus.Account(
+            id = AccountId("a"),
+            type = AccountType.NATIVE,
+            title = "Home",
+            host = "",
+            lastSyncTimestamp = null,
+            syncing = false,
+            pendingCount = 0,
+            failedItemCount = 0,
+            failedFolderCount = 0,
+            failure = null,
+            itemWaits = DItemWaits.Waiting(2, false, true, false),
+        )
+        withScreen { screen ->
+            val row = screen.create().createAccount(account, null) { error("Wrong destination") }
+            assertEquals("native_waiting_count_plural:2", row.native?.text)
+            row.onClick()
+            assertEquals(listOf<Any>(NativeAccountSyncRoute("a")), screen.routes.toList())
+            assertEquals(1, screen.closed.get())
+        }
+        withScreen { screen ->
+            val blocked = account.copy(itemWaits = DItemWaits.None, affectedDeviceCount = 1)
+            val row = screen.create().createAccount(blocked, null) { error("Wrong destination") }
+            assertEquals("native_sync_devices_attention_plural:1", row.native?.text)
+            row.onClick()
+            assertEquals(listOf<Any>(NativeAccountSyncRoute("a")), screen.routes.toList())
         }
     }
 }

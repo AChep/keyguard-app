@@ -21,6 +21,7 @@ fun VaultViewScreen(
     itemId: String,
     accountId: String,
     focusFirstField: Boolean = false,
+    expectedCollectionId: String? = null,
 ) {
     OptionallyKeepScreenOnEffect()
 
@@ -31,6 +32,7 @@ fun VaultViewScreen(
             .combineAlpha(MediumEmphasisAlpha),
         itemId = itemId,
         accountId = accountId,
+        expectedCollectionId = expectedCollectionId,
     )
     VaultViewScreenContent(
         state = state,

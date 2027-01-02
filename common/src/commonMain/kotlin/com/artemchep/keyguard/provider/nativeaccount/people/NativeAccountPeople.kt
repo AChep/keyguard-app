@@ -114,7 +114,10 @@ data class NativeThisDevice(
     val stopped: Boolean,
     val belowMinimum: Boolean = false,
     val pendingCuts: Boolean = false,
-)
+) {
+    /** Only such a device exchanges item data with others, and may show their state. */
+    internal val exchangesItems: Boolean get() = !stopped && !belowMinimum && !pendingCuts
+}
 
 /**
  * The people of a native account and this device of it, read together from one store, for a
@@ -166,7 +169,10 @@ class NativeAccountPeople(
     internal fun deviceRecord(
         accountId: String,
         device: Id,
-    ): Flow<NativeDeviceRecord?> = observe(accountId) { database, transaction ->
+    ): Flow<NativeDeviceRecord?> = observe(accountId, watchRegistration = true) { database, transaction ->
+        if (database.profileQueries.getByAccountId(accountId).executeAsOneOrNull()?.data_?.hidden != false) {
+            return@observe null
+        }
         val store = storeOf(database, accountId, transaction) ?: return@observe null
         val local = store.thisDevice() ?: return@observe null
         store.deviceRecord(database, peopleOf(store), local, device)
@@ -181,6 +187,7 @@ class NativeAccountPeople(
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun <T> observe(
         accountId: String,
+        watchRegistration: Boolean = false,
         read: (Database, TransactionCallbacks) -> T,
     ): Flow<T> = flow { emit(db.get().bind()) }
         .flatMapLatest { database ->
@@ -188,10 +195,17 @@ class NativeAccountPeople(
             val names = database.nativeNameQueries.countByAccountId(accountId).asFlow()
             // Under the vault's lock, as every other read of the account: a transaction of its
             // own beside a writer's is two on one connection, where a platform has but one.
-            combine(statements, names) { _, _ -> Unit }
+            val versions = combine(statements, names) { _, _ -> Unit }
                 .map { db.mutate(TAG) { it.transactionWithResult { it.peopleVersion(accountId) } }.bind() }
                 .distinctUntilChanged()
-                .map { db.mutate(TAG) { it.transactionWithResult { read(it, this) } }.bind() }
+            val changes = if (watchRegistration) {
+                val accounts = database.accountQueries.getByAccountId(accountId).asFlow()
+                val profiles = database.profileQueries.getByAccountId(accountId).asFlow()
+                combine(versions, accounts, profiles) { version, _, _ -> version }
+            } else {
+                versions
+            }
+            changes.map { db.mutate(TAG) { it.transactionWithResult { read(it, this) } }.bind() }
         }
         .flowOn(Dispatchers.Default)
         .distinctUntilChanged()

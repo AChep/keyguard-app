@@ -12,6 +12,8 @@ import com.artemchep.keyguard.feature.nativeaccount.codec.NativeAccountCrypto
 import com.artemchep.keyguard.feature.nativeaccount.codec.Primitives
 import com.artemchep.keyguard.provider.keyguard.transport.KeyguardTransportFactory
 import com.artemchep.keyguard.provider.keyguard.transport.RelayQueueBudgets
+import com.artemchep.keyguard.provider.nativeaccount.save.NativeItemReads
+import com.artemchep.keyguard.provider.nativeaccount.sync.NativeDeviceDiagnostics
 import com.artemchep.keyguard.provider.nativeaccount.sync.NativeFetchRound
 import com.artemchep.keyguard.provider.nativeaccount.sync.NativeItemEndsListener
 import com.artemchep.keyguard.provider.nativeaccount.sync.NativeMailboxFetch
@@ -92,6 +94,12 @@ class NativeLinks(
     }
 
     private val primitives = Primitives(crypto)
+
+    internal val diagnostics = NativeDeviceDiagnostics(
+        reads = NativeItemReads(db, primitives, sessions.snapshots),
+        sessions = sessions,
+        clock = clock,
+    )
 
     /**
      * What every link leaves in the mailbox for the devices that are not online: what it
@@ -319,6 +327,7 @@ class NativeLinks(
 
     /** Ends every link at once, as the vault locks: what is under way stops, every socket closes. */
     override fun close() {
+        diagnostics.close()
         scope.cancel()
         runningLinks.value = emptyMap()
     }

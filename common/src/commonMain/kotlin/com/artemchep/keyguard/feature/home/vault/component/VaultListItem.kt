@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -70,6 +71,7 @@ import com.artemchep.keyguard.ui.KeyguardDropdownMenu
 import com.artemchep.keyguard.ui.icons.ChevronIcon
 import com.artemchep.keyguard.ui.icons.IconSmallBox
 import com.artemchep.keyguard.ui.icons.KeyguardAttachment
+import com.artemchep.keyguard.ui.icons.KeyguardConflicts
 import com.artemchep.keyguard.ui.icons.KeyguardGpgKey
 import com.artemchep.keyguard.ui.icons.KeyguardNote
 import com.artemchep.keyguard.ui.icons.KeyguardPasskey
@@ -326,6 +328,27 @@ fun VaultListItemText(
             VaultItemTextContent(item = item)
 
             content?.invoke(this)
+
+            if (item.hasConflicts) {
+                Row(
+                    modifier = Modifier.padding(top = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    val color = MaterialTheme.colorScheme.primary
+                    Icon(
+                        imageVector = Icons.Outlined.KeyguardConflicts,
+                        modifier = Modifier.size(16.dp),
+                        tint = color,
+                        contentDescription = null,
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        text = stringResource(Res.string.native_conflicts_badge),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = color,
+                    )
+                }
+            }
 
             item.searchContextBadge?.let { badge ->
                 VaultItemSearchContextBadge(

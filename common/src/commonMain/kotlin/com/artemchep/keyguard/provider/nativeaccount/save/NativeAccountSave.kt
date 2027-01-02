@@ -31,7 +31,9 @@ class NativeAccountSave(
 
     private val primitives = Primitives(crypto)
     private val saver = NativeSaver(primitives, snapshots = snapshots)
-    internal val review = NativeReview(db, primitives, this, snapshots)
+    private val itemReads = NativeItemReads(db, primitives, snapshots)
+    internal val review = NativeReview(itemReads, this)
+    internal val history = NativeItemHistory(itemReads)
 
     /**
      * Saves [save] to the account [accountId]: saved, handed back or refused. A save that was

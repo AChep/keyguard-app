@@ -40,4 +40,9 @@ data class KeyguardSyncRouteState(
     val receiving: Boolean,
     /** A sync runs now: changes go both ways. */
     val busy: Boolean,
-)
+    /** A different peer may still be online. Keep the link and its traffic independent of this warning. */
+    val peersNeedAttention: Boolean = false,
+) {
+    val peerAccent: KeyguardDevicesState.Health
+        get() = if (peersNeedAttention) KeyguardDevicesState.Health.WARNING else peersHealth
+}

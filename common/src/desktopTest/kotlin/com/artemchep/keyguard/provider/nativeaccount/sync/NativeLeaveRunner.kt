@@ -15,6 +15,8 @@ import com.artemchep.keyguard.provider.keyguard.transport.RelayQueueEntry
 import com.artemchep.keyguard.provider.keyguard.transport.RelayQueueItem
 import com.artemchep.keyguard.provider.keyguard.transport.RelayQueueRef
 import com.artemchep.keyguard.provider.keyguard.transport.RelayQueueResult
+import com.artemchep.keyguard.provider.nativeaccount.noteRow
+import com.artemchep.keyguard.provider.nativeaccount.save.NativeChange
 import com.artemchep.keyguard.provider.nativeaccount.testNativeCrypto
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -188,6 +190,19 @@ internal class ScriptedQueue(private val inner: RelayMailboxQueue) : RelayMailbo
     private companion object {
         const val LIST_UNIT = 32
         const val DELETE_UNIT = 64
+    }
+}
+
+/** Queue enough work for three smaller plans. Only the slot for [peer] refuses the messages. */
+internal fun SyncDevice.queueWithRefusedChanges(
+    mail: TestMail,
+    peer: SyncDevice,
+    collection: String? = null,
+): ScriptedQueue {
+    repeat(12) { saved(NativeChange.NewItem(noteRow("Change $it", notes = "x".repeat(8_000)), collection)) }
+    val slot = slotTo(peer.device)
+    return ScriptedQueue(mail.mailbox).apply {
+        onAdd = { ref, _, pass -> if (ref.slot == slot) RelayQueueResult.TooLarge() else pass() }
     }
 }
 

@@ -96,6 +96,9 @@ internal class NativeRowFields(
     }
 }
 
+internal fun FieldAnswers.conflictingFields(): Int =
+    fields.values.count { !it.field.pendingCut && it.field.alsoThere.isNotEmpty() }
+
 internal inline fun FieldAnswers.shownValue(
     path: FieldPath,
     open: (Id) -> Map<String, PayloadValue>,

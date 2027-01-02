@@ -10,6 +10,7 @@ import com.artemchep.keyguard.common.model.DSyncStatus
 import com.artemchep.keyguard.common.model.SyncRecovery
 import com.artemchep.keyguard.feature.sync.messageResource
 import com.artemchep.keyguard.common.model.VaultState
+import com.artemchep.keyguard.common.model.DItemWaits
 import com.artemchep.keyguard.common.usecase.GetSyncStatus
 import com.artemchep.keyguard.common.usecase.QueueSyncById
 import com.artemchep.keyguard.feature.auth.accountStateProducer
@@ -261,6 +262,10 @@ internal suspend fun DSyncStatus.toSnapshot(
         loaded = true,
         syncing = state == DSyncStatus.State.SYNCING,
         failed = state == DSyncStatus.State.FAILED,
+        waitingAccountCount = waitingAccountCount,
+        affectedDeviceCount = affectedDeviceCount,
+        checkingChanges = state == DSyncStatus.State.CHECKING,
+        changesUnavailable = state == DSyncStatus.State.UNAVAILABLE,
         errorCount = problemCount,
         pendingCount = pendingCount,
         pendingTotal = if (uploadProgress != null) pendingTotal else 0,
@@ -269,23 +274,29 @@ internal suspend fun DSyncStatus.toSnapshot(
         syncingAccountCount = accounts.count { it.syncing },
         lastSyncTimestampMs = lastSyncTimestamp?.toEpochMilliseconds(),
         issues = issues,
-        accounts = accounts.map { account ->
-            SyncStatusAccountSnapshot(
-                id = account.id.id,
-                title = account.title,
-                host = account.host,
-                local = account.type.local,
-                status = when (account.status) {
-                    DSyncStatus.Account.Status.UP_TO_DATE -> SyncStatusAccountSnapshot.STATUS_UP_TO_DATE
-                    DSyncStatus.Account.Status.SYNCING -> SyncStatusAccountSnapshot.STATUS_SYNCING
-                    DSyncStatus.Account.Status.SIGNED_OUT -> SyncStatusAccountSnapshot.STATUS_SIGNED_OUT
-                    DSyncStatus.Account.Status.FAILED -> SyncStatusAccountSnapshot.STATUS_FAILED
-                },
-                lastSyncTimestampMs = account.lastSyncTimestamp?.toEpochMilliseconds(),
-            )
-        },
+        accounts = accounts.map { it.toSyncAccountSnapshot() },
     )
 }
+
+private fun DSyncStatus.Account.toSyncAccountSnapshot() = SyncStatusAccountSnapshot(
+    id = id.id,
+    title = title,
+    host = host,
+    local = type.local,
+    status = when (status) {
+        DSyncStatus.Account.Status.UP_TO_DATE -> SyncStatusAccountSnapshot.STATUS_UP_TO_DATE
+        DSyncStatus.Account.Status.WAITING -> SyncStatusAccountSnapshot.STATUS_WAITING
+        DSyncStatus.Account.Status.DEVICE_ATTENTION -> SyncStatusAccountSnapshot.STATUS_DEVICE_ATTENTION
+        DSyncStatus.Account.Status.CHECKING -> SyncStatusAccountSnapshot.STATUS_CHECKING
+        DSyncStatus.Account.Status.UNAVAILABLE -> SyncStatusAccountSnapshot.STATUS_UNAVAILABLE
+        DSyncStatus.Account.Status.SYNCING -> SyncStatusAccountSnapshot.STATUS_SYNCING
+        DSyncStatus.Account.Status.SIGNED_OUT -> SyncStatusAccountSnapshot.STATUS_SIGNED_OUT
+        DSyncStatus.Account.Status.FAILED -> SyncStatusAccountSnapshot.STATUS_FAILED
+    },
+    lastSyncTimestampMs = lastSyncTimestamp?.toEpochMilliseconds(),
+    waitingItemCount = (itemWaits as? DItemWaits.Waiting)?.count ?: 0,
+    affectedDeviceCount = affectedDeviceCount ?: 0,
+)
 
 private fun DSyncStatus.Issue.appleAction(): String? = when (this) {
     is DSyncStatus.Issue.FailedSends -> SyncStatusIssueSnapshot.ACTION_SENDS

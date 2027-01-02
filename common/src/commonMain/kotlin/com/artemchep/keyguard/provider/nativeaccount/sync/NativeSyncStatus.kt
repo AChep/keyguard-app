@@ -4,6 +4,7 @@ import app.cash.sqldelight.coroutines.asFlow
 import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.model.AccountId
 import com.artemchep.keyguard.common.model.AccountTask
+import com.artemchep.keyguard.common.model.DItemWaits
 import com.artemchep.keyguard.common.model.SyncFailureCause
 import com.artemchep.keyguard.common.service.database.vault.VaultDatabaseManager
 import com.artemchep.keyguard.common.usecase.SupervisorRead
@@ -27,6 +28,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -79,6 +81,7 @@ data class NativeMailboxStatus(
  * @property lastRound what the last round of fetching of the link came to; null before one, or where it failed.
  * @property lastRoundAt when that round ended, also one that failed; null before one did.
  * @property presence how this device reaches the other devices: connected now, and when last met.
+ * @property deviceIssues why delivery to or from a particular peer needs attention.
  * @property outbox what waits to be left for each device, most first.
  * @property inbox how many objects wait on this device, by what they wait for.
  * @property overLimit the people, or devices whose person this device could not tell, whose share
@@ -98,7 +101,9 @@ data class NativeSyncSnapshot(
     val outbox: List<NativeOutboxWait> = emptyList(),
     val inbox: Map<NativeInboxReason, Int> = emptyMap(),
     val overLimit: List<Id> = emptyList(),
+    val itemWaits: DItemWaits = DItemWaits.None,
     val mailboxLimited: Boolean = false,
+    val deviceIssues: Map<Id, NativeDeviceIssue> = emptyMap(),
 ) {
     /** A later poll supersedes the mailbox details of the last bounded sync. */
     val mailbox: NativeMailboxStatus?
@@ -112,13 +117,21 @@ data class NativeSyncSnapshot(
         }
 }
 
-/** What the link of an account shows while it runs. */
+/** Feedback for a manual sync without observing every device and queue on an item page. */
+internal data class NativeWaitingSync(
+    val busy: Boolean,
+    val failure: SyncFailureCause? = null,
+)
+
+/** Link state and the sender pauses that persist between leases. */
 private data class NativeLinkStatus(
-    val relay: RelayHoldState?,
-    val rooms: Map<Id, NativeAccountLink.PeerRoom>,
-    val lastRound: NativeFetchRound?,
-    val lastRoundAt: Instant?,
-    val mailboxLimited: Boolean,
+    val running: Boolean,
+    val relay: RelayHoldState? = null,
+    val rooms: Map<Id, NativeAccountLink.PeerRoom> = emptyMap(),
+    val lastRound: NativeFetchRound? = null,
+    val lastRoundAt: Instant? = null,
+    val mailboxLimited: Boolean = false,
+    val deviceIssues: Map<Id, NativeDeviceIssue> = emptyMap(),
 )
 
 /** What waits in the account's tables. */
@@ -203,6 +216,7 @@ class NativeSyncStatus(
     /** Without them, no link shows as running. */
     private val links: NativeLinks?,
     private val presence: NativeDevicePresence,
+    internal val itemWaits: NativeItemWaits,
     /** Without it, no sync shows as running. */
     private val supervisor: SupervisorRead?,
     private val clock: Clock,
@@ -231,10 +245,11 @@ class NativeSyncStatus(
     fun status(
         accountId: String,
         presenceFlow: Flow<Map<Id, NativePeerPresence>>? = null,
+        waitsFlow: Flow<DItemWaits> = itemWaits.summary(accountId),
     ): Flow<NativeSyncSnapshot> = combine(
         linkStatus(accountId),
         presenceFlow ?: presence.presence(accountId),
-        stored(accountId),
+        combine(stored(accountId), waitsFlow, ::Pair),
         syncing(accountId),
         combine(
             results.map { it[accountId] }.distinctUntilChanged(),
@@ -242,43 +257,71 @@ class NativeSyncStatus(
             failures.relayFailure(accountId),
             ::Triple,
         ),
-    ) { link, presence, stored, syncing, (lastSync, syncFailure, relayFailure) ->
+    ) { link, presence, (stored, waits), syncing, (lastSync, syncFailure, relayFailure) ->
         NativeSyncSnapshot(
-            running = link != null,
+            running = link.running,
             syncing = syncing,
             lastSync = lastSync,
             syncFailure = syncFailure,
-            relay = link?.relay,
+            relay = link.relay,
             relayFailure = relayFailure,
-            rooms = link?.rooms.orEmpty(),
-            lastRound = link?.lastRound,
-            lastRoundAt = link?.lastRoundAt,
-            mailboxLimited = link?.mailboxLimited == true,
+            rooms = link.rooms,
+            lastRound = link.lastRound,
+            lastRoundAt = link.lastRoundAt,
+            mailboxLimited = link.mailboxLimited,
+            deviceIssues = link.deviceIssues,
             presence = presence,
             outbox = stored.outbox,
             inbox = stored.inbox,
             overLimit = stored.overLimit,
+            itemWaits = waits,
         )
     }.distinctUntilChanged()
 
     /** What the link of [accountId] shows while one runs; a new link after a restart is read anew. */
     @OptIn(ExperimentalCoroutinesApi::class)
-    private fun linkStatus(accountId: String): Flow<NativeLinkStatus?> {
-        val links = links ?: return flowOf(null)
+    private fun linkStatus(accountId: String): Flow<NativeLinkStatus> {
+        val links = links ?: return flowOf(NativeLinkStatus(running = false))
         return links.linkOf(accountId).flatMapLatest { link ->
-            if (link == null) return@flatMapLatest flowOf(null)
+            val issues = links.diagnostics.observe(accountId, link)
+            if (link == null) {
+                return@flatMapLatest issues.map { NativeLinkStatus(running = false, deviceIssues = it) }
+            }
             val limited = links.leave.limitedAccounts.map { accountId in it }.distinctUntilChanged()
-            combine(link.relay, link.rooms, link.lastRound, limited) { relay, rooms, round, blocked ->
+            combine(link.relay, link.rooms, link.lastRound, limited, issues) { relay, rooms, round, blocked, devices ->
                 NativeLinkStatus(
+                    running = true,
                     relay = relay?.state,
                     rooms = rooms,
                     lastRound = round?.round,
                     lastRoundAt = round?.at,
                     mailboxLimited = blocked,
+                    deviceIssues = devices,
                 )
             }
-        }
+        }.buffer(0)
     }
+
+    /** Neither device details nor the global badge starts relay traffic or reads item contents. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    internal fun deviceIssues(accountId: String): Flow<Map<Id, NativeDeviceIssue>> {
+        val links = links ?: return flowOf(emptyMap())
+        return links.linkOf(accountId).flatMapLatest { link ->
+            links.diagnostics.observe(accountId, link)
+        }.buffer(0).distinctUntilChanged()
+    }
+
+    internal fun affectedDevices(accountId: String): Flow<Int> = deviceIssues(accountId)
+        .map { it.size }
+        .distinctUntilChanged()
+
+    internal fun waitingSync(accountId: String): Flow<NativeWaitingSync> = combine(
+        syncing(accountId),
+        failures.byAccount,
+    ) { busy, problems ->
+        val cause = problems[accountId]?.let { SyncFailureCause.decode(it.causeCode) ?: SyncFailureCause.SYNC }
+        NativeWaitingSync(busy, cause)
+    }.distinctUntilChanged()
 
     private fun syncing(accountId: String): Flow<Boolean> {
         val supervisor = supervisor ?: return flowOf(false)

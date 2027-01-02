@@ -45,3 +45,21 @@ WHERE accountId = :accountId AND kind = :kind;
 getEntriesByKind:
 SELECT entryId FROM nativeAsk
 WHERE accountId = :accountId AND kind = :kind;
+
+hasAsks:
+SELECT EXISTS (SELECT 1 FROM nativeAsk WHERE accountId = :accountId);
+
+-- Each requested field may have several dependencies. Resolve private marks
+-- against this person's reverse mapping before grouping by the visible item.
+waitingItems:
+SELECT DISTINCT
+  a.collection, a.item, a.kind,
+  v.collection AS viewCollection, v.item AS viewItem
+FROM nativeAsk AS a
+LEFT JOIN nativeView AS v
+  ON a.collection = :person AND v.accountId = a.accountId AND v.viewId = a.item
+WHERE a.accountId = :accountId;
+
+kindsByItem:
+SELECT DISTINCT kind FROM nativeAsk
+WHERE accountId = :accountId AND collection = :collection AND item = :item;

@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.artemchep.keyguard.feature.auth.keyguard.pairing.keyguardPlatformIcon
@@ -170,7 +171,7 @@ internal fun KeyguardDeviceBadge(
                 vertical = 2.dp,
             ),
         text = text,
-        style = MaterialTheme.typography.labelSmall,
+        style = MaterialTheme.typography.labelSmall.copy(textDirection = TextDirection.Content),
         color = MaterialTheme.colorScheme.onSecondaryContainer,
         maxLines = 1,
     )

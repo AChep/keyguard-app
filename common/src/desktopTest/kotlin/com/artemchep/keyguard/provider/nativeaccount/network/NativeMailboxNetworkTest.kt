@@ -7,6 +7,7 @@ import com.artemchep.keyguard.provider.nativeaccount.save.NativeChange
 import com.artemchep.keyguard.provider.nativeaccount.sync.NativeLeaveRunner
 import com.artemchep.keyguard.provider.nativeaccount.sync.ScriptedQueue
 import com.artemchep.keyguard.provider.nativeaccount.sync.TestMail
+import com.artemchep.keyguard.provider.nativeaccount.sync.historyEvents
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -37,6 +38,8 @@ class NativeMailboxNetworkTest {
         val expected = b.cipher(row.cipherId)?.data_
         assertEquals("More recent", expected?.notes)
         val entries = b.store().headerCount()
+        val received = b.historyEvents(row.cipherId).map { it.cursor }
+        assertEquals(2, received.size)
         queue.onOther = { method ->
             RelayQueueResult.Failed(RelayMailboxError.NETWORK).takeIf { method.startsWith("DELETE") }
         }
@@ -50,6 +53,7 @@ class NativeMailboxNetworkTest {
         NativeLeaveRunner(b, mail).use { it.fetchRound() }
         assertTrue(mail.slot(a, b).isEmpty())
         assertEquals(entries, b.store().headerCount())
+        assertEquals(received, b.historyEvents(row.cipherId).map { it.cursor })
         assertEquals(expected, b.cipher(row.cipherId)?.data_)
         assertComplete(a, b)
     }

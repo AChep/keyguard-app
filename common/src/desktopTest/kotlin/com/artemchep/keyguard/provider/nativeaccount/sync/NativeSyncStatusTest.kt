@@ -18,6 +18,7 @@ import com.artemchep.keyguard.provider.nativeaccount.save.NativePartChange
 import com.artemchep.keyguard.provider.nativeaccount.share.inviteGuest
 import com.artemchep.keyguard.provider.nativeaccount.share.person
 import com.artemchep.keyguard.provider.nativeaccount.share.shareableHost
+import com.artemchep.keyguard.provider.nativeaccount.testNativeCrypto
 import com.artemchep.keyguard.provider.nativeaccount.text
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.Flow
@@ -317,6 +318,7 @@ internal fun SyncDevice.syncStatus(
     db = manager,
     links = null,
     presence = NativeDevicePresence(manager, sessions),
+    itemWaits = NativeItemWaits(manager, testNativeCrypto),
     supervisor = supervisor,
     clock = clock,
     failures = failures,

@@ -249,6 +249,8 @@ import com.artemchep.keyguard.provider.bitwarden.usecase.internal.AddAccountImpl
 import com.artemchep.keyguard.provider.bitwarden.usecase.internal.AddKeePassAccount
 import com.artemchep.keyguard.provider.nativeaccount.people.NativeDevicePresence
 import com.artemchep.keyguard.provider.nativeaccount.sync.NativeSyncFailures
+import com.artemchep.keyguard.provider.nativeaccount.sync.NativeItemWaits
+import com.artemchep.keyguard.provider.nativeaccount.sync.NativeSyncStatus
 import com.artemchep.keyguard.provider.nativeaccount.usecase.AddNativeAccountImpl
 import com.artemchep.keyguard.provider.nativeaccount.usecase.RenameCollectionImpl
 import kotlin.time.Clock
@@ -378,6 +380,8 @@ internal class VaultOperationsModule {
                     getLocalNetworkAccessHint = get(),
                     getAppUpdate = get(),
                     presence = get<NativeDevicePresence>()::presence,
+                    itemWaits = get<NativeItemWaits>()::summary,
+                    affectedDevices = get<NativeSyncStatus>()::affectedDevices,
                 )
             } bind GetSyncStatus::class
 

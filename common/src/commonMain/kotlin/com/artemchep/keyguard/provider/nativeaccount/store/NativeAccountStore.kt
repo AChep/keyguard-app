@@ -145,6 +145,9 @@ class NativeAccountStore(
      */
     val isEnrolled: Boolean = token.device != null && token.deviceKeys != null
 
+    /** This registration's local choice to leave changes on the relay. */
+    internal val relayStorage: Boolean get() = token.relayStorage
+
     private val statementCodec = Statements(primitives)
     private val entryCodec = Entries(primitives)
     private val signatures = Signatures(primitives)
@@ -384,6 +387,17 @@ class NativeAccountStore(
      * again.
      */
     fun stateNumber(): Long = state().stateNumber
+
+    /** Item shortcuts and comparisons share the same visibility and membership checks. */
+    internal fun canReadItems(): Boolean {
+        if (!isEnrolled ||
+            database.profileQueries.getByAccountId(accountId).executeAsOneOrNull()?.data_?.hidden != false
+        ) {
+            return false
+        }
+        val state = giverState().state
+        return state.isActiveDeviceOf(device, person) && !state.belowMinimum && state.pendingCuts.isEmpty()
+    }
 
     /** Which version of the build's rows model made the rows. */
     fun rowsModel(): Long = state().rowsModel

@@ -1,0 +1,31 @@
+-- Rebuilt with the visible cipher rows. Both the shared item and its
+-- private view contribute fields. No names, paths or values are indexed.
+CREATE TABLE nativeItemConflict (
+  cipherId TEXT NOT NULL PRIMARY KEY,
+  accountId TEXT NOT NULL,
+  collectionId TEXT NOT NULL,
+  fieldCount INTEGER NOT NULL,
+  FOREIGN KEY (accountId) REFERENCES account(accountId) ON DELETE CASCADE,
+  FOREIGN KEY (cipherId) REFERENCES cipher(cipherId) ON DELETE CASCADE
+);
+
+CREATE INDEX idx_nativeItemConflict_account ON nativeItemConflict(accountId, collectionId);
+
+insert:
+INSERT OR REPLACE INTO nativeItemConflict(cipherId, accountId, collectionId, fieldCount)
+VALUES (:cipherId, :accountId, :collectionId, :fieldCount);
+
+deleteByCipherId:
+DELETE FROM nativeItemConflict WHERE accountId = :accountId AND cipherId = :cipherId;
+
+deleteByCollection:
+DELETE FROM nativeItemConflict WHERE accountId = :accountId AND collectionId = :collectionId;
+
+deleteByAccountId:
+DELETE FROM nativeItemConflict WHERE accountId = :accountId;
+
+getByCipherId:
+SELECT * FROM nativeItemConflict WHERE accountId = :accountId AND cipherId = :cipherId;
+
+getByAccountId:
+SELECT * FROM nativeItemConflict WHERE accountId = :accountId;

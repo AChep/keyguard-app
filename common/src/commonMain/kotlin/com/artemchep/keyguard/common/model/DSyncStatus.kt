@@ -20,9 +20,14 @@ data class DSyncStatus(
     val issues: List<Issue> = emptyList(),
     val lastSyncTimestamp: Instant? = null,
     val pendingTotal: Int = 0,
+    val loading: Boolean = false,
 ) {
     enum class State {
         UP_TO_DATE,
+        DEVICE_ATTENTION,
+        WAITING,
+        CHECKING,
+        UNAVAILABLE,
         SYNCING,
         FAILED,
     }
@@ -36,6 +41,10 @@ data class DSyncStatus(
 
     /** The number of issues that stop the sync, permissions excluded. */
     val problemCount: Int = issues.count { it.problem }
+
+    val waitingAccountCount: Int = accounts.count { it.itemWaits is DItemWaits.Waiting }
+
+    val affectedDeviceCount: Int = accounts.sumOf { it.affectedDeviceCount ?: 0 }
 
     /** The number of changes on this device that wait to be uploaded. */
     val pendingCount: Int = accounts.sumOf { it.pendingCount }
@@ -59,6 +68,10 @@ data class DSyncStatus(
         accounts.any { it.syncing } -> State.SYNCING
         problemCount > 0 -> State.FAILED
         pendingCount > 0 -> State.SYNCING
+        waitingAccountCount > 0 -> State.WAITING
+        accounts.any { it.itemWaits == DItemWaits.Unavailable || it.affectedDeviceCount == null } -> State.UNAVAILABLE
+        loading || accounts.any { it.itemWaits == DItemWaits.Checking } -> State.CHECKING
+        affectedDeviceCount > 0 -> State.DEVICE_ATTENTION
         else -> State.UP_TO_DATE
     }
 
@@ -124,9 +137,16 @@ data class DSyncStatus(
         val failedSendCount: Int = 0,
         val exchange: Exchange? = null,
         val accountIcons: AccountIcons = AccountIcons(),
+        val itemWaits: DItemWaits = DItemWaits.None,
+        /** Confirmed live sync obstacles on other devices. Null if the check failed. */
+        val affectedDeviceCount: Int? = 0,
     ) {
         enum class Status {
             UP_TO_DATE,
+            DEVICE_ATTENTION,
+            WAITING,
+            CHECKING,
+            UNAVAILABLE,
             SYNCING,
             SIGNED_OUT,
             FAILED,
@@ -147,6 +167,10 @@ data class DSyncStatus(
                 failure?.recovery == SyncRecovery.SIGN_IN -> Status.SIGNED_OUT
                 failed -> Status.FAILED
                 pendingCount > 0 -> Status.SYNCING
+                itemWaits is DItemWaits.Waiting -> Status.WAITING
+                itemWaits == DItemWaits.Unavailable || affectedDeviceCount == null -> Status.UNAVAILABLE
+                itemWaits == DItemWaits.Checking -> Status.CHECKING
+                affectedDeviceCount > 0 -> Status.DEVICE_ATTENTION
                 else -> Status.UP_TO_DATE
             }
     }

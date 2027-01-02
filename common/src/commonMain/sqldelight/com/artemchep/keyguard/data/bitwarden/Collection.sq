@@ -52,6 +52,11 @@ FROM collection
 WHERE
     collectionId == :collectionId;
 
+getByCollectionIds:
+SELECT *
+FROM collection
+WHERE accountId = :accountId AND collectionId IN :collectionIds;
+
 getIdsByAccountId:
 SELECT collectionId FROM collection WHERE accountId = :accountId;
 

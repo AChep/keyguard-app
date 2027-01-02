@@ -5,6 +5,7 @@ import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.service.database.vault.VaultDatabaseManager
 import com.artemchep.keyguard.data.Database
 import com.artemchep.keyguard.feature.nativeaccount.model.Id
+import com.artemchep.keyguard.provider.nativeaccount.sync.NativePeerConnection
 import com.artemchep.keyguard.provider.nativeaccount.sync.NativePeers
 import com.artemchep.keyguard.provider.nativeaccount.sync.NativeSessions
 import kotlinx.coroutines.Dispatchers
@@ -59,23 +60,29 @@ class NativeDevicePresence(
         }
     }
 
-    /** Offers are only valid for the local registration that received them. */
+    internal fun connection(
+        accountId: String,
+        device: Id,
+    ): Flow<NativePeerConnection?> = sessions.connection(accountId, device)
+
+    /** Follow one peer, together with the end of its most recent session in this unlock. */
     @OptIn(ExperimentalCoroutinesApi::class)
-    internal fun capabilities(
+    internal fun contact(
         accountId: String,
         local: Id,
         device: Id,
-    ): Flow<NativePeers.Capabilities> = flow { emit(db.get().bind()) }
-        .flatMapLatest { database ->
-            database.nativePeerQueries.getByDeviceId(accountId, device.toByteArray()).asFlow()
-                .map {
-                    db.mutate(TAG) { db ->
-                        db.transactionWithResult { NativePeers(db, accountId).capabilities(local, device) }
-                    }.bind()
-                }
+    ): Flow<NativePeers.Contact> {
+        val stored = flow { emit(db.get().bind()) }.flatMapLatest { database ->
+            database.nativePeerQueries.getContact(accountId, device.toByteArray()).asFlow().map {
+                db.mutate(TAG) { db ->
+                    db.transactionWithResult { NativePeers(db, accountId).contact(local, device) }
+                }.bind()
+            }
         }
-        .flowOn(Dispatchers.Default)
-        .distinctUntilChanged()
+        return combine(stored, sessions.lastEnded(accountId, device)) { contact, ended ->
+            contact.copy(lastMet = listOfNotNull(contact.lastMet, ended).maxOrNull())
+        }.flowOn(Dispatchers.Default).distinctUntilChanged()
+    }
 
     /** When each device of the account [accountId] was last met, each time that changes. */
     @OptIn(ExperimentalCoroutinesApi::class)

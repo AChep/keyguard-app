@@ -21,7 +21,7 @@ import kotlin.time.Duration
 @Composable
 fun rememberLocalizedRelativeTime(
     instant: Instant,
-): String = localizedRelativeTime(rememberRelativeTime(instant))
+): String = localizedRelativeTime(rememberPastTime(instant) ?: RelativeTime.JustNow)
 
 /**
  * Returns [format] with the time since [instant] in it, for example "Checked 5m ago"; [justNow]
@@ -32,7 +32,16 @@ fun rememberLocalizedRelativeTime(
     instant: Instant,
     format: StringResource,
     justNow: StringResource,
-): String = when (val value = rememberRelativeTime(instant)) {
+): String = rememberLocalizedPastTime(instant, format, justNow) ?: stringResource(justNow)
+
+/** A future receipt (for example after a clock correction) has no elapsed time to show yet. */
+@Composable
+internal fun rememberLocalizedPastTime(
+    instant: Instant,
+    format: StringResource,
+    justNow: StringResource,
+): String? = when (val value = rememberPastTime(instant)) {
+    null -> null
     is RelativeTime.JustNow -> stringResource(justNow)
     is RelativeTime.Ago -> stringResource(format, localizedRelativeTime(value))
 }
@@ -46,11 +55,12 @@ internal fun SharedRelativeTimeClock(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun rememberRelativeTime(instant: Instant): RelativeTime {
+private fun rememberPastTime(instant: Instant): RelativeTime? {
     val now = LocalRelativeClock.current ?: remember { flowOfTime() }.collectAsState(initial = Clock.System.now())
     return remember(instant, now) {
         derivedStateOf(structuralEqualityPolicy()) {
-            RelativeTime.ofNow(instant = instant, now = now.value)
+            val current = now.value
+            if (instant <= current) RelativeTime.ofNow(instant = instant, now = current) else null
         }
     }.value
 }

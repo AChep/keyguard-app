@@ -16,12 +16,14 @@ import kotlin.time.Instant
 /** The day of the table `nativeIntake`: the device's clock at [now] in days since the epoch, UTC. */
 internal fun intakeDay(now: Instant): Long = UtcDay.of(now).number
 
+internal fun nextIntakeDay(now: Instant): Instant =
+    Instant.fromEpochSeconds((intakeDay(now) + 1) * 1.days.inWholeSeconds)
+
 /** Emits each time a day of [clock] begins ([intakeDay]): what counts as today changes with it. */
 internal fun intakeDayStarts(clock: Clock): Flow<Unit> = flow {
     while (true) {
         val now = clock.now()
-        val next = Instant.fromEpochSeconds((intakeDay(now) + 1) * 1.days.inWholeSeconds)
-        delay(next - now)
+        delay(nextIntakeDay(now) - now)
         emit(Unit)
     }
 }

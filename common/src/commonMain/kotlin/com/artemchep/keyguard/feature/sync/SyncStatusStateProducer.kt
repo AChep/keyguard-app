@@ -5,6 +5,7 @@ import com.artemchep.keyguard.common.io.attempt
 import com.artemchep.keyguard.common.io.launchIn
 import com.artemchep.keyguard.common.model.AccountId
 import com.artemchep.keyguard.common.model.DFilter
+import com.artemchep.keyguard.common.model.DItemWaits
 import com.artemchep.keyguard.common.model.DSyncStatus
 import com.artemchep.keyguard.common.model.SyncRecovery
 import com.artemchep.keyguard.common.model.Loadable
@@ -16,6 +17,9 @@ import com.artemchep.keyguard.feature.auth.AccountViewRouteFactory
 import com.artemchep.keyguard.feature.auth.certificate.AccountClientCertificateRoute
 import com.artemchep.keyguard.feature.auth.keepass.access.KeePassAccessRoute
 import com.artemchep.keyguard.feature.auth.nativeaccount.LinkedVaultRoute
+import com.artemchep.keyguard.feature.auth.nativeaccount.sync.NativeAccountSyncRoute
+import com.artemchep.keyguard.feature.auth.nativeaccount.sync.nativeDeviceAttention
+import com.artemchep.keyguard.feature.auth.nativeaccount.sync.nativeWaitCount
 import com.artemchep.keyguard.feature.home.vault.VaultRoute
 import com.artemchep.keyguard.feature.home.vault.VaultRouteFactory
 import com.artemchep.keyguard.feature.home.vault.folders.FoldersRoute
@@ -140,6 +144,8 @@ fun produceSyncStatusState(
             problemCount = status.problemCount,
             pendingCount = status.pendingCount,
             syncingAccountCount = status.accounts.count { it.syncing },
+            waitingAccountCount = status.waitingAccountCount,
+            affectedDeviceCount = status.affectedDeviceCount,
             upload = createUpload(status),
             issues = syncStatusIssues(issues, hasPendingInvitations),
             accounts = accounts,
@@ -170,7 +176,7 @@ internal fun RememberStateFlowScope.syncStatusIssues(
     return rows.addingAt(rows.indexOfLast { it.problem } + 1, invitations)
 }
 
-private fun createAccount(
+internal suspend fun RememberStateFlowScope.createAccount(
     account: DSyncStatus.Account,
     native: SyncStatusState.Native?,
     onOpenAccount: (AccountId) -> Unit,
@@ -183,10 +189,38 @@ private fun createAccount(
     status = account.status,
     lastSyncTimestamp = account.lastSyncTimestamp,
     onClick = {
-        onOpenAccount(account.id)
+        if (account.status == DSyncStatus.Account.Status.WAITING ||
+            account.status == DSyncStatus.Account.Status.DEVICE_ATTENTION ||
+            account.status == DSyncStatus.Account.Status.UNAVAILABLE
+        ) {
+            navigateInstead(NativeAccountSyncRoute(account.id.id))
+        } else {
+            onOpenAccount(account.id)
+        }
     },
-    native = native,
+    native = syncStatusWaiting(account, native),
 )
+
+// Keep the count visible while device details load or a higher-priority status is showing.
+private suspend fun RememberStateFlowScope.syncStatusWaiting(
+    account: DSyncStatus.Account,
+    native: SyncStatusState.Native?,
+): SyncStatusState.Native? {
+    val count = account.affectedDeviceCount
+    val shown = account.status == DSyncStatus.Account.Status.DEVICE_ATTENTION && native?.hasDeviceIssues == true
+    val message = when (val waits = account.itemWaits) {
+        DItemWaits.None -> when {
+            count == null -> translate(Res.string.native_waiting_failed)
+            count == 0 || shown -> null
+            else -> nativeDeviceAttention(count)
+        }
+        is DItemWaits.Waiting -> nativeWaitCount(waits)
+        DItemWaits.Unavailable -> translate(Res.string.native_waiting_failed)
+        DItemWaits.Checking -> translate(Res.string.native_waiting_checking)
+    } ?: return native
+    return native?.copy(title = null, text = message, lastExchangeAt = null)
+        ?: SyncStatusState.Native(title = null, text = message, lastExchangeAt = null)
+}
 
 private fun createUpload(
     status: DSyncStatus,

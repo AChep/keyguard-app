@@ -280,6 +280,8 @@ class NativeAccountRows(
         ensureActive: () -> Unit,
     ) {
         database.nativeAskQueries.deleteByAccountId(accountId)
+        // The prepared path only applies to a single kept copy, with no live rows.
+        database.nativeItemConflictQueries.deleteByAccountId(accountId)
         writeNames()
         val name = rows.collection
         val first = store.drawRevision()
@@ -296,6 +298,7 @@ class NativeAccountRows(
 
     /** Names precede folders. Kept copies reserve their ids before live ciphers are written. */
     private fun projectRows(source: NativeRebuildItems) {
+        database.nativeItemConflictQueries.deleteByAccountId(accountId)
         rebuilding = source.batch
         try {
             val metadata = source.name(ItemKey(store.person, ItemIds.CollectionItem))
@@ -343,7 +346,7 @@ class NativeAccountRows(
         pass?.batches?.finishUnshown()
         // The first readable type owns this id, even when another account occupies the row.
         val live = source.ciphers(database, accountId, layout.ciphers) { item, answer, revision ->
-            val row = writeCipher(item, answer, context, revision)
+            val row = writeCipher(item, answer, context, revision, rebuildingAll = true)
             if (collections.size > 1 && showsRow(item, answer)) owners += item.item
             opened.clear()
             row
@@ -729,15 +732,27 @@ class NativeAccountRows(
         answer: FieldAnswers,
         context: NativeRowContext,
         batchedRevision: Long? = null,
+        rebuildingAll: Boolean = false,
     ): String? {
-        if (item.collection == null) return null
+        val collection = item.collection ?: return null
         val cipherId = ItemIds.text(item.item)
         val view = fields.recordView(item, context, rebuilding = batchedRevision != null)
         if (database.nativeCopyQueries.getRowsById(cipherId).executeAsList().isNotEmpty()) return null
         if (context.lowerShows(item)) return null
         if (rebuilding == null) openWinners(answer)
         val row = fields.cipher(item, answer, view, context, ::opened) ?: return null
-        return database.writeNativeCipher(store, row, batchedRevision, written)
+        database.writeNativeCipher(store, row, batchedRevision, written) ?: return null
+
+        // Only the visible owner of this id can replace its count. A change to the
+        // private view alone rewrites this row with both answers in this transaction.
+        val count = answer.conflictingFields() + (view?.conflictingFields() ?: 0)
+        val conflicts = database.nativeItemConflictQueries
+        if (count > 0 && !row.service.deleted && row.deletedDate == null) {
+            conflicts.insert(cipherId, accountId, collection.toString(), count.toLong())
+        } else if (!rebuildingAll) {
+            conflicts.deleteByCipherId(accountId, cipherId)
+        }
+        return cipherId
     }
 
     /** Only the required type decides ownership. Optional values cannot hide a readable type. */

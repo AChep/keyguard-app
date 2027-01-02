@@ -1,0 +1,17 @@
+-- Rebuilt with the visible cipher rows. Both the shared item and its
+-- private view contribute fields. No names, paths or values are indexed.
+CREATE TABLE nativeItemConflict (
+  cipherId TEXT NOT NULL PRIMARY KEY,
+  accountId TEXT NOT NULL,
+  collectionId TEXT NOT NULL,
+  fieldCount INTEGER NOT NULL,
+  FOREIGN KEY (accountId) REFERENCES account(accountId) ON DELETE CASCADE,
+  FOREIGN KEY (cipherId) REFERENCES cipher(cipherId) ON DELETE CASCADE
+);
+
+CREATE INDEX idx_nativeItemConflict_account ON nativeItemConflict(accountId, collectionId);
+
+-- Keep the item index in rowid order for paged rebuilds. History uses a separate
+-- cursor and only reads the accepted headers of a visible item and its private view.
+CREATE INDEX idx_nativeEntry_history ON nativeEntry(accountId, collection, item, receivedAt DESC, entryId DESC)
+WHERE readable = 1 AND verdict = 'Counts';

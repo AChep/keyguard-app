@@ -13,6 +13,7 @@ import com.artemchep.keyguard.common.model.DSecret
 import com.artemchep.keyguard.common.model.DSend
 import com.artemchep.keyguard.common.model.DSyncStatus
 import com.artemchep.keyguard.common.model.SyncRecovery
+import com.artemchep.keyguard.common.model.DItemWaits
 import com.artemchep.keyguard.common.service.permission.Permission
 import com.artemchep.keyguard.common.service.permission.PermissionService
 import com.artemchep.keyguard.common.service.permission.PermissionState
@@ -133,6 +134,38 @@ class GetSyncStatusImplTest {
     }
 
     @Test
+    fun `a passive wait survives a sync and never counts as an upload or failure`() = runTest {
+        val env = Env()
+        env.accounts.value = listOf(
+            createAccount(ACCOUNT_A, AccountType.NATIVE),
+            createAccount(ACCOUNT_B, AccountType.KEEPASS),
+        )
+        env.waits.value = null
+        val status = env.collect(this)
+        assertEquals(DSyncStatus.State.CHECKING, status().state)
+        env.waits.value = DItemWaits.Waiting(2, true, true, false)
+        runCurrent()
+        assertEquals(DSyncStatus.State.WAITING, status().state)
+        assertEquals(1, status().waitingAccountCount)
+        assertEquals(0, status().pendingCount)
+        assertEquals(0, status().problemCount)
+        assertEquals(DSyncStatus.Account.Status.WAITING, status().accounts.first().status)
+        assertEquals(DSyncStatus.Account.Status.UP_TO_DATE, status().accounts.last().status)
+        env.syncing.value = setOf(AccountId(ACCOUNT_A))
+        runCurrent()
+        assertEquals(DSyncStatus.State.SYNCING, status().state)
+        env.syncing.value = emptySet()
+        runCurrent()
+        assertEquals(DSyncStatus.State.WAITING, status().state)
+        env.waits.value = DItemWaits.Unavailable
+        runCurrent()
+        assertEquals(DSyncStatus.State.UNAVAILABLE, status().state)
+        env.waits.value = DItemWaits.None
+        runCurrent()
+        assertEquals(DSyncStatus.State.UP_TO_DATE, status().state)
+    }
+
+    @Test
     fun `a native account does not move the last sync of the others`() = runTest {
         val env = Env()
         env.accounts.value = listOf(
@@ -213,6 +246,39 @@ class GetSyncStatusImplTest {
 
         assertEquals(listOf(DSyncStatus.Exchange.Met(SYNCED_AT), null), status().accounts.map { it.exchange })
         assertEquals(listOf(ACCOUNT_A), env.presenceReads)
+    }
+
+    @Test
+    fun deviceWarningsClearWithoutCountingAsUploadsOrFailures() = runTest {
+        val env = Env()
+        env.accounts.value = listOf(
+            createAccount(ACCOUNT_A, AccountType.BITWARDEN),
+            createAccount(ACCOUNT_B, AccountType.NATIVE),
+        )
+        env.affected.value = 2
+        val status = env.collect(this)
+        runCurrent()
+        assertEquals(DSyncStatus.State.DEVICE_ATTENTION, status().state)
+        assertEquals(2, status().affectedDeviceCount)
+        assertEquals(0, status().pendingCount)
+        assertEquals(0, status().problemCount)
+        assertEquals(DSyncStatus.Account.Status.UP_TO_DATE, status().accounts.first().status)
+        assertEquals(DSyncStatus.Account.Status.DEVICE_ATTENTION, status().accounts.last().status)
+
+        env.syncing.value = setOf(AccountId(ACCOUNT_B))
+        runCurrent()
+        assertEquals(DSyncStatus.State.SYNCING, status().state)
+        env.syncing.value = emptySet()
+        env.waits.value = DItemWaits.Waiting(1, true, false, false)
+        runCurrent()
+        assertEquals(DSyncStatus.State.WAITING, status().state)
+        env.waits.value = DItemWaits.None
+        env.affected.value = null
+        runCurrent()
+        assertEquals(DSyncStatus.State.UNAVAILABLE, status().state)
+        env.affected.value = 0
+        runCurrent()
+        assertEquals(DSyncStatus.State.UP_TO_DATE, status().state)
     }
 
     @Test
@@ -419,6 +485,7 @@ class GetSyncStatusImplTest {
                 createAccount(ACCOUNT_B, AccountType.BITWARDEN),
             ),
         )
+        val waits = MutableStateFlow<DItemWaits?>(DItemWaits.None)
         val profiles = MutableStateFlow(listOf(createProfile(ACCOUNT_A), createProfile(ACCOUNT_B)))
         val metas = MutableStateFlow<List<DMeta>>(emptyList())
         val ciphers = MutableStateFlow<List<DSecret>>(emptyList())
@@ -432,6 +499,7 @@ class GetSyncStatusImplTest {
 
         /** The accounts whose devices were asked for, once for each time. */
         val presenceReads = mutableListOf<String>()
+        val affected = MutableStateFlow<Int?>(0)
 
         /** The accounts whose devices cannot be read. */
         val brokenPresences = mutableSetOf<String>()
@@ -480,6 +548,8 @@ class GetSyncStatusImplTest {
                 getAppUpdate = object : GetAppUpdate {
                     override fun invoke(): Flow<DAppUpdate?> = appUpdate
                 },
+                itemWaits = { waits.filterNotNull() },
+                affectedDevices = { affected },
                 presence = { accountId ->
                     presence(accountId)
                         .filterNotNull()

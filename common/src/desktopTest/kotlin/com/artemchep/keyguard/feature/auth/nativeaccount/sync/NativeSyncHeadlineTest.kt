@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.feature.auth.nativeaccount.sync
 
+import com.artemchep.keyguard.common.model.DItemWaits
 import com.artemchep.keyguard.common.model.SyncFailureCause
 import com.artemchep.keyguard.core.store.bitwarden.BitwardenMeta
 import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDevicesState
@@ -159,6 +160,26 @@ class NativeSyncHeadlineTest {
         // What waits for a removed device alone is nothing to wait for.
         val onlyRemoved = calm.copy(outbox = listOf(NativeOutboxWait(removed, count = 40, oldest = at)))
         assertEquals(NativeSyncHeadline.InSync, headline(onlyRemoved))
+    }
+
+    @Test
+    fun `an incoming item wins over sending and a successful exchange but keeps higher priority remedies`() {
+        val items = DItemWaits.Waiting(1, false, false, false)
+        val snapshot = calm.copy(
+            itemWaits = items,
+            outbox = stormy.outbox,
+        )
+        assertEquals(NativeSyncHeadline.ItemsWaiting(items), headline(snapshot))
+        assertEquals(NativeSyncHeadline.Removed, headline(snapshot, stopped = true))
+        assertEquals(NativeSyncHeadline.TooOld, headline(snapshot, tooOld = true))
+        assertEquals(NativeSyncHeadline.Syncing, headline(snapshot.copy(syncing = true)))
+        assertEquals(NativeSyncHeadline.Failed, headline(snapshot.copy(syncFailure = syncFailure)))
+        assertEquals(NativeSyncHeadline.FirstSync, headline(snapshot, firstSync = true))
+        assertEquals(NativeSyncHeadline.Paused, headline(snapshot.copy(running = false)))
+        assertEquals(NativeSyncHeadline.Alone, headline(snapshot, peers = emptySet()))
+        assertEquals(NativeSyncHeadline.Connecting, headline(snapshot.copy(relay = null)))
+        assertEquals(NativeSyncHeadline.CheckingChanges, headline(calm.copy(itemWaits = DItemWaits.Checking)))
+        assertEquals(NativeSyncHeadline.ChangesUnavailable, headline(calm.copy(itemWaits = DItemWaits.Unavailable)))
     }
 
     @Test

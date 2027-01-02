@@ -126,24 +126,24 @@ internal class VaultDetailRows(
         val related = allCiphers.map {
             cipher.relatedItems(it, vault = true, references = access.references)
         }.distinctUntilChanged()
-        // Only the Wi-Fi row depends on the grant. Confirming access leaves the others alone.
+        // Rebuild the QR code only when the grant affects its contents.
         val wifi = access.granted
             .map { access.wifiItem(it) }
             .distinctUntilChanged()
         val prepared = combine(
             display,
-            metadata(access),
+            combine(metadata(access), detail.native, ::Pair),
             related,
             wifi,
             watchtower.getCheckPinPasswords().distinctUntilChanged(),
-        ) { settings, extra, items, wifiRow, checkPins ->
+        ) { settings, (extra, native), items, wifiRow, checkPins ->
             val context = context(access, settings, checkPins, extra, items, gpgKeyInfo, gpgSshKeyActions)
-            val rows = access.binding.items(access, context, extra, wifiRow)
+            val rows = access.binding.items(access, context, extra, wifiRow, native)
             val icon = cipher.toVaultItemIcon(
                 appIcons = settings.appIcons,
                 websiteIcons = settings.websiteIcons,
             )
-            detail.actions.header(icon, gpgSshKeys) to rows
+            detail.actions.header(icon, gpgSshKeys, native.conflict?.menu) to rows
         }
         return combine(prepared, detail.websites) { (header, rows), websites ->
             VaultViewState(header.copy(items = rows.items(websites).transformShapes()))
@@ -225,6 +225,7 @@ internal class VaultDetailRows(
         content: CipherContentContext,
         extra: VaultMetadata,
         wifi: VaultViewItem.Qr?,
+        native: VaultNativeItems,
     ): CipherContentItems {
         val cipher = access.cipher
         return cipherContentItems(
@@ -241,6 +242,8 @@ internal class VaultDetailRows(
                     )
                 }
                 if (wifi != null) emit(wifi)
+                native.conflict?.notice?.let { emit(it) }
+                for (notice in native.waiting) emit(notice)
                 emitAll(syncItems(content, cipher, retryCipher))
                 emitAll(alertItems(content, cipher, watchtower))
             },
@@ -253,6 +256,7 @@ internal class VaultDetailRows(
                 emitAll(collectionItems(content, access.collections))
                 extra.organization?.let { emitAll(organizationItems(it, collectionsRouteFactory)) }
                 emitAll(footerItems(content, cipher))
+                native.history?.let { emit(it) }
             },
         )
     }

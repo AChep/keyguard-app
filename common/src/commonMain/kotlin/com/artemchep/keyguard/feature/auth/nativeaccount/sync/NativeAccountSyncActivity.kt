@@ -1,6 +1,6 @@
 package com.artemchep.keyguard.feature.auth.nativeaccount.sync
 
-import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -8,10 +8,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowDownward
 import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.Icon
@@ -25,46 +28,56 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.artemchep.keyguard.common.model.DItemWaits
 import com.artemchep.keyguard.feature.auth.nativeaccount.withContentDirection
 import com.artemchep.keyguard.feature.home.vault.component.Section
-import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDeviceBadge
 import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDevicesState
 import com.artemchep.keyguard.feature.keyguardsync.devices.color
 import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.generic_detail_pair
 import com.artemchep.keyguard.res.native_sync_activity_title
+import com.artemchep.keyguard.res.native_sync_changes_plural
 import com.artemchep.keyguard.res.native_sync_mailbox_section_title
 import com.artemchep.keyguard.res.native_sync_nothing_waiting
+import com.artemchep.keyguard.res.native_sync_oldest_received_ago
+import com.artemchep.keyguard.res.native_sync_oldest_received_now
+import com.artemchep.keyguard.res.native_sync_over_limit
+import com.artemchep.keyguard.res.native_sync_over_limit_reset_text
+import com.artemchep.keyguard.res.native_sync_received_ago
+import com.artemchep.keyguard.res.native_sync_received_now
+import com.artemchep.keyguard.res.native_sync_waiting_earlier_changes_text
+import com.artemchep.keyguard.res.native_sync_waiting_earlier_changes_title
 import com.artemchep.keyguard.res.native_sync_waiting_section_title
+import com.artemchep.keyguard.res.native_transfer_limits
 import com.artemchep.keyguard.ui.MediumEmphasisAlpha
+import com.artemchep.keyguard.ui.ProvideScaffoldLocalValues
+import com.artemchep.keyguard.ui.icons.ChevronIcon
+import com.artemchep.keyguard.ui.screenMaxWidth
 import com.artemchep.keyguard.ui.theme.Dimens
 import com.artemchep.keyguard.ui.theme.combineAlpha
+import com.artemchep.keyguard.ui.time.rememberLocalizedPastTime
 import com.artemchep.keyguard.ui.time.rememberLocalizedRelativeTime
+import com.artemchep.keyguard.ui.wizard.WizardPreview
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
-
-/** The narrowest queue whose counts are at the end of its rows, at the default font size. */
-private val queueMinWidth = 400.dp
 
 /**
  * The last mailbox check, and what waits on this device or that nothing waits at all. What waits to
  * be sent is in the rows of the devices: where that is all there is, the whole section is absent.
- * Everything sits under one heading as bare rows; the queue adds only a quiet label of its own.
+ * Each incoming reason shows its count and what still needs to arrive.
  */
 @Composable
 internal fun NativeAccountSyncActivity(state: NativeAccountSyncState) {
     val mailbox = state.mailbox
     val waiting = state.waiting
-    // An empty queue is reassuring only if the device can sync and the last check succeeded.
-    val idle = state.onSyncNow != null &&
-        (state.devices.isNotEmpty() || mailbox != null) &&
-        state.health != KeyguardDevicesState.Health.ERROR &&
-        (mailbox == null || mailbox.health == KeyguardDevicesState.Health.OK) &&
-        waiting.isEmpty() &&
-        state.devices.all { it.changes == null }
+    val idle = state.isIdle
     if (mailbox == null && waiting.isEmpty() && !idle) {
         return
     }
@@ -84,41 +97,79 @@ internal fun NativeAccountSyncActivity(state: NativeAccountSyncState) {
         )
     }
     if (waiting.isNotEmpty()) {
-        NativeAccountActivityRows { inlineCount ->
-            WaitingQueue(waiting, inlineCount)
-        }
+        WaitingQueue(waiting)
     }
 }
 
-/** The sync screen and device details use the same layout for their read-only activity. */
-@Composable
-internal fun NativeAccountActivityRows(content: @Composable (inlineCount: Boolean) -> Unit) {
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        // A trailing badge can leave just a few letters per line at large text sizes.
-        val inlineCount = maxWidth < queueMinWidth * LocalDensity.current.fontScale
-        Column { content(inlineCount) }
-    }
-}
+// An empty queue is reassuring only if the device can sync and the last check succeeded.
+private val NativeAccountSyncState.isIdle: Boolean
+    get() = onSyncNow != null &&
+        (devices.isNotEmpty() || mailbox != null) &&
+        health != KeyguardDevicesState.Health.ERROR &&
+        (mailbox == null || mailbox.health == KeyguardDevicesState.Health.OK) &&
+        !route.peersNeedAttention &&
+        itemWaits == DItemWaits.None &&
+        waiting.isEmpty() &&
+        devices.all { it.changes == null }
 
 @Composable
-private fun WaitingQueue(
-    rows: ImmutableList<NativeAccountSyncState.Waiting>,
-    inlineCount: Boolean,
-) {
+private fun WaitingQueue(rows: ImmutableList<NativeAccountSyncState.Waiting>) {
     NativeAccountSyncQueueLabel(
         icon = Icons.Outlined.ArrowDownward,
         text = stringResource(Res.string.native_sync_waiting_section_title),
     )
     rows.forEach { waiting ->
-        key(waiting.key) {
-            NativeAccountSyncStatus(
-                icon = waiting.icon,
-                tint = LocalContentColor.current.combineAlpha(MediumEmphasisAlpha),
-                title = waiting.title,
-                detail = waiting.text,
-                count = waiting.count,
-                inlineCount = inlineCount,
-            )
+        key(waiting.key) { NativeWaitingReasonRow(waiting) }
+    }
+}
+
+@Composable
+private fun NativeAccountSyncState.Waiting.receivedCount(): String? {
+    val changes = count ?: return null
+    val age = receipt?.localizedAge()
+    return if (age == null) changes else stringResource(Res.string.generic_detail_pair, changes, age)
+}
+
+@Composable
+private fun NativeAccountSyncState.Receipt.localizedAge(): String? = if (multiple) {
+    rememberLocalizedPastTime(
+        at,
+        Res.string.native_sync_oldest_received_ago,
+        Res.string.native_sync_oldest_received_now,
+    )
+} else {
+    rememberLocalizedPastTime(at, Res.string.native_sync_received_ago, Res.string.native_sync_received_now)
+}
+
+@Composable
+internal fun NativeWaitingReasonRow(waiting: NativeAccountSyncState.Waiting) {
+    val showLimits = waiting.onShowLimits
+    val limitsLabel = if (showLimits != null) stringResource(Res.string.native_transfer_limits) else null
+    NativeAccountSyncStatus(
+        modifier = if (showLimits != null) {
+            Modifier.clickable(onClickLabel = limitsLabel, role = Role.Button, onClick = showLimits)
+        } else {
+            Modifier
+        },
+        icon = waiting.icon,
+        tint = LocalContentColor.current.combineAlpha(MediumEmphasisAlpha),
+        title = waiting.title,
+        detail = listOfNotNull(waiting.receivedCount(), waiting.text).joinToString("\n"),
+    ) {
+        if (limitsLabel != null) {
+            val color = MaterialTheme.colorScheme.primary
+            Row(
+                modifier = Modifier.padding(top = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = limitsLabel,
+                    modifier = Modifier.weight(1f, fill = false),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = color,
+                )
+                ChevronIcon(Modifier.size(20.dp), tint = color)
+            }
         }
     }
 }
@@ -160,10 +211,7 @@ private fun NativeAccountSyncQueueLabel(
     }
 }
 
-/**
- * Keep read-only activity out of the grouped controls and announce each status as a unit:
- * an icon, a title, a detail, and an optional [count].
- */
+/** Announce each status, including its detail and any action, as a unit. */
 @Composable
 internal fun NativeAccountSyncStatus(
     icon: ImageVector,
@@ -171,16 +219,11 @@ internal fun NativeAccountSyncStatus(
     title: String,
     detail: String? = null,
     detailColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
-    count: String? = null,
-    inlineCount: Boolean = false,
+    modifier: Modifier = Modifier,
+    footer: (@Composable () -> Unit)? = null,
 ) {
-    val description = when {
-        !inlineCount || count == null -> detail
-        detail == null -> count
-        else -> stringResource(Res.string.generic_detail_pair, count, detail)
-    }
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .semantics(mergeDescendants = true) {}
             .padding(
@@ -205,24 +248,16 @@ internal fun NativeAccountSyncStatus(
         ) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.bodyLarge,
+                style = MaterialTheme.typography.bodyLarge.withContentDirection(),
             )
-            if (description != null) {
+            if (detail != null) {
                 Text(
-                    text = description,
+                    text = detail,
                     style = MaterialTheme.typography.bodyMedium.withContentDirection(),
                     color = detailColor,
                 )
             }
-        }
-        if (count != null && !inlineCount) {
-            Spacer(Modifier.width(12.dp))
-            KeyguardDeviceBadge(
-                // Centers the badge on the first line of the title.
-                modifier = Modifier
-                    .padding(top = 2.dp),
-                text = count,
-            )
+            footer?.invoke()
         }
     }
 }
@@ -252,3 +287,32 @@ private val KeyguardDevicesState.Health.mailboxIcon: ImageVector
         KeyguardDevicesState.Health.ERROR -> Icons.Outlined.ErrorOutline
         KeyguardDevicesState.Health.NEUTRAL -> Icons.Outlined.Info
     }
+
+@Preview
+@Composable
+private fun NativeSyncWaitingPreview() {
+    WizardPreview {
+        val rows = persistentListOf(
+            NativeAccountSyncState.Waiting(
+                key = "earlier",
+                icon = Icons.Outlined.History,
+                title = stringResource(Res.string.native_sync_waiting_earlier_changes_title),
+                text = stringResource(Res.string.native_sync_waiting_earlier_changes_text),
+                count = pluralStringResource(Res.plurals.native_sync_changes_plural, 2, 2),
+            ),
+            NativeAccountSyncState.Waiting(
+                key = "limit",
+                icon = Icons.Outlined.Speed,
+                title = stringResource(Res.string.native_sync_over_limit, "Ann"),
+                text = stringResource(Res.string.native_sync_over_limit_reset_text),
+                count = null,
+                onShowLimits = {},
+            ),
+        )
+        ProvideScaffoldLocalValues(expressive = true) {
+            Column(Modifier.widthIn(max = screenMaxWidth)) {
+                WaitingQueue(rows)
+            }
+        }
+    }
+}

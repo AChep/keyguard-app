@@ -31,7 +31,7 @@ class NativeAccountTablesMigrationTest {
             createVersion38(driver)
             Database.Schema.migrate(driver, 38, 40)
             // The fixture already includes the unrelated changes in migrations 40 and 41.
-            Database.Schema.migrate(driver, 42, 43)
+            Database.Schema.migrate(driver, 42, 44)
             schema(driver)
         }
         assertEquals(fresh, upgraded)
@@ -238,6 +238,7 @@ class NativeAccountTablesMigrationTest {
             "nativeInboxWait",
             "nativePeer",
             "nativeAsk",
+            "nativeItemConflict",
             "nativeOutbox",
             "nativeIntake",
             "nativeCopy",

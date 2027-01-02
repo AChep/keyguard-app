@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.provider.nativeaccount.share
 
+import com.artemchep.keyguard.common.exception.NativeItemChangedException
 import com.artemchep.keyguard.feature.nativeaccount.account.StatementAnswer
 import com.artemchep.keyguard.feature.nativeaccount.codec.Bundle
 import com.artemchep.keyguard.feature.nativeaccount.codec.PublicBytes
@@ -10,18 +11,62 @@ import com.artemchep.keyguard.provider.nativeaccount.nativeSnapshot
 import com.artemchep.keyguard.provider.nativeaccount.noteRow
 import com.artemchep.keyguard.provider.nativeaccount.rows.NativeAccountRows
 import com.artemchep.keyguard.provider.nativeaccount.save.NativeChange
+import com.artemchep.keyguard.provider.nativeaccount.save.NativeConflictIndex
 import com.artemchep.keyguard.provider.nativeaccount.save.NativePartChange
 import com.artemchep.keyguard.provider.nativeaccount.sync.NativeArrivals
 import com.artemchep.keyguard.provider.nativeaccount.sync.SyncDevice
 import com.artemchep.keyguard.provider.nativeaccount.sync.lockedTakingRemovals
+import com.artemchep.keyguard.provider.nativeaccount.testNativeAccountSave
 import com.artemchep.keyguard.provider.nativeaccount.text
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class NativeShareRevocationTest {
+    @Test
+    fun viewOnlyGrantsAllowComparisonAndTheKeptCopyLosesItsShortcut() = runBlocking<Unit> {
+        val host = shareableHost()
+        val home = host.hostCreate("Household")
+        val writer = inviteGuest(host, "Writer")
+        val reader = inviteGuest(host, "Reader")
+        host.hostGrant(home, writer.person, GrantLevel.Edit)
+        val view = host.hostGrant(home, reader.person, GrantLevel.View)
+        val note = noteRow("Travel")
+        host.saved(NativeChange.NewItem(note, home.toString()))
+        handOver(host, writer)
+        handOver(host, reader)
+        writer.renameItem(note.cipherId, "From writer")
+        host.renameItem(note.cipherId, "From owner")
+        handOver(writer, host)
+        handOver(host, reader)
+
+        val review = testNativeAccountSave(reader.manager).review
+        val account = reader.accountId
+        val index = assertIs<NativeConflictIndex.Ready>(review.index(account, includeNames = true).first())
+        val item = index.items.getValue(note.cipherId)
+        assertEquals("Household", item.collection)
+        assertFalse(item.target.canEdit)
+        val shared = review.snapshot(account, item.target, refresh = false)
+        val field = shared.fields.single()
+        assertTrue(field.complete)
+        assertFailsWith<NativeItemChangedException> { review.resolve(account, field, field.alternatives.first().entry) }
+
+        host.hostRemove(RemovalTarget.Revoke(view))
+        handOver(host, reader)
+        assertNotNull(reader.keptRowOf(home, note.cipherId))
+        assertTrue(reader.database.nativeItemConflictQueries.getByAccountId(account).executeAsList().isEmpty())
+        assertFalse(review.isCurrent(account, shared).first())
+        assertFailsWith<NativeItemChangedException> { review.snapshot(account, item.target, refresh = true) }
+        reader.checkAgainstRebuild()
+    }
+
     @Test
     fun isolatedCutPreservesUnrelatedRevisionsAndJudgesTheOfflineSuffix() {
         val host = shareableHost()

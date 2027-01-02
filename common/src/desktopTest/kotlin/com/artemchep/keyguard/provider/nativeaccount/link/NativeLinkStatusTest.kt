@@ -2,27 +2,41 @@ package com.artemchep.keyguard.provider.nativeaccount.link
 
 import com.artemchep.keyguard.common.io.bind
 import com.artemchep.keyguard.common.model.SyncFailureCause
+import com.artemchep.keyguard.feature.nativeaccount.codec.Bundle
 import com.artemchep.keyguard.provider.keyguard.session.eventually
 import com.artemchep.keyguard.provider.keyguard.session.realTime
+import com.artemchep.keyguard.provider.keyguard.transport.KeyguardRelayQueues
 import com.artemchep.keyguard.provider.keyguard.transport.RelayError
 import com.artemchep.keyguard.provider.keyguard.transport.RelayHoldState
 import com.artemchep.keyguard.provider.keyguard.transport.TestRelay
+import com.artemchep.keyguard.provider.nativeaccount.noteRow
 import com.artemchep.keyguard.provider.nativeaccount.people.NativeDevicePresence
+import com.artemchep.keyguard.provider.nativeaccount.save.NativeChange
+import com.artemchep.keyguard.provider.nativeaccount.sync.NativeDeviceIssue
 import com.artemchep.keyguard.provider.nativeaccount.sync.NativeFetchEnd
+import com.artemchep.keyguard.provider.nativeaccount.sync.NativeItemWaits
 import com.artemchep.keyguard.provider.nativeaccount.sync.NativeSyncSnapshot
 import com.artemchep.keyguard.provider.nativeaccount.sync.NativeSyncStatus
 import com.artemchep.keyguard.provider.nativeaccount.sync.SyncDevice
 import com.artemchep.keyguard.provider.nativeaccount.sync.TestMail
 import com.artemchep.keyguard.provider.nativeaccount.sync.firstDevice
+import com.artemchep.keyguard.provider.nativeaccount.sync.laterBuildSettings
 import com.artemchep.keyguard.provider.nativeaccount.sync.pairDevice
+import com.artemchep.keyguard.provider.nativeaccount.sync.queueOnly
+import com.artemchep.keyguard.provider.nativeaccount.sync.queueWithRefusedChanges
 import com.artemchep.keyguard.provider.nativeaccount.sync.settle
+import com.artemchep.keyguard.provider.nativeaccount.sync.slotTo
+import com.artemchep.keyguard.provider.nativeaccount.sync.takeByHand
+import com.artemchep.keyguard.provider.nativeaccount.sync.tinyMail
 import com.artemchep.keyguard.provider.nativeaccount.testNativeBlobStore
 import com.artemchep.keyguard.provider.nativeaccount.testNativeCrypto
 import com.artemchep.keyguard.provider.nativeaccount.usecase.SyncByNativeAccountTokenImpl
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.produceIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
@@ -42,6 +56,166 @@ import kotlin.time.Duration.Companion.seconds
  * fetching as they change.
  */
 class NativeLinkStatusTest {
+    @Test
+    fun rejectedMessageOnlyFlagsItsRecipientWhileItsOriginalChangesArePending() = realTime {
+        val a = firstDevice("A")
+        val b = pairDevice(a, "B")
+        val c = pairDevice(a, "C")
+        val previous = a.saved(NativeChange.NewItem(noteRow("Previous"))).entries
+        settle(listOf(a, b, c))
+        val mail = TestMail()
+        val queue = a.queueWithRefusedChanges(mail, b)
+        LinkedVault(a, mail.relay, queues = KeyguardRelayQueues { queue }).use { vault ->
+            val status = a.linkedStatus(vault)
+            val hold = vault.hold()
+            assertFalse(vault.links.leave.leaveDue(a.accountId))
+            val blocked = status.await(a) { it.mailboxLimited && it.deviceIssues.isNotEmpty() }
+            assertEquals(mapOf(b.device to NativeDeviceIssue.RelaySize(a.device)), blocked.deviceIssues)
+            assertEquals(4, queue.count("PUT", a.slotTo(b.device)))
+            assertEquals(1, status.affectedDevices(a.accountId).first())
+            assertEquals(12, mail.opened(a, c).sumOf { it.entries.size })
+            // Replace the rejected work without changing the registration or clearing the whole outbox.
+            val issues = status.deviceIssues(a.accountId).produceIn(this)
+            try {
+                assertEquals(blocked.deviceIssues, issues.receive())
+                a.queueOnly(b, previous)
+                assertTrue(withTimeout(10.seconds) { issues.receive() }.isEmpty())
+                assertTrue(status.status(a.accountId).first().outbox.any { it.device == b.device && it.count > 0 })
+            } finally {
+                issues.cancel()
+            }
+            hold.cancelAndJoin()
+            assertTrue(vault.links.leave.sizeBlocks(a.accountId).first().isEmpty())
+        }
+    }
+
+    @Test
+    fun aLiveExchangeClearsTheSizeWarningAndDeliversTheChanges() = realTime {
+        val a = firstDevice("A")
+        val b = pairDevice(a, "B")
+        settle(listOf(a, b))
+        val mail = TestMail()
+        val queue = a.queueWithRefusedChanges(mail, b)
+        LinkedVault(a, mail.relay, queues = KeyguardRelayQueues { queue }).use { vault ->
+            val status = a.linkedStatus(vault)
+            vault.hold()
+            assertFalse(vault.links.leave.leaveDue(a.accountId))
+            val blocked = status.await(a) { it.deviceIssues.isNotEmpty() }
+            assertEquals(mapOf(b.device to NativeDeviceIssue.RelaySize(a.device)), blocked.deviceIssues)
+            assertTrue(blocked.mailboxLimited)
+            assertEquals(12, blocked.outbox.single().count)
+            LinkedVault(b, mail.relay).use { peer ->
+                peer.hold()
+                status.await(a) { it.presence[b.device]?.connected == true && it.deviceIssues.isEmpty() }
+                status.await(a) { it.outbox.isEmpty() && it.deviceIssues.isEmpty() }
+                assertEquals(0, status.affectedDevices(a.accountId).first())
+                awaitSynced(a, b)
+                assertTrue(mail.opened(a, b).all { it.entries.isEmpty() })
+            }
+        }
+    }
+
+    @Test
+    fun relayRefusalEndsWithItsConnectionEvenIfNothingHasLeftTheOutbox() = realTime {
+        val a = firstDevice("A")
+        val b = pairDevice(a, "B")
+        settle(listOf(a, b))
+        val mail = TestMail()
+        val queue = a.queueWithRefusedChanges(mail, b)
+        LinkedVault(a, mail.relay, queues = KeyguardRelayQueues { queue }).use { vault ->
+            val status = a.linkedStatus(vault)
+            vault.hold()
+            assertFalse(vault.links.leave.leaveDue(a.accountId))
+            status.await(a) { b.device in it.deviceIssues }
+            val reconnect = CompletableDeferred<Unit>()
+            vault.wireOf().beforeDial = { reconnect.await() }
+            vault.wireOf().dropAll()
+            val closed = status.await(a) { it.running && it.relay !is RelayHoldState.Open && it.deviceIssues.isEmpty() }
+            assertEquals(12, closed.outbox.single().count)
+            assertEquals(0, status.affectedDevices(a.accountId).first())
+            reconnect.complete(Unit)
+            status.await(a) { it.relay is RelayHoldState.Open }
+            assertFalse(vault.links.leave.leaveDue(a.accountId))
+            status.await(a) { b.device in it.deviceIssues }
+            assertTrue(NativeRelayStorage(a.manager).set(a.accountId, false))
+            status.await(a) { it.outbox.isEmpty() && it.deviceIssues.isEmpty() }
+            assertEquals(0, status.affectedDevices(a.accountId).first())
+        }
+    }
+
+    @Test
+    fun aControlMessageSizeLimitIsAccountWideEvenWhenANewChangeArrives() = realTime {
+        val a = firstDevice("A")
+        val b = pairDevice(a, "B")
+        settle(listOf(a, b))
+        val mail = tinyMail()
+        // A format-one setting is ordinary work. It will be left to a live session,
+        // and only the separate message about the local tips hits a terminal size limit.
+        takeByHand(a, a, Bundle(statements = listOf(a.laterBuildSettings(1uL))))
+        LinkedVault(a, mail.relay).use { vault ->
+            val status = a.linkedStatus(vault)
+            vault.hold()
+            assertFalse(vault.links.leave.leaveDue(a.accountId))
+            val control = status.await(a) { it.mailboxLimited }
+            assertTrue(control.outbox.isEmpty())
+            assertTrue(control.deviceIssues.isEmpty())
+            a.saved(NativeChange.NewItem(noteRow("Later")))
+            assertTrue(status.await(a) { it.outbox.isNotEmpty() }.deviceIssues.isEmpty())
+            assertEquals(0, status.affectedDevices(a.accountId).first())
+        }
+    }
+
+    @Test
+    fun observedVersionMismatchClearsOnAgreementAndDoesNotSurviveTheLink() = realTime {
+        val a = firstDevice("A")
+        val b = pairDevice(a, "B")
+        settle(listOf(a, b))
+        b.formats = listOf(2uL)
+        b.restart()
+        val relay = TestRelay()
+        LinkedVault(a, relay).use { local ->
+            LinkedVault(b, relay).use { peer ->
+                val status = a.linkedStatus(local)
+                val mismatch = mapOf(b.device to NativeDeviceIssue.VersionMismatch(a.device))
+                // A read must not acquire a lease.
+                assertEquals(0, status.affectedDevices(a.accountId).first())
+                assertNull(local.link())
+                local.hold()
+                peer.hold()
+                val failed = status.await(a) { it.deviceIssues.isNotEmpty() }
+                assertEquals(mismatch, failed.deviceIssues)
+                assertEquals(mismatch, status.deviceIssues(a.accountId).first())
+                assertEquals(1, status.affectedDevices(a.accountId).first())
+                assertTrue(failed.outbox.isEmpty() && failed.inbox.isEmpty())
+
+                // The active link may outlive visibility of the profile.
+                val profile = a.locked { it.profileQueries.getByAccountId(a.accountId).executeAsOne() }
+                a.locked { db ->
+                    db.profileQueries.insert(profile.data_.copy(hidden = true), profile.accountId, profile.profileId)
+                }
+                assertTrue(status.deviceIssues(a.accountId).first().isEmpty())
+                a.locked { db -> db.profileQueries.insert(profile.data_, profile.accountId, profile.profileId) }
+                assertEquals(mismatch, status.deviceIssues(a.accountId).first())
+
+                peer.lock()
+                b.formats = listOf(1uL)
+                peer.unlock()
+                peer.hold()
+                status.await(a) { it.deviceIssues.isEmpty() && it.presence[b.device]?.connected == true }
+                assertEquals(0, status.affectedDevices(a.accountId).first())
+
+                peer.lock()
+                b.formats = listOf(2uL)
+                peer.unlock()
+                peer.hold()
+                status.await(a) { it.deviceIssues == mismatch }
+                local.lock()
+                assertTrue(status.await(a) { !it.running }.deviceIssues.isEmpty())
+                assertTrue(status.deviceIssues(a.accountId).first().isEmpty())
+            }
+        }
+    }
+
     @Test
     fun `the sync caller reports what happened after the last lease closed`() = realTime {
         val relay = TestRelay()
@@ -178,6 +352,7 @@ class NativeLinkStatusTest {
         db = manager,
         links = vault.links,
         presence = NativeDevicePresence(manager, sessions),
+        itemWaits = NativeItemWaits(manager, testNativeCrypto),
         supervisor = null,
         clock = clock,
         failures = vault.failures,

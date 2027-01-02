@@ -141,6 +141,7 @@ sealed interface VaultItem2 {
         override val title: AnnotatedString,
         override val text: String?,
         val searchContextBadge: SearchContextBadge? = null,
+        val hasConflicts: Boolean = false,
         override val favourite: Boolean,
         override val attachments: Boolean,
         val shapeState: Int = ShapeState.ALL,

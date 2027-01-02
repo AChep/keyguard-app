@@ -122,7 +122,7 @@ fun SyncStatusPill(
     modifier: Modifier = Modifier,
     hasPendingInvitations: Boolean = false,
 ) {
-    val active = status.state != DSyncStatus.State.UP_TO_DATE
+    val active = status.state != DSyncStatus.State.UP_TO_DATE && status.state != DSyncStatus.State.CHECKING
     val lingering = rememberLingering(active)
     val invitation = rememberInvitationHint(hasPendingInvitations, active)
     AnimatedVisibility(

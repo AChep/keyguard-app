@@ -89,6 +89,8 @@ internal class NativeRevocation(
             ensureActive()
             database.nativeCopyQueries.deleteLostCiphers(accountId, batch.map(ItemIds::text))
         }
+        // A kept copy can reuse the live cipher id without a cascading delete.
+        database.nativeItemConflictQueries.deleteByCollection(accountId, collection.toString())
         database.collectionQueries.deleteByCollectionId(collection.toString())
     }
 

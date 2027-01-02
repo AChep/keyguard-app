@@ -64,6 +64,7 @@ fun FlatSimpleNote(
     onClick: (() -> Unit)? = null,
     enabled: Boolean = true,
     icon: Boolean = true,
+    rowModifier: Modifier = Modifier,
 ) {
     val tintColor = when (type) {
         SimpleNote.Type.OK -> MaterialTheme.colorScheme.ok
@@ -85,6 +86,7 @@ fun FlatSimpleNote(
     }
     FlatItemLayoutExpressive(
         modifier = modifier,
+        rowModifier = rowModifier,
         backgroundColor = surfaceColor
             .combineAlpha(DisabledEmphasisAlpha),
         contentColor = contentColor,

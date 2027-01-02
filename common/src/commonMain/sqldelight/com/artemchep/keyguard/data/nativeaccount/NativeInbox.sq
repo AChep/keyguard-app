@@ -184,6 +184,24 @@ WHERE
     accountId = :accountId
 GROUP BY objectId;
 
+-- One count per combination of dependencies, even when several rows describe one
+-- object. The giver identifies the device that delivered it, not its author.
+-- Keep waits without a receipt. Only the first local receipt for this delivery
+-- contributes to the age, even if the dependencies have changed since.
+getPeerWaitKinds:
+SELECT kinds, waitsKinds, count(*) AS objects, min(firstReceived) AS oldest
+FROM (
+    SELECT group_concat(DISTINCT w.kind) AS kinds, group_concat(DISTINCT w.waitsKind) AS waitsKinds,
+           min(i.receivedAt) AS firstReceived
+    FROM nativeInboxWait w INDEXED BY idx_nativeInboxWait_object
+    LEFT JOIN nativeInbox i ON
+        i.accountId = w.accountId AND i.giver = w.giver AND
+        i.kind = w.kind AND i.objectId = w.objectId
+    WHERE w.accountId = :accountId AND w.giver = :giver
+    GROUP BY w.objectId
+)
+GROUP BY kinds, waitsKinds;
+
 -- What waits of the object :objectId of :kind, from any giver: each row's giver,
 -- whether it holds a payload, and the deviceAdd it holds.
 getStoredParts:

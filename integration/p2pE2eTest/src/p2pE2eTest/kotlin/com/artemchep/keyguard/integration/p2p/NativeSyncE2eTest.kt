@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.integration.p2p
 
+import com.artemchep.keyguard.common.model.DKeyguardTransport
 import com.artemchep.keyguard.core.store.bitwarden.P2pNetwork
 import com.artemchep.keyguard.feature.p2psync.transport.ByteStream
 import com.artemchep.keyguard.feature.p2psync.transport.ConnectRole
@@ -13,6 +14,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 import org.junit.Assume.assumeTrue
@@ -53,21 +55,27 @@ class NativeSyncE2eTest {
         nativeDevices(bed, Transports.relayOnly(), storage = true, codeNetwork) { a, b ->
             onPaired()
             val item = a.add("Mailbox only")
+            assertTrue(item in a.transfers.sendingTo(b))
             val sent = a.links.exchangeResult(a.id)
             assertEquals(NativeFetchEnd.Done, sent.mailbox?.end)
             assertFalse(sent.done, "Leaving mail alone is not an exchange with the other device")
             assertNull(a.links.link(a.id))
+            assertNull(a.transfers.connectionTo(b).first())
+            assertFalse(item in a.transfers.sendingTo(b))
             assertNull(b.read(item))
             bed.relay.restart()
             val received = b.links.exchangeResult(b.id)
             assertTrue(received.done)
             assertEquals(NativeFetchEnd.Done, received.mailbox?.end)
             assertEquals("Mailbox only", b.read(item)?.name)
+            b.assertSingleNoteEditFrom(item, a)
             assertNull(b.links.link(b.id))
+            assertNull(b.transfers.connectionTo(a).first())
             val reply = b.add("Reply")
             assertEquals(NativeFetchEnd.Done, b.links.exchangeResult(b.id).mailbox?.end)
             assertTrue(a.links.exchange(a.id))
             assertEquals("Reply", a.read(reply)?.name)
+            a.assertSingleNoteEditFrom(reply, b)
         }
     }
 }
@@ -122,6 +130,12 @@ private fun interruptedSession(
     turn: RelayServer.Turn? = null,
 ) = p2pScenario(turn = turn, requireToken = false) { bed ->
     val network = InterruptedTransport(factory)
+    val expected = when (expectedPath) {
+        TransportPath.HOST -> DKeyguardTransport.LAN
+        TransportPath.SRFLX -> DKeyguardTransport.STUN
+        TransportPath.RELAY -> DKeyguardTransport.TURN
+        null -> DKeyguardTransport.RELAY
+    }
     nativeDevices(bed, network, storage = false) { a, b ->
         coroutineScope {
             val left = launch { a.links.hold(a.id) }
@@ -130,12 +144,15 @@ private fun interruptedSession(
                 val first = b.add("Before")
                 withTimeout(60.seconds) {
                     while (a.read(first) == null || !a.settledWith(b) || !b.settledWith(a)) delay(50)
+                    a.transfers.connectionTo(b).first { it?.transport == expected }
+                    b.transfers.connectionTo(a).first { it?.transport == expected }
                 }
                 val initial = network.connections.get()
                 network.armed.set(true)
                 val body = "a".repeat(150_000)
                 val item = a.add("Interrupted", body)
                 withTimeout(20.seconds) { network.disconnected.await() }
+                withTimeout(20.seconds) { a.transfers.connectionTo(b).first { it == null } }
                 assertNull(b.read(item), "A partial frame sequence must not publish a row")
                 val other = b.add("Saved offline")
                 if (expectedPath == null) bed.relay.restart()
@@ -143,10 +160,14 @@ private fun interruptedSession(
                 withTimeout(90.seconds) {
                     while (b.read(item) == null || a.read(other) == null) delay(100)
                     while (!a.settledWith(b) || !b.settledWith(a)) delay(100)
+                    a.transfers.connectionTo(b).first { it?.transport == expected }
+                    b.transfers.connectionTo(a).first { it?.transport == expected }
                 }
                 assertTrue(network.connections.get() > initial)
                 assertTrue(body == b.read(item)?.notes)
+                b.assertSingleNoteEditFrom(item, a)
                 assertEquals("Saved offline", a.read(other)?.name)
+                a.assertSingleNoteEditFrom(other, b)
                 assertEquals("Before", a.read(first)?.name)
                 if (expectedPath != null) assertEquals(setOf(expectedPath), network.paths.toSet())
             } finally {

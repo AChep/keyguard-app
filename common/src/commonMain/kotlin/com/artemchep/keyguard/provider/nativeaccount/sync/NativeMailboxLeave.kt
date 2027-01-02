@@ -53,13 +53,20 @@ import kotlinx.atomicfu.locks.synchronized
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.buffer
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
@@ -339,6 +346,15 @@ class NativeMailboxLeave(
     private val limited = MutableStateFlow<Set<String>>(emptySet())
 
     internal val limitedAccounts: StateFlow<Set<String>> get() = limited
+
+    /** Observe an existing loop only. A new relay or a released link retires its refusals. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    internal fun sizeBlocks(accountId: String): Flow<Map<Id, NativeMailboxBlock>> = loops
+        .map { it[accountId] }
+        .distinctUntilChanged()
+        .flatMapLatest { it?.sizeBlocks() ?: flowOf(emptyMap()) }
+        .buffer(0)
+        .distinctUntilChanged()
 
     /** TEST ONLY: called between the making of a leave's items and the check of its state. */
     internal var beforeCheck: (suspend (accountId: String, receiver: Id) -> Unit)? = null
@@ -722,26 +738,46 @@ class NativeMailboxLeave(
          */
         var unsupportedOn: RelayHoldState.Open? = null
         var connection: On? = null
-        private val blocked = HashMap<Id, Long>()
+        private val blocked = MutableStateFlow<Map<Id, SizeRefusal>>(emptyMap())
+
+        // A control message (ends or asks alone) may hit the very same limit. It
+        // says nothing about this receiver's queued changes, even if some arrive later.
+        fun sizeBlocks(): Flow<Map<Id, NativeMailboxBlock>> =
+            combine(blocked, state, sessions.runningPeers(accountId)) { refusals, current, live ->
+                buildMap {
+                    refusals.forEach { (receiver, refusal) ->
+                        if (refusal.open === current && receiver !in live && !refusal.work.rows.isEmpty) {
+                            put(receiver, refusal.work)
+                        }
+                    }
+                }
+            }
 
         fun block(
             receiver: Id,
-            stateNumber: Long,
+            open: RelayHoldState.Open,
+            work: NativeMailboxBlock,
         ) {
-            synchronized(waits) { blocked[receiver] = stateNumber }
+            blocked.update { it + (receiver to SizeRefusal(open, work)) }
             limited.update { it + accountId }
         }
 
         fun connected(
             on: On,
-            stateNumber: Long,
+            snapshot: Snapshot,
         ) {
-            synchronized(waits) {
-                if (on !== connection) blocked.clear()
-                blocked.keys.retainAll(blocked.filterValues { it == stateNumber }.keys)
-                connection = on
-                if (blocked.isEmpty()) limited.update { it - accountId }
+            blocked.update { blocks ->
+                blocks.filterValues {
+                    it.open === on.open && it.work.local == snapshot.me && it.work.stateNumber == snapshot.stateNumber
+                }
             }
+            connection = on
+            if (blocked.value.isEmpty()) limited.update { it - accountId }
+        }
+
+        fun clearBlocks() {
+            blocked.value = emptyMap()
+            limited.update { it - accountId }
         }
 
         /** The writes of the leave under way. */
@@ -808,7 +844,7 @@ class NativeMailboxLeave(
         ): Long = synchronized(waits) {
             val backOff = retries[receiver]?.let { -it.at.elapsedNow().inWholeMilliseconds } ?: 0L
             when {
-                receiver in blocked -> AGE_LOOK_MS
+                receiver in blocked.value -> AGE_LOOK_MS
 
                 backOff > 0 -> backOff
 
@@ -874,14 +910,18 @@ class NativeMailboxLeave(
 
         /** Of the receivers that were due, only [due] are: the grace of the others starts again once they are. */
         fun dueAre(due: Set<Id>) {
-            synchronized(waits) {
-                since.keys.retainAll(due)
-                blocked.keys.retainAll(due)
-            }
+            synchronized(waits) { since.keys.retainAll(due) }
+            blocked.update { it.filterKeys(due::contains) }
+            if (blocked.value.isEmpty()) limited.update { it - accountId }
         }
 
         override fun toString(): String = "Loop"
     }
+
+    private class SizeRefusal(
+        val open: RelayHoldState.Open,
+        val work: NativeMailboxBlock,
+    )
 
     private class Retry(
         val delayMs: Long,
@@ -1014,10 +1054,10 @@ class NativeMailboxLeave(
             state: RelayHoldState,
             items: List<Sealed>,
             snapshot: Snapshot,
-        ): Outcome? = when {
-            state !== open -> Outcome.Again
-            items.any { it.bytes.size > budget.wireLimit } -> Outcome.Blocked(snapshot.stateNumber)
-            else -> null
+        ): Outcome? {
+            if (state !== open) return Outcome.Again
+            return items.firstOrNull { it.bytes.size > budget.wireLimit }
+                ?.let { Outcome.Blocked(snapshot, it.ids) }
         }
 
         fun accepted(slot: String) {
@@ -1028,10 +1068,11 @@ class NativeMailboxLeave(
         // learning the ceiling. Only immediate retries consume the replan allowance.
         fun rejected(
             slot: String,
-            bytes: Int,
+            item: Sealed,
             delay: Long?,
             snapshot: Snapshot,
         ): Outcome {
+            val bytes = item.bytes.size
             if (delay != null) {
                 val previous = temporary[slot]?.takeIf { it.bytes == bytes }
                 val count = (previous?.count ?: 0) + 1
@@ -1045,7 +1086,7 @@ class NativeMailboxLeave(
             return when {
                 delay != null -> Outcome.Failed(delay)
                 replans++ < MAX_REPLANS -> Outcome.Again
-                else -> Outcome.Blocked(snapshot.stateNumber)
+                else -> Outcome.Blocked(snapshot, item.ids)
             }
         }
 
@@ -1074,8 +1115,11 @@ class NativeMailboxLeave(
         val previous = loop.snapshot
         val due = db.mutate(TAG) { database ->
             database.transactionWithResult { readDue(database, loop.accountId, now, previous, this) }
-        }.bind() ?: return Turned(AGE_LOOK_MS)
-        val snapshot = due.snapshot ?: return Turned(AGE_LOOK_MS)
+        }.bind()
+        val snapshot = due?.snapshot ?: run {
+            loop.clearBlocks()
+            return Turned(AGE_LOOK_MS)
+        }
         loop.snapshot = snapshot
         val notActive = due.notActiveRemovals + due.notActiveOthers
         loop.dueAre((due.withRows + due.endsAlone + notActive).toHashSet())
@@ -1089,7 +1133,7 @@ class NativeMailboxLeave(
         val limits = open?.limits?.mailboxQueue
         // A relay without queue slots, on this connection, or no connection: nothing is left; rows still age.
         if (ticket == null || limits == null || open == loop.unsupportedOn) {
-            limited.update { it - loop.accountId }
+            loop.clearBlocks()
             return Turned(AGE_LOOK_MS, undone = anyDue)
         }
         loop.unsupportedOn = null
@@ -1097,7 +1141,7 @@ class NativeMailboxLeave(
         val relayWait = loop.relayWait()
         if (relayWait > 0 && anyDue) return Turned(relayWait, undone = true)
         val on = loop.connection?.takeIf { it.open === open } ?: On(ticket, open)
-        loop.connected(on, snapshot.stateNumber)
+        loop.connected(on, snapshot)
         val tally = Tally()
         for ((receiver, endsAlone) in active) {
             val wait = loop.waitOf(receiver, force)
@@ -1282,13 +1326,13 @@ class NativeMailboxLeave(
             null
         }
 
-        // A session opened meanwhile: it hands the rest.
         is Outcome.Blocked -> {
-            loop.block(receiver, outcome.stateNumber)
+            loop.block(receiver, open, outcome.work)
             tally.waits(AGE_LOOK_MS)
             null
         }
 
+        // A session opened meanwhile: it hands the rest.
         Outcome.BySession -> {
             loop.bySession(receiver)
             tally.sent = true
@@ -1322,6 +1366,7 @@ class NativeMailboxLeave(
 
         Outcome.Unsupported -> {
             loop.unsupportedOn = open
+            loop.clearBlocks()
             Turned(AGE_LOOK_MS, undone = true)
         }
     }
@@ -1488,7 +1533,12 @@ class NativeMailboxLeave(
         /** Nothing to leave: no request went. */
         data object Empty : Outcome
 
-        class Blocked(val stateNumber: Long) : Outcome
+        class Blocked(
+            snapshot: Snapshot,
+            rows: NativeOutboxIds,
+        ) : Outcome {
+            val work = NativeMailboxBlock(snapshot.me, snapshot.stateNumber, rows)
+        }
 
         /** The state moved on, or a removal stopped it: the next turn starts over. */
         data object Again : Outcome
@@ -1530,7 +1580,7 @@ class NativeMailboxLeave(
         /** Nothing to leave now. */
         data object None : Made
 
-        data object Blocked : Made
+        class Blocked(val rows: NativeOutboxIds = NativeOutboxIds()) : Made
 
         /** The state moved on since the turn read it: the next turn starts over. */
         data object Stale : Made
@@ -1633,7 +1683,7 @@ class NativeMailboxLeave(
         }.bind()
         val making = when (made) {
             Made.None -> return Outcome.Empty
-            Made.Blocked -> return Outcome.Blocked(snapshot.stateNumber)
+            is Made.Blocked -> return Outcome.Blocked(snapshot, made.rows)
             Made.Stale -> return Outcome.Again
             is Made.Later -> return Outcome.Later(made.untilMs, snapshot.stateNumber)
             is Made.Items -> made.making
@@ -1809,7 +1859,7 @@ class NativeMailboxLeave(
         RelayQueueResult.Unsupported -> Outcome.Unsupported
 
         is RelayQueueResult.TooLarge -> loop.connection?.takeIf { loop.state.value === it.open }
-            ?.rejected(ref.slot, item.bytes.size, answer.retryAfterSeconds, snapshot) ?: Outcome.Again
+            ?.rejected(ref.slot, item, answer.retryAfterSeconds, snapshot) ?: Outcome.Again
 
         is RelayQueueResult.Failed -> if (mayHaveGone(answer.error)) {
             isInSlot(loop, ref, item, snapshot)
@@ -1996,7 +2046,7 @@ class NativeMailboxLeave(
             if (asks.isNotEmpty()) {
                 val none = emptyList<Id>()
                 val leaving = leaveItems(store, bytes, receiver, none, none, true, person, giverState, asks, budget)
-                if (leaving.asksLeft.isEmpty()) return Made.Blocked
+                if (leaving.asksLeft.isEmpty()) return Made.Blocked()
                 val digest = leaving.items.firstOrNull()?.bundle?.ends?.takeIf { leaving.endsLeft }?.digest(primitives)
                 return making(leaving.items, NativeOutboxIds(), null, digest)
             }
@@ -2012,7 +2062,7 @@ class NativeMailboxLeave(
             }
             val alone = LeftItem(Bundle(ends = ends), emptyList(), emptyList())
             val size = MailboxItems.signedSize(giverState.statements.account.host, snapshot.me, receiver, alone.bundle)
-            if (size > budget.signedLimit) return Made.Blocked
+            if (size > budget.signedLimit) return Made.Blocked()
             return making(listOf(alone), NativeOutboxIds(), null, digest)
         }
         // A device that is not active keeps few rows: all of them, which its letter answers whole.
@@ -2022,7 +2072,7 @@ class NativeMailboxLeave(
             val letter = letterOf(outbox, peers, store, bytes, receiver, person, rows, giverState, budget)
             return when (letter) {
                 Letter.None -> Made.None
-                Letter.Blocked -> Made.Blocked
+                Letter.Blocked -> Made.Blocked()
                 is Letter.Later -> Made.Later(letter.untilMs)
                 is Letter.Items -> making(letter.items, NativeOutboxIds(), rows, null)
             }
@@ -2054,7 +2104,7 @@ class NativeMailboxLeave(
         val endsDue = endsOnly && digest != null && isEndsAloneDue(accountId, peers.told(receiver), digest)
         if (items.isEmpty() || (endsOnly && !endsDue)) {
             outbox.remove(receiver, drop)
-            if (blocked.isNotEmpty()) return Made.Blocked
+            if (blocked.isNotEmpty()) return Made.Blocked(NativeOutboxIds(statements = leaving.blockedBySize))
             // Nothing goes, ends neither: a fetch's notice it was made after is answered.
             consumed(accountId, receiver, tookAt)
             return Made.None

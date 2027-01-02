@@ -57,7 +57,7 @@ class NativeReviewSceneTest {
             assertTrue(scroll(0f, body.config[SemanticsProperties.VerticalScrollAxisRange].maxValue()))
             advanceTimeBy(1_000)
             val prompt = nodeWithText(
-                "Save this version as a new change? Other devices will receive it when they sync.",
+                "Keep this field deleted? Other devices will receive this change when they sync.",
             )
             assertTrue(prompt.boundsInRoot.height > 0f)
             assertTrue(prompt.boundsInRoot.bottom <= body.boundsInRoot.bottom)

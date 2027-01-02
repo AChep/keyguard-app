@@ -7,12 +7,14 @@ import com.artemchep.keyguard.feature.nativeaccount.give.IntakeLimits
 import com.artemchep.keyguard.feature.nativeaccount.write.RemovalTarget
 import com.artemchep.keyguard.provider.keyguard.session.eventually
 import com.artemchep.keyguard.provider.keyguard.session.realTime
+import com.artemchep.keyguard.provider.keyguard.transport.KeyguardRelayQueues
 import com.artemchep.keyguard.provider.keyguard.transport.TestRelay
 import com.artemchep.keyguard.provider.nativeaccount.link.FAST_LINK_TIMINGS
 import com.artemchep.keyguard.provider.nativeaccount.link.LinkedVault
 import com.artemchep.keyguard.provider.nativeaccount.link.nameOf
 import com.artemchep.keyguard.provider.nativeaccount.noteRow
 import com.artemchep.keyguard.provider.nativeaccount.save.NativeChange
+import com.artemchep.keyguard.provider.nativeaccount.sync.NativeDeviceIssue
 import com.artemchep.keyguard.provider.nativeaccount.sync.NativeMailboxFetch
 import com.artemchep.keyguard.provider.nativeaccount.sync.NativeSessionEnd
 import com.artemchep.keyguard.provider.nativeaccount.sync.SyncDevice
@@ -21,12 +23,16 @@ import com.artemchep.keyguard.provider.nativeaccount.sync.leaving
 import com.artemchep.keyguard.provider.nativeaccount.sync.leftItems
 import com.artemchep.keyguard.provider.nativeaccount.sync.link
 import com.artemchep.keyguard.provider.nativeaccount.sync.makeItem
+import com.artemchep.keyguard.provider.nativeaccount.sync.nextIntakeDay
+import com.artemchep.keyguard.provider.nativeaccount.sync.queueWithRefusedChanges
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.produceIn
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
@@ -36,6 +42,7 @@ import java.util.concurrent.atomic.AtomicLong
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -74,12 +81,66 @@ class NativeIntakeLinkTest {
             eventually { polls.get() >= SPENT_POLLS }
             assertEquals(started, cast.h1.sessions.started(cast.h1.accountId), "A session with a spent sender ran.")
             assertNull(cast.h1.nameOf(anns.cipherId))
+            val issues = host.links.diagnostics.observe(cast.h1.accountId, assertNotNull(host.link()))
+            val pause = assertIs<NativeDeviceIssue.DailyLimit>(issues.first().getValue(cast.a1.device))
+            assertEquals(cast.h1.device, pause.local)
+            assertEquals(nextIntakeDay(cast.h1.now), pause.reset)
+            assertEquals(setOf(cast.a1.device), issues.first().keys)
+            val betweenLeases = host.links.diagnostics.observe(cast.h1.accountId, link = null)
+            assertEquals(mapOf(cast.a1.device to pause.copy(relayAvailable = false)), betweenLeases.first())
             // The next day it is dialled again, and what it brings is taken.
             cast.h1.now += 1.days
             eventually { cast.h1.nameOf(anns.cipherId) == "Ann's, while her device is spent" }
+            assertTrue(issues.first().isEmpty())
+            assertTrue(betweenLeases.first().isEmpty())
         } finally {
             host.close()
             ann.close()
+        }
+    }
+
+    @Test
+    fun aPausedSenderWithARefusedMessageDoesNotPromiseRelayDelivery() = realTime {
+        val cast = spentAnn()
+        val host = cast.h1
+        val mail = TestMail()
+        val queue = host.queueWithRefusedChanges(mail, cast.a1, cast.family.toString())
+        val timings = FAST_LINK_TIMINGS.copy(leaveGraceMs = WAIT_MILLIS)
+        LinkedVault(host, mail.relay, timings = timings, queues = KeyguardRelayQueues { queue }).use { local ->
+            local.hold()
+            eventually { local.link() != null }
+            val link = assertNotNull(local.link())
+            assertNotNull(link.awaitFirstRound())
+            val issues = local.links.diagnostics.observe(host.accountId, link)
+            val peer = cast.a1.device
+            assertTrue(assertIs<NativeDeviceIssue.DailyLimit>(issues.first()[peer]).relayAvailable)
+            assertFalse(link.leaveDue())
+            val both = issues.first()
+            assertEquals(setOf(peer), both.keys)
+            assertFalse(assertIs<NativeDeviceIssue.DailyLimit>(both[peer]).relayAvailable)
+            host.now += 1.days
+            assertEquals(mapOf(peer to NativeDeviceIssue.RelaySize(host.device)), issues.first())
+        }
+    }
+
+    @Test
+    fun lockingRetiresAnOpenPauseEvenWhenNoLinkIsRunning() = realTime {
+        val cast = spentAnn()
+        val id = cast.h1.accountId
+        LinkedVault(cast.h1, TestRelay()).use { vault ->
+            val prior = vault.links.diagnostics.observe(id, link = null)
+            val observations = prior.produceIn(this)
+            try {
+                assertEquals(setOf(cast.a1.device), withTimeout(SYNC_BOUND_MS) { observations.receive() }.keys)
+                assertNull(vault.link())
+                vault.lock()
+                assertTrue(withTimeout(SYNC_BOUND_MS) { observations.receive() }.isEmpty())
+                assertTrue(prior.first().isEmpty())
+                vault.unlock()
+                assertTrue(vault.links.diagnostics.observe(id, link = null).first().isEmpty())
+            } finally {
+                observations.cancel()
+            }
         }
     }
 

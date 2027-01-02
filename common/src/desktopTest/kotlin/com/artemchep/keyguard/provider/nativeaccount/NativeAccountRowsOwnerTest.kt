@@ -57,6 +57,32 @@ class NativeAccountRowsOwnerTest {
     }
 
     @Test
+    fun anIdCollisionOnlyIndexesConflictsOfTheVisibleOwner() {
+        val (lower, higher) = listOf(account.collection, account.createCollection()).sorted()
+        val id = newItemId()
+        val type = value("/type", text("SecureNote"))
+        arriveParts(higher, id, listOf(type, value("/name", text("Higher"))))
+        val branch = account.database.transactionWithResult {
+            val part = value("/notes", text("First"))
+            val written = account.write(WritePlace.Collection(higher), id, tick(), listOf(part))
+            rollback(written.map { account.entryBytes(it.id) })
+        }
+        arriveParts(higher, id, listOf(value("/notes", text("Second"))))
+        account.arrive(branch)
+        val index = account.database.nativeItemConflictQueries.getByAccountId(account.accountId)
+        val conflict = index.executeAsOne()
+        assertEquals(higher.toString(), conflict.collectionId)
+        assertEquals(1L, conflict.fieldCount)
+
+        arriveParts(lower, id, listOf(type, value("/name", text("Lower"))))
+        assertEquals("Lower", cipherOrNull(id)?.name)
+        assertTrue(index.executeAsList().isEmpty())
+        account.purge(listOf(id), of = lower)
+        assertEquals("Higher", cipherOrNull(id)?.name)
+        assertEquals(conflict, index.executeAsOne())
+    }
+
+    @Test
     fun `a blob that one id in two collections lists is of both items`() {
         val second = account.createCollection()
         val item = newItemId()

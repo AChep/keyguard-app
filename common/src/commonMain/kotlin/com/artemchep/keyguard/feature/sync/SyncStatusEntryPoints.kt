@@ -58,7 +58,7 @@ fun rememberSyncStatusState(): State<DSyncStatus> {
     val getSyncStatus = koinInject<GetSyncStatus>()
     return remember(getSyncStatus) {
         getSyncStatus()
-    }.collectAsState(DSyncStatus())
+    }.collectAsState(DSyncStatus(loading = true))
 }
 
 /**
@@ -153,6 +153,10 @@ internal fun syncStatusShortTitle(
     state: DSyncStatus.State,
 ): String = when (state) {
     DSyncStatus.State.UP_TO_DATE -> stringResource(Res.string.syncstatus_status_up_to_date)
+    DSyncStatus.State.WAITING -> stringResource(Res.string.native_waiting_headline)
+    DSyncStatus.State.DEVICE_ATTENTION -> stringResource(Res.string.syncstatus_needs_attention)
+    DSyncStatus.State.CHECKING -> stringResource(Res.string.native_waiting_checking)
+    DSyncStatus.State.UNAVAILABLE -> stringResource(Res.string.native_waiting_failed)
     DSyncStatus.State.SYNCING -> stringResource(Res.string.syncstatus_status_syncing)
     DSyncStatus.State.FAILED -> stringResource(Res.string.syncstatus_status_failed)
 }

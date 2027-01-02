@@ -153,18 +153,23 @@ If pairing fails, see [The devices won't pair](/docs/troubleshoot-peer-to-peer-s
 
 ## Check sync
 
-Keyguard syncs while it's open and unlocked. A relay helps devices find
-each other and can forward encrypted changes while a direct connection
-is unavailable.
+Keyguard syncs while open and unlocked. The relay helps devices find
+each other and forwards encrypted changes when needed.
 
-1. In **Settings**, open the account to see its sync status.
-2. Select the sync status at the top of the account. The **Sync** screen lists
-   the other devices and the changes waiting for each.
-3. To start a sync, select **Sync now**.
+1. In **Settings**, open the account and select its sync status.
+2. Select **Sync now**.
+
+On Android and desktop, select a device in **Sync**. **Waiting to send**
+lists queued changes. The relay may still hold sent changes.
+**Received changes** shows when each group's oldest change arrived, if known.
+
+**Items waiting** lists missing values and earlier edits.
+
+Open **Change history** near the item's revision date. The latest edits
+received appear first. Select one for the editing device's time.
 
 With **Relay storage** on for both devices, Keyguard's relay can hold
-encrypted changes for up to seven days. New devices inherit the setting from the
-device that added them.
+encrypted changes for up to seven days. New devices inherit this setting.
 
 To switch relays, open **Sync > Relay server**, enter the new URL and
 access token if required, then select **Save**. Repeat on every device in
@@ -182,17 +187,18 @@ For missing items or files, see
 
 ## Resolve a conflict
 
-If a field has more than one version, check which one still works.
+Devices can be **In sync** and still have conflicting versions.
 See [Sync and conflict resolution](/docs/sync-and-conflicts/#peer-to-peer-accounts).
 
-1. In the item's menu, select **Review conflicts**.
-2. Select **Show versions** for the field you want to compare.
-3. Compare the values, authors and devices.
-4. Under the value you want, select **Keep this version**.
-5. Select **Keep this version** again to confirm. Your choice syncs as a new edit.
+1. On Android or desktop, select an item in **Sync > Review conflicts**.
+   Or select **Review conflicts** on an item marked **Conflicting changes**.
+2. Select **Show versions** to compare values, authors and devices.
+3. Select **Keep this version** under the value you want, then confirm.
+   Your choice syncs as a new edit to that field.
 
-You need edit access and all versions of the field to make a choice. If a
-value hasn't arrived, sync first, then select **Retry**.
+You need edit access and all versions to choose one. If a value hasn't
+arrived, unlock another device with the change and select **Sync now**.
+**Retry** checks this device again.
 
 ## Replace a device
 

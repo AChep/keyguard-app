@@ -166,6 +166,54 @@ class NativeSyncStoreTest {
     }
 
     @Test
+    fun blockedMessageKeysAreVerifiedThroughTheOutboxPrimaryKey() {
+        val driver = RecordingDriver(openDriver())
+        val account = newTestNativeAccount(driver = driver)
+        val key = ByteArray(32)
+        driver.recording = true
+        account.database.nativeOutboxQueries.getPendingKeys(account.accountId, listOf(key), listOf(key)).executeAsList()
+        val (sql, args) = driver.statements.entries.single()
+        val plan = driver.plan(sql, args)
+        assertTrue(
+            plan.any { "SEARCH nativeOutbox " in it && "accountId=? AND receiver=? AND kind=? AND objectId=?" in it },
+            plan.toString(),
+        )
+    }
+
+    @Test
+    fun `transfer details start from the receiver or giver and seek only queued entries`() {
+        val driver = RecordingDriver(openDriver())
+        val account = newTestNativeAccount(driver = driver)
+        val db = account.database
+        val key = ByteArray(32)
+        driver.recording = true
+        db.nativeOutboxQueries.getReceiverTotals(account.accountId, key).executeAsOne()
+        db.nativeOutboxQueries.getSendingKeys(key, account.accountId, key, 31).executeAsList()
+        db.nativeInboxQueries.getPeerWaitKinds(account.accountId, key).executeAsList()
+        db.nativeIntakeQueries.getByPerson(account.accountId, key, 0).executeAsList()
+        val plans = driver.statements.mapValues { (sql, args) -> driver.plan(sql, args) }
+        val outbox = plans.filterKeys { "FROM nativeOutbox" in it }
+        assertEquals(2, outbox.size)
+        for (steps in outbox.values) {
+            val first = steps.first()
+            assertTrue(first.startsWith("SEARCH o ") && "accountId=? AND receiver=?" in first, first)
+        }
+        val keys = outbox.entries.single { "nativeEntry" in it.key }.value
+        assertTrue(keys.any { "SEARCH e " in it && "accountId=? AND entryId=?" in it }, keys.toString())
+        assertTrue(keys.any { "SEARCH v " in it && "accountId=? AND viewId=?" in it }, keys.toString())
+        val all = plans.values.flatten()
+        assertTrue(all.any { "SEARCH w " in it && "accountId=? AND giver=?" in it }, all.toString())
+        assertTrue(
+            all.any { "SEARCH i " in it && "accountId=? AND giver=? AND kind=? AND objectId=?" in it },
+            all.toString(),
+        )
+        assertTrue(
+            all.any { "SEARCH nativeIntake " in it && "accountId=? AND person=? AND day=?" in it },
+            all.toString(),
+        )
+    }
+
+    @Test
     fun `a batch writes mixed verdicts including unread headers in separate groups`() {
         val driver = CountingDriver(openDriver())
         val account = newTestNativeAccount(driver = driver)
@@ -241,6 +289,32 @@ class NativeSyncStoreTest {
             bindBytes(0, headers.last().id.toByteArray())
         }
         assertEquals(emptyList(), store.countingEnds(chain))
+    }
+
+    @Test
+    fun `history seeks the receipt cursor without opening entries or sorting the item`() {
+        val driver = RecordingDriver(openDriver())
+        val account = newTestNativeAccount(driver = driver)
+        val item = newItemId()
+        account.write(WritePlace.Collection(account.collection), item, time(1), listOf(value("/name", "\"Name\"")))
+        account.rebuild()
+        driver.recording = true
+        val rows = account.database.nativeEntryQueries.getItemHistory(
+            account.accountId,
+            account.collection.toByteArray(),
+            item.toByteArray(),
+            Long.MAX_VALUE,
+            byteArrayOf(),
+            31,
+        ).executeAsList()
+        driver.recording = false
+        assertEquals(1, rows.size)
+        assertEquals(2, driver.blobReads, "Only the entry and device ids should cross the cursor.")
+        val (sql, bindings) = driver.statements.entries.single()
+        val plan = driver.plan(sql, bindings).joinToString()
+        assertTrue("SEARCH nativeEntry USING INDEX idx_nativeEntry_history" in plan, plan)
+        assertTrue("collection=?" in plan && "item=?" in plan && "receivedAt" in plan, plan)
+        assertFalse("TEMP B-TREE" in plan, plan)
     }
 
     @Test

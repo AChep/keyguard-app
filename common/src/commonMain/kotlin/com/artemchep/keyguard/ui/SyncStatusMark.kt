@@ -12,8 +12,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.PriorityHigh
 import androidx.compose.material.icons.outlined.Sync
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
@@ -55,7 +57,7 @@ fun SyncStatusMark(
     AnimatedContent(
         modifier = modifier
             .size(size),
-        targetState = status == DSyncStatus.State.SYNCING,
+        targetState = status,
         contentAlignment = Alignment.Center,
         transitionSpec = {
             val enter = fadeIn(effectsSpec) + scaleIn(spatialSpec, initialScale = 0.6f)
@@ -63,8 +65,8 @@ fun SyncStatusMark(
             enter togetherWith exit
         },
         label = "SyncStatusMark",
-    ) { syncing ->
-        if (syncing) {
+    ) { current ->
+        if (current == DSyncStatus.State.SYNCING) {
             if (motionEnabled) {
                 LoadingIndicator(
                     modifier = Modifier
@@ -79,10 +81,21 @@ fun SyncStatusMark(
                     tint = MaterialTheme.colorScheme.primary,
                 )
             }
-        } else {
+        } else if (current == DSyncStatus.State.UP_TO_DATE || current == DSyncStatus.State.FAILED) {
             SyncStatusShape(
-                failed = status == DSyncStatus.State.FAILED,
+                failed = current == DSyncStatus.State.FAILED,
                 size = size,
+            )
+        } else {
+            Icon(
+                modifier = Modifier.size(size),
+                imageVector = if (current == DSyncStatus.State.DEVICE_ATTENTION) {
+                    Icons.Outlined.ErrorOutline
+                } else {
+                    Icons.Outlined.Schedule
+                },
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.secondary,
             )
         }
     }

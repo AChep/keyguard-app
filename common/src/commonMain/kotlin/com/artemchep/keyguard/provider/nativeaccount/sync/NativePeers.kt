@@ -53,15 +53,29 @@ class NativePeers internal constructor(
     internal fun capabilities(
         local: Id,
         peer: Id,
-    ): Capabilities {
-        val row = queries.getByDeviceId(accountId, peer.toByteArray()).executeAsOneOrNull()
-        if (row == null || !local.toByteArray().contentEquals(row.helloLocal)) return Capabilities()
-        return Capabilities(
+    ): Capabilities = contact(local, peer).capabilities
+
+    internal data class Contact(
+        val lastMet: Instant?,
+        val capabilities: Capabilities = Capabilities(),
+    )
+
+    /** Keep mailbox repair state and letter contents out of the device detail read. */
+    internal fun contact(
+        local: Id,
+        peer: Id,
+    ): Contact {
+        val row = queries.getContact(accountId, peer.toByteArray()).executeAsOneOrNull()
+        val lastMet = row?.lastMet?.let(Instant::fromEpochMilliseconds)
+        // Offers are only valid for the registration which received them.
+        if (row == null || !local.toByteArray().contentEquals(row.helloLocal)) return Contact(lastMet)
+        val capabilities = Capabilities(
             profiles = row.helloProfiles?.map { it.toUByte().toInt() },
             floor = row.profileFloor?.let { if (it in 1..SessionProfiles.MAX_ID.toLong()) it.toInt() else 0 },
             formats = row.helloFormats?.split(',')?.mapNotNull { it.toULongOrNull() }.orEmpty(),
             observedAt = row.helloAt,
         )
+        return Contact(lastMet, capabilities)
     }
 
     internal fun recordHello(

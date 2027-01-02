@@ -1,5 +1,6 @@
 package com.artemchep.keyguard.feature.sync
 
+import com.artemchep.keyguard.common.model.DItemWaits
 import com.artemchep.keyguard.common.model.DSyncStatus
 import com.artemchep.keyguard.common.service.database.vault.VaultDatabaseManager
 import com.artemchep.keyguard.feature.auth.nativeaccount.nativeTokenFlow
@@ -7,14 +8,22 @@ import com.artemchep.keyguard.feature.auth.nativeaccount.sync.NativeAccountSyncR
 import com.artemchep.keyguard.feature.auth.nativeaccount.sync.NativeSyncHeadline
 import com.artemchep.keyguard.feature.auth.nativeaccount.sync.NativeSyncInputs
 import com.artemchep.keyguard.feature.auth.nativeaccount.sync.NativeSyncModel
+import com.artemchep.keyguard.feature.auth.nativeaccount.sync.NativeSyncSummary
 import com.artemchep.keyguard.feature.auth.nativeaccount.sync.nativeSyncDevices
 import com.artemchep.keyguard.feature.auth.nativeaccount.sync.nativeSyncInputsFlow
 import com.artemchep.keyguard.feature.auth.nativeaccount.sync.nativeSyncModel
+import com.artemchep.keyguard.feature.auth.nativeaccount.sync.nativeSyncPeerLabel
 import com.artemchep.keyguard.feature.auth.nativeaccount.sync.nativeSyncSummary
+import com.artemchep.keyguard.feature.auth.nativeaccount.sync.nativeWaitCount
+import com.artemchep.keyguard.feature.auth.nativeaccount.sync.title
 import com.artemchep.keyguard.feature.home.settings.accounts.model.AccountType
 import com.artemchep.keyguard.feature.navigation.state.RememberStateFlowScope
 import com.artemchep.keyguard.provider.nativeaccount.people.NativeAccountPeople
+import com.artemchep.keyguard.provider.nativeaccount.sync.NativeDeviceIssue
 import com.artemchep.keyguard.provider.nativeaccount.sync.NativeSyncStatus
+import com.artemchep.keyguard.res.Res
+import com.artemchep.keyguard.res.generic_detail_pair
+import com.artemchep.keyguard.res.native_device_versions_short
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -48,7 +57,13 @@ internal fun RememberStateFlowScope.syncStatusNativeFlow(
     inputs = { accountId ->
         nativeSyncInputsFlow(
             people = people.peopleNow(accountId),
-            snapshots = sync.status(accountId),
+            snapshots = sync.status(
+                accountId,
+                // The popup already observes the account's local waits in its global status.
+                waitsFlow = status.map { now ->
+                    now.accounts.firstOrNull { it.id.id == accountId }?.itemWaits ?: DItemWaits.Checking
+                }.distinctUntilChanged(),
+            ),
             tokenFlow = db.nativeTokenFlow(accountId),
         )
     },
@@ -82,20 +97,13 @@ internal fun RememberStateFlowScope.syncStatusNativeFlow(
 /** What the row of a native account says of its [model], which the account's screen shows in full. */
 internal suspend fun RememberStateFlowScope.syncStatusNative(model: NativeSyncModel): SyncStatusState.Native {
     val summary = nativeSyncSummary(model)
-    val row = when (summary.headline) {
-        // A sentence: too long for the side of the row.
-        is NativeSyncHeadline.Waiting,
-        NativeSyncHeadline.Incoming,
-        NativeSyncHeadline.FirstSync,
-        NativeSyncHeadline.Alone,
-        -> SyncStatusState.Native(title = null, text = summary.title, lastExchangeAt = null)
-
-        else -> SyncStatusState.Native(
-            title = summary.title.takeIf { showsTitle(model) },
-            text = summary.peersText,
-            lastExchangeAt = summary.lastExchangeAt,
-        )
-    }
+    val detail = syncStatusDetail(model, summary)
+    val row = SyncStatusState.Native(
+        title = summary.title.takeIf { detail == null && showsTitle(model) },
+        text = detail ?: summary.peersText,
+        lastExchangeAt = summary.lastExchangeAt.takeIf { detail == null },
+        hasDeviceIssues = model.deviceIssues.isNotEmpty(),
+    )
     // The row says all there is to one device, and a removed one syncs with none.
     if (model.own.stopped || model.peers.size < 2) return row
     val devices = nativeSyncDevices(model)
@@ -108,6 +116,41 @@ internal suspend fun RememberStateFlowScope.syncStatusNative(model: NativeSyncMo
             null
         },
     )
+}
+
+/** A headline that takes the second line in place of the last exchange. */
+private suspend fun RememberStateFlowScope.syncStatusDetail(
+    model: NativeSyncModel,
+    summary: NativeSyncSummary,
+): String? = when (val headline = summary.headline) {
+    is NativeSyncHeadline.ItemsWaiting -> nativeWaitCount(headline.items)
+
+    is NativeSyncHeadline.DeviceAttention -> {
+        // A single peer has no list to expand. Identify the obstacle here too.
+        val peer = model.peers.singleOrNull { it.row.device in model.deviceIssues }
+        if (peer != null) {
+            val issue = model.deviceIssues.getValue(peer.row.device)
+            val title = if (issue is NativeDeviceIssue.VersionMismatch) {
+                Res.string.native_device_versions_short
+            } else {
+                issue.title
+            }
+            translate(Res.string.generic_detail_pair, translate(title), nativeSyncPeerLabel(peer))
+        } else {
+            summary.title
+        }
+    }
+
+    NativeSyncHeadline.CheckingChanges,
+    NativeSyncHeadline.ChangesUnavailable,
+    is NativeSyncHeadline.Waiting,
+    NativeSyncHeadline.Incoming,
+    NativeSyncHeadline.FirstSync,
+    NativeSyncHeadline.Alone,
+    -> summary.title
+
+    // Retain the higher-priority headline when the side of the row already has a status.
+    else -> summary.title.takeIf { model.deviceIssues.isNotEmpty() }
 }
 
 /** Whether the title fits the side of the row, and says what the status of the account does not. */

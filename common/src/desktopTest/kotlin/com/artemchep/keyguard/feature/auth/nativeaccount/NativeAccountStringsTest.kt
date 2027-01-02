@@ -12,7 +12,10 @@ import com.artemchep.keyguard.res.Res
 import com.artemchep.keyguard.res.changepassword_native_accounts_need_attention_plural
 import com.artemchep.keyguard.res.error_file_must_be_n_or_smaller
 import com.artemchep.keyguard.res.native_conflicts_title
+import com.artemchep.keyguard.res.native_history_more_changes_plural
 import com.artemchep.keyguard.res.native_key_protection_title
+import com.artemchep.keyguard.res.native_sync_mailbox_remaining_plural
+import com.artemchep.keyguard.res.native_sync_over_limit_reset_text
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -36,6 +39,18 @@ class NativeAccountStringsTest {
         val title = getErrorReadableMessage(error, translator).title
         assertContains(title, translator.translate(Res.string.native_conflicts_title))
         assertEquals(title, error.title.resolveText())
+    }
+
+    @Test
+    fun remainingDeliveriesAndAdditionalChangesEachTakeOneCount() = runTest {
+        for (count in listOf(0, 1, 2, 5, 21)) {
+            val more = translator.translate(Res.plurals.native_history_more_changes_plural, count, count)
+            val remaining = translator.translate(Res.plurals.native_sync_mailbox_remaining_plural, count, count)
+            assertEquals(if (count == 1) "1 more change" else "$count more changes", more)
+            val noun = if (count == 1) "delivery" else "deliveries"
+            assertEquals("$count $noun still on the relay", remaining)
+        }
+        assertContains(translator.translate(Res.string.native_sync_over_limit_reset_text), "midnight UTC")
     }
 
     @Test

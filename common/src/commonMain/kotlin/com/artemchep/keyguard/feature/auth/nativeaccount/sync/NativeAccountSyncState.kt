@@ -2,6 +2,7 @@ package com.artemchep.keyguard.feature.auth.nativeaccount.sync
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.artemchep.keyguard.common.model.DItemWaits
 import com.artemchep.keyguard.core.store.bitwarden.NativeAttachmentDownloads
 import com.artemchep.keyguard.feature.auth.nativeaccount.NativeAddDevice
 import com.artemchep.keyguard.feature.keyguardsync.devices.KeyguardDevicesState
@@ -48,6 +49,10 @@ data class NativeAccountSyncState(
     val onSyncNow: (() -> Unit)?,
     /** Adds the account to another device; only while it has no other device, and this one can. */
     val addDevice: NativeAddDevice?,
+    val itemWaits: DItemWaits = DItemWaits.None,
+    val onShowWaiting: (() -> Unit)? = null,
+    val conflictCount: Int = 0,
+    val onShowConflicts: (() -> Unit)? = null,
 ) {
     /** The relay the account's link reaches the others through: its [name], and how the link reaches it. */
     @Immutable
@@ -68,6 +73,15 @@ data class NativeAccountSyncState(
         val title: String,
         val text: String,
         val count: String?,
+        val onShowLimits: (() -> Unit)? = null,
+        val receipt: Receipt? = null,
+    )
+
+    /** Only device details know when these changes arrived from the selected device. */
+    @Immutable
+    data class Receipt(
+        val at: Instant,
+        val multiple: Boolean,
     )
 
     /** How the last check of the mailbox went, and when it ended; [at] is `null` before the first. */

@@ -110,7 +110,7 @@ internal class FakeKeePassWebDavClient : WebDavClient {
     override suspend fun write(
         path: String,
         mode: WebDavWriteMode,
-        contentLength: Long?,
+        contentLength: Long,
         precondition: WebDavWritePrecondition?,
         write: suspend (Sink) -> Unit,
     ): WebDavResource {

@@ -1,10 +1,11 @@
 package com.artemchep.keyguard.common.service.backup
 
+import com.artemchep.keyguard.common.service.staging.StagingSpoolFactory
 import com.artemchep.keyguard.common.service.webdav.WebDavClientFactory
 import com.artemchep.keyguard.common.service.webdav.isFileResource
 import com.artemchep.keyguard.common.service.webdav.takeFileResourceOrNull
 import com.artemchep.keyguard.common.service.webdav.webDavAuthorizationOf
-import com.artemchep.keyguard.util.webdav.WebDavAuthorization
+import com.artemchep.keyguard.util.io.spool.copyTo
 import com.artemchep.keyguard.util.webdav.WebDavByteRange
 import com.artemchep.keyguard.util.webdav.WebDavClient
 import com.artemchep.keyguard.util.webdav.WebDavClientConfig
@@ -16,8 +17,9 @@ import kotlinx.io.Sink
 import kotlinx.io.Source
 import kotlinx.io.buffered
 
-class WebDavBackupObjectStore(
+class WebDavBackupObjectStore internal constructor(
     private val client: WebDavClient,
+    private val stagingSpoolFactory: StagingSpoolFactory,
 ) : BackupObjectStore {
     override val capabilities: BackupObjectStoreCapabilities = BackupObjectStoreCapabilities(
         atomicWholeObjectWrite = true,
@@ -64,12 +66,17 @@ class WebDavBackupObjectStore(
         operation = BackupObjectStoreOperation.Write,
         key = key,
     ) {
-        client.write(
-            path = key.value,
-            mode = mode.toWebDavWriteMode(),
-            contentLength = null,
-            write = write,
-        ).toBackupObjectInfo(key)
+        // Some servers reject a PUT without a Content-Length, so the object
+        // is staged first to learn its size.
+        stagingSpoolFactory.stageBackupObject("WebDAV upload", write).use { snapshot ->
+            client.write(
+                path = key.value,
+                mode = mode.toWebDavWriteMode(),
+                contentLength = snapshot.size,
+            ) { sink ->
+                snapshot.copyTo(sink)
+            }.toBackupObjectInfo(key)
+        }
     }
 
     override suspend fun isEmptyDestination(): Boolean = translate(
@@ -237,10 +244,9 @@ private fun WebDavResource.toBackupObjectInfo(
     updatedAt = lastModified,
 )
 
-class WebDavBackupObjectStoreFactory(
+class WebDavBackupObjectStoreFactory internal constructor(
     private val webDavClientFactory: WebDavClientFactory,
-    private val authorization: WebDavAuthorization? = null,
-    private val userAgent: String? = null,
+    private val stagingSpoolFactory: StagingSpoolFactory,
 ) : BackupObjectStoreFactory {
     override suspend fun open(
         store: BackupStoreConfig,
@@ -254,17 +260,16 @@ class WebDavBackupObjectStoreFactory(
         val client = webDavClientFactory.create(
             WebDavClientConfig(
                 baseUrl = repositoryPath,
-                authorization = authorization ?: webDavAuthorizationOf(
+                authorization = webDavAuthorizationOf(
                     username = webDavStore.username,
                     password = webDavStore.password,
                 ),
-                userAgent = userAgent,
                 writeStrategy = WebDavWriteStrategy.RequireAtomic,
             ),
         )
         try {
             client.open()
-            return WebDavBackupObjectStore(client)
+            return WebDavBackupObjectStore(client, stagingSpoolFactory)
         } catch (e: WebDavException) {
             throw e.toBackupOpenException()
         }

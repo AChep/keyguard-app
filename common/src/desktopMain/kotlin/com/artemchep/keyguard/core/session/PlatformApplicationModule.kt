@@ -40,9 +40,6 @@ import com.artemchep.keyguard.common.service.backup.WebDavBackupObjectStoreFacto
 import com.artemchep.keyguard.common.service.biometrics.BiometricKeyRepository
 import com.artemchep.keyguard.common.service.googledrive.GoogleTokenSource
 import com.artemchep.keyguard.common.service.googledrive.desktopGoogleTokenSource
-import com.artemchep.keyguard.common.service.http.StorageHttpClient
-import com.artemchep.keyguard.common.service.webdav.KtorWebDavClientFactory
-import com.artemchep.keyguard.common.service.webdav.WebDavClientFactory
 import com.artemchep.keyguard.common.service.secretscan.PlaintextSecretScanner
 import com.artemchep.keyguard.common.service.secretscan.impl.PlaintextSecretScannerImpl
 import com.artemchep.keyguard.common.service.sshagent.bookmarks.SshBookmarksConfigSyncer
@@ -341,14 +338,7 @@ class PlatformApplicationModule {
         single<BackupObjectStoreFactory> {
             SelectableBackupObjectStoreFactory(
                 localFactory = get(qualifier = named(BackupLocalObjectStoreFactoryTag)),
-                webDavFactory = WebDavBackupObjectStoreFactory(
-                    // Repository identity checks must bypass HTTP caches and redirects.
-                    webDavClientFactory = if (isPortable) {
-                        KtorWebDavClientFactory(get<StorageHttpClient>().client, get())
-                    } else {
-                        get<WebDavClientFactory>()
-                    },
-                ),
+                webDavFactory = get<WebDavBackupObjectStoreFactory>(),
                 s3Factory = get<S3BackupObjectStoreFactory>(),
                 googleDriveFactory = get<GoogleDriveBackupObjectStoreFactory>(),
             )

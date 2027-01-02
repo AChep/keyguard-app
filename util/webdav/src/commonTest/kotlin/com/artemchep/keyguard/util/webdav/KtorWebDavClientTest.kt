@@ -268,7 +268,7 @@ class KtorWebDavClientTest {
                     }
                 }
                 method == "PUT" && path.isTempPath() -> {
-                    assertEquals(null, request.body.contentLength)
+                    assertEquals(payload.size.toLong(), request.body.contentLength)
                     assertEquals(null, request.headers[HttpHeaders.IfNoneMatch])
                     assertEquals(null, request.headers[HttpHeaders.IfMatch])
                     assertContentEquals(payload, request.body.asBytes())
@@ -292,7 +292,7 @@ class KtorWebDavClientTest {
         val resource = client.write(
             path = "blobs/ab/object.zip",
             mode = WebDavWriteMode.Create,
-            contentLength = null,
+            contentLength = payload.size.toLong(),
         ) { sink ->
             sink.write("pay".encodeToByteArray())
             sink.write("load".encodeToByteArray())

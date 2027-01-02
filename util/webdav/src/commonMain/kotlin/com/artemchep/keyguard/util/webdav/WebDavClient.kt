@@ -26,11 +26,14 @@ interface WebDavClient {
      * The [write] callback may be invoked more than once when the client
      * has to retry or degrade the upload flow, so it must be able to
      * produce the same payload again on every invocation.
+     *
+     * [contentLength] is the exact payload size. Some servers reject a PUT
+     * without a Content-Length.
      */
     suspend fun write(
         path: String,
         mode: WebDavWriteMode = WebDavWriteMode.CreateOrReplace,
-        contentLength: Long? = null,
+        contentLength: Long,
         precondition: WebDavWritePrecondition? = null,
         write: suspend (Sink) -> Unit,
     ): WebDavResource

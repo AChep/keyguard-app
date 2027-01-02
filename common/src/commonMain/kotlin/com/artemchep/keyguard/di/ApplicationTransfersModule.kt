@@ -10,6 +10,7 @@ import com.artemchep.keyguard.common.service.backup.BackupRepositoryZipImpl
 import com.artemchep.keyguard.common.service.backup.BackupRunService
 import com.artemchep.keyguard.common.service.backup.GoogleDriveBackupObjectStoreFactory
 import com.artemchep.keyguard.common.service.backup.S3BackupObjectStoreFactory
+import com.artemchep.keyguard.common.service.backup.WebDavBackupObjectStoreFactory
 import com.artemchep.keyguard.common.service.credentialexchange.CxfExportService
 import com.artemchep.keyguard.common.service.credentialexchange.impl.CxfExportServiceImpl
 import com.artemchep.keyguard.common.service.crypto.SshKeyPkcs8Exporter
@@ -66,6 +67,7 @@ import com.artemchep.keyguard.common.usecase.impl.ListS3DirectoryImpl
 import com.artemchep.keyguard.common.usecase.impl.PrepareGoogleDriveLocationImpl
 import com.artemchep.keyguard.common.usecase.impl.RemoveAttachmentImpl
 import com.artemchep.keyguard.crypto.NativeSshKeyPkcs8Exporter
+import com.artemchep.keyguard.platform.isPortable
 import com.artemchep.keyguard.provider.bitwarden.upload.PendingUploadCoordinator
 import com.artemchep.keyguard.provider.bitwarden.upload.impl.PendingUploadCoordinatorImpl
 import com.artemchep.keyguard.util.googledrive.KtorGoogleOAuthClient
@@ -129,6 +131,18 @@ internal class ApplicationTransfersModule {
         single<ListGoogleDriveItemsImpl>() bind ListGoogleDriveItems::class
 
         single<PrepareGoogleDriveLocationImpl>() bind PrepareGoogleDriveLocation::class
+
+        single<WebDavBackupObjectStoreFactory> {
+            WebDavBackupObjectStoreFactory(
+                // Repository identity checks must bypass HTTP caches and redirects.
+                webDavClientFactory = if (isPortable) {
+                    KtorWebDavClientFactory(get<StorageHttpClient>().client, get())
+                } else {
+                    get<WebDavClientFactory>()
+                },
+                stagingSpoolFactory = get(),
+            )
+        }
 
         single<S3BackupObjectStoreFactory>()
 

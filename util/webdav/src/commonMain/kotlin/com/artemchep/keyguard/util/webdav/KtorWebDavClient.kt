@@ -538,7 +538,7 @@ class KtorWebDavClient internal constructor(
     override suspend fun write(
         path: String,
         mode: WebDavWriteMode,
-        contentLength: Long?,
+        contentLength: Long,
         precondition: WebDavWritePrecondition?,
         write: suspend (Sink) -> Unit,
     ): WebDavResource {
@@ -611,7 +611,7 @@ class KtorWebDavClient internal constructor(
     private suspend fun publishViaTempMove(
         path: String,
         mode: WebDavWriteMode,
-        contentLength: Long?,
+        contentLength: Long,
         precondition: WebDavWritePrecondition?,
         write: suspend (Sink) -> Unit,
     ): Boolean {
@@ -774,7 +774,7 @@ class KtorWebDavClient internal constructor(
     private suspend fun writeViaDirectPut(
         path: String,
         mode: WebDavWriteMode,
-        contentLength: Long?,
+        contentLength: Long,
         precondition: WebDavWritePrecondition?,
         write: suspend (Sink) -> Unit,
     ) {
@@ -870,7 +870,7 @@ class KtorWebDavClient internal constructor(
 
     private suspend fun awaitWrittenResource(
         path: String,
-        expectedSize: Long?,
+        expectedSize: Long,
     ): WebDavResource {
         var lastFailure: WebDavException? = null
         repeat(POST_WRITE_STAT_ATTEMPTS) { attempt ->
@@ -881,7 +881,7 @@ class KtorWebDavClient internal constructor(
                     collection = false,
                 )
                 if (resource != null) {
-                    if (expectedSize == null || resource.size == null || resource.size == expectedSize) {
+                    if (resource.size == null || resource.size == expectedSize) {
                         return resource
                     }
                     lastFailure = WebDavException.Protocol(
@@ -1000,7 +1000,7 @@ class KtorWebDavClient internal constructor(
 
     private suspend fun put(
         path: String,
-        contentLength: Long?,
+        contentLength: Long,
         write: suspend (Sink) -> Unit,
     ) {
         val preconditionFailed = putOnce(
@@ -1026,7 +1026,7 @@ class KtorWebDavClient internal constructor(
     private suspend fun putOnce(
         path: String,
         mode: WebDavWriteMode,
-        contentLength: Long?,
+        contentLength: Long,
         precondition: WebDavWritePrecondition?,
         conditionalHeaders: Boolean,
         write: suspend (Sink) -> Unit,
@@ -1054,7 +1054,7 @@ class KtorWebDavClient internal constructor(
             }
             setBody(
                 object : OutgoingContent.WriteChannelContent() {
-                    override val contentLength: Long? = expectedContentLength
+                    override val contentLength: Long = expectedContentLength
                     override val contentType: ContentType = ContentType.Application.OctetStream
 
                     override suspend fun writeTo(channel: ByteWriteChannel) {

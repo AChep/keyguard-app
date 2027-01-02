@@ -1,7 +1,9 @@
 package com.artemchep.keyguard.common.service.backup
 
 import com.artemchep.keyguard.common.model.Password
+import com.artemchep.keyguard.common.service.staging.StagingPurpose
 import com.artemchep.keyguard.common.service.webdav.WebDavClientFactory
+import com.artemchep.keyguard.test.MemoryStagingSpoolFactory
 import com.artemchep.keyguard.util.io.readByteArrayAndClose
 import com.artemchep.keyguard.util.io.toSource
 import com.artemchep.keyguard.util.webdav.WebDavAuthorization
@@ -31,12 +33,14 @@ import kotlinx.io.readByteArray
 import kotlinx.io.write
 
 class WebDavBackupObjectStoreTest {
+    private val stagingSpoolFactory = MemoryStagingSpoolFactory()
+
     @Test
     fun openingAMissingWebDavFolderPreservesTheCauseForSetup() = runTest {
         val client = object : WebDavClient by FakeWebDavClient() {
             override suspend fun open(): WebDavOpenResult = throw WebDavException.NotFound(WebDavOperation.Open, null)
         }
-        val factory = WebDavBackupObjectStoreFactory(WebDavClientFactory { client })
+        val factory = WebDavBackupObjectStoreFactory(WebDavClientFactory { client }, stagingSpoolFactory)
         val missing = assertFailsWith<BackupObjectStoreException.PermissionDenied> {
             factory.open(BackupStoreConfig.WebDav("https://example.com/missing/"))
         }
@@ -49,16 +53,16 @@ class WebDavBackupObjectStoreTest {
         val foreign = resource("photos", isCollection = true)
         val leftover = resource("health-check/leftover.probe")
         suspend fun empty(vararg entries: WebDavResource) =
-            WebDavBackupObjectStore(FakeWebDavClient(listResources = entries.toList())).isEmptyDestination()
+            store(FakeWebDavClient(listResources = entries.toList())).isEmptyDestination()
         assertEquals(true, empty(probe))
         assertEquals(false, empty(probe, leftover))
         assertEquals(false, empty(foreign))
     }
 
     @Test
-    fun `write streams sink and delegates create mode`() = runTest {
+    fun `write sends the object size and delegates create mode`() = runTest {
         val client = FakeWebDavClient()
-        val store = WebDavBackupObjectStore(client)
+        val store = store(client)
         val bytes = "payload".encodeToByteArray()
 
         val info = store.write(
@@ -70,10 +74,11 @@ class WebDavBackupObjectStoreTest {
 
         assertEquals("snapshots/one.zip", client.writtenPath)
         assertEquals(WebDavWriteMode.Create, client.writtenMode)
-        assertEquals(null, client.writtenContentLength)
+        assertEquals(bytes.size.toLong(), client.writtenContentLength)
         assertContentEquals(bytes, client.writtenBytes)
         assertEquals(BackupObjectKey("snapshots/one.zip"), info.key)
         assertEquals(bytes.size.toLong(), info.size)
+        assertEquals(listOf(StagingPurpose.BackupObjectUpload), stagingSpoolFactory.purposes)
     }
 
     @Test
@@ -81,7 +86,7 @@ class WebDavBackupObjectStoreTest {
         val client = FakeWebDavClient(
             readBytes = "zabc".encodeToByteArray(),
         )
-        val store = WebDavBackupObjectStore(client)
+        val store = store(client)
         val range = BackupByteRange(
             offset = 1L,
             length = 3L,
@@ -107,7 +112,7 @@ class WebDavBackupObjectStoreTest {
                 resource("snapshots/one.zip", size = 1L),
             ),
         )
-        val store = WebDavBackupObjectStore(client)
+        val store = store(client)
 
         val page = store.list(BackupObjectKeyPrefix("snapshots/"))
 
@@ -122,7 +127,7 @@ class WebDavBackupObjectStoreTest {
     @Test
     fun `test validates backend and cleans up probe`() = runTest {
         val client = FakeWebDavClient()
-        val store = WebDavBackupObjectStore(client)
+        val store = store(client)
 
         val result = store.test()
 
@@ -143,7 +148,7 @@ class WebDavBackupObjectStoreTest {
                 configs += config
                 FakeWebDavClient()
             },
-            userAgent = "Keyguard",
+            stagingSpoolFactory = stagingSpoolFactory,
         )
 
         factory.open(
@@ -161,7 +166,6 @@ class WebDavBackupObjectStoreTest {
                     username = "alice",
                     password = "secret",
                 ),
-                userAgent = "Keyguard",
                 writeStrategy = WebDavWriteStrategy.RequireAtomic,
             ),
             configs.single(),
@@ -178,6 +182,7 @@ class WebDavBackupObjectStoreTest {
                     ),
                 )
             },
+            stagingSpoolFactory = stagingSpoolFactory,
         )
 
         val error = assertFailsWith<BackupObjectStoreException.AuthenticationFailed> {
@@ -191,7 +196,7 @@ class WebDavBackupObjectStoreTest {
     fun `exception mapping preserves store semantics`() = runTest {
         val key = BackupObjectKey("object.zip")
         assertFailsWith<BackupObjectStoreException.NotFound> {
-            WebDavBackupObjectStore(
+            store(
                 FakeWebDavClient(
                     readError = WebDavException.NotFound(
                         operation = WebDavOperation.Read,
@@ -201,7 +206,7 @@ class WebDavBackupObjectStoreTest {
             ).read(key).readByteArrayAndClose()
         }
         assertFailsWith<BackupObjectStoreException.InvalidRange> {
-            WebDavBackupObjectStore(
+            store(
                 FakeWebDavClient(
                     readError = WebDavException.InvalidRange(
                         operation = WebDavOperation.Read,
@@ -214,7 +219,7 @@ class WebDavBackupObjectStoreTest {
             ).readByteArrayAndClose()
         }
         assertFailsWith<BackupObjectStoreException.AuthenticationFailed> {
-            WebDavBackupObjectStore(
+            store(
                 FakeWebDavClient(
                     readError = WebDavException.AuthenticationFailed(
                         operation = WebDavOperation.Read,
@@ -223,7 +228,7 @@ class WebDavBackupObjectStoreTest {
             ).read(key).readByteArrayAndClose()
         }
         assertFailsWith<BackupObjectStoreException.Transient> {
-            WebDavBackupObjectStore(
+            store(
                 FakeWebDavClient(
                     readError = WebDavException.Transient(
                         operation = WebDavOperation.Read,
@@ -239,7 +244,7 @@ class WebDavBackupObjectStoreTest {
         val key = BackupObjectKey("object.zip")
 
         assertFailsWith<BackupObjectStoreException.Transient> {
-            WebDavBackupObjectStore(
+            store(
                 FakeWebDavClient(
                     readSourceError = WebDavException.Transient(
                         operation = WebDavOperation.Read,
@@ -253,7 +258,7 @@ class WebDavBackupObjectStoreTest {
     @Test
     fun `atomic write unsupported is mapped to backup store error`() = runTest {
         val key = BackupObjectKey("object.zip")
-        val store = WebDavBackupObjectStore(
+        val store = store(
             FakeWebDavClient(
                 writeError = WebDavException.AtomicWriteUnsupported(
                     path = key.value,
@@ -278,7 +283,7 @@ class WebDavBackupObjectStoreTest {
     @Test
     fun `a full server is insufficient storage`() = runTest {
         val key = BackupObjectKey("object.zip")
-        val store = WebDavBackupObjectStore(
+        val store = store(
             FakeWebDavClient(
                 writeError = WebDavException.InsufficientStorage(
                     operation = WebDavOperation.Write,
@@ -304,7 +309,7 @@ class WebDavBackupObjectStoreTest {
     @Test
     fun `write collision is mapped to already exists`() = runTest {
         val key = BackupObjectKey("object.zip")
-        val store = WebDavBackupObjectStore(
+        val store = store(
             FakeWebDavClient(
                 writeError = WebDavException.AlreadyExists(
                     operation = WebDavOperation.Write,
@@ -325,6 +330,8 @@ class WebDavBackupObjectStoreTest {
 
         assertEquals(key, error.key)
     }
+
+    private fun store(client: WebDavClient) = WebDavBackupObjectStore(client, stagingSpoolFactory)
 }
 
 private class FakeWebDavClient(
@@ -397,7 +404,7 @@ private class FakeWebDavClient(
     override suspend fun write(
         path: String,
         mode: WebDavWriteMode,
-        contentLength: Long?,
+        contentLength: Long,
         precondition: WebDavWritePrecondition?,
         write: suspend (Sink) -> Unit,
     ): WebDavResource {

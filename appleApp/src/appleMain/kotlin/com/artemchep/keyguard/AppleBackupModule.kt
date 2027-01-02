@@ -30,9 +30,7 @@ internal class AppleBackupModule {
         single<BackupObjectStoreFactory> {
             SelectableBackupObjectStoreFactory(
                 localFactory = get(qualifier = named(BackupLocalObjectStoreFactoryTag)),
-                webDavFactory = WebDavBackupObjectStoreFactory(
-                    webDavClientFactory = get(),
-                ),
+                webDavFactory = get<WebDavBackupObjectStoreFactory>(),
                 s3Factory = get<S3BackupObjectStoreFactory>(),
                 googleDriveFactory = get<GoogleDriveBackupObjectStoreFactory>(),
             )
